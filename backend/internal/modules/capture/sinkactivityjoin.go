@@ -48,7 +48,9 @@ func (s *Sink) captureExistingActivity(ctx context.Context, tx pgx.Tx, id ids.Ac
 		}
 		return ref, false, counterpartyDecision{}, nil
 	}
-	same, err := arrivalIsProvenTx(ctx, tx, id, fields, rec.Parts, joined.alreadyFiled)
+	// A business reply's copy differs from what was typed where the network
+	// trimmed it; the provider's own message id already proved it the same.
+	same, err := arrivalIsProvenTx(ctx, tx, id, fields, rec.Parts, joined.alreadyFiled || adoptedBusinessReply(ctx) == id)
 	if err != nil {
 		return datasource.EntityRef{}, false, counterpartyDecision{}, err
 	}

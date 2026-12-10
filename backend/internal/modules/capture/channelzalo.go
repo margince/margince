@@ -15,14 +15,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/pendingforward"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -32,7 +35,24 @@ const zaloRow = chatAccountRow
 
 var zaloColumns = `id, account_id, channel_id, channel_label, status, created_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns + chatEchoColumn + zaloHealthColumns
+
+// zaloHealthColumns reads ZaloHealth after chatEchoColumn.
+var zaloHealthColumns = `, token_expires_at, token_renewed_at, token_renewal_refusal, ` + colleagueBatchCounts(zalo.Provider)
+
+// colleagueBatchCounts reads the connection's batches of held colleague
+// forwards as [held, expired] in one pass. A batch is held while it was asked
+// about, or the asker can still ask. The asker can ask while attempts are
+// left (DueClarifyBatchesTx) and the reply window is open (pastReplyWindow). A claimed question whose
+// delivery is unknown counts as asked, as the answer's match does.
+func colleagueBatchCounts(provider string) string {
+	askable := `b.asked OR (b.attempts < ` + strconv.Itoa(clarifyMaxAttempts) + ` AND NOT ` + pastReplyWindowSQL(provider, "b.last_wrote") + `)`
+	return `(SELECT ARRAY[count(*) FILTER (WHERE ` + askable + `), count(*) FILTER (WHERE NOT (` + askable + `))]
+ FROM (SELECT bool_or(r.ask_sent_at IS NOT NULL OR r.ask_claimed_at IS NOT NULL) AS asked, max(r.ask_attempts) AS attempts, max(a.occurred_at) AS last_wrote
+ FROM raw_capture r JOIN activity a ON a.raw_capture_id = r.id
+ WHERE r.held_by IS NOT NULL AND r.held_connection = channel_connection.id AND r.ask_batch_id IS NOT NULL AND ` + auth.ActivityAvailableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
+ GROUP BY r.ask_batch_id) b)`
+}
 
 // ZaloOAConnection is one connected Official Account as an admin reads it.
 type ZaloOAConnection struct {
@@ -52,6 +72,32 @@ type ZaloOAConnection struct {
 	ReaderTeam *ids.UUID
 	Visibility *string
 	ChatHealth
+	ChatEcho
+	ZaloHealth
+}
+
+// ZaloHealth is what only a Zalo OA reports. It holds the renewal of its token
+// pair, and its colleague batches that wait or can no longer be asked about.
+type ZaloHealth struct {
+	TokenExpiresAt *time.Time
+	TokenRenewedAt *time.Time
+	// TokenRenewalRefusal is why the last renewal failed, nil after one kept a pair.
+	TokenRenewalRefusal *string
+	// ColleagueBatches is [held, expired], as colleagueBatchCounts reads them.
+	ColleagueBatches []int
+}
+
+// HeldColleagueBatches counts the batches that wait for the colleague.
+func (h ZaloHealth) HeldColleagueBatches() int { return h.batch(0) }
+
+// ExpiredColleagueBatches counts the batches no longer asked about.
+func (h ZaloHealth) ExpiredColleagueBatches() int { return h.batch(1) }
+
+func (h ZaloHealth) batch(i int) int {
+	if i < len(h.ColleagueBatches) {
+		return h.ColleagueBatches[i]
+	}
+	return 0
 }
 
 // ConnectZaloOARequest is what the admin pastes from the Zalo developer console.
@@ -79,12 +125,18 @@ type zaloSecrets struct {
 
 func scanZaloConnection(r pgx.Row) (ZaloOAConnection, error) {
 	var c ZaloOAConnection
-	err := r.Scan(append([]any{&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)...)
+	targets := append([]any{&c.ID, &c.OAID, &c.AppID, &c.DisplayName, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, c.scanTargets()...)
+	targets = append(targets, &c.LastEchoAt, &c.TokenExpiresAt, &c.TokenRenewedAt, &c.TokenRenewalRefusal, &c.ColleagueBatches)
+	err := r.Scan(targets...)
 	return c, err
 }
 
 func readZaloOA(ctx context.Context, tx pgx.Tx, id ids.UUID) (ZaloOAConnection, error) {
-	return scanZaloConnection(tx.QueryRow(ctx, `SELECT `+zaloColumns+` FROM channel_connection WHERE id = $1`, id))
+	c, err := scanZaloConnection(tx.QueryRow(ctx, `SELECT `+zaloColumns+` FROM channel_connection WHERE id = $1`, id))
+	if err != nil {
+		return c, err
+	}
+	return c, hideUnseenFailedMedia(ctx, tx, &c.ChatHealth)
 }
 
 func zaloAuditImage(c ZaloOAConnection) map[string]any {
@@ -133,6 +185,9 @@ func (s *ChannelStore) ConnectZaloOA(ctx context.Context, req ConnectZaloOAReque
 		}
 		account.Token, account.Events = string(sealedTokens), string(secrets)
 		return s.connectChatAccount(ctx, account, func(tx pgx.Tx, id ids.UUID) (map[string]any, error) {
+			if err := recordZaloPairTx(ctx, tx, id, tokens); err != nil {
+				return nil, err
+			}
 			var err error
 			out, err = readZaloOA(ctx, tx, id)
 			return zaloAuditImage(out), err

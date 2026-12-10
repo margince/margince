@@ -208,6 +208,37 @@ export function RecordNextBar({
   );
 }
 
+/**
+ * The bar when the reader owes nothing on a record and colleagues do. It shows
+ * the server's line and opens where the server's action leads. No colleague's
+ * task is drawn as the reader's next step.
+ */
+export function ColleagueWorkBar({
+  moment,
+  onOpen,
+  more,
+}: Readonly<{
+  moment: components["schemas"]["ContactMoment"];
+  onOpen?: () => void;
+  more?: NextBarProps["more"];
+}>) {
+  return (
+    <RecordNextBar
+      lastExchange={false}
+      title={moment.headline}
+      sub={moment.why_now}
+      action={
+        onOpen && (
+          <Button variant="ghost" onClick={onOpen}>
+            {moment.recommended_action.label}
+          </Button>
+        )
+      }
+      more={more}
+    />
+  );
+}
+
 function JustInNextBar({
   scope,
   latest,

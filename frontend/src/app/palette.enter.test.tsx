@@ -2,10 +2,11 @@
 import { cleanup, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Command } from "../lib/palettecommand";
 import { meFixture } from "../testing/mefixture";
 import { renderWithQueryClient } from "../testing/queryrender";
 import { steppedClock } from "../testing/steppedclock";
-import { type Command, CommandPalette } from "./palette";
+import { CommandPalette } from "./palette";
 
 // Where Enter lands when the reader has not picked a row. A screen the words
 // match keeps it; palette.test.tsx holds that. A record found by search takes

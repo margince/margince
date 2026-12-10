@@ -34,7 +34,7 @@ import {
   type Stage,
 } from "./analytics.cells";
 import { CellExplain, rowDerivationUrl } from "./analytics.explain";
-import { CoverageFootnote, withPartial } from "./analytics.moneygap";
+import { PartialFootnote, withPartial } from "./analytics.moneygap";
 
 // One row of the deals-by-stage table: a stage and a currency. A stage holding
 // deals in two currencies has two totals and no third one that means anything.
@@ -142,13 +142,10 @@ export function ForecastTile({
     const weighted = t("analytics.forecastWeighted", {
       amount: formatAnalyticsMoney(weightedMinor, currency, locale),
     });
-    parts.push(withPartial(weighted, coverage, t));
+    parts.push(withPartial(weighted, coverage));
   }
   if (dealCount != null) {
     parts.push(deals(dealCount));
-  }
-  if (hasGap(coverage)) {
-    parts.push(<CoverageNote key="coverage" coverage={coverage} />);
   }
   return (
     <StatCard
@@ -159,7 +156,6 @@ export function ForecastTile({
       value={withPartial(
         formatAnalyticsMoney(amountMinor, currency, locale),
         coverage,
-        t,
       )}
       detail={
         parts.length > 0
@@ -221,7 +217,7 @@ export function ForecastStrip({
           had a manager comparing bands inside each currency and never across
           the business. Slots rather than a bar list, because each band
           carries two figures and a ranked bar carries one. */}
-      <StatStrip>
+      <StatStrip density="plate">
         {bandSlots(rows).map((key) => {
           const row = rows.find(
             (candidate) => String(candidate.win_probability_band ?? "") === key,
@@ -243,6 +239,7 @@ export function ForecastStrip({
           );
         })}
       </StatStrip>
+      <PartialFootnote coverages={rows.map(coverageOf)} />
     </>
   );
 }
@@ -365,14 +362,13 @@ export function StageTable({
                   scale={scale}
                   label={row.stageName}
                 >
-                  <span className="analytics-money-cell">
+                  <span>
                     {formatAnalyticsMoneyOrAbsent(
                       row.rawMinor,
                       baseCurrency,
                       locale,
                     )}
-                    <PartialMark coverage={row.coverage} />
-                    <CoverageFootnote coverage={row.coverage} />
+                    <PartialMark coverage={row.coverage} star />
                   </span>
                 </BarFigure>
               );
@@ -389,7 +385,7 @@ export function StageTable({
                   baseCurrency,
                   locale,
                 )}
-                <PartialMark coverage={row.coverage} />
+                <PartialMark coverage={row.coverage} star />
               </>
             ),
           },
@@ -397,6 +393,7 @@ export function StageTable({
         rows={aggregates}
         rowKey={(row) => row.stageId}
       />
+      <PartialFootnote coverages={aggregates.map((row) => row.coverage)} />
     </>
   );
 }
@@ -437,7 +434,6 @@ function PipelineTotals({
   const weightedMinor = unstated
     ? null
     : sumKnown(aggregates.map((row) => row.weightedMinor));
-  const footnote = <CoverageFootnote coverage={coverage} />;
   return (
     <StatStrip density="plate">
       <StatCard
@@ -454,10 +450,8 @@ function PipelineTotals({
             : withPartial(
                 formatAnalyticsMoneyOrAbsent(rawMinor, baseCurrency, locale),
                 coverage,
-                t,
               )
         }
-        detail={footnote}
       />
       <StatCard
         narrow="row"
@@ -472,10 +466,8 @@ function PipelineTotals({
                   locale,
                 ),
                 coverage,
-                t,
               )
         }
-        detail={footnote}
       />
     </StatStrip>
   );

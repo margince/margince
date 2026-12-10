@@ -2199,7 +2199,7 @@ span.error-line {
 }
 /* A plate's name breaks between words, and inside one only when it cannot
    fit: a syllable cut reads as a typo in a label this short. */
-[data-density="plate"] .stat-card-label-text {
+:is([data-density="plate"], [data-density="tray"]) .stat-card-label-text {
   hyphens: manual;
   overflow-wrap: break-word;
 }
@@ -2246,13 +2246,14 @@ span.error-line {
   opacity: 0;
 }
 /* A reading that is a word, such as a status, is set as words: it is an
-   answer about the figure, not a figure. */
-.stat-strip[data-density="plate"] .stat-card-value[data-word] {
+   answer about the figure, not a figure. A tray tab's word too. */
+.stat-strip:is([data-density="plate"], [data-density="tray"])
+  .stat-card-value[data-word] {
   font: var(--fontBodyLarge);
   font-weight: var(--fontWeightMedium);
 }
 /* A neutral word steps back; a toned one keeps the colour of its state. */
-.stat-strip[data-density="plate"]
+.stat-strip:is([data-density="plate"], [data-density="tray"])
   .stat-card-value[data-word]:not(
     .stat-card-success,
     .stat-card-info,

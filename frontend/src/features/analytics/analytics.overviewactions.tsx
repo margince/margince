@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Button } from "../../design-system/atoms";
-import { Panel } from "../../design-system/panel";
 import { formatAnalyticsNumber } from "../../format/format";
 import { useLocale } from "../../i18n";
 import type {
@@ -21,7 +20,7 @@ export function OverviewActions({
   evaluation: ReportingEvaluation;
   order?: readonly string[];
   onEvidence: (reference: ReportingEvidenceRef) => void;
-  // On a card of its own, when no outlook panel holds the doors.
+  // In a column of its own, when no written outlook holds the doors.
   framed?: boolean;
 }>) {
   const { locale } = useLocale();
@@ -39,15 +38,18 @@ export function OverviewActions({
   const doors = actions.map((action) => (
     <Button
       key={action.id}
-      variant="ghost"
+      variant="link"
       onClick={() => onEvidence(action.evidence)}
     >
       {action.label} ({formatAnalyticsNumber(action.count, locale)})
     </Button>
   ));
+  // Alone, the doors take the outlook's column as one quiet row of links.
   return framed ? (
-    <Panel actions={doors}>{null}</Panel>
+    <div className="analytics-outlook">
+      <div className="analytics-outlook-links">{doors}</div>
+    </div>
   ) : (
-    <div className="card-actions">{doors}</div>
+    <>{doors}</>
   );
 }

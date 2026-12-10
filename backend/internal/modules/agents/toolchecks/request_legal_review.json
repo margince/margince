@@ -9,7 +9,8 @@
     "deal.update",
     "installation_settings.read",
     "offer.read",
-    "project.read"
+    "project.read",
+    "relationship.read"
   ],
   "takes": [
     "deal"

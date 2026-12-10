@@ -36,8 +36,31 @@ type WhatsAppSetup struct {
 	// SubscribedNow says this check made the subscription. False means the app
 	// was already subscribed, as for a second number of the same account.
 	SubscribedNow bool
+	// Platform is one of the Platform values: where Meta lists the number.
+	Platform string
 	// app is the Meta app the token was issued for.
 	app string
+}
+
+// The platforms the setup check names. A number on neither gets no messages
+// here until it is registered for the Cloud API or onboarded with Coexistence.
+const (
+	PlatformCloudAPI    = "cloud_api"
+	PlatformCoexistence = "coexistence"
+	PlatformNeither     = "neither"
+)
+
+// numberPlatform reads the platform Meta lists the number on. A Coexistence
+// number is on the Cloud API and in the WhatsApp Business app at once.
+func numberPlatform(n whatsapp.PhoneNumber) string {
+	switch {
+	case n.PlatformType != cloudAPIPlatform:
+		return PlatformNeither
+	case n.IsOnBizApp:
+		return PlatformCoexistence
+	default:
+		return PlatformCloudAPI
+	}
 }
 
 // The codes of the setup steps Meta can refuse. writeWhatsAppSetupErr gives
@@ -249,7 +272,7 @@ func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, caller whatsapp.
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
-	setup := WhatsAppSetup{Number: numbers[at], app: app}
+	setup := WhatsAppSetup{Number: numbers[at], Platform: numberPlatform(numbers[at]), app: app}
 	subscribed, err := s.whatsappGraph.SubscribedApps(ctx, caller, wabaID)
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)

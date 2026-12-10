@@ -179,6 +179,10 @@ type ScheduledSend struct {
 	DeliveryStatus  string
 	DeliveryOutcome string
 	SentAt          *time.Time
+	// DeliveryID is the delivery the fire staged, zero before the fire.
+	// CanSendAgain says the caller may send it again (mailresend.Parked).
+	DeliveryID   ids.UUID
+	CanSendAgain bool
 	// ReviewID is the live review over this message's refusal, or zero, and
 	// ReviewActions what the caller may do about it.
 	ReviewID      ids.UUID

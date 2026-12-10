@@ -76,9 +76,99 @@
   border-start-end-radius: var(--r-md);
   border-end-end-radius: var(--r-md);
 }
+/* The column a carried card would land in. The slot inside it says where; the
+   ground only says which column, so it stays quiet. */
 .board-col.droptarget {
-  outline: 2px dashed var(--accent);
-  outline-offset: -2px;
+  background-image: linear-gradient(var(--groundHover), var(--groundHover));
+}
+/* A CARRIED CARD (boarddrag.ts). Only transforms move while a card is carried,
+   so a drag across a full board costs no layout. */
+.board-card[data-movable] > * {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.board-dragging,
+.board-dragging * {
+  cursor: grabbing;
+}
+.board-dragging {
+  /* A snapping board would fight the edge scroll a carried card asks for. */
+  scroll-snap-type: none;
+}
+.board-dragging .board-card > * {
+  transition: transform var(--dur-move) var(--ease-out);
+}
+.board-dragging .board-card > :hover {
+  border-color: var(--groundEdge);
+}
+.board-card-carried {
+  visibility: hidden;
+}
+.board-still .board-card > *,
+.board-still .board-slot {
+  transition: none;
+}
+/* Where the card will land: a recessed place the size of the card. */
+.board-slot {
+  position: absolute;
+  inset-inline: var(--space-3);
+  top: 0;
+  box-sizing: border-box;
+  border: 1px dashed var(--accentFade);
+  border-radius: var(--r-control);
+  background: var(--accentLight);
+  box-shadow: var(--shadow-well);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform var(--dur-move) var(--ease-out),
+    opacity var(--dur-state) var(--ease-in-out);
+}
+.board-slot-on {
+  opacity: 1;
+}
+/* The outer layer follows the pointer one to one; the card inside eases its
+   lift and tilt, so neither makes the follow lag. */
+.board-lift {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  /* Over the shell's highest layer (100), so the card travels above it. */
+  z-index: 101;
+  pointer-events: none;
+  will-change: transform;
+}
+.board-lift > * {
+  margin: 0;
+  border-color: var(--borderStrong);
+  transform: rotate(var(--board-tilt, 0deg));
+  transform-origin: 50% 40%;
+  transition:
+    transform var(--dur-move) var(--ease-out),
+    box-shadow var(--dur-move) var(--ease-out);
+}
+.board-lift-up > * {
+  transform: rotate(var(--board-tilt, 0deg)) scale(1.03);
+  box-shadow: var(--shadow-pop);
+}
+/* The landed card answers once, softly, so the eye finds it. */
+@keyframes board-card-landed {
+  from {
+    background-color: var(--accentLight);
+  }
+}
+.board-card-landed {
+  animation: board-card-landed var(--dur-enter) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-dragging .board-card > *,
+  .board-slot,
+  .board-lift > * {
+    transition: none;
+  }
+  .board-card-landed {
+    animation: none;
+  }
 }
 /* A DESTINATION, not a queue. A collapsed column draws its head and nothing
  * else, so it takes only the width its name and count need — the board's other
@@ -245,8 +335,10 @@
   color: var(--accentText);
   font-weight: var(--fontWeightMedium);
 }
-/* Two short notes on one line. The tip on the total spells each out. */
+/* Two short notes on one line. The tip on the total spells each out. The line
+   keeps its height when empty, so the bands of a board line up. */
 .board-col-notes {
+  min-block-size: 1lh;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

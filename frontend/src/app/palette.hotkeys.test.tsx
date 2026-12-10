@@ -19,16 +19,12 @@ import { Modal } from "../design-system/modal";
 import { holdExits } from "../design-system/presence-testing";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import type { Command } from "../lib/palettecommand";
 import { useRoute } from "../lib/router";
 import { useShortcutDispatcher } from "../lib/shortcuts";
 import { meFixture } from "../testing/mefixture";
 import { CREATE_ID, CREATE_SCREENS } from "./nav";
-import {
-  type Command,
-  CommandPalette,
-  isCreateCommand,
-  useBuiltinCommands,
-} from "./palette";
+import { CommandPalette, isCreateCommand, useBuiltinCommands } from "./palette";
 import { useCommandPalette } from "./palettehotkey";
 
 // The palette's keys as the shell wires them: the one dispatcher, and the

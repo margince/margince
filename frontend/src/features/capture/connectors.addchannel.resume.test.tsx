@@ -150,7 +150,7 @@ describe("a flow the address names", () => {
       }),
     ).not.toBeInTheDocument();
     // Asking Meta again can subscribe the app, so it waits for the press.
-    const checkAgain = await findButton("connectors.whatsapp.checkAgain");
+    const checkAgain = await findButton("connectors.check.again");
     expect(server.writes).toEqual([]);
     expect(nextButton()).toBeEnabled();
     await user.click(checkAgain);
@@ -177,7 +177,7 @@ describe("a flow the address names", () => {
       WHATSAPP_FIELDS,
       "connectors.whatsapp.verifyAndConnect",
     );
-    await user.click(await findButton("connectors.whatsapp.checkAgain"));
+    await user.click(await findButton("connectors.check.again"));
     await user.click(nextButton());
     expect(
       await screen.findByRole("textbox", {

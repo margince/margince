@@ -1981,6 +1981,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortLinkedRate": "Anteil verknüpft",
   "reporting.cohortEntry.repeat": "Erneut in dieser Phase",
   "reporting.cohortEntry.reopened": "Nach Abschluss wieder geöffnet",
+  "reporting.cohortNotes": "So ist die Tabelle zu lesen",
   "reporting.cohortStillOpenNote":
     "Noch offen heißt: beim Abruf dieser Zahlen gab es noch kein Ergebnis. Diese zählen nicht als verloren und fließen nicht in die Quote ein.",
   "reporting.cohortPartialNote":
@@ -3243,6 +3244,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "shell.logoAria": "Margince",
   "shell.companyLogoAria": "Home von {company}, läuft mit Margince",
   "shell.poweredBy": "Läuft mit Margince",
+  "shell.newSearch": "Neue Suche",
+  "shell.changeSearch": "Suche ändern: {q}",
   "shell.searchEverything": "Suchen oder Margince fragen",
   "shell.back": "Zurück",
   "shell.backToSetup": "Zurück zur Einrichtung",
@@ -3340,13 +3343,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "In dieser Installation ist keine Erweiterung namens „{name}“ aktiviert.",
 
   "search.bestMatch": "Bester Treffer",
-  "search.placeholder":
-    "Kontakte, Unternehmen, Deals, Projekte, Produkte, Aktivitäten, Leads durchsuchen…",
-  "search.prompt": "Gib einen Suchbegriff ein.",
+  "search.prompt": "Gib oben in der Suchleiste ein, was du suchst.",
+  "search.summary": "Treffer für „{q}“, der beste zuerst.",
+  "search.emptyHint":
+    "Prüfe die Schreibweise oder suche nach einem Teil eines Namens, eines Unternehmensnamens oder einer E-Mail-Adresse.",
   "search.empty": "Keine Treffer für „{q}“.",
   "search.timedOut":
     "{kind} konnten für dieses Wort nicht rechtzeitig durchsucht werden. Füge ein weiteres Wort hinzu, um sie zu durchsuchen.",
-  "search.nearMatches": "Meintest du:",
+  "search.nearMatches": "Meintest du",
   "search.group.contact": "Kontakte",
   "search.group.company": "Unternehmen",
   "search.group.deal": "Deals",
@@ -5799,8 +5803,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "email.sending": "Wird gesendet",
   "email.notSentTo": "Nicht an {who} gesendet",
   "email.notSent": "Nicht gesendet",
-  "email.bouncedFrom": "Hat {who} nicht erreicht",
-  "email.bounced": "Nicht angekommen",
+  "email.unconfirmedTo": "Unbestätigt an {who}",
+  "email.unconfirmed": "Unbestätigt",
+  "email.notDelivered": "Nicht zugestellt",
+  "email.deliveryUnconfirmed": "Zustellung nicht bestätigt",
+  "email.sentBack": "Von einem Mailserver zurückgeschickt",
+  "email.bouncedFrom":
+    "Gesendet an {who}, von einem Mailserver zurückgeschickt",
+  "email.bounced": "Gesendet, von einem Mailserver zurückgeschickt",
   "email.access.sentence.workspace": "Alle im Unternehmen können das lesen.",
   "email.access.sentence.team":
     "Alle, die die zugeordneten Datensätze öffnen können, können das lesen.",
@@ -7343,6 +7353,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "recordRoles.builtin.project_manager": "Projektleitung",
   "recordRoles.builtin.technical_contact": "Technische Ansprechperson",
   "recordRoles.builtin.executive_sponsor": "Patenschaft der Geschäftsleitung",
+  "recordRoles.builtin.deal_team": "Am Deal beteiligt",
   "recordRoles.builtin.support_team": "Support-Team",
   "recordRoles.loading": "Rollen werden geladen…",
   "recordRoles.addOpen": "Rolle hinzuf\u00fcgen",
@@ -8144,6 +8155,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
   "extensionReports.unavailable": "Dieser Bericht konnte nicht geladen werden.",
+  "extensionReports.empty": "Noch nichts zu zeigen.",
   "extensionReports.noValue": "Kein Wert",
   "extensionReports.excluded_one":
     "{count} Datensatz ist für dich durch eine Feldberechtigung ausgeblendet.",
@@ -8929,6 +8941,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "whoCanSee.emails.company":
     "E-Mails zu diesem Unternehmen haben ihre eigene Zielgruppe. Öffne eine E-Mail im Verlauf, um zu sehen, wer sie lesen kann.",
   "compose.reply": "Antworten",
+  "compose.businessReply.not_reader":
+    "Nur das Team, das dieses Geschäftskonto liest, kann als dieses Konto antworten.",
+  "compose.businessReply.needs_human":
+    "Ein Assistent kann diese Antwort entwerfen, senden muss sie ein Mensch.",
+  "compose.businessReply.no_reply_right":
+    "Der Kontoinhaber erlaubt keine Antworten von hier. Antworte in der Messaging-App.",
+  "compose.businessReply.window_closed":
+    "Antworten von hier sind bis 24 Stunden nach der letzten Nachricht des Kunden möglich. Antworte in der Messaging-App.",
+  "compose.businessReply.account_offline":
+    "Dieses Geschäftskonto ist nicht verbunden, daher kann keine Antwort in seinem Namen gesendet werden.",
   "invitation.answer.label": "Auf die Einladung antworten",
   "invitation.answer.accepted": "Zusagen",
   "invitation.answer.tentative": "Vielleicht",
@@ -10329,6 +10351,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Prüfung läuft. Die Befunde erscheinen hier, sobald die Prüfung abgeschlossen ist.",
   "review.recheck.label": "Erneut prüfen",
   "review.recheck.starting": "Prüfung wird gestartet…",
+  "review.firstCheck.gaps": "Was die Prüfung nicht lesen konnte",
   "review.firstCheck.cannotLook":
     "Es lässt sich nicht sagen, was eine Prüfung jetzt finden würde, da sie nicht alle nötigen Quellen lesen kann. Das Starten ist trotzdem möglich. Der Lauf meldet dann dieselbe Lücke.",
   "review.check.failed": "Die Prüfung konnte nicht gestartet werden",
@@ -13671,6 +13694,43 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} E-Mail ließ sich nicht hinzufügen und wurde ausgelassen.",
   "backfill.failedNote_other":
     "{count} E-Mails ließen sich nicht hinzufügen und wurden ausgelassen.",
+  "backfill.pstCta": "PST-Datei importieren",
+  "backfill.pstBack": "Zurück",
+  "backfill.pstIntro":
+    "Wähle eine Outlook-Datendatei (.pst). Erst mit „Import starten“ wird etwas importiert.",
+  "backfill.pstFileLabel": "Outlook-Datendatei",
+  "backfill.pstDrop": "Eine .pst-Datei wählen oder hierher ziehen",
+  "backfill.pstUploadProgress": "Fortschritt des Hochladens",
+  "backfill.pstUploading": "{file} wird hochgeladen…",
+  "backfill.pstSize": "Dateigröße: {size}.",
+  "backfill.pstTotal_one": "{count} E-Mail in der Datei.",
+  "backfill.pstTotal_other": "{count} E-Mails in der Datei.",
+  "backfill.pstFolders": "Zu importierende Ordner",
+  "backfill.pstSelected_one": "{count} E-Mail in den angehakten Ordnern.",
+  "backfill.pstSelected_other": "{count} E-Mails in den angehakten Ordnern.",
+  "backfill.pstStartCta": "Import starten",
+  "backfill.runFile": "Aus der Datei {file}.",
+  "backfill.pstError.notPst":
+    "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
+  "backfill.pstError.ansi":
+    "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
+  "backfill.pstError.encrypted":
+    "Die Datei ist passwortgeschützt oder verschlüsselt. Entferne den Schutz in Outlook und exportiere sie erneut.",
+  "backfill.pstError.damaged":
+    "Die Datei ist beschädigt. Repariere sie mit dem Posteingangs-Reparaturprogramm von Outlook und lade sie erneut hoch.",
+  "backfill.pstError.tooMany":
+    "Die Datei enthält mehr Ordner oder E-Mails, als ein Import liest. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
+  "backfill.pstError.tooLarge":
+    "Die Datei ist größer, als diese Installation annimmt. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
+  "backfill.pstError.unsupported":
+    "Nur ein Outlook-Postfach kann eine Datendatei importieren.",
+  "backfill.pstError.running":
+    "Für dieses Postfach läuft bereits ein Import. Warte, bis er endet, und lade die Datei dann erneut hoch.",
+  "backfill.pstError.missing":
+    "Die hochgeladene Datei ist nicht mehr gespeichert. Lade sie erneut hoch.",
+  "backfill.pstError.folderUnknown":
+    "Ein gewählter Ordner ist nicht in der Datei. Lade die Datei erneut hoch.",
+  "connectors.svc.pastEmailFile": "Frühere E-Mails, {file}",
 
   // Connected inboxes (Einstellungen → Verbindungen).
   // Die Einheiten dieser Installation, auf der Einstellungsseite, die bereits
@@ -14167,6 +14227,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt, weil sich seine Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
   "connectors.business.refusedZalo_other":
     "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt, weil sich ihre Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
+  "connectors.business.mediaFailed_one":
+    "Seit {date} konnte {count} Datei aus Nachrichten nicht heruntergeladen werden. Die Nachricht wurde ohne sie abgelegt.",
+  "connectors.business.mediaFailed_other":
+    "Seit {date} konnten {count} Dateien aus Nachrichten nicht heruntergeladen werden. Die Nachrichten wurden ohne sie abgelegt.",
+  "connectors.business.mediaFailedLatest": "Letzte Nachricht bei",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
     "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
@@ -14186,11 +14251,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.pairMatched":
     "Token und Geheimnis passen: Zugriffstoken und App-Geheimnis gehören zur selben Meta-App.",
   "connectors.whatsapp.checkSetup": "Einrichtung prüfen",
-  "connectors.whatsapp.checkTitle": "Einrichtung von {name} prüfen",
+  "connectors.check.title": "Einrichtung von {name} prüfen",
   "connectors.whatsapp.checking": "Prüfung bei Meta…",
   "connectors.whatsapp.checkWebhook":
     "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Eine fehlgeschlagene Prüfung ändert nichts an der Verbindung.",
-  "connectors.whatsapp.checkAgain": "Erneut prüfen",
+  "connectors.check.again": "Erneut prüfen",
   "connectors.whatsapp.signup": "Mit Meta verbinden",
   "connectors.whatsapp.signupTitle": "WhatsApp mit Meta verbinden",
   "connectors.whatsapp.signupHelp":
@@ -14210,10 +14275,38 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
+  "connectors.whatsapp.signupStateExpired":
+    "Die Anmeldung ist nach zehn Minuten abgelaufen, oder Margince konnte die Rückkehr von Meta nicht prüfen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Margince konnte die Rückkehr von Meta keiner Anmeldung zuordnen, die dieser Browser gestartet hat: Meta kam in einem anderen Browser zurück, hier wurde seitdem eine zweite Anmeldung gestartet, oder der Browser blockiert Cookies. Nichts wurde verbunden. Erlaube Cookies für Margince, starte „Mit Meta verbinden“ nur einmal und schließe es im selben Browser ab.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta hat die Anmeldung aus einem anderen Grund als einem abgelaufenen Code abgelehnt. Nichts wurde verbunden, und ein neuer Versuch scheitert sehr wahrscheinlich genauso. Häufige Ursachen sind ein falsches App-Geheimnis unter „Meta-App für WhatsApp“, eine Rückrufadresse, die unter „Gültige OAuth-Weiterleitungs-URIs“ der App fehlt, oder ein Token einer anderen Meta-App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Meta hat die Anmeldung nicht abgeschlossen, oder sie ist abgelaufen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut.",
+    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, findet, wer Margince betreibt, die Ursache im Serverprotokoll.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta kam zurück, bevor die Anmeldung abgeschlossen war. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe jeden Schritt im Fenster von Meta ab.",
+  "connectors.whatsapp.signupNoAccess":
+    "Deine Rolle erlaubt dir nicht mehr, Kanäle zu verbinden. Nichts wurde verbunden. Lass die Nummer von einem Admin verbinden.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Dein Platz hat nur Lesezugriff und kann keine Kanäle verbinden. Nichts wurde verbunden. Lass den Platz von einem Admin hochstufen oder die Nummer von ihm verbinden.",
+  "connectors.whatsapp.signupNoApp":
+    "Die Meta-App für WhatsApp ist nicht mehr eingerichtet. Nichts wurde verbunden. Richte sie mit ihrer Konfigurations-ID auf der Karte „WhatsApp Business“ ein und starte dann „Mit Meta verbinden“ erneut.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Der Anmeldecode von Meta ist abgelaufen oder wurde schon verwendet. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe es ab, ohne die Seite neu zu laden.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Meta war nicht erreichbar. Nichts wurde verbunden. Starte „Mit Meta verbinden“ in einer Minute erneut.",
+  "connectors.whatsapp.signupNoAccount":
+    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut, wähle im Fenster von Meta das Business-Konto und erlaube den Zugriff darauf.",
+  "connectors.whatsapp.platformCloudApi":
+    "Plattform: Cloud API. Meta führt diese Nummer für die Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Plattform: Coexistence. Die Nummer bleibt in der WhatsApp-Business-App in Gebrauch, und die Cloud API erreicht sie auch.",
+  "connectors.whatsapp.platformNeither":
+    "Plattform: weder Cloud API noch Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "Noch erreicht keine Nachricht dieser Nummer Margince. Registriere die Nummer im WhatsApp Manager für die Cloud API und prüfe dann erneut. Soll „Mit Meta verbinden“ sie registrieren, trenne die Nummer zuerst und verbinde sie dann mit „Mit Meta verbinden“. Für eine Nummer, die in der WhatsApp-Business-App bleibt, wähle dort diese Art.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",
@@ -14284,6 +14377,49 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.zaloRefused":
     "Zalo hat die Prüfung abgelehnt, und es wurde nichts gespeichert. Prüfe deine Eingaben und versuche es dann erneut.",
+  "connectors.business.refused.zaloCheckNeedsCredentials":
+    "Zalo erneuert die Tokens dieses Kontos nicht mehr, daher braucht es neue Zugangsdaten. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar aus der Zalo-Entwicklerkonsole ein.",
+  "connectors.business.refused.zaloCheckOAMismatch":
+    "Zalo hat die Tokens dieses Kontos erneuert, aber sie öffnen ein anderes Zalo OA. Wähle „Zugangsdaten ersetzen“ und füge ein Tokenpaar für dieses Zalo OA ein.",
+  "connectors.business.refused.zaloCheckRenewalRunning":
+    "Margince erneuert die Tokens dieses Kontos gerade. Prüfe in einer Minute erneut.",
+  "connectors.business.refused.zaloCheckNotRenewed":
+    "Zalo hat nicht geantwortet oder Margince gebeten zu warten, daher wurden die Tokens nicht erneuert. Das Konto behält seine Tokens. Prüfe in ein paar Minuten erneut.",
+  "connectors.business.refused.zaloCheckOAUnread":
+    "Margince behält die Tokens dieses Kontos, aber Zalo hat nicht gesagt, welches Zalo OA sie öffnen. Prüfe in einer Minute erneut.",
+  "connectors.business.refused.zaloCheckUnsettled":
+    "Zalo hat die Tokens dieses Kontos erneuert, und Margince konnte nicht bestätigen, dass es sie behalten hat. Lade die Seite neu: Braucht das Konto Aufmerksamkeit, wähle „Zugangsdaten ersetzen“.",
+  "connectors.zalo.renewsIn": "Token wird {when} erneuert",
+  "connectors.zalo.renewalDue": "Token-Erneuerung ist fällig",
+  "connectors.zalo.lastRenewed": "Token zuletzt erneuert: {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo hat die Erneuerung des Zugriffstokens abgelehnt. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar aus der Zalo-Entwicklerkonsole ein.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo hat die Tokens erneuert, aber Margince konnte das neue Paar nicht speichern, und das alte gilt nicht mehr. Wähle „Zugangsdaten ersetzen“ und füge ein neues Tokenpaar ein.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo hat auf die letzte Token-Erneuerung nicht geantwortet. Margince versucht es jede halbe Stunde erneut.",
+  "connectors.zalo.renewal.rateLimited":
+    "Zalo hat Margince gebeten, mit der nächsten Token-Erneuerung zu warten. Margince versucht es jede halbe Stunde erneut.",
+  "connectors.zalo.renewal.renewalFailed":
+    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bitte wende dich an die Systemadministration, wenn der Hinweis bleibt.",
+  "connectors.zalo.heldBatches_one":
+    "{count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds wartet darauf, dass das Teammitglied sagt, wer sie geschrieben hat.",
+  "connectors.zalo.heldBatches_other":
+    "{count} Gruppen weitergeleiteter Nachrichten von Teammitgliedern warten darauf, dass die Teammitglieder sagen, wer sie geschrieben hat.",
+  "connectors.zalo.expiredBatches_one":
+    "Zu {count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds kann Margince nicht mehr nachfragen: Das Antwortfenster von Zalo hat sich geschlossen, oder Zalo hat die Rückfrage abgelehnt. Das Teammitglied kann sie bis 7 Tage nach Eingang selbst zuordnen.",
+  "connectors.zalo.expiredBatches_other":
+    "Zu {count} Gruppen weitergeleiteter Nachrichten von Teammitgliedern kann Margince nicht mehr nachfragen: Das Antwortfenster von Zalo hat sich geschlossen, oder Zalo hat die Rückfrage abgelehnt. Die Teammitglieder können sie bis 7 Tage nach Eingang selbst zuordnen.",
+  "connectors.zalo.checking": "Prüfung bei Zalo…",
+  "connectors.zalo.check.renewed": "Zalo hat die Tokens erneuert",
+  "connectors.zalo.check.renewedHelp":
+    "Margince behält das neue Paar und erneuert es wieder, bevor es abläuft.",
+  "connectors.zalo.check.fresh": "Zalo hat die Tokens angenommen",
+  "connectors.zalo.check.freshHelp":
+    "Die Tokens wurden vor wenigen Minuten erneuert, daher hat Margince sie geprüft, ohne sie noch einmal zu erneuern.",
+  "connectors.zalo.check.account": "Zalo OA: {name}",
+  "connectors.zalo.check.accountHelp":
+    "Die Tokens, die Margince hält, öffnen dieses Konto.",
   "connectors.business.disconnectTitle": "{name} trennen?",
   "connectors.business.disconnectHelp":
     "Beim Trennen werden keine neuen Nachrichten empfangen und die gespeicherten Zugangsdaten entfernt. Der Verlauf bleibt. Eine neue Verbindung beginnt mit Zurückgehalten.",
@@ -14483,6 +14619,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne den Kontakt, der die Nachricht gesendet hat, und prüfe den Verlauf.",
   "addChannel.notFiled": "Empfangen {time}, nicht abgelegt",
   "addChannel.waitMessage": "Fertig, sobald die Testnachricht abgelegt ist",
+  "addChannel.echo.title": "Antwort aus der App",
+  "addChannel.echo.filed": "Antwort gesendet {time} und abgelegt",
+  "addChannel.echo.filedHelp":
+    "Antworten, die das Team aus der App sendet, landen im Verlauf des Kunden, im selben Gespräch.",
+  "addChannel.echo.notFiled": "Keine Antwort aus der App abgelegt",
+  "addChannel.echo.arrived":
+    "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
+  "addChannel.whatsapp.echoAsk":
+    "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoMissing":
+    "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
+  "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoMissing":
+    "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
     "Kunden schreiben an den Telegram-Bot des Unternehmens. Mitglieder, die den Kontakt öffnen können, lesen die Nachrichten und antworten in Margince.",
   "addChannel.bot.tokenHelp":
@@ -22837,6 +22987,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.status.sent": "Gesendet",
   "sched.status.cancelled": "Gelöscht",
   "sched.status.parked": "Nicht zugestellt",
+  "sched.status.unconfirmed": "Nicht bestätigt",
   "sched.status.held": "Zurückgehalten",
   "sched.held.consentWithdrawn":
     "Jemand unter den Empfangenden hat die Einwilligung widerrufen, nachdem du diese Nachricht geplant hast. Die Nachricht wird erst gesendet, wenn du an diese Adresse unter einem Zweck schreibst, für den ihre Einwilligung vorliegt.",
@@ -22911,12 +23062,86 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.openSent": "Gesendete Kopie öffnen",
   "sched.sending":
     "An den Versand übergeben. Der Anbieter hat es noch nicht bestätigt.",
-  "sched.parked": "Zustellung fehlgeschlagen: {outcome}",
-  "sched.parkedNoReason":
-    "Zustellung fehlgeschlagen. Die Nachricht ist nicht rausgegangen.",
+  "sched.parked": "Nicht gesendet. {outcome}",
+  "sched.unconfirmed": "Nicht bestätigt. {outcome}",
+  "sched.status.notSent": "Nicht gesendet",
+  "sched.sendAgain": "Erneut senden",
+  "sched.sendAgainFor": "Erneut senden: {subject}",
+  "sched.sentAgain":
+    "Erneut an den Versand übergeben. Die Zeile zeigt, wie es weitergeht.",
+  "sched.noSendAgain":
+    "Diese Nachricht kann nicht erneut gesendet werden. Verwirf sie oder schreibe sie neu.",
+  "sched.discard": "Verwerfen",
+  "sched.discardFor": "Verwerfen: {subject}",
+  "sched.discardTitle": "Diese E-Mail verwerfen?",
+  "sched.discardBody":
+    "Die E-Mail kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
+  "sched.discardBodyUnconfirmed":
+    "Die Nachricht kommt als nicht bestätigt in den Verlauf. Margince sendet sie nicht erneut.",
+  "sched.discardConfirm": "E-Mail verwerfen",
+  "deliveryReason.footer":
+    "In der E-Mail-Fußzeile deines Unternehmens fehlt eine Pflichtangabe. Ein Admin ergänzt sie in den Unternehmensdaten.",
+  "deliveryReason.legal":
+    "Der Nachricht fehlen Angaben, die das Land einer Empfangsadresse verlangt. Ein Admin ergänzt sie in den Unternehmensdaten.",
+  "deliveryReason.objected":
+    "Unter den Empfangenden will jemand diese Art Nachricht nicht erhalten. Nur diese Seite kann das ändern.",
+  "deliveryReason.restricted":
+    "Die Nutzung der Daten zu einer Empfangsadresse ist eingeschränkt. Dein Datenschutzteam entscheidet, wann das endet.",
+  "deliveryReason.noPermission":
+    "Für eine Empfangsadresse ist keine Werbeerlaubnis erfasst. Erfasse sie beim Kontakt und sende dann erneut.",
+  "deliveryReason.unconfirmed":
+    "Für eine Empfangsadresse liegt keine Bestätigung vor, dass Nachrichten erwünscht sind. Nur die Empfangenden selbst können das bestätigen.",
+  "deliveryReason.noReason":
+    "Nichts Erfasstes begründet diese Nachricht an eine Empfangsadresse. Erfasse den Grund beim Kontakt und sende dann erneut.",
+  "deliveryReason.tooMany":
+    "Eine Empfangsadresse hat vorerst so viele Werbenachrichten erhalten wie erlaubt. Sende sie später erneut.",
+  "deliveryReason.noSingleContact":
+    "Eine Empfangsadresse passt zu keinem einzelnen Kontakt. Korrigiere die Adresse beim Kontakt und sende dann erneut.",
+  "deliveryReason.label":
+    "Dem Betreff fehlt die Werbekennzeichnung, die das Land einer Empfangsadresse verlangt. Schreibe die Nachricht mit Kennzeichnung neu.",
+  "deliveryReason.bounced":
+    "Der Mailserver der Empfangsadresse hat die Nachricht zurückgeschickt. Prüfe die Adresse beim Kontakt.",
+  "deliveryReason.bouncedBefore":
+    "Eine frühere Nachricht an eine Empfangsadresse kam zurück, daher wurde diese nicht gesendet. Prüfe die Adresse beim Kontakt.",
+  "deliveryReason.sendScope":
+    "Deine Postfachverbindung darf keine E-Mails senden. Verbinde dein Postfach in den Einstellungen neu.",
+  "deliveryReason.connectionRejected":
+    "Der Anbieter akzeptiert die Postfachverbindung nicht mehr, über die diese Nachricht rausgeht. Verbinde dieses Postfach in den Einstellungen neu.",
+  "deliveryReason.connectionRejectedBot":
+    "Telegram akzeptiert das Bot-Token nicht mehr. Ein Admin wählt beim Telegram-Bot unter Einstellungen → Anbindungen „Token ersetzen“.",
+  "deliveryReason.connectionRejectedChannel":
+    "Der Anbieter akzeptiert die Zugangsdaten dieses Kanals nicht mehr. Ein Admin ersetzt sie bei diesem Kanal unter Einstellungen → Anbindungen.",
+  "deliveryReason.noMailbox":
+    "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
+  "deliveryReason.cannotSend":
+    "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
+  "deliveryReason.sharedMailbox":
+    "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
+  "deliveryReason.senderInactive":
+    "Das Nutzerkonto, das sendet, darf keine E-Mails mehr senden. Ein Admin kann es wiederherstellen.",
+  "deliveryReason.fileGone":
+    "Eine angehängte Datei ist nicht mehr verfügbar. Schreibe die Nachricht mit der Datei neu.",
+  "deliveryReason.filesNotCarried":
+    "Dieser Kanal kann die angehängten Dateien nicht übertragen. Sende die Dateien auf anderem Weg.",
+  "deliveryReason.captionTooLong":
+    "Dieser Kanal erlaubt mit Dateien nur einen kurzen Text, und dieser Text ist länger. Schreibe die Nachricht mit kürzerem Text neu.",
+  "deliveryReason.retries":
+    "Der Mailserver hat die Nachricht nach mehreren Versuchen nicht angenommen.",
+  "deliveryReason.outcomeUnknown":
+    "Der Anbieter hat nie bestätigt, ob die Nachricht angekommen ist. Prüfe die Unterhaltung, bevor du die Nachricht erneut sendest, damit sie nicht doppelt ankommt.",
+  "deliveryReason.waitedTooLong":
+    "Die Nachricht hat zu lange auf den Versand gewartet.",
+  "deliveryReason.setup":
+    "Die E-Mail-Einrichtung ist unvollständig. Ein Admin vervollständigt sie.",
+  "deliveryReason.refused":
+    "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
+  "deliveryReason.other":
+    "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
   "sched.retryNote":
     "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
+  "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
+  "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",
   "sched.openQueue": "Geplante Nachrichten öffnen",
   "sched.willSend": "Versand: {when}",
   "outbox.name": "Geplante Nachrichten",
@@ -23146,7 +23371,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.committee.owner": "Verantwortlich",
   "deal.committee.ourTeam": "Dein Team",
   "deal.committee.theirTeam": "Kundenseite",
-  "deal.committee.legend": "Was die Zeichen bedeuten",
   "deal.committee.noRole": "Keine Rolle gesetzt",
   "deal.committee.seatWrote":
     "{role} · {engagement} · zuletzt geschrieben am {date}",
@@ -23192,7 +23416,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.meetCompanyWithheld":
     "Das Unternehmen dieses Deals ist nicht mit dir geteilt, daher kann hier kein Termin gebucht werden.",
   "deal.committee.card": "Gremium",
-  "deal.committee.change": "Stakeholder ändern oder entfernen",
+  "deal.committee.added":
+    "Von Margince hinzugefügt, weil sie an den Einträgen dieses Deals beteiligt sind oder darin genannt werden",
+  "deal.committee.addColleague": "Teammitglied hinzufügen",
+  "deal.committee.takeOff": "{name} vom Deal nehmen",
+  "deal.committee.editRole": "Rolle bearbeiten: {role}",
+  "deal.committee.removeRole": "{name} als {role} vom Deal nehmen",
   "deal.links.card": "Verknüpfungen",
   "deal.links.add": "Verknüpfung hinzufügen",
   "deal.links.none": "Dieser Deal ist mit keinem anderen Datensatz verknüpft.",

@@ -43,7 +43,7 @@ async function connectWhatsApp(server: ReturnType<typeof fakeServer>) {
     WHATSAPP_FIELDS,
     "connectors.whatsapp.verifyAndConnect",
   );
-  await screen.findByText(en["connectors.whatsapp.checkAgain"]);
+  await screen.findByText(en["connectors.check.again"]);
   return mounted;
 }
 
@@ -137,9 +137,10 @@ describe("connecting a WhatsApp number", () => {
       ),
       expect.stringContaining(en["connectors.whatsapp.subscribedNow"]),
       expect.stringContaining(en["connectors.whatsapp.pairMatched"]),
+      expect.stringContaining(en["connectors.whatsapp.platformCloudApi"]),
     ]);
     expect(nextButton()).toBeEnabled();
-    await user.click(button("connectors.whatsapp.checkAgain"));
+    await user.click(button("connectors.check.again"));
     await waitFor(() =>
       expect(server.writes).toContain(
         "POST /channel-connections/whatsapp/wa-new/setup",
@@ -157,7 +158,7 @@ describe("connecting a WhatsApp number", () => {
     const server = fakeServer({ whatsappSetup: 502 });
     const { user } = await connectWhatsApp(server);
     expect(nextButton()).toBeEnabled();
-    await user.click(button("connectors.whatsapp.checkAgain"));
+    await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();

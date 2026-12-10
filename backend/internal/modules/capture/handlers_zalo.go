@@ -179,20 +179,47 @@ func (h ChannelHandlers) DisconnectZaloOAConnection(w http.ResponseWriter, r *ht
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// CheckZaloOAConnectionSetup renews a connected Official Account's tokens now
+// and confirms the OA they open.
+func (h ChannelHandlers) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	if !h.composed(w, r) {
+		return
+	}
+	setup, err := h.store.CheckZaloSetup(r.Context(), ids.UUID(id))
+	if err != nil {
+		writeChannelErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOASetupResult{
+		OaId: setup.OA.ID, OaName: optionalString(setup.OA.Name), TokenExpiresAt: setup.ExpiresAt, Renewed: setup.Renewed,
+	})
+}
+
 func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.ZaloOAConnection {
 	out := crmcontracts.ZaloOAConnection{
 		Id:             openapi_types.UUID(c.ID),
 		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
-		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt,
-		OaId:         c.OAID,
-		AppId:        c.AppID,
-		DisplayName:  c.DisplayName,
-		OaName:       optionalString(c.OAName),
-		Status:       crmcontracts.ZaloOAConnectionStatus(c.Status),
-		ConnectedAt:  c.ConnectedAt,
-		WebhookUrl:   h.webhookURL(zaloWebhookPath),
-		SeatId:       optionalUUID(c.SeatID),
-		ReaderTeamId: optionalUUID(c.ReaderTeam),
+		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt, LastEchoAt: c.LastEchoAt,
+		FailedMediaDownloads: &c.FailedMediaDownloads, FailedMediaSince: c.FailedMediaSince, LastFailedMediaActivityId: optionalUUID(c.LastFailedMedia),
+		OaId:           c.OAID,
+		AppId:          c.AppID,
+		DisplayName:    c.DisplayName,
+		OaName:         optionalString(c.OAName),
+		Status:         crmcontracts.ZaloOAConnectionStatus(c.Status),
+		ConnectedAt:    c.ConnectedAt,
+		WebhookUrl:     h.webhookURL(zaloWebhookPath),
+		SeatId:         optionalUUID(c.SeatID),
+		ReaderTeamId:   optionalUUID(c.ReaderTeam),
+		TokenExpiresAt: c.TokenExpiresAt, LastRenewedAt: c.TokenRenewedAt,
+		HeldColleagueBatches: new(c.HeldColleagueBatches()), ExpiredColleagueBatches: new(c.ExpiredColleagueBatches()),
+	}
+	if c.TokenExpiresAt != nil {
+		due := c.TokenExpiresAt.Add(-ZaloRenewWithin)
+		out.TokenRenewsAt = &due
+	}
+	if c.TokenRenewalRefusal != nil {
+		refusal := crmcontracts.ZaloOAConnectionTokenRenewalRefusal(*c.TokenRenewalRefusal)
+		out.TokenRenewalRefusal = &refusal
 	}
 	if c.Visibility != nil {
 		v := crmcontracts.ZaloOAConnectionMailVisibility(*c.Visibility)

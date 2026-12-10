@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../api/schema";
 import type { MessageKey } from "../i18n/en";
 import { problemCode, problemDetails, problemFieldErrors } from "./problembody";
 
@@ -29,12 +30,41 @@ const CHAT_CREDENTIAL_REFUSALS: Readonly<
   zalo_token_spent: "zaloTokenSpent",
   zalo_unreachable: "zaloUnreachable",
   zalo_setup_refused: "zaloRefused",
+  zalo_check_needs_credentials: "zaloCheckNeedsCredentials",
+  zalo_check_oa_mismatch: "zaloCheckOAMismatch",
+  zalo_check_renewal_running: "zaloCheckRenewalRunning",
+  zalo_check_not_renewed: "zaloCheckNotRenewed",
+  zalo_check_oa_unread: "zaloCheckOAUnread",
+  zalo_check_unsettled: "zaloCheckUnsettled",
 };
 
 function chatCredentialRefusalCopy(): [string, MessageKey][] {
   return Object.entries(CHAT_CREDENTIAL_REFUSALS).map(([code, name]) => [
     code,
     `connectors.business.refused.${name}`,
+  ]);
+}
+
+type BusinessReplyRefusal = NonNullable<
+  components["schemas"]["ActivityBusinessReply"]["refusal"]
+>;
+
+// A refused business reply names its reason in the code business_reply_<reason>,
+// worded as the composer words a disabled Reply.
+const BUSINESS_REPLY_REFUSAL_COPY: Readonly<
+  Record<BusinessReplyRefusal, MessageKey>
+> = {
+  not_reader: "compose.businessReply.not_reader",
+  needs_human: "compose.businessReply.needs_human",
+  no_reply_right: "compose.businessReply.no_reply_right",
+  window_closed: "compose.businessReply.window_closed",
+  account_offline: "compose.businessReply.account_offline",
+};
+
+function businessReplyRefusalCopy(): [string, MessageKey][] {
+  return Object.entries(BUSINESS_REPLY_REFUSAL_COPY).map(([reason, key]) => [
+    `business_reply_${reason}`,
+    key,
   ]);
 }
 
@@ -53,6 +83,14 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["approval_needs_wider_sight", "approval.preview.needsWiderSight"],
   // An edit that moves an entity id; the detail names JSON paths.
   ["retargeted", "approval.editRetargeted"],
+  // An Outlook data file the import refused, or a stored one that is gone.
+  ["pst_not_a_pst", "backfill.pstError.notPst"],
+  ["pst_ansi", "backfill.pstError.ansi"],
+  ["pst_encrypted", "backfill.pstError.encrypted"],
+  ["pst_damaged", "backfill.pstError.damaged"],
+  ["pst_too_many_items", "backfill.pstError.tooMany"],
+  ["file_missing", "backfill.pstError.missing"],
+  ["folder_unknown", "backfill.pstError.folderUnknown"],
   ["gateway_unavailable", "common.gatewayUnavailable"],
   ["request_timed_out", "common.requestTimedOut"],
   ["assistant_unavailable", "common.assistantUnavailable"],
@@ -92,6 +130,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["slot_taken", "common.duplicate.slotTaken"],
   ["import_source_busy", "import.sourceBusy"],
   ...chatCredentialRefusalCopy(),
+  ...businessReplyRefusalCopy(),
   // The team chat link refusals: each detail is an English API sentence.
   ["channel_bot_not_connected", "channelLink.refused.botNotConnected"],
   ["channel_not_found", "channelLink.refused.channelNotFound"],

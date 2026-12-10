@@ -53,6 +53,8 @@ export type ReportsStubOpts = {
   // only one of the three fields passes against it, and the caption then
   // renders with an undefined zone.
   partialFrame?: boolean;
+  // The instant a report was cut, by report; absent, every report shares one.
+  asOf?: Readonly<Record<string, string>>;
   // The base currency results carry, read per request so a suite can change
   // it between two runs of one report, as a reconfigured installation does.
   baseCurrency?: string;
@@ -221,7 +223,7 @@ function reportAnswer(key: string, opts: ReportsStubOpts) {
     ...(opts.totalRows?.[key] == null
       ? {}
       : { total_rows: opts.totalRows[key] }),
-    as_of: "2026-03-04T09:00:00Z",
+    as_of: opts.asOf?.[key] ?? "2026-03-04T09:00:00Z",
     ...frame,
     derivation_url: `/v1/reports/${key}/derivation?by=stage_id&agg=sum:amount_minor:raw_minor&stage_id=pl-s1`,
   };

@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import { RecordNextBar } from "../../components/latestinbound";
+import {
+  ColleagueWorkBar,
+  RecordNextBar,
+} from "../../components/latestinbound";
 import { taskLine, useTaskHolder } from "../../components/taskassignee";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDueCompact } from "../../format/format.dates";
 import { useLocale, usePlural, useT, type Words } from "../../i18n";
+import { colleagueWork } from "../../lib/colleaguework";
 import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { type LatePromise, latePromise } from "../../lib/latepromise";
 import {
@@ -12,7 +16,7 @@ import {
   useReadsOnly,
   useSetAsideWords,
 } from "../../lib/setasidewords";
-import { tasksPeek } from "../../lib/standingpeeks";
+import { type PeekWords, tasksPeek } from "../../lib/standingpeeks";
 import { taskDetail } from "../../lib/taskdetail";
 import { useViewerZone } from "../../lib/viewerzone";
 import { DismissFailed, useCompanySetAside } from "./companysetaside";
@@ -46,8 +50,12 @@ export function promisedTask(view: Company360): NextStep | undefined {
 }
 
 /** The task the bar draws: the moment's own when it names something owed,
- *  else the first open one. */
+ *  else the first open one. When the open work is all colleagues', the bar
+ *  draws none of it as the reader's. */
 export function nextBarTask(view: Company360): NextStep | undefined {
+  if (colleagueWork(view.moment)) {
+    return undefined;
+  }
   return view.moment && view.moment.rule !== "nothing_needed"
     ? promisedTask(view)
     : view.next_steps?.data[0];
@@ -88,6 +96,57 @@ export function otherTasks(
     return undefined;
   }
   return steps.data.length - (shown ? 1 : 0);
+}
+
+/**
+ * Where the colleague line leads. Commitments alone are not on the Tasks tab,
+ * so the server names the contact they came from instead.
+ */
+function colleagueTarget(
+  moment: NonNullable<Company360["moment"]>,
+  onOpenTasks: () => void,
+  onOpenRecord?: (entityType: string, entityId: string) => void,
+): (() => void) | undefined {
+  const to = moment.recommended_action.destination;
+  if (to?.surface !== "record") {
+    return onOpenTasks;
+  }
+  const { entity_type: type, entity_id: id } = to;
+  return type && id && onOpenRecord ? () => onOpenRecord(type, id) : undefined;
+}
+
+/** "+N tasks": every open task behind the bar, when the whole list was read. */
+function tasksMore(
+  view: Company360,
+  shown: NextStep | undefined,
+  words: PeekWords,
+  onOpenTasks: () => void,
+  onOpenTask?: (activityId: string) => void,
+) {
+  const count = otherTasks(view, shown);
+  if (count === undefined) {
+    return undefined;
+  }
+  const others = (view.next_steps?.data ?? []).filter(
+    (step) => step.activity_id !== shown?.activity_id,
+  );
+  return {
+    count,
+    onOpen: onOpenTasks,
+    peek: tasksPeek(
+      others.map((step) => ({
+        id: step.activity_id,
+        subject: step.subject,
+        dueAt: step.due_at,
+        dueHasTime: step.due_has_time,
+        dueIntent: step.due_intent,
+        overdue: step.overdue,
+      })),
+      words,
+      count,
+      onOpenTask,
+    ),
+  };
 }
 
 /**
@@ -135,30 +194,13 @@ export function CompanyNextBar({
   // The bar's task is the account's, not the reader's: its line names who holds it.
   const holder = useTaskHolder(task?.assignee_id, task?.assignee_name);
   const heldBy = (rest: ReactNode) => (task ? taskLine([holder, rest]) : rest);
-  const count = otherTasks(view, task);
-  const others = (view.next_steps?.data ?? []).filter(
-    (step) => step.activity_id !== task?.activity_id,
+  const more = tasksMore(
+    view,
+    task,
+    { t, plural, locale, zone, companyZone },
+    onOpenTasks,
+    onOpenTask,
   );
-  const more =
-    count === undefined
-      ? undefined
-      : {
-          count,
-          onOpen: onOpenTasks,
-          peek: tasksPeek(
-            others.map((step) => ({
-              id: step.activity_id,
-              subject: step.subject,
-              dueAt: step.due_at,
-              dueHasTime: step.due_has_time,
-              dueIntent: step.due_intent,
-              overdue: step.overdue,
-            })),
-            { t, plural, locale, zone, companyZone },
-            count,
-            onOpenTask,
-          ),
-        };
   if (moment) {
     const defer = momentDefer(moment, deferOf);
     return (
@@ -186,6 +228,16 @@ export function CompanyNextBar({
         />
         {failure && <DismissFailed failure={failure} />}
       </>
+    );
+  }
+  const colleagues = colleagueWork(view.moment);
+  if (colleagues) {
+    return (
+      <ColleagueWorkBar
+        moment={colleagues}
+        onOpen={colleagueTarget(colleagues, onOpenTasks, onOpenRecord)}
+        more={more}
+      />
     );
   }
   return (

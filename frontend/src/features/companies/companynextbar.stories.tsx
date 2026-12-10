@@ -67,12 +67,15 @@ function view(moment: Moment): Company360 {
   };
 }
 
-function Bar({ data }: Readonly<{ data: Company360 }>) {
+function Bar({
+  data,
+  locale,
+}: Readonly<{ data: Company360; locale?: "en" | "de" }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read"], contact: ["read", "update"] }),
   });
   return (
-    <StoryProviders>
+    <StoryProviders locale={locale}>
       <CompanyNextBar
         view={data}
         onOpenTasks={() => {}}
@@ -166,4 +169,93 @@ export const UnbrokenVerbLabelPhone: Story = {
     await expect(bar).not.toBeNull();
     if (bar) await expectTextFits(verb, bar.getBoundingClientRect());
   },
+};
+
+// The reader owes nothing on the account and a colleague does. The bar names
+// the colleague and the count in the server's line, and opens where the
+// server's action leads. The colleague's late task is no headline.
+// The server writes the line in the reader's language, so each language has its own story.
+function colleagueWork(
+  headline: string,
+  whyNow: string,
+  label: string,
+  destination: Moment["recommended_action"]["destination"] = {
+    surface: "task_list",
+    entity_type: "company",
+    entity_id: company.id,
+  },
+) {
+  return {
+    ...view({
+      claim_key: "moment:nothing_needed",
+      evidence_fingerprint: "quiet",
+      rule: "nothing_needed",
+      headline,
+      why_now: whyNow,
+      confidence: "observed_fact",
+      evidence: [],
+      recommended_action: {
+        kind: "open_record",
+        label,
+        state: "available",
+        destination,
+      },
+    }),
+    next_steps: {
+      data: [
+        {
+          activity_id: "t-1",
+          subject: "Send the revised quote",
+          due_at: "2026-09-14T17:00:00Z",
+          overdue: true,
+          assignee_id: "u-priya",
+          assignee_name: "Priya Raman",
+        },
+      ],
+      page,
+    },
+  };
+}
+
+export const ColleaguesOpenWork: Story = {
+  render: () => (
+    <Bar
+      data={colleagueWork(
+        "Priya Raman has 1 open task here",
+        "Colleagues hold this open work.",
+        "Open the tasks",
+      )}
+    />
+  ),
+};
+
+// The colleague's open work is one commitment and no task. The Tasks tab
+// would not list it, so the button opens the contact it came from.
+export const ColleaguesOpenCommitment: Story = {
+  render: () => (
+    <Bar
+      data={{
+        ...colleagueWork(
+          "Priya Raman has 1 open task here",
+          "Colleagues hold this open work.",
+          "Open the contact",
+          { surface: "record", entity_type: "contact", entity_id: "c-greta" },
+        ),
+        next_steps: { data: [], page },
+      }}
+    />
+  ),
+};
+
+export const ColleaguesOpenWorkGerman: Story = {
+  render: () => (
+    <Bar
+      locale="de"
+      data={colleagueWork(
+        "Priya Raman hat hier 1 offene Aufgabe",
+        "Diese offene Arbeit liegt bei Teammitgliedern.",
+        "Aufgaben öffnen",
+      )}
+    />
+  ),
 };

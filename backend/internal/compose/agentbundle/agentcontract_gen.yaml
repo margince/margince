@@ -8305,7 +8305,9 @@ paths:
       security: [{bearerAuth: []}]
       summary: Delete a scheduled message before it fires.
       description: |-
-        Nothing is transmitted and nothing reaches the timeline.
+        Nothing is transmitted and nothing reaches the timeline. A message that already fired
+        and whose delivery the send checks parked (`delivery_status` `parked`) is discarded the
+        same way: it ends `cancelled`, and its delivery and saved copy stay as they are.
 
         Needs the passport permission Change records.
 
@@ -8319,7 +8321,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '409':
-          description: It already fired or was already canceled.
+          description: It was sent, is still being delivered, or was already canceled.
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -28687,6 +28689,8 @@ components:
         thread_key: {type: string, description: The contact History conversation key.}
         preview: {type: string, maxLength: 240}
         native_url: {type: string, format: uri, description: A provider link to the exact customer when available.}
+        reply:
+          $ref: '#/components/schemas/ActivityBusinessReply'
     WebsiteInquiryWork:
       type: object
       description: Inquiry facts under the current task and source content permissions. Missing source facts remain unknown.
@@ -30413,6 +30417,17 @@ components:
             Why it did not arrive, in the words it was recorded with, written for a human
             because a rep is the one who has to act on it. Null unless the state is `parked`
             or `bounced`.
+        reason_code:
+          type: [string, 'null']
+          description: |-
+            What stopped it, as a code a client turns into a sentence in the reader's language.
+            `bounced` for a bounce. For a parked message a consent refusal carries the consent
+            engine's reason code, such as `footer_incomplete`. Otherwise one of
+            `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
+            `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
+            `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
+            `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+            sentence for one it does not know. Null unless the state is `parked` or `bounced`.
         delivered_at:
           type: [string, 'null']
           format: date-time
@@ -31019,6 +31034,7 @@ components:
         state: {type: string, enum: [none, queued, running, done, error, cancelled]}
         backfill_id: {type: [string, 'null'], format: uuid}
         window: {type: [string, 'null'], enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m, null]}
+        file_name: {type: [string, 'null'], description: 'Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.'}
         offered_windows:
           type: array
           items: {type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m]}
@@ -36884,6 +36900,11 @@ components:
           type: boolean
           description: >-
             True when the task `task_activity_id` names is open and this reader may see it. Set only by the contact 360 read; absent elsewhere and when the claim names no task. `next_steps` is capped, so a claim whose task is past the cap still counts as owed, and one whose task is done or hidden does not.
+        task_assignee_id:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Who the open task `task_activity_id` names is assigned to. A promise whose task is past the `next_steps` cap is held by them. Set only by the contact 360 read, and only when `task_open` is true and the task has an assignee.
         taken_by_user_id:
           type: [string, 'null']
           format: uuid
@@ -37091,7 +37112,8 @@ components:
         generated_by: {$ref: '#/components/schemas/WrittenBy'}
         scope:
           $ref: '#/components/schemas/ProjectScope'
-          description: The project this was narrowed to, when the request named one.
+          description: >-
+            The project this was narrowed to: the one the meeting is filed under, else the one the request named. Absent when the brief was read unscoped.
         sections:
           type: array
           description: >-
@@ -38002,8 +38024,8 @@ components:
         surface:
           type: string
           description: >-
-            `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly.
-          enum: [composer, meeting_brief, research, record, task, activity_log, booking, privacy_notice]
+            `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
+          enum: [composer, meeting_brief, research, record, task, activity_log, booking, privacy_notice, task_list]
         entity_type:
           type: [string, 'null']
           enum: [contact, company, deal, activity, null]
@@ -42236,6 +42258,26 @@ components:
           enum: [archived, no_address, lead_closed]
           description: >-
             Why no email goes to the target: `archived` for an archived contact, `no_address` for a contact or lead with no address an email may use, and `lead_closed` for a lead that was promoted or disqualified.
+    ActivityBusinessReply:
+      type: object
+      additionalProperties: false
+      required: [anchor_id]
+      description: >-
+        A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+      properties:
+        anchor_id:
+          type: string
+          format: uuid
+          description: The message a reply sent from this row answers, which `send-message` takes as its `{id}`.
+        refusal:
+          type: string
+          enum: [not_reader, needs_human, no_reply_right, window_closed, account_offline]
+          description: >-
+            Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+        window_closes_at:
+          type: string
+          format: date-time
+          description: When the network stops taking a reply to the customer's last message; absent when the customer never wrote.
     ActivityLink:
       type: object
       required: [entity_type, entity_id]
@@ -42885,6 +42927,8 @@ components:
             Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a commitment made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
         email_target:
           $ref: '#/components/schemas/ActivityEmailTarget'
+        business_reply:
+          $ref: '#/components/schemas/ActivityBusinessReply'
         source:
           type: string
           description: >-
@@ -44593,9 +44637,20 @@ components:
             Where the delivery stands once the message fired, null before. `in_progress`: handed to the
             delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
             `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+            After `sendScheduledSendAgain` it is the state of the repeat.
         delivery_outcome:
           type: [string, 'null']
           description: The delivery's own reason, present only when `delivery_status` is `parked`.
+        delivery_reason_code:
+          type: [string, 'null']
+          description: |-
+            What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
+            The codes are those of `EmailDelivery.reason_code`.
+        can_send_again:
+          type: boolean
+          description: |-
+            The caller may send the parked message again with `sendScheduledSendAgain`. False once it
+            was sent again, for a message an agent wrote, and for any caller but its human sender.
         sent_at:
           type: [string, 'null']
           format: date-time

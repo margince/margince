@@ -23,7 +23,7 @@ import {
 } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
-import { installComposeClock, pressSend } from "./compose.testkit";
+import { installComposeClock, pressSend } from "../../testing/compose.testkit";
 import {
   calls,
   composer,

@@ -22,11 +22,26 @@ export type BusinessAccount = Pick<
   | "lastErrorClass"
   | "refusedDeliveries"
   | "refusedSince"
+  | "failedMediaDownloads"
+  | "failedMediaSince"
+  | "lastFailedMediaActivityId"
+  | "lastEchoAt"
 > &
   Pick<
     Partial<components["schemas"]["WhatsAppConnection"]>,
     "webhookVerifiedAt"
-  > & { name: string };
+  > &
+  Partial<ZaloHealth> & { name: string };
+/** What only a Zalo OA reports: its token renewal and its colleague batches. */
+export type ZaloHealth = Pick<
+  components["schemas"]["ZaloOAConnection"],
+  | "tokenExpiresAt"
+  | "tokenRenewsAt"
+  | "lastRenewedAt"
+  | "tokenRenewalRefusal"
+  | "heldColleagueBatches"
+  | "expiredColleagueBatches"
+>;
 // The typed fields only; createBusinessAccount sets `verify` itself.
 export type BusinessDraft = Omit<
   components["schemas"]["CreateWhatsAppConnectionRequest"],
@@ -202,6 +217,17 @@ export async function findWhatsAppNumbers(
       cache: "no-store",
     }),
   ).data;
+}
+
+export type ZaloSetup = components["schemas"]["ZaloOASetupResult"];
+
+/** Renews a connected OA's tokens now and reads the OA they open. */
+export async function checkZaloSetup(id: string): Promise<ZaloSetup> {
+  return unwrap(
+    await api.POST("/channel-connections/zalo-oa/{id}/setup", {
+      params: { path: { id } },
+    }),
+  );
 }
 
 export async function checkWhatsAppSetup(id: string): Promise<WhatsAppSetup> {

@@ -76,6 +76,7 @@ var (
 	CaptureEnrichTypes         = NewTypeSet("activity.captured", "activity.updated", "contact.created")
 	StandingLineTypes          = NewTypeSet("activity.captured", "activity.updated")
 	StageEvidenceTypes         = NewTypeSet("contract.status_changed", "activity.captured", "activity.updated", "offer.sent", "deal.stage_changed")
+	DealSeatsTypes             = NewTypeSet("activity.captured", "activity.updated", "deal.created", "deal.updated", "deal.stage_changed")
 	// ActivityNarrowingTypes leave fewer members able to read an activity:
 	// archived, restricted, or its audience changed.
 	ActivityNarrowingTypes = NewTypeSet("activity.updated", "activity.archived", "retention.restricted")

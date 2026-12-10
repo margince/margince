@@ -175,23 +175,17 @@ export function DealsScreen({
   // won/lost are reached through the confirmed advance, never at create.
   const openStages = stages.filter((stage) => stage.semantic === "open");
 
-  const {
-    openDeal,
-    cardDragHandlers,
-    columnDropHandlers,
-    requestAdvance,
-    confirmPending,
-    dismissPending,
-  } = useBoardInteractions({
-    stages,
-    loadedDeals: stageColumns.deals,
-    advance,
-    setPending,
-    setReopening: (asked) => {
-      advance.reset();
-      setReopening(asked);
-    },
-  });
+  const { moveCard, requestAdvance, confirmPending, dismissPending } =
+    useBoardInteractions({
+      stages,
+      loadedDeals: stageColumns.deals,
+      advance,
+      setPending,
+      setReopening: (asked) => {
+        advance.reset();
+        setReopening(asked);
+      },
+    });
 
   // Shared between the board and the table surface: whichever view is
   // showing, the action lives in the surface's own header, not a wrap sibling.
@@ -261,9 +255,7 @@ export function DealsScreen({
         stageTotalsQuery={stageTotalsQuery}
         totalsWithheld={totalsWithheld}
         companies={companiesQuery.data?.data ?? []}
-        openDeal={openDeal}
-        cardDragHandlers={cardDragHandlers}
-        columnDropHandlers={columnDropHandlers}
+        moveCard={moveCard}
         requestAdvance={requestAdvance}
       />
     ) : undefined;

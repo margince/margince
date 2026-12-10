@@ -130,7 +130,8 @@ var historyCandidates = `a.archived_at IS NULL
 	       OR EXISTS (
 	         SELECT 1 FROM activity_link pl
 	         WHERE pl.activity_id = a.id AND pl.entity_type = 'contact'
-	           AND pl.contact_id = ANY($%[4]d)))
+	           AND pl.contact_id = ANY($%[4]d))
+	       OR %[8]s)
 	  AND %[5]s
 	  AND %[6]s`
 
@@ -145,21 +146,27 @@ var historyCandidates = `a.archived_at IS NULL
 func (s *Service) readHistory(
 	ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time,
 ) ([]HistoryIn, error) {
-	return s.readHistoryOf(ctx, tx, room, project, now, room.Room, historyCap)
+	return s.readHistoryOf(ctx, tx, room, project, now, roomMembers{contacts: room.Room, leads: room.Leads}, historyCap)
 }
 
-// readHistoryOf is readHistory for any set of contacts: the room's own, or the
+// roomMembers is whose conversations a history read takes: contacts by
+// participation or link, and leads by link.
+type roomMembers struct {
+	contacts, leads []ids.UUID
+}
+
+// readHistoryOf is readHistory for any set of contacts and leads: the room's own, or the
 // colleagues at its company. One reader keeps the row scope, the audience arm,
 // the mailbox-copy grouping and the exchange predicate in one place.
 func (s *Service) readHistoryOf(
 	ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time,
-	contactIDs []ids.UUID, limit int,
+	members roomMembers, limit int,
 ) ([]HistoryIn, error) {
-	if len(contactIDs) == 0 {
+	if len(members.contacts) == 0 && len(members.leads) == 0 {
 		return nil, nil
 	}
 	for _, foldRows := range connector.FoldBounds(limit) {
-		history, full, err := s.readHistoryAt(ctx, tx, room, project, now, contactIDs, limit, foldRows)
+		history, full, err := s.readHistoryAt(ctx, tx, room, project, now, members, limit, foldRows)
 		if err != nil || foldRows == 0 || !connector.FoldIncomplete(len(history), limit, full) {
 			return history, err
 		}
@@ -171,7 +178,7 @@ func (s *Service) readHistoryOf(
 // or unbounded at zero. Its second result says the fold saw every candidate.
 func (s *Service) readHistoryAt(
 	ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time,
-	contactIDs []ids.UUID, limit, foldRows int,
+	members roomMembers, limit, foldRows int,
 ) ([]HistoryIn, bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -206,7 +213,8 @@ func (s *Service) readHistoryAt(
 		reach = room.Opens
 	}
 	floor := fmt.Sprintf("$%d", arg(reach.AddDate(0, -historyMonths, 0)))
-	attendeePos := arg(contactIDs)
+	attendeePos := arg(members.contacts)
+	leadsPos := arg(members.leads)
 	within := projectWithinPredicate("a", "hw", project, arg)
 	otherDeal, err := scopeFor(ctx, "deal", "fd", arg)
 	if err != nil {
@@ -215,7 +223,7 @@ func (s *Service) readHistoryAt(
 
 	candidates := fmt.Sprintf(historyCandidates,
 		roomPos, occurredday.WithinSQL("a", floor, opens), happened, attendeePos, scope, within,
-		relstrength.InteractionCountsAtSQL("a", nowAt))
+		relstrength.InteractionCountsAtSQL("a", nowAt), leadLinkedSQL("a", leadsPos))
 	// A held meeting's invitation mail is the meeting, as History reads it. Only
 	// behind a meeting every reader may open, so no readable mail hides behind one.
 	candidates += " AND " + activities.InvitationFoldSQL(candidates, auth.WorkspaceAudienceSQL("a")+" AND a.restricted_at IS NULL")

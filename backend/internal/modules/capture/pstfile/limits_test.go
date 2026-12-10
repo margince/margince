@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package pstfile
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"mime/quotedprintable"
+	"net/mail"
+	"strings"
+	"testing"
+)
+
+func walkAll(t *testing.T, msgs []*wmsg, o wopts, lim Limits) ([]Message, error) {
+	t.Helper()
+	top := &wfolder{name: "Top", kids: []*wfolder{{name: "Inbox", msgs: msgs}}}
+	data := buildPST(top, o)
+	r, err := Open(bytes.NewReader(data), int64(len(data)), lim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []Message
+	err = r.Walk(context.Background(), nil, func(msg Message) error { got = append(got, msg); return nil })
+	return got, err
+}
+
+func walkOne(t *testing.T, m *wmsg, lim Limits) ([]byte, error) {
+	t.Helper()
+	got, err := walkAll(t, []*wmsg{m}, wopts{}, lim)
+	if len(got) == 0 {
+		return nil, err
+	}
+	return got[len(got)-1].MIME, err
+}
+
+// bodyOf walks a message with a plain body and no attachments, requires that
+// one message came out, and returns its decoded body.
+func bodyOf(t *testing.T, m *wmsg, lim Limits) string {
+	t.Helper()
+	got, err := walkAll(t, []*wmsg{m}, wopts{}, lim)
+	if err != nil || len(got) != 1 {
+		t.Fatalf("want one message and no error, got %d messages, err %v", len(got), err)
+	}
+	msg, err := mail.ReadMessage(bytes.NewReader(got[0].MIME))
+	if err != nil {
+		t.Fatalf("reading the message: %v", err)
+	}
+	body, err := io.ReadAll(quotedprintable.NewReader(msg.Body))
+	if err != nil {
+		t.Fatalf("decoding the body: %v", err)
+	}
+	return strings.ReplaceAll(string(body), "\r\n", "\n")
+}
+
+func TestRecipientAndAttachmentCountsAreCapped(t *testing.T) {
+	var rcpts []wrcpt
+	for i := 0; i <= maxRecipients; i++ {
+		rcpts = append(rcpts, wrcpt{name: "n", smtp: fmt.Sprintf("u%d@example.test", i), kind: 1})
+	}
+	if _, err := walkOne(t, &wmsg{subject: "many", plain: "x", rcpts: rcpts}, Limits{}); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("recipients: err = %v", err)
+	}
+	var atts []watt
+	for i := 0; i <= maxAttachments; i++ {
+		atts = append(atts, watt{name: "a", method: 5})
+	}
+	if _, err := walkOne(t, &wmsg{subject: "many", plain: "x", atts: atts}, Limits{}); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("attachments: err = %v", err)
+	}
+}
+
+func TestSmallFieldsShareOneMessageBudget(t *testing.T) {
+	var rcpts []wrcpt
+	for i := range 200 {
+		rcpts = append(rcpts, wrcpt{name: strings.Repeat("n", 100), smtp: fmt.Sprintf("u%d@example.test", i), kind: 1})
+	}
+	if _, err := walkOne(t, &wmsg{subject: "s", plain: "x", rcpts: rcpts}, Limits{MaxMessageBytes: 8000}); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("recipient names past the budget: err = %v", err)
+	}
+	var atts []watt
+	for range 100 {
+		atts = append(atts, watt{name: strings.Repeat("f", 200), method: 5})
+	}
+	if _, err := walkOne(t, &wmsg{subject: "s", plain: "x", atts: atts}, Limits{MaxMessageBytes: 8000}); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("attachment names past the budget: err = %v", err)
+	}
+}
+
+func TestLatin1BodyIsBoundedByDecodedSize(t *testing.T) {
+	const limit = 20000
+	big := strings.Repeat("\xe9", 15000) // decodes to 30000 bytes of UTF-8
+	if _, err := walkOne(t, &wmsg{subject: "s", plain: big, latin1: true}, Limits{MaxMessageBytes: limit}); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("oversized Latin-1 body: err = %v", err)
+	}
+	if got := bodyOf(t, &wmsg{subject: "s", plain: strings.Repeat("\xe9", 2000), latin1: true}, Limits{MaxMessageBytes: limit}); got != strings.Repeat("é", 2000) {
+		t.Errorf("fitting Latin-1 body came back as %d bytes", len(got))
+	}
+}
+
+// UTF-16 spends two bytes on each ASCII character. A body that fits the
+// message limit once decoded must not be refused for its raw size.
+func TestUTF16BodyThatFitsDecodedIsAccepted(t *testing.T) {
+	if got := bodyOf(t, &wmsg{subject: "s", plain: strings.Repeat("a", 6000)}, Limits{MaxMessageBytes: 20000}); got != strings.Repeat("a", 6000) {
+		t.Errorf("6000-character body under a 20000-byte limit came back as %d bytes", len(got))
+	}
+}
+
+// The base64 lines add two bytes per 76 characters, which an allowance of
+// four thirds alone does not cover. The attachment must become a note and
+// not stop the walk with ErrTooLarge.
+func TestAttachmentAllowanceCountsMIMEWrapping(t *testing.T) {
+	const limit = 1_000_000
+	got, err := walkOne(t, &wmsg{subject: "s", plain: "x", atts: []watt{{"big.bin", "application/octet-stream", 1, make([]byte, 740_000)}}}, Limits{MaxMessageBytes: limit})
+	if err != nil {
+		t.Fatalf("an attachment that does not fit must become a note: %v", err)
+	}
+	if !bytes.Contains(got, []byte("attachment not imported: big.bin")) || len(got) > limit {
+		t.Errorf("want a note and a message within the limit, got %d bytes", len(got))
+	}
+}

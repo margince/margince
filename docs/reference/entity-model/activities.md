@@ -6,7 +6,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-97 columns · primary key `(id)` · referenced by 53 foreign keys
+97 columns · primary key `(id)` · referenced by 54 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1477,7 +1477,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `scheduled_send_origin_links_shape`: `CHECK (((origin_links IS NULL) OR (jsonb_typeof(origin_links) = 'array')))`
 - `scheduled_send_origin_shape`: `CHECK ((((origin_kind = 'reply') AND (anchor_activity_id IS NOT NULL) AND (origin_links IS NULL)) OR ((origin_kind = 'account') AND (anchor_activity_id IS NULL) AND (origin_links IS NOT NULL))))`
 - `scheduled_send_principal_kind`: `CHECK ((principal_kind = ANY (ARRAY['human', 'agent'])))`
-- `scheduled_send_released_shape`: `CHECK ((((status = 'released') AND (activity_id IS NOT NULL) AND (delivery_id IS NOT NULL)) OR ((status <> 'released') AND (activity_id IS NULL) AND (delivery_id IS NULL))))`
+- `scheduled_send_released_shape`: `CHECK (((((status = 'released') OR (status = 'cancelled')) AND (activity_id IS NOT NULL) AND (delivery_id IS NOT NULL)) OR ((status <> 'released') AND (activity_id IS NULL) AND (delivery_id IS NULL))))`
 - `scheduled_send_status`: `CHECK ((status = ANY (ARRAY['scheduled', 'released', 'cancelled', 'held'])))`
 - `scheduled_send_version_js_safe`: `CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))`
 

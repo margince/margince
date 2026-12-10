@@ -7,15 +7,18 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
 
 type momentCopy struct {
 	langcopy.Spoken
 	zone *time.Location
-	// lastMailAnswered is the badge's own answer for our latest mail: the
-	// contact it went to accepted a later meeting. Nothing is awaited then, and
-	// the contact has not gone quiet.
-	lastMailAnswered bool
+	// lastMailAwaitsNothing is the badge's own answer for our latest mail: it
+	// never reached the contact, or they accepted a later meeting. Nothing is
+	// awaited then, and the contact has not gone quiet.
+	lastMailAwaitsNothing bool
+	// whose keeps the promise rungs to the reader's own work.
+	whose owedwork.Whose
 }
 
 func momentCopyFor(language string) momentCopy {

@@ -18,7 +18,7 @@ import {
   stubRoutes,
   WHY_ASK,
   WHY_LABEL,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
 import { ComposeWindow } from "./composewindow";
 
 // Send holds only for what this client knows will stop it: a field the

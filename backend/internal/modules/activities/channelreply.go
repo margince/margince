@@ -5,6 +5,7 @@ package activities
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -93,6 +94,9 @@ func (s *Store) prepareChannelReply(
 	if err != nil {
 		return outboundChannelMessage{}, err
 	}
+	if conversation.business != nil {
+		entity = conversation.business.entity
+	}
 	// Files resolve to snapshots under the sender's own read gate. One that
 	// cannot be resolved refuses the whole reply, so none goes with fewer files.
 	files, err := s.PreviewSendAttachments(ctx, in.AttachmentIDs)
@@ -115,12 +119,45 @@ func (s *Store) stageChannelReplyTx(
 	if err := auth.EnsureActivityContentVisible(ctx, tx, message.anchorID.UUID); err != nil {
 		return crmcontracts.Activity{}, err
 	}
+	business := message.conversation.business
+	if err := business.lockLinkTx(ctx, tx); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	sent, _, err := logActivityInTx(ctx, tx, message.activity())
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	return sent, stager.StageChannelTx(ctx, tx, message.delivery(ids.From[ids.ActivityKind](ids.UUID(sent.Id))))
+	id := ids.From[ids.ActivityKind](ids.UUID(sent.Id))
+	if err := stager.StageChannelTx(ctx, tx, message.delivery(id)); err != nil {
+		return crmcontracts.Activity{}, err
+	}
+	if business == nil {
+		return sent, nil
+	}
+	if err := followAccountReadersTx(ctx, tx, id); err != nil {
+		return crmcontracts.Activity{}, err
+	}
+	return readActivityAt(ctx, tx, id, storekit.LiveOnly, s.now())
 }
+
+// followAccountReadersTx gives a reply sent as a business account the readers
+// of the account's own messages. Staging recorded the reply as the account's
+// import, so the audience derives as theirs does and follows the reader team.
+// A reply with no import row would be read by everyone, so it is refused.
+func followAccountReadersTx(ctx context.Context, tx pgx.Tx, reply ids.ActivityID) error {
+	imported, err := activityWasImported(ctx, tx, reply)
+	if err != nil {
+		return err
+	}
+	if !imported {
+		return errBusinessReplyNotImported
+	}
+	return RecomputeAudienceTx(ctx, tx, reply)
+}
+
+// errBusinessReplyNotImported is a staging seam that did not record a business
+// reply as the account's import: a composition defect, answered as a 500.
+var errBusinessReplyNotImported = errors.New("activities: the business reply was staged without the account's import row")
 
 // answerChannelRefusal is answerRefusal for a channel reply. A consent refusal
 // is held first, because the review's foreign key names the held row.

@@ -26,6 +26,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/backfillwire"
 	"github.com/margince/margince/backend/internal/compose/costestimate"
+	"github.com/margince/margince/backend/internal/compose/historyfile"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -47,7 +48,7 @@ const codeWindowInvalid = "window_invalid"
 // still answers 200 with the message count when the cost read fails. The
 // concrete estimator satisfies it.
 type backfillEstimator interface {
-	EstimateBackfill(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, scannedMessages int64) (costestimate.BackfillCost, error)
+	EstimateBackfill(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, scannedMessages int64, windowMonths int) (costestimate.BackfillCost, error)
 }
 
 type backfillHandlers struct {
@@ -56,6 +57,7 @@ type backfillHandlers struct {
 	estimator       backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
 	sharedEstimator backfillEstimator // as estimator, reading a shared mailbox's yields; nil ⇒ shared preview is message-count-only
 	log             *slog.Logger
+	historyfile.Handler
 }
 
 // WithCaptureBackfill wires the backfill ops over the connect registry and
@@ -68,11 +70,12 @@ func WithCaptureBackfill(inserter *jobs.Runner) Option {
 		if s.connectorHandlers.registry == nil || inserter == nil || s.backfillHandlers.registry != nil {
 			return
 		}
-		s.backfillHandlers = backfillHandlers{
-			registry: s.connectorHandlers.registry,
-			inserter: inserter,
-			log:      s.log,
+		h := backfillHandlers{registry: s.connectorHandlers.registry, inserter: inserter, log: s.log}
+		h.Handler = historyfile.Handler{
+			Registry: h.registry, Blob: s.blob, Log: h.log,
+			Wired: h.backfillWired, Caller: h.caller, Schedule: h.scheduled, Fail: h.writeBackfillError, Status: h.statusPayload,
 		}
+		s.backfillHandlers = h
 		s.importer = s.importOnConnect()
 	}
 }
@@ -256,7 +259,7 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		// prices low, which is the honest direction for a figure the mailbox owner
 		// is told is advisory: the alternative is inventing a multiplier for
 		// messages nobody counted.
-		cost, err := h.estimator.EstimateBackfill(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, int64(estimate.Messages))
+		cost, err := h.estimator.EstimateBackfill(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, int64(estimate.Messages), months)
 		if err != nil {
 			h.log.ErrorContext(r.Context(), "backfill preview cost estimate", "err", err)
 		} else {
@@ -385,11 +388,10 @@ func backfillStatusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus
 		return crmcontracts.BackfillStatus{State: crmcontracts.BackfillStatusStateNone}
 	}
 	id := openapi_types.UUID(run.ID)
-	window := crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths))
 	st := crmcontracts.BackfillStatus{
 		State:       crmcontracts.BackfillStatusState(run.Status),
 		BackfillId:  &id,
-		Window:      &window,
+		FileName:    run.FileName,
 		StartedAt:   run.StartedAt,
 		CompletedAt: run.CompletedAt,
 		UpdatedAt:   &run.UpdatedAt,
@@ -400,6 +402,11 @@ func backfillStatusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus
 			floor := true
 			st.EstimateIsFloor = &floor
 		}
+	}
+	// A file import reads no window, so it names none.
+	if run.WindowMonths > 0 {
+		window := crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths))
+		st.Window = &window
 	}
 	st.Counts = &struct {
 		Captured         *int `json:"captured,omitempty"`
@@ -432,6 +439,12 @@ func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Requ
 		httperr.Write(w, r, &httperr.DetailedError{
 			Status: http.StatusUnprocessableEntity, Code: codeWindowInvalid,
 			Detail: "The window must be one of " + windowOffer + ".",
+		})
+	case errors.Is(err, errBackfillEnqueue):
+		h.log.ErrorContext(r.Context(), "backfill: enqueue", "err", err)
+		httperr.Write(w, r, &httperr.DetailedError{
+			Status: http.StatusInternalServerError, Code: "backfill_enqueue_failed",
+			Detail: "The import could not be scheduled, so nothing was started. Try again.",
 		})
 	case errors.Is(err, capture.ErrBackfillRunning):
 		httperr.Write(w, r, &httperr.DetailedError{

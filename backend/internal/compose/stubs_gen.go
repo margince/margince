@@ -1243,6 +1243,10 @@ func (stubs) UpdateZaloOAConnectionCredentials(w nethttp.ResponseWriter, r *neth
 	httperr.NotImplemented(w, r, "UpdateZaloOAConnectionCredentials")
 }
 
+func (stubs) CheckZaloOAConnectionSetup(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CheckZaloOAConnectionSetup")
+}
+
 func (stubs) UpdateZaloOAConnectionVisibility(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateZaloOAConnectionVisibility")
 }
@@ -1757,6 +1761,14 @@ func (stubs) GetConnectorBackfillStatus(w nethttp.ResponseWriter, r *nethttp.Req
 
 func (stubs) StartConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorBackfillParams) {
 	httperr.NotImplemented(w, r, "StartConnectorBackfill")
+}
+
+func (stubs) UploadConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.UploadConnectorHistoryFileParams) {
+	httperr.NotImplemented(w, r, "UploadConnectorHistoryFile")
+}
+
+func (stubs) StartConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorHistoryFileParams) {
+	httperr.NotImplemented(w, r, "StartConnectorHistoryFile")
 }
 
 func (stubs) PreviewConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.PreviewConnectorBackfillParams) {
@@ -4241,6 +4253,10 @@ func (stubs) RescheduleScheduledSend(w nethttp.ResponseWriter, r *nethttp.Reques
 
 func (stubs) CancelScheduledSend(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "CancelScheduledSend")
+}
+
+func (stubs) SendScheduledSendAgain(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SendScheduledSendAgain")
 }
 
 func (stubs) GetSchedulingCalendars(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetSchedulingCalendarsParams) {

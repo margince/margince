@@ -49,6 +49,12 @@ type businessChatTask struct {
 // SettleBusinessChat files reply work using the transport's own conversation
 // and timestamps. The message marker excludes imports from before this feature.
 func (s *Store) SettleBusinessChat(ctx context.Context, link, message ids.UUID) error {
+	return s.settleBusinessChatAsOf(ctx, link, message, time.Time{})
+}
+
+// settleBusinessChatAsOf settles as of the message's own time, or as of sentAt
+// when that is set. A reply staged earlier answers the customer when it goes.
+func (s *Store) settleBusinessChatAsOf(ctx context.Context, link, message ids.UUID, sentAt time.Time) error {
 	ctx = principal.SystemActing(ctx, businessReplyActor)
 	return s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		msg := businessChatMessage{link: link, id: message}
@@ -74,6 +80,9 @@ func (s *Store) SettleBusinessChat(ctx context.Context, link, message ids.UUID) 
 		}
 		if err := readBusinessCustomerAliases(ctx, tx, &msg); err != nil {
 			return err
+		}
+		if !sentAt.IsZero() {
+			msg.at = sentAt
 		}
 		return s.settleBusinessChatTx(ctx, tx, msg)
 	})

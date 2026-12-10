@@ -8,11 +8,13 @@ import { type ReactNode, useState } from "react";
 import type { components } from "../api/schema";
 import type { ActivityWhenFormatter } from "../format/activitywhen";
 import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { deliveryUnconfirmed } from "../lib/deliveryreason";
 import { labelFor } from "../lib/labelfor";
 import { Button } from "./atoms";
 import { Avatar } from "./avatar";
 import { Callout } from "./callout";
-import { EmailEntry } from "./emailentry";
+import { EmailEntry, troubleReason } from "./emailentry";
 import {
   EmailAttachments,
   EmailEnvelope,
@@ -276,6 +278,7 @@ function OpenMessage({
         </button>
       </div>
       {relay && <ProvenanceTag provenance={relay} />}
+      <NotDelivered delivery={presentation.summary.delivery} />
       {envelope && (
         <EmailEnvelope presentation={presentation} formatWhen={formatWhen}>
           <FiledUnder presentation={presentation} render={renderRecords} />
@@ -298,6 +301,33 @@ function OpenMessage({
       )}
     </article>
   );
+}
+
+// A message that did not arrive says so above its words, with the reason as
+// the timeline row words it. Its reader would otherwise take it for one that went.
+function NotDelivered({
+  delivery,
+}: Readonly<{ delivery: EmailPresentation["summary"]["delivery"] }>) {
+  const t = useT();
+  if (delivery?.state !== "parked" && delivery?.state !== "bounced") {
+    return null;
+  }
+  return (
+    <Callout tone="danger" kind="standing" title={t(troubleTitle(delivery))}>
+      {troubleReason(delivery, t)}
+    </Callout>
+  );
+}
+
+// One bounce of several leaves the others delivered, and an unconfirmed send
+// may have arrived, so neither title claims the message failed.
+function troubleTitle(
+  delivery: NonNullable<EmailPresentation["summary"]["delivery"]>,
+): MessageKey {
+  if (delivery.state === "bounced") return "email.sentBack";
+  return deliveryUnconfirmed(delivery.reason_code)
+    ? "email.deliveryUnconfirmed"
+    : "email.notDelivered";
 }
 
 const TEXT_NOTICES = {

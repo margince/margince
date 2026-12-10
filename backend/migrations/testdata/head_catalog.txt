@@ -2463,7 +2463,7 @@ public.capture_backfill.capture_backfill_internal_mail_authorization CHECK (((in
 public.capture_backfill.capture_backfill_pkey PRIMARY KEY (id)
 public.capture_backfill.capture_backfill_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'error'::text, 'cancelled'::text])))
 public.capture_backfill.capture_backfill_window_months_check CHECK ((window_months = ANY (ARRAY[3, 6, 12, 24, 36, 60, 84, 120])))
-public.capture_backfill.capture_backfill_window_or_span CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to))))
+public.capture_backfill.capture_backfill_window_span_or_file CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL) AND (source IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to) AND (source IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL) AND (source IS NOT NULL) AND (jsonb_typeof(source) = 'object'::text))))
 public.capture_backfill.captured integer NOT NULL gen=- def=0
 public.capture_backfill.companies_created integer NOT NULL gen=- def=0
 public.capture_backfill.completed_at timestamp with time zone gen=- def=-
@@ -2487,6 +2487,7 @@ public.capture_backfill.recovers_from timestamp with time zone gen=- def=-
 public.capture_backfill.recovers_to timestamp with time zone gen=- def=-
 public.capture_backfill.scanned integer NOT NULL gen=- def=0
 public.capture_backfill.skipped integer NOT NULL gen=- def=0
+public.capture_backfill.source jsonb gen=- def=-
 public.capture_backfill.started_at timestamp with time zone gen=- def=-
 public.capture_backfill.status text NOT NULL gen=- def='queued'::text
 public.capture_backfill.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_backfill FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "last_error_class": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"last_error_class":20000,"status":20000}')
@@ -2803,13 +2804,18 @@ public.capture_sweep_run_pkey CREATE UNIQUE INDEX capture_sweep_run_pkey ON publ
 public.capture_sync_state acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_sync_state.capture_sync_state_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES capture_connection(id) ON DELETE CASCADE
 public.capture_sync_state.capture_sync_state_last_error_class_check CHECK (((last_error_class IS NULL) OR (last_error_class = ANY (ARRAY['rate_limited'::text, 'unreachable'::text, 'auth'::text, 'history_gone'::text, 'forbidden'::text, 'internal'::text]))))
+public.capture_sync_state.capture_sync_state_last_failed_media_activity_id_fkey FOREIGN KEY (last_failed_media_activity_id) REFERENCES activity(id) ON DELETE SET NULL
 public.capture_sync_state.capture_sync_state_pkey PRIMARY KEY (connection_id)
 public.capture_sync_state.connection_id uuid NOT NULL gen=- def=-
 public.capture_sync_state.consecutive_failures integer NOT NULL gen=- def=0
+public.capture_sync_state.failed_media_downloads integer NOT NULL gen=- def=0
+public.capture_sync_state.failed_media_since timestamp with time zone gen=- def=-
 public.capture_sync_state.failing_since timestamp with time zone gen=- def=-
 public.capture_sync_state.held_for_approval integer gen=- def=-
 public.capture_sync_state.last_delivery_at timestamp with time zone gen=- def=-
+public.capture_sync_state.last_echo_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_error_class text gen=- def=-
+public.capture_sync_state.last_failed_media_activity_id uuid gen=- def=-
 public.capture_sync_state.last_refused_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_success_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_synced_at timestamp with time zone gen=- def=-
@@ -2916,6 +2922,7 @@ public.channel_connection.channel_connection_pkey PRIMARY KEY (id)
 public.channel_connection.channel_connection_provider_check CHECK ((provider = ANY (ARRAY['telegram'::text, 'telegram_business'::text, 'dispact'::text, 'whatsapp'::text, 'zalo_oa'::text, 'slack'::text, 'teams'::text])))
 public.channel_connection.channel_connection_seat_id_fkey FOREIGN KEY (seat_id) REFERENCES capture_connection(id) ON DELETE RESTRICT
 public.channel_connection.channel_connection_status_check CHECK ((status = ANY (ARRAY['connected'::text, 'disconnected'::text, 'error'::text, 'reauth_required'::text, 'pending_approval'::text])))
+public.channel_connection.channel_connection_token_renewal_refusal_check CHECK ((token_renewal_refusal = ANY (ARRAY['grant_refused'::text, 'renewal_lost'::text, 'unreachable'::text, 'rate_limited'::text, 'renewal_failed'::text])))
 public.channel_connection.channel_connection_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
 public.channel_connection.channel_id text NOT NULL gen=- def=-
 public.channel_connection.channel_label text NOT NULL gen=- def=-
@@ -2938,6 +2945,9 @@ public.channel_connection.seat_id uuid gen=- def=-
 public.channel_connection.status text NOT NULL gen=- def=-
 public.channel_connection.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
 public.channel_connection.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
+public.channel_connection.token_expires_at timestamp with time zone gen=- def=-
+public.channel_connection.token_renewal_refusal text gen=- def=-
+public.channel_connection.token_renewed_at timestamp with time zone gen=- def=-
 public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) - 'legal_entity_id'::text) - 'credentials_destroyed_at'::text) IS DISTINCT FROM (((((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) - 'legal_entity_id'::text) - 'credentials_destroyed_at'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.channel_connection.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.version bigint NOT NULL gen=- def=1
@@ -7275,6 +7285,7 @@ public.idx_capture_pending_counterparty_noise CREATE INDEX idx_capture_pending_c
 public.idx_capture_pending_counterparty_owner CREATE INDEX idx_capture_pending_counterparty_owner ON public.capture_pending_counterparty USING btree (owner_id)
 public.idx_capture_pending_counterparty_suppressed CREATE UNIQUE INDEX idx_capture_pending_counterparty_suppressed ON public.capture_pending_counterparty USING btree (email) WHERE (status = 'suppressed'::text)
 public.idx_capture_sync_due CREATE INDEX idx_capture_sync_due ON public.capture_sync_state USING btree (next_sync_at)
+public.idx_capture_sync_state_last_failed_media_activity CREATE INDEX idx_capture_sync_state_last_failed_media_activity ON public.capture_sync_state USING btree (last_failed_media_activity_id) WHERE (last_failed_media_activity_id IS NOT NULL)
 public.idx_capture_test_mailbox_sent_unechoed CREATE INDEX idx_capture_test_mailbox_sent_unechoed ON public.capture_test_mailbox_sent USING btree (user_id, sent_at) WHERE (echoed_at IS NULL)
 public.idx_capture_watch_renew CREATE INDEX idx_capture_watch_renew ON public.capture_connection USING btree (watch_expires_at) WHERE ((watch_expires_at IS NOT NULL) AND (status = 'connected'::text))
 public.idx_chat_link_connection CREATE INDEX idx_chat_link_connection ON public.chat_link USING btree (connection_id)
@@ -10854,7 +10865,7 @@ public.scheduled_send.scheduled_send_origin_links_shape CHECK (((origin_links IS
 public.scheduled_send.scheduled_send_origin_shape CHECK ((((origin_kind = 'reply'::text) AND (anchor_activity_id IS NOT NULL) AND (origin_links IS NULL)) OR ((origin_kind = 'account'::text) AND (anchor_activity_id IS NULL) AND (origin_links IS NOT NULL))))
 public.scheduled_send.scheduled_send_pkey PRIMARY KEY (id)
 public.scheduled_send.scheduled_send_principal_kind CHECK ((principal_kind = ANY (ARRAY['human'::text, 'agent'::text])))
-public.scheduled_send.scheduled_send_released_shape CHECK ((((status = 'released'::text) AND (activity_id IS NOT NULL) AND (delivery_id IS NOT NULL)) OR ((status <> 'released'::text) AND (activity_id IS NULL) AND (delivery_id IS NULL))))
+public.scheduled_send.scheduled_send_released_shape CHECK (((((status = 'released'::text) OR (status = 'cancelled'::text)) AND (activity_id IS NOT NULL) AND (delivery_id IS NOT NULL)) OR ((status <> 'released'::text) AND (activity_id IS NULL) AND (delivery_id IS NULL))))
 public.scheduled_send.scheduled_send_scheduled_by_fkey FOREIGN KEY (scheduled_by) REFERENCES app_user(id) ON DELETE RESTRICT
 public.scheduled_send.scheduled_send_scheduled_by_retirement_guard CREATE TRIGGER scheduled_send_scheduled_by_retirement_guard BEFORE INSERT OR UPDATE ON public.scheduled_send FOR EACH ROW WHEN (((new.scheduled_by IS NOT NULL) AND (new.status = ANY (ARRAY['scheduled'::text, 'held'::text, 'sending'::text])))) EXECUTE FUNCTION refuse_retired_member_work('scheduled_by')
 public.scheduled_send.scheduled_send_status CHECK ((status = ANY (ARRAY['scheduled'::text, 'released'::text, 'cancelled'::text, 'held'::text])))

@@ -114,11 +114,11 @@ So a brief can only describe records that caller could open themselves. `section
 into the input, so the writer is told to stay silent about those subjects, and not to make things up around the
 gap.
 
-**Why not one shared brief per account?** It has no correct version. A shared brief written from what
-all users can see together would leak scoped deals and activities to a reader with fewer rights. One
-written from what all of them share would drop to the lowest common scope. It would tell the account
-owner *less* than the page already shows them. So the cache is per viewer, keyed
-`(workspace_id, user_id, company_id)`.
+**Why not one shared brief per account?** It has no correct version. One written from what all users
+see together would leak scoped deals and activities to a reader with fewer rights. One written from
+what they all share would tell the owner *less* than the page shows. So the cache is per viewer, keyed
+`(user_id, kind, company_id)`. A reader takes another reader's brief only when both inputs give one
+fingerprint (`generatedsummary.Read`), which means both readers see equal facts.
 
 **Cached on the inputs, not on the record.** The key is a SHA-256 over the prompt version, the routing
 version, and the assembled input encoded as JSON (`companybrief/input.go`). Facts, deals, activities and
@@ -249,10 +249,10 @@ The moment fires on **owed promises only**, and leads the page in the Next bar a
 so the list never repeats it. The list has two sources: the suggestions (or the scan's findings) first,
 then the moves made by hand. One rule stops the page disagreeing with itself:
 
-- **The quiet card claims only what it read.** It says *"Nothing is owed to this company"*, never
-  "nothing needs you today". The second would be a claim about work it did not look at, in the payload
-  that holds the rows that say the opposite. Every client reads it, the tool surface too, so the bound sits
-  on the server.
+- **The quiet card claims only what it read.** It says *"Nothing is owed to this company"*, never "nothing needs you today", a claim
+  about work it did not look at. Every client reads it, so the bound sits on the server. It ranks only the reader's own promises
+  (`owedwork.Whose`). When only colleagues hold open work, it names the one holder or counts them (`momentaction.colleagueHeadline`).
+  It opens `task_list`, or for commitments alone, which the Tasks tab lacks, the contact the first one came from.
 
 The 360 is also a **live read**: every 60 seconds while the tab has focus. A page read once when it
 opens goes stale without any sign, and a stale "what needs you" looks like a current one. It is a poll on

@@ -10,10 +10,10 @@
 //
 // PER VIEWER, because visibility is per viewer. The input is assembled by
 // running the account's reads AS THE REQUESTING CALLER, inside the normal
-// gates, so a brief can only describe records that caller could open
-// themselves. One shared brief would either leak scoped deals and
-// activities to a restricted reader, or degrade to the lowest common scope
-// and tell the account owner less than the page already shows them.
+// gates. So a brief only describes records that caller could open themselves. One shared brief would leak scoped deals and activities to a
+// restricted reader, or tell the account owner less than the page shows them.
+// Two readers whose assembled inputs are equal share one brief: an equal
+// fingerprint means they see equal facts.
 //
 // CACHED ON THE INPUTS, not on the record. The key is a fingerprint over
 // the assembled input plus the prompt, task and routing versions. Facts,
