@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button, Card } from "../../design-system/atoms";
 import { MarginceCoreScene } from "../../design-system/margince-core";
@@ -14,8 +15,8 @@ import "./brief.horizon.css";
 const RING_R = 96;
 const RING_C = 2 * Math.PI * RING_R;
 const MOST_SEGMENTS = 12;
-// The round caps reach past each dash, so the gap holds a stroke width more,
-// leaving a hairline between segments as the ring is drawn in the design.
+// The round caps reach past each dash, so the gap holds a stroke width more.
+// That leaves a hairline between segments, as the design draws the ring.
 const SEGMENT_GAP = 10;
 
 type Pressure = "urgent" | "due" | "planned";
@@ -102,8 +103,8 @@ export function HorizonCard({
   head: ReactNode;
   /** The work in hand. */
   focus: ReactNode;
-  /** The way to the rest of the day's work, under the work in hand. */
-  more?: ReactNode;
+  /** Names the way to the rest of the day's work, under the work in hand. */
+  more?: string;
   /** What the ring stands for, in words. */
   figure?: ReactNode;
   /** The day's meetings, on one line. */
@@ -117,7 +118,14 @@ export function HorizonCard({
       <div className="hz-main">
         <div className="hz-greet">{head}</div>
         <div className="hz-focus">{focus}</div>
-        {more && <div className="hz-more">{more}</div>}
+        {more && onOrb && (
+          <div className="hz-more">
+            <Button variant="link" align="start" onClick={onOrb}>
+              {more}
+              <ArrowRight aria-hidden />
+            </Button>
+          </div>
+        )}
       </div>
       <div className="hz-side">
         <DayOrb day={day} onOpen={onOrb} />

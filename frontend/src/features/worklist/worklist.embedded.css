@@ -174,7 +174,6 @@
   padding: 0;
   border: 0;
   background: none;
-  font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
 .worklist-embedded .worklist-list .task-meta > .chip > svg {

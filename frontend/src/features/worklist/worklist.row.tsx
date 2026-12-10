@@ -447,7 +447,7 @@ function joinedMenu(surface: ReactNode, lane: ReactNode): ReactNode {
   );
 }
 
-// On calm cards a task's due day is its one state: the chip line says it with
+// On calm cards a task's due day is its one state. The chip line says it with
 // the date, so the title does not say it again.
 function useTitleMarks(item: WorklistItem, titleMarks: boolean): boolean {
   const calmCards = useContext(FoldsEqualVerbs);

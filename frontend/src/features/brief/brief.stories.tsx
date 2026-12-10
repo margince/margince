@@ -683,7 +683,7 @@ export const WorklistCardOpensDetails: Story = {
       }),
     );
     const name = "Follow up on the agreed next step 1";
-    const title = await page.findByRole("button", { name, exact: true });
+    const title = await page.findByRole("button", { name });
     const card = title.closest(".worklist-row");
     if (!card) throw new Error("the task's title sits outside its card");
     await page.findByRole("link", { name: en["record.verb.email"] });

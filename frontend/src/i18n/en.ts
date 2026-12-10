@@ -2393,6 +2393,7 @@ export const en = {
   "brief.schedule.reconnect": "Reconnect your calendar",
   "brief.schedule.nextAt": "Next meeting at {time}",
   "brief.schedule.clearRest": "No more external meetings today",
+  "brief.readings.unpriced": "Not priced",
   "brief.readings.unpricedCount_one": "{count} deal not priced · excluded",
   "brief.readings.unpricedCount_other": "{count} deals not priced · excluded",
   "brief.coverage.source.generic": "Other work",

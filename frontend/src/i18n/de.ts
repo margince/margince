@@ -2492,6 +2492,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.schedule.reconnect": "Kalender neu verbinden",
   "brief.schedule.nextAt": "Nächster Termin um {time}",
   "brief.schedule.clearRest": "Heute keine externen Termine mehr",
+  "brief.readings.unpriced": "Ohne Preis",
   "brief.readings.unpricedCount_one":
     "{count} Deal ohne Preis · nicht enthalten",
   "brief.readings.unpricedCount_other":

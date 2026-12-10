@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -11,7 +10,7 @@ import {
 } from "react";
 import { PageAsideToggle } from "../../components/pageaside";
 import { useTaskUpdate } from "../../components/taskactions";
-import { Button, Modal } from "../../design-system/atoms";
+import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { FlatPanelHeads } from "../../design-system/panel";
@@ -288,14 +287,7 @@ function PersonalMorning({
           onOrb={openQueue}
           head={glance}
           figure={figure}
-          more={
-            all && (
-              <Button variant="link" align="start" onClick={openQueue}>
-                {all}
-                <ArrowRight aria-hidden />
-              </Button>
-            )
-          }
+          more={all}
           focus={
             <BriefFeed
               day={day}

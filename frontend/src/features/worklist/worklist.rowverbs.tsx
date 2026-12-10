@@ -48,6 +48,16 @@ import { TakeVerb } from "./worklist.take";
  *  as a framed card does: the lane's equal verbs fold into the menu. */
 export const FoldsEqualVerbs = createContext(false);
 
+// A calm card folds like a framed one.
+function useFoldsEquals(
+  item: WorklistItem,
+  equals: ReactNode,
+  framed: boolean | undefined,
+): boolean {
+  const calmCards = useContext(FoldsEqualVerbs);
+  return foldsEquals(item, equals, framed === true || calmCards);
+}
+
 export function RowActs({
   item,
   title,
@@ -124,8 +134,7 @@ export function RowActs({
   );
   // A card keeps one line of verbs: its answer, Done and the way on. The
   // lane's equal verbs and the take are folded into the menu there.
-  const calmCards = useContext(FoldsEqualVerbs);
-  const folds = foldsEquals(item, equals, framed || calmCards);
+  const folds = useFoldsEquals(item, equals, framed);
   const equalVerbs = (
     <>
       {equals}

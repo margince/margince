@@ -2425,6 +2425,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.schedule.reconnect": "Kết nối lại lịch",
   "brief.schedule.nextAt": "Cuộc họp tiếp theo lúc {time}",
   "brief.schedule.clearRest": "Hôm nay không còn cuộc họp bên ngoài nào",
+  "brief.readings.unpriced": "Chưa có giá trị",
   "brief.readings.unpricedCount_one": "{count} deal chưa định giá · không tính",
   "brief.readings.unpricedCount_other":
     "{count} deal chưa định giá · không tính",
