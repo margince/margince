@@ -171,6 +171,12 @@ export const UnbrokenVerbLabelPhone: Story = {
   },
 };
 
+const companyTasks: Moment["recommended_action"]["destination"] = {
+  surface: "task_list",
+  entity_type: "company",
+  entity_id: company.id,
+};
+
 // The reader owes nothing on the account and a colleague does. The bar names
 // the colleague and the count in the server's line, and opens where the
 // server's action leads. The colleague's late task is no headline.
@@ -179,11 +185,7 @@ function colleagueWork(
   headline: string,
   whyNow: string,
   label: string,
-  destination: Moment["recommended_action"]["destination"] = {
-    surface: "task_list",
-    entity_type: "company",
-    entity_id: company.id,
-  },
+  destination: Moment["recommended_action"]["destination"] = companyTasks,
 ) {
   return {
     ...view({
