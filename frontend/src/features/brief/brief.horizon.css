@@ -699,7 +699,6 @@
     grid-template-areas:
       "orb greet"
       "orb figure"
-      "orb split"
       "focus focus"
       "foot foot";
     row-gap: 0;
@@ -722,9 +721,20 @@
   }
   .hz-side .hz-figure {
     grid-area: figure;
+    align-self: start;
+    margin-block-start: var(--space-1);
   }
+  /* The ring already draws the split; the Worklist names it in full. */
   .hz-split {
-    grid-area: split;
+    display: none;
+  }
+  /* The count in the card opens the Worklist, so the head keeps one row: the
+     dial at its start and Add task at its end. */
+  .hz-head > .record-details-toggle {
+    display: none;
+  }
+  .hz-head > .brief-dials {
+    margin-inline-end: auto;
   }
   .hz-focus {
     grid-area: focus;
