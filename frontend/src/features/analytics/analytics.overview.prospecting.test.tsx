@@ -60,7 +60,8 @@ describe("My prospecting's results", () => {
   it("leads with accepted handoffs where SDRs hand prospects on", async () => {
     open(ADDRESS, weekAnd(prospectingEvaluation()), { seat: "sdr" });
     const lead = await results();
-    expect(lead.getByText("Accepted handoffs")).toBeVisible();
+    // The hero label, and the column header once the weeks chart lands.
+    expect(lead.getAllByText("Accepted handoffs")[0]).toBeVisible();
     expect(
       lead.queryByText(englishCopy["analytics.sdrReading.leads_promoted"]),
     ).toBeNull();
@@ -79,14 +80,12 @@ describe("My prospecting's results", () => {
       { seat: "sdr", template: "sales" },
     );
     const lead = await results();
+    // Named by the hero and again by the recent-weeks chart once it lands.
     expect(
-      lead.getByText(englishCopy["analytics.sdrReading.leads_promoted"]),
+      lead.getAllByText(englishCopy["analytics.sdrReading.leads_promoted"])[0],
     ).toBeVisible();
     expect(lead.queryByText("Accepted handoffs")).toBeNull();
     expect(lead.queryByText(/^Of 11 leads that arrived /)).toBeNull();
-    expect(
-      lead.getByText(englishCopy["analytics.sdrReading.leads_promoted"]),
-    ).toBeVisible();
   });
 
   it("shows a measured zero without requiring arrivals in the same week", async () => {

@@ -89,7 +89,7 @@ func (s *Store) saveAgentDraft(ctx context.Context, anchor MailDraftAnchor, draf
 }
 
 // withWhatTheDraftHolds fills in what new words leave out from the agent draft already
-// there. That is the files as stored, the context and a schedule still to come. It
+// there. That is the files as stored, the context, the mailbox and a schedule still to come. It
 // looks up no file while the row is held. A file since hidden or unsendable is left to the read
 // and the send, which judge every file again.
 func (s *Store) withWhatTheDraftHolds(
@@ -102,9 +102,10 @@ func (s *Store) withWhatTheDraftHolds(
 	var held MailDraftContent
 	var at, wall *time.Time
 	var tz, claimed *string
-	err := tx.QueryRow(ctx, `SELECT attachment_ids, communication_context, `+scheduleInstantSQL+`,scheduled_tz,scheduled_wall FROM mail_draft
+	var from *ids.UUID
+	err := tx.QueryRow(ctx, `SELECT attachment_ids, communication_context, from_connection_id, `+scheduleInstantSQL+`,scheduled_tz,scheduled_wall FROM mail_draft
  WHERE author_id=@author AND anchor_type=@anchor_type AND anchor_id=@anchor_id AND agent_drafted FOR UPDATE`,
-		pgx.NamedArgs{argAuthor: author, fieldAnchorType: string(anchor.Type), fieldAnchorID: anchor.ID}).Scan(&held.AttachmentIDs, &claimed, &at, &tz, &wall)
+		pgx.NamedArgs{argAuthor: author, fieldAnchorType: string(anchor.Type), fieldAnchorID: anchor.ID}).Scan(&held.AttachmentIDs, &claimed, &from, &at, &tz, &wall)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return content, nil
 	}
@@ -117,6 +118,10 @@ func (s *Store) withWhatTheDraftHolds(
 	content.Context = ""
 	if claimed != nil {
 		content.Context = commsauthz.Category(*claimed)
+	}
+	content.FromConnection = ids.UUID{}
+	if from != nil {
+		content.FromConnection = *from
 	}
 	content.Schedule = nil
 	if at != nil && tz != nil && (wall != nil || at.After(s.now())) {
@@ -182,9 +187,9 @@ func upsertAgentMailDraft(ctx context.Context, tx pgx.Tx, author ids.UUID, ancho
 	row := tx.QueryRow(ctx, `
  INSERT INTO mail_draft(id,author_id,anchor_type,anchor_id,to_addresses,cc_addresses,
  bcc_addresses,subject,body,html_body,agent_drafted,grounding,attachment_ids,
- communication_context,scheduled_at,scheduled_tz,scheduled_wall)
+ communication_context,scheduled_at,scheduled_tz,scheduled_wall,from_connection_id)
  SELECT @id,@author,@anchor_type,@anchor_id,@to,@cc,@bcc,@subject,@body,@html,true,@grounding::jsonb,@attachments,
- @context,planned.instant,COALESCE(planned.timezone,@zone),planned.wall_time
+ @context,planned.instant,COALESCE(planned.timezone,@zone),planned.wall_time,@from_connection::uuid
  FROM public.update_intent_time(NULL,NULL,NULL,@wall::text::timestamp,@zone,@at) AS planned
  WHERE true
  ON CONFLICT(author_id,anchor_type,anchor_id) DO UPDATE
@@ -192,6 +197,7 @@ func upsertAgentMailDraft(ctx context.Context, tx pgx.Tx, author ids.UUID, ancho
  subject=EXCLUDED.subject,body=EXCLUDED.body,html_body=EXCLUDED.html_body,
  grounding=CASE WHEN @keep_grounding::boolean THEN mail_draft.grounding ELSE EXCLUDED.grounding END,
  attachment_ids=EXCLUDED.attachment_ids,communication_context=EXCLUDED.communication_context,
+ from_connection_id=EXCLUDED.from_connection_id,
  (scheduled_at,scheduled_tz,scheduled_wall)=(
  SELECT planned.instant,COALESCE(planned.timezone,EXCLUDED.scheduled_tz),planned.wall_time
  FROM public.update_intent_time(mail_draft.scheduled_wall,mail_draft.scheduled_tz,mail_draft.scheduled_at,

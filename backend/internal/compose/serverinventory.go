@@ -70,6 +70,7 @@ type Server struct {
 	searchHandlers
 	consentHandlers
 	directedSendHandlers
+	unsendHandlers
 	collectionsHandlers
 	signalsHandlers
 	privacyHandlers

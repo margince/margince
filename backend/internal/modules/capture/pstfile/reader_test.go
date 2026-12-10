@@ -429,7 +429,7 @@ func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
 	}
 	from := func(skip int) []Message {
 		var out []Message
-		err := r.WalkFrom(context.Background(), inbox, skip, func(m Message) error { out = append(out, m); return nil })
+		err := r.WalkFrom(context.Background(), inbox, skip, 0, func(m Message) error { out = append(out, m); return nil })
 		if err != nil {
 			t.Fatalf("WalkFrom(%d): %v", skip, err)
 		}
@@ -448,8 +448,30 @@ func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
 	if got := from(1000); len(got) != 0 {
 		t.Errorf("skip beyond the end yielded %d", len(got))
 	}
-	if err := r.WalkFrom(context.Background(), 1, 0, func(Message) error { return nil }); err == nil {
+	if err := r.WalkFrom(context.Background(), 1, 0, 0, func(Message) error { return nil }); err == nil {
 		t.Errorf("unknown folder must be refused")
+	}
+}
+
+func TestWalkFromReusesTheFolderIndexAcrossPages(t *testing.T) {
+	r := openFile(t, buildPST(fixtureTree(), wopts{}), Limits{})
+	folders, _ := r.Folders()
+	var inbox uint64
+	for _, f := range folders {
+		if f.Path == "Inbox" {
+			inbox = f.ID
+		}
+	}
+	page := func(skip int) {
+		if err := r.WalkFrom(context.Background(), inbox, skip, 0, func(Message) error { return nil }); err != nil {
+			t.Fatalf("WalkFrom(%d): %v", skip, err)
+		}
+	}
+	page(0)
+	first := r.active
+	page(1)
+	if first == nil || r.active != first {
+		t.Errorf("second page rebuilt the contents index")
 	}
 }
 

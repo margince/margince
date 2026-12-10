@@ -69,11 +69,10 @@ func (a *httpAPI) ListChildFolders(ctx context.Context, accessToken, parentID st
 }
 
 // ListHistoryFolders returns the folder tree with each folder's parent and
-// size, which the history picker filters and shows. A walk cut short by its
-// budget is a shorter offer, not a wrong one, so the flag is not passed on.
-func (a *httpAPI) ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, error) {
-	nodes, _, err := a.walkFolders(ctx, accessToken, a.root()+"/mailFolders?"+folderQuery.Encode())
-	return nodes, err
+// size, which the history picker filters and shows. Its bool says the walk
+// stopped at a bound, so the picker can tell the owner the list is cut short.
+func (a *httpAPI) ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, bool, error) {
+	return a.walkFolders(ctx, accessToken, a.root()+"/mailFolders?"+folderQuery.Encode())
 }
 
 func namedContainers(nodes []FolderNode) []connector.NamedContainer {

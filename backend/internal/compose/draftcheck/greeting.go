@@ -33,7 +33,7 @@ func EnsureGreeting(body string, envelope draftfloor.Envelope, to Grounds) strin
 		} else {
 			end = nameOpeningEnd(trimmed, to.FirstName, to.LastName)
 		}
-	} else if ok && opening.Closed && (misaddressed(opening, to) || foreign(opening, envelope.Lang()) || wrongSalutation(trimmed[:opening.End], envelope, to)) {
+	} else if ok && opening.Closed && (misaddressed(opening, to) || foreign(opening, envelope.Lang()) || wrongSalutation(trimmed[:opening.End], envelope, to) || !MatchesGreetingChoices(trimmed[:opening.End], envelope, to)) {
 		end = opening.End
 	}
 	if end < 0 {

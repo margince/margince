@@ -8117,7 +8117,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.firstDay.turnOn": "Vorbereitung über Nacht einschalten",
   "brief.firstDay.briefLater":
     "Dein Morgenbericht erscheint auf Home, sobald einer für dich vorbereitet wurde.",
-  "brief.firstDay.setup": "Als Nächstes einrichten",
   "brief.rail.numbers": "Kennzahlen",
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
@@ -13657,6 +13656,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.foldersTitle": "Weitere Ordner",
   "backfill.foldersNote":
     "Posteingang und Gesendete Elemente werden immer gelesen. Wähle weitere Ordner aus. Ohne Auswahl liest der Import die Ordner, die deine Administration festgelegt hat. Eine Auswahl ersetzt sie. Die Anzahl unten richtet sich nach deiner Auswahl.",
+  "backfill.foldersPartial":
+    "Diese Liste ist unvollständig: Das Postfach hat mehr Ordner, als gelesen werden konnten. Ein gesuchter Ordner kann fehlen.",
   "backfill.folderOption": "{path} ({size} insgesamt)",
   "backfill.costFloorNote": "Bei mehr E-Mails können die Kosten höher sein.",
   "backfill.window3m": "3 Monate",
@@ -16052,6 +16053,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.docs.downloadShort": "Herunterladen",
   "buyer.poweredBy": "Betrieben mit",
   "buyer.poweredByMargince": "Betrieben mit Margince",
+  "roomtab.noneReadOnly":
+    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
   "roomtab.documents": "Dokumente",
   "roomtab.welcomeEmpty":
     "Noch keine Begrüßung. Mit ihr beginnt, was die Käuferseite liest.",
@@ -16701,6 +16704,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "audit.kind.chat_member_room": "Private Unterhaltung",
   "audit.kind.chat_post_item": "Kanalaktualisierung",
   "audit.kind.chat_root": "Kanalunterhaltung",
+  "audit.kind.comms_outbound": "E-Mail-Versand",
   "audit.kind.chat_send_attempt": "Nachrichtenversand",
   "audit.kind.chat_team_installation": "Teams-Installation",
   "audit.kind.chat_team_thread": "Teams-Unterhaltung",
@@ -19570,8 +19574,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.reminder.title": "Einrichtung abschließen",
   "setup.reminder.hide": "Bis zur nächsten Anmeldung ausblenden",
   "setup.step.mail": "E-Mail verbinden",
+  "setup.step.connect": "E-Mail und Kalender verbinden",
+  "setup.step.region": "Sprache und Zeitzone wählen",
+  "setup.caption.region": "Bildschirme, Zeiten und Buchungen folgen ihnen.",
+  "setup.action.region": "Wählen",
+  "setup.step.regionDone": "Deine Sprache und Zeitzone sind gespeichert.",
+  "setup.later": "Wenn du Zeit hast",
   "setup.step.connectedAs": "{address}, {provider}",
-  "setup.step.calendar": "Kalender verbinden",
   "setup.step.voiceDone": "Entwürfe klingen jetzt nach dir.",
   "setup.step.booking": "Buchungslink einschalten",
   "setup.step.bookingDone": "Kunden können Zeit bei dir buchen.",
@@ -19579,22 +19588,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.action.calendar": "Kalender verbinden",
   "setup.action.voice": "Beispiele hinzufügen",
   "setup.action.booking": "Einschalten",
-  "setup.step.timezone": "Wähle, wo du arbeitest",
-  "setup.caption.timezone":
-    "Legt deine Zeitzone fest. Zeiten, Buchungen und E-Mails richten sich danach.",
-  "setup.action.timezone": "Ort wählen",
-  "setup.step.timezoneDone": "Zeiten folgen {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Deine Zeitzone ist gewählt.",
-  "setup.step.language": "Wähle deine Sprache",
-  "setup.caption.language":
-    "Margince zeigt seine Bildschirme in dieser Sprache.",
-  "setup.action.language": "Sprache wählen",
-  "setup.step.languageDone": "Deine Sprache ist gespeichert.",
-  "setup.step.permissions": "Sieh, was Margince darf",
-  "setup.caption.permissions":
-    "Was es liest, was es schreibt und wie du es rückgängig machst.",
-  "setup.action.permissions": "Ansehen",
-  "setup.step.permissionsDone": "Du hast gelesen, was Margince darf.",
   "account.keepChoice": "{value} behalten",
   "setup.permissions.title": "Was Margince liest und schreibt",
   "setup.permissions.reads":
@@ -19604,7 +19597,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.permissions.undo":
     "Was es ändert, steht in der Worklist unter Für dich erledigt. Die meisten Änderungen machst du dort rückgängig.",
   "setup.permissions.confirm": "Verstanden",
-  "setup.permissions.later": "Später",
   "settings.home.setup.title": "Deine Einrichtung",
   "connectors.tile.notSetUp": "Nicht eingerichtet",
   "connectors.tile.askAdmin": "Ein Admin schaltet {vendor} unter {page} frei.",
@@ -22063,6 +22055,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.deals.untitled": "Deal ohne Titel",
   "contact.deals.noStage": "Noch keine Phase",
   "contact.deals.seatEnded": "Nicht mehr an diesem Vorgang beteiligt",
+  "contact.deals.editSeat": "Rolle bei {deal} bearbeiten",
   "contact.meetings.upcoming": "Anstehend",
   "contact.meetings.past": "Vergangen",
   "contact.meetings.noneBooked": "Keine anstehenden Termine.",
@@ -23066,7 +23059,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die geplante Zeit ist vorbei. Beim Bestätigen wählst du, ob die Nachricht jetzt oder zu einer neuen Zeit gesendet wird.",
   "sched.held.sendRefused":
     "Eine Prüfung hat die Nachricht bei Fälligkeit blockiert. Es wurde nichts gesendet.",
-  "sched.inZone": "in {zone}",
+  "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "Keine Empfangsadresse in dieser Nachricht",
   "sched.recipientsMore": "{first} und {count} weitere",
   "sched.move": "Neu planen",
@@ -23120,6 +23113,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.notSent": "Nicht gesendet",
+  "sched.notSentYet":
+    "Noch nicht gesendet. Margince versucht es noch einmal ({attempt} von {max} Versuchen gemacht).",
+  "sched.notSentYetFirst": "Noch nicht gesendet. Der erste Versuch wartet.",
+  "sched.status.notSentYet": "Noch nicht gesendet",
+  "sched.retryNow": "Jetzt erneut versuchen",
+  "sched.retryNowFor": "Jetzt erneut versuchen: {subject}",
+  "sched.cancelSending": "Senden abbrechen",
+  "sched.cancelSendingFor": "Senden abbrechen: {subject}",
+  "sched.retryingNow":
+    "Der nächste Versuch ist eingereiht und startet jetzt. Die Zeile zeigt, wie es weitergeht.",
+  "sched.sendingCancelled":
+    "Gestoppt. Die Nachricht liegt wieder in deinen Entwürfen.",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
   "sched.sentAgain":

@@ -190,6 +190,16 @@
   flex: none;
   margin-inline-start: auto;
 }
+/* The copy square overhangs its glyph, as an inline square overhangs its
+   line, so the address keeps the room the glyph does not draw. Toward the
+   address it overhangs no further than the gap, so it never covers the text. */
+.recorddetails-reachline .copy-action > .icon-action-inline {
+  margin-inline-start: max(
+    calc((var(--controlIcon) - var(--controlHeight)) / 2),
+    calc(-1 * var(--space-1))
+  );
+  margin-inline-end: calc((var(--controlIcon) - var(--controlHeight)) / 2);
+}
 .recorddetails-reachmeta {
   display: flex;
   flex-wrap: wrap;
