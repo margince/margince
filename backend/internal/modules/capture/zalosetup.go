@@ -214,8 +214,10 @@ func (s *ChannelStore) renewZaloNow(ctx context.Context, id ids.UUID) (zaloRenew
 	}
 	renewCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), zaloRefreshWait+zaloSaveTimeout)
 	defer cancel()
-	renewer := &ZaloRenewer{Pool: s.db.Pool(), Vault: s.vault, Client: s.zalo, Log: s.log, Now: s.now, Tx: s.db.Tx,
-		RefreshWithin: zaloRefreshWait}
+	renewer := &ZaloRenewer{
+		Pool: s.db.Pool(), Vault: s.vault, Client: s.zalo, Log: s.log, Now: s.now, Tx: s.db.Tx,
+		RefreshWithin: zaloRefreshWait,
+	}
 	done, err := renewer.renewOne(renewCtx, company.UUID, id, renewNow)
 	switch {
 	case done.refused:
