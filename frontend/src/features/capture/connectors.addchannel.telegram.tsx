@@ -24,12 +24,13 @@ import {
   useBaseline,
   useNamedGone,
 } from "./connectors.addchannel.parts";
+import { botStopReason } from "./connectors.botstatus";
 import {
   awaitingFirstPoll,
   notPolledReason,
   polledRecently,
 } from "./connectors.businesshealth";
-import { botStopReason, useChannelConnections } from "./connectors.telegram";
+import { useChannelConnections } from "./connectors.telegram";
 import {
   TelegramSetupChecklist,
   useTelegramSetupCheck,

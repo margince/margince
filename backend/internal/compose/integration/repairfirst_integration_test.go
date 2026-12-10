@@ -63,6 +63,13 @@ func (p *preflightEnv) bounceHard(t *testing.T) {
 	}
 	delivery, messageID := p.deliveryFor(t, activity)
 	p.transmit(t, delivery, "")
+	p.reportBounce(t, messageID, connector.BounceHard)
+}
+
+// reportBounce reports a transmitted message bounced by the buyer, through
+// the comms store the bounce sink composes.
+func (p *preflightEnv) reportBounce(t *testing.T, messageID string, kind connector.BounceKind) {
+	t.Helper()
 	user, err := ids.Parse(p.user)
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +81,7 @@ func (p *preflightEnv) bounceHard(t *testing.T) {
 	db := compose.InstallationDB(p.Pool)
 	store := comms.NewStore(db, func() time.Time { return clocktest.Now(t) }, activities.NewStore(db), comms.WithBounceObserver(bounceToConsent{}))
 	if _, err := store.RecordBounce(reporter, connector.BounceReport{
-		MessageID: messageID, Recipient: "buyer@preflight.test", Kind: connector.BounceHard, Reason: "550 5.1.1 user unknown",
+		MessageID: messageID, Recipient: "buyer@preflight.test", Kind: kind, Reason: "550 5.1.1 user unknown",
 	}); err != nil {
 		t.Fatalf("reporting the bounce: %v", err)
 	}

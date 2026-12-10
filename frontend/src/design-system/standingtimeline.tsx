@@ -1,47 +1,49 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
 import {
-  type CSSProperties,
+  type ComponentProps,
   type RefObject,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import type { ActivityMoment, OccurredPrecision } from "../format/activitywhen";
+import { useLocale, useT } from "../i18n";
 import {
-  activityHasBegun,
-  type OccurredPrecision,
-} from "../format/activitywhen";
-import { formatNumber } from "../format/format";
+  TimelineHeadBones,
+  TimelineStageBones,
+  useBonesSheen,
+} from "./focuscard.skeleton";
+import { Panel, PanelBody } from "./panel";
+import type { PeekItem } from "./peek";
+import type { ReadingTone } from "./readingtone";
+import { Axis } from "./standingtimeline.axis";
+import { useTimelineBuild } from "./standingtimeline.build";
+import { axisPct, instant, type TimelineKind } from "./standingtimeline.layout";
 import {
-  formatDayMonth,
-  formatDayMonthNearYear,
-  monthAndYear,
-  monthName,
-} from "../format/format.dates";
-import { UTC_ZONE } from "../format/timezone";
-import { type Locale, useLocale, usePlural, useT } from "../i18n";
-import { useScrollRegion } from "./scrollregion";
+  laneOf,
+  markerSpots,
+  SidesKey,
+  TimelineControls,
+} from "./standingtimeline.marks";
+import { useMeasureCaption } from "./standingtimeline.measure";
+import { stopsOf } from "./standingtimeline.stops";
+import type { TimelineStretch } from "./standingtimeline.stretches";
+import { wavePaths } from "./standingtimeline.wave";
 import {
-  axisOf,
-  axisPct,
-  BREAK_MARK_AT,
-  clusterEvents,
-  groupMarks,
-  instant,
-  isWeekly,
-  isYearly,
-  LABEL_MAX_PX,
-  type LabelPlace,
-  placeLabels,
-  RIGHT_ALIGN_AFTER,
-  type TimelineAxis,
-  type TimelineKind,
-  tickLabelsShown,
-  ticksOf,
-} from "./standingtimeline.layout";
-import { MarkLane } from "./standingtimeline.marks";
+  type LineWindow,
+  lineWindow,
+  overdueLine,
+  placed,
+  saysNothing,
+  unchipped,
+} from "./standingtimeline.window";
 import {
   defaultZoom,
+  sameWindows,
   type TimelineZoom,
-  zoomStart,
 } from "./standingtimeline.zoom";
 import {
   type TimelineHistory,
@@ -50,33 +52,45 @@ import {
 } from "./standingtimeline.zoombar";
 import type { TIMELINE_ICON } from "./timelineentry";
 import "./standingtimeline.css";
+import "./standingtimeline.motion.css";
 
 /**
- * What a dot says. `done` happened, `late` was owed and slipped, and `last` is
- * the newest contact. `ahead` is dated and has not happened. `end` closes the
- * record's horizon (an expected close, a target end).
+ * What a marker says. `done` happened, `late` was owed and slipped, and
+ * `last` is the newest contact. `ahead` is dated and has not happened. `end`
+ * closes the record's horizon (an expected close, a target end).
  */
 export type TimelineEventKind = TimelineKind;
 
 export type TimelineEvent = Readonly<{
   key: string;
-  // An ISO date or instant; it places the dot.
+  // An ISO date or instant; it places the marker.
   at: string;
+  // Whether `at` is a day or an instant, which decides the zone it is read in.
+  precision: OccurredPrecision;
   title: string;
   // Formatted by the caller ("3 Jun · meeting").
   sub?: string;
   kind: TimelineEventKind;
-  // The logged items this event already stands for, so no mark is drawn a
-  // second time beside its label.
+  // The logged items this event stands for: while their chips are on the
+  // line, the event draws no marker of its own.
   activityIds?: readonly string[];
   // A deal's result on the day it was decided: drawn as a flag, not a dot.
   outcome?: "won" | "lost";
+  // What the event is in one or two words ("Close", "Meeting"): its name on
+  // the line when the title is too long to stand there.
+  noun?: string;
+  // Where pressing the event's title in its card goes.
+  href?: string;
+  // What the event stands for, listed in its card in place of its own line:
+  // the deals that close that day. The card's head then names the event.
+  rows?: readonly PeekItem[];
 }>;
 
 /**
  * One logged item or message on the line: what it was, who it was with and
- * when. Drawn as a small glyph chip above the spine, never labelled; marks
- * close together share one chip that opens a card of all of them.
+ * when. It is a small glyph chip, above the axis when it came in and below
+ * when it went out. A meeting or note that went neither way sits on the axis.
+ * Marks close together share one chip that opens a card of all of them.
  */
 export type TimelineMark = Readonly<{
   // The activity's id, which `TimelineEvent.activityIds` names.
@@ -85,7 +99,7 @@ export type TimelineMark = Readonly<{
   precision: OccurredPrecision;
   kind: keyof typeof TIMELINE_ICON;
   // Which side wrote a message or made a call, by correspondenceSide
-  // (lib/messagevoice.ts), not the transport direction; drawn as an arrow.
+  // (lib/messagevoice.ts), not the transport direction; absent, neither did.
   side?: "ours" | "theirs";
   // The kind in words ("Email"), the card's head for a lone mark.
   what: string;
@@ -100,23 +114,44 @@ export type TimelineMark = Readonly<{
   onOpen?: () => void;
 }>;
 
-/** The silence before today: drawn from `from` to today as a band over the
- *  spine with its length in words. */
+export type { TimelineStretch } from "./standingtimeline.stretches";
+
+/** The silence before today: a hairline on the day `from` with its length
+ *  in words beside it. `tone` is the verdict's when the silence drives it;
+ *  absent, it is the amber of waiting. */
 export type TimelineGap = Readonly<{
   from: string;
   title: string;
   sub?: string;
+  tone?: ReadingTone;
 }>;
 
-type Pos = CSSProperties & Record<`--${string}`, string>;
+/**
+ * The dated line as the head of a record's History: one titled pane over the
+ * chronology. A record with nothing dated on it draws no pane at all.
+ */
+export function StandingTimelinePanel(
+  props: Parameters<typeof StandingTimeline>[0],
+) {
+  const t = useT();
+  if (props.events.length === 0 && (props.marks ?? []).length === 0) {
+    return null;
+  }
+  return (
+    <Panel title={t("standing.timeline.title")}>
+      <PanelBody>
+        <StandingTimeline {...props} />
+      </PanelBody>
+    </Panel>
+  );
+}
 
 /**
- * The record's time on one dated axis. It draws month lines and what happened
- * as solid spine. It adds the silence since the last contact as a band, today
- * as a pill, and what is dated ahead as dotted spine. The canvas is drawn for
- * the eye. A zoom picks how far back it looks; it opens at a quarter or wider,
- * wide enough for every event.
- * A screen reader gets the same events as a list.
+ * The record's time on one dated axis. The past is solid, cut into its
+ * `stretches`. The silence before today is a hairline where it began
+ * (`gap`, the caller's own rule). Today anchors it, and what lies ahead
+ * is dotted. What came in sits above the axis and what went out below. At most
+ * three stops are named; every marker and chip opens a card.
  */
 export function StandingTimeline({
   events,
@@ -125,13 +160,17 @@ export function StandingTimeline({
   gap,
   label,
   marks = [],
+  stretches = [],
   history,
 }: Readonly<{
   events: readonly TimelineEvent[];
-  // Logged items and messages to draw as chips on the line, those inside the
-  // zoom's span; on All time the earliest one starts the axis.
+  // Logged items and messages to draw as chips, those inside the zoom's span;
+  // on All time the earliest one starts the axis.
   marks?: readonly TimelineMark[];
-  history?: TimelineHistory;
+  // While `isPending`, no page of rows is on hand: the line draws its bones.
+  history?: TimelineHistory & Readonly<{ isPending?: boolean }>;
+  // The stages or phases the record passed through, oldest first.
+  stretches?: readonly TimelineStretch[];
   // The instant the record was read at: where today stands. Never the clock.
   asOf: string;
   // The record zone, which says what date today is for a date-only mark.
@@ -141,204 +180,257 @@ export function StandingTimeline({
   label: string;
 }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
-  const scroller = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const canvasPx = useWidth(canvas, events.length > 0 || marks.length > 0);
-  const region = useScrollRegion(scroller, label);
+  const root = useRef<HTMLDivElement>(null);
+  const sheen = useRef<HTMLSpanElement>(null);
+  const pending = history?.isPending === true;
+  const canvasPx = useWidth(canvas);
+  const measure = useMeasureCaption(canvas, !pending);
   const [chosen, setChosen] = useState<TimelineZoom>();
   const today = instant(asOf);
-  const zoom =
+  const begun = [
+    ...marks.map((mark) => placed(mark, record)),
+    ...stretches.map((stretch) => instant(stretch.from)),
+  ];
+  const whole = !history?.hasNextPage;
+  const windowOf = (zoom: TimelineZoom) =>
+    lineWindow(zoom, { events, marks, begun, today, record, whole });
+  const windows: Record<TimelineZoom, LineWindow> = {
+    month: windowOf("month"),
+    quarter: windowOf("quarter"),
+    year: windowOf("year"),
+    all: windowOf("all"),
+  };
+  const same = sameWindows((zoom) => windows[zoom].reach);
+  const wanted =
     chosen ??
     defaultZoom(
       today,
       // With no event, the logged items are all the line holds, so it opens on them.
-      (events.length > 0 ? events : marks).map((e) => instant(e.at)),
+      (events.length > 0 ? events : marks).map((e) => placed(e, record)),
+      begun,
+      whole,
     );
-  const from = zoomStart(zoom, today, [
-    ...events.map((event) => instant(event.at)),
-    ...marks.map((mark) => instant(mark.at)),
-  ]);
+  // A zoom that shows what a narrower one does stands for that one.
+  const zoom = same[wanted] ?? wanted;
+  const { from, shown, lane, axis } = windows[zoom];
   const older = useOlderHistory(history, zoom === "all" ? null : from);
-  // A logged item on the line is dated too, so the axis is drawn for it.
-  if (events.length === 0 && marks.length === 0) {
-    return (
-      <p className="standing-timeline-empty t-caption">
-        {t("standing.timeline.empty")}
-      </p>
-    );
-  }
-  const sorted = [...events].sort((a, b) => instant(a.at) - instant(b.at));
-  // An event before the zoom's start is off this view, never pinned to its edge.
-  const shown = sorted.filter((event) => instant(event.at) >= from);
-  const axis = axisOf(
-    today,
-    shown.map((event) => instant(event.at)),
-    from,
-  );
   const nowPct = axisPct(today, axis);
-  const gapPct = gap
-    ? Math.min(axisPct(instant(gap.from), axis), nowPct)
-    : nowPct;
-  const items = shown.map((event) => ({
-    event,
-    pct: axisPct(instant(event.at), axis),
-    kind: event.kind,
-    decided: event.outcome !== undefined,
-  }));
-  const labels = clusterEvents(items, canvasPx).map(({ lead, members }) => {
-    const { event, pct: at } = items[lead] ?? { event: shown[0], pct: 0 };
-    const more =
-      members.length > 1
-        ? plural("standing.timeline.more", members.length - 1, {
-            count: formatNumber(members.length - 1, locale),
-          })
-        : undefined;
-    const sub = [event?.sub, more].filter(Boolean).join(" · ");
-    return { event, at, sub, alone: members.length === 1 };
-  });
-  const places = placeLabels(
-    labels.map(({ event, at, sub }) => ({
-      pct: at,
-      kind: event?.kind ?? "done",
-      decided: event?.outcome !== undefined,
-      titleChars: event?.title.length ?? 0,
-      subChars: sub.length,
-    })),
+  const markers = unchipped(shown, lane);
+  const pctOf = (moment: ActivityMoment) =>
+    axisPct(placed(moment, record), axis);
+  const empty = events.length === 0 && marks.length === 0;
+  const spots = markerSpots(
+    markers,
+    markers.map((event) => pctOf(event)),
     canvasPx,
   );
-  const rows = Math.max(
-    1,
-    ...places.map((place) => (place ? place.row + 1 : 0)),
+  const overdueAt = overdueLine(shown, markers, spots, {
+    today,
+    record,
+    canvasPx,
+    pctOf,
+  });
+  // A marker on today's day takes the axis there; Today's hairline still marks it.
+  const crowded = markers.some(
+    (event) =>
+      (Math.abs(pctOf(event) - nowPct) / 100) * canvasPx < TODAY_DOT_PX,
   );
-  const canvasStyle: Pos = {
-    "--standing-timeline-rows": String(rows),
-    "--standing-timeline-label-max": `${LABEL_MAX_PX}px`,
-  };
-  const gapStyle: Pos = {
-    right: `${100 - nowPct}%`,
-    "--standing-timeline-room": `${nowPct}%`,
-  };
-  const drawn = namedActivities(labels, places);
-  const lane = marks
-    .filter(
-      (mark) =>
-        !drawn.has(mark.key) &&
-        instant(mark.at) >= from &&
-        activityHasBegun(mark.at, mark.precision, today, record),
-    )
-    .sort((a, b) => instant(a.at) - instant(b.at));
+  const blank = !empty && saysNothing(shown, lane, gap, axis.range.start);
+  useTimelineBuild(canvas, pending, zoom);
+  useBonesSheen(root, sheen, pending);
   return (
-    <div className="standing-timeline">
-      <ZoomBar zoom={zoom} onZoom={setChosen} older={older} />
-      <div ref={scroller} className="standing-timeline-scroll" {...region}>
-        <div className="standing-timeline-stage" style={canvasStyle}>
-          <div
-            ref={canvas}
-            className="standing-timeline-canvas"
-            aria-hidden="true"
-          >
-            <Ticks axis={axis} locale={locale} canvasPx={canvasPx} />
-            {gap && (
-              <div className="standing-timeline-gap" style={gapStyle}>
-                <span className="standing-timeline-gap-title">{gap.title}</span>
-                {gap.sub && (
-                  <span className="standing-timeline-gap-sub">{gap.sub}</span>
-                )}
-              </div>
-            )}
-            <Spine gapPct={gapPct} nowPct={nowPct} />
-            {axis.far !== undefined && (
-              <span
-                className="standing-timeline-break"
-                style={{ left: `${BREAK_MARK_AT}%` }}
-              >
-                <span className="standing-timeline-break-label">
-                  {monthAndYear(new Date(axis.far), locale, UTC_ZONE)}
-                </span>
-              </span>
-            )}
-            {items.map(({ event, pct: at }) =>
-              event.outcome ? (
-                <span
-                  key={event.key}
-                  className="standing-timeline-flag"
-                  data-outcome={event.outcome}
-                  style={{ left: `${at}%` }}
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's group; this one names a drawn line and its controls
+    <div
+      ref={root}
+      className="standing-timeline"
+      role="group"
+      aria-label={label}
+      aria-busy={pending || undefined}
+      data-pending={pending ? "" : undefined}
+    >
+      <LineHead
+        pending={pending}
+        empty={empty}
+        marks={marks}
+        zoom={zoom}
+        same={same}
+        onZoom={setChosen}
+        older={older}
+      />
+      <div className="standing-timeline-frame">
+        <div ref={canvas} className="standing-timeline-stage">
+          {pending ? (
+            <TimelineStageBones />
+          ) : (
+            <>
+              <Wave
+                marks={lane}
+                markPcts={lane.map((mark) => pctOf(mark))}
+                canvasPx={canvasPx}
+                nowPct={nowPct}
+              />
+              <Axis
+                axis={axis}
+                nowPct={nowPct}
+                gap={gap}
+                overdue={overdueAt}
+                todayCrowded={crowded}
+                stretches={stretches}
+                record={record}
+                canvasPx={canvasPx}
+                stops={empty ? [] : stopsOf(shown, gap, { t, locale, record })}
+                measure={measure}
+              />
+              <BlankNote empty={empty} blank={blank} />
+              {!empty && (
+                <TimelineControls
+                  marks={lane}
+                  markPcts={lane.map((mark) => pctOf(mark))}
+                  events={markers}
+                  spots={spots}
+                  canvasPx={canvasPx}
+                  nowPct={nowPct}
+                  today={today}
+                  record={record}
                 />
-              ) : (
-                <span
-                  key={event.key}
-                  className={`standing-timeline-dot is-${event.kind}`}
-                  style={{ left: `${at}%` }}
-                />
-              ),
-            )}
-            {labels.map(({ event, at, sub }, index) =>
-              event ? (
-                <EventLabel
-                  key={event.key}
-                  event={event}
-                  sub={sub}
-                  at={at}
-                  place={places[index] ?? null}
-                />
-              ) : null,
-            )}
-            <span
-              className="standing-timeline-today"
-              style={{ left: `${nowPct}%` }}
-            >
-              {t("co.spine.today")}
-            </span>
-          </div>
-          <MarkLane
-            marks={lane}
-            groups={groupMarks(
-              lane.map((mark) => axisPct(instant(mark.at), axis)),
-              canvasPx,
-              nowPct,
-            )}
-          />
+              )}
+            </>
+          )}
         </div>
       </div>
-      <ol className="sr-only" aria-label={label}>
-        {sorted.map((event) => (
-          <li key={event.key}>
-            {event.sub ? `${event.title}, ${event.sub}` : event.title}
-          </li>
-        ))}
-      </ol>
+      {pending && (
+        <span ref={sheen} className="focus-bones-sheen" aria-hidden="true" />
+      )}
     </div>
   );
 }
 
-// The activities a drawn label names, so their marks are left out. An event
-// folded into a neighbour's "+N more", or left without room, names nothing.
-// Its activities stay in the mark lane rather than vanish from the line.
-function namedActivities(
-  labels: readonly Readonly<{ event?: TimelineEvent; alone: boolean }>[],
-  places: readonly LabelPlace[],
-): Set<string> {
-  return new Set(
-    labels.flatMap(({ event, alone }, index) =>
-      alone && places[index] ? (event?.activityIds ?? []) : [],
-    ),
+// The key and the zoom over the stage; their bones while the rows are read.
+function LineHead({
+  pending,
+  empty,
+  marks,
+  ...zoomBar
+}: Readonly<
+  {
+    pending: boolean;
+    empty: boolean;
+    marks: readonly TimelineMark[];
+  } & ComponentProps<typeof ZoomBar>
+>) {
+  if (pending) {
+    return (
+      <div className="standing-timeline-head">
+        <TimelineHeadBones />
+      </div>
+    );
+  }
+  if (empty) {
+    return null;
+  }
+  return (
+    <div className="standing-timeline-head">
+      <SidesKey marks={marks} />
+      <ZoomBar {...zoomBar} />
+    </div>
   );
 }
 
-// The canvas's drawn width, so labels are measured against the room they
-// really have; 760px, the design's canvas, until the first layout. `drawn`
-// says the canvas is mounted, which an empty line is not.
-function useWidth(
-  target: RefObject<HTMLDivElement | null>,
-  drawn: boolean,
-): number {
+// A record with nothing dated, or a zoom that holds nothing, says so rather
+// than drawing a bare axis.
+function BlankNote({
+  empty,
+  blank,
+}: Readonly<{ empty: boolean; blank: boolean }>) {
+  const t = useT();
+  if (!empty && !blank) {
+    return null;
+  }
+  return (
+    <p className="standing-timeline-empty">
+      {t(empty ? "standing.timeline.empty" : "standing.timeline.emptyRange")}
+    </p>
+  );
+}
+
+// The stage's own geometry, which standingtimeline.css sets: its height, the
+// axis between the lanes, and how far a side's hill may reach toward its chips.
+const STAGE_PX = 132;
+const AXIS_PX = 66;
+const WAVE_PX = 30;
+// Nearer Today than this, a marker would sit on Today's point.
+const TODAY_DOT_PX = 14;
+
+// The conversation's shape behind the lanes, drawn for the eye. Every mark is
+// also a chip a reader can reach, so the wave says nothing they cannot.
+function Wave({
+  marks,
+  markPcts,
+  canvasPx,
+  nowPct,
+}: Readonly<{
+  marks: readonly TimelineMark[];
+  markPcts: readonly number[];
+  canvasPx: number;
+  nowPct: number;
+}>) {
+  // A fragment id may not carry the colons useId writes.
+  const id = useId().replace(/[^\w-]/g, "");
+  // A meeting or note went neither way, so it adds to neither side's hill.
+  const paths = wavePaths(
+    marks.flatMap((mark, index) => {
+      const side = laneOf(mark);
+      return side === "axis"
+        ? []
+        : [{ side, px: ((markPcts[index] ?? 0) / 100) * canvasPx }];
+    }),
+    canvasPx,
+    (nowPct / 100) * canvasPx,
+    AXIS_PX,
+    WAVE_PX,
+  );
+  if (!paths) {
+    return null;
+  }
+  return (
+    <svg
+      className="standing-timeline-wave"
+      viewBox={`0 0 ${canvasPx} ${STAGE_PX}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {(["theirs", "ours"] as const).map((side) => (
+        <g key={side} data-side={side}>
+          <linearGradient
+            id={`${id}-${side}`}
+            x1="0"
+            x2="0"
+            y1={side === "theirs" ? "0" : "1"}
+            y2={side === "theirs" ? "1" : "0"}
+          >
+            <stop offset="0" className="standing-timeline-wave-top" />
+            <stop offset="1" className="standing-timeline-wave-base" />
+          </linearGradient>
+          <path d={paths[side].area} fill={`url(#${id}-${side})`} />
+          <path
+            className="standing-timeline-wave-crest"
+            d={paths[side].crest}
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+// Stops and chips are measured against the room they have, so the line keeps
+// its box's width; 760px stands in until the first layout.
+function useWidth(target: RefObject<HTMLDivElement | null>): number {
   const [width, setWidth] = useState(760);
   useLayoutEffect(() => {
     const node = target.current;
-    if (!drawn || !node || typeof ResizeObserver === "undefined") {
+    if (!node || typeof ResizeObserver === "undefined") {
       return;
     }
     const observer = new ResizeObserver(([entry]) => {
@@ -348,142 +440,6 @@ function useWidth(
     });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [target, drawn]);
+  }, [target]);
   return width;
-}
-
-// A grid line's words. On a span across New Year, the first line names its year.
-// So does each line that opens a year against `prior`, so the dates read in order.
-function tickText(
-  range: TimelineAxis["range"],
-  day: Date,
-  prior: Date | undefined,
-  locale: Locale,
-): string {
-  if (isYearly(range)) {
-    return String(day.getUTCFullYear());
-  }
-  const iso = day.toISOString();
-  if (isWeekly(range)) {
-    return prior
-      ? formatDayMonthNearYear(iso, locale, UTC_ZONE, prior)
-      : formatDayMonth(iso, locale, UTC_ZONE);
-  }
-  return prior
-    ? monthAndYear(day, locale, UTC_ZONE)
-    : monthName(day.getUTCMonth() + 1, locale);
-}
-
-function Ticks({
-  axis,
-  locale,
-  canvasPx,
-}: Readonly<{ axis: TimelineAxis; locale: Locale; canvasPx: number }>) {
-  const ticks = ticksOf(axis.range).map((tick, index, all) => {
-    const day = new Date(tick.at);
-    const prior = new Date(all[index - 1]?.at ?? axis.range.end);
-    const namesYear = prior.getUTCFullYear() !== day.getUTCFullYear();
-    const text = tickText(
-      axis.range,
-      day,
-      namesYear ? prior : undefined,
-      locale,
-    );
-    return { ...tick, pct: axisPct(tick.at, axis), text, namesYear };
-  });
-  const shown = tickLabelsShown(
-    ticks.map(({ pct, text, namesYear }) => ({
-      pct,
-      chars: text.length,
-      namesYear,
-    })),
-    canvasPx,
-  );
-  return ticks.map((tick, index) => (
-    <span
-      key={tick.at}
-      className={
-        tick.pct > RIGHT_ALIGN_AFTER
-          ? "standing-timeline-tick hangs-left"
-          : "standing-timeline-tick"
-      }
-      style={{ left: `${tick.pct}%` }}
-    >
-      {shown[index] && (
-        <span className="standing-timeline-tick-label">{tick.text}</span>
-      )}
-    </span>
-  ));
-}
-
-function Spine({
-  gapPct,
-  nowPct,
-}: Readonly<{ gapPct: number; nowPct: number }>) {
-  return (
-    <>
-      <span
-        className="standing-timeline-spine is-past"
-        style={{ width: `${gapPct}%` }}
-      />
-      {nowPct > gapPct && (
-        <span
-          className="standing-timeline-spine is-waiting"
-          style={{ left: `${gapPct}%`, width: `${nowPct - gapPct}%` }}
-        />
-      )}
-      <span
-        className="standing-timeline-spine is-ahead"
-        style={{ left: `${nowPct}%` }}
-      />
-      <span className="standing-timeline-now" style={{ left: `${nowPct}%` }} />
-    </>
-  );
-}
-
-function EventLabel({
-  event,
-  sub,
-  at,
-  place,
-}: Readonly<{
-  event: TimelineEvent;
-  sub: string;
-  at: number;
-  place: LabelPlace;
-}>) {
-  if (!place) {
-    return null;
-  }
-  const onRow: Pos = {
-    left: `${at}%`,
-    "--standing-timeline-row": String(place.row),
-  };
-  // A reading label starts a little left of its dot, never past the canvas edge.
-  const style: Pos = place.hangsLeft
-    ? { right: `${100 - at}%`, "--standing-timeline-row": String(place.row) }
-    : {
-        left: `max(0px, calc(${at}% - var(--space-2)))`,
-        "--standing-timeline-row": String(place.row),
-      };
-  return (
-    <>
-      {place.row > 0 && (
-        <span className="standing-timeline-lead" style={onRow} />
-      )}
-      <span
-        className={`standing-timeline-label is-${event.kind}${place.hangsLeft ? " hangs-left" : ""}`}
-        style={style}
-      >
-        <span className="standing-timeline-title" title={event.title}>
-          {event.title}
-        </span>
-        {sub && (
-          <span className="standing-timeline-sub" title={sub}>
-            {sub}
-          </span>
-        )}
-      </span>
-    </>
-  );
 }

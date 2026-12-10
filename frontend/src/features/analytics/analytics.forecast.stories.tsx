@@ -84,15 +84,17 @@ function readings(over: Partial<Readings> = {}): Readings {
   };
 }
 
+const readyPreview: Readonly<Record<string, unknown>> = {
+  readiness: "ready",
+  sources: [],
+};
+
 // The section's own two reads, plus the session probe every screen makes. The
 // assurance read answers 204. "Nothing has looked yet" is that endpoint's
 // answer rather than its failure, and it is the ordinary state of a story.
 function routes(
   data: Readings,
-  preview: Readonly<Record<string, unknown>> = {
-    readiness: "ready",
-    sources: [],
-  },
+  preview: Readonly<Record<string, unknown>> = readyPreview,
 ): RouteMap {
   return {
     ...reportingStoryRoutes(forecastEvaluation),

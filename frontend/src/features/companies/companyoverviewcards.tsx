@@ -1,37 +1,22 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ListTodo, Users } from "lucide-react";
 import type { components } from "../../api/schema";
 import { OpenTaskRow } from "../../components/opentaskrow";
 import type { useTaskUpdate } from "../../components/taskactions";
-import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
-import {
-  OverviewCard,
-  OverviewList,
-  OverviewRow,
-} from "../../design-system/overviewcard";
+import { OverviewCard, OverviewList } from "../../design-system/overviewcard";
 import { RecordCardList } from "../../design-system/recordcard";
-import { formatMoneyWhole, formatNumber } from "../../format/format";
-import { formatDayMonth } from "../../format/format.dates";
-import { PHASE_LABEL } from "../../format/projectphase";
-import { useLocale, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import type { CompanyTab } from "../../lib/companytab";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
-import { labelFor } from "../../lib/labelfor";
-import { usePipelines } from "../../lib/pipelines.queries";
-import { routeHash } from "../../lib/router";
-import { useViewerZone } from "../../lib/viewerzone";
 import { recordNamesIn } from "./company360";
 import { CompanyContactCard } from "./companycontactcard";
-import { LatestCard } from "./companyoverviewlatest";
 import {
   economicBuyerMissing,
   otherOpenTasks,
-  stageRank,
   strongestContacts,
-  type WorkRow,
-  workInFlight,
 } from "./companyoverviewrows";
 import "./company360.css";
 
@@ -41,9 +26,10 @@ type TaskUpdate = ReturnType<typeof useTaskUpdate>;
 type Section = Company360["sections_omitted"][number];
 
 /**
- * The four cards under How it stands, in the design's two columns. The other
- * open tasks sit over what is in flight, the newest exchanges over who is on
- * file. Each card's link opens the tab that holds the whole list.
+ * The cards under the Focus card, in two columns: the other open
+ * tasks beside who is on file. What is in flight and the newest exchanges are
+ * the card's own signals and evidence, so they have no card here. Each card's
+ * link opens the tab that holds the whole list.
  */
 export function CompanyOverviewCards({
   view,
@@ -51,38 +37,28 @@ export function CompanyOverviewCards({
   taskUpdate,
   onOpenTab,
   onOpenTask,
-  onOpenEmail,
 }: Readonly<{
   view: Company360;
-  // The task the Next bar already draws, left out of the list under it.
+  // The task the Focus card's step already names, left out of the list.
   shownTaskId?: string;
   // The tick's write. Absent draws no tick: a box that cannot be ticked is
   // worse than none.
   taskUpdate?: TaskUpdate;
   onOpenTab: (tab: CompanyTab) => void;
   onOpenTask: (activityId: string) => void;
-  onOpenEmail: (activityId: string) => void;
 }>) {
   return (
+    // Two cells of one grid, so the contacts take the whole row when no
+    // other task is open.
     <div className="co-overview-grid">
-      <div className="co-overview-column">
-        <OtherOpenTasks
-          view={view}
-          shownTaskId={shownTaskId}
-          taskUpdate={taskUpdate}
-          onOpenTab={onOpenTab}
-          onOpenTask={onOpenTask}
-        />
-        <DealsAndProjects view={view} onOpenTab={onOpenTab} />
-      </div>
-      <div className="co-overview-column">
-        <LatestCard
-          view={view}
-          onOpenTab={onOpenTab}
-          onOpenEmail={onOpenEmail}
-        />
-        <ContactsCard view={view} onOpenTab={onOpenTab} />
-      </div>
+      <OtherOpenTasks
+        view={view}
+        shownTaskId={shownTaskId}
+        taskUpdate={taskUpdate}
+        onOpenTab={onOpenTab}
+        onOpenTask={onOpenTask}
+      />
+      <ContactsCard view={view} onOpenTab={onOpenTab} />
     </div>
   );
 }
@@ -125,6 +101,7 @@ function OtherOpenTasks({
           {t("record.allTasks")}
         </Button>
       }
+      glyph={ListTodo}
       empty={restricted && t(restricted)}
     >
       {steps.length > 0 && (
@@ -181,121 +158,6 @@ function TaskRow({
   );
 }
 
-function DealsAndProjects({
-  view,
-  onOpenTab,
-}: Readonly<{ view: Company360; onOpenTab: (tab: CompanyTab) => void }>) {
-  const t = useT();
-  const disabled = useHiddenCoreFeatures();
-  const rows = workInFlight(view).filter(
-    (row) => !disabled.includes(row.kind === "deal" ? "deals" : "projects"),
-  );
-  if (disabled.includes("deals") && disabled.includes("projects")) {
-    return null;
-  }
-  return (
-    <OverviewCard
-      title={t("tab.dealsProjects")}
-      action={
-        <Button variant="link" onClick={() => onOpenTab("deals")}>
-          {t("co.overview.allDeals")}
-        </Button>
-      }
-      empty={t(emptyWords(view, ["deals", "projects"]) ?? "co.overview.noWork")}
-    >
-      {rows.length > 0 && (
-        <OverviewList>
-          {rows.map((row) =>
-            row.kind === "deal" ? (
-              <DealItem key={`deal-${row.deal.deal_id}`} deal={row.deal} />
-            ) : (
-              <ProjectItem
-                key={`project-${row.project.project_id}`}
-                project={row.project}
-              />
-            ),
-          )}
-        </OverviewList>
-      )}
-    </OverviewCard>
-  );
-}
-
-function DealItem({
-  deal,
-}: Readonly<{ deal: Extract<WorkRow, { kind: "deal" }>["deal"] }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const pipelines = usePipelines();
-  const rank = stageRank(deal.stage_id, pipelines.data);
-  const sub = [
-    deal.stage_name,
-    rank &&
-      t("co.overview.stageOf", {
-        rank: formatNumber(rank.rank, locale),
-        of: formatNumber(rank.of, locale),
-      }),
-    deal.expected_close_date &&
-      t("co.overview.closes", {
-        date: formatDayMonth(deal.expected_close_date, locale, zone),
-      }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const amount = deal.amount;
-  return (
-    <OverviewRow
-      title={
-        <AppLink
-          className="co-rowlink"
-          href={routeHash({ screen: "deals", id: deal.deal_id })}
-        >
-          {deal.name}
-        </AppLink>
-      }
-      sub={sub || undefined}
-      right={
-        amount?.amount_minor != null && amount.currency
-          ? formatMoneyWhole(amount.amount_minor, amount.currency, locale)
-          : undefined
-      }
-      figure
-    />
-  );
-}
-
-function ProjectItem({
-  project,
-}: Readonly<{ project: Extract<WorkRow, { kind: "project" }>["project"] }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const sub = [
-    t("co.overview.project"),
-    t(labelFor(PHASE_LABEL, project.phase)),
-    project.target_end_date &&
-      t("co.overview.ends", {
-        date: formatDayMonth(project.target_end_date, locale, zone),
-      }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <OverviewRow
-      title={
-        <AppLink
-          className="co-rowlink"
-          href={routeHash({ screen: "projects", id: project.project_id })}
-        >
-          {project.name}
-        </AppLink>
-      }
-      sub={sub}
-    />
-  );
-}
-
 function ContactsCard({
   view,
   onOpenTab,
@@ -314,6 +176,7 @@ function ContactsCard({
           {t("co.overview.allContacts")}
         </Button>
       }
+      glyph={Users}
       empty={t(emptyWords(view, ["contacts"]) ?? "co.rail.contacts.empty")}
       foot={
         economicBuyerMissing(view)

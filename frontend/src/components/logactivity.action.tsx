@@ -100,9 +100,7 @@ export function LogActivityAction({
           askedKind={askedKind}
           frame={(body, submit) => (
             <>
-              <DrawerBody className="logactivity-drawer-body">
-                {body}
-              </DrawerBody>
+              <DrawerBody>{body}</DrawerBody>
               <DrawerFoot className="actions">{submit}</DrawerFoot>
             </>
           )}

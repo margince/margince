@@ -44,6 +44,24 @@ const HEIGHT =
 
 const THE_HEIGHT = "var(--controlHeight)";
 
+/**
+ * The height, and every token tokens.css declares as the height wherever it
+ * declares it. One redeclared under a media query is a second height.
+ */
+export function heightsIn(tokensCss: string): Set<string> {
+  const values = new Map<string, string[]>();
+  const declarations = tokensCss.replaceAll(/\/\*[\s\S]*?\*\//g, "");
+  for (const [, name, value] of declarations.matchAll(
+    /(--[\w-]+)\s*:\s*([^;}]+)/g,
+  )) {
+    values.set(name, [...(values.get(name) ?? []), value.trim()]);
+  }
+  const aliases = [...values]
+    .filter(([, said]) => said.every((value) => value === THE_HEIGHT))
+    .map(([name]) => `var(${name})`);
+  return new Set([THE_HEIGHT, ...aliases]);
+}
+
 /** One height a pressable thing declares, and where. */
 type Finding = {
   where: string;
@@ -55,13 +73,14 @@ type Finding = {
 
 /**
  * Every height in one sheet that a pressable thing declares and that is not
- * `--controlHeight`. `keys` is what ACCEPTED is looked up by: the classes the
- * rule selects, plus the selector itself.
+ * `--controlHeight` or a token declared as it. `keys` is what ACCEPTED is
+ * looked up by: the classes the rule selects, plus the selector itself.
  */
 export function findingsIn(
   where: string,
   css: string,
   corpus: Set<string>,
+  heights: ReadonlySet<string> = new Set([THE_HEIGHT]),
 ): Finding[] {
   const out: Finding[] = [];
   for (const rule of rulesIn(css)) {
@@ -71,7 +90,7 @@ export function findingsIn(
       subjects.some(selectsButton) || names.some((name) => corpus.has(name));
     if (!pressable) continue;
     const said = [...rule.body.matchAll(HEIGHT)]
-      .filter((found) => found[2].trim() !== THE_HEIGHT)
+      .filter((found) => !heights.has(found[2].trim()))
       .map((found) => `${found[1]}:${found[2].trim()}`);
     if (said.length === 0) continue;
     const selector = rule.selector.replaceAll(/\s+/g, " ");
@@ -91,13 +110,15 @@ function saysWhere(finding: Finding): string {
 }
 
 export const ACCEPTED = new Map<string, string>([
-  // Fields. A text box is taller than a verb: a place to put something is not
-  // a verb you hit (tokens.css, --inputHeight).
-  ["input", "the text field's own box, --inputHeight, and its two flush arms"],
+  // Fields and shapes that are not a verb's box.
   [
-    "select-control",
-    "the Select TRIGGER stands in a form column where a text box would, so it " +
-      "takes the field's box rather than the control's",
+    ".field-shell > .input",
+    "the text box inside a shell gives its height to the shell, which is the " +
+      "field's box",
+  ],
+  [
+    '.filter-bar[data-labels="inside"] .field > .input, .filter-bar[data-labels="inside"] .field .input-icon > .input',
+    "a filter row's field gives its height to the chip it sits in",
   ],
   [
     "topbar-search",
@@ -105,14 +126,14 @@ export const ACCEPTED = new Map<string, string>([
       "field's height too (app/topbar.css says so where it is drawn)",
   ],
   [
-    ".record-split-verbs .btn:not(.btn-primary)",
-    "a verb tile in the record's verb bar stacks a glyph over its word, so it " +
-      "is a two-line box that takes an equal share of the bar's width",
-  ],
-  [
     ".standing-timeline-mark",
     "a glyph chip on the How it stands line: it marks one logged item among " +
       "others a few pixels apart, so it is a mark on an axis and not a verb in a row",
+  ],
+  [
+    "standing-timeline-marker",
+    "a dated event's dot on the How it stands axis, and a won or lost deal's " +
+      "pole and pennant drawn from it: a mark on an axis, not a verb in a row",
   ],
   // Text, not boxes. The link variant and the affordances that sit inside a
   // running line: a 32px box there sets the height of the line around it.
@@ -121,11 +142,27 @@ export const ACCEPTED = new Map<string, string>([
     "the text affordance: the quietest rung is not a box at all, and the width " +
       "and height floors come straight back off",
   ],
-  ["btn-link", "the same affordance, worn by Button's link variant"],
+  [
+    "btn-link",
+    "the same affordance, worn by Button's link variant; it drops every " +
+      "Button's coarse-pointer floor, and a link Button that had a touch layer " +
+      "keeps it (recorddetails-edit)",
+  ],
   ["stat-card-open", "the card's own 'open' link, not a control on it"],
-  // Touch floors, not second heights. Each stands at --controlHeight for a
-  // mouse and is lifted under `@media (pointer: coarse)`, where WCAG 2.2 AA asks
-  // 44px of a thumb. `max()` keeps them a floor.
+  // Touch floors, not second heights. Under a coarse pointer every control
+  // floors at 44px (WCAG 2.5.5); `max()` keeps each a floor over --controlHeight.
+  [
+    ".btn, .iconbtn, .btn.btn-bare, .filterpill",
+    "every Button, bare glyph and filter pill takes the coarse-pointer 44px " +
+      "floor (base.css); a glyph in a line, a cell or a field, and the ladder, " +
+      "the record's filled verb and a picture's pill, keep their drawn height " +
+      "and take the press from a layer",
+  ],
+  [
+    ".input, .field-shell",
+    "a field takes the coarse-pointer 44px floor every control takes, beside " +
+      "the field rule it must follow in the same sheet",
+  ],
   [
     ".topbar-trail .iconbtn, .topbar-trail .btn.btn-bare",
     "the top bar's glyphs take a 44px-tall box under a coarse pointer, as wide " +
@@ -139,8 +176,8 @@ export const ACCEPTED = new Map<string, string>([
   ],
   [
     ".segmented button",
-    "a segment takes the coarse-pointer 44px floor; the strip is --controlHeight " +
-      "for a mouse, which is what makes it read as one control",
+    "under a coarse pointer the track floors at 44px, so a segment stands at " +
+      "44px less the track's inset and reaches its edge with a touch layer",
   ],
   [
     "rail-count-go",
@@ -148,30 +185,24 @@ export const ACCEPTED = new Map<string, string>([
       "a mouse and a target for a thumb",
   ],
   [
-    "record-details-toggle",
-    "the queue drawer's handle takes the coarse-pointer 44px floor, for the " +
-      "reason the chips beside it do",
-  ],
-  [
-    ".worklist-more .btn",
-    "the worklist's one load-more verb takes the coarse-pointer 44px floor " +
-      "the row verbs beside it get",
-  ],
-  [
     "button:has(> .visibility-opens)",
     "a visibility mark's button takes the coarse-pointer 44px floor; the pill " +
       "inside it keeps its own height, so a row of marks keeps one line",
   ],
   [
-    ".lt-search, .lt-vtrigger, .lt-tools .select-control.input, .lt-tools input.input, .lt-vpanel :is(.lt-mi, .lt-mback), .lt-vfoot .btn",
-    "the list's search field, View button and toolbar fields, the panel's rows, its way back " +
-      "and its footer verbs take the coarse-pointer 44px floor; at a fine " +
-      "pointer they are --controlHeight",
+    ".lt-search, .lt-fsearch-input, .lt-vtrigger, .lt-vtab, .lt-frow, .lt-pager button, .lt-tools .select-control.input, .lt-tools input.input, .lt-vpanel :is(.lt-mi, .lt-mback)",
+    "the list's own controls that are not a Button (searches, view tabs, " +
+      "filter rows, pages, toolbar fields, menu rows) take the coarse-pointer 44px floor",
   ],
   [
     "worklist-rank-select",
     "the rank NUMBER made pressable, held at the column's floor so a row " +
       "offering no press keeps its title at the same x",
+  ],
+  [
+    ".field-shell .btn-icon",
+    "a glyph button inside a field, a date's calendar: a box at the control " +
+      "height would grow the field by its edge",
   ],
   [
     "token-remove",
@@ -210,11 +241,9 @@ export const ACCEPTED = new Map<string, string>([
       "thing in a row rather than a list of today's verb groups",
   ],
   [
-    ".co-tasklist .today-verb .btn, .co-tasklist .co-todo .btn, .co-tasklist .panel-head .btn",
-    "the 44px target floor a coarse pointer owes an aimed-at control " +
-      "(WCAG 2.5.8), scoped to the Tasks list's suggestion verbs and its head link — " +
-      "named one by one rather than as the pane, so the sources under a move's " +
-      "reason stay an inline citation run at their own height",
+    ".co-tasklist .panel-head .btn",
+    "the Tasks list's head link takes the coarse-pointer 44px floor " +
+      "every Button gets, which the link variant otherwise drops",
   ],
   [
     "worklist-row-why",
@@ -239,11 +268,26 @@ export const ACCEPTED = new Map<string, string>([
   ],
   ["fdz", "a drop ZONE is an area to aim at, not a control"],
   ["fdz-input", "the invisible file input covering that zone"],
-  ["filterpill", "chip-shaped, and the chip is its own rung on the toolbar"],
   [
     "chip-dense",
     "a fact chip at the badge's geometry, sharing a line with badges; as a " +
       "button it opens a panel from that line and keeps the line's height",
+  ],
+  [
+    ".record-split-pills .chip",
+    "a stage chip among the record head's pills stands at the badge's 20px " +
+      "box, so it reads as one more status beside them",
+  ],
+  [
+    ".recordtabs-more .overflow-menu-labelled",
+    "the tab strip's More menu reads as one more tab, so it takes the tab's " +
+      "height rather than a button's",
+  ],
+  [
+    ".record-split-verbs .btn:not(.btn-primary):has(svg)",
+    "the record head's round glyph verbs stand a step above a control " +
+      "(--headVerb), a row of their own under the name; a coarse pointer " +
+      "floors them at 44px",
   ],
   // The filter row's own segments, which fill the row they stand in.
   ["lt-frow-seg", "fills the filter row's height, whatever that row stands at"],
@@ -298,11 +342,15 @@ function readingOf(modules: readonly CensusFile[], tree: CensusTree): Reading {
   const pressable = pressableClasses(sheets);
   const buttons = buttonClasses(modules);
   const corpus = new Set([...pressable, ...buttons]);
+  const tokens = sheets.find((sheet) =>
+    sheet.rel.endsWith("design-system/tokens.css"),
+  );
+  const heights = heightsIn(tokens?.text ?? "");
   const reading = {
     pressable,
     buttons,
     findings: sheets.flatMap((sheet) =>
-      findingsIn(sheet.rel, sheet.text, corpus),
+      findingsIn(sheet.rel, sheet.text, corpus, heights),
     ),
   };
   readings.set(tree, reading);

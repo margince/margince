@@ -41,6 +41,10 @@ func insertBackfillRunTx(ctx context.Context, tx pgx.Tx, run *BackfillRun, estim
 			return err
 		}
 	}
+	picked, err := pickedFoldersJSON(ctx)
+	if err != nil {
+		return err
+	}
 	var total *int
 	if estimate.Messages != 0 {
 		total = new(estimate.Messages)
@@ -49,9 +53,9 @@ func insertBackfillRunTx(ctx context.Context, tx pgx.Tx, run *BackfillRun, estim
 	if err != nil {
 		return err
 	}
-	args := []any{run.ConnectionID, run.WindowMonths, run.AfterDate, total, estimate.Floor, run.Status, encoded, createdAt}
+	args := []any{run.ConnectionID, run.WindowMonths, run.AfterDate, total, estimate.Floor, run.Status, encoded, createdAt, picked}
 	err = tx.QueryRow(ctx, `INSERT INTO capture_backfill
- (connection_id, window_months, after_date, total_estimate, total_estimate_is_floor, status, internal_mail_authorization, created_at, started_at)
+ (connection_id, window_months, after_date, total_estimate, total_estimate_is_floor, status, internal_mail_authorization, created_at, folders, started_at)
  VALUES (`+storekit.Placeholders(args)+`, now()) RETURNING id`, args...).Scan(&run.ID)
 	if storekit.IsUniqueViolation(err) {
 		return ErrBackfillRunning

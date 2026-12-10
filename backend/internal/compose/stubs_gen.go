@@ -1235,6 +1235,14 @@ func (stubs) CreateZaloOAConnection(w nethttp.ResponseWriter, r *nethttp.Request
 	httperr.NotImplemented(w, r, "CreateZaloOAConnection")
 }
 
+func (stubs) GetZaloDomainVerification(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "GetZaloDomainVerification")
+}
+
+func (stubs) UpdateZaloDomainVerification(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "UpdateZaloDomainVerification")
+}
+
 func (stubs) DisconnectZaloOAConnection(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DisconnectZaloOAConnection")
 }
@@ -1769,6 +1777,10 @@ func (stubs) UploadConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Req
 
 func (stubs) StartConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorHistoryFileParams) {
 	httperr.NotImplemented(w, r, "StartConnectorHistoryFile")
+}
+
+func (stubs) ListConnectorBackfillFolders(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.ListConnectorBackfillFoldersParams) {
+	httperr.NotImplemented(w, r, "ListConnectorBackfillFolders")
 }
 
 func (stubs) PreviewConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.PreviewConnectorBackfillParams) {
@@ -4365,6 +4377,14 @@ func (stubs) ListReplyableSharedMailboxes(w nethttp.ResponseWriter, r *nethttp.R
 
 func (stubs) UpdateSharedMailbox(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateSharedMailbox")
+}
+
+func (stubs) UploadSharedMailboxHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UploadSharedMailboxHistoryFile")
+}
+
+func (stubs) StartSharedMailboxHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "StartSharedMailboxHistoryFile")
 }
 
 func (stubs) DisconnectSharedMailbox(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {

@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "../api/schema";
-import { LocaleProvider } from "../i18n";
+import { LocaleProvider, translate } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { EmailDetail } from "./emaildetail";
 import { EmailEntry, EmailFiles, EmailWords } from "./emailentry";
@@ -380,6 +380,31 @@ describe("EmailEntry", () => {
     ).not.toBeInTheDocument();
   });
 
+  // The provider may have accepted it, so "not sent" would be a false claim.
+  it("calls a parked send with no confirmation unconfirmed, not unsent", () => {
+    wrap(
+      <EmailEntry
+        summary={{
+          ...PARKED,
+          delivery: {
+            state: "parked",
+            reason: "the provider never confirmed",
+            reason_code: "outcome_unknown",
+            files: [],
+          },
+        }}
+        timestamp="1 Sep 09:12"
+        whyNotOpenable="noDetail"
+      />,
+    );
+    expect(
+      screen.getByText("Unconfirmed send to Ana Sommer"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Not sent to Ana Sommer"),
+    ).not.toBeInTheDocument();
+  });
+
   it("says a confirmed message went, and says nothing about trouble", () => {
     wrap(
       <EmailEntry
@@ -413,10 +438,25 @@ describe("EmailEntry", () => {
         whyNotOpenable="noDetail"
       />,
     );
-    expect(screen.getByText("Did not reach Ana Sommer")).toBeInTheDocument();
+    expect(
+      screen.getByText("Sent to Ana Sommer, returned by a mail server"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(englishCopy["deliveryReason.bounced"]),
     ).toBeInTheDocument();
+  });
+
+  // One bounced copy among several recipients is still a bounce, so the row
+  // cannot claim the named recipient never got it.
+  it("does not claim the named recipient missed a bounced message", () => {
+    for (const locale of ["en", "de", "vi"] as const) {
+      const named = translate(locale, "email.bouncedFrom", { who: "Ana" });
+      const bare = translate(locale, "email.bounced");
+      expect(named).toContain(
+        translate(locale, "email.sentTo", { who: "Ana" }),
+      );
+      expect(bare).toContain(translate(locale, "email.sent"));
+    }
   });
 
   // A message somebody LOGGED rather than sent through the product has no
@@ -737,4 +777,45 @@ describe("EmailDetail", () => {
     expect(screen.queryByText(/Ana Sommer/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Können wir/)).not.toBeInTheDocument();
   });
+});
+
+it("expands clipped mail words without opening the reader", async () => {
+  const onOpen = vi.fn();
+  const heights = vi
+    .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+    .mockReturnValue(100);
+  const visible = vi
+    .spyOn(HTMLElement.prototype, "clientHeight", "get")
+    .mockReturnValue(40);
+  const user = userEvent.setup();
+  try {
+    const view = render(
+      <LocaleProvider initial="en">
+        <EmailEntry summary={READABLE} onOpen={onOpen} />
+      </LocaleProvider>,
+    );
+    const toggle = await screen.findByText(englishCopy["timeline.textMore"]);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(screen.getByText(englishCopy["timeline.textLess"])).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByText(READABLE.preview ?? "")).toHaveClass(
+      "emailentry__full",
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: /Angebot Q4/ }));
+    expect(onOpen).toHaveBeenCalledOnce();
+    view.rerender(
+      <LocaleProvider initial="en">
+        <EmailEntry summary={WITHHELD} onOpen={onOpen} />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByText(englishCopy["timeline.textLess"])).toBeNull();
+    expect(screen.queryByText(READABLE.preview ?? "")).toBeNull();
+  } finally {
+    heights.mockRestore();
+    visible.mockRestore();
+  }
 });

@@ -104,3 +104,19 @@
   flex-direction: column;
   gap: var(--gapCards);
 }
+
+/* A project's description among its key facts: three lines until the reader
+   asks for the rest. */
+.project-description {
+  display: block;
+}
+.project-description[data-clamped] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.project-description-toggle {
+  margin-block-start: var(--space-1);
+}

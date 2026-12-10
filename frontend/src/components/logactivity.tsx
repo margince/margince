@@ -132,7 +132,6 @@ export function LogActivityForm({
   const needsAttendee = entityType === "company" && asksAttendees;
   // The same test activityRequestBody sends source_system on.
   const transcript = canHaveTranscript(draft.kind) && draft.asTranscript;
-  const banded = frame !== undefined;
   const recordOf = useRecordOfMeeting(
     entityType,
     entityId,
@@ -145,7 +144,6 @@ export function LogActivityForm({
     entityId,
     asksAttendees && !recordOf.recordingFiledMeeting && !taskToComplete,
   );
-  const bodyRows = transcript ? 10 : banded ? 8 : 3;
 
   const { key: idempotencyKey, renew: renewKey } = useIdempotencyKey();
   const createOnce = useCreateOncePerKey();
@@ -381,15 +379,10 @@ export function LogActivityForm({
           onChange={(event) => setField({ asTranscript: event.target.checked })}
         />
       )}
-      {/* In the drawer the body is the form's subject, so it takes the room
-        left under the fields; the standing card keeps it compact. */}
       <ActivityBodyField
         label={transcript ? t("log.transcriptLabel") : t("log.body")}
         hint={transcript ? t("log.transcriptHint") : undefined}
         transcript={transcript}
-        rows={bodyRows}
-        grow={banded}
-        className="logactivity-body-field"
         value={draft.body}
         onChange={(body) => setField({ body })}
       />

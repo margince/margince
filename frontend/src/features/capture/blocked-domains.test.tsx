@@ -22,7 +22,6 @@ import {
   meRoute,
   type RouteMap,
 } from "../../testing/story-utils";
-import { openRowMenu } from "../../testing/tablerow.testkit";
 import { BlockedDomainsCard } from "./blocked-domains";
 
 // Settings → Capture: the domains this installation refuses a company. The card
@@ -315,12 +314,10 @@ describe("BlockedDomainsCard", () => {
     // The row's verb is the OPPOSITE of the standing decision, and taking it
     // opens the form rather than writing: the contract demands a reason and a
     // one-click flip has nowhere to get one.
-    const menu = await openRowMenu(user, "mckinsey.example");
-    expect(
-      menu.queryByRole("button", { name: en["blockedDomains.rowAdmit"] }),
-    ).toBeNull();
+    const row = within(rowFor("mckinsey.example"));
+    expect(row.queryByRole("button", { name: /^Allow, / })).toBeNull();
     await user.click(
-      menu.getByRole("button", { name: en["blockedDomains.rowRefuse"] }),
+      row.getByRole("button", { name: "Refuse, mckinsey.example" }),
     );
 
     const dialog = screen.getByRole("dialog");
@@ -350,18 +347,13 @@ describe("BlockedDomainsCard", () => {
     });
 
     await screen.findByText("pwc.example");
-    const menu = await openRowMenu(user, "pwc.example");
+    const row = within(rowFor("pwc.example"));
     // Not knowing yet is why the row is listed. A call either way would have
     // no grounds.
-    expect(
-      menu.queryByRole("button", { name: en["blockedDomains.rowAdmit"] }),
-    ).toBeNull();
-    expect(
-      menu.queryByRole("button", { name: en["blockedDomains.rowRefuse"] }),
-    ).toBeNull();
+    expect(row.queryByRole("button", { name: /^(Allow|Refuse), / })).toBeNull();
 
     await user.click(
-      menu.getByRole("button", { name: en["blockedDomains.rowReopen"] }),
+      row.getByRole("button", { name: "Ask again, pwc.example" }),
     );
     await waitFor(() => expect(asked).toEqual(["pwc.example"]));
     // A re-ask changes nothing visible in the row, so the press says it landed.
@@ -369,16 +361,16 @@ describe("BlockedDomainsCard", () => {
   });
 
   it("offers a re-ask only where the question is open", async () => {
-    const user = userEvent.setup();
     mount(OPS, {
       [LIST]: () => jsonResponse({ data: [BY_HUMAN], total: 1 }),
     });
 
     await screen.findByText("mckinsey.example");
-    const menu = await openRowMenu(user, "mckinsey.example");
     // A decided domain answers a re-ask 409.
     expect(
-      menu.queryByRole("button", { name: en["blockedDomains.rowReopen"] }),
+      within(rowFor("mckinsey.example")).queryByRole("button", {
+        name: /^Ask again, /,
+      }),
     ).toBeNull();
   });
 
@@ -454,7 +446,6 @@ describe("BlockedDomainsCard", () => {
   });
 
   it("keeps the list readable for a seat that may not change it, and says so", async () => {
-    const user = userEvent.setup();
     mount(READER, {
       [LIST]: () => jsonResponse({ data: [BY_HUMAN], total: 1 }),
     });
@@ -470,9 +461,8 @@ describe("BlockedDomainsCard", () => {
     expect(record.getAttribute("aria-describedby")).toBe(denial.id);
     // The row's own verb is refused by the same fact and points at the same
     // sentence — a per-row flip that stayed live would be a way around it.
-    const menu = await openRowMenu(user, "mckinsey.example");
-    const flip = menu.getByRole("button", {
-      name: en["blockedDomains.rowRefuse"],
+    const flip = within(rowFor("mckinsey.example")).getByRole("button", {
+      name: "Refuse, mckinsey.example",
     });
     expect(flip).toBeDisabled();
     expect(flip.getAttribute("aria-describedby")).toBe(denial.id);

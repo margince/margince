@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { MessageCircle, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import {
   type MessengerUris,
@@ -13,10 +13,10 @@ import { MESSENGER_NAME, useCallMessengers } from "../lib/callmessengers";
 import { type CallRecord, useCallStart } from "../lib/callstart";
 import { opensElsewhere } from "../lib/linkclick";
 import { AppLink } from "./applink";
+import { useActionGlyph } from "./button";
 import "./callaction.css";
 import { IconAction } from "./iconaction";
-import { OffsiteLink } from "./offsitelink";
-import { OverflowMenu } from "./overflowmenu";
+import { ProviderMark } from "./provider-mark";
 
 type CallActionProps = { record: CallRecord } & (
   | {
@@ -33,7 +33,7 @@ type CallActionProps = { record: CallRecord } & (
       label: string;
       /** The card's one filled verb, where calling is the work. */
       filled?: boolean;
-      /** A line in a menu: the word alone, since a menu line draws no glyph. */
+      /** A line in a menu: its glyph follows the menu's `glyphs`. */
       bare?: boolean;
     }
   | {
@@ -53,6 +53,7 @@ type CallActionProps = { record: CallRecord } & (
  *  `value` adds a chat link per messenger the installation turns on. */
 export function CallAction(props: Readonly<CallActionProps>) {
   const start = useCallStart();
+  const rowGlyph = useActionGlyph("call");
   // Never `preventDefault`: the operating system still places the call. Safari
   // leaves a pressed link unfocused, and the log form hands focus back to it.
   const onClick = start
@@ -83,7 +84,14 @@ export function CallAction(props: Readonly<CallActionProps>) {
   }
   if (props.appearance === "button") {
     return (
-      href && callVerb(href, props.label, props.filled, onClick, props.bare)
+      href &&
+      callVerb(
+        href,
+        props.label,
+        props.filled,
+        onClick,
+        props.bare ? rowGlyph : <Phone aria-hidden="true" />,
+      )
     );
   }
   const icon = <Phone aria-hidden="true" />;
@@ -114,10 +122,9 @@ function callVerb(
   label: string,
   filled: boolean | undefined,
   onClick: ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined,
-  bare: boolean | undefined,
+  glyph: ReactNode,
 ) {
   const look = filled ? "btn btn-primary" : undefined;
-  const glyph = bare ? null : <Phone aria-hidden="true" />;
   return linkVerb(href, glyph, label, onClick, look);
 }
 
@@ -144,9 +151,9 @@ function withChats(number: string, dial: ReactNode) {
 }
 
 // Its own component so only a number with a country code reads the settings.
-// A fragment, so the number is the first child a host's layout measures. The
-// messengers fold behind one chat glyph: three app names after every number
-// wrapped under it and read as three more values.
+// A fragment, so the number is the first child a host's layout measures. Each
+// messenger is its own mark, so the reader sees where the chat opens before
+// pressing. The marks also take less room than the app names would.
 function WithMessengers({
   dial,
   chats,
@@ -158,24 +165,18 @@ function WithMessengers({
       {dial}
       {messengers.length > 0 && (
         <span className="callaction-chats">
-          <OverflowMenu
-            label={t("callAction.chats")}
-            icon={<MessageCircle aria-hidden="true" />}
-            inline
-          >
-            {messengers.map((messenger) => (
-              <OffsiteLink
-                key={messenger}
-                href={chats[messenger]}
-                className="btn btn-ghost"
-                label={t("callAction.openChat", {
-                  app: MESSENGER_NAME[messenger],
-                })}
-              >
-                {MESSENGER_NAME[messenger]}
-              </OffsiteLink>
-            ))}
-          </OverflowMenu>
+          {messengers.map((messenger) => (
+            <IconAction
+              key={messenger}
+              inline
+              offsite
+              href={chats[messenger]}
+              icon={<ProviderMark providerKey={messenger} />}
+              label={t("callAction.openChat", {
+                app: MESSENGER_NAME[messenger],
+              })}
+            />
+          ))}
         </span>
       )}
     </>

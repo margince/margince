@@ -137,7 +137,7 @@ function openPanelShape(page: Page) {
     .evaluate((panel) => {
       const box = panel.getBoundingClientRect();
       return {
-        lines: [...panel.children].map((line) =>
+        lines: [...panel.querySelectorAll(".btn, a[href]")].map((line) =>
           Math.round(line.getBoundingClientRect().height),
         ),
         scrolls: panel.scrollHeight > panel.clientHeight + 1,

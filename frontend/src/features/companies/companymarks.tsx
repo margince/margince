@@ -2,13 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { useViewOnlyShown, ViewOnly } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { type Translator, useT } from "../../i18n";
 import {
   partnerKindsLabel,
   partnerStageLabel,
 } from "../../lib/partnerstages.queries";
-import { RecordAccess } from "../records/recordaccess";
+import { RecordAccess, RecordAudience } from "../records/recordaccess";
 import { CompanyDuplicatesEntry } from "./companyduplicates";
 
 type Company = components["schemas"]["Company"];
@@ -21,13 +22,16 @@ type Company = components["schemas"]["Company"];
  */
 export function CompanyMarks({ company }: Readonly<{ company: Company }>) {
   const t = useT();
+  const viewOnly = useViewOnlyShown("company", company);
   return (
     <>
       {company.archived_at && (
         <Badge tone="warning">{t("record.archived")}</Badge>
       )}
       <CompanyRoleMarks company={company} />
-      <RecordAccess key={company.id} kind="company" record={company} />
+      {!viewOnly && (
+        <RecordAccess key={company.id} kind="company" record={company} />
+      )}
       <CompanyDuplicatesEntry
         key={`pairs-${company.id}`}
         companyId={company.id}
@@ -36,9 +40,29 @@ export function CompanyMarks({ company }: Readonly<{ company: Company }>) {
   );
 }
 
+// The head's pills, then View only with the sentence its refused verbs
+// point at.
+export function CompanyPulse({
+  company,
+  reasonId,
+}: Readonly<{ company: Company; reasonId: string }>) {
+  return (
+    <>
+      <CompanyMarks company={company} />
+      <ViewOnly
+        kind="company"
+        record={company}
+        name={company.display_name}
+        reasonId={reasonId}
+        visibility={<RecordAudience kind="company" record={company} />}
+      />
+    </>
+  );
+}
+
 /**
- * The partner mark's words: its kinds and stage when the reader may read the
- * programme, and the bare word when the company list sent none.
+ * The company list's partner mark: its kinds and stage when the reader may
+ * read the programme, and the bare word when the list sent none.
  */
 export function partnerMarkText(company: Company, t: Translator): string {
   const partner = company.partner;
@@ -59,7 +83,8 @@ export function partnerMarkText(company: Company, t: Translator): string {
  * record. Customer reads the relationship type, not the lifecycle. A partner
  * that also buys from us stays a customer whatever stage it is in. A former
  * customer gets no Customer mark, so the head does not say the opposite of the
- * lifecycle the side rail shows.
+ * lifecycle the side rail shows. The partner's kinds and stage are the
+ * details' key facts, so the mark is the bare word.
  */
 export function CompanyRoleMarks({ company }: Readonly<{ company: Company }>) {
   const t = useT();
@@ -71,11 +96,7 @@ export function CompanyRoleMarks({ company }: Readonly<{ company: Company }>) {
       {types.includes("customer") && !formerCustomer && (
         <Badge tone="success">{t("company.relType.customer")}</Badge>
       )}
-      {isPartner && (
-        <Badge tone="accent" wrap>
-          {partnerMarkText(company, t)}
-        </Badge>
-      )}
+      {isPartner && <Badge tone="accent">{t("company.relType.partner")}</Badge>}
     </>
   );
 }

@@ -8,6 +8,7 @@ import type { BoardDeal } from "../../design-system/pipelineboard";
 import { useOwnToast } from "../../design-system/toast";
 import { browserZone } from "../../format/timezone";
 import { en as englishCopy } from "../../i18n/en";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -153,6 +154,26 @@ export const OpenDealPhone: Story = {
 export const WonDeal: Story = {
   render: () => <MenuOnCard deal={wire({ status: "won", stage_id: "won" })} />,
   play: openMenuShowing("Mark lost"),
+};
+
+// A seat that may not change the deal keeps the card's verbs and what reads
+// it. The groups that emptied draw neither themselves nor their separators.
+export const ASeatThatMayNotWrite: Story = {
+  render: () => <MenuOnCard deal={wire({ writable: false })} />,
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, an emptied group draws neither itself nor its separator
+    const lines = await openedMenuLines(
+      await within(canvasElement).findByRole("button", {
+        name: "More actions for ERP connector, phase 2",
+      }),
+    );
+    await expect(lines).toEqual([
+      englishCopy["deal.card.summaryItem"],
+      englishCopy["compose.writeEmail"],
+      englishCopy["log.addTask"],
+      "Copy link",
+    ]);
+  },
 };
 
 export const ArchivedDeal: Story = {

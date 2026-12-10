@@ -133,7 +133,7 @@ function isEdgeStop(
   active: Element | null,
   backward: boolean,
 ): boolean {
-  const index = stops.findIndex((stop) => stop === active);
+  const index = active instanceof HTMLElement ? stops.indexOf(active) : -1;
   if (index < 0) {
     return false;
   }

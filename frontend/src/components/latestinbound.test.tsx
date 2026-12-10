@@ -3,11 +3,12 @@
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
+import { FocusCard, type FocusStep } from "../design-system/focuscard";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import type { EntityKind } from "../lib/entity";
@@ -18,7 +19,8 @@ import {
   type JustIn,
   JustInScope,
   LatestInboundLine,
-  RecordNextBar,
+  useJustInStep,
+  useLastExchange,
   useLatestInbound,
 } from "./latestinbound";
 
@@ -88,7 +90,7 @@ function withProviders(node: ReactNode, openSource = vi.fn()) {
 
 function scoped(
   latest: JustIn | undefined,
-  bar: ReactNode,
+  card: ReactNode,
   contact?: { attachable?: boolean },
 ) {
   return (
@@ -99,89 +101,113 @@ function scoped(
       contact={contact}
       actions={(row) => <button type="button">Reply to {row.id}</button>}
     >
-      {bar}
+      {card}
     </JustInScope>
   );
 }
 
-const TASK_BAR = {
+const ACTIVE = { word: "Active", tone: "neutral" } as const;
+
+const PILOT: FocusStep = {
+  key: "pilot",
+  kind: "task",
   title: "Send the pilot results",
   sub: "Due 30 Oct",
-} as const;
+};
 
-describe("a record's Next bar with what just came in", () => {
-  it("is the plain bar when nothing came in", () => {
-    withProviders(scoped(undefined, <RecordNextBar />));
+// The item as a record's Focus card takes it: one candidate beside the page's
+// own steps. It is left out where the step in hand already cites it.
+function Card({
+  steps = [],
+  about,
+  statement,
+}: Readonly<{
+  steps?: readonly FocusStep[];
+  about?: readonly string[];
+  statement?: string;
+}>) {
+  const inbound = useJustInStep(about);
+  return (
+    <FocusCard
+      status={ACTIVE}
+      steps={inbound ? [...steps, inbound] : steps}
+      statement={statement}
+    />
+  );
+}
+
+const slot = () => document.querySelector(".focus-card-move");
+
+describe("what just came in, as a step on the Focus card", () => {
+  it("adds no step outside a record page", () => {
+    withProviders(<Card />);
     expect(screen.getByText(englishCopy["standing.next.none"])).toBeTruthy();
   });
 
-  it("is the plain bar outside a record page", () => {
-    withProviders(<RecordNextBar {...TASK_BAR} />);
-    expect(screen.getByText("Send the pilot results")).toBeTruthy();
+  it("adds no step when nothing came in", () => {
+    withProviders(scoped(undefined, <Card steps={[PILOT]} />));
+    expect(slot()?.textContent).toContain("Send the pilot results");
     expect(screen.queryByText("New email")).toBeNull();
   });
 
-  it("takes the bar for the item when nothing urgent is next", () => {
+  it("takes the slot from a task that is not due", () => {
     withProviders(
-      scoped({ ...MAIL_IN, notice: vi.fn() }, <RecordNextBar {...TASK_BAR} />),
+      scoped({ ...MAIL_IN, notice: vi.fn() }, <Card steps={[PILOT]} />),
     );
-    expect(screen.queryByText(englishCopy["standing.next.none"])).toBeNull();
-    expect(screen.queryByText("Send the pilot results")).toBeNull();
+    expect(slot()?.textContent).toContain("Re: Pricing for 40 seats");
     expect(screen.getByText("New email")).toBeTruthy();
-    expect(screen.getByText("Re: Pricing for 40 seats")).toBeTruthy();
     expect(screen.getByText("Can you send the order form today?")).toBeTruthy();
     expect(screen.getByText(/Jonas Weber/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reply to mail" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create task" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Noticed" })).toBeTruthy();
+    expect(screen.getByText("+1 more")).toBeTruthy();
   });
 
-  it("stays one line above a bar that is late", () => {
+  it("waits behind a step that is due", () => {
     withProviders(
-      scoped(
-        MAIL_IN,
-        <RecordNextBar
-          {...TASK_BAR}
-          late={{ label: "3 days late", tone: "danger" }}
-        />,
-      ),
+      scoped(MAIL_IN, <Card steps={[{ ...PILOT, kind: "urgent" }]} />),
     );
-    expect(screen.getByText("Send the pilot results")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Read email" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Create task" })).toBeNull();
+    expect(slot()?.textContent).toContain("Send the pilot results");
+    expect(screen.getByText("+1 more")).toBeTruthy();
   });
 
-  it("stays one line above a bar its page calls urgent", () => {
-    withProviders(scoped(MAIL_IN, <RecordNextBar {...TASK_BAR} urgent />));
-    expect(screen.getByText("Send the pilot results")).toBeTruthy();
-    expect(screen.getByText("Re: Pricing for 40 seats")).toBeTruthy();
-  });
-
-  it("leaves a bar alone whose move already cites the item", () => {
-    withProviders(
-      scoped(MAIL_IN, <RecordNextBar {...TASK_BAR} urgent about={["mail"]} />),
-    );
-    expect(screen.getByText("Send the pilot results")).toBeTruthy();
+  it("stays out where the step in hand already cites it", () => {
+    withProviders(scoped(MAIL_IN, <Card steps={[PILOT]} about={["mail"]} />));
+    expect(slot()?.textContent).toContain("Send the pilot results");
     expect(screen.queryByText("Re: Pricing for 40 seats")).toBeNull();
   });
 
-  it("opens the item from the bar and from the line", async () => {
+  it("opens the item", async () => {
     const user = userEvent.setup();
     const openSource = vi.fn();
-    withProviders(scoped(MAIL_IN, <RecordNextBar />), openSource);
+    withProviders(scoped(MAIL_IN, <Card />), openSource);
     await user.click(screen.getByRole("button", { name: "Read email" }));
     expect(openSource).toHaveBeenCalledWith("mail");
-    cleanup();
-    withProviders(scoped(MAIL_IN, <RecordNextBar urgent />), openSource);
-    await user.click(screen.getByRole("button", { name: "Read email" }));
-    expect(openSource).toHaveBeenCalledTimes(2);
+  });
+
+  // Noticed sets the item aside on this browser and writes no record.
+  it("keeps Read and Noticed for a reader who may take no verb", () => {
+    withProviders(
+      scoped(
+        { ...MAIL_IN, notice: vi.fn() },
+        <Card statement="You can view this contact but not change it." />,
+      ),
+    );
+    expect(
+      screen.getByText("You can view this contact but not change it."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reply to mail" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create task" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Read email" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Noticed" })).toBeTruthy();
   });
 
   it("shows a withheld message as what it is, with nothing to open or take on", () => {
     withProviders(
       scoped(
         { ...MAIL_IN, activity: { ...MAIL, content_state: "withheld" } },
-        <RecordNextBar />,
+        <Card />,
       ),
     );
     expect(screen.getAllByText("New email").length).toBeGreaterThan(0);
@@ -200,7 +226,7 @@ describe("a record's Next bar with what just came in", () => {
     withProviders(
       scoped(
         { activity: form, kind: "web_form", accepts_request: false },
-        <RecordNextBar />,
+        <Card />,
       ),
     );
     expect(screen.getByText(englishCopy["latest.kind.webForm"])).toBeTruthy();
@@ -219,7 +245,7 @@ describe("a record's Next bar with what just came in", () => {
     withProviders(
       scoped(
         { activity: form, kind: "web_form", accepts_request: false },
-        <RecordNextBar />,
+        <Card />,
       ),
     );
     expect(
@@ -237,7 +263,7 @@ describe("a record's Next bar with what just came in", () => {
     withProviders(
       scoped(
         { activity: chat, kind: "message", accepts_request: false },
-        <RecordNextBar />,
+        <Card />,
       ),
     );
     expect(screen.getByText("> 10 units · by Friday")).toBeTruthy();
@@ -271,7 +297,7 @@ describe("making the item a task", () => {
   it("accepts the request, so completing the task settles it", async () => {
     const user = userEvent.setup();
     const posted = serveTasks();
-    withProviders(scoped(MAIL_IN, <RecordNextBar />));
+    withProviders(scoped(MAIL_IN, <Card />));
     await user.click(screen.getByRole("button", { name: "Create task" }));
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toEqual({
@@ -292,7 +318,7 @@ describe("making the item a task", () => {
     withProviders(
       scoped(
         { activity: form, kind: "web_form", accepts_request: false },
-        <RecordNextBar />,
+        <Card />,
       ),
     );
     await user.click(screen.getByRole("button", { name: "Create task" }));
@@ -306,7 +332,7 @@ describe("making the item a task", () => {
 
   it("offers no task to a seat that may not write activities", async () => {
     const posted = serveTasks({ activity: ["read"] });
-    withProviders(scoped(MAIL_IN, <RecordNextBar />));
+    withProviders(scoped(MAIL_IN, <Card />));
 
     // Drawn while the grants are unknown, gone once /me refuses the write.
     await screen.findByRole("button", { name: "Create task" });
@@ -324,7 +350,7 @@ describe("making the item a task", () => {
     "on a contact whose attach right is %s, offers %i Create task",
     async (attachable, count) => {
       serveTasks();
-      withProviders(scoped(MAIL_IN, <RecordNextBar />, { attachable }));
+      withProviders(scoped(MAIL_IN, <Card />, { attachable }));
 
       await waitFor(() =>
         expect(
@@ -417,83 +443,67 @@ describe("reading the latest inbound item", () => {
   });
 });
 
-describe("the Next bar with nothing next", () => {
+// The record's last call, meeting, mail or message as a Focus card's evidence.
+function Exchange() {
+  const evidence = useLastExchange("contact", "contact-1");
+  return <FocusCard status={ACTIVE} evidence={evidence} />;
+}
+
+describe("the last exchange as evidence", () => {
   const sent = activity("sent", {
     direction: "outbound",
     subject: "The order form",
   });
 
-  it("shows the last exchange as history, waiting on them, above the bar", async () => {
+  it("says what it was, that it waits on them, and opens it", async () => {
     const user = userEvent.setup();
     const openSource = vi.fn();
     serveLatest([], { activity: sent, whose_move: "them" });
-    withProviders(scoped(undefined, <RecordNextBar />), openSource);
+    withProviders(<Exchange />, openSource);
     expect(
       await screen.findByText(/^Last email ·.*· Waiting on them$/),
     ).toBeTruthy();
     expect(screen.getByText("The order form")).toBeTruthy();
-    // The bar keeps its own answer; the exchange is not its content.
-    expect(screen.getByText(englishCopy["standing.next.none"])).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "View email" }));
+    const open = screen.getByRole("button", { name: /^Last email ·/ });
+    act(() => open.focus());
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      englishCopy["standing.exchange.view.email"],
+    );
+    await user.click(open);
     expect(openSource).toHaveBeenCalledWith("sent");
   });
 
   it("says it is the reader's turn when they spoke last", async () => {
     const call = activity("call", { kind: "call", direction: "inbound" });
     serveLatest([], { activity: call, whose_move: "us" });
-    withProviders(scoped(undefined, <RecordNextBar />));
+    withProviders(<Exchange />);
     expect(
       await screen.findByText(/^Last call ·.*· Your turn to answer$/),
     ).toBeTruthy();
   });
 
   // A held meeting with no reply direction leaves "neither" move. That is no
-  // evidence that nothing is left to do, and the meeting is history, not the
-  // next step.
-  it("shows a past meeting as history and claims nothing from it", async () => {
-    const user = userEvent.setup();
-    const openSource = vi.fn();
+  // evidence that nothing is left to do, so the line claims nothing from it.
+  it("shows a past meeting and claims nothing from it", async () => {
     const lunch = activity("lunch", {
       kind: "meeting",
       subject: "Introductory lunch",
     });
     serveLatest([], { activity: lunch, whose_move: "neither" });
-    withProviders(
-      scoped(undefined, <RecordNextBar empty="No follow-up task recorded." />),
-      openSource,
-    );
+    withProviders(<Exchange />);
     const line = await screen.findByText(/^Last meeting ·/);
     expect(line.textContent).not.toMatch(/Waiting|turn/);
     expect(screen.getByText("Introductory lunch")).toBeTruthy();
-    expect(screen.getByText("No follow-up task recorded.")).toBeTruthy();
-    expect(screen.queryByText(englishCopy["standing.next.none"])).toBeNull();
-    // The meeting is not drawn as the bar's title.
-    expect(
-      screen.getByText("Introductory lunch").closest(".next-bar-row"),
-    ).toBeNull();
-    await user.click(
-      screen.getByRole("button", {
-        name: englishCopy["standing.exchange.view.meeting"],
-      }),
+    act(() => screen.getByRole("button", { name: /^Last meeting ·/ }).focus());
+    expect((await screen.findByRole("tooltip")).textContent).toBe(
+      englishCopy["standing.exchange.view.meeting"],
     );
-    expect(openSource).toHaveBeenCalledWith("lunch");
   });
 
-  it("leaves the exchange out where the page shows it elsewhere", () => {
-    const asked = serveLatest([], { activity: sent, whose_move: "them" });
-    withProviders(scoped(undefined, <RecordNextBar lastExchange={false} />));
-    expect(screen.getByText(englishCopy["standing.next.none"])).toBeTruthy();
-    expect(screen.queryByText(/^Last email/)).toBeNull();
-    expect(asked).toHaveLength(0);
-  });
-
-  it("keeps a bar that has something next", async () => {
-    const asked = serveLatest([], { activity: sent, whose_move: "them" });
-    withProviders(scoped(undefined, <RecordNextBar {...TASK_BAR} />));
-    expect(screen.getByText("Send the pilot results")).toBeTruthy();
-    expect(
-      screen.queryByText(englishCopy["standing.exchange.them"]),
-    ).toBeNull();
-    expect(asked).toHaveLength(0);
+  it("draws no evidence for a record with no exchange", async () => {
+    const asked = serveLatest([]);
+    withProviders(<Exchange />);
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(document.querySelector(".focus-card-evidence")).toBeNull();
   });
 });

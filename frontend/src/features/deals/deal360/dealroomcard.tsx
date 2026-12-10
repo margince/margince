@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { DoorOpen } from "lucide-react";
 import type { components } from "../../../api/schema";
 import { RoomStateBadge, useDealRoom } from "../../../components/dealroom";
 import { Button } from "../../../design-system/atoms";
@@ -40,17 +41,12 @@ export function DealRoomCard({
           </Button>
         ) : undefined
       }
+      glyph={DoorOpen}
+      empty={answered ? t("deal.room.none") : undefined}
     >
-      {answered && (
+      {room && (
         <OverviewList>
-          {room ? (
-            <RoomRow room={room} />
-          ) : (
-            <OverviewRow
-              title={t("deal.room.none")}
-              sub={t("deal.room.noneSub")}
-            />
-          )}
+          <RoomRow room={room} />
         </OverviewList>
       )}
     </OverviewCard>

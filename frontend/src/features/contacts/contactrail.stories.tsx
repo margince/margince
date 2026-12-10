@@ -287,7 +287,6 @@ function rail(
             guard: { ...guard, entries },
             loading: false,
             failed: false,
-            onRetry: () => undefined,
           }}
           writeRefusalId="write-refused"
         />
@@ -396,24 +395,26 @@ const boughtPhone: View = {
   },
 };
 
-// The bought mark belongs to the number, so it sits on the number's line,
-// and the chat glyph ends that line.
+// The number and its chat marks share one line; the bought mark sits under
+// the number with its kind.
 export const BoughtPhone: Story = {
   name: "Bought phone number",
   render: () => rail(boughtPhone),
   play: async ({ canvasElement }) => {
-    // browser: layout, the bought mark and chat glyph stay on the number's line
+    // browser: layout, the chat marks stay on the number's line and the bought mark sits under it
     const canvas = within(canvasElement);
-    await canvas.findByRole("button", { name: "Open a chat" });
+    await canvas.findAllByRole("link", { name: /^Open chat in / });
     const number = canvas.getByRole("link", { name: "+493012345678" });
-    const handle = number.closest(".reachline");
-    const mark = handle?.querySelector(":scope > .evmark");
-    const chats = handle?.querySelector(".callaction-chats");
+    const row = number.closest(".recorddetails-reachrow");
+    const mark = row?.querySelector(".recorddetails-reachmeta .evmark");
+    const chats = row?.querySelector(".callaction-chats");
     if (!mark || !chats) {
-      throw new Error("the phone row lost its bought mark or its chat glyph");
+      throw new Error("the phone row lost its bought mark or its chat marks");
     }
     const box = number.getBoundingClientRect();
-    await expect(mark.getBoundingClientRect().top).toBeLessThan(box.bottom);
+    await expect(mark.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      box.bottom - 0.5,
+    );
     await expect(chats.getBoundingClientRect().top).toBeLessThan(box.bottom);
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
@@ -432,8 +433,7 @@ export const BoughtPhonePhone: Story = {
 const LONG_ADDRESS =
   "sebastian.sachsinger.procurement@straight-logistics-holding.de";
 
-// An address wider than the card keeps to one line, ends in "…" and stays
-// inside the card.
+// An address wider than the column keeps one line, cut inside the column.
 export const LongAddress: Story = {
   name: "Long address, phone",
   render: () =>
@@ -449,18 +449,19 @@ export const LongAddress: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
-    // browser: layout, a long address ends in an ellipsis inside the card
+    // browser: layout, a long address keeps one line inside its Reach row
     const link = await within(canvasElement).findByRole("link", {
       name: LONG_ADDRESS,
     });
-    const face = link.querySelector<HTMLElement>(".contactlink-email");
-    const card = link.closest(".reachcard");
-    if (!face || !card) {
-      throw new Error("the address left its card");
+    const row = link.closest(".recorddetails-reachrow");
+    if (!row) {
+      throw new Error("the address left its Reach row");
     }
-    await expect(face.scrollWidth).toBeGreaterThan(face.clientWidth);
-    await expect(face.getBoundingClientRect().right).toBeLessThanOrEqual(
-      card.getBoundingClientRect().right,
+    const line = document.createRange();
+    line.selectNodeContents(link);
+    await expect(line.getClientRects()).toHaveLength(1);
+    await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(
+      row.getBoundingClientRect().right,
     );
   },
 };

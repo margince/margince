@@ -18,6 +18,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { Badge } from "../design-system/atoms";
+import { type AvatarKind, avatarKindOf } from "../design-system/avatarfallback";
 import { Chip } from "../design-system/readings";
 import { activityDay, activityTimeOfDay } from "../format/activitywhen";
 import { formatDayMonthNearYear } from "../format/format";
@@ -192,6 +193,7 @@ type Named = Readonly<{
   label: string;
   href?: string;
   mark: "avatar" | LucideIcon;
+  kind?: AvatarKind;
 }>;
 
 // The task details panel draws its records with the same marks.
@@ -220,6 +222,7 @@ function TaskRecords({
         id={who.id}
         name={who.label}
         icon={who.mark === "avatar" ? undefined : who.mark}
+        kind={who.kind}
         href={appHref}
       />
     );
@@ -254,6 +257,7 @@ function namedOn(item: WorklistItem): Named[] {
       label: employer.label,
       href: employer.href,
       mark: "avatar",
+      kind: "company",
     });
   const subject = item.subject;
   if (subject?.label) {
@@ -267,6 +271,7 @@ function namedOn(item: WorklistItem): Named[] {
         label: subject.label,
         href: subjectHref(item),
         mark,
+        kind: avatarKindOf(subject.type),
       });
   }
   return named;

@@ -217,7 +217,6 @@ export function SaveFilterModal({
             {(control) => (
               <Textarea
                 {...control}
-                rows={2}
                 value={purpose}
                 onChange={(event) => {
                   setPurpose(event.target.value);

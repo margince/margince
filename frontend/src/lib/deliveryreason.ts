@@ -16,7 +16,7 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   no_marketing_consent: "deliveryReason.noPermission",
   marketing_permission_required: "deliveryReason.noPermission",
   marketing_consent_required: "deliveryReason.noPermission",
-  unconfirmed_double_opt_in: "deliveryReason.noPermission",
+  unconfirmed_double_opt_in: "deliveryReason.unconfirmed",
   no_compatible_evidence: "deliveryReason.noReason",
   deal_not_requested: "deliveryReason.noReason",
   lawful_basis_unconfirmed: "deliveryReason.noReason",
@@ -27,17 +27,20 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   recipient_resolves_to_no_single_subject: "deliveryReason.noSingleContact",
   subject_label_missing: "deliveryReason.label",
   subject_labels_conflict: "deliveryReason.label",
-  hard_bounce: "deliveryReason.bounced",
+  hard_bounce: "deliveryReason.bouncedBefore",
   bounced: "deliveryReason.bounced",
   consent_refused: "deliveryReason.refused",
   send_scope_missing: "deliveryReason.sendScope",
+  connection_rejected: "deliveryReason.connectionRejected",
   no_mailbox: "deliveryReason.noMailbox",
   mailbox_cannot_send: "deliveryReason.cannotSend",
   shared_mailbox_gone: "deliveryReason.sharedMailbox",
   sender_inactive: "deliveryReason.senderInactive",
   file_unavailable: "deliveryReason.fileGone",
   files_not_carried: "deliveryReason.filesNotCarried",
+  caption_too_long: "deliveryReason.captionTooLong",
   retries_exhausted: "deliveryReason.retries",
+  outcome_unknown: "deliveryReason.outcomeUnknown",
   deferred_too_long: "deliveryReason.waitedTooLong",
   mail_setup_incomplete: "deliveryReason.setup",
 };
@@ -45,11 +48,32 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
 /**
  * Why a message did not arrive, as a plain sentence in the reader's language.
  * An unknown or missing code gets one neutral sentence, never the stored text,
- * which is written for an operator.
+ * which is written for an operator. `channelProvider` names the network of a
+ * channel message; a mail message has none.
  */
 export function deliveryReasonSentence(
   t: Translator,
   code: string | null | undefined,
+  channelProvider?: string,
 ): string {
+  if (code === "connection_rejected" && channelProvider) {
+    return t(channelCredentialKey(channelProvider));
+  }
   return t((code && REASON_KEYS[code]) || "deliveryReason.other");
+}
+
+// Each card fixes a refused credential with its own action: the Telegram bot
+// replaces its token, a messaging account replaces its credentials.
+function channelCredentialKey(channelProvider: string): MessageKey {
+  return channelProvider === "telegram"
+    ? "deliveryReason.connectionRejectedBot"
+    : "deliveryReason.connectionRejectedChannel";
+}
+
+/**
+ * True when the provider may have accepted the message and never said so.
+ * Such a delivery is worded as unconfirmed, never as failed.
+ */
+export function deliveryUnconfirmed(code: string | null | undefined): boolean {
+  return code === "outcome_unknown";
 }

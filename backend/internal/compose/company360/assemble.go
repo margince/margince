@@ -379,6 +379,7 @@ func (a *assembly) suggestionInputsOnce() (suggestionInputs, error) {
 			heading := companyHeading{
 				name: a.out.Company.DisplayName, lastActivity: a.out.Company.LastActivityAt,
 				lastActivityDateOnly: occurredday.IsStatedDay(a.out.Company.LastActivityPrecision),
+				createdAt:            a.out.Company.CreatedAt,
 			}
 			if owner := a.out.Company.OwnerId; owner != nil {
 				heading.owner = new(ids.UUID(*owner))

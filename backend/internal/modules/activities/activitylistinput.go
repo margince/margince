@@ -78,7 +78,9 @@ type ListActivitiesInput struct {
 	ThreadKey        *string
 	// SentBy narrows to messages this contact is the From participant of, so a
 	// reply can read the addressee's mail a long thread's page cut off.
-	SentBy *ids.UUID
+	SentBy           *ids.UUID
+	OnlySentByReader bool
+	sentReader       ids.UUID
 	// ConversationOf keeps only the rows of this message's correspondence
 	// (SameCorrespondenceSQL), before the limit.
 	ConversationOf *ids.UUID

@@ -1,4 +1,4 @@
-import type { Locale, Translator } from "../i18n";
+import type { Locale } from "../i18n";
 import { handScaledUnit } from "./compactscale";
 import { calendarDaysBetween } from "./format.dates";
 import { numberFormat } from "./formatters";
@@ -371,26 +371,6 @@ function byteScale(bytes: number): [number, "byte" | "kilobyte" | "megabyte"] {
     return [bytes / 1000, "kilobyte"];
   }
   return [bytes, "byte"];
-}
-
-/** A count of calendar days since a moment, said the way a contact says it. */
-export function daysAgoText(
-  days: number,
-  t: Translator,
-  locale: Locale,
-): string {
-  if (days <= 0) {
-    return t("contact.strip.today");
-  }
-  if (days === 1) {
-    return t("contact.strip.yesterday");
-  }
-  // The count is a MAGNITUDE, so it is grouped in the reader's own notation.
-  // Handed to `t` as a raw number it reached the catalog sentence through
-  // string coercion, which groups for nobody: a contact last written to 1200
-  // days ago read "1200 days" in a German sentence that spells every other
-  // figure on the page "1.200".
-  return t("contact.strip.days", { count: formatNumber(days, locale) });
 }
 
 // Response times and timers measure elapsed duration; record ages use formatAge.

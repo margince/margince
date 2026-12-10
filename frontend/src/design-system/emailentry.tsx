@@ -3,31 +3,23 @@
 
 import { AlertTriangle, CalendarClock, Mail, Paperclip } from "lucide-react";
 
+import { type ReactNode, useState } from "react";
+
 import type { components } from "../api/schema";
 import { formatActivityWhen } from "../format/activitywhen";
 import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { deliveryReasonSentence } from "../lib/deliveryreason";
+import {
+  deliveryReasonSentence,
+  deliveryUnconfirmed,
+} from "../lib/deliveryreason";
 import { useViewerZone } from "../lib/viewerzone";
-import { Badge } from "./atoms";
+import { Badge, Button } from "./atoms";
+import { useLineClamped } from "./lineclamp";
 import { MeetingChange } from "./meetingchange";
 import { VisibilityBadge } from "./visibility";
 import "./emailentry.css";
-
-// One retained email, as a row.
-//
-// The tree had four independent readings of a message — the timeline's, the
-// company page's recent list, the contact memory's fold, and the relationship
-// spine's — each deciding for itself which parts of an email to show and
-// whether it could be opened. This is the one row, and its layout is fixed:
-// screens pass the server's own summary and where they sit, never a density, a
-// variant, or nodes to render. That refusal IS the component. A `compact` prop
-// would be four layouts wearing one name, which is what the four readings
-// already were.
-//
-// A surface that only needs to CITE a message wants EmailReference, which
-// shows the subject and the date and no preview.
 
 type EmailSummary = components["schemas"]["EmailSummary"];
 type EmailCalendarInvitation = components["schemas"]["EmailCalendarInvitation"];
@@ -111,6 +103,7 @@ function directionLine(
  */
 type OutboundState =
   | NonNullable<EmailSummary["delivery"]>["state"]
+  | "unconfirmed"
   | "withheld";
 
 // The outbound verb per state, named and bare.
@@ -126,9 +119,21 @@ const OUTBOUND_PHRASE: Record<
   pending: ["email.sendingTo", "email.sending"],
   sent: ["email.sentTo", "email.sent"],
   parked: ["email.notSentTo", "email.notSent"],
+  unconfirmed: ["email.unconfirmedTo", "email.unconfirmed"],
   bounced: ["email.bouncedFrom", "email.bounced"],
   withheld: ["email.outgoingTo", "email.outgoing"],
 };
+
+// A parked send the provider may have accepted reads as unconfirmed, not as unsent.
+function outboundState(delivery: EmailSummary["delivery"]): OutboundState {
+  if (
+    delivery?.state === "parked" &&
+    deliveryUnconfirmed(delivery.reason_code)
+  ) {
+    return "unconfirmed";
+  }
+  return delivery?.state ?? "sent";
+}
 
 // Why a message did not arrive, as a sentence in the reader's language that
 // says who can fix it. The stored reason is operator text and is not shown.
@@ -136,13 +141,14 @@ const OUTBOUND_PHRASE: Record<
 // Only for a state that HAS one. A sent message's reason would be the last
 // park it recovered from, and a pending one has not been attempted, so there
 // is nothing yet to say about why it stopped.
-function troubleReason(
+export function troubleReason(
   delivery: EmailSummary["delivery"],
   t: ReturnType<typeof useT>,
 ): string | null {
   if (delivery?.state !== "parked" && delivery?.state !== "bounced") {
     return null;
   }
+  // Only an email activity carries a summary, so a refused credential here is a mailbox's.
   return deliveryReasonSentence(t, delivery.reason_code);
 }
 
@@ -179,7 +185,7 @@ function rowFields(summary: EmailSummary, t: ReturnType<typeof useT>) {
   const direction = directionLine(
     summary.direction,
     counterparty,
-    withheld ? "withheld" : (delivery?.state ?? "sent"),
+    withheld ? "withheld" : outboundState(delivery),
     t,
   );
   const staged = delivery?.files;
@@ -231,33 +237,53 @@ function rowFields(summary: EmailSummary, t: ReturnType<typeof useT>) {
  */
 type NoOpenReason = "noDetail" | "noReader" | "withheld";
 
-/**
- * EmailWords is a message's WORDS and nothing else — the server's own preview
- * line, with the signature and the quoted history already removed.
- *
- * It exists for the one host that has already drawn everything else: a thread
- * card places the conversation on the axis, says what kind it is and prints the
- * sender and the time on each member, so a member row needs the words alone.
- * EmailEntry there would be a second lead line and a second timestamp over the
- * card's own, and EmailReference carries no preview by design, so the words had
- * no canonical spelling and the card wrote its own.
- *
- * The reason it lives HERE rather than in the host is `rowFields`: a withheld
- * message loses its words, and that rule has to be spelled once. The host read
- * `preview` off the summary directly and took its withheld answer from a
- * different field on a different object, so the two could disagree about the
- * same message — which is the drift the canonical row exists to stop, arriving
- * by the one route the row could not cover.
- */
+// Thread cards reuse rowFields so withheld messages lose their words here too.
 export function EmailWords({ summary }: Readonly<{ summary: EmailSummary }>) {
   const t = useT();
   const { preview } = rowFields(summary, t);
+  const [open, setOpen] = useState(false);
+  const [setEl, clipped] = useLineClamped(open, preview);
   // Nothing drawn rather than an empty line: the server composes this, so no
   // preview means the sender wrote none — not that the row is still loading.
   if (!preview) {
     return null;
   }
-  return <span className="emailentry__words">{preview}</span>;
+  return (
+    <span className="emailentry__text">
+      <span
+        ref={setEl}
+        className={open ? "emailentry__full" : "emailentry__words"}
+      >
+        {preview}
+      </span>
+      <EmailExpand
+        open={open}
+        clipped={clipped}
+        onToggle={() => setOpen(!open)}
+      />
+    </span>
+  );
+}
+
+function EmailExpand({
+  open,
+  clipped,
+  onToggle,
+}: Readonly<{ open: boolean; clipped: boolean; onToggle: () => void }>) {
+  const t = useT();
+  if (!clipped && !open) return null;
+  return (
+    <Button
+      variant="link"
+      aria-expanded={open}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle();
+      }}
+    >
+      {t(open ? "timeline.textLess" : "timeline.textMore")}
+    </Button>
+  );
 }
 
 /** When an invitation's event starts, the line a row and the drawer both draw. */
@@ -353,6 +379,18 @@ export function EmailEntry({
   >) {
   const t = useT();
   const row = rowFields(summary, t);
+  const [open, setOpen] = useState(false);
+  const [setEl, clipped] = useLineClamped(open, row.preview);
+  const wrap = (child: ReactNode) => (
+    <div className="emailentry-shell">
+      {child}
+      <EmailExpand
+        open={open && !!row.preview}
+        clipped={clipped && !!row.preview}
+        onToggle={() => setOpen(!open)}
+      />
+    </div>
+  );
   const Kind = row.invitation || row.change ? CalendarClock : Mail;
 
   const content = (
@@ -376,7 +414,12 @@ export function EmailEntry({
           no text of its own: the server composes this line, so an empty one
           means the sender wrote nothing rather than that the row is loading. */}
       {row.preview && (
-        <span className="emailentry__preview">{row.preview}</span>
+        <span
+          ref={setEl}
+          className={open ? "emailentry__full" : "emailentry__preview"}
+        >
+          {row.preview}
+        </span>
       )}
       {row.invitation && <InvitationStarts invitation={row.invitation} />}
       <span className="emailentry__marks">
@@ -409,7 +452,7 @@ export function EmailEntry({
   );
 
   if ("onSelect" in opener && summary.display_status !== "withheld") {
-    return (
+    return wrap(
       <button
         type="button"
         className="emailentry emailentry--open"
@@ -418,14 +461,14 @@ export function EmailEntry({
         disabled={opener.disabled}
       >
         {content}
-      </button>
+      </button>,
     );
   }
   const onOpen = "onOpen" in opener ? opener.onOpen : undefined;
   if (!onOpen) {
-    return <div className="emailentry">{content}</div>;
+    return wrap(<div className="emailentry">{content}</div>);
   }
-  return (
+  return wrap(
     <button
       type="button"
       className="emailentry emailentry--open"
@@ -433,6 +476,6 @@ export function EmailEntry({
       aria-haspopup="dialog"
     >
       {content}
-    </button>
+    </button>,
   );
 }

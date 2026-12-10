@@ -12,7 +12,10 @@ import {
 import { zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { deliveryReasonSentence } from "../../lib/deliveryreason";
+import {
+  deliveryReasonSentence,
+  deliveryUnconfirmed,
+} from "../../lib/deliveryreason";
 import { valueFor } from "../../lib/labelfor";
 import { useOpenSource } from "../../lib/opensource";
 import { logUnexpectedError } from "../../lib/problem";
@@ -257,7 +260,7 @@ function HeldExplanation({
 }
 
 /** Where a message that already fired stands: sent, on its way, or not delivered. */
-function DeliveryLine({
+export function DeliveryLine({
   send,
   readerZone,
 }: Readonly<{ send: ScheduledSend; readerZone: string }>) {
@@ -280,9 +283,18 @@ function DeliveryLine({
       )}
       {send.delivery_status === "parked" && (
         <p className="scheduledsends-held">
-          {t("sched.parked", {
-            outcome: deliveryReasonSentence(t, send.delivery_reason_code),
-          })}
+          {t(
+            deliveryUnconfirmed(send.delivery_reason_code)
+              ? "sched.unconfirmed"
+              : "sched.parked",
+            {
+              outcome: deliveryReasonSentence(
+                t,
+                send.delivery_reason_code,
+                send.channel_provider,
+              ),
+            },
+          )}
         </p>
       )}
       {copyId && openSource && (

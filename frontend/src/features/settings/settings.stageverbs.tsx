@@ -281,12 +281,16 @@ export function StageMenu({
   const deals = stage.deal_count ?? 0;
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: stage.name })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: stage.name })}
+        glyphs="action"
+      >
         {verbs.writable && (
           <StageEdit stage={stage} fixedType={verbs.onlyOfKind.has(stage.id)} />
         )}
         {verbs.writable && open && (
           <Button
+            action="addCriterion"
             aria-haspopup="dialog"
             onClick={() => verbs.onAddCriterion(stage)}
           >
@@ -295,6 +299,7 @@ export function StageMenu({
         )}
         {removes && (
           <Button
+            action="remove"
             aria-haspopup="dialog"
             reason={
               deals > 0

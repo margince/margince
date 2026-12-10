@@ -15,8 +15,8 @@ import { CompanyHeaderActions } from "./companyheaderactions";
 import "../../design-system/recordview.css";
 
 // The account header's verbs on their own: write, then the pair that records
-// what already happened. What the stories hold is where a refusal lands — a
-// caption under the row, never a sentence that widens it.
+// what already happened. A verb the reader may not use is left out; an
+// archived account keeps its verbs, refused.
 const meta: Meta = {
   title: "Records/Company 360/Header actions",
   parameters: { layout: "padded" },
@@ -83,7 +83,7 @@ export const LogRefused: Story = {
   render: () => <Row grants={{ company: ["read"] }} />,
 };
 
-// A read seat is told about its seat, whatever its role holds.
+// A read seat is offered no verb that writes, whatever its role holds.
 export const SeatRefused: Story = {
   render: () => <Row seat="read" />,
 };
@@ -93,7 +93,7 @@ export const ActionRefused: Story = {
   render: () => <Row grants={{ company: ["read", "update"] }} />,
 };
 
-// A writing role on a colleague's account: Book says what Log says.
+// A writing role on a colleague's account: Book and Log are left out alike.
 export const NotYours: Story = {
   render: () => <Row record={{ ...company, writable: false }} />,
 };

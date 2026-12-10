@@ -104,7 +104,6 @@ export function SignatureTemplateCard() {
                     <Textarea
                       maxLength={TEXT_LIMITS.document}
                       {...control}
-                      rows={6}
                       value={shown}
                       disabled={!canEdit || lock.disabled || save.isPending}
                       placeholder={t("signatureTemplate.placeholder")}

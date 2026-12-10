@@ -112,7 +112,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_backfill
 
-34 columns · primary key `(id)` · referenced by 5 foreign keys
+35 columns · primary key `(id)` · referenced by 5 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -132,6 +132,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `execution_generation` | `bigint`, default `0` | yes |  |
 | `execution_owner_pid` | `integer` |  |  |
 | `failed` | `integer`, default `0` | yes |  |
+| `folders` | `jsonb` |  |  |
 | `inflight_captured` | `integer`, default `0` | yes |  |
 | `inflight_scanned` | `integer`, default `0` | yes |  |
 | `inflight_skipped` | `integer`, default `0` | yes |  |

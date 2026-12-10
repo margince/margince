@@ -85,7 +85,7 @@ describe("ExtensionEntries", () => {
     );
   });
 
-  it("cuts a long label at its end in a verb tile and keeps all of it in the tip", () => {
+  it("keeps the label for a screen reader in the verb bar and all of it in the tip", () => {
     renderEntries(
       { ext_visits_report: ["read"] },
       { slot: "record_header.contact", registry: [VISITS] },
@@ -101,12 +101,12 @@ describe("ExtensionEntries", () => {
       ),
       "utf8",
     );
-    const tile = rulesIn(sheet).find((rule) =>
+    const bar = rulesIn(sheet).find((rule) =>
       rule.selector.includes(".verb-label"),
     );
-    expect(tile?.selector).toContain(".record-split-verbs");
-    expect(tile?.body).toMatch(/text-overflow:\s*ellipsis/);
-    expect(tile?.body).toMatch(/overflow:\s*hidden/);
+    expect(bar?.selector).toContain(".record-split-verbs");
+    expect(bar?.body).toMatch(/clip-path:\s*inset\(50%\)/);
+    expect(bar?.body).toMatch(/overflow:\s*hidden/);
   });
 
   it("shows only the entries declared for its own slot", () => {

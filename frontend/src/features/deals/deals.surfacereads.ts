@@ -119,6 +119,7 @@ function useDealsTable(
     loadMore: () => {
       dealsQuery.fetchNextPage();
     },
+    loadingMore: dealsQuery.isFetchingNextPage,
   };
 }
 

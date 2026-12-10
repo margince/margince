@@ -47,7 +47,7 @@ export function leadColumns(
         return (
           <span className="avatar-row">
             {/* Not the fallback words: they would draw letters for a lead with no name. */}
-            <Avatar identity={lead.id} name={shown} />
+            <Avatar identity={lead.id} name={shown} kind="lead" />
             <strong>{shown || t("lead.unnamed")}</strong>
             {mark && <StatusBadge kind="neutral" label={t(mark)} />}
           </span>

@@ -58,7 +58,7 @@ export function ParkedVerbs({
           </span>
         </Button>
       ) : (
-        <span className="t-caption">{t("sched.sentAgainOnce")}</span>
+        <span className="t-caption">{t("sched.noSendAgain")}</span>
       )}
       <Button variant="danger" onClick={() => onDiscard(send)}>
         <span aria-hidden>{t("sched.discard")}</span>

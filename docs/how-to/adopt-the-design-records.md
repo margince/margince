@@ -28,8 +28,7 @@ later page copies what it decides. Files: `companies.tsx` (over the limit: new z
 
 | Zone (mock) | Built from | Data | States it must keep |
 |---|---|---|---|
-| Numbers (4) | `StandingFigures`, the `figures` slot of `HowItStands`: a `StatStrip density="plate"` of the next meeting, the last contact, `MoneyStat` and `PipelineCard`. **Each number is a door** to the tab that holds its rows (`companyTabRoute`). The open-deals number hangs a card of the deals it counts | `state_strip`, `useFinanceSummary` | `co.strip.notAssessed`; finance `notACustomer / noConnection / unmapped / syncing / withheld / staleFigure / errorFigure / nothingBilled / error / loading`; `co.strip.unpriced`, `pricedPartly`, `convertedAsOf`; `co.section.restricted`. A slot that cannot be read is absent or says so, never €0 or "—" without a reason |
-| How it stands | `CompanyNextBar` (the one move) over `CompanyHowItStands` on `HowItStands`: the verdict word and the sentence that says why, `HealthRing` beside `StandingDims` (**Relationship**, **Commercial**, **Payment**), `StandingTimeline` with the account's logged items as marks, then the numbers. Relationship and Commercial each hang a card of the contacts in touch and of the open deals. The thread lives on the History tab (`useChronologySlots`) | 360 sections, chronology, `payment` health | The card holds its place without a word while the 360 loads, and says `co.section.unavailable` when the read fails. A withheld health section is named once, never guessed. `co.strip.notAssessed` when nobody rated a dimension |
+| Focus card | `CompanyFocus` on `FocusCard`: the rating most at risk with its reason, else the silence rung, as the status line. The step slot ranks the moment's task (`useCompanyNext`), what is new from them and the invoice past its due date (which leaves the band on this tab). The signals are open pipeline, last contact, invoiced money with what is past due, and **Engaged contacts** (`companyfocusmap.ts`). Behind **Details**: `StandingDims` (**Relationship**, **Commercial**, **Payment**) and `StandingTimeline` (`CompanyStandingDetails`). The thread lives on the History tab (`useChronologySlots`) | 360 sections, `state_strip`, `useFinanceSummary`, `payment` health | The card holds its place without a word while the 360 loads, and says `co.section.unavailable` when the read fails. A refused or row-scoped money read says `record.notShown`, never a failed load. A new account with no activity reads **New**, never **Inactive** |
 | Deep-read offer | `DeepReadPanel` **leads the column** in place of the 360 when `nothingOnFile(view)` | | the two scan phases; `SiteReadPanel` pages read or skipped, and why; 422 no site; 501 seam not wired; `SiteReadDeferral` |
 | What needs you | one list. The moment is the lead row. Then the `co.suggest.*` rows (`draftReply / openDeal / addTask` verbs; `add_task` has no surface, so it can only be dismissed). Then tasks from the source of `CompanyTasksTab`, and the next meeting (`onPrepareMeeting`) | 360 suggestions, tasks, meetings | `co.next.empty`; `co.suggest.more` on the limit. A withheld suggestion removes the row, not the verb. The `DecisionsChip` count stays in the menu |
 | Commercial (the money) | One pane, the `DESIGN.md` zone. First `CompanyContractState` and won or lost on one line. Then the open deals of `CompanyWorkCard`, with their status line (`workVerbs`). Then the project. `CompanyLastOffer` and the full table live on the Deals tab; the details panel shows the contract line too | `view.deals`, `view.projects` | `contracts.state.none`; `co.work.statusesWithheld`; `co.work.countAtLeast`; `leadingDeal` refuses to pick on a page with more rows than it shows, or with more than one currency |
@@ -87,13 +86,12 @@ Files: `contactpage.tsx`, `contact360.ts`, `contactrail.tsx`, `contacttoday.tsx`
 
   **Add to `more` what is missing today**: Archive, Share, Research, Full history. Facts: title · employer ·
   email · phone · the way in (from the lead route of the network).
-- **Numbers.** `ContactHowItStands` ends in a `StatStrip density="plate"` of four numbers: last reply, **Unanswered**, the open deal
-  and the next meeting (`contactFigures`). Each opens the tab or the deal that holds its rows. `record.notShown`
-  with no tone on a withheld slot. `noOpenDeal` and `noMeeting` are answers, not withheld values.
-- **How it stands.** `ContactHowItStands` on `HowItStands`: the verdict word and sentence over `StrengthRing`
-  beside `StandingDims` (promises, `exchange`, reach). Then comes `StandingTimeline` with the logged items as marks, then
-  the numbers. Each reading hangs a card of the rows it counts. `ContactToday` is the Next bar above it: the
-  moment, with `readiness()` reasons and how new it is. The thread stays on the History tab.
+- **Focus card.** `ContactFocusCard` on `FocusCard`, with the moment's word and its reason as the status line. The
+  step slot ranks the moment's move or the task that most needs action (`useContactNext`) with what is new from
+  them and a draft. The evidence is the newest thing said. The signals are **They last wrote**, **You owe**,
+  **Open deal** and **Next meeting** (`contactfocusmap.ts`); `record.notShown` on a withheld slot. Behind **Details**:
+  `StandingDims` (promises, `exchange`, reach) and `StandingTimeline`
+  (`ContactStandingDetails`), while the thread stays on the History tab.
 - **What needs you.** The moment's actions (`readiness()` on the button, and the reason when it is blocked), the
   `ContactCommitmentsCard` rows, open loops, the next task. `runContactMomentAction` still opens nothing for an
   action with no route.
@@ -176,7 +174,7 @@ Files: `leads.tsx` (over the limit: the record moves to `features/leads/`), `lea
 
 ## 7. Project
 
-Files: `project360.tsx`, `projectsections.tsx`, `projectreadings.tsx`, `projectphase.tsx`,
+Files: `project360.tsx`, `projectsections.tsx`, `projectreadings.ts`, `projectphase.tsx`,
 `projectcompanies.tsx`.
 
 - **Head.** Verbs: **Edit project · more**. The `more` menu holds Archive (with the built id and `If-Match`),

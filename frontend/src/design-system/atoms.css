@@ -269,6 +269,45 @@
 .empty-instructional > .empty-action {
   margin-top: var(--space-1);
 }
+/* The empty zone's line. The chip is the zone's subject at rest, so it takes
+   the meta ink on the chip fill rather than any tone. */
+.empty.empty-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.empty-line-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--space-8);
+  block-size: var(--space-8);
+  border-radius: var(--r-full);
+  background: var(--bgChip);
+  color: var(--textSecondary);
+}
+.empty-line-glyph > svg {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
+}
+/* The verb follows the sentence on its line, and drops under it when the
+   pane is too narrow for both. */
+.empty-line-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-inline-size: 0;
+  font: var(--fontBody);
+}
+.empty-line-words {
+  color: var(--textSecondary);
+  text-wrap: pretty;
+}
 
 .overlay {
   position: fixed;
@@ -1233,6 +1272,7 @@
 /* A form's submit row: the actions sit right, away from the fields. */
 .form-actions {
   display: flex;
+  align-items: baseline;
   justify-content: flex-end;
   gap: var(--gapActions);
 }
@@ -1300,17 +1340,10 @@ span.error-line {
   border-top: 1px solid var(--borderSubtle);
 }
 
-/* A place to TYPE, and the box says so: --inputHeight, with --inputPaddingY
-   and --inputPaddingX for the room around what a reader puts in it. This is the
-   one place a field and the button beside it part company — a verb you hit and
-   a box you fill are not the same object, and the room inside is what says
-   which is which. The Select trigger below takes this same box — it stands in a
-   form column where a text box would; every BUTTON stays on --controlHeight.
-
-   `font: inherit` and NOTHING else about type. What is typed here is the
+/* `font: inherit` and NOTHING else about type. What is typed here is the
    reader's own text, not a component's label, so it wears the root face, size
-   and weight exactly as the prose around it does; the medium weight this rule
-   used to add made a reader's answer heavier than the question above it.
+   and weight exactly as the prose around it does; a medium weight would make a
+   reader's answer heavier than the question above it.
    `color: inherit` for the same reason — which leaves the placeholder, the one
    run of text in this control that nobody typed, as the only thing here with a
    tone of its own. */
@@ -1350,11 +1383,10 @@ span.error-line {
 /* The Select trigger is the one `.input` that is NOT a place to type — it holds
    a closed face rather than a caret — but it is still a FIELD: it stands where a
    text box would stand, in the same column of a form and under the same label,
-   so it keeps the field's box at --inputHeight. A trigger 8px shorter than the
-   text box above it is the ragged form column this height was bought to end.
-   What it keeps of the CONTROL is the inset and the medium weight: a trigger's
-   face is a component's text where a typed value is the reader's, so it is set
-   like a label rather than like an answer.
+   so it keeps the field's box at --inputHeight. What it keeps of the CONTROL is
+   the inset and the medium weight: a trigger's face is a component's text where
+   a typed value is the reader's, so it is set like a label rather than like an
+   answer.
 
    In THIS sheet rather than in select.css, which is its own chunk: the order of
    the two sheets is a bundler routing decision, so a rule that has to beat
@@ -1367,12 +1399,6 @@ span.error-line {
   min-block-size: var(--inputHeight);
   padding: 0 var(--controlPaddingX);
   font-weight: var(--fontWeightMedium);
-}
-/* The compact face: the same field on the button height, for a view filter in
-   a card head, where it stands beside 32px controls and not in a form column.
-   After `.select-control`, so it wins on source order as that rule does. */
-.select-compact {
-  min-block-size: var(--controlHeight);
 }
 /* Nor is it a well: a face rather than a hole, at the resting depth a button
    takes. Two classes here, for the opposite reason to the rule above — this one
@@ -1453,9 +1479,8 @@ span.error-line {
   display: flex;
   align-items: center;
   gap: var(--controlGap);
-  /* The shell IS the field, so it takes the field's box rather than a control's:
-     what sits inside it is a place to type, and a shelled field standing shorter
-     than the bare one under it in the same form is the same field twice. */
+  /* The shell IS the field, so it takes the field's box: a shelled field
+     standing shorter than the bare one under it is the same field twice. */
   padding-inline: var(--inputPaddingX);
   min-block-size: var(--inputHeight);
   background: var(--bgField);
@@ -1467,6 +1492,13 @@ span.error-line {
     box-shadow var(--dur-state) var(--ease-out),
     background-color var(--dur-state) var(--ease-out),
     color var(--dur-state) var(--ease-out);
+}
+/* Under a thumb a field takes the 44px floor every control takes (base.css). */
+@media (pointer: coarse) {
+  .input,
+  .field-shell {
+    min-block-size: max(var(--inputHeight), 44px);
+  }
 }
 .field-shell:focus-within {
   outline: var(--focus-ring-forced);
@@ -1530,6 +1562,13 @@ span.error-line {
 .field-shell-icon svg {
   inline-size: 15px;
   block-size: 15px;
+}
+/* A glyph button inside a field stands within the field's edge, at the 24px of
+   a token's cross, so it does not grow the field it sits in. */
+.field-shell .btn-icon {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  min-block-size: 0;
 }
 /* The label and whatever sits at the far end of its line — a "Forgot?" link
    beside a password label. */
@@ -1662,7 +1701,6 @@ span.error-line {
   background: transparent;
   box-shadow: none;
   border-radius: 0;
-  height: auto;
   padding: 0 0 0 24px;
 }
 .input-icon-flush .input:focus,
@@ -1670,31 +1708,19 @@ span.error-line {
   box-shadow: none;
 }
 
-/* A textarea is the same field as .input, only taller: the two sit next to each
-   other in the same form, so type, inset and focus transition are the SAME
-   values, not near ones. One thing differs, and it is `resize` — that is what
-   makes it a textarea. The weight used to differ too, on the argument that
-   prose is regular where a one-line value is a component's text; the field
-   above now takes the root weight as well, so the pair no longer needs a rule
-   to agree.
-
-   `width: 100%` is part of the atom rather than each caller's job. Without it a
-   textarea falls back to its intrinsic `cols`, which is narrower than the column
-   it sits in — so every caller that noticed re-added the width locally, and the
-   three that did not (the ask panel, the onboarding company form, the activity
-   logger) rendered a short box in a wide field. */
+/* The .input field with many lines: three full lines empty, fifteen before it
+   scrolls. `width: 100%`, or the box takes its narrower intrinsic `cols`. */
 .textarea {
   font: inherit;
   color: inherit;
   background: var(--bgField);
   border: 1px solid var(--borderControl);
   border-radius: var(--r-sm);
-  /* The field's own insets, so a textarea and the input above it start their
-     text in the same place. Both figures are stated: a box of several lines has
-     no single line for `align-items` to centre, so the room above the first one
-     is spelled rather than left to a height. */
+  /* Both insets stated: a box of many lines has no one line to centre. */
   padding: var(--inputPaddingY) var(--inputPaddingX);
   width: 100%;
+  min-block-size: 100px;
+  max-block-size: calc(15lh + 2 * var(--inputPaddingY) + 2px);
   outline: none;
   box-shadow: var(--shadow-well);
   transition:
@@ -1704,17 +1730,17 @@ span.error-line {
     color var(--dur-state) var(--ease-out);
   resize: vertical;
 }
+@supports (field-sizing: content) {
+  .textarea {
+    field-sizing: content;
+    min-block-size: calc(3lh + 2 * var(--inputPaddingY) + 2px);
+    resize: none;
+  }
+}
 .textarea:focus {
   outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
-}
-/* A note that grows with what is typed, from three lines up to ten, then
-   scrolls. Dragging the corner still resizes it. */
-.textarea-grow {
-  field-sizing: content;
-  min-block-size: calc(3lh + 2 * var(--inputPaddingY) + 2px);
-  max-block-size: calc(10lh + 2 * var(--inputPaddingY) + 2px);
 }
 
 .table-scroll {
@@ -1929,11 +1955,12 @@ span.error-line {
 .overflow-menu-labelled[aria-busy="true"] > svg:not(.busy-mark) {
   display: none;
 }
-/* A thumb gets a 44px-tall target (WCAG 2.5.8 AA asks 24px) from a layer
-   above and below the pill; the pill keeps the size it is drawn at. */
+/* Over a picture the pill keeps its drawn height under a thumb, and a layer
+   above and below it takes the 44px press. */
 @media (pointer: coarse) {
   .overflow-menu .overflow-menu-labelled {
     position: relative;
+    min-block-size: var(--controlHeight);
   }
   .overflow-menu .overflow-menu-labelled::before {
     content: "";
@@ -2003,7 +2030,7 @@ span.error-line {
  * control sitting beside other controls — it is a line in a list, and the
  * stack of bordered pills this drew before said "here are seven buttons"
  * where the reader had asked "what else can I do?". So the border goes, the
- * fill goes, the 40px control height goes, and what is left is the Select
+ * fill goes, the control height goes, and what is left is the Select
  * option's geometry (select.css, .select-option): the same 7px/9px inset, the
  * same radius, the same weight, so a row here and a row in a dropdown are the
  * same row. Those two numbers are optical and deliberately off the --space-*
@@ -2051,6 +2078,44 @@ span.error-line {
    belonging to the PANEL rather than to the rows it is explaining. */
 .overflow-menu-items .t-caption {
   padding-inline: 9px;
+}
+/* A menu's groups (`MenuGroup`). A row hides itself by grant, so a group is
+   judged by the rows left in it: one with none draws nothing, and a separator
+   shows only below a group that holds a row. None can lead, trail or double. */
+.overflow-menu-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.overflow-menu-group:not(:has(.btn, a[href])) {
+  display: none;
+}
+/* Wall to wall, as the account menu's separators are: the panel's inset is for
+   the rows' rounded corners, and a line inside it floats. */
+.overflow-menu-sep {
+  display: none;
+  flex: none;
+  height: 1px;
+  border: 0;
+  margin: var(--space-1) calc(-1 * var(--controlGap));
+  background: var(--borderSubtle);
+}
+.overflow-menu-group:has(.btn, a[href])
+  ~ .overflow-menu-group
+  > .overflow-menu-sep {
+  display: block;
+}
+/* A row's glyph is quieter than its words; a destructive row's keeps the
+   danger ink, glyph and word alike. */
+.overflow-menu-items .btn > .action-glyph,
+.overflow-menu-items a[href] > .action-glyph {
+  /* On the first line of a label that wraps, where the reader starts. */
+  align-self: flex-start;
+  margin-block-start: calc((1lh - var(--controlIcon)) / 2);
+  color: var(--textSecondary);
+}
+.overflow-menu-items .btn-danger > .action-glyph {
+  color: inherit;
 }
 /* One left x for every label while an item is in flight: a pending Button
    leads with its busy mark, so the other rows reserve that column, empty. */
@@ -2252,7 +2317,8 @@ span.error-line {
   font: var(--fontBodyLarge);
   font-weight: var(--fontWeightMedium);
 }
-/* A neutral word steps back; a toned one keeps the colour of its state. */
+/* A neutral word steps back; a toned one keeps the colour of its state. A
+   strip that reads its words as the figure itself sets --stat-card-word-ink. */
 .stat-strip:is([data-density="plate"], [data-density="tray"])
   .stat-card-value[data-word]:not(
     .stat-card-success,
@@ -2260,7 +2326,7 @@ span.error-line {
     .stat-card-warning,
     .stat-card-danger
   ) {
-  color: var(--textSecondary);
+  color: var(--stat-card-word-ink, var(--textSecondary));
 }
 /* The same words in a strip folded to rows (statstrip.css, 40rem): a word set
    at the figure's size outweighed every number beside it. */
@@ -2658,14 +2724,21 @@ span.error-line {
     color var(--dur-state) var(--ease-out);
 }
 
-/* The coarse-pointer floor (WCAG 2.2 AA), the way `.stat-card-open` takes it in
-   atoms.css. `max()` for the reason `.btn-federated` gives: a later rise in the
-   shared control height must not be capped by this floor. Declared under
-   `pointer: coarse` and not at a width, because a narrow WINDOW on a desktop is
-   still a mouse — the floor is about what a thumb can hit, not about how much
-   room there is. */
+/* Under a thumb the track stands at the 44px floor every control takes; an
+   option fills it inside the track's inset and reaches its edge with a layer. */
 @media (pointer: coarse) {
   .segmented button {
-    min-height: max(var(--controlHeight), 44px);
+    position: relative;
+    min-height: calc(
+      max(var(--controlHeight), 44px) -
+      2 *
+      var(--segmentPaddingY)
+    );
+  }
+  .segmented button::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+    inset-inline: 0;
   }
 }

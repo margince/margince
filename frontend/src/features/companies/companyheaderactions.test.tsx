@@ -209,126 +209,91 @@ function renderActions() {
   renderInApp(<ActionsHost />);
 }
 
-// The account page asks nothing before pressing Log activity/Add task, the
-// same rule contactactions.tsx's identical verb keeps: `useCanWrite("activity",
-// "create")` and stays visible, refused, before a read seat types a word.
-// Without this, a read-only seat opened the form, typed a note, and was
-// refused only on submit.
+// The account page asks nothing before pressing Log activity or Add task, as
+// contactactions.tsx does. A verb this reader may not use is left out once
+// `/me` answers, so a read-only seat never opens a form the store would refuse.
 describe("Log activity and Add task, gated on the create grant", () => {
-  it("refuses Email too, over the same sentence as Log", async () => {
-    stubGrants({});
-    renderActions();
-
-    const log = await screen.findByRole("button", { name: en["log.title"] });
-    const email = screen.getByRole("button", {
-      name: en["contact.action.email"],
-    });
-    expect(email.hasAttribute("disabled")).toBe(true);
-    expect(email.getAttribute("aria-describedby")).toBe(
-      log.getAttribute("aria-describedby"),
+  // The verbs stand, waiting, while `/me` is in flight; their leaving is the
+  // settled answer.
+  async function settledWithout(user: ReturnType<typeof userEvent.setup>) {
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: en["log.title"] }),
+      ).toBeNull(),
     );
-  });
+    for (const name of [en["contact.action.email"], BOOK_NAME]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    await user.click(
+      screen.getByRole("button", { name: en["record.moreActions"] }),
+    );
+    await screen.findByTestId("company-full-history");
+    expect(
+      screen.queryByRole("button", { name: en["log.addTask"] }),
+    ).toBeNull();
+  }
 
-  it("names each refusal in its verb's tooltip or title, outside its description", async () => {
-    stubGrants({});
+  it.each([
+    ["a seat without the grant", {}, COMPANY],
+    [
+      "a writing role on somebody else's company",
+      { activity: ["create"], company: ["read", "update"] },
+      { ...COMPANY, writable: false },
+    ],
+    [
+      "a role that may change the company but not log",
+      { activity: ["read"], company: ["read", "update"] },
+      COMPANY,
+    ],
+  ] as const)(
+    "leaves Email, Book, Log and Add task out for %s",
+    async (_reader, grants, company) => {
+      stubGrants(grants);
+      const user = userEvent.setup();
+      renderInApp(<ActionsHost company={company} filesOnto={company} />);
+
+      await settledWithout(user);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+
+  it("names the archive in each refused verb's tooltip, outside its description", async () => {
+    stubGrants({ activity: ["create"] });
     const user = userEvent.setup();
     armHoverIntent();
-    renderActions();
-    const why = en["record.roleReadsOnly"];
+    renderInApp(
+      <ActionsHost
+        company={{ ...COMPANY, archived_at: "2026-06-02T08:00:00Z" }}
+      />,
+    );
+    const why = en["record.archivedReadOnly"];
+    await screen.findByText(why);
 
-    const log = await screen.findByRole("button", { name: en["log.title"] });
+    const log = screen.getByRole("button", { name: en["log.title"] });
     const email = screen.getByRole("button", {
       name: en["contact.action.email"],
     });
-    await waitFor(() =>
-      expect(log.getAttribute("title")).toBe(`${en["log.title"]}. ${why}`),
-    );
     expect(email.getAttribute("aria-describedby")).toBe(
       log.getAttribute("aria-describedby"),
     );
-    const book = screen.getByRole("button", {
-      name: BOOK_NAME,
-    });
-    expect(book.getAttribute("title")).toBe(
-      `${en["scheduling.bookContact"]}. ${en["record.roleReadsOnly"]}`,
-    );
-
-    const host = email.closest(".icon-action");
-    if (!(host instanceof HTMLElement)) {
-      throw new Error("the Email verb lost its tooltip host");
-    }
-    await user.hover(host);
-    expect((await screen.findByRole("tooltip")).textContent).toBe(
-      `${en["contact.action.email"]}. ${why}`,
-    );
-  });
-
-  it("refuses both without the grant, over one shared sentence", async () => {
-    stubGrants({});
-    const user = userEvent.setup();
-    renderActions();
-
-    const log = await screen.findByRole("button", { name: en["log.title"] });
-    const task = await findAddTask(user);
-    expect(log.hasAttribute("disabled")).toBe(true);
-    expect(task.hasAttribute("disabled")).toBe(true);
-    const describedBy = log.getAttribute("aria-describedby");
-    expect(describedBy).toBeTruthy();
-    expect(task.getAttribute("aria-describedby")).toBe(describedBy);
-    expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
-      en["record.roleReadsOnly"],
-    );
-
-    // Both refused for the SAME reason, so the reader reads it once: pressing
-    // one does not open a form the store would refuse anyway.
-    await user.keyboard("{Escape}");
-    await user.click(log);
-    expect(screen.queryByRole("dialog")).toBeNull();
-
-    // Booking needs the same grant, so it names the role too.
-    const book = screen.getByRole("button", {
-      name: BOOK_NAME,
-    });
-    expect(book.hasAttribute("disabled")).toBe(true);
-    expect(
-      document.getElementById(book.getAttribute("aria-describedby") ?? "")
-        ?.textContent,
-    ).toBe(en["record.roleReadsOnly"]);
-  });
-
-  it("gives Book the row's sentence for a writing role on somebody else's company", async () => {
-    stubGrants({ activity: ["create"], company: ["read", "update"] });
-    const notTheirs = { ...COMPANY, writable: false };
-    renderInApp(<ActionsHost company={notTheirs} filesOnto={notTheirs} />);
-
-    const book = await screen.findByRole("button", { name: BOOK_NAME });
-    await waitFor(() =>
-      expect(
-        document.getElementById(book.getAttribute("aria-describedby") ?? "")
-          ?.textContent,
-      ).toBe(en["record.attachRefused"]),
-    );
-    const log = screen.getByRole("button", { name: en["log.title"] });
-    expect(log.getAttribute("aria-describedby")).toBe(
-      book.getAttribute("aria-describedby"),
-    );
-  });
-
-  it("names the missing action, not the role, for a role that may change the company", async () => {
-    stubGrants({ activity: ["read"], company: ["read", "update"] });
-    renderInApp(<ActionsHost filesOnto={COMPANY} />);
-
-    const log = await screen.findByRole("button", { name: en["log.title"] });
-    await waitFor(() =>
-      expect(
-        document.getElementById(log.getAttribute("aria-describedby") ?? "")
-          ?.textContent,
-      ).toBe(en["record.actionRefused"]),
-    );
     const book = screen.getByRole("button", { name: BOOK_NAME });
-    expect(book.getAttribute("aria-describedby")).toBe(
-      log.getAttribute("aria-describedby"),
-    );
+
+    for (const [verb, tip] of [
+      [email, `${en["contact.action.email"]}. ${why}`],
+      [log, `${en["log.title"]}. ${why}`],
+      [book, `${en["scheduling.bookContact"]}. ${why}`],
+    ] as const) {
+      const host = verb.closest(".icon-action");
+      if (!(host instanceof HTMLElement)) {
+        throw new Error("a verb lost its tooltip host");
+      }
+      await user.hover(host);
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("tooltip").map((shown) => shown.textContent),
+        ).toContain(tip),
+      );
+    }
   });
 
   it("presses both, with the grant", async () => {
@@ -373,34 +338,29 @@ describe("Log activity and Add task, gated on the create grant", () => {
   });
 });
 
-// Outside the menu the verbs are few enough to carry a glyph, and a header
-// strip of label-only buttons reads as a list of links. The glyph is an
-// addition, never a replacement: the accessible name is still the verb. In the
-// menu Add task is worded, like every row there.
-it("leads Log activity with a glyph and words Add task in the menu", async () => {
+// Outside the menu each verb is its glyph, named by its label. In the menu
+// Add task leads with the same table's glyph, like every row there.
+it("draws Log activity as a glyph and leads Add task with its glyph in the menu", async () => {
   stubGrants({ activity: ["create"] });
   const user = userEvent.setup();
   renderActions();
 
   const log = await screen.findByRole("button", { name: en["log.title"] });
-  expect(log.textContent).toContain(en["log.title"]);
   // aria-hidden, so the glyph adds nothing to the name the row is found by.
   expect(log.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   const task = await findAddTask(user);
   expect(task.textContent).toBe(en["log.addTask"]);
-  expect(task.querySelector("svg")).toBeNull();
+  expect(
+    task.querySelector(":scope > .action-glyph")?.getAttribute("data-action"),
+  ).toBe("addTask");
 });
 
-// The verb bar draws each verb as a glyph over one short word, the full verb
-// staying its accessible name.
-it("draws the bar's verbs in the design's order with their short words", async () => {
+it("draws the bar's verbs in the design's order", async () => {
   stubGrants({ activity: ["create"] });
   renderActions();
 
-  const email = await screen.findByRole("button", { name: "Email" });
-  expect(email.textContent?.trim()).toBe("Email");
+  await screen.findByRole("button", { name: "Email" });
   const log = await screen.findByRole("button", { name: en["log.title"] });
-  expect(log.querySelector(".verb-word")?.textContent).toBe("Log");
   const book = screen.getByRole("button", {
     name: BOOK_NAME,
   });
@@ -604,7 +564,11 @@ describe("the record keys", () => {
     renderHook(() => useShortcutDispatcher());
     const onComposerOpen = vi.fn();
     renderInApp(<ActionsHost onComposerOpen={onComposerOpen} />);
-    await screen.findAllByText(en["record.roleReadsOnly"]);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: en["log.title"] }),
+      ).toBeNull(),
+    );
 
     await user.keyboard("ntm");
     expect(screen.queryByRole("dialog")).toBeNull();

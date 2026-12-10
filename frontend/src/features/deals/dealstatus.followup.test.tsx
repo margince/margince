@@ -81,7 +81,7 @@ it("names the follow-up it created and opens that task, not the deal", async () 
 
 // The server's MoveRefusal is the one answer to whether a seat may take the
 // move. The card draws its refusal, with its reason, as a control that is off.
-it("draws the follow-up the server refused as off, with its reason, and writes no task", async () => {
+it("states why the server refused the follow-up, offers no verb, and writes no task", async () => {
   const reason =
     "Your role can only read. Ask an administrator for another role.";
   const writes: string[] = [];
@@ -118,16 +118,14 @@ it("draws the follow-up the server refused as off, with its reason, and writes n
   );
 
   expect(await screen.findByText("Agree the next step")).toBeVisible();
-  const button = await screen.findByRole("button", {
-    name: englishCopy["deal360.createTask"],
-  });
-  expect(button).toBeDisabled();
-  expect(button).toHaveAccessibleDescription(reason);
-  await userEvent.click(button);
+  expect(await screen.findByText(reason)).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: englishCopy["deal360.createTask"] }),
+  ).toBeNull();
   expect(writes).toEqual([]);
 });
 
-it("draws the follow-up draft the server refused as off, with its reason", async () => {
+it("states why the server refused the follow-up draft in place of its verb", async () => {
   const reason =
     "Your role can only read. Ask an administrator for another role.";
   installFetchStub({
@@ -162,11 +160,12 @@ it("draws the follow-up draft the server refused as off, with its reason", async
   );
 
   expect(await screen.findByText("Follow up on the meeting")).toBeVisible();
-  const button = await screen.findByRole("button", {
-    name: /draft follow-up/i,
-  });
-  expect(button).toBeDisabled();
-  expect(button).toHaveAccessibleDescription(reason);
+  expect(await screen.findByText(reason)).toBeVisible();
+  expect(
+    screen.queryByRole("button", {
+      name: new RegExp(englishCopy["worklist.verb.draft_follow_up_now"], "i"),
+    }),
+  ).toBeNull();
 });
 
 it("offers the follow-up the server did not refuse, whatever the session says", async () => {

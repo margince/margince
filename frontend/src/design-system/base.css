@@ -74,11 +74,9 @@
   cursor: pointer;
   border-radius: var(--r-control);
   /* The HEIGHT is the invariant, not the inset: --controlHeight is what every
-     button agrees on (the Select trigger is a FIELD and takes --inputHeight,
-     because it stands in a form column where a text box would), and the
-     vertical padding falls out of it — 32 less the 1px border either side less
-     the 20px line leaves 5px above and below, which `align-items: center`
-     places. Stated as a height, one number moves every control together;
+     button agrees on, and the vertical padding falls out of it — 32 less the
+     1px border either side less the 20px line leaves 5px above and below, which
+     `align-items: center` places. Stated as a height, one number moves every control together;
      stated as padding, the three shapes drift apart the moment one of them
      wraps. */
   padding: 0 var(--controlPaddingX);
@@ -359,8 +357,8 @@
   flex: none;
   align-self: center;
 }
-/* A verb's short tile word (`IconAction word`, `VerbWord`): drawn only where
-   a verb bar lays the verbs out as tiles (recordview.css). */
+/* A verb's short word (`IconAction word`, `VerbWord`) only starts the
+   control's name; every verb shows its glyph alone. */
 .verb-word {
   display: none;
 }
@@ -498,19 +496,20 @@
   background: var(--bgControl);
   color: var(--textPrimary);
 }
-/* A control that is WORKING must not be drawn as one that was REFUSED, and
-   until this rule existed every button in the product drew both the same way:
-   a write in flight set `disabled`, so it dimmed to 0.5 with a barred cursor —
-   the exact treatment that elsewhere means "your seat may not do this" or
-   "fill the form in first". Two opposite facts, one appearance. So a busy
-   button keeps its full ink and takes the cursor that means wait; the mark
-   beside the label is what says something is happening.
+/* A busy button refuses a second press, so it fades like a refused one, but
+   in its paint: it keeps focus, and opacity would fade the ring. It takes the
+   cursor that means wait, never the barred one that says "your seat may not do
+   this", and the mark beside the label says something is happening.
 
    Keyed on `aria-busy` rather than on a class of its own, because that
    attribute IS the state: a class can be set without it, and then what the
    button looks like and what it announces disagree. */
 .btn[aria-busy="true"] {
+  background-color: color-mix(in srgb, var(--btnFill) 50%, transparent);
+  color: color-mix(in srgb, var(--btnInk) 50%, transparent);
   cursor: progress;
+  transform: none;
+  filter: none;
 }
 /* An icon-only button is one control's width, and two 16px marks do not fit in
    it. The GLYPH gives way, in CSS rather than by dropping the button's children
@@ -653,6 +652,37 @@ a:not([class]):focus-visible {
     box-shadow var(--dur-state) var(--ease-out),
     filter var(--dur-state) var(--ease-out),
     transform var(--dur-move) var(--ease-spring);
+}
+/* Under a thumb every control floors at 44px, the house touch target (WCAG
+   2.5.5); a control drawn at its own height says so with a more specific rule. */
+@media (pointer: coarse) {
+  .btn,
+  .iconbtn,
+  .btn.btn-bare,
+  .filterpill {
+    min-block-size: max(var(--controlHeight), 44px);
+  }
+  .iconbtn,
+  .btn.btn-bare,
+  .btn-icon {
+    min-inline-size: max(var(--controlHeight), 44px);
+  }
+}
+/* A glyph in a line of text, a table cell or a field keeps its drawn size, so
+   its row keeps its height, and takes the press from a layer. */
+@media (pointer: coarse) {
+  :where(.icon-action-inline, .overflow-menu-inline, td, .field-shell)
+    .btn-icon {
+    position: relative;
+    min-inline-size: 0;
+    min-block-size: var(--controlHeight);
+  }
+  :where(.icon-action-inline, .overflow-menu-inline, td, .field-shell)
+    .btn-icon::before {
+    content: "";
+    position: absolute;
+    inset: calc((100% - max(44px, 100%)) / 2);
+  }
 }
 .iconbtn svg,
 .btn.btn-bare svg {
