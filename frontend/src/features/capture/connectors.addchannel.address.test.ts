@@ -3,6 +3,7 @@ import { NO_URL_PARAMS, type UrlParams } from "../../lib/urlstate";
 import {
   closedAt,
   FLOW_DIALS,
+  guidedAt,
   movedTo,
   openedAt,
   readPlace,
@@ -282,6 +283,30 @@ describe("closing the flow", () => {
 
   it("leaves only the page's own dials once it finishes", () => {
     expect(dialsOf(closedAt(open, true))).toEqual({ tab: "channels" });
+  });
+
+  it("leaves nothing of an account's Setup guide, so Add customer channel starts on the choice", () => {
+    const guide = guidedAt(
+      openedAt(address({ tab: "channels" }), "whatsapp", "whatsapp"),
+      { step: "webhook", account: "wa-1" },
+    );
+    expect(readPlace(guide)).toMatchObject({
+      step: "webhook",
+      account: "wa-1",
+    });
+    expect(movedTo(guide, { step: "test" }).has(FLOW_DIALS.guide)).toBe(true);
+    const closed = closedAt(movedTo(guide, { step: "test" }), false);
+    expect(dialsOf(closed)).toEqual({ tab: "channels" });
+    expect(readPlace(openedAt(closed, "button"))).toEqual({ from: "button" });
+  });
+
+  it("is a plain open again once a later open names no account", () => {
+    const guide = guidedAt(openedAt(NO_URL_PARAMS, "zalo-oa", "zalo"), {
+      step: "webhook",
+      account: "oa-1",
+    });
+    const plain = guidedAt(openedAt(guide, "button", "zalo"));
+    expect(plain.has(FLOW_DIALS.guide)).toBe(false);
   });
 
   it("keeps Meta's number pick through a close, so opening WhatsApp offers the numbers again", () => {

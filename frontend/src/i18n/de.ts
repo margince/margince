@@ -14607,9 +14607,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
   "addChannel.whatsapp.echoAsk":
     "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoAppLink": "WhatsApp Web öffnen",
   "addChannel.whatsapp.echoMissing":
     "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
   "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoAppLink": "OA-Admin-Chat öffnen",
   "addChannel.zalo.echoMissing":
     "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
@@ -20779,6 +20781,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.stillNeeded": "Erforderlich: {fields}",
   "inquiry.pausedConversionWarning":
     "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Mit „Pausiert speichern“ bleibt der Plan aus: Neue Anfragen erhalten erst nach dem Einschalten automatisch eine Aufgabe.",
+  "inquiry.save": "Speichern",
+  "inquiry.pause": "Diese Bearbeitung pausieren",
   "inquiry.savePaused": "Pausiert speichern",
   "chatplan.menu": "Gesprächsbearbeitung",
   "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
@@ -20790,6 +20794,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.dueDays": "Kalendertage nach der Nachricht",
   "chatplan.readersOnly":
     "Nur Mitglieder des Leserkreises {team} sind wählbar.",
+  "chatplan.factOne": "Neue Gespräche gehen an {name}",
+  "chatplan.factRotate_one":
+    "Neue Gespräche gehen der Reihe nach an {count} Teammitglied",
+  "chatplan.factRotate_other":
+    "Neue Gespräche wechseln zwischen {count} Teammitgliedern",
+  "chatplan.factCoordinator": "{name} prüft neue Gespräche zuerst",
+  "chatplan.factPaused": "Gesprächsbearbeitung pausiert",
+  "chatplan.factNone": "Keine Gesprächsbearbeitung",
+  "chatplan.someone": "ein Teammitglied",
   "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":

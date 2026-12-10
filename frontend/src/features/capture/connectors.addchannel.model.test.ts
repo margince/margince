@@ -102,13 +102,14 @@ describe("an account's first message", () => {
 });
 
 describe("the reply from the provider's app", () => {
-  // The test message was received at `BEFORE`.
-  const since = BEFORE;
+  // The test message was received at `BEFORE`, and the account's newest echo
+  // was `EARLIER` when the step began.
   const LATER = "2026-03-04T10:00:00Z";
   const EARLIER = "2026-03-04T08:00:00Z";
+  const since = { receivedAt: BEFORE, echoAt: EARLIER };
 
-  it("is awaited while no echo was sent after the test message", () => {
-    expect(replyEcho({ lastEchoAt: BEFORE }, since, 0)).toEqual({
+  it("is awaited while no echo is newer than the one the step began with", () => {
+    expect(replyEcho({ lastEchoAt: EARLIER }, since, 0)).toEqual({
       state: "listening",
     });
     expect(replyEcho({ lastEchoAt: null }, since, 0)).toEqual({
@@ -119,7 +120,7 @@ describe("the reply from the provider's app", () => {
     });
   });
 
-  it("is filed by an echo sent after the test message", () => {
+  it("is filed by an echo newer than the one the step began with", () => {
     expect(replyEcho({ lastEchoAt: AFTER }, since, 0)).toEqual({
       state: "filed",
       at: AFTER,
@@ -128,11 +129,19 @@ describe("the reply from the provider's app", () => {
       state: "filed",
       at: AFTER,
     });
+    expect(
+      replyEcho({ lastEchoAt: EARLIER }, { ...since, echoAt: null }, 0),
+    ).toEqual({ state: "filed", at: EARLIER });
   });
 
-  it("is never filed by an echo sent before the test message", () => {
-    expect(replyEcho({ lastEchoAt: EARLIER }, since, 0)).toEqual({
-      state: "listening",
+  it("is filed when the reply's own receipt was read as the test message", () => {
+    // The tab was in the background, so the first read after the reply took
+    // its receipt for the test message's; the echo is the provider's earlier
+    // send time.
+    const replyReceipt = { receivedAt: LATER, echoAt: EARLIER };
+    expect(replyEcho({ lastEchoAt: AFTER }, replyReceipt, 0)).toEqual({
+      state: "filed",
+      at: AFTER,
     });
   });
 
@@ -157,13 +166,13 @@ describe("the reply from the provider's app", () => {
       lastErrorClass: "provider_error",
     };
     expect(replyEcho(account, since, 0)).toEqual({ state: "listening" });
-    expect(replyEcho({ lastReceivedAt: AFTER }, AFTER, 0)).toEqual({
-      state: "listening",
-    });
+    expect(
+      replyEcho({ lastReceivedAt: AFTER }, { ...since, receivedAt: AFTER }, 0),
+    ).toEqual({ state: "listening" });
   });
 
   it("is late once the wait ran out with nothing new", () => {
-    expect(replyEcho({ lastEchoAt: BEFORE }, since, ECHO_WAIT_MS)).toEqual({
+    expect(replyEcho({ lastEchoAt: EARLIER }, since, ECHO_WAIT_MS)).toEqual({
       state: "late",
     });
     expect(replyEcho(undefined, since, ECHO_WAIT_MS)).toEqual({

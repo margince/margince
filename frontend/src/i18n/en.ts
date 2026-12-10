@@ -14492,9 +14492,11 @@ export const en = {
     "A message arrived {time}, no reply from the app filed yet",
   "addChannel.whatsapp.echoAsk":
     "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoAppLink": "Open WhatsApp Web",
   "addChannel.whatsapp.echoMissing":
     "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
   "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoAppLink": "Open OA Admin chat",
   "addChannel.zalo.echoMissing":
     "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
@@ -20524,6 +20526,8 @@ export const en = {
   "inquiry.stillNeeded": "Required: {fields}",
   "inquiry.pausedConversionWarning":
     "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
+  "inquiry.save": "Save",
+  "inquiry.pause": "Pause this handling",
   "inquiry.savePaused": "Save paused",
   "chatplan.menu": "Conversation handling",
   "chatplan.defaultName": "Conversation handling · {name}",
@@ -20535,6 +20539,15 @@ export const en = {
   "chatplan.dueDays": "Calendar days after the message",
   "chatplan.readersOnly":
     "Only members of the reader team {team} can be picked.",
+  "chatplan.factOne": "New conversations go to {name}",
+  "chatplan.factRotate_one":
+    "New conversations go to {count} colleague in turn",
+  "chatplan.factRotate_other":
+    "New conversations rotate between {count} colleagues",
+  "chatplan.factCoordinator": "{name} reviews new conversations first",
+  "chatplan.factPaused": "Conversation handling paused",
+  "chatplan.factNone": "No conversation handling",
+  "chatplan.someone": "a colleague",
   "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":

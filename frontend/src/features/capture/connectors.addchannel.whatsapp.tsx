@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
 import { RosterFailedLine } from "../../components/roster";
 import { Button, PendingBody } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
@@ -17,22 +16,23 @@ import {
   useFlowAccount,
 } from "./connectors.addchannel.business";
 import {
+  AccountRecheck,
   StepActions,
   type StepNav,
   type WebhookCheckCopy,
   WebhookCheckStep,
 } from "./connectors.addchannel.parts";
-import {
-  checkWhatsAppSetup,
-  type WhatsAppSetup,
-} from "./connectors.businessapi";
+import type { WhatsAppSetup } from "./connectors.businessapi";
 import {
   PROVIDER_LINKS,
   StepLinks,
   useVerifyTokenReveal,
   WhatsAppWebhookSteps,
 } from "./connectors.businesssetup";
-import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
+import {
+  useWhatsAppCheck,
+  WhatsAppSetupFacts,
+} from "./connectors.whatsappsetup";
 import {
   SignupNumberPicker,
   WhatsAppSignupButton,
@@ -162,7 +162,14 @@ export function WhatsAppFlow({
   });
   let body = null;
   if (step === 0 && id) {
-    body = <WhatsAppConfirmed id={id} setup={created?.setup} nav={nav} />;
+    body = (
+      <WhatsAppConfirmed
+        id={id}
+        setup={created?.setup}
+        auto={place.guide}
+        nav={nav}
+      />
+    );
   } else if (step === 0 || !id) {
     body = (
       <>
@@ -301,42 +308,23 @@ export const WHATSAPP_CHECK: WebhookCheckCopy = {
 function WhatsAppConfirmed({
   id,
   setup,
+  auto,
   nav,
-}: Readonly<{ id: string; setup?: WhatsAppSetup; nav: StepNav }>) {
-  const t = useT();
-  const check = useQuery({
-    queryKey: ["whatsapp-setup", id],
-    queryFn: () => checkWhatsAppSetup(id),
-    initialData: setup,
-    enabled: false,
-    staleTime: Number.POSITIVE_INFINITY,
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  const facts = check.data && !check.isError ? check.data : undefined;
+}: Readonly<{
+  id: string;
+  setup?: WhatsAppSetup;
+  auto?: boolean;
+  nav: StepNav;
+}>) {
+  const check = useWhatsAppCheck();
   return (
-    <>
-      {facts && <WhatsAppSetupFacts setup={facts} />}
-      <ErrorLine error={!check.isFetching && check.isError && check.error} />
-      <div>
-        <Button
-          pending={check.isFetching}
-          onClick={() => {
-            void check.refetch();
-          }}
-        >
-          {t("connectors.check.again")}
-        </Button>
-      </div>
-      <StepActions
-        nav={nav}
-        waitFor={
-          check.isFetching || check.isError
-            ? t("addChannel.fixFirst")
-            : undefined
-        }
-      />
-    </>
+    <AccountRecheck
+      queryKey={["whatsapp-setup", id]}
+      run={() => check(id)}
+      proved={setup}
+      auto={auto}
+      facts={(facts) => <WhatsAppSetupFacts setup={facts} />}
+      nav={nav}
+    />
   );
 }

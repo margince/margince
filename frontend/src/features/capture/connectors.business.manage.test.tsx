@@ -147,9 +147,67 @@ it("opens a number's conversation handling from its menu", async () => {
     await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),
   );
   await user.click(screen.getByRole("button", { name: en["chatplan.menu"] }));
+  const dialog = await screen.findByRole("dialog", {
+    name: en["chatplan.menu"],
+  });
   expect(
-    await screen.findByRole("dialog", { name: en["chatplan.menu"] }),
+    await within(dialog).findByRole("textbox", { name: en["auto.name"] }),
   ).toBeVisible();
+});
+
+const handlingOf = (status: string, mode: string, owners: string[]) => ({
+  reader_ids: owners,
+  automation: {
+    id: "plan-1",
+    name: "Handling",
+    status,
+    version: 1,
+    params: { mode, routing: { owners }, coordinator_id: "c-1" },
+  },
+});
+
+describe("the row's conversation handling line", () => {
+  it("says a number has none", async () => {
+    mount("whatsapp", { accounts: [liveNumber] });
+    expect(
+      await screen.findByText(new RegExp(en["chatplan.factNone"])),
+    ).toBeVisible();
+  });
+
+  it("says a handling is paused", async () => {
+    mount("zalo-oa", {
+      accounts: [{ ...liveNumber, name: "Demo OA" }],
+      handling: handlingOf("paused", "one_colleague", ["u-1"]),
+    });
+    expect(
+      await screen.findByText(new RegExp(en["chatplan.factPaused"])),
+    ).toBeVisible();
+  });
+
+  it("says how many colleagues a handling that is on rotates between", async () => {
+    mount("whatsapp", {
+      accounts: [liveNumber],
+      handling: handlingOf("enabled", "rotate", ["u-1", "u-2"]),
+    });
+    expect(
+      await screen.findByText(/New conversations rotate between 2 colleagues/),
+    ).toBeVisible();
+  });
+
+  it("is not read for an account whose handling cannot be opened", async () => {
+    mount("whatsapp", {
+      accounts: [{ ...liveNumber, status: "disconnected" }],
+    });
+    expect(await screen.findByText(/Read by/)).toBeVisible();
+    const reads = vi
+      .mocked(fetch)
+      .mock.calls.map(([request]) =>
+        request instanceof Request ? request.url : String(request),
+      );
+    expect(reads.some((url) => url.includes("conversation-handling"))).toBe(
+      false,
+    );
+  });
 });
 
 it("offers no conversation handling for a number without a reader team", async () => {

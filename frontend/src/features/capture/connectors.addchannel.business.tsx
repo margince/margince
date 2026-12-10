@@ -21,9 +21,11 @@ import {
 import {
   accountArrival,
   type ConnectedVia,
+  type EchoStart,
   replyEcho,
 } from "./connectors.addchannel.model";
 import {
+  AccountRecheck,
   ArrivalSteps,
   ReplyEchoStep,
   StepActions,
@@ -45,11 +47,13 @@ import { businessAccountProgress } from "./connectors.businesshealth";
 import {
   httpsWebhook,
   PROVIDER_LINKS,
+  type ProviderLink,
   SetupValue,
   StepLinks,
   ZALO_APP_LINKS,
   ZaloWebhookSteps,
 } from "./connectors.businesssetup";
+import { useZaloCheck, ZaloSetupChecked } from "./connectors.zalocheck";
 import { ZaloDomainFileStep } from "./connectors.zalodomain";
 
 const LISTEN_MS = 5000;
@@ -126,7 +130,7 @@ export function ZaloFlow({
 }: Readonly<{ step: number; place: FlowPlace; nav: StepNav }>) {
   const t = useT();
   const connect = useConnectDialog("zalo-oa", nav.connected);
-  const { list, row, created, id } = useFlowAccount("zalo-oa", {
+  const { list, created, id } = useFlowAccount("zalo-oa", {
     id: place.account,
     listening: step === 1,
     created: connect.created,
@@ -169,18 +173,14 @@ export function ZaloFlow({
   } else if (step === 2 || !id) {
     body = (
       <>
-        {id ? (
-          <ZaloValuesChecked
-            officialAccount={created?.officialAccount ?? row?.name}
-          />
-        ) : (
-          <ZaloConnectSteps onEnter={connect.open} />
-        )}
-        <RosterFailedLine kind="team" roster={connect.roster} />
-        <StepActions
+        <ZaloConnectStep
+          id={id}
+          auto={place.guide}
+          created={created ? (created.officialAccount ?? false) : undefined}
+          onEnter={connect.open}
           nav={nav}
-          waitFor={id ? undefined : t("addChannel.zalo.connectFirst")}
         />
+        <RosterFailedLine kind="team" roster={connect.roster} />
       </>
     );
   } else {
@@ -204,6 +204,51 @@ export function ZaloFlow({
 
 /** What the connect proved with Zalo: the tokens renew, and the Official
  *  Account they open, so an admin of several sees which one was pasted. */
+/** The OA's values: entered here, what the connect just proved, or the
+ *  account asked again when the flow reopened it. */
+function ZaloConnectStep({
+  id,
+  auto,
+  created,
+  onEnter,
+  nav,
+}: Readonly<{
+  id?: string;
+  auto?: boolean;
+  /** The OA the connect in this flow opened, once it did. */
+  created?: string | false;
+  onEnter: () => void;
+  nav: StepNav;
+}>) {
+  const t = useT();
+  const recheck = useZaloCheck();
+  if (!id) {
+    return (
+      <>
+        <ZaloConnectSteps onEnter={onEnter} />
+        <StepActions nav={nav} waitFor={t("addChannel.zalo.connectFirst")} />
+      </>
+    );
+  }
+  if (created === undefined) {
+    return (
+      <AccountRecheck
+        queryKey={["zalo-setup", id]}
+        run={() => recheck(id)}
+        auto={auto}
+        facts={(setup) => <ZaloSetupChecked setup={setup} />}
+        nav={nav}
+      />
+    );
+  }
+  return (
+    <>
+      <ZaloValuesChecked officialAccount={created || undefined} />
+      <StepActions nav={nav} />
+    </>
+  );
+}
+
 export function ZaloValuesChecked({
   officialAccount,
 }: Readonly<{ officialAccount?: string }>) {
@@ -330,6 +375,10 @@ export function AccountFirstMessage({
     account !== undefined,
     () => account?.lastReceivedAt ?? null,
   );
+  const echoBaseline = useBaseline(
+    account !== undefined,
+    () => account?.lastEchoAt ?? null,
+  );
   const current = accountArrival(account, baseline);
   // The reply asked for next is a delivery too, so the test message's line
   // keeps the arrival that filed it.
@@ -353,7 +402,7 @@ export function AccountFirstMessage({
             <AppReply
               provider={provider}
               account={account}
-              since={filed.at}
+              from={{ receivedAt: filed.at, echoAt: echoBaseline ?? null }}
               failure={failure}
             />
           )
@@ -374,32 +423,43 @@ export function AccountFirstMessage({
 
 /** Where each provider's app reply is typed, and what stops it coming back. */
 const ECHO_COPY: Readonly<
-  Record<BusinessProvider, Readonly<{ ask: MessageKey; missing: MessageKey }>>
+  Record<
+    BusinessProvider,
+    Readonly<{ ask: MessageKey; app: ProviderLink; missing: MessageKey }>
+  >
 > = {
   whatsapp: {
     ask: "addChannel.whatsapp.echoAsk",
+    app: {
+      href: PROVIDER_LINKS.whatsappWeb,
+      label: "addChannel.whatsapp.echoAppLink",
+    },
     missing: "addChannel.whatsapp.echoMissing",
   },
   "zalo-oa": {
     ask: "addChannel.zalo.echoAsk",
+    app: {
+      href: PROVIDER_LINKS.zaloOaChat,
+      label: "addChannel.zalo.echoAppLink",
+    },
     missing: "addChannel.zalo.echoMissing",
   },
 };
 
 const ECHO_TICK_MS = 10_000;
 
-/** Waits for an echo sent after `since`, the receipt of the filed test
- *  message. The wait is counted from when this line first showed, on the
- *  browser's own clock. */
+/** Waits for an echo newer than the account had when the step began. The
+ *  wait is counted from when this line first showed, on the browser's own
+ *  clock. */
 function AppReply({
   provider,
   account,
-  since,
+  from,
   failure,
 }: Readonly<{
   provider: BusinessProvider;
   account: BusinessAccount | undefined;
-  since: string;
+  from: EchoStart;
   failure?: string;
 }>) {
   const t = useT();
@@ -408,8 +468,9 @@ function AppReply({
   const copy = ECHO_COPY[provider];
   return (
     <ReplyEchoStep
-      echo={replyEcho(account, since, now - shown)}
+      echo={replyEcho(account, from, now - shown)}
       ask={t(copy.ask)}
+      app={<StepLinks links={[copy.app]} />}
       missing={t(copy.missing)}
       failure={failure}
     />

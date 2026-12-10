@@ -14213,9 +14213,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
   "addChannel.whatsapp.echoAsk":
     "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
+  "addChannel.whatsapp.echoAppLink": "Mở WhatsApp Web",
   "addChannel.whatsapp.echoMissing":
     "Meta chỉ gửi tin trả lời từ ứng dụng khi webhook của ứng dụng Meta đăng ký smb_message_echoes. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi trả lời lại.",
   "addChannel.zalo.echoAsk": "Trong OA Admin chat, hãy trả lời tin nhắn thử.",
+  "addChannel.zalo.echoAppLink": "Mở OA Admin chat",
   "addChannel.zalo.echoMissing":
     "Zalo chỉ gửi tin trả lời từ OA Admin khi webhook của ứng dụng Zalo bật các sự kiện cho tin nhắn OA gửi, như oa_send_text. Hãy bật chúng tại Webhook trong Zalo for Developers, rồi trả lời lại.",
   "addChannel.bot.choice":
@@ -20209,6 +20211,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.stillNeeded": "Bắt buộc: {fields}",
   "inquiry.pausedConversionWarning":
     "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Nếu lưu ở trạng thái tạm dừng, yêu cầu mới sẽ chưa có việc tự động cho đến khi bạn bật kế hoạch.",
+  "inquiry.save": "Lưu",
+  "inquiry.pause": "Tạm dừng cách xử lý này",
   "inquiry.savePaused": "Lưu và tạm dừng",
   "chatplan.menu": "Xử lý cuộc trò chuyện",
   "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
@@ -20219,6 +20223,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhận việc trả lời khi cả đồng nghiệp phụ trách khách hàng lẫn các đồng nghiệp đã chọn đều không nhận được. Nếu điều phối viên cũng không nhận được, việc sẽ ở hàng chưa giao.",
   "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
   "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
+  "chatplan.factOne": "Cuộc trò chuyện mới giao cho {name}",
+  "chatplan.factRotate_one":
+    "Cuộc trò chuyện mới luân phiên giữa {count} đồng nghiệp",
+  "chatplan.factRotate_other":
+    "Cuộc trò chuyện mới luân phiên giữa {count} đồng nghiệp",
+  "chatplan.factCoordinator": "{name} xem cuộc trò chuyện mới trước",
+  "chatplan.factPaused": "Cách xử lý cuộc trò chuyện đang tạm dừng",
+  "chatplan.factNone": "Chưa có cách xử lý cuộc trò chuyện",
+  "chatplan.someone": "một đồng nghiệp",
   "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":

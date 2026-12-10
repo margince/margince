@@ -11,12 +11,14 @@ import { useUnsavedGuard } from "../../components/unsaved";
 import {
   HandlingDueFields,
   HandlingRecipientFields,
+  HandlingSaveButtons,
 } from "../../components/websiteinquiryfields";
 import { Badge, Button, Field, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
-import { useT } from "../../i18n";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 
 type Automation = components["schemas"]["Automation"];
@@ -105,6 +107,58 @@ export function ConversationHandlingDialog({
       }
     />
   );
+}
+
+/** The row's line about the account's conversation handling: who gets a new
+ *  conversation, or that nothing hands them out. Read only by a reader who may
+ *  open the plan, under the key the plan's save refreshes. */
+export function useHandlingFact(
+  account: string,
+  enabled: boolean,
+): string | undefined {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const plan = useQuery({
+    queryKey: [...planKey(account), "fact"],
+    enabled,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/channel-connections/{id}/conversation-handling", {
+          params: { path: { id: account } },
+        }),
+      ),
+  });
+  const automation = plan.data?.automation;
+  const policy = savedPolicy(account, automation);
+  const first =
+    policy.mode === "coordinator"
+      ? policy.coordinator_id
+      : (policy.routing.owners?.[0] ?? "");
+  const named = useNamedOwnerOptions(
+    [first],
+    enabled && automation?.status === "enabled",
+  );
+  if (!plan.data) return undefined;
+  if (!automation) return t("chatplan.factNone");
+  if (automation.status !== "enabled") return t("chatplan.factPaused");
+  const name =
+    named.options.find((option) => option.value === first)?.label ??
+    t("chatplan.someone");
+  if (policy.mode === "coordinator")
+    return t("chatplan.factCoordinator", { name });
+  if (policy.mode === "rotate") {
+    const count = policy.routing.owners?.length ?? 0;
+    return plural("chatplan.factRotate", count, {
+      count: formatNumber(count, locale),
+    });
+  }
+  return t("chatplan.factOne", { name });
+}
+
+/** A row's facts with its handling line after them, once that is read. */
+export function withHandling(facts: string, handling: string | undefined) {
+  return handling === undefined ? facts : `${facts} · ${handling}`;
 }
 
 // The saved params, read field by field: the automation answers them untyped.
@@ -277,17 +331,11 @@ function ConversationPlanEditor({
           <Button disabled={save.isPending} onClick={onClose}>
             {t("deals.cancel")}
           </Button>
-          <Button disabled={save.isPending} onClick={() => submit(false)}>
-            {t("inquiry.savePaused")}
-          </Button>
-          <Button
-            type="submit"
-            form={id}
-            variant="primary"
+          <HandlingSaveButtons
+            on={enabled}
             pending={save.isPending}
-          >
-            {t("inquiry.enable")}
-          </Button>
+            onSave={submit}
+          />
         </>
       }
     />

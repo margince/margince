@@ -134,6 +134,8 @@ export const PROVIDER_LINKS = {
   zaloTokenGuide:
     "https://developers.zalo.me/docs/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new",
   zaloApiExplorer: "https://developers.zalo.me/tools/explorer",
+  zaloOaChat: "https://oa.zalo.me/chat",
+  whatsappWeb: "https://web.whatsapp.com/",
   metaDashboard: VENDOR_CONSOLE.meta,
   metaGetStarted:
     "https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started",

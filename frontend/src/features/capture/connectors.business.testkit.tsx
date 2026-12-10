@@ -47,6 +47,8 @@ type ServerOptions = {
   grants?: ("read" | "create" | "update" | "delete")[];
   /** The message read by its activity id: its links, or refused when unset. */
   message?: { links: { entity_type: "contact"; entity_id: string }[] };
+  /** Every account's conversation handling; none when unset. */
+  handling?: { automation?: unknown; reader_ids: string[] };
 };
 
 function json(body: unknown, status = 200) {
@@ -95,6 +97,8 @@ function fixedAnswer(path: string, options: ServerOptions) {
     );
   if (path.endsWith("/teams"))
     return json({ data: options.teams ?? [team], page: {} });
+  if (path.endsWith("/conversation-handling"))
+    return json(options.handling ?? { reader_ids: [] });
   if (path.endsWith("/verification"))
     return json({ connection: {}, verifyToken: "demo-verification-once" });
   if (path.endsWith("/phone-numbers"))

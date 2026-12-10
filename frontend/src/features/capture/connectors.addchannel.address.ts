@@ -36,6 +36,8 @@ export const FLOW_DIALS = {
   via: "add_via",
   pick: "add_pick",
   since: "add_since",
+  /** Set while the flow is an account's Setup guide, opened from its row. */
+  guide: "add_guide",
 } as const;
 
 /** The `add_since` of a step whose first read found no check at all. */
@@ -86,6 +88,8 @@ export type FlowPlace = Readonly<{
   via?: ConnectedVia;
   /** Meta's answer, on the connect step it returned to. */
   signup?: SignupOutcome;
+  /** The admin opened the account's Setup guide, which asks the provider at once. */
+  guide?: true;
 }>;
 
 function oneOf<T extends string>(
@@ -140,6 +144,7 @@ export function readPlace(params: UrlParams): FlowPlace | undefined {
     account,
     via: account ? oneOf(["meta"], params.get(FLOW_DIALS.via)) : undefined,
     signup: signup ?? (picking ? "ready" : undefined),
+    ...(account && params.has(FLOW_DIALS.guide) ? { guide: true } : {}),
   };
 }
 
@@ -219,10 +224,25 @@ export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
   return next;
 }
 
+/** The flow opened as an account's Setup guide, at `at`, or as a plain open
+ *  when there is no account. */
+export function guidedAt(params: UrlParams, at?: FlowStepAt): UrlParams {
+  if (!at) {
+    const next = new Map(params);
+    next.delete(FLOW_DIALS.guide);
+    return next;
+  }
+  const next = new Map(movedTo(params, at));
+  next.set(FLOW_DIALS.guide, "1");
+  return next;
+}
+
 /** A closed flow keeps its channel, step and account, so opening it again
- *  resumes them; a finished one leaves nothing behind. A close during Meta's
+ *  resumes them; a finished one leaves nothing behind, and nor does a Setup
+ *  guide, whose account is not a connect to resume. A close during Meta's
  *  number pick keeps the pick, so opening WhatsApp again offers the numbers. */
-export function closedAt(params: UrlParams, finished: boolean): UrlParams {
+export function closedAt(params: UrlParams, done: boolean): UrlParams {
+  const finished = done || params.has(FLOW_DIALS.guide);
   const next = new Map(params);
   const place = readPlace(params);
   if (!finished && place?.signup === "ready" && place.step === "connect") {
@@ -246,11 +266,7 @@ export function useFlowAddress() {
   return {
     place,
     open: (from: FlowOpener, channel?: CustomerChannel, at?: FlowStepAt) =>
-      replaceParams(
-        at
-          ? movedTo(openedAt(currentParams(), from, channel), at)
-          : openedAt(currentParams(), from, channel),
-      ),
+      replaceParams(guidedAt(openedAt(currentParams(), from, channel), at)),
     move: (move: FlowMove) => replaceParams(movedTo(currentParams(), move)),
     since: params.get(FLOW_DIALS.since),
     keepSince: (first: string) => {
