@@ -56,6 +56,9 @@ type Connector struct {
 	// pickable says the installation lets a mailbox owner pick the folders a
 	// history import reads (FolderPickable).
 	pickable bool
+	// subtrees keeps each mailbox's resolved history folders across the pages
+	// of one import, so a page does not re-walk Archive's subfolders.
+	subtrees *subtreeCache
 	owner    string // used only by Normalize (the test-guarded pure mapping); never set by Sync
 	// now anchors the initial-sync window; a field so tests pin the clock.
 	now func() time.Time
@@ -123,6 +126,7 @@ func (c *Connector) WithHistoryFolders(extra []string) *Connector {
 	copied := *c
 	copied.historyFolders = HistoryFolders(extra)
 	copied.pickable = slices.Contains(extra, FolderPickable)
+	copied.subtrees = &subtreeCache{}
 	return &copied
 }
 
@@ -133,7 +137,7 @@ func (c *Connector) WithHistoryFolders(extra []string) *Connector {
 // may be resolved per call, which building a consent URL cannot report a failure
 // from. The transport holds the wider OAuth surface.
 func New(oauth Authorizer, api API) *Connector {
-	return &Connector{oauth: oauth, api: api, now: time.Now}
+	return &Connector{oauth: oauth, api: api, now: time.Now, subtrees: &subtreeCache{}}
 }
 
 var (
