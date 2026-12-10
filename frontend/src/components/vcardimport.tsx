@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { components } from "../api/schema";
 import { Button, EmptyState, Modal, PendingBody } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
@@ -13,13 +13,16 @@ import {
 } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
 import { WriteRefused } from "../design-system/querystates";
-import { useT } from "../i18n";
+import { formatNumber } from "../format/format";
+import { useLocale, useT } from "../i18n";
 import { companyContactsListKey } from "../lib/companycontacts.keys";
 import { postMultipart } from "../lib/multipart";
+import { ProblemError } from "../lib/problem";
+import { cardPhotoRefusalCopy } from "../lib/problemcodecopy";
 import { useMeSettled } from "../lib/writerefusal";
 import { EntityRef } from "./entityref";
 import { useUnsavedGuard } from "./unsaved";
-import { isCardPhoto } from "./vcardimport.files";
+import { CARD_PHOTO_MAX_CARDS, isCardPhoto } from "./vcardimport.files";
 import { PhotoBeside, VCardIntake, VCardReading } from "./vcardimport.intake";
 import { takeAnswerFocus, VCardImportReport } from "./vcardimport.report";
 import { useVCardImportRefusal } from "./vcardimportlink";
@@ -140,19 +143,31 @@ function VCardImportFlow({
   // be sent at once.
   const settled = useMeSettled();
   const importer = useImportVCards();
-  const [photoRefused, setPhotoRefused] = useState(false);
+  // The pick a company's photo refusal answers. Each refused pick draws the
+  // callout afresh, so a second photo is announced like the first.
+  const [refusedPick, setRefusedPick] = useState<number>();
+  const picks = useRef(0);
   const refocus = useRef(false);
   // Leaving mid-flight does not stop the write; it only loses its report.
   useUnsavedGuard(importer.isPending);
+  // isPending speaks for the last render, so two drops in one frame both read
+  // idle. The ref, set in the handler, refuses the second.
+  const inFlight = useRef(false);
+  useEffect(() => {
+    if (!importer.isPending) inFlight.current = false;
+  }, [importer.isPending]);
 
   const pick = (file: File) => {
+    if (importer.isPending || inFlight.current) return;
     // A photo goes to the approval queue, which files its contacts under no
     // company. Saying so beats an import that silently ignores the company.
     const refused = companyId !== undefined && isCardPhoto(file);
-    setPhotoRefused(refused);
+    picks.current += 1;
+    setRefusedPick(refused ? picks.current : undefined);
     if (refused) {
       importer.reset();
     } else {
+      inFlight.current = true;
       importer.mutate({ file, companyId });
     }
   };
@@ -170,7 +185,7 @@ function VCardImportFlow({
   const report = importer.isSuccess ? importer.data : undefined;
   const { imported, nothingImported } = outcomeOf(
     report,
-    importer.isError || photoRefused,
+    importer.isError || refusedPick !== undefined,
   );
 
   return (
@@ -182,7 +197,9 @@ function VCardImportFlow({
           <VCardReading file={importer.variables.file} />
         ) : (
           <>
-            {photoRefused && <CompanyPhotoRefused />}
+            {refusedPick !== undefined && (
+              <CompanyPhotoRefused key={refusedPick} />
+            )}
             {importer.isError && (
               <ImportFailure
                 error={importer.error}
@@ -282,6 +299,13 @@ function ImportFailure({
   error,
   file,
 }: Readonly<{ error: unknown; file: File }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const photo = isCardPhoto(file);
+  const photoCopy =
+    photo && error instanceof ProblemError
+      ? cardPhotoRefusalCopy(error.problem)
+      : undefined;
   const refused = (
     <div
       data-testid="vcard-import-error"
@@ -289,14 +313,19 @@ function ImportFailure({
       tabIndex={-1}
       ref={takeAnswerFocus}
     >
-      <WriteRefused titleKey="vcardImport.failed" error={error} />
+      <WriteRefused
+        titleKey="vcardImport.failed"
+        error={error}
+        message={
+          photoCopy &&
+          t(photoCopy, {
+            max: formatNumber(CARD_PHOTO_MAX_CARDS, locale),
+          })
+        }
+      />
     </div>
   );
-  return isCardPhoto(file) ? (
-    <PhotoBeside file={file}>{refused}</PhotoBeside>
-  ) : (
-    refused
-  );
+  return photo ? <PhotoBeside file={file}>{refused}</PhotoBeside> : refused;
 }
 
 /** Whether an answer wrote cards, or came back with none to write. */

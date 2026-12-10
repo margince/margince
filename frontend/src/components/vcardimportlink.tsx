@@ -6,6 +6,7 @@ import { Button } from "../design-system/atoms";
 import { useT } from "../i18n";
 import { IMPORT_ID } from "../lib/importpage";
 import { routeHash } from "../lib/router";
+import { hashWithParams, useUrlParams } from "../lib/urlstate";
 import { useActionRefusal } from "../lib/writerefusal";
 
 /** The address dial that names the company an import files its new contacts under. */
@@ -42,6 +43,8 @@ export function VCardImportAction({
   refusalId?: string;
 }>) {
   const t = useT();
+  // The list's dials ride along, so the list behind the drawer stays as narrowed.
+  const [dials] = useUrlParams();
   if (refusalId !== undefined) {
     return (
       <Button reasonId={refusalId} data-testid="vcard-import">
@@ -53,7 +56,7 @@ export function VCardImportAction({
     <AppLink
       className="btn btn-ghost"
       data-testid="vcard-import"
-      href={VCARD_IMPORT_HREF}
+      href={hashWithParams(VCARD_IMPORT_HREF, dials)}
     >
       {t("vcardImport.action")}
     </AppLink>

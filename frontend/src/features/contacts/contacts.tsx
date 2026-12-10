@@ -30,7 +30,7 @@ import {
 import { useLocale, useT } from "../../i18n";
 import { salutationFilter } from "../../lib/contactsalutation";
 import { CONTACTS_INITIAL_SORT } from "../../lib/listopenings";
-import { leaveCreateForm } from "../../lib/listreturn";
+import { leaveReservedPage } from "../../lib/listreturn";
 import { useViewerId } from "../../lib/session";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -103,8 +103,18 @@ function ContactListActions({
 }>) {
   const importRefusal = useVCardImportRefusal();
   const writers = useAddressWriters();
-  // An older link names a company's Contacts tab the import was opened from.
   const [dials] = useUrlParams();
+  const companyId = dials.get(VCARD_COMPANY_DIAL);
+  // A `company` dial on this address closes the drawer to that company's
+  // Contacts tab.
+  const close = () =>
+    companyId === undefined
+      ? leaveReservedPage("contacts", writers)
+      : writers.navigateReplacing({
+          screen: "companies",
+          id: companyId,
+          id2: "contacts",
+        });
   return (
     <>
       <ContactCreateActions
@@ -116,8 +126,8 @@ function ContactListActions({
       />
       <VCardImportDrawer
         open={importing}
-        onClose={() => leaveCreateForm("contacts", writers)}
-        companyId={dials.get(VCARD_COMPANY_DIAL)}
+        onClose={close}
+        companyId={companyId}
       />
     </>
   );

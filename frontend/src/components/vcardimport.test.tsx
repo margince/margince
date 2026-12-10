@@ -17,12 +17,19 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
-import { en } from "../i18n/en";
+import { de } from "../i18n/de";
+import { en, type MessageKey } from "../i18n/en";
+import type { Locale } from "../i18n/locale";
 import { ACCEPTED_ATTACHMENT_EXTENSIONS } from "../lib/attachmentupload";
 import { meFixture, seedWriter } from "../testing/mefixture";
 import { UnsavedGuard, useHasUnsavedChanges } from "./unsaved";
 import { CompanyVCardImport, VCardImportDrawer } from "./vcardimport";
-import { CARD_PHOTO_EXTENSIONS, isCardPhoto } from "./vcardimport.files";
+import {
+  CARD_PHOTO_EXTENSIONS,
+  CARD_PHOTO_MAX_CARDS,
+  isCardPhoto,
+} from "./vcardimport.files";
+import { PhotoBeside } from "./vcardimport.intake";
 
 // The drawer's flow: the pick, the wait, the answer and the way out. The
 // report's own rows are held in vcardimport.report.test.tsx.
@@ -34,7 +41,7 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function render(ui: ReactNode, seeded = true) {
+function render(ui: ReactNode, seeded = true, locale: Locale = "en") {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -45,7 +52,7 @@ function render(ui: ReactNode, seeded = true) {
     client,
     ...rtlRender(
       <QueryClientProvider client={client}>
-        <LocaleProvider initial="en">{ui}</LocaleProvider>
+        <LocaleProvider initial={locale}>{ui}</LocaleProvider>
       </QueryClientProvider>,
     ),
   };
@@ -60,6 +67,20 @@ const VCARD = new File(
   "cards.vcf",
   { type: "text/vcard" },
 );
+
+const DESK_PHOTO = new File(["jpeg"], "desk.jpg", { type: "image/jpeg" });
+
+// The wire shape of a refusal on the upload's `file` part.
+function photoFault(code: string) {
+  return {
+    status: 422,
+    code: "validation_error",
+    detail: "the server's own words",
+    details: {
+      errors: [{ field: "file", code, message: "the server's own words" }],
+    },
+  };
+}
 
 function fileInput(): HTMLInputElement {
   const input = screen
@@ -117,7 +138,12 @@ describe("the vCard import drawer", () => {
     expect(title).toHaveFocus();
     const ways = screen.getByRole("list", { name: en["vcardImport.ways"] });
     expect(ways).toHaveTextContent(en["vcardImport.way.vcardBadge"]);
-    expect(ways).toHaveTextContent(en["vcardImport.way.photoBody"]);
+    expect(ways).toHaveTextContent(
+      en["vcardImport.way.photoBody"].replace(
+        "{max}",
+        String(CARD_PHOTO_MAX_CARDS),
+      ),
+    );
   });
 
   it("accepts vCards and photos in the picker, and not HEIC", () => {
@@ -265,6 +291,97 @@ describe("the vCard import drawer", () => {
     expect(
       screen.getByRole("img", { name: "Card photo: desk.jpg" }),
     ).toBeInTheDocument();
+  });
+
+  it.each<[string, MessageKey]>([
+    ["unsupported_type", "vcardImport.photoRefused.unsupportedType"],
+    ["too_large", "vcardImport.photoRefused.tooLarge"],
+    ["not_readable", "vcardImport.photoRefused.notReadable"],
+    ["no_cards", "vcardImport.photoRefused.noCards"],
+  ])("words a photo's %s refusal in the catalog", async (code, key) => {
+    const user = userEvent.setup();
+    answering(photoFault(code), 422);
+    render(drawer());
+
+    await user.upload(fileInput(), DESK_PHOTO);
+
+    expect(await screen.findByTestId("vcard-import-error")).toHaveTextContent(
+      en[key],
+    );
+  });
+
+  it("names the card limit when a photo shows too many cards", async () => {
+    const user = userEvent.setup();
+    answering(photoFault("too_many_cards"), 422);
+    render(drawer());
+
+    await user.upload(fileInput(), DESK_PHOTO);
+
+    expect(await screen.findByTestId("vcard-import-error")).toHaveTextContent(
+      `more than ${CARD_PHOTO_MAX_CARDS} cards`,
+    );
+  });
+
+  it("says why a photo was refused in the reader's language", async () => {
+    const user = userEvent.setup();
+    answering(photoFault("no_cards"), 422);
+    render(drawer(), true, "de");
+
+    await user.upload(fileInput(), DESK_PHOTO);
+
+    expect(await screen.findByTestId("vcard-import-error")).toHaveTextContent(
+      de["vcardImport.photoRefused.noCards"],
+    );
+  });
+
+  it("says an installation with no model reads no photos", async () => {
+    const user = userEvent.setup();
+    answering(
+      { status: 501, code: "not_implemented", detail: "No model here." },
+      501,
+    );
+    render(drawer(), true, "de");
+
+    await user.upload(fileInput(), DESK_PHOTO);
+
+    expect(await screen.findByTestId("vcard-import-error")).toHaveTextContent(
+      de["vcardImport.photoRefused.noModel"],
+    );
+  });
+
+  it("keeps a vCard file's own refusal, which names the file's card limit", async () => {
+    const user = userEvent.setup();
+    answering(photoFault("too_many_cards"), 422);
+    render(drawer());
+
+    await user.upload(fileInput(), VCARD);
+
+    const failure = await screen.findByTestId("vcard-import-error");
+    expect(failure).not.toHaveTextContent(
+      `more than ${CARD_PHOTO_MAX_CARDS} cards`,
+    );
+  });
+
+  it("sends one import for two photos dropped in one frame", async () => {
+    const fetchSpy = vi.fn(
+      (_url: string, _init?: RequestInit) =>
+        new Promise<Response>(() => undefined),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+    render(drawer());
+    const input = fileInput();
+
+    act(() => {
+      fireEvent.drop(input, { dataTransfer: { files: [DESK_PHOTO] } });
+      fireEvent.drop(input, { dataTransfer: { files: [DESK_PHOTO] } });
+    });
+
+    await screen.findByText(en["vcardImport.readingPhoto"]);
+    expect(
+      fetchSpy.mock.calls.filter(([url]) =>
+        String(url).startsWith("/v1/contacts/card-photos"),
+      ),
+    ).toHaveLength(1);
   });
 
   it("lands the reader on the report's counts and announces them", async () => {
@@ -452,6 +569,52 @@ describe("the drawer for one company", () => {
         ([url]) => typeof url === "string" && url.startsWith("/v1/contacts/"),
       ),
     ).toBe(false);
+  });
+
+  it("announces a second dropped photo as it did the first", async () => {
+    answering({ results: [], staged_for_review: 0 });
+    render(drawer("co-acme"));
+    const dropPhoto = () =>
+      fireEvent.drop(fileInput(), {
+        dataTransfer: {
+          files: [new File(["x"], "card.jpg", { type: "image/jpeg" })],
+        },
+      });
+
+    dropPhoto();
+    await screen.findByTestId("vcard-import-photo-refused");
+    fileInput().focus();
+    dropPhoto();
+
+    expect(screen.getByTestId("vcard-import-photo-refused")).toHaveFocus();
+  });
+});
+
+describe("a card photo beside its words", () => {
+  it("draws the photo from one object URL for as long as the file is the same", () => {
+    const created = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:desk");
+    const revoked = vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
+    const { rerender } = render(
+      <PhotoBeside file={DESK_PHOTO}>read</PhotoBeside>,
+    );
+    const drawAgain = (file: File) =>
+      rerender(
+        <QueryClientProvider client={new QueryClient()}>
+          <LocaleProvider initial="en">
+            <PhotoBeside file={file}>read</PhotoBeside>
+          </LocaleProvider>
+        </QueryClientProvider>,
+      );
+
+    drawAgain(DESK_PHOTO);
+    drawAgain(DESK_PHOTO);
+    expect(created).toHaveBeenCalledTimes(1);
+
+    drawAgain(new File(["png"], "other.png", { type: "image/png" }));
+    expect(created).toHaveBeenCalledTimes(2);
+    expect(revoked).toHaveBeenCalledWith("blob:desk");
   });
 });
 

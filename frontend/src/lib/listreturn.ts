@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { stepBackOutOf, steppedBackOutOf } from "./historydepth";
+import {
+  depthBackOutOf,
+  hashAt,
+  stepBackOutOf,
+  steppedBackOutOf,
+  traverseOr,
+} from "./historydepth";
 import {
   navigateReplacing,
   parseHash,
@@ -192,9 +198,12 @@ export function leftRecord(record: Route, bar: string): boolean {
   );
 }
 
-/** Close a list's create form onto the list, replacing the form's address so
- *  Back from the list does not open the form again. */
-export function leaveCreateForm(
+/**
+ * Close a list's reserved page, its create form or its import drawer, onto the
+ * list. With that list just behind, step back to it; otherwise replace the
+ * page's address. Either way Back from the list does not open the page again.
+ */
+export function leaveReservedPage(
   screen: Screen,
   { navigateReplacing }: AddressWriters,
 ): void {
@@ -202,6 +211,18 @@ export function leaveCreateForm(
   if (here.screen !== screen || here.id === undefined) {
     return;
   }
-  const list = listAddress(screen);
-  navigateReplacing(parseHash(list), parseParams(list));
+  const replaceWithList = () => {
+    const list = listAddress(screen);
+    navigateReplacing(parseHash(list), parseParams(list));
+  };
+  const behind = depthBackOutOf(onRecord(here));
+  const behindHash = behind === undefined ? undefined : hashAt(behind);
+  if (behind !== undefined && behindHash !== undefined) {
+    const before = parseHash(behindHash);
+    if (before.screen === screen && before.id === undefined) {
+      traverseOr(behind, replaceWithList);
+      return;
+    }
+  }
+  replaceWithList();
 }

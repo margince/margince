@@ -8322,7 +8322,7 @@ export const en = {
   "vcardImport.way.vcardBadge": "No approval",
   "vcardImport.way.photo": "Card photo",
   "vcardImport.way.photoBody":
-    "Margince reads up to 20 cards in one photo. A reading can be wrong, so each card waits for your approval in the Worklist.",
+    "Margince reads up to {max} cards in one photo. A reading can be wrong, so each card waits for your approval in the Worklist.",
   "vcardImport.way.photoBadge": "Needs approval",
   "vcardImport.way.photoCompany": "Card photos are filed under no company.",
   "vcardImport.way.photoCompanyLink": "Import them from the Contacts list.",
@@ -8336,6 +8336,18 @@ export const en = {
     "No cards in this file. Check that it is a .vcf export from a phone or mail client.",
   "vcardImport.csvImport": "Import a spreadsheet as CSV",
   "vcardImport.failed": "The cards were not imported.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince reads JPEG, PNG, GIF and WebP photos. Save a HEIC or HEIF photo as JPEG or PNG, then upload that.",
+  "vcardImport.photoRefused.tooLarge":
+    "The photo is too large to read. Send a smaller photo.",
+  "vcardImport.photoRefused.notReadable":
+    "The photo could not be read. Try a sharper photo of the cards. If no photo can be read, ask an admin to set up a model that reads images.",
+  "vcardImport.photoRefused.tooManyCards":
+    "The photo shows more than {max} cards. Photograph fewer cards at a time.",
+  "vcardImport.photoRefused.noCards":
+    "No business card could be read in the photo. Try a sharper, better lit photo.",
+  "vcardImport.photoRefused.noModel":
+    "This installation has no model set up to read photos. Import a .vcf file instead, or ask an admin to set up a model.",
   "vcardImport.total_one": "{count} card",
   "vcardImport.total_other": "{count} cards",
   "vcardImport.count.created_one": "{count} added",

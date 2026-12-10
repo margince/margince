@@ -8332,7 +8332,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.way.vcardBadge": "Ohne Freigabe",
   "vcardImport.way.photo": "Kartenfoto",
   "vcardImport.way.photoBody":
-    "Margince liest bis zu 20 Karten aus einem Foto. Dabei kann ein Wert falsch gelesen werden, daher wartet jede Karte in der Worklist auf deine Freigabe.",
+    "Margince liest bis zu {max} Karten aus einem Foto. Dabei kann ein Wert falsch gelesen werden, daher wartet jede Karte in der Worklist auf deine Freigabe.",
   "vcardImport.way.photoBadge": "Braucht Freigabe",
   "vcardImport.way.photoCompany":
     "Kartenfotos werden keinem Unternehmen zugeordnet.",
@@ -8347,6 +8347,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Datei enthält keine Karten. Prüfe, ob es ein .vcf-Export aus einem Telefon oder E-Mail-Programm ist.",
   "vcardImport.csvImport": "Tabelle als CSV importieren",
   "vcardImport.failed": "Die Karten wurden nicht importiert.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince liest JPEG-, PNG-, GIF- und WebP-Fotos. Speichere ein HEIC- oder HEIF-Foto als JPEG oder PNG und lade dieses hoch.",
+  "vcardImport.photoRefused.tooLarge":
+    "Das Foto ist zu groß zum Lesen. Sende ein kleineres Foto.",
+  "vcardImport.photoRefused.notReadable":
+    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten. Lässt sich kein Foto lesen, frage deinen Admin nach einem Modell, das Bilder liest.",
+  "vcardImport.photoRefused.tooManyCards":
+    "Das Foto zeigt mehr als {max} Karten. Fotografiere weniger Karten auf einmal.",
+  "vcardImport.photoRefused.noCards":
+    "Auf dem Foto konnte keine Visitenkarte gelesen werden. Versuche ein schärferes, besser beleuchtetes Foto.",
+  "vcardImport.photoRefused.noModel":
+    "Diese Installation hat kein Modell, das Fotos liest. Importiere stattdessen eine .vcf-Datei, oder frage deinen Admin nach einem Modell.",
   "vcardImport.total_one": "{count} Karte",
   "vcardImport.total_other": "{count} Karten",
   "vcardImport.count.created_one": "{count} hinzugefügt",

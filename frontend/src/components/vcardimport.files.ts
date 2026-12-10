@@ -15,6 +15,9 @@ export const CARD_PHOTO_EXTENSIONS = [
   ".webp",
 ] as const satisfies readonly (typeof ACCEPTED_ATTACHMENT_EXTENSIONS)[number][];
 
+/** The most cards one photo may yield; a reading with more is refused whole. */
+export const CARD_PHOTO_MAX_CARDS = 20;
+
 /** HEIC and HEIF are left out of the picker so an iPhone converts the photo to
  * JPEG when it is picked. A file dragged in still goes to the photo endpoint,
  * which refuses it with the instruction to save it as JPEG or PNG. */

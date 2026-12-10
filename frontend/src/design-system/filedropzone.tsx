@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { Field, type FieldControl } from "./atoms";
+import { describedByIds } from "./describedby";
 import "./filedropzone.css";
 import type { Glyph } from "./materialsymbols";
 
@@ -134,10 +135,10 @@ export function FileDropzoneControl({
 }>) {
   const [over, setOver] = useState(false);
   const hintId = useId();
-  const describedBy =
-    [control["aria-describedby"], hint ? hintId : undefined]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const describedBy = describedByIds(
+    control["aria-describedby"],
+    hint ? hintId : undefined,
+  );
 
   // Every dropped file when the caller asked for several, the first when it
   // did not. A drop carries a FileList whatever the input's `multiple` says,

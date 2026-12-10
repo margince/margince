@@ -2,13 +2,15 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Camera, FileText, IdCard } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useCallback, useId } from "react";
 import { AppLink } from "../design-system/applink";
 import { Badge, Field } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { FileDropzoneControl } from "../design-system/filedropzone";
-import { useT } from "../i18n";
+import { formatNumber } from "../format/format";
+import { useLocale, useT } from "../i18n";
 import {
+  CARD_PHOTO_MAX_CARDS,
   isCardPhoto,
   VCARD_ACCEPT,
   VCARD_FILE_ACCEPT,
@@ -24,6 +26,7 @@ export function VCardIntake({
   onPick,
 }: Readonly<{ companyId: string | undefined; onPick: (file: File) => void }>) {
   const t = useT();
+  const { locale } = useLocale();
   const waysId = useId();
   const forCompany = companyId !== undefined;
   return (
@@ -86,7 +89,11 @@ export function VCardIntake({
                     {t("vcardImport.way.photoBadge")}
                   </Badge>
                 </p>
-                <p className="t-caption">{t("vcardImport.way.photoBody")}</p>
+                <p className="t-caption">
+                  {t("vcardImport.way.photoBody", {
+                    max: formatNumber(CARD_PHOTO_MAX_CARDS, locale),
+                  })}
+                </p>
               </div>
             </li>
           )}
@@ -103,17 +110,21 @@ export function PhotoBeside({
   children,
 }: Readonly<{ file: File; children: ReactNode }>) {
   const t = useT();
+  const showPhoto = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (!img) return;
+      const url = URL.createObjectURL(file);
+      img.src = url;
+      return () => URL.revokeObjectURL(url);
+    },
+    [file],
+  );
   return (
     <div className="vcard-import-reading">
       <img
         className="vcard-import-thumb"
         alt={t("vcardImport.photoAlt", { name: file.name })}
-        ref={(img) => {
-          if (!img) return;
-          const url = URL.createObjectURL(file);
-          img.src = url;
-          return () => URL.revokeObjectURL(url);
-        }}
+        ref={showPhoto}
       />
       {children}
     </div>

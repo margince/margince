@@ -76,6 +76,15 @@ afterEach(async () => {
   }
 });
 
+// The corner X comes last; the foot's Close is the first of the two.
+function closeButton(dialog: HTMLElement): HTMLElement {
+  const [footClose] = within(dialog).getAllByRole("button", {
+    name: englishCopy["common.close"],
+  });
+  if (!footClose) throw new Error("the drawer drew no Close");
+  return footClose;
+}
+
 async function drawerOverTheList() {
   const dialog = await screen.findByRole(
     "dialog",
@@ -125,12 +134,7 @@ describe("the vCard import address", () => {
       renderApp();
       const dialog = await drawerOverTheList();
 
-      // The corner X comes last; the foot's Close is the first of the two.
-      const [footClose] = within(dialog).getAllByRole("button", {
-        name: englishCopy["common.close"],
-      });
-      if (!footClose) throw new Error("the drawer drew no Close");
-      await user.click(footClose);
+      await user.click(closeButton(dialog));
 
       await waitFor(
         () => expect(window.location.hash.split("?")[0]).toBe("#/contacts"),
@@ -143,9 +147,8 @@ describe("the vCard import address", () => {
     SETTLE_MS * 3,
   );
 
-  // A link from before the drawer named the company's tab it came from.
   it(
-    "names the company an older company link carries",
+    "names the company a company dial carries",
     async () => {
       window.location.hash = "#/contacts/import?company=co-acme";
       renderApp();
@@ -165,6 +168,67 @@ describe("the vCard import address", () => {
       }
     },
     SETTLE_MS * 2,
+  );
+
+  it(
+    "closes a company dial's drawer onto that company's Contacts tab",
+    async () => {
+      const user = userEvent.setup();
+      window.location.hash = "#/contacts/import?company=co-acme";
+      renderApp();
+      const dialog = await drawerOverTheList();
+
+      await user.click(closeButton(dialog));
+
+      await waitFor(
+        () =>
+          expect(window.location.hash.split("?")[0]).toBe(
+            "#/companies/co-acme/contacts",
+          ),
+        { timeout: SETTLE_MS },
+      );
+    },
+    SETTLE_MS * 3,
+  );
+
+  it(
+    "opens over the list as narrowed, and closes back onto that entry",
+    async () => {
+      const user = userEvent.setup();
+      window.location.hash = "#/deals";
+      renderApp();
+      window.location.hash = "#/contacts?q=ada";
+      await waitFor(
+        () =>
+          expect(
+            screen.getByRole("heading", { level: 1, name: "Contacts" }),
+          ).toBeInTheDocument(),
+        { timeout: SETTLE_MS },
+      );
+
+      await user.click(screen.getByTestId("vcard-import"));
+      const dialog = await drawerOverTheList();
+      expect(
+        new URLSearchParams(window.location.hash.split("?")[1]).get("q"),
+      ).toBe("ada");
+
+      await user.click(closeButton(dialog));
+      await waitFor(
+        () => expect(window.location.hash).toMatch(/^#\/contacts\?(.*&)?q=ada/),
+        { timeout: SETTLE_MS },
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
+        timeout: SETTLE_MS,
+      });
+
+      // No second entry of the list stands behind it: Back leaves the list.
+      globalThis.history.back();
+      await waitFor(
+        () => expect(window.location.hash.split("?")[0]).toBe("#/deals"),
+        { timeout: SETTLE_MS },
+      );
+    },
+    SETTLE_MS * 4,
   );
 
   it(

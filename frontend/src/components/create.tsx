@@ -12,7 +12,7 @@ import { Button } from "../design-system/atoms";
 import { useT } from "../i18n";
 import type { RequiredGrant } from "../lib/capability";
 import { binding, shortcutTip } from "../lib/keymap";
-import { leaveCreateForm } from "../lib/listreturn";
+import { leaveReservedPage } from "../lib/listreturn";
 import { fromHere } from "../lib/navigatefrom";
 import { ProblemError, problemExistingId } from "../lib/problem";
 import { navigate, type Route, type Screen } from "../lib/router";
@@ -229,7 +229,7 @@ export function CreateAction<Created extends { id: string }>({
   const refusedAtAddress = refused && listCreate?.open === true;
   useEffect(() => {
     if (refusedAtAddress) {
-      leaveCreateForm(screen, writers);
+      leaveReservedPage(screen, writers);
     }
   }, [refusedAtAddress, screen, writers]);
   const shown = useSettledOpen(creating, catalogOfScreen(screen));
@@ -263,7 +263,7 @@ export function CreateAction<Created extends { id: string }>({
     opening.current += 1;
     setCreating(false);
     if (listCreate) {
-      leaveCreateForm(screen, writers);
+      leaveReservedPage(screen, writers);
     }
   }
   const existing =

@@ -8115,7 +8115,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.way.vcardBadge": "Không cần duyệt",
   "vcardImport.way.photo": "Ảnh danh thiếp",
   "vcardImport.way.photoBody":
-    "Margince đọc tối đa 20 danh thiếp trong một ảnh. Kết quả đọc có thể sai, nên mỗi danh thiếp sẽ chờ bạn duyệt trong Danh sách công việc.",
+    "Margince đọc tối đa {max} danh thiếp trong một ảnh. Kết quả đọc có thể sai, nên mỗi danh thiếp sẽ chờ bạn duyệt trong Danh sách công việc.",
   "vcardImport.way.photoBadge": "Cần duyệt",
   "vcardImport.way.photoCompany":
     "Ảnh danh thiếp không được gắn vào công ty nào.",
@@ -8130,6 +8130,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tệp này không có danh thiếp nào. Kiểm tra xem đây có phải tệp .vcf xuất từ điện thoại hoặc ứng dụng email không.",
   "vcardImport.csvImport": "Nhập bảng tính dạng CSV",
   "vcardImport.failed": "Danh thiếp chưa được nhập.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince đọc ảnh JPEG, PNG, GIF và WebP. Hãy lưu ảnh HEIC hoặc HEIF thành JPEG hoặc PNG rồi tải ảnh đó lên.",
+  "vcardImport.photoRefused.tooLarge":
+    "Ảnh quá lớn để đọc. Hãy gửi ảnh nhỏ hơn.",
+  "vcardImport.photoRefused.notReadable":
+    "Không đọc được ảnh. Hãy thử chụp danh thiếp rõ nét hơn. Nếu không ảnh nào đọc được, liên hệ quản trị viên để thiết lập mô hình đọc được hình ảnh.",
+  "vcardImport.photoRefused.tooManyCards":
+    "Ảnh có hơn {max} danh thiếp. Hãy chụp ít danh thiếp hơn mỗi lần.",
+  "vcardImport.photoRefused.noCards":
+    "Không đọc được danh thiếp nào trong ảnh. Hãy thử ảnh rõ nét và đủ sáng hơn.",
+  "vcardImport.photoRefused.noModel":
+    "Bản cài đặt này chưa có mô hình đọc ảnh. Hãy nhập tệp .vcf, hoặc liên hệ quản trị viên để thiết lập mô hình.",
   "vcardImport.total_one": "{count} danh thiếp",
   "vcardImport.total_other": "{count} danh thiếp",
   "vcardImport.count.created_one": "Đã thêm {count}",
