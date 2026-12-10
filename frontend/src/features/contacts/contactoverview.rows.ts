@@ -14,7 +14,7 @@ import { dealRoleLabel } from "../../lib/recordlabels";
 import type { AutoKept, LooksKept } from "./claimlookskept";
 import type { TakenOver } from "./claimtakeover";
 import { omitted } from "./contact360";
-import { claimStandsAlone, listedTaskIds } from "./contactpromises";
+import { claimHasRow, listedTaskIds } from "./contactpromises";
 
 type Contact360 = components["schemas"]["Contact360"];
 
@@ -89,21 +89,7 @@ function openLoops(view: Contact360): readonly OpenLoop[] {
   const listed = listedTaskIds(view);
   return LOOPS.flatMap((loop) =>
     claims
-      .filter(
-        (claim) =>
-          claim.kind === loop.kind &&
-          claim.status !== "dismissed" &&
-          !claim.needs_review &&
-          // The listed task's row carries an open claim, taken over or not.
-          !(
-            claim.status === "open" && listed.has(claim.task_activity_id ?? "")
-          ) &&
-          (claimStandsAlone(claim, listed) ||
-            claim.taken_at ||
-            claim.auto_kept ||
-            (claim.status === "done" &&
-              !listed.has(claim.task_activity_id ?? ""))),
-      )
+      .filter((claim) => claim.kind === loop.kind && claimHasRow(claim, listed))
       .map(
         (claim): OpenLoop => ({
           key: claim.id,
@@ -343,16 +329,26 @@ export function understandingRows(
   }
   const claims = view.claims ?? [];
   return MATTERS.map((row) => {
-    const match = claims.find(
-      (claim) =>
-        claim.kind === row.kind &&
-        claim.status !== "dismissed" &&
-        !claim.needs_review,
-    );
+    const match = liveMatter(claims, row.kind);
     return {
       key: row.kind,
       title: t(row.labelKey),
       sub: match ? match.body : t("contact.matters.absent"),
     };
   });
+}
+
+/** Whether any of the three has a live claim, so the card has a row to show. */
+export function understandingCaptured(view: Contact360): boolean {
+  const claims = omitted(view, "claims") ? [] : (view.claims ?? []);
+  return MATTERS.some((row) => liveMatter(claims, row.kind) !== undefined);
+}
+
+function liveMatter(claims: NonNullable<Contact360["claims"]>, kind: string) {
+  return claims.find(
+    (claim) =>
+      claim.kind === kind &&
+      claim.status !== "dismissed" &&
+      !claim.needs_review,
+  );
 }

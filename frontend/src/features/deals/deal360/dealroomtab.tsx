@@ -220,7 +220,6 @@ export function RoomText({
             {(control) => (
               <Textarea
                 {...control}
-                rows={3}
                 value={welcome}
                 disabled={refusal !== undefined}
                 onChange={(e) => setWelcome(e.target.value)}

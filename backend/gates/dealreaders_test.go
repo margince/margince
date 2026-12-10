@@ -117,7 +117,7 @@ var predicateDealReads = gatekit.Waive(map[string]string{
 	"internal/modules/projects/delivery.go:lockedDealProject":                        "reads a won deal's `project_id` under its lock so delivery starts against the right project, or mints one. One id, inside StartDeliveryForWonDeal's own write",
 	"internal/modules/signals/warmroom.go:RouteInEdges":                              "`SELECT d.id FROM deal d WHERE d.company_id = $1` inside an EXISTS — whether the account has live business, which decides which CONTACTS are offered as a route in. It asks auth.Require(contact, read) itself and the projection is contacts; no deal column is selected",
 	"internal/modules/webhooks/deliveryvisibility.go:dealWorkedBy":                   "the delivery visibility probe: an EXISTS under auth.OwnerScopeClauseFor that answers ErrNotFound for a deal outside the subscriber's own work. A refusal, and the one that keeps a webhook from carrying a deal its owner may not read",
-	"internal/platform/auth/signalscope.go:SignalScopeClause":                        "the signal row-scope clause itself, which resolves a signal about a deal to the deal's own visibility. It is a clause rather than a read: it only ever narrows the signals a caller is shown",
+	"internal/platform/auth/signalscope.go:signalScope":                              "the signal row-scope clause itself, which resolves a signal about a deal to the deal's own visibility. It is a clause rather than a read: it only ever narrows the signals a caller is shown",
 })
 
 // lifecycleDealReads: sweeps, scans, stamps, lawful-processing exports and
@@ -126,6 +126,7 @@ var predicateDealReads = gatekit.Waive(map[string]string{
 // gate would admit them anyway and the entry records why asking was never the
 // point.
 var lifecycleDealReads = gatekit.Waive(map[string]string{
+	"internal/compose/dealseats/candidates.go:readDeal":                                "the deal seats consumer reads one deal's company, owner, description and whether it is open, under the deal seats consumer's system principal (system:deal_seats). Nothing leaves to a caller; the seats it writes go through the owning modules' writers",
 	"internal/compose/chatsync/outboundaudience.go:filedOnLink":                        "asks whether an activity is filed on the deal or project a channel is linked to, under the chat engine's system principal. It matches the deal ids of one project and returns only a yes or no",
 	"internal/modules/activities/dealownerfollow.go:RepairDealSystemTasksTx":           "the repair of a deal's system tasks reads only the deal's owner_id, a user id, under a share lock, to name who the tasks go to. No deal column leaves it, and it runs for the system actor or inside the deal writer's own transaction",
 	"internal/modules/activities/dealownerfollow.go:CountDealsWithStrandedSystemTasks": "the data task's scope count: how many live deals have a system task held by a previous owner. Only a count leaves, to an operator holding the data_task grant",

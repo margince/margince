@@ -69,3 +69,22 @@ func TestEveryShippedLanguageKeysTheBriefDistinctly(t *testing.T) {
 		seen[key] = string(lang)
 	}
 }
+
+// Readers of one fingerprint share a brief, so a figure grounding reads but the
+// prompt never carries must still move the key.
+func TestTheBriefFingerprintMovesWithTheOpenPipelineTotal(t *testing.T) {
+	in := askInput()
+	in.OpenPipelineMinor, in.OpenPipelineCurrency = 4_200_000, "EUR"
+	seen, err := Fingerprint(in, "routing-1", string(textlang.English))
+	if err != nil {
+		t.Fatalf("fingerprint: %v", err)
+	}
+	in.OpenPipelineMinor = 9_900_000
+	wider, err := Fingerprint(in, "routing-1", string(textlang.English))
+	if err != nil {
+		t.Fatalf("fingerprint: %v", err)
+	}
+	if seen == wider {
+		t.Error("two readers with different open pipeline totals hash alike, so one would be served a brief grounded on the other's total")
+	}
+}

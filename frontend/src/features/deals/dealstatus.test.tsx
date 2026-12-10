@@ -213,9 +213,7 @@ describe("Deal360 leads with the call", () => {
     // An `activity` citation has no detail route, so it renders as a flat
     // label rather than a button — the point is that the receipt is THERE,
     // under the sentence it belongs to, not that it is clickable.
-    const cites = document.querySelectorAll(
-      ".standing-sheet-sentence .co-brief-cites",
-    );
+    const cites = document.querySelectorAll(".focus-card .co-brief-cites");
     expect(cites.length).toBeGreaterThan(0);
     expect(cites[0].textContent).not.toBe("");
   });
@@ -274,24 +272,21 @@ describe("Deal360 leads with the call", () => {
     // And it must not wear the healthy colour. A fifth standing from a newer
     // server would paint the loudest element on the card in all-clear green.
     // That reports an unreadable word as good news.
-    expect(washOf(word)).toBe("transparent");
+    expect(toneOf(word)).toBe("neutral");
   });
 
-  it("washes a live deal in the success tone rather than unknown", async () => {
+  it("lights a live deal in the success tone rather than unknown", async () => {
     // The mirror of the case above: without it, a tone lookup that returned
     // neutral for everything would satisfy that assertion perfectly.
     serve({ standing: "live" });
     renderCard();
-    expect(washOf(await screen.findByText("On track"))).toBe(
-      "var(--successBg)",
-    );
+    expect(toneOf(await screen.findByText("On track"))).toBe("success");
   });
 
-  it("claims Margince as the source only when a model wrote the call", async () => {
+  it("labels the source only when a model wrote the call", async () => {
     serve({ standing: "live", writer: "deterministic" });
     renderCard();
     await screen.findByText("On track");
-    expect(screen.getByText(en["standing.sources.records"])).toBeVisible();
     expect(screen.queryByText(/Margince ·/)).toBeNull();
   });
 
@@ -302,11 +297,9 @@ describe("Deal360 leads with the call", () => {
   });
 });
 
-function washOf(word: HTMLElement): string {
-  const sheet = word.closest(".standing-sheet");
-  return sheet instanceof HTMLElement
-    ? sheet.style.getPropertyValue("--standing-wash")
-    : "";
+// The tone the card is lit in, which its word, edge and light all take.
+function toneOf(word: HTMLElement): string | null {
+  return word.closest(".focus-card")?.getAttribute("data-tone") ?? null;
 }
 
 describe("Deal360's signal chips state their trigger", () => {

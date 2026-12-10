@@ -7,6 +7,7 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { UTC_ZONE } from "../../format/timezone";
 import { type Locale, LocaleProvider } from "../../i18n";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
+import { carryCard } from "../../testing/boardcarry";
 import { meFixture } from "../../testing/mefixture";
 import { RecordShell } from "../../testing/recordshell.testkit";
 
@@ -40,18 +41,9 @@ export const render = (
   );
 };
 
-// Drops a deal on a stage column the way the board's drag does. The test DOM
-// carries no drag-and-drop, so the drop handler is dispatched directly.
+// Carries a deal to a stage column the way a reader's pointer does.
 export function dropOnStage(stageId: string, dealId = "d1") {
-  const drop = new Event("drop", { bubbles: true });
-  Object.assign(drop, {
-    dataTransfer: { getData: () => dealId, setData: () => undefined },
-  });
-  const column = document.querySelector(`[data-stage="${stageId}"]`);
-  if (!column) {
-    throw new Error(`no column for stage ${stageId}`);
-  }
-  column.dispatchEvent(drop);
+  carryCard(dealId, stageId);
 }
 
 export type Stage = components["schemas"]["Stage"];

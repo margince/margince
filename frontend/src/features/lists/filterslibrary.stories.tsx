@@ -324,8 +324,8 @@ export const TypePickerOpenDark: Story = {
   globals: { theme: "dark" },
 };
 
-// At 390px the verb leads at full width, New Shortlist is one press behind
-// More, and each row folds its facts under its name.
+// At 390px the verb leads at its widest, New Shortlist beside it, and each
+// row folds its facts under its name.
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],

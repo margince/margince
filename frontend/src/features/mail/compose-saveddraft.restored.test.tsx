@@ -112,7 +112,7 @@ it("puts back the deal a draft was about, and leaves the engine to answer at Sen
   await pressSend(user);
   expect(
     await screen.findByText(
-      /No reason to contact buyer@acme.test is on record/,
+      /Nothing shows buyer@acme.test asked about this deal\./,
     ),
   ).toBeTruthy();
 });

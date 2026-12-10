@@ -47,7 +47,9 @@ type Registry struct {
 	maxBackfillMonths int
 	backfillLimit     int
 	backfillPageDelay time.Duration
-	backfillHeld      bool
+	// filePager reads a file import's pages; nil where no file source is wired.
+	filePager    FilePager
+	backfillHeld bool
 	// vault seals and resolves a connection's credential bundle. The row
 	// carries an opaque credential_ref, never the credential bytes; the vault
 	// is the custodian. May be nil for a role composed before WithKeyvault

@@ -63,8 +63,8 @@ func newCurrentAdviceService(pool *pgxpool.Pool, now func() time.Time) *dealstat
 // the seats unnamed, which is contacts.ContactNamesTx's own posture.
 func dealSeatReader(pool *pgxpool.Pool) dealstatus.SeatReader {
 	contactsStore := contacts.NewStore(InstallationDB(pool))
-	return func(ctx context.Context, dealID ids.DealID, now time.Time) ([]dealstatus.Seat, error) {
-		var seats []dealstatus.Seat
+	return func(ctx context.Context, dealID ids.DealID, now time.Time) (dealstatus.Committee, error) {
+		var committee dealstatus.Committee
 		err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			coverage, err := network.CoverageFor(ctx, tx, dealID, now)
 			if err != nil {
@@ -78,19 +78,24 @@ func dealSeatReader(pool *pgxpool.Pool) dealstatus.SeatReader {
 			if err != nil {
 				return err
 			}
-			seats = make([]dealstatus.Seat, 0, len(coverage.Stakeholders))
+			committee.Seats = make([]dealstatus.Seat, 0, len(coverage.Stakeholders))
 			for _, s := range coverage.Stakeholders {
-				seats = append(seats, dealstatus.Seat{
+				committee.Seats = append(committee.Seats, dealstatus.Seat{
 					Role: s.Role, Name: names[s.ContactID], Engaged: s.Engaged,
 					ContactID: s.ContactID, Attachable: attachable[s.ContactID],
+				})
+			}
+			for _, r := range coverage.Risks {
+				committee.Risks = append(committee.Risks, dealstatus.CoverageRisk{
+					Kind: r.Kind, Summary: r.Summary, DaysSinceTouch: r.DaysSinceTouch,
 				})
 			}
 			return nil
 		})
 		if err != nil {
-			return nil, err
+			return dealstatus.Committee{}, err
 		}
-		return seats, nil
+		return committee, nil
 	}
 }
 

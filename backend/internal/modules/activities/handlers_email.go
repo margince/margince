@@ -218,7 +218,7 @@ func DeterministicEmailDraft(answering DraftContext) (subject, body string) {
 	if topic != "" {
 		thread = draftfloor.Fill(draftfloor.SubstanceFor(lang).Thread, topic)
 	}
-	envelope := draftfloor.Envelope{Language: string(lang), ConversationState: string(band), Salutation: answering.Salutation}
+	envelope := draftfloor.Envelope{Language: string(lang), ConversationState: string(band), Salutation: answering.Salutation, LearnedGreeting: answering.Greeting}
 	if answering.Formal {
 		envelope.GreetingRegister = "formal"
 	} else {
@@ -259,6 +259,7 @@ type DraftContext struct {
 	Language textlang.Lang
 	// LastName and Formal choose the opening: a formal draft names the
 	// surname beside the first name, in every language.
+	Greeting   string
 	LastName   string
 	Salutation string
 	Formal     bool
@@ -373,7 +374,7 @@ func writeSendOutcome(w http.ResponseWriter, out SendOutcome) {
 	if out.Scheduled != nil {
 		// 201: a new scheduled-send resource exists. Nothing is on the
 		// timeline and nothing has reached a provider.
-		httperr.WriteJSON(w, http.StatusCreated, scheduledSendResponse(*out.Scheduled))
+		httperr.WriteJSON(w, http.StatusCreated, ScheduledSendResponse(*out.Scheduled))
 		return
 	}
 	// 202: accepted for delivery, the activity is the durable fact.

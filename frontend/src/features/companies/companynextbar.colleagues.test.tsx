@@ -7,10 +7,12 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { meFixture } from "../../testing/mefixture";
-import { CompanyNextBar, nextBarTask } from "./companynextbar";
+import { CompanyFocusCard } from "./companyfocus";
+import { nextBarTask } from "./companynextbar";
 
-// When the reader owes nothing on the account and colleagues do, the bar says
-// so in the server's one line. A colleague's late task is never its headline.
+// When the reader owes nothing on the account and colleagues do, the Focus
+// step says so in the server's one line. A colleague's late task is never its
+// headline.
 
 type Company360 = components["schemas"]["Company360"];
 type Moment = NonNullable<Company360["moment"]>;
@@ -25,7 +27,7 @@ const COLLEAGUES: Moment = {
   evidence_fingerprint: "quiet",
   rule: "nothing_needed",
   headline: "Priya Raman has 1 open task here",
-  why_now: "None of the open work here is yours.",
+  why_now: "Colleagues hold this open work.",
   confidence: "observed_fact",
   evidence: [],
   recommended_action: {
@@ -67,12 +69,13 @@ const VIEW: Company360 = {
   moment: COLLEAGUES,
 };
 
-describe("the bar when the open work is all colleagues'", () => {
+describe("the step when the open work is all colleagues'", () => {
   it("draws no colleague's task, so nothing on it is dated late", () => {
     expect(nextBarTask(VIEW)).toBeUndefined();
   });
 
   it("says who holds the work and opens the task list", async () => {
+    const user = userEvent.setup();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => jsonResponse(meFixture())),
@@ -85,7 +88,11 @@ describe("the bar when the open work is all colleagues'", () => {
         }
       >
         <LocaleProvider initial="en">
-          <CompanyNextBar view={VIEW} onOpenTasks={onOpenTasks} />
+          <CompanyFocusCard
+            view={VIEW}
+            onOpenTab={() => {}}
+            onOpenTasks={onOpenTasks}
+          />
         </LocaleProvider>
       </QueryClientProvider>,
     );
@@ -93,9 +100,56 @@ describe("the bar when the open work is all colleagues'", () => {
     expect(screen.getByText(COLLEAGUES.headline)).toBeTruthy();
     expect(screen.getByText(COLLEAGUES.why_now)).toBeTruthy();
     expect(screen.queryByText("Send the revised quote")).toBeNull();
-    await userEvent.click(
+    await user.click(
       screen.getByRole("button", { name: COLLEAGUES.recommended_action.label }),
     );
     expect(onOpenTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the contact when the work is commitments the Tasks tab does not list", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(meFixture())),
+    );
+    const onOpenTasks = vi.fn();
+    const onOpenRecord = vi.fn();
+    const commitments: Company360 = {
+      ...VIEW,
+      next_steps: { data: [], page: { has_more: false, next_cursor: null } },
+      moment: {
+        ...COLLEAGUES,
+        recommended_action: {
+          ...COLLEAGUES.recommended_action,
+          label: "Open the contact",
+          destination: {
+            surface: "record",
+            entity_type: "contact",
+            entity_id: "c-greta",
+          },
+        },
+      },
+    };
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <LocaleProvider initial="en">
+          <CompanyFocusCard
+            view={commitments}
+            onOpenTab={() => {}}
+            onOpenTasks={onOpenTasks}
+            onOpenRecord={onOpenRecord}
+          />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText(COLLEAGUES.headline)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Open the contact" }));
+    expect(onOpenRecord).toHaveBeenCalledWith("contact", "c-greta");
+    expect(onOpenTasks).not.toHaveBeenCalled();
   });
 });

@@ -69,18 +69,15 @@ export function SearchField({
  * prose has no single-line input to land on instead.
  */
 export function Textarea({
-  grow,
   maxLength,
   onChange,
   onCompositionEnd,
   onFocus,
   ...props
-}: ComponentPropsWithRef<"textarea"> & Readonly<{ grow?: boolean }>) {
-  // `grow` sizes the box to its text in CSS alone: no measuring on each key.
-  // `rows` is the fallback height where the browser cannot size to content.
+}: Omit<ComponentPropsWithRef<"textarea">, "rows">) {
+  // Not `rows`: it sizes the box only where the sheet cannot, so two browsers would open it at two heights.
   return (
     <textarea
-      rows={grow ? 3 : undefined}
       {...props}
       {...withCharacterLimit({
         maxLength,
@@ -88,9 +85,7 @@ export function Textarea({
         onCompositionEnd,
         onFocus,
       })}
-      className={[grow ? "textarea textarea-grow" : "textarea", props.className]
-        .filter(Boolean)
-        .join(" ")}
+      className={["textarea", props.className].filter(Boolean).join(" ")}
     />
   );
 }

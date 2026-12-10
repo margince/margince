@@ -78,12 +78,49 @@ const SIX_COLLEAGUES = [
     name: "Lena Fischer",
     jobs: "Owner, Sales owner",
     carries: true,
+    added: false,
+    addedIds: [],
   },
-  { key: "u2", name: "Tomás Reyes", jobs: "Delivery owner", carries: false },
-  { key: "u3", name: "Ana Lima", jobs: "Solution engineer", carries: false },
-  { key: "u4", name: "Kai Brandt", jobs: "Legal", carries: false },
-  { key: "u5", name: "Mia Chen", jobs: "Finance", carries: false },
-  { key: "u6", name: "Noah Weber", jobs: "Executive sponsor", carries: false },
+  {
+    key: "u2",
+    name: "Tomás Reyes",
+    jobs: "Delivery owner",
+    carries: false,
+    added: false,
+    addedIds: [],
+  },
+  {
+    key: "u3",
+    name: "Ana Lima",
+    jobs: "Solution engineer",
+    carries: false,
+    added: false,
+    addedIds: [],
+  },
+  {
+    key: "u4",
+    name: "Kai Brandt",
+    jobs: "Legal",
+    carries: false,
+    added: false,
+    addedIds: [],
+  },
+  {
+    key: "u5",
+    name: "Mia Chen",
+    jobs: "Finance",
+    carries: false,
+    added: false,
+    addedIds: [],
+  },
+  {
+    key: "u6",
+    name: "Noah Weber",
+    jobs: "Executive sponsor",
+    carries: false,
+    added: false,
+    addedIds: [],
+  },
 ];
 
 // The phone frame is the page at 390px less the card's own inset; the wide
@@ -161,6 +198,8 @@ const fullCommittee: Story = {
     team: SIX_COLLEAGUES.slice(0, 3).map((colleague) => ({
       ...colleague,
       carries: false,
+      added: false,
+      addedIds: [],
     })),
   },
 };

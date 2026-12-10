@@ -246,7 +246,7 @@ func TestEachRecordIsCalledByItsName(t *testing.T) {
 	}
 	if len(humanSense()) < 50 {
 		t.Fatalf("the census derived %d human-sense sentences from the catalogs, too few to be "+
-			"the list record-noun.test.ts holds — a derivation that comes up short makes this "+
+			"the list record-noun.fixtures.ts holds — a derivation that comes up short makes this "+
 			"gate louder, not quieter, and the next author turns it off", len(humanSense()))
 	}
 }

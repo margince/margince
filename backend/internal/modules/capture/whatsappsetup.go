@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 
@@ -162,29 +163,64 @@ func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req Connect
 // token, and subscribes the app when the subscription is missing. The new
 // subscription sends the account's events to webhookURL, checked with the
 // connection's verify token. An account whose events go to another address
-// was taken over by another installation's later signup, and is refused. The
-// connection itself is not changed, whatever Meta answers.
+// was taken over by another installation's later signup, and is refused. Only
+// Meta's verdict on the token changes the connection (recordWhatsAppTokenVerdict).
 func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, WhatsAppSetup, error) {
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	conn, token, err := s.unsealWhatsApp(ctx, id, whatsappAccessTokenRef)
-	if err != nil {
-		return WhatsAppConnection{}, WhatsAppSetup{}, err
-	}
-	_, events, hook, err := s.whatsappHook(ctx, id, webhookURL)
-	if err != nil {
-		return WhatsAppConnection{}, WhatsAppSetup{}, err
-	}
-	caller := whatsapp.Caller{Token: string(token), AppSecret: events.AppSecret}
-	setup, err := s.ensureWhatsAppSetup(ctx, caller, conn.WABAID, conn.PhoneNumberID, hook)
-	if err == nil && hook != nil {
-		err = s.refuseAccountTakenOver(ctx, caller, conn.WABAID, setup.app, webhookURL)
+	// Two checks of one number never overlap, and a check that lost its lease records nothing.
+	var conn WhatsAppConnection
+	var setup WhatsAppSetup
+	held, err := s.db.WithWorkLease(ctx, "capture:whatsapp_check", id, slog.Default(), func(owned context.Context) error {
+		var checkErr error
+		conn, setup, checkErr = s.checkWhatsAppToken(owned, id, webhookURL)
+		return checkErr
+	})
+	if err == nil && !held {
+		err = apperrors.ErrConflict
 	}
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
 	return conn, setup, nil
+}
+
+// checkWhatsAppToken asks Meta with the sealed token and records its verdict.
+func (s *ChannelStore) checkWhatsAppToken(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, WhatsAppSetup, error) {
+	conn, token, version, err := s.unsealWhatsAppRef(ctx, id, whatsappAccessTokenRef)
+	if err != nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, err
+	}
+	setup, err := s.checkWhatsAppWith(ctx, id, conn, string(token), webhookURL)
+	status, verdictErr := s.recordWhatsAppTokenVerdict(ctx, id, version, err)
+	if verdictErr != nil && err == nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, verdictErr
+	}
+	if verdictErr != nil {
+		// Meta's refusal and its remedy still reach the admin; the unrecorded status is logged.
+		slog.ErrorContext(ctx, "whatsapp token verdict not recorded", "connection", id, "err", verdictErr)
+	}
+	if err != nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, err
+	}
+	if status != "" {
+		conn.Status = status
+	}
+	return conn, setup, nil
+}
+
+func (s *ChannelStore) checkWhatsAppWith(ctx context.Context, id ids.UUID, conn WhatsAppConnection, token, webhookURL string) (WhatsAppSetup, error) {
+	_, events, hook, err := s.whatsappHook(ctx, id, webhookURL)
+	if err != nil {
+		return WhatsAppSetup{}, err
+	}
+	caller := whatsapp.Caller{Token: token, AppSecret: events.AppSecret}
+	setup, err := s.ensureWhatsAppSetup(ctx, caller, conn.WABAID, conn.PhoneNumberID, hook)
+	if err == nil && hook != nil {
+		err = s.refuseAccountTakenOver(ctx, caller, conn.WABAID, setup.app, webhookURL)
+	}
+	return setup, err
 }
 
 // refuseAccountTakenOver refuses a live account whose events Meta sends to

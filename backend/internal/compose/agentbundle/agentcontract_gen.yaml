@@ -2028,7 +2028,7 @@ paths:
           description: |-
             Companies on this rung of the dormancy ladder today, read from the stored
             `last_activity_at` by the same rule the company page's `state_strip.dormancy` uses.
-            `stale` includes companies with no activity at all.
+            `new` and `stale` split the companies with no activity at all by when they were created.
         - name: source_system
           in: query
           schema: {type: string, maxLength: 128}
@@ -8305,7 +8305,9 @@ paths:
       security: [{bearerAuth: []}]
       summary: Delete a scheduled message before it fires.
       description: |-
-        Nothing is transmitted and nothing reaches the timeline.
+        Nothing is transmitted and nothing reaches the timeline. A message that already fired
+        and whose delivery the send checks parked (`delivery_status` `parked`) is discarded the
+        same way: it ends `cancelled`, and its delivery and saved copy stay as they are.
 
         Needs the passport permission Change records.
 
@@ -8319,7 +8321,7 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '409':
-          description: It already fired or was already canceled.
+          description: It was sent, is still being delivered, or was already canceled.
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -30415,6 +30417,17 @@ components:
             Why it did not arrive, in the words it was recorded with, written for a human
             because a rep is the one who has to act on it. Null unless the state is `parked`
             or `bounced`.
+        reason_code:
+          type: [string, 'null']
+          description: |-
+            What stopped it, as a code a client turns into a sentence in the reader's language.
+            `bounced` for a bounce. For a parked message a consent refusal carries the consent
+            engine's reason code, such as `footer_incomplete`. Otherwise one of
+            `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
+            `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
+            `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
+            `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+            sentence for one it does not know. Null unless the state is `parked` or `bounced`.
         delivered_at:
           type: [string, 'null']
           format: date-time
@@ -30964,6 +30977,11 @@ components:
       required: [window]
       properties:
         window: {type: string, enum: [none, 3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: 'Bounded mail-history window, up to ten years. The default UI selection is six months.'}
+        folder_ids:
+          type: array
+          maxItems: 200
+          items: {type: string, minLength: 1}
+          description: Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.
     InternalMailHistoryPreview:
       type: object
       readOnly: true
@@ -31013,6 +31031,11 @@ components:
           minLength: 1
           description: Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.
         window: {type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: '`none` is expressed by never calling this op. Widen-only versus a prior run.'}
+        folder_ids:
+          type: array
+          maxItems: 200
+          items: {type: string, minLength: 1}
+          description: Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run.
         start_over: {type: boolean, description: 'Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one.'}
     BackfillStatus:
       type: object
@@ -31021,6 +31044,7 @@ components:
         state: {type: string, enum: [none, queued, running, done, error, cancelled]}
         backfill_id: {type: [string, 'null'], format: uuid}
         window: {type: [string, 'null'], enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m, null]}
+        file_name: {type: [string, 'null'], description: 'Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.'}
         offered_windows:
           type: array
           items: {type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m]}
@@ -35562,13 +35586,15 @@ components:
             Commitments either side made with the contacts at this account, read out of conversations, still owed and not yet a task. Null when the caller cannot read contacts and activities.
     DormancyRung:
       type: string
-      enum: [active, cooling, dormant, stale]
+      enum: [new, active, cooling, dormant, stale]
       description: |-
         How cold an account has gone, counted in calendar days of the installation zone since its
-        stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+        stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+        message its reader may open. `active` before the first day of the ladder, `cooling` from it,
         `dormant` from the second and `stale` from the third. The days are the installation's
         `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-        all is `stale`.
+        all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+        then on.
     DormancyReading:
       type: object
       description: Where one account stands on the dormancy ladder, with the facts that put it there.
@@ -35578,7 +35604,7 @@ components:
         last_activity_at:
           type: [string, 'null']
           format: date-time
-          description: The account's stored last activity the rung is counted from. Null when it has none.
+          description: The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
         last_activity_precision:
           allOf: [{$ref: '#/components/schemas/OccurredPrecision'}]
           readOnly: true
@@ -35589,7 +35615,7 @@ components:
           description: Calendar days from `last_activity_at` to today in the installation zone. 0 when there is no activity.
         no_activity:
           type: boolean
-          description: True when the account has no activity recorded at all, which is why it reads as `stale`.
+          description: True when the account has no activity recorded at all, which is why it reads as `new` or `stale`.
         ladder_days:
           type: array
           minItems: 3
@@ -35617,7 +35643,7 @@ components:
               items: {type: string, enum: [customer, partner, supplier, investor, portfolio_company, competitor, other]}
         dormancy:
           allOf: [{$ref: '#/components/schemas/DormancyReading'}]
-          description: How cold the account has gone, read from its stored `last_activity_at`.
+          description: How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open.
         engagement:
           type: [object, 'null']
           description: 'Null when the caller has no activity grant: not assessed, as distinct from never contacted.'
@@ -36184,7 +36210,7 @@ components:
             Which sides have written, rolled up from the account's current contacts. Absent together with last_inbound_at, named in `sections_omitted` as `last_touch`.
         last_contact:
           description: >-
-            The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
+            The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact, and an inbound row counts only when one of the account's contacts wrote it, as on the contact page's `last_contact_at`. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
           allOf: [{$ref: '#/components/schemas/Company360LastContact'}]
         state_strip:
           $ref: '#/components/schemas/Company360StateStrip'
@@ -36886,6 +36912,11 @@ components:
           type: boolean
           description: >-
             True when the task `task_activity_id` names is open and this reader may see it. Set only by the contact 360 read; absent elsewhere and when the claim names no task. `next_steps` is capped, so a claim whose task is past the cap still counts as owed, and one whose task is done or hidden does not.
+        task_assignee_id:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            Who the open task `task_activity_id` names is assigned to. A promise whose task is past the `next_steps` cap is held by them. Set only by the contact 360 read, and only when `task_open` is true and the task has an assignee.
         taken_by_user_id:
           type: [string, 'null']
           format: uuid
@@ -37093,7 +37124,8 @@ components:
         generated_by: {$ref: '#/components/schemas/WrittenBy'}
         scope:
           $ref: '#/components/schemas/ProjectScope'
-          description: The project this was narrowed to, when the request named one.
+          description: >-
+            The project this was narrowed to: the one the meeting is filed under, else the one the request named. Absent when the brief was read unscoped.
         sections:
           type: array
           description: >-
@@ -38247,7 +38279,62 @@ components:
         because:
           allOf: [{$ref: '#/components/schemas/DealStatusCardSection'}]
           description: What the call rests on, cited like every other sentence.
+        driver:
+          allOf: [{$ref: '#/components/schemas/DealVerdictDriver'}]
+          description: |-
+            The one fact the call rests on, read from the records, so a client can print it next to
+            the word ("Slipping · no meeting booked"). The records decide `live` only when no risk
+            the deal page reports is open and a next step is agreed. A risk always outranks a
+            written `live`, so this never names a risk beside `live`. Absent when the call rests on
+            no fact the records hold, such as a written `drifting` on a deal with no open risk.
       additionalProperties: false
+    DealVerdictDriver:
+      type: object
+      description: The fact behind a deal's call, as a code with the numbers a sentence needs.
+      required: [kind]
+      properties:
+        kind: {$ref: '#/components/schemas/DealVerdictDriverKind'}
+        days:
+          type: integer
+          minimum: 0
+          description: |-
+            Calendar days in the installation zone. Since the buyer's request for `reply_owed`,
+            since the expected close date for `close_passed`, since the last activity for
+            `stalled`, since the last captured touch for `going_cold`, since the last recorded
+            exchange for `no_next_step` (absent when none is recorded), and until the meeting for
+            `meeting_booked`. Absent for the other kinds.
+        count:
+          type: integer
+          minimum: 1
+          description: How many overdue tasks for `overdue_task`. Absent for the other kinds.
+      additionalProperties: false
+    DealVerdictDriverKind:
+      type: string
+      enum:
+        - reply_owed
+        - overdue_task
+        - no_activity
+        - stalled
+        - champion_left
+        - close_passed
+        - no_next_step
+        - coverage_gap
+        - single_threaded_theirs
+        - stakeholder_left
+        - going_cold
+        - single_threaded_ours
+        - health
+        - meeting_booked
+        - next_step_open
+      description: |-
+        Which fact drives the call. The risks are listed in the order the records rank them when
+        several are open: a buyer waiting for a reply, an overdue task, nothing filed
+        (`no_activity`), the stall window passed (`stalled`), the champion gone
+        (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+        meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+        coverage findings, and last a health score at risk with no other named reason (`health`).
+        The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+        `meeting_booked` or `next_step_open`.
     DealStatusCardSection:
       type: object
       required: [sentences]
@@ -44617,9 +44704,20 @@ components:
             Where the delivery stands once the message fired, null before. `in_progress`: handed to the
             delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
             `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+            After `sendScheduledSendAgain` it is the state of the repeat.
         delivery_outcome:
           type: [string, 'null']
           description: The delivery's own reason, present only when `delivery_status` is `parked`.
+        delivery_reason_code:
+          type: [string, 'null']
+          description: |-
+            What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
+            The codes are those of `EmailDelivery.reason_code`.
+        can_send_again:
+          type: boolean
+          description: |-
+            The caller may send the parked message again with `sendScheduledSendAgain`. False once it
+            was sent again, for a message an agent wrote, and for any caller but its human sender.
         sent_at:
           type: [string, 'null']
           format: date-time

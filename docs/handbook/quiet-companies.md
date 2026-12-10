@@ -8,13 +8,15 @@ back in touch with one that has gone quiet. Who here knows a contact, and how wa
 
 ### How cold has a company gone?
 
-The **How it stands** card on a company says how long it has been since anything happened with
-the company, until someone rates it. It counts calendar days since the company's last activity:
+The card at the top of a company's **Overview** says how long it has been since anything happened
+with the company, until someone rates it. It counts calendar days since the company's last activity:
 
+- **New**: no activity recorded yet, and the company was added under 30 days ago.
 - **Active**: under 30 days.
 - **Cooling**: from day 30.
 - **Dormant**: from day 60.
-- **Stale**: from day 90, and also a company with no activity recorded at all.
+- **Inactive**: from day 90, and also a company with no activity recorded at all that was added 30
+  or more days ago.
 
 The line under the word gives the number of days, the date of the last activity and the three days
 of the rule.
@@ -26,13 +28,13 @@ its contacts.
 On **Companies**, the **Activity** filter lists the companies on one of these steps.
 
 An administrator can change the three days in the configuration, as
-`contacts.dormancy_days`. They must go up, such as 30, 60 and 90.
+`contacts.dormancy_days`. They must go up, such as 30, 60 and 90. The first day also ends **New**.
 
 Also called: cold accounts, gone quiet, account health, last contact.
 
 ### When does a company page suggest getting back in touch?
 
-When a company is on **Dormant** or **Stale**, its page suggests **Get back in touch with** the company. **Add
+When a company is on **Dormant** or **Inactive**, its page suggests **Get back in touch with** the company. **Add
 next step** adds that task for the company's owner.
 
 - A company with no owner gets no suggestion. Margince does not hand the task to anyone else.

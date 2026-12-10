@@ -21,9 +21,10 @@ import { companyDocumentsKey } from "../../lib/attachmentkeys";
 import { openChoiceDialog } from "../../testing/choicedialog.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { CompanyActionBadges } from "./companyheader";
-import { CompanyHeadLines } from "./companyheaderfacts";
 import { CompanyMarks } from "./companymarks";
 import { CompanyRail } from "./companyrail";
+
+const TEAM_SECTION = en["record.details.team"];
 
 // Who wrote the record and the record's own verbs are pinned in
 // companyheaderfacts.test.tsx and companyheaderactions.test.tsx: the two
@@ -154,12 +155,12 @@ function renderInApp(
   );
 }
 
-// The owner's dialog, opened from the details' Ownership Edit.
+// The owner's dialog, opened from the details' team Edit.
 async function openOwner(user: UserEvent) {
   return openChoiceDialog(
     user,
     "Owner",
-    await screen.findByRole("button", { name: "Edit Ownership" }),
+    await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
   );
 }
 
@@ -169,12 +170,12 @@ async function openOwnerChoices(user: UserEvent) {
   await user.click(chooser);
 }
 
-// The details column, where the Ownership section names and changes the owner.
+// The details column, where the team section names and changes the owner.
 function renderOwnership(company: Company = COMPANY) {
   renderInApp(<CompanyRail company={company} loading={false} />);
 }
 
-const ownership = () => screen.getByRole("region", { name: "Ownership" });
+const ownership = () => screen.getByRole("region", { name: TEAM_SECTION });
 
 // Who owns the record, off the roster read. The owner has three states.
 // Reading the owner through the generic record reference would paint the id
@@ -196,7 +197,7 @@ describe("who owns this record", () => {
     // "no longer in the user list" is a claim about a read that came back. Said
     // over one still running, it reports an owner as departed on the evidence
     // of nothing having arrived yet.
-    await screen.findByRole("button", { name: "Edit Ownership" });
+    await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` });
     expect(ownership()).toHaveTextContent("Loading…");
     expect(
       screen.queryByText("Current owner (no longer in the user list)"),
@@ -342,16 +343,19 @@ describe("claiming an unowned account", () => {
     ).toBeTruthy();
   });
 
-  it("offers no claim to a reader without the grant to take accounts", async () => {
+  it("offers no claim to a reader without the grant to take accounts, and says the account has no owner", async () => {
     stubClaim({
       authorization: meFixture({ allow: { company: ["read"] } }).authorization,
     });
     renderOwnership(UNOWNED);
 
-    await waitFor(() =>
-      expect(ownership()).toHaveTextContent(en["field.unset"]),
-    );
-    expect(screen.queryByRole("button", { name: "Edit Ownership" })).toBeNull();
+    await screen.findByRole("region", { name: en["record.details.about"] });
+    expect(
+      screen.getByRole("region", { name: TEAM_SECTION }),
+    ).toHaveTextContent(en["record.team.empty"]);
+    expect(
+      screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    ).toBeNull();
   });
 });
 
@@ -538,7 +542,7 @@ describe("the marks under an account's name", () => {
     expect(screen.queryByText(en["company.relType.supplier"])).toBeNull();
   });
 
-  it("names the partner's kinds and stage when the programme is readable", async () => {
+  it("leaves the partner's kinds and stage to the details, naming only Partner", async () => {
     stub([{ id: "u-owner", display_name: "Mira Voss" }]);
     renderInApp(
       <CompanyMarks
@@ -558,9 +562,12 @@ describe("the marks under an account's name", () => {
       />,
     );
 
+    expect(await screen.findByText(en["company.relType.partner"])).toBeTruthy();
     expect(
-      await screen.findByText("Partner · Hosting, Referral · Contract signed"),
-    ).toBeTruthy();
+      screen.queryByText(
+        new RegExp(en["partnerStages.builtin.contract_signed"]),
+      ),
+    ).toBeNull();
   });
 
   it("names a customer by relationship now that no lifecycle chip says so", async () => {
@@ -603,7 +610,7 @@ describe("the marks under an account's name", () => {
 // grows a glyph puts its words on a second left edge; a header button that
 // loses its glyph becomes a link among three buttons. Both had happened here.
 // The program opens on the Partner tab, which reads the partner register. A
-// seat that may edit the company but not read partners is told so up front.
+// seat that may edit the company but not read partners is not offered it.
 describe("setting up a partner program", () => {
   async function setUpItem(partner: Array<"read" | "update">) {
     stub([{ id: "u-owner", display_name: "Mira Voss" }], {
@@ -616,32 +623,42 @@ describe("setting up a partner program", () => {
     await user.click(
       await screen.findByRole("button", { name: en["record.moreActions"] }),
     );
-    return screen.findByRole("button", { name: en["company.partnerSetUp"] });
+    await screen.findByRole("button", { name: en["record.fullHistory"] });
+    return screen.queryByRole("button", { name: en["company.partnerSetUp"] });
   }
 
   it("is open to a company editor who reads partners, without the partner grant", async () => {
     const item = await setUpItem(["read"]);
-    await waitFor(() => expect(item.hasAttribute("disabled")).toBe(false));
+    expect(item?.hasAttribute("disabled")).toBe(false);
   });
 
-  it("is refused, with the reason, to a seat that cannot read partners", async () => {
-    const item = await setUpItem([]);
-    await waitFor(() => expect(item.hasAttribute("disabled")).toBe(true));
-    const describedBy = item.getAttribute("aria-describedby");
-    expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
-      en["company.partnerSetUpUnreadable"],
-    );
+  it("is left out for a seat that cannot read partners", async () => {
+    expect(await setUpItem([])).toBeNull();
   });
 });
 
 describe("the shape of the header's verbs", () => {
-  // Every record type carries one order. Add task comes first, then the shared
-  // verbs, then the account's own, and last the one verb a reader cannot walk
-  // back. Rows that move between record types get read, not aimed at.
+  // A verb this reader may not use is left out, so this reader may use them
+  // all. Archive comes where the server says so, Add task and the partner
+  // programme by their grants.
+  const ARCHIVABLE: Company = { ...COMPANY, archivable: true };
+  const EVERY_VERB = {
+    authorization: meFixture({
+      allow: {
+        company: ["read", "update", "delete"],
+        activity: ["read", "create"],
+        partner: ["read"],
+      },
+    }).authorization,
+  };
+
+  // Every record type carries one order of groups: Act, Organise, Inspect,
+  // Admin, and last the verbs a reader cannot walk back from the header. Rows
+  // that move between record types get read, not aimed at.
   it("lists the menu's verbs in the order every record carries them", async () => {
-    stub([{ id: "u-owner", display_name: "Mira Voss" }]);
+    stub([{ id: "u-owner", display_name: "Mira Voss" }], EVERY_VERB);
     const user = userEvent.setup();
-    renderInApp(<MenuHost company={COMPANY} />);
+    renderInApp(<MenuHost company={ARCHIVABLE} />);
 
     await user.click(
       await screen.findByRole("button", { name: en["record.moreActions"] }),
@@ -658,30 +675,33 @@ describe("the shape of the header's verbs", () => {
       [...panel.querySelectorAll("button")].map((row) => row.textContent),
     ).toEqual([
       en["log.addTask"],
-      en["merge.company"],
+      en["company.partnerSetUp"],
       en["record.share"],
       en["share.companyContacts"],
+      en["record.copyLink"],
       en["record.fullHistory"],
-      en["company.partnerSetUp"],
+      en["merge.company"],
       en["record.archive"],
     ]);
   });
 
-  // Words, and only words. A row's glyph buys nothing a whole line of text
-  // does not already say, and one glyph among eight rows indents that row's
-  // words past every other row's — which is the ragged column `atoms.css`
-  // reserves an empty icon slot to repair when a caller does it anyway.
-  it("draws no glyph on any row of the menu", async () => {
-    stub([{ id: "u-owner", display_name: "Mira Voss" }]);
+  // All or none: every row leads with its verb's glyph, so no row's words sit
+  // past the others'.
+  it("leads every row of the menu with its glyph", async () => {
+    stub([{ id: "u-owner", display_name: "Mira Voss" }], EVERY_VERB);
     const user = userEvent.setup();
-    renderInApp(<MenuHost company={COMPANY} />);
+    renderInApp(<MenuHost company={ARCHIVABLE} />);
 
     await user.click(
       await screen.findByRole("button", { name: en["record.moreActions"] }),
     );
     await screen.findByTestId("archive-record");
     const panel = document.querySelector(".overflow-menu-items");
-    expect(panel?.querySelector("svg")).toBeNull();
+    const rows = [...(panel?.querySelectorAll("button") ?? [])];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.querySelector(":scope > .action-glyph")).not.toBeNull();
+    }
   });
 });
 
@@ -689,7 +709,9 @@ it("names an owner for readers who cannot edit the company", async () => {
   stub([{ id: "u-owner", display_name: "Mira Voss" }]);
   renderOwnership({ ...COMPANY, writable: false });
   expect(await screen.findByText("Mira Voss")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Edit Ownership" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+  ).toBeNull();
 });
 // The stage is edited in the side rail and shown there; the head has no
 // second control for it.
@@ -704,22 +726,5 @@ describe("the head carries no lifecycle select", () => {
     await screen.findByText(en["company.relType.customer"]);
     expect(screen.queryByRole("combobox", { name: "Lifecycle" })).toBeNull();
     expect(screen.queryByTestId("company-lifecycle")).toBeNull();
-  });
-});
-
-// Under the name: one line per fact, then the pills, led by where the
-// account stands.
-describe("the head's lines and pills", () => {
-  const withSite: Company = {
-    ...COMPANY,
-    industry: "automotive",
-    website_url: "https://brandt.example",
-  };
-
-  it("puts what the account is and its site on lines of their own", () => {
-    stub([]);
-    renderInApp(<CompanyHeadLines company={withSite} />);
-    expect(screen.getByText("Automotive").tagName).toBe("SPAN");
-    expect(screen.getByText("brandt.example").closest("a")).toBeTruthy();
   });
 });

@@ -381,7 +381,11 @@ func Fingerprint(in Input, routingVersion, lang string) (string, error) {
 		return "", fmt.Errorf("fingerprint the brief input: %w", err)
 	}
 	cut := strconv.FormatBool(in.OpenCommitmentsCut) // out of the prompt, but it decides the names
-	sum := sha256.Sum256([]byte(floorVersion + "\x00" + promptVersion + "\x00" + routingVersion + "\x00" + lang + "\x00" + cut + "\x00" + string(encoded)))
+	// Out of the prompt too, but grounding reads it, and readers of one
+	// fingerprint share the brief.
+	open := strconv.FormatInt(in.OpenPipelineMinor, 10) + " " + in.OpenPipelineCurrency
+	sum := sha256.Sum256([]byte(floorVersion + "\x00" + promptVersion + "\x00" + routingVersion + "\x00" + lang + "\x00" +
+		cut + "\x00" + open + "\x00" + string(encoded)))
 	return hex.EncodeToString(sum[:]), nil
 }
 

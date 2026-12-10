@@ -1,3 +1,4 @@
+import { ReceiptText } from "lucide-react";
 import { useContext, useId } from "react";
 import type { components } from "../../api/schema";
 import { ChannelPanel } from "../../components/channelpanel";
@@ -22,7 +23,7 @@ import { DealApprovals } from "./deal360/dealapprovals";
 import { DealBrief } from "./deal360/dealbrief";
 import { DealCommitmentsCard } from "./deal360/dealcommitments";
 import { DealCommitteeCard } from "./deal360/dealcommitteecard";
-import { DealHowItStands } from "./deal360/dealhowitstands";
+import { DealFocusCard } from "./deal360/dealfocus";
 import { useDealLines } from "./deal360/deallinestotal";
 import { DealLinksCard } from "./deal360/deallinkscard";
 import { DealMarginceChangesCard } from "./deal360/dealmarginchanges";
@@ -100,6 +101,7 @@ export function OffersPanel({
           </Button>
         )
       }
+      glyph={ReceiptText}
       empty={offers ? t("deal.offersEmpty") : undefined}
       foot={
         onCreate && needsCurrency ? (
@@ -140,9 +142,9 @@ export function OffersPanel({
   );
 }
 
-// The deal's Overview: the next move, How it stands, then the cards in the
-// design's two columns. Apart from DealScreen so the tab switch does not push
-// the screen's render closure over the cognitive-complexity budget.
+// The deal's Overview: the Focus card, then the cards in two columns. Apart
+// from DealScreen so the tab switch does not push the screen's render closure
+// over the cognitive-complexity budget.
 export function DealOverviewPane({
   inputs,
   creatingOffer,
@@ -150,6 +152,7 @@ export function DealOverviewPane({
   locale,
   onCreateOffer,
   readOnly,
+  readOnlyReason,
   refusedReasonId,
   onOpenEmail,
   onOpenTab,
@@ -157,7 +160,7 @@ export function DealOverviewPane({
   dealApprovals,
   onDecide,
 }: Readonly<{
-  // What How it stands reads, and the ladder's write path.
+  // What the Focus card reads, and the ladder's write path.
   inputs: DealStandingInputs;
   creatingOffer: boolean;
   // Why the last New offer failed, until the next one is pressed.
@@ -169,6 +172,9 @@ export function DealOverviewPane({
    * closed deal: correcting the brief of a deal won last week is an ordinary
    * edit the server accepts. */
   readOnly: boolean;
+  /** Why the deal takes no changes, said in the Focus card in place of the
+   * verbs this reader may not take. */
+  readOnlyReason?: string;
   /** The id of the page's sentence about why this deal takes no changes, or
    * undefined while it does. */
   refusedReasonId?: string;
@@ -180,7 +186,7 @@ export function DealOverviewPane({
   // with more behind it would be a floor the bar cannot mark. So it is left
   // out until then.
   threadComplete: boolean;
-  // The deal's pending approvals, answered in place under How it stands.
+  // The deal's pending approvals, answered in place under the Focus card.
   dealApprovals: Approval[];
   onDecide: (input: {
     approvalId: string;
@@ -237,21 +243,28 @@ export function DealOverviewPane({
       {/* The server refuses an archived deal's status card, so its reading
           is the records' own and nothing model-written is claimed. */}
       {deal.archived_at ? (
-        <DealHowItStands
+        <DealFocusCard
           head={unreadHead(deal, t)}
+          move={{ about: [] }}
           inputs={inputs}
+          more={more}
+          readOnly
+          onOpenEmail={onOpenEmail}
           onOpenHistory={() => onOpenTab("history")}
         />
       ) : (
         <DealStatusCardPanel
           deal={deal}
           onOpenEmail={onOpenEmail}
-          more={more}
           viewOnly={viewOnly}
-          renderStanding={(head) => (
-            <DealHowItStands
+          renderFocus={(head, move) => (
+            <DealFocusCard
               head={head}
+              move={move}
               inputs={inputs}
+              more={more}
+              statement={readOnly ? readOnlyReason : undefined}
+              onOpenEmail={onOpenEmail}
               onOpenHistory={() => onOpenTab("history")}
             />
           )}

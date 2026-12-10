@@ -10,10 +10,14 @@ package meetingbrief
 
 import (
 	"context"
+	"fmt"
 	"slices"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -86,4 +90,43 @@ func (s *Service) withContact(ctx context.Context, in *Input, lead attendeeRow, 
 	}
 	WithCounterpart(in, view)
 	return view.Scope, nil
+}
+
+// roomScope resolves the project the brief is narrowed by, and reports it
+// when no contact leads the room: the contact page reports it otherwise. Both
+// are nil when the read is unscoped.
+func roomScope(
+	ctx context.Context, tx pgx.Tx, room meeting, requested *ids.ProjectID,
+) (*ids.ProjectID, *crmcontracts.ProjectScope, error) {
+	chosen, err := resolveScope(room, requested)
+	if err != nil || chosen.project == nil {
+		return nil, nil, err
+	}
+	if lead, ok := room.lead(); ok && !lead.ContactID.IsZero() {
+		return chosen.project, nil, nil
+	}
+	report, err := scopeWithoutContact(ctx, tx, room, *chosen.project)
+	if err != nil {
+		return nil, nil, err
+	}
+	return chosen.project, &report, nil
+}
+
+// scopeWithoutContact reports the scope for a room no contact leads, which the
+// contact page cannot report. It counts the lead record's conversations, or
+// the meeting alone when nobody in the room may be seen.
+func scopeWithoutContact(ctx context.Context, tx pgx.Tx, room meeting, scope ids.ProjectID) (crmcontracts.ProjectScope, error) {
+	// The contact page gates a filed project the same way before it reports it.
+	if err := activities.RequireProjectScope(ctx, tx, scope); err != nil {
+		return crmcontracts.ProjectScope{}, err
+	}
+	anchor := func(arg func(any) int) string { return fmt.Sprintf("a.id = $%d", arg(room.ID)) }
+	if lead, ok := room.lead(); ok && !lead.LeadID.IsZero() {
+		anchor = func(arg func(any) int) string { return leadLinkedSQL("a", arg([]ids.UUID{lead.LeadID})) }
+	}
+	report, err := activities.ReadProjectScope(ctx, tx, scope, anchor)
+	if err != nil {
+		return crmcontracts.ProjectScope{}, err
+	}
+	return report.Wire(), nil
 }

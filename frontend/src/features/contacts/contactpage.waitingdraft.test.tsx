@@ -39,13 +39,13 @@ describe("a draft waiting on the contact", () => {
       "GET /mail-drafts": () => jsonResponse(AGENT_DRAFT),
     });
 
+    // The draft is a step of the Focus card, whose words name the agent.
     const notice = (
       await screen.findByText(en["compose.waitingDraftTitle"])
-    ).closest(".callout");
+    ).closest(".focus-card-step");
     if (!(notice instanceof HTMLElement)) {
-      throw new Error("the waiting draft is not drawn as a notice");
+      throw new Error("the waiting draft is not drawn as a step");
     }
-    expect(notice.className).toContain("callout-ai");
     expect(notice.textContent).toContain(
       "An agent drafted “After the fleet demo” for review.",
     );

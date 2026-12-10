@@ -16,9 +16,16 @@ package gates
 
 import (
 	"bytes"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
+	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -27,9 +34,9 @@ import (
 
 const composeRootDir = "internal/compose"
 
-// The ceilings sit a little above the size the package was when this gate
-// landed, so branches already open could still merge. Lower one whenever a
-// change moves code out. Raising one needs a reason in the pull request.
+// Lower a ceiling whenever a change moves code out. A branch that grows a
+// measure raises its ceiling by at least the growth, with the reason. Two such
+// branches then edit the same line, and git stops the second at a conflict.
 //
 // The ceilings below hold develop and main together: each side's additions
 // stayed under its own ceilings, and the two sets of additions sum to these.
@@ -54,7 +61,8 @@ const (
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
-	composeRootProductionFiles = 1_406
+	// Reader greeting selection binds the scoped activity store to the installation database.
+	composeRootProductionFiles = 1_407
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -86,7 +94,8 @@ const (
 	// Raised by 1 test file for the retention job's purge cases, which drive the
 	// unexported job worker.
 	// Raised by 1 for the deal owner hand-over cases.
-	composeRootTestFiles = 1_944
+	// Greeting and reader-language cases exercise private Server factories and wiring.
+	composeRootTestFiles = 1_947
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -229,7 +238,16 @@ const (
 	// handover, which both add wiring here, first meet.
 	// Raised by 13 for the frozen forecast deal's withheld money and the account
 	// coverage population, which both read the deal field masks.
-	composeRootProductionLines = 234_460
+	// Raised by 27 for the take-over refusal's reasons, which read the source
+	// mail beside the extractor rule.
+	// Raised by 20 for the history file import's wiring: its handler seam and generated stubs.
+	// Greeting selection and earlier-turn payloads bind the private drafting seams.
+	// Raised by 1 for the server wrapping its routes in the Zalo domain file
+	// it answers at the host root.
+	// Raised by 1 for the shared mailbox file import's upload ceiling.
+	// Raised by 5 for the deal status seam handing the committee's coverage
+	// risks to the verdict driver beside its seats.
+	composeRootProductionLines = 234_626
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -306,8 +324,12 @@ const (
 	// Raised by 10 test lines for the account coverage case under a masked
 	// company reference, which drives the unexported coverage read.
 	// Raised by 3 for two branches that each fit under the ceiling and meet
-	// above it when merged.
-	composeRootTestLines = 369_907
+	// above it when merged. Raised by 25 for the may-be-done case of a promise
+	// a colleague took over, which drives the unexported take-over handler.
+	// Raised by 54 for the take-over refusal that names why the mail is not
+	// read, which drives the unexported take-over handler and refusal.
+	// Real reader-cache and greeting cases exercise the private composition.
+	composeRootTestLines = 370_228
 )
 
 // A read under these floors stopped early or read the wrong place, and would
@@ -333,6 +355,23 @@ type composeRootSize struct {
 	generated                  []string
 }
 
+// composeRootMeasures pairs each measure with its ceiling and the constant
+// that declares it, which is how a merge base's ceiling is read.
+var composeRootMeasures = []struct {
+	what, constant string
+	ceiling        int
+	of             func(composeRootSize) int
+}{
+	{"production files", "composeRootProductionFiles", composeRootProductionFiles,
+		func(size composeRootSize) int { return size.productionFiles }},
+	{"test files", "composeRootTestFiles", composeRootTestFiles,
+		func(size composeRootSize) int { return size.testFiles }},
+	{"production lines", "composeRootProductionLines", composeRootProductionLines,
+		func(size composeRootSize) int { return size.productionLines }},
+	{"test lines", "composeRootTestLines", composeRootTestLines,
+		func(size composeRootSize) int { return size.testLines }},
+}
+
 func TestTheRootComposePackageDoesNotGrow(t *testing.T) {
 	t.Parallel()
 	size := measureComposeRoot(t, composeRootDir)
@@ -346,21 +385,103 @@ func TestTheRootComposePackageDoesNotGrow(t *testing.T) {
 		t.Errorf("%s holds the generated files %v, and this gate leaves out %v. Update composeRootGenerated",
 			composeRootDir, size.generated, composeRootGenerated)
 	}
-	for _, measure := range []struct {
-		what         string
-		got, ceiling int
-	}{
-		{"production files", size.productionFiles, composeRootProductionFiles},
-		{"test files", size.testFiles, composeRootTestFiles},
-		{"production lines", size.productionLines, composeRootProductionLines},
-		{"test lines", size.testLines, composeRootTestLines},
-	} {
-		if measure.got > measure.ceiling {
+	for _, measure := range composeRootMeasures {
+		if got := measure.of(size); got > measure.ceiling {
 			t.Errorf("the root compose package has %d %s, over its ceiling of %d. Put new compose code in a "+
 				"subpackage under internal/compose (docs/explanation/architecture.md), or move code out to make room",
-				measure.got, measure.what, measure.ceiling)
+				got, measure.what, measure.ceiling)
 		}
 	}
+}
+
+// Each branch pays for its own growth. A branch that spent the slack under a
+// ceiling would pass alone and fail on main beside another that spent it too.
+func TestTheRootComposePackageGrowsOnlyByItsOwnRaise(t *testing.T) {
+	t.Parallel()
+	base := mergeBaseOrSkip(t)
+	before := measureComposeRootAt(t, base)
+	if before.short() {
+		t.Fatalf("read %d files and %d lines in %s at %s, under the floors: the census has gone short",
+			before.productionFiles+before.testFiles, before.productionLines+before.testLines, composeRootDir, base)
+	}
+	source, err := exec.Command("git", "-C", "..", "show", base+":backend/gates/composeroot_test.go").Output()
+	if err != nil {
+		t.Fatalf("read this gate at %s: %v", base, err)
+	}
+	was, err := intConstantsIn(source)
+	if err != nil {
+		t.Fatalf("read the ceilings at %s: %v", base, err)
+	}
+	for _, finding := range unraisedGrowth(before, measureComposeRoot(t, composeRootDir), was, composeRootCeilings()) {
+		t.Error(finding)
+	}
+}
+
+// composeRootCeilings answers the ceilings this build holds, by constant.
+func composeRootCeilings() map[string]int {
+	ceilings := map[string]int{}
+	for _, measure := range composeRootMeasures {
+		ceilings[measure.constant] = measure.ceiling
+	}
+	return ceilings
+}
+
+// unraisedGrowth names each measure that grew by more than its ceiling rose,
+// both counted from the merge base.
+func unraisedGrowth(before, now composeRootSize, was, is map[string]int) []string {
+	var findings []string
+	for _, measure := range composeRootMeasures {
+		growth := measure.of(now) - measure.of(before)
+		if growth <= 0 {
+			continue
+		}
+		old, known := was[measure.constant]
+		if !known {
+			findings = append(findings, fmt.Sprintf("the merge base declares no %s, so the raise this branch "+
+				"pays for %d more %s with cannot be read", measure.constant, growth, measure.what))
+			continue
+		}
+		if raise := is[measure.constant] - old; raise < growth {
+			findings = append(findings, fmt.Sprintf("this branch adds %d %s to the root compose package and "+
+				"raises %s by %d. Raise it by at least %d with the reason, so a branch that also grows the "+
+				"package meets this one in a merge conflict, not on main", growth, measure.what, measure.constant,
+				raise, growth))
+		}
+	}
+	return findings
+}
+
+// intConstantsIn reads every integer constant a Go source file declares.
+func intConstantsIn(source []byte) (map[string]int, error) {
+	file, err := parser.ParseFile(token.NewFileSet(), "", source, parser.SkipObjectResolution)
+	if err != nil {
+		return nil, err
+	}
+	constants := map[string]int{}
+	for _, decl := range file.Decls {
+		group, ok := decl.(*ast.GenDecl)
+		if !ok || group.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range group.Specs {
+			value, ok := spec.(*ast.ValueSpec)
+			if !ok || len(value.Values) != len(value.Names) {
+				continue
+			}
+			for i, name := range value.Names {
+				literal, ok := value.Values[i].(*ast.BasicLit)
+				if !ok || literal.Kind != token.INT {
+					continue
+				}
+				number, err := strconv.ParseInt(literal.Value, 0, 64)
+				if err != nil {
+					return nil, fmt.Errorf("read %s: %w", name.Name, err)
+				}
+				constants[name.Name] = int(number)
+			}
+		}
+	}
+	return constants, nil
 }
 
 // short reports a read too small to be the whole package.
@@ -381,8 +502,7 @@ func measureComposeRoot(t *testing.T, dir string) composeRootSize {
 	var size composeRootSize
 	for _, entry := range entries {
 		name := entry.Name()
-		if !entry.Type().IsRegular() || !strings.HasSuffix(name, ".go") ||
-			strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+		if !entry.Type().IsRegular() || !builtInComposeRoot(name) {
 			continue
 		}
 		if strings.HasSuffix(name, "_gen.go") {
@@ -393,17 +513,100 @@ func measureComposeRoot(t *testing.T, dir string) composeRootSize {
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)
 		}
-		lines := bytes.Count(body, []byte("\n"))
-		if strings.HasSuffix(name, "_test.go") {
-			size.testFiles++
-			size.testLines += lines
-			continue
-		}
-		size.productionFiles++
-		size.productionLines += lines
+		size.add(name, body)
 	}
 	slices.Sort(size.generated)
 	return size
+}
+
+// measureComposeRootAt counts the root package as it stood at rev, by the
+// rules measureComposeRoot reads the disk with.
+func measureComposeRootAt(t *testing.T, rev string) composeRootSize {
+	t.Helper()
+	listing, err := exec.Command("git", "-C", "..", "ls-tree", "-z", rev, "--", "backend/"+composeRootDir+"/").Output()
+	if err != nil {
+		t.Fatalf("list %s at %s: %v", composeRootDir, rev, err)
+	}
+	var size composeRootSize
+	var names, objects []string
+	for _, entry := range strings.Split(strings.TrimSuffix(string(listing), "\x00"), "\x00") {
+		meta, file, cut := strings.Cut(entry, "\t")
+		fields := strings.Fields(meta)
+		if !cut || len(fields) != 3 {
+			t.Fatalf("read the tree entry %q", entry)
+		}
+		name := path.Base(file)
+		if (fields[0] != "100644" && fields[0] != "100755") || !builtInComposeRoot(name) {
+			continue
+		}
+		if strings.HasSuffix(name, "_gen.go") {
+			size.generated = append(size.generated, name)
+			continue
+		}
+		names, objects = append(names, name), append(objects, fields[2])
+	}
+	bodies := readObjects(t, objects)
+	for i, name := range names {
+		size.add(name, bodies[i])
+	}
+	slices.Sort(size.generated)
+	return size
+}
+
+// builtInComposeRoot answers whether the Go tool builds a file of this name.
+func builtInComposeRoot(name string) bool {
+	return strings.HasSuffix(name, ".go") && !strings.HasPrefix(name, ".") && !strings.HasPrefix(name, "_")
+}
+
+// add counts one hand-written file of the package.
+func (size *composeRootSize) add(name string, body []byte) {
+	lines := bytes.Count(body, []byte("\n"))
+	if strings.HasSuffix(name, "_test.go") {
+		size.testFiles++
+		size.testLines += lines
+		return
+	}
+	size.productionFiles++
+	size.productionLines += lines
+}
+
+// readObjects reads every object in one git process, since the package has
+// thousands of files.
+func readObjects(t *testing.T, objects []string) [][]byte {
+	t.Helper()
+	batch := exec.Command("git", "-C", "..", "cat-file", "--batch")
+	batch.Stdin = strings.NewReader(strings.Join(objects, "\n") + "\n")
+	out, err := batch.Output()
+	if err != nil {
+		t.Fatalf("read %d objects: %v", len(objects), err)
+	}
+	bodies, err := splitBatch(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bodies) != len(objects) {
+		t.Fatalf("asked git for %d objects and read %d", len(objects), len(bodies))
+	}
+	return bodies
+}
+
+// splitBatch reads cat-file --batch output: for each object an
+// "<oid> <type> <size>" line, then the body and a newline.
+func splitBatch(out []byte) ([][]byte, error) {
+	var bodies [][]byte
+	for len(out) > 0 {
+		header, rest, cut := bytes.Cut(out, []byte("\n"))
+		fields := strings.Fields(string(header))
+		if !cut || len(fields) != 3 {
+			return nil, fmt.Errorf("read the object header %q", header)
+		}
+		size, err := strconv.Atoi(fields[2])
+		if err != nil || len(rest) < size+1 {
+			return nil, fmt.Errorf("read the body of %s", fields[0])
+		}
+		bodies, out = append(bodies, rest[:size]), rest[size+1:]
+	}
+	return bodies, nil
 }
 
 // The count is what the ceilings mean: root files only, tests apart, and the
@@ -456,5 +659,69 @@ func TestAComposeRootReadThatStopsEarlyIsShort(t *testing.T) {
 	whole := composeRootSize{productionFiles: 1356, testFiles: 1875, productionLines: 227_127, testLines: 353_700}
 	if whole.short() {
 		t.Error("a read of the whole package was called short")
+	}
+}
+
+// A branch pays for what it adds, and only for that: shrinking needs no raise.
+func TestRootComposeGrowthNeedsARaiseOfItsOwnSize(t *testing.T) {
+	t.Parallel()
+	raisedBy := func(lines int) map[string]int {
+		is := composeRootCeilings()
+		is["composeRootTestLines"] += lines
+		return is
+	}
+	before := composeRootSize{productionLines: 50, testLines: 100}
+	grown := composeRootSize{productionLines: 50, testLines: 106}
+	for _, tc := range []struct {
+		name     string
+		now      composeRootSize
+		was      map[string]int
+		is       map[string]int
+		findings int
+	}{
+		{"growth that spends the slack", grown, composeRootCeilings(), raisedBy(0), 1},
+		{"a raise short of the growth", grown, composeRootCeilings(), raisedBy(5), 1},
+		{"a raise of the growth", grown, composeRootCeilings(), raisedBy(6), 0},
+		{"a shrink with no raise", composeRootSize{productionLines: 50, testLines: 90}, composeRootCeilings(), raisedBy(0), 0},
+		{"a base that declares no ceiling", grown, map[string]int{}, raisedBy(6), 1},
+	} {
+		if got := unraisedGrowth(before, tc.now, tc.was, tc.is); len(got) != tc.findings {
+			t.Errorf("%s: got findings %q, want %d", tc.name, got, tc.findings)
+		}
+	}
+}
+
+// A merge base's ceilings are read from its source. So the reader must find
+// every ceiling this build holds, at the value it holds.
+func TestTheCeilingReaderFindsEveryRootComposeCeiling(t *testing.T) {
+	t.Parallel()
+	source, err := gatekit.ReadFile("gates/composeroot_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := intConstantsIn(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for constant, ceiling := range composeRootCeilings() {
+		if got, ok := read[constant]; !ok || got != ceiling {
+			t.Errorf("read %s as %d (found %v), want %d", constant, got, ok, ceiling)
+		}
+	}
+}
+
+// A body is as long as its header says, newlines and all, and a missing
+// object is refused rather than counted as empty.
+func TestTheObjectBatchSplitsOnSizesNotNewlines(t *testing.T) {
+	t.Parallel()
+	bodies, err := splitBatch([]byte("a1 blob 4\nx\ny\n\nb2 blob 0\n\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bodies) != 2 || string(bodies[0]) != "x\ny\n" || len(bodies[1]) != 0 {
+		t.Fatalf("split into %q, want the bodies \"x\\ny\\n\" and \"\"", bodies)
+	}
+	if _, err := splitBatch([]byte("c3 missing\n")); err == nil {
+		t.Error("a missing object was read as a body")
 	}
 }

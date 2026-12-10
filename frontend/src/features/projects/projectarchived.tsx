@@ -9,7 +9,7 @@ import { labelFor } from "../../lib/labelfor";
 import { problemStatus } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ProjectKeyChip } from "./projects";
+import { ProjectKeyTag } from "./projects";
 import { PHASE_LABEL, type Project } from "./projects.form";
 
 /**
@@ -30,14 +30,15 @@ export function ArchivedProjectPage({
   const readerZone = useViewerZone();
   return (
     <RecordView
+      avatarKind="project"
       name={project.name}
       identity={project.id}
       zone={readerZone}
       pulse={
         <>
           <Badge tone="warning">{t("record.archived")}</Badge>
-          <Badge>{t(labelFor(PHASE_LABEL, project.phase))}</Badge>
-          {project.key && <ProjectKeyChip projectKey={project.key} dense />}
+          <Badge job="status">{t(labelFor(PHASE_LABEL, project.phase))}</Badge>
+          {project.key && <ProjectKeyTag projectKey={project.key} />}
         </>
       }
       band={<p>{t("project.archivedReadOnly")}</p>}

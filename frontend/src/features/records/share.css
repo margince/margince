@@ -133,8 +133,5 @@
 }
 
 .share-reason {
-  width: 100%;
-  resize: vertical;
-  min-height: 60px;
   font-family: var(--fontFamilyBody);
 }

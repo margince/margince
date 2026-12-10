@@ -112,7 +112,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_backfill
 
-33 columns · primary key `(id)` · referenced by 5 foreign keys
+35 columns · primary key `(id)` · referenced by 5 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -132,6 +132,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `execution_generation` | `bigint`, default `0` | yes |  |
 | `execution_owner_pid` | `integer` |  |  |
 | `failed` | `integer`, default `0` | yes |  |
+| `folders` | `jsonb` |  |  |
 | `inflight_captured` | `integer`, default `0` | yes |  |
 | `inflight_scanned` | `integer`, default `0` | yes |  |
 | `inflight_skipped` | `integer`, default `0` | yes |  |
@@ -141,6 +142,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `recovers_to` | `timestamp with time zone` |  |  |
 | `scanned` | `integer`, default `0` | yes |  |
 | `skipped` | `integer`, default `0` | yes |  |
+| `source` | `jsonb` |  |  |
 | `started_at` | `timestamp with time zone` |  |  |
 | `status` | `text`, default `'queued'::text` | yes | One of `queued`, `running`, `done`, `error`, `cancelled`. |
 | `total_estimate` | `integer` |  |  |
@@ -162,7 +164,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `capture_backfill_internal_mail_authorization`: `CHECK (((internal_mail_authorization IS NULL) OR ((jsonb_typeof(internal_mail_authorization) = 'object') AND (internal_mail_authorization ?& ARRAY['admission', 'after', 'before', 'authorized_by']))))`
 - `capture_backfill_status_check`: `CHECK ((status = ANY (ARRAY['queued', 'running', 'done', 'error', 'cancelled'])))`
 - `capture_backfill_window_months_check`: `CHECK ((window_months = ANY (ARRAY[3, 6, 12, 24, 36, 60, 84, 120])))`
-- `capture_backfill_window_or_span`: `CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to))))`
+- `capture_backfill_window_span_or_file`: `CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL) AND (source IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to) AND (source IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL) AND (source IS NOT NULL) AND (jsonb_typeof(source) = 'object'))))`
 
 **Indexes**
 

@@ -79,9 +79,13 @@ function EndVerb({
   }
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: client })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: client })}
+        glyphs="action"
+      >
         {onChangeAreas && !state.ended && (
           <Button
+            action="changeAreas"
             aria-label={t("passportAreas.openNamed", { name: client })}
             aria-haspopup="dialog"
             onClick={onChangeAreas}
@@ -90,6 +94,7 @@ function EndVerb({
           </Button>
         )}
         <Button
+          action={state.ended ? "revoke" : "disconnect"}
           variant={state.ended ? undefined : "danger"}
           aria-label={t(
             state.ended ? "agents.revokeGrantNamed" : "agents.disconnectNamed",

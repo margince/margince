@@ -30,6 +30,7 @@ package gates
 import (
 	"go/ast"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -82,6 +83,25 @@ var verifiesItsOwnCaller = gatekit.Waive(map[string]string{
 		"carry nothing of the installation's data",
 })
 
+// aheadOfTheMux are the handlers that wrap the operational mux where the server
+// is assembled. Each sees every request before any route does, so one that
+// answers a path itself is below the gate where no registration shows it.
+var aheadOfTheMux = gatekit.Waive(map[string]string{
+	"NewZaloDomainFile": "answers GET or HEAD of /zalo_verifier<code>.html for the one code an admin saved, the " +
+		"file a Zalo app's domain check fetches with no session. The code is in the path, so the file tells a " +
+		"caller nothing it did not send. Every other request goes on to the mux",
+	"noStoreOnCredentialPaths": "answers no path: it marks the answers on credential paths not to be stored",
+	"countingOwnSends":         "answers no path: it binds the server's own send counters to the request",
+	"SecureHeaders":            "answers no path: it sets the security headers on every answer",
+	"LimitBodies":              "answers no path itself: it caps the request body the routes read",
+	"ResolveClientIP":          "answers no path: it decides the client address every per-IP limit keys on",
+	"HTTP":                     "instrument.HTTP answers no path: it runs the composed units' HTTP hooks around the request",
+	"RecoverPanics":            "answers only a 500 for a request whose handler panicked",
+	"TraceContract":            "answers no path: it adds the request id and the access line",
+	"originalStorageHTTP":      "answers no path: it binds the original-capture store to the request",
+	"servingConfig":            "answers no path: it binds the loaded configuration to the request",
+})
+
 // dynamicRegistrations are the registrations whose pattern is built at run time,
 // keyed "file.go:function". The walk cannot read their path. Each is declared by
 // where it is, with what stands in for the session or what gates it.
@@ -128,6 +148,92 @@ func TestEveryRouteBelowTheAuthGateIsDeclared(t *testing.T) {
 	openToAnyone.AssertAllMatched(t)
 	verifiesItsOwnCaller.AssertAllMatched(t)
 	dynamicRegistrations.AssertAllMatched(t)
+}
+
+func TestEveryHandlerAheadOfTheMuxIsDeclared(t *testing.T) {
+	t.Parallel()
+
+	wrappers := wrappersOfTheMux(t)
+	if len(wrappers) == 0 {
+		t.Fatal("no handler reads as wrapping the operational mux — the server's assembly changed shape and " +
+			"this walk can no longer see what answers before the routes")
+	}
+	for _, name := range wrappers {
+		if !aheadOfTheMux.Waived(t, name) {
+			t.Errorf("%s wraps the operational mux and is declared nowhere. It sees every request before the "+
+				"session middleware: declare in aheadOfTheMux which paths it answers itself, and why", name)
+		}
+	}
+	aheadOfTheMux.AssertAllMatched(t)
+}
+
+// wrappersOfTheMux names every call that takes the operational mux, directly
+// or through another call, in the function that assigns it.
+func wrappersOfTheMux(t *testing.T) []string {
+	t.Helper()
+	dir := filepath.Join(repoRoot, "backend", routingPackage)
+	paths, err := gatekit.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		file, err := gatekit.ParseFile(path, 0)
+		if err != nil {
+			t.Fatalf("parsing %s: %v", path, err)
+		}
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil && assignsTheMux(fn.Body) {
+				names = append(names, callsTakingTheMux(fn.Body)...)
+			}
+		}
+	}
+	sort.Strings(names)
+	return slices.Compact(names)
+}
+
+func assignsTheMux(body *ast.BlockStmt) bool {
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		if assign, ok := n.(*ast.AssignStmt); ok && len(assign.Rhs) == 1 {
+			if call, ok := assign.Rhs[0].(*ast.CallExpr); ok {
+				if fun, ok := call.Fun.(*ast.Ident); ok && fun.Name == "operationalMux" {
+					found = true
+				}
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+func callsTakingTheMux(body *ast.BlockStmt) []string {
+	var names []string
+	ast.Inspect(body, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		if slices.ContainsFunc(call.Args, mentionsMux) {
+			names = append(names, calledName(call))
+		}
+		return true
+	})
+	return names
+}
+
+func mentionsMux(expr ast.Expr) bool {
+	found := false
+	ast.Inspect(expr, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok && id.Name == "mux" {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // routesBelowTheGate reads every mux registration of the composition package and

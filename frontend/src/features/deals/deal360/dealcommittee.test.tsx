@@ -13,8 +13,7 @@ import { CommitteeReading } from "./dealcommittee";
 
 type DealCoverage = components["schemas"]["DealCoverage"];
 
-// Every mark the card draws is explained in words beside it and in the
-// legend. The withheld, loading and empty reads each say their own sentence,
+// Every mark the card draws is said in words beside it. The withheld, loading and empty reads each say their own sentence,
 // so a check that never ran never reads as a covered deal.
 
 const DEAL_ID = "01a03000-0000-7000-8000-000000000001";
@@ -56,8 +55,17 @@ const TEAM = [
     name: "Lena Fischer",
     jobs: "Owner, Sales owner",
     carries: false,
+    added: false,
+    addedIds: [],
   },
-  { key: "u2", name: "Tomás Reyes", jobs: "Delivery owner", carries: false },
+  {
+    key: "u2",
+    name: "Tomás Reyes",
+    jobs: "Delivery owner",
+    carries: false,
+    added: false,
+    addedIds: [],
+  },
 ];
 
 function draw(
@@ -156,7 +164,7 @@ describe("the buying committee, drawn", () => {
       withheld: false,
       pending: false,
       addSeat: (gap, describedBy) => {
-        offered.push(gap.role ?? "");
+        offered.push(gap?.role ?? "");
         return (
           <button type="button" aria-describedby={describedBy}>
             Add
@@ -239,45 +247,32 @@ describe("the buying committee, drawn", () => {
     ).toBeNull();
   });
 
-  it("names in the legend every mark the card draws, our side included", () => {
+  it("marks the seats Margince added, on both sides, and no other", () => {
     draw({
-      coverage: coverage({
-        risks: [{ kind: "coverage_gap", summary: "no engaged champion" }],
-      }),
+      coverage: coverage(),
       withheld: false,
       pending: false,
+      team: [{ ...TEAM[1], added: true, addedIds: ["a-2"] }, TEAM[0]],
+      seatExtras: (contactId) => ({
+        added: contactId === "01a03000-0000-7000-8000-0000000000b1",
+      }),
     });
-    const legend = screen.getByRole("list", {
-      name: en["deal.committee.legend"],
-    });
-    const drawn = new Set(
-      [...document.querySelectorAll(".dc-sides .dc-dot")].map((dot) =>
-        dot.className.replace("dc-dot ", ""),
-      ),
-    );
-    expect(drawn).toEqual(
-      new Set(["dc-dot-ours", "dc-dot-engaged", "dc-dot-quiet", "dc-dot-gap"]),
-    );
-    expect(
-      within(legend)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual([
-      en["deal.committee.ourTeam"],
-      en["deal.committee.legendEngaged"],
-      en["deal.committee.legendQuiet"],
-      en["deal.committee.legendGap"],
-    ]);
+    const marked = screen
+      .getAllByText(en["deal.committee.added"])
+      .map((words) => words.closest("li")?.textContent ?? "");
+    expect(marked).toHaveLength(2);
+    expect(marked[0]).toContain("Tomás Reyes");
+    expect(marked[1]).toContain("Dana Weiss");
   });
 
-  it("leaves a mark the card does not draw out of the legend", () => {
+  it("puts the engaged dot on an engaged seat's face only", () => {
     draw({ coverage: coverage(), withheld: false, pending: false });
-    const legend = screen.getByRole("list", {
-      name: en["deal.committee.legend"],
-    });
-    expect(
-      within(legend).queryByText(en["deal.committee.legendGap"]),
-    ).toBeNull();
+    const theirs = side(en["deal.committee.theirTeam"]);
+    const dotted = [...theirs.querySelectorAll(".dc-face-engaged")].map(
+      (dot) => dot.closest("li")?.textContent ?? "",
+    );
+    expect(dotted).toHaveLength(1);
+    expect(dotted[0]).toContain("Dana Weiss");
   });
 
   it("marks the colleague who holds most of the contact", () => {

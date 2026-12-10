@@ -39,6 +39,12 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "device",
   },
+  // One answer for every record kind: this reader keeps More details open or shut.
+  recordMoreDetailsOpen: {
+    name: "margince.recordDetails.moreOpen",
+    area: "local",
+    lifetime: "seat",
+  },
   edgeLight: { name: "margince.edgeLight", area: "local", lifetime: "device" },
   singleKeyShortcuts: {
     name: "margince.shortcuts.singleKey",

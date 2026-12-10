@@ -10,6 +10,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/greetingregister"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -46,6 +47,22 @@ type UserLanguage func(ctx context.Context) string
 // Zone answers the installation's time zone, which says which date is today.
 type Zone func(ctx context.Context) (*time.Location, error)
 
+// GreetingRecipient scopes an opening lookup to the contact or lead being addressed.
+type GreetingRecipient struct {
+	RecordType string
+	ID         ids.UUID
+	Name       string
+}
+
+// OpeningReader supplies the sender's latest greeting in the draft's language.
+type OpeningReader func(context.Context, GreetingRecipient, textlang.Lang) (string, error)
+
+// WithOpeningReader keeps stored greetings behind the same envelope as generated ones.
+func (r *Resolver) WithOpeningReader(read OpeningReader) *Resolver {
+	r.opening = read
+	return r
+}
+
 // Resolver assembles the envelope every drafting surface is handed.
 //
 // It is one type rather than a method on each service because the fallbacks are
@@ -54,12 +71,13 @@ type Zone func(ctx context.Context) (*time.Location, error)
 // becomes nobody. Two copies of that would eventually disagree about which
 // failure is fatal, and the drafting screen would break on one surface only.
 type Resolver struct {
-	sender Sender
-	base   BaseLanguage
-	user   UserLanguage
-	now    Clock
-	zone   Zone
-	logger *slog.Logger
+	opening OpeningReader
+	sender  Sender
+	base    BaseLanguage
+	user    UserLanguage
+	now     Clock
+	zone    Zone
+	logger  *slog.Logger
 }
 
 // NewResolver builds a resolver on the real clock, with no sender bound.
@@ -137,6 +155,8 @@ func (r *Resolver) Now() time.Time {
 // are text to read; and the subject is the weaker of the two, being a line
 // contacts often leave in the sender's language on a reply they wrote in theirs.
 type Written struct {
+	Recipient    GreetingRecipient
+	CoRecipients int
 	// Chosen is the language the rep picked for this draft. It outranks every
 	// tier below: they asked for it, and no evidence makes that the wrong answer.
 	Chosen textlang.Lang
@@ -194,15 +214,7 @@ type Written struct {
 func (r *Resolver) Resolve(ctx context.Context, written Written, state convstate.State) Envelope {
 	now := r.Now()
 	name, email := r.actor(ctx)
-	// The register is read from the WHOLE correspondence, quoted history
-	// included: which register two contacts are on is a property of the
-	// relationship, and a single reply may contain neither form while the
-	// exchange behind it is unmistakably du.
-	//
-	// Language first, and passed IN rather than fixed up afterwards: the
-	// envelope carries a register only for a German draft, so a language
-	// corrected after construction would leave a German register on an English
-	// envelope, or drop one the other way.
+	// Language and register resolve together so their fallbacks cannot disagree.
 	envelope := NewEnvelopeWithRegister(r.language(ctx, written),
 		register(written), state, now, name, email)
 	if greetingregister.Valid(written.Greeting) {
@@ -211,6 +223,14 @@ func (r *Resolver) Resolve(ctx context.Context, written Written, state convstate
 	switch written.Salutation {
 	case "mr", "ms", "none":
 		envelope.Salutation = written.Salutation
+	}
+	if r != nil && r.opening != nil && written.CoRecipients == 0 && !written.Recipient.ID.IsZero() {
+		greeting, err := r.opening(ctx, written.Recipient, envelope.Lang())
+		if err != nil {
+			r.log().WarnContext(ctx, "the sender's last opening could not be read", "reason", err)
+		} else {
+			envelope.LearnedGreeting = greeting
+		}
 	}
 	return envelope
 }

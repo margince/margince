@@ -163,21 +163,21 @@ export function useShortAddress(profile: Profile) {
   const [typed, setTyped] = useState<string>();
   const [confirming, setConfirming] = useState<{
     alias: string;
-    then: () => void;
+    onSaved: () => void;
   } | null>(null);
   const save = useSaveAlias();
-  const write = (alias: string, then: () => void) => {
+  const write = (alias: string, onSaved: () => void) => {
     if (alias === current) {
-      then();
+      onSaved();
       return;
     }
     // Not `mutate` callbacks: those are dropped when the drawer closes mid-save,
-    // and `then` writes the rest of what the host saved.
+    // and `onSaved` writes the rest of what the host saved.
     save.mutateAsync(alias).then(
       () => {
         setTyped(undefined);
         setConfirming(null);
-        then();
+        onSaved();
       },
       // `save.error` carries the refusal to the field.
       () => setConfirming(null),
@@ -191,16 +191,16 @@ export function useShortAddress(profile: Profile) {
     confirming: confirming?.alias ?? null,
     pending: save.isPending,
     cancel: () => setConfirming(null),
-    confirm: () => confirming && write(confirming.alias, confirming.then),
+    confirm: () => confirming && write(confirming.alias, confirming.onSaved),
     /**
      * Saves a changed address, asking first when one is already set, and runs
-     * `then` once it is saved or unchanged. A refused address never runs it.
+     * `onSaved` once it is saved or unchanged. A refused address never runs it.
      */
-    saveThen: (then: () => void) => {
+    saveThen: (onSaved: () => void) => {
       const next = profile.slug ? normalizeAlias(typed ?? current) : current;
       if (current !== "" && next !== current)
-        setConfirming({ alias: next, then });
-      else write(next, then);
+        setConfirming({ alias: next, onSaved });
+      else write(next, onSaved);
     },
   };
 }

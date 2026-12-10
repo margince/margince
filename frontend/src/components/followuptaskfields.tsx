@@ -75,7 +75,6 @@ export function FollowUpTaskFields({
           <ActivityBodyField
             label={t("log.body")}
             transcript={false}
-            rows={3}
             value={value.body}
             onChange={(body) => patch({ body })}
           />

@@ -109,7 +109,7 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 	said := momentCopyFor(string(identity.ReaderLanguageForRecord(ctx, tx)))
 	said.zone = zone
 	said.whose = momentaction.WhoseFor(ctx, out.Contact.OwnerId)
-	if said.lastMailAnswered, err = lastMailAnsweredByMeeting(ctx, tx, out, contactID); err != nil {
+	if said.lastMailAwaitsNothing, err = lastMailAwaitsNothing(ctx, tx, out, contactID); err != nil {
 		return err
 	}
 	asks, err := s.doneAsksFor(ctx, tx, contactID, now, out, zone)
@@ -375,8 +375,8 @@ func (said momentCopy) goneQuietMoment(_ context.Context, now time.Time, page *c
 		return crmcontracts.ContactMoment{}, false
 	}
 	outbound := *page.LastOutboundAt
-	if heardSince(page) || said.lastMailAnswered {
-		// They answered, accepted a meeting, or we met them since. Silence is not the story.
+	if heardSince(page) || said.lastMailAwaitsNothing {
+		// They answered, accepted a meeting, we met them since, or our mail never reached them. Silence is not the story.
 		return crmcontracts.ContactMoment{}, false
 	}
 	// The headline and the explanation count from one date, our last message.
@@ -479,13 +479,13 @@ func recordZone(ctx context.Context, tx pgx.Tx) (*time.Location, error) {
 	return identity.ZoneAppliedTx(ctx, tx)
 }
 
-// lastMailAnsweredByMeeting asks whether the contact our latest mail went to
-// accepted a meeting. It asks the rule the History badge and the Worklist use.
-func lastMailAnsweredByMeeting(ctx context.Context, tx pgx.Tx, page *crmcontracts.Contact360, contact ids.ContactID) (bool, error) {
+// lastMailAwaitsNothing asks whether our latest mail never reached the contact
+// or they accepted a meeting since. It asks the rule the History badge and the Worklist use.
+func lastMailAwaitsNothing(ctx context.Context, tx pgx.Tx, page *crmcontracts.Contact360, contact ids.ContactID) (bool, error) {
 	if page.LastOutboundActivityId == nil {
 		return false, nil
 	}
 	mail := ids.UUID(*page.LastOutboundActivityId)
-	answered, err := activities.MailsAnsweredByMeeting(ctx, tx, []ids.UUID{mail}, contact)
+	answered, err := activities.MailsAwaitingNothing(ctx, tx, []ids.UUID{mail}, contact)
 	return answered[mail], err
 }

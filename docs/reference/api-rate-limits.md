@@ -17,6 +17,8 @@ one full window (or a longer form cooldown). It is not a wall-clock timestamp.
 Headers do not expose a key, a user identity or an exact counter reading.
 Deal-room link requests use one opaque refusal and the longest wait for all
 three guards. They omit the ceiling so email request history stays private.
+A refusal by zalo-domain-file/per-ip sends no 429: the request goes on to the
+API's routes, which answer it as any unknown path.
 An unavailable shared store can also refuse a fail-closed limiter. Successful
 responses do not claim a remaining count, and no extra Redis read is made for
 these headers. Budget and concurrency refusals without a timed limiter make no
@@ -81,6 +83,7 @@ Regenerate with `cd backend && go test ./gates -run TestRateLimitReferenceMatche
 | `public-preferences/per-token` | 20 | 1m0s | [internal/compose/publicpreferences.go:42](../../backend/internal/compose/publicpreferences.go) |
 | `record-previews/per-ip` | 60 | 1m0s | [internal/compose/publicrecordpreview.go:32](../../backend/internal/compose/publicrecordpreview.go) |
 | `setup/claim-per-ip` | 20 | 1m0s | [internal/compose/handlers_setup.go:47](../../backend/internal/compose/handlers_setup.go) |
+| `zalo-domain-file/per-ip` | 60 | 1m0s | [internal/modules/capture/zalodomain.go:229](../../backend/internal/modules/capture/zalodomain.go) |
 
 ## Website form defaults
 

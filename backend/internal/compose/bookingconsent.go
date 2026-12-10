@@ -182,8 +182,8 @@ func (a bookingConsentAdapter) CaptureLeadBookingConsent(ctx context.Context, le
 // Its own transaction. The booking is already committed by the time this runs —
 // it has to be, since the row cites the meeting as its evidence — so there is no
 // transaction left to join, and nothing here may take the meeting back.
-func (a bookingConsentAdapter) RecordBookingInquiry(ctx context.Context, contactID, activityID ids.UUID) error {
-	return a.store.RecordInquiry(ctx, ids.From[ids.ContactKind](contactID), activityID)
+func (a bookingConsentAdapter) RecordBookingInquiry(ctx context.Context, contactID, activityID ids.UUID, address string) error {
+	return a.store.RecordInquiry(ctx, ids.From[ids.ContactKind](contactID), activityID, address)
 }
 
 // ask mails the confirmation link an affirmative tick earns. It runs after the

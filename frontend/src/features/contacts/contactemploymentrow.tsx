@@ -90,9 +90,12 @@ export function EmploymentRow({
             name={employment.company_name ?? null}
             onRemove={onRemove}
           >
-            <Button onClick={onEdit}>{t("employment.edit")}</Button>
+            <Button action="edit" onClick={onEdit}>
+              {t("employment.edit")}
+            </Button>
             {stillHeld(employment, employmentZone) && (
               <Button
+                action="setEndDate"
                 disabled={ending}
                 onClick={() => actions.end.mutate(employment)}
               >

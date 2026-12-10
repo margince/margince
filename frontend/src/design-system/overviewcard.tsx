@@ -1,21 +1,26 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { EmptyState } from "./atoms";
 import { Panel } from "./panel";
 import "./overviewcard.css";
 
 /**
- * One card under a record's How it stands: a title with one link at its
+ * One card under a record's Focus card: a title with one link at its
  * end, then rows parted by hairlines. No band under the title, no count and
- * no chevron; the link names the tab that holds the whole list. It is a
+ * no chevron. The link names the tab that holds the whole list. It is a
  * `Panel` with a flat head. `empty` stands in for the rows when there are
- * none, with `emptyAction` as its verb. `foot` is one closing line about the
+ * none, with `emptyAction` as its verb. With `glyph`, the card's subject, it
+ * is `EmptyState`'s one line. A card holding only that line folds to the
+ * height of its title and sentence. `foot` is one closing line about the
  * whole card, in warning ink with `footTone="warn"`.
  */
 export function OverviewCard({
   title,
   action,
+  glyph,
   empty,
   emptyAction,
   foot,
@@ -25,6 +30,7 @@ export function OverviewCard({
 }: Readonly<{
   title: ReactNode;
   action?: ReactNode;
+  glyph?: LucideIcon;
   empty?: ReactNode;
   emptyAction?: ReactNode;
   foot?: ReactNode;
@@ -39,6 +45,10 @@ export function OverviewCard({
       <div className="overviewcard-body">
         {hasBody ? (
           children
+        ) : glyph && empty ? (
+          <EmptyState glyph={glyph} action={emptyAction}>
+            {empty}
+          </EmptyState>
         ) : (
           <div className="overviewcard-empty">
             {empty && <p className="overviewcard-empty-words">{empty}</p>}

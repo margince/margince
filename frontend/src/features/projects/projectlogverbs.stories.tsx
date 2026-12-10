@@ -25,13 +25,6 @@ const OPEN: ActivityGate = {
   sentenceId: "log-refused",
 };
 
-const REFUSED: ActivityGate = {
-  refusedId: "log-refused",
-  pending: false,
-  sentenceId: "log-refused",
-  refusalKey: "record.roleReadsOnly",
-};
-
 function ProjectLogStory({
   activity,
   opened,
@@ -40,6 +33,7 @@ function ProjectLogStory({
   return (
     <ProjectLogVerbs
       projectId="pr-1"
+      offered
       activity={activity}
       drawer={drawer}
       onDrawer={setDrawer}
@@ -59,9 +53,6 @@ function verbs(activity: ActivityGate, opened: LogDrawer = null) {
 }
 
 export const Live: Story = { render: verbs(OPEN) };
-
-/** A seat that may not log: the verb stays, refused, over the one sentence. */
-export const Refused: Story = { render: verbs(REFUSED) };
 
 /** The drawer the menu's Add task opens, on the task form. */
 export const AddTaskOpen: Story = { render: verbs(OPEN, "task") };

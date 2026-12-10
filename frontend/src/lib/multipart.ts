@@ -35,3 +35,46 @@ export async function postMultipart(
   }
   return payload;
 }
+
+// postMultipartProgress is postMultipart for one large file, with the bytes
+// sent reported as a fraction. fetch cannot report an upload, so this one case
+// goes through XMLHttpRequest. A body that does not parse still carries the
+// status, so a proxy's refusal is told apart from a dropped connection.
+export function postMultipartProgress(
+  path: string,
+  file: File,
+  onProgress: (fraction: number) => void,
+): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    // contract-fetch:allow multipart: the generated client cannot carry a file part
+    request.open("POST", path);
+    request.withCredentials = true;
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(event.loaded / event.total);
+      }
+    };
+    request.onerror = () => reject(new TypeError("upload failed"));
+    request.onload = () => {
+      let payload: unknown;
+      try {
+        payload = JSON.parse(request.responseText);
+      } catch {
+        payload = undefined;
+      }
+      if (request.status >= 200 && request.status < 300) {
+        resolve(payload);
+        return;
+      }
+      try {
+        throwProblem(payload ?? { status: request.status });
+      } catch (error) {
+        reject(error);
+      }
+    };
+    const body = new FormData();
+    body.append("file", file);
+    request.send(body);
+  });
+}

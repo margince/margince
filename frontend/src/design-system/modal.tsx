@@ -15,6 +15,7 @@ import { ClosesWithPage } from "../lib/pageleave";
 import { useShortcutHandler } from "../lib/shortcuts";
 import { UnsavedContext, useUnsavedRegistry } from "../lib/unsavedclaims";
 import { useBackdropDismiss } from "./backdrop";
+import { OutsideMenu } from "./button";
 import { ConfirmModal } from "./confirmmodal";
 import { useDialogFocus } from "./dialogfocus";
 import { submitDialogForm } from "./dialogsubmit";
@@ -212,7 +213,7 @@ export function Modal({
         tabIndex={-1}
       >
         <UnsavedContext.Provider value={drafts}>
-          {children}
+          <OutsideMenu>{children}</OutsideMenu>
         </UnsavedContext.Provider>
         {/* A draft the page's guard holds is the guard's question to ask. */}
         <ClosesWithPage
