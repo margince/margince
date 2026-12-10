@@ -14351,7 +14351,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Dán tên tệp HTML mà Zalo cấp, ví dụ zalo_verifier…html. Thẻ meta mà Zalo hiển thị cũng được.",
   "addChannel.zalo.verifierReplaces":
     "Margince chỉ phục vụ một tệp. Lưu tệp khác sẽ thay thế {file}, và Zalo sẽ không còn kiểm tra được tên miền bằng {file}.",
-  "addChannel.zalo.verifierNeeded": "Hãy dán tên tệp mà Zalo cấp trước.",
+  "addChannel.zalo.verifierNeeded": "Dán tên tệp mà Zalo cấp trước.",
   "addChannel.zalo.verifierStop": "Ngừng phục vụ tệp",
   "addChannel.zalo.verifierStopTitle": "Ngừng phục vụ tệp của Zalo?",
   "addChannel.zalo.verifierStopBody":
