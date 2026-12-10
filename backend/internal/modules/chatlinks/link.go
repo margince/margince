@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -160,6 +161,15 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 		if guests, err = s.invitees(ctx, kind, id, facts); err != nil {
 			return State{}, err
 		}
+		if req.Provider == ProviderSlack {
+			email := correspondence.Fold(req.participant.verifiedEmail)
+			if email == "" {
+				return State{}, messaging.ErrConsentRequired
+			}
+			if guests.linker != email {
+				return State{}, ErrLinkerNotInChat
+			}
+		}
 	}
 	channel, err := resolveChannel(ctx, session.Chat, s.linkedName(session.Chat, session.ConnectionID), kind, id, facts.name, req)
 	if err != nil {
@@ -176,7 +186,7 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 	}
 	var invites *Invites
 	if req.Mode == ModeCreate {
-		invites, err = invite(ctx, session.Chat, channel.Slug, guests)
+		invites, err = invite(ctx, session.Chat, req.Provider, channel.Slug, guests)
 		if err != nil {
 			return State{}, err
 		}
@@ -411,6 +421,8 @@ func ChatFailure(err error) error {
 		return fmt.Errorf("%w: %w", ErrChannelNotFound, err)
 	case errors.Is(err, dispact.ErrNotMember):
 		return fmt.Errorf("%w: %w", ErrBotNotMember, err)
+	case errors.Is(err, chatwire.ErrNameTaken):
+		return fmt.Errorf("%w: %w", ErrChannelNameTaken, err)
 	case errors.Is(err, dispact.ErrNameRefused):
 		return fmt.Errorf("%w: %w", ErrChannelNameRefused, err)
 	}
