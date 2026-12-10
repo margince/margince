@@ -246,9 +246,7 @@ export const SEARCH_HIT_KIND_KEY: Readonly<
 // The singular name of the record type a grant's object stands for, or
 // undefined where the object is not a searchable record type.
 export function recordNounKey(object: string): MessageKey | undefined {
-  return Object.hasOwn(SEARCH_HIT_KIND_KEY, object)
-    ? SEARCH_HIT_KIND_KEY[object as CoreSearchHitType]
-    : undefined;
+  return isCoreSearchHitType(object) ? SEARCH_HIT_KIND_KEY[object] : undefined;
 }
 
 /**

@@ -3097,7 +3097,7 @@
   "vcardImport.action": "Nhập vCard",
   "vcardImport.title": "Nhập danh thiếp",
   "create.failedKept": "Nội dung đã nhập vẫn được giữ. Hãy thử lại.",
-  "create.notSavedNamed": "{record}: chưa lưu được",
+  "create.notSavedNamed": "{record}: không thể lưu",
   "history.field.salutation": "Danh xưng",
   "create.addressLine1": "Số nhà và tên đường",
   "create.addressLine2": "Địa chỉ dòng 2",

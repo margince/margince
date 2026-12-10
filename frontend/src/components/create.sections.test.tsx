@@ -12,7 +12,7 @@ import {
   CreateRecordModal,
   type FormSection,
 } from "./create";
-import { FormRefusal } from "./create.sections";
+import { refusalTitle } from "./create.sections";
 
 afterEach(cleanup);
 
@@ -160,23 +160,20 @@ describe("a record form's sections", () => {
   });
 });
 
-describe("FormRefusal", () => {
-  const draw = (noun?: "search.kind.company") =>
-    render(
-      <LocaleProvider initial="en">
-        <FormRefusal noun={noun} error="The server said no." />
-      </LocaleProvider>,
-    );
+describe("refusalTitle", () => {
+  const name = (key: string) =>
+    key === "search.kind.company" ? "Company" : key;
 
-  it("titles a refusal with the record's name when it has one", () => {
-    draw("search.kind.company");
-    expect(screen.getByText("Company not saved")).toBeTruthy();
-    expect(screen.getByText("The server said no.")).toBeTruthy();
+  it("names the record a create was making", () => {
+    expect(refusalTitle("search.kind.company", name)).toEqual({
+      titleKey: "create.notSavedNamed",
+      titleValues: { record: "Company" },
+    });
   });
 
-  it('titles it "Record not saved" when no name was given, as an edit does', () => {
-    draw();
-    expect(screen.getByText(en["create.notSaved"])).toBeTruthy();
-    expect(screen.getByText("The server said no.")).toBeTruthy();
+  it("falls back to the generic title for an edit or an unnamed record", () => {
+    expect(refusalTitle(undefined, name)).toEqual({
+      titleKey: "create.notSaved",
+    });
   });
 });

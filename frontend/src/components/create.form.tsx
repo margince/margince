@@ -8,6 +8,7 @@ import {
 import { Button } from "../design-system/atoms";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { useSinglePress } from "../design-system/presslatch";
+import { WriteRefused } from "../design-system/querystates";
 import { RecordFormDialog } from "../design-system/recordformdialog";
 import { useFieldFaults } from "../design-system/savepage";
 import { type Locale, useLocale, useT } from "../i18n";
@@ -30,8 +31,8 @@ import {
 import { usePrefilledPick } from "./create.offered";
 import {
   FieldRow,
-  FormRefusal,
   foldsHolding,
+  refusalTitle,
   SectionRuns,
   sectionFaults,
   withFold,
@@ -328,9 +329,9 @@ export function RecordFormBody({
           reason is the only thing saying why the form is still open. */}
       {notice}
       {!notice && (
-        <FormRefusal
-          noun={intent === "create" ? recordNoun : undefined}
-          error={error}
+        <WriteRefused
+          {...refusalTitle(intent === "create" ? recordNoun : undefined, t)}
+          message={error}
         />
       )}
       {!notice && existing && resolveExisting && !linked && (

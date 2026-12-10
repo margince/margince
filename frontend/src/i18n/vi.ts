@@ -8107,7 +8107,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.duplicate.named": "{name} đã có địa chỉ này.",
   "contact.duplicate.open": "Mở {name}",
   "create.failedKept": "Nội dung đã nhập vẫn được giữ. Hãy thử lại.",
-  "create.notSavedNamed": "{record}: chưa lưu được",
+  "create.notSavedNamed": "{record}: không thể lưu",
   "create.company": "Công ty mới",
   "create.lead": "Lead mới",
   "create.deal": "Deal mới",
