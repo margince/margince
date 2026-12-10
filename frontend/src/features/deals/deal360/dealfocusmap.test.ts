@@ -175,6 +175,22 @@ describe("an open deal's status line", () => {
     ).toBeUndefined();
   });
 
+  it("keeps the model's date and source when the activity scope note is added", () => {
+    const old: DealStandingHead = {
+      ...live,
+      readAt: "2026-05-26T09:00:00Z",
+      sources: { by: "model", count: 1 },
+    };
+    const focus = openDealStatus(
+      old,
+      { ...old.verdict, note: t("deal.verdict.clockScope") },
+      inputs(),
+      words,
+    );
+    expect(focus.fromRecords).toBe(false);
+    expect(focus.status.updated).toBe(t("focus.updated", { date: "26 May" }));
+  });
+
   it("says a fact off the record is the record's, undated", () => {
     const fact: StandingVerdict = { word: "Gone quiet", tone: "danger" };
     const focus = openDealStatus(

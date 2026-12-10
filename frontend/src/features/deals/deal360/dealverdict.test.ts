@@ -45,7 +45,10 @@ function verdictFor(
 
 describe("an open deal's verdict", () => {
   it("keeps the written call when no fact on the record overrides it", () => {
-    expect(verdictFor({})).toBe(written);
+    expect(verdictFor({})).toEqual({
+      ...written,
+      note: t("deal.verdict.clockScope"),
+    });
   });
 
   it("says the reader owes the buyer a reply, and for how long", () => {
@@ -70,6 +73,7 @@ describe("an open deal's verdict", () => {
       word: t("deal.verdict.yourMove"),
       sentence: "The buyer wrote 3 days ago and is waiting for a reply.",
       tone: "warning",
+      note: t("deal.verdict.clockScope"),
     });
   });
 
@@ -96,6 +100,7 @@ describe("an open deal's verdict", () => {
       word: t("deal.verdict.youReplied"),
       sentence: t("deal.verdict.youRepliedOn", { date: "27 May" }),
       tone: "neutral",
+      note: t("deal.verdict.clockScope"),
     });
   });
 
@@ -104,6 +109,7 @@ describe("an open deal's verdict", () => {
       word: t("deal.verdict.teamReplied"),
       sentence: t("deal.verdict.teamRepliedOn", { date: "27 May" }),
       tone: "neutral",
+      note: t("deal.verdict.clockScope"),
     });
   });
 
@@ -129,6 +135,7 @@ describe("an open deal's verdict", () => {
       word: t("deal.verdict.goneQuiet"),
       sentence: t("deal.verdict.goneQuietSince", { date: "28 May" }),
       tone: "danger",
+      note: t("deal.verdict.clockScope"),
     });
   });
 
@@ -159,6 +166,7 @@ describe("an open deal's verdict", () => {
     expect(verdictFor({ wait_until: "2026-06-12T00:00:00Z" })).toMatchObject({
       word: t("deal.verdict.onHold"),
       tone: "neutral",
+      note: t("deal.verdict.clockScope"),
     });
   });
 
@@ -172,6 +180,7 @@ describe("an open deal's verdict", () => {
         word: t("deal.verdict.waitOver"),
         sentence: t("deal.verdict.waitOverSince", { date }),
         tone: "warning",
+        note: t("deal.verdict.clockScope"),
       });
     },
   );
@@ -180,6 +189,7 @@ describe("an open deal's verdict", () => {
     expect(verdictFor({ expected_close_date: "2020-01-15" })).toMatchObject({
       word: t("deal.verdict.overdueToClose"),
       tone: "warning",
+      note: t("deal.verdict.clockScope"),
     });
   });
 
@@ -188,6 +198,9 @@ describe("an open deal's verdict", () => {
   });
 
   it("keeps a named blocker over every recorded fact", () => {
-    expect(verdictFor({ stalled: true }, undefined, "blocked")).toBe(written);
+    expect(verdictFor({ stalled: true }, undefined, "blocked")).toEqual({
+      ...written,
+      note: t("deal.verdict.clockScope"),
+    });
   });
 });

@@ -1017,7 +1017,7 @@
   grid-column: 3;
   justify-self: end;
 }
-.meta-row > .emailentry,
+.meta-row > .emailentry-shell,
 .meta-row > .meta-row-entry {
   grid-row: 2;
   grid-column: 2;
@@ -1025,7 +1025,7 @@
 /* The entry is a pressable plate with its own inset, so its words started a
    pad to the right of the meta line above them. Pulled out by that inset, the
    words line up with the meta and the hover plate still surrounds them. */
-.meta-row > .emailentry {
+.meta-row > .emailentry-shell {
   /* ds:ignore pulls the plate out by its own inset so its words align with the
      meta line; the primitive's inset is what is being cancelled */
   margin-inline: calc(-1 * var(--space-3));

@@ -99,7 +99,8 @@ export function openDealStatus(
   { deal, asOf, card }: Pick<DealStandingInputs, "deal" | "asOf" | "card">,
   { t, locale, zone }: DealFocusWords,
 ): DealFocusStatus {
-  const fromRecords = open !== head.verdict;
+  const fromRecords =
+    open.word !== head.verdict.word || open.sentence !== head.verdict.sentence;
   const served = fromRecords ? undefined : card?.verdict?.driver;
   // The meeting move's own sentence counts the days since the last exchange,
   // so the status line beside it says only that nothing is agreed.

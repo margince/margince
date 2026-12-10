@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/logactivity.polish.tsx backend/internal/compose/rewrite frontend/src/design-system/provenance.tsx frontend/src/components/addedby.tsx frontend/src/lib/addedby.ts frontend/src/design-system/readerrendering.tsx backend/internal/compose/readerrendering frontend/src/app/ai-activity.ts frontend/src/app/agentrail.tsx frontend/src/features/voice-knowledge/documentextraction.tsx backend/internal/modules/aiactivity backend/internal/modules/ai backend/internal/platform/providerhealthstore backend/internal/compose/projecthealthscan.go frontend/src/design-system/transcriptread.tsx backend/internal/compose/transcriptsummary -->
+<!-- describes: backend/internal/compose/contactbrief/service.go backend/internal/compose/companybrief/service.go frontend/src/components/logactivity.polish.tsx backend/internal/compose/rewrite frontend/src/design-system/provenance.tsx frontend/src/components/addedby.tsx frontend/src/lib/addedby.ts frontend/src/design-system/readerrendering.tsx backend/internal/compose/readerrendering frontend/src/app/ai-activity.ts frontend/src/app/agentrail.tsx frontend/src/features/voice-knowledge/documentextraction.tsx backend/internal/modules/aiactivity backend/internal/modules/ai backend/internal/platform/providerhealthstore backend/internal/compose/projecthealthscan.go frontend/src/design-system/transcriptread.tsx backend/internal/compose/transcriptsummary -->
 # What the AI does, and what it does not
 
 What the AI makes for you, and how to read it. The rules that limit it (the
@@ -65,7 +65,9 @@ quoted messages stay as written. Older text without this record keeps its origin
 Also called: translation, show in English, read in German.
 
 ### Which language does the AI write in?
-The relationship summary uses the language your administrator set for the installation, but its contents are made from the records each reader can see. The company overview and the growth fit are made for each reader, so they use the language you set for yourself. So does an answer only you see, such as **Ask about this company**.
+A company's relationship summary uses the language your administrator set for the installation. Its contents come only from records you can see.
+
+A contact summary uses the language you set for yourself, as do the company overview and growth fit. So does an answer only you see, such as **Ask about this company**.
 Also called: AI language, wrong language, summary in English.
 
 ### What happens to my mail and enrichment while the AI provider is down?

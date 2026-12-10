@@ -200,6 +200,8 @@ function MessageWords({
  * said, and when. The row has already placed the conversation on the axis, so
  * a member carries no gutter, rail or kind. It carries a chip only where it
  * differs from the conversation (another channel, a sealed audience, files).
+ *
+ * The opener and expandable words are siblings so the toggle stays a separate control.
  */
 function ThreadMessage({
   entry,
@@ -217,6 +219,8 @@ function ThreadMessage({
 }>) {
   const { locale } = useLocale();
   const t = useT();
+  const wordsId = useId();
+  const dateId = useId();
   const lead = messageLead(entry, t);
   const visibility = messageVisibilityState(entry);
   const onOpen = threadMessageOpener(entry);
@@ -242,7 +246,7 @@ function ThreadMessage({
   const content = (
     <>
       <MessageMark entry={entry} />
-      <span className="tl-msg-body">
+      <span id={wordsId} className="tl-msg-body">
         <span className="tl-msg-lead">
           <b className="tl-msg-who">{lead.actor}</b>
           {lead.verb && <span>{lead.verb}</span>}
@@ -260,21 +264,24 @@ function ThreadMessage({
         </span>
         {showWords && <MessageWords entry={entry} t={t} />}
       </span>
-      <span className="tl-msg-when t-num">{when}</span>
+      <span id={dateId} className="tl-msg-when t-num">
+        {when}
+      </span>
     </>
   );
-  if (!onOpen) {
-    return <div className="tl-msg">{content}</div>;
-  }
   return (
-    <button
-      type="button"
-      className="tl-msg tl-msg-open"
-      onClick={onOpen}
-      aria-haspopup="dialog"
-    >
+    <div className={`tl-msg tl-msg-shell${onOpen ? " tl-msg-open" : ""}`}>
       {content}
-    </button>
+      {onOpen && (
+        <button
+          type="button"
+          className="tl-msg-opener"
+          aria-labelledby={`${wordsId} ${dateId}`}
+          onClick={onOpen}
+          aria-haspopup="dialog"
+        />
+      )}
+    </div>
   );
 }
 

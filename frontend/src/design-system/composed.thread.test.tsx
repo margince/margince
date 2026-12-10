@@ -282,11 +282,11 @@ describe("a thread's card", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: /earlier/ }));
-    await user.click(screen.getByText("what m1 said"));
+    await user.click(screen.getByRole("button", { name: /what m1 said/ }));
     expect(opened).toEqual(["m1"]);
     expect(
       document
-        .querySelector('[data-entry="m2"] .tl-msg-open')
+        .querySelector('[data-entry="m2"] .tl-msg-opener')
         ?.getAttribute("aria-haspopup"),
     ).toBe("dialog");
   });

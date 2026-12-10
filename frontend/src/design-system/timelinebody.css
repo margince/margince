@@ -136,22 +136,25 @@
    subject first and strong, who and which way under it in the meta voice, two
    lines of the message, and only the marks that differ from the default. The
    gutter and rail already place it, so it drops its own padding. */
-.timeline .tl-body > .emailentry {
+.timeline .tl-body > .emailentry-shell > .emailentry {
   padding: 0;
   gap: var(--space-1);
 }
-.timeline .tl-body > .emailentry .emailentry__subject {
+.timeline .tl-body > .emailentry-shell > .emailentry .emailentry__subject {
   order: -1;
 }
-.timeline .tl-body > .emailentry .emailentry__lead > svg {
+.timeline .tl-body > .emailentry-shell > .emailentry .emailentry__lead > svg {
   width: 12px;
   height: 12px;
 }
-.timeline .tl-body > .emailentry .emailentry__preview {
+.timeline .tl-body > .emailentry-shell > .emailentry .emailentry__preview {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: normal;
+}
+.timeline .tl-body > .emailentry-shell > .btn {
+  margin-inline: 0;
 }
 .timeline
   .emailentry__marks
@@ -174,6 +177,29 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+/* The opener covers the row while its text controls remain separate buttons. */
+.tl-msg-shell {
+  position: relative;
+}
+.tl-msg-opener {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.tl-msg-opener:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+.tl-msg-shell button:not(.tl-msg-opener),
+.tl-msg-shell a {
+  position: relative;
+  z-index: 1;
 }
 
 /* One message: the face, the words, and the moment. Pulled out by its own
