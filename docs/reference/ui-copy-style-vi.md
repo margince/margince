@@ -51,7 +51,7 @@ reviewer reads a Vietnamese change against this page.
   "ạ"; no "xin" except "Xin cảm ơn" on an outsider page; no mixed address on one surface.
 - **A contact who acts** is người liên hệ or người này; the stored record stays liên hệ. "Người liên hệ chỉ
   đọc phần này"; "Gửi email cho người này một liên kết riêng". Such a key joins the Vietnamese human-sense
-  list in `record-noun.test.ts`.
+  list in `record-noun.fixtures.ts`.
 - **Five consent keys follow the server**: `confirm.marketing.*` and `confirm.subscription.*` equal the
   server copy in `backend/internal/platform/mailcopy/catalog.go` byte for byte, and a consent proof records
   that wording. They change there first, with `marketingQuestionVersion` bumped; the gate skips them.
@@ -289,7 +289,7 @@ one that does stays plain, held by the reviewer in the sense its row gives.
 | Writing voice, its profile, its corpus; signing secret; champion | giọng văn, hồ sơ giọng văn, kho văn mẫu, a writing sample văn mẫu; khóa ký; người ủng hộ | mẫu văn for a writing sample |
 
 **người** appears only where a human being is meant, and then the key is on the
-Vietnamese human-sense list in `record-noun.test.ts`. Prefer thành viên, quản
+Vietnamese human-sense list in `record-noun.fixtures.ts`. Prefer thành viên, quản
 trị viên or ai where they read naturally.
 
 ## Worked pairs from the native review

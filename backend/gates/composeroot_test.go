@@ -242,7 +242,9 @@ const (
 	// mail beside the extractor rule.
 	// Raised by 20 for the history file import's wiring: its handler seam and generated stubs.
 	// Greeting selection and earlier-turn payloads bind the private drafting seams.
-	composeRootProductionLines = 234_619
+	// Raised by 1 for the server wrapping its routes in the Zalo domain file
+	// it answers at the host root.
+	composeRootProductionLines = 234_620
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
