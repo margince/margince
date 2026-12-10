@@ -126,6 +126,45 @@ func (m *stalledMarks) Mark(context.Context, string, time.Time, time.Duration) e
 	return nil
 }
 
+// heldContexts writes only once released, and reports whether its write
+// context was still live then. It keeps the context a read came with.
+type heldContexts struct {
+	memoryMarks
+	release   chan struct{}
+	writeLive chan error
+	read      context.Context
+}
+
+func (m *heldContexts) Mark(ctx context.Context, _ string, _ time.Time, _ time.Duration) error {
+	<-m.release
+	m.writeLive <- ctx.Err()
+	return nil
+}
+
+func (m *heldContexts) LastOf(ctx context.Context, keys []string) ([]time.Time, error) {
+	m.read = ctx
+	return make([]time.Time, len(keys)), nil
+}
+
+// A mark goes on after the answer that stopped waiting for it. A read of the
+// marks gives up rather than stall the page that asked.
+func TestAMarkOutlivesItsAnswerAndAReadIsBounded(t *testing.T) {
+	marks := &heldContexts{release: make(chan struct{}), writeLive: make(chan error, 1)}
+	checks := NewSetupChecks(func() SetupMarks { return marks }, func() time.Time { return setupCheckedAt }, slog.New(slog.DiscardHandler))
+	// A request out of time stands for one past setupMarkWait, without a real wait.
+	answered, cancel := context.WithDeadline(t.Context(), time.Unix(0, 0))
+	checks.mark(answered, zaloReachedKey)
+	cancel()
+	close(marks.release)
+	if err := <-marks.writeLive; err != nil {
+		t.Errorf("the write's context ended with the answer (%v), want it to go on", err)
+	}
+	checks.zaloReached(t.Context())
+	if deadline, ok := marks.read.Deadline(); !ok || time.Until(deadline) > setupMarkWait {
+		t.Errorf("the read's deadline is %v (set %t), want at most %v away", deadline, ok, setupMarkWait)
+	}
+}
+
 func TestAStalledStoreDoesNotHoldTheZaloAnswer(t *testing.T) {
 	marks := &stalledMarks{release: make(chan struct{})}
 	t.Cleanup(func() { close(marks.release) })

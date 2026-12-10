@@ -218,7 +218,9 @@ func (s *ChannelStore) checkWhatsAppWith(ctx context.Context, id ids.UUID, conn 
 	caller := whatsapp.Caller{Token: token, AppSecret: events.AppSecret}
 	setup, err := s.ensureWhatsAppSetup(ctx, caller, conn.WABAID, conn.PhoneNumberID, hook)
 	if err == nil && hook != nil {
-		err = s.refuseAccountTakenOver(ctx, caller, conn.WABAID, setup.app, webhookURL)
+		if takenOver := s.refuseAccountTakenOver(ctx, caller, conn.WABAID, setup.app, webhookURL); takenOver != nil {
+			err = &tokenAcceptedError{takenOver}
+		}
 	}
 	return setup, err
 }
@@ -300,6 +302,31 @@ func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, caller whatsapp.
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
+	setup, err := s.ensureWhatsAppSubscription(ctx, caller, wabaID, phoneID, numbers, hook)
+	if err != nil {
+		return WhatsAppSetup{}, &tokenAcceptedError{err}
+	}
+	return setup, nil
+}
+
+// tokenAcceptedError is a check that failed after Meta answered a call made
+// with the token, so the token itself works.
+type tokenAcceptedError struct{ error }
+
+func (e *tokenAcceptedError) Unwrap() error { return e.error }
+
+// metaAcceptedToken reports whether Meta answered with the token during a
+// check that ended in err.
+func metaAcceptedToken(err error) bool {
+	var accepted *tokenAcceptedError
+	return err == nil || errors.As(err, &accepted)
+}
+
+// ensureWhatsAppSubscription finds the number among the account's numbers,
+// then makes sure the token's app is subscribed to the account.
+func (s *ChannelStore) ensureWhatsAppSubscription(ctx context.Context, caller whatsapp.Caller, wabaID, phoneID string,
+	numbers []whatsapp.PhoneNumber, hook *whatsapp.Webhook,
+) (WhatsAppSetup, error) {
 	at := slices.IndexFunc(numbers, func(n whatsapp.PhoneNumber) bool { return n.ID == phoneID })
 	if at < 0 {
 		return WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberNotInAccount}

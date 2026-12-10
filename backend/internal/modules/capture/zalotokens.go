@@ -48,6 +48,9 @@ type ZaloRenewer struct {
 	// database.WithTx. It is the boundary a test breaks to make a
 	// commit's outcome unclear.
 	Tx func(ctx context.Context, fn func(pgx.Tx) error) error
+	// RefreshWithin bounds Zalo's answer to a refresh, so the save after it
+	// keeps the rest of the caller's deadline. Zero leaves the caller's alone.
+	RefreshWithin time.Duration
 }
 
 func (r *ZaloRenewer) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
@@ -121,6 +124,9 @@ type zaloRenewal struct {
 	// renewed says the transaction stored a new pair. A renewal now that found
 	// a fresh pair holds that pair's access token unrenewed.
 	renewed bool
+	// early says a renewal now asked for a pair the pass would not renew yet.
+	// Its failure leaves a working pair, so no renewal failure is recorded.
+	early bool
 }
 
 func (r *ZaloRenewer) renewOne(ctx context.Context, workspace, id ids.UUID, due zaloRenewalDue) (zaloRenewal, error) {
@@ -136,7 +142,7 @@ func (r *ZaloRenewer) renewOne(ctx context.Context, workspace, id ids.UUID, due 
 			StopPollingChannelConnection(ctx, r.Pool, id, channelStatusReauthRequired, "zalo refused the refresh token"))
 	}
 	if !done.spent {
-		if refusal, ok := unspentRefusal(ctx, err); ok {
+		if refusal, ok := unspentRefusal(ctx, err); ok && !done.early {
 			err = errors.Join(err, r.recordRefusal(ctx, id, refusal))
 		}
 		return done, err
@@ -252,12 +258,13 @@ func (r *ZaloRenewer) renewLocked(ctx context.Context, tx pgx.Tx, workspace, id 
 	if due == renewNow && row.fresh {
 		return zaloRenewal{access: tokens.AccessToken, expiresAt: tokens.ExpiresAt}, nil
 	}
-	pair, err := r.Client.Refresh(ctx, zalo.App{ID: row.appID, Secret: secrets.AppSecret}, tokens.RefreshToken)
+	early := tokens.ExpiresAt.Sub(r.Now()) > ZaloRenewWithin
+	pair, err := r.refresh(ctx, zalo.App{ID: row.appID, Secret: secrets.AppSecret}, tokens.RefreshToken)
 	if errors.Is(err, zalo.ErrReauthRequired) {
 		return zaloRenewal{refused: true}, nil
 	}
 	if err != nil {
-		return zaloRenewal{}, err
+		return zaloRenewal{early: early}, err
 	}
 	// From here Zalo has spent the old refresh token.
 	renewed := zaloTokens{AccessToken: pair.AccessToken, RefreshToken: pair.RefreshToken, ExpiresAt: r.Now().Add(pair.ExpiresIn).UTC()}
@@ -266,6 +273,15 @@ func (r *ZaloRenewer) renewLocked(ctx context.Context, tx pgx.Tx, workspace, id 
 		return zaloRenewal{newRef: newRef, spent: true}, err
 	}
 	return zaloRenewal{oldRef: keyvault.Ref(row.tokenRef), newRef: newRef, spent: true, renewed: true, access: renewed.AccessToken, expiresAt: renewed.ExpiresAt}, nil
+}
+
+func (r *ZaloRenewer) refresh(ctx context.Context, app zalo.App, refreshToken string) (zalo.TokenPair, error) {
+	if r.RefreshWithin > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, r.RefreshWithin)
+		defer cancel()
+	}
+	return r.Client.Refresh(ctx, app, refreshToken)
 }
 
 // storeRenewedPair seals the pair Zalo issued and points the connection at it.

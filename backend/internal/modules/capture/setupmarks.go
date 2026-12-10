@@ -62,6 +62,9 @@ func NewSetupChecks(marks func() SetupMarks, now func() time.Time, log *slog.Log
 	return SetupChecks{marks: marks, now: now, log: log}
 }
 
+// setupMarkWrite bounds a mark's write once the answer stopped waiting for it.
+const setupMarkWrite = 5 * time.Second
+
 // mark never fails or holds up the webhook answer it rides on: the provider's
 // check succeeded whether or not the moment could be kept. A write still
 // running after setupMarkWait goes on, and the answer goes out without it.
@@ -73,19 +76,21 @@ func (c SetupChecks) mark(ctx context.Context, key string) {
 	if store == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(ctx, setupMarkWait)
-	defer cancel()
+	write, cancelWrite := context.WithTimeout(context.WithoutCancel(ctx), setupMarkWrite)
+	wait, cancelWait := context.WithTimeout(ctx, setupMarkWait)
+	defer cancelWait()
 	at := c.now()
 	recorded := make(chan struct{})
 	go func() {
 		defer close(recorded)
-		if err := store.Mark(ctx, key, at, setupMarkTTL); err != nil {
-			c.log.WarnContext(ctx, "capture: a setup check could not be recorded", "mark", key, "err", err)
+		defer cancelWrite()
+		if err := store.Mark(write, key, at, setupMarkTTL); err != nil {
+			c.log.WarnContext(write, "capture: a setup check could not be recorded", "mark", key, "err", err)
 		}
 	}()
 	select {
 	case <-recorded:
-	case <-ctx.Done():
+	case <-wait.Done():
 	}
 }
 
@@ -100,7 +105,9 @@ func (c SetupChecks) lastOf(ctx context.Context, keys []string) (moments []*time
 	if store == nil {
 		return moments, true
 	}
-	held, err := store.LastOf(ctx, keys)
+	reading, cancel := context.WithTimeout(ctx, setupMarkWait)
+	defer cancel()
+	held, err := store.LastOf(reading, keys)
 	if err != nil || len(held) != len(keys) {
 		c.log.WarnContext(ctx, "capture: the setup checks could not be read", "marks", len(keys), "err", err)
 		return moments, false
