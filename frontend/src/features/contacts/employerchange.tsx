@@ -118,7 +118,7 @@ export function ChangeEmployerModal({
         is_current_primary: employer.is_current_primary && !named,
       };
       if (answer.fate === "wrong") {
-        await actions.remove.mutateAsync(employer.relationship_id);
+        await actions.remove.mutateAsync(employer);
       } else {
         await actions.end.mutateAsync(old);
       }

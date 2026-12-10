@@ -158,10 +158,11 @@ function useImportVCards(companyId: string | undefined) {
       return payload;
     },
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ["contacts"] });
-      if (companyId !== undefined) {
-        await refreshCompanyContacts(client, companyId);
-      }
+      // A card's company line finds or makes a company, on a company's page or not.
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["contacts"] }),
+        refreshCompanyContacts(client, companyId),
+      ]);
     },
   });
 }

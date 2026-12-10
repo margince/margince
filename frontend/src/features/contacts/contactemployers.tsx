@@ -11,6 +11,7 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
+import { refreshCompanyContacts } from "../../lib/companycontacts.keys";
 import {
   stillHeld,
   today,
@@ -87,30 +88,24 @@ export function useEmploymentActions(contactId: string) {
   const t = useT();
   const zone = useEmploymentZone();
   const queryClient = useQueryClient();
-  // The keys are independent, so their refetches run side by side.
-  const invalidate = async () => {
+  // A job that starts, ends or changes moves its company's contact count,
+  // roster and coverage. The keys are independent, so they refetch side by side.
+  const invalidateWithCompany = async (companyId: string | undefined) => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["contact360", contactId] }),
       queryClient.invalidateQueries({
         queryKey: ["contactEmployments", contactId],
       }),
       queryClient.invalidateQueries({ queryKey: ["contactBrief", contactId] }),
-      queryClient.invalidateQueries({ queryKey: ["companies"] }),
+      refreshCompanyContacts(queryClient, companyId),
     ]);
   };
-  // A job that ends or changes moves its company's contact count, which the
-  // row reads from the company's own record.
-  const invalidateWithCompany = async (companyId: string) => {
-    await Promise.all([
-      invalidate(),
-      queryClient.invalidateQueries({ queryKey: ["company", companyId] }),
-    ]);
-  };
+  const invalidate = () => invalidateWithCompany(undefined);
   const create = useMutation({
     mutationFn: async (body: CreateRelationshipRequest) => {
       return unwrap(await api.POST("/relationships", { body }));
     },
-    onSuccess: invalidate,
+    onSuccess: (saved) => invalidateWithCompany(saved.company_id ?? undefined),
   });
   const end = useMutation({
     mutationFn: (employment: Employment) =>
@@ -130,14 +125,15 @@ export function useEmploymentActions(contactId: string) {
       invalidateWithCompany(employment.company_id),
   });
   const remove = useMutation({
-    mutationFn: async (relationshipId: string) => {
+    mutationFn: async (employment: Employment) => {
       unwrap(
         await api.DELETE("/relationships/{id}", {
-          params: { path: { id: relationshipId } },
+          params: { path: { id: employment.relationship_id } },
         }),
       );
     },
-    onSuccess: invalidate,
+    onSuccess: (_removed, employment) =>
+      invalidateWithCompany(employment.company_id),
   });
   return { create, end, update, remove, invalidate, invalidateWithCompany };
 }
@@ -376,7 +372,7 @@ export function Employers({ view }: Readonly<{ view: Contact360 }>) {
           confirmVariant="danger"
           onConfirm={() => {
             if (removing) {
-              actions.remove.mutate(removing.relationship_id, {
+              actions.remove.mutate(removing, {
                 onSuccess: () => setRemoving(null),
               });
             }

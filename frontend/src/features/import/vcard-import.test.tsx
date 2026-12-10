@@ -7,6 +7,7 @@ import {
   cleanup,
   render as rtlRender,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -145,6 +146,23 @@ describe("VCardImport", () => {
       await screen.findByText(en["vcardImport.noCards"]);
       const [url] = importCall(fetchSpy);
       expect(url).toBe("/v1/contacts/vcard-import?company_id=co-acme");
+    });
+
+    it("refreshes the company's page, whose counts include the new contacts", async () => {
+      const user = userEvent.setup();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => jsonResponse({ results: [] })),
+      );
+      const { client } = render(<VCardImportPage />);
+      client.setQueryData(["company360", "co-acme"], {});
+      await upload(user);
+
+      await waitFor(() =>
+        expect(
+          client.getQueryState(["company360", "co-acme"])?.isInvalidated,
+        ).toBe(true),
+      );
     });
 
     it("sends a card photo nowhere, because it files under no company", async () => {
@@ -312,6 +330,23 @@ describe("VCardImport", () => {
       screen.getByRole("button", { name: en["vcardImport.staged.open"] }),
     );
     expect(window.location.hash).toBe("#/worklist");
+  });
+
+  it("refreshes the companies list, since a card's company line may add one", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse({ results: [] })),
+    );
+    const { client } = render(<VCardImportPage />);
+    client.setQueryData(["companies", "all"], {});
+    await upload(user);
+
+    await waitFor(() =>
+      expect(client.getQueryState(["companies", "all"])?.isInvalidated).toBe(
+        true,
+      ),
+    );
   });
 
   it("says nothing about the Worklist when no card waits", async () => {
