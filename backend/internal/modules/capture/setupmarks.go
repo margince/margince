@@ -62,7 +62,8 @@ func NewSetupChecks(marks func() SetupMarks, now func() time.Time, log *slog.Log
 	return SetupChecks{marks: marks, now: now, log: log}
 }
 
-// setupMarkWrite bounds a mark's write once the answer stopped waiting for it.
+// setupMarkWrite bounds the wait for a connection to write a mark. The bus client
+// ends a write already on the socket by its own timeouts, so a mark may land later.
 const setupMarkWrite = 5 * time.Second
 
 // mark never fails or holds up the webhook answer it rides on: the provider's
