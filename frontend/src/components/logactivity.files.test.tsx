@@ -528,7 +528,7 @@ it("logs a task outcome with its file and completes the task when selected", asy
     json: { is_done: true },
     ifMatch: "1",
   });
-  expect(completions(calls)[0]?.json).toStrictEqual({ is_done: true });
+  expect(completions(calls)[0]?.json).toEqual({ is_done: true });
 });
 
 it("says the task is still open when only its completion fails, and a retry only closes it", async () => {

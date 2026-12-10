@@ -258,11 +258,11 @@ describe("the Company routing key row", () => {
   it("says what the key is for", async () => {
     serve({ ...lead, candidate_company_key: "nordwind" });
     render(<LeadScreen id="l-1" />);
-    expect(
-      await screen.findByRole("button", {
-        name: en["record.companyRoutingKeyWhy"],
-      }),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: en["record.companyRoutingKeyWhy"] }),
+      ).toBeInTheDocument(),
+    );
   });
 });
 
