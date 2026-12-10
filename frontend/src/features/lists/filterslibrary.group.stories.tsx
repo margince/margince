@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn, within } from "storybook/test";
+import { fn } from "storybook/test";
 import type { SavedView } from "../../lib/savedviews.queries";
 import {
   listsMe,
@@ -66,12 +66,16 @@ const ANSWERED: LibraryReads = {
   failed: false,
   viewsPending: false,
   viewsFailed: false,
+  viewsError: null,
   listsPending: false,
   listsFailed: false,
+  listsError: null,
   listsHeld: false,
   searchPending: false,
-  unsettled: () => false,
+  readOf: () => "answered",
   truncated: false,
+  viewsTruncated: false,
+  listsTruncated: false,
   countable: true,
   limit: "200",
   retryViews: fn(),
@@ -93,7 +97,7 @@ function group(
   rows: readonly LibraryItem[],
   reads: LibraryReads,
   which: "mine" | "shared" = "mine",
-  folded = false,
+  truncatedNote = false,
 ) {
   installFetchStub({
     "GET /me": listsMe(true, [TEAM_ID]),
@@ -107,7 +111,7 @@ function group(
         reads={reads}
         narrowed={false}
         captionOf={captionOf}
-        folded={folded}
+        truncatedNote={truncatedNote}
         returnFocusTo={() => null}
       />
     </StoryProviders>
@@ -123,11 +127,48 @@ export const RowsDark: Story = {
   globals: { theme: "dark" },
 };
 
-// Folded, the facts move under the name and the rows still meet the edges.
+// The table folds by its own width: kind and audience move under the name.
 export const RowsPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  render: () => group(ROWS, ANSWERED, "mine", true),
+  render: () => group(ROWS, ANSWERED),
+};
+
+// The server stopped at its cap: the count is a floor and the foot says so.
+export const Truncated: Story = {
+  render: () =>
+    group(
+      ROWS,
+      { ...ANSWERED, truncated: true, viewsTruncated: true, countable: false },
+      "mine",
+      true,
+    ),
+};
+
+// A name and a caption too long for the row are cut, never wrapped.
+export const LongContent: Story = {
+  render: () =>
+    group(
+      libraryItems(
+        [
+          {
+            ...BERLIN,
+            name: "Contacts in Berlin and Brandenburg who came to the spring partner day",
+          },
+        ],
+        [
+          {
+            ...liveList,
+            id: "L-long",
+            owner_id: READER_ID,
+            name: "Renewal watch for every account management region in the DACH market",
+            purpose:
+              "Contracts up for renewal before March, owned by account management and reviewed each week",
+          },
+        ],
+      ),
+      ANSWERED,
+    ),
 };
 
 export const Loading: Story = {
@@ -137,29 +178,13 @@ export const Loading: Story = {
       settled: false,
       viewsPending: true,
       listsPending: true,
+      readOf: () => "pending",
     }),
 };
 
-// No one has shared a list yet: the line keeps the panel's padding.
+// Nothing shared yet: the line keeps the panel's padding.
 export const Empty: Story = {
   render: () => group([], ANSWERED, "shared"),
-};
-
-// The lists read failed: its line and Retry stand above the views it did read.
-export const ReadFailed: Story = {
-  render: () =>
-    group(
-      ROWS.filter((item) => item.kind !== "list"),
-      {
-        ...ANSWERED,
-        failed: true,
-        listsFailed: true,
-      },
-    ),
-  play: async ({ canvasElement }) => {
-    // state: a failed lists read is the server's answer on load.
-    await within(canvasElement).findByRole("alert");
-  },
 };
 
 export const LiveListRow: Story = {

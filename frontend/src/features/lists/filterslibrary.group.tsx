@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Button, EmptyState, PendingBody } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { Badge, EmptyState, PendingBody } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { floorFigure, readsAsFloor } from "../../format/figure";
 import { formatNumber } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
+import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { LibraryReads } from "./filterslibrary.reads";
 import type { LibraryItem } from "./library";
@@ -17,17 +17,15 @@ const GROUP_TITLE: Record<LibraryTableGroup, MessageKey> = {
   views: "filters.library.views",
 };
 
-/**
- * One group: its rows, and what its reads have not answered yet. A deleted
- * view hands focus to the group holding every saved view.
- */
+/** One group: its rows, or the rows its reads still owe. A deleted view hands
+ * focus to the group holding every saved view. */
 export function LibraryGroupPanel({
   group,
   rows,
   reads,
   narrowed,
   captionOf,
-  folded,
+  truncatedNote,
   returnFocusTo,
 }: Readonly<{
   group: LibraryTableGroup;
@@ -35,49 +33,53 @@ export function LibraryGroupPanel({
   reads: LibraryReads;
   narrowed: boolean;
   captionOf: (item: LibraryItem) => string;
-  folded: boolean;
+  /** This group's foot says the library stopped at the server's cap. */
+  truncatedNote: boolean;
   returnFocusTo: () => HTMLElement | null;
 }>) {
   const t = useT();
-  const { locale } = useLocale();
   const title = t(GROUP_TITLE[group]);
-  const viewsHere = group !== "shared";
   const listsHere = group !== "views";
-  const pending =
-    (viewsHere && reads.viewsPending) || (listsHere && reads.listsPending);
-  const failedViews = viewsHere && reads.viewsFailed;
-  const failedLists = listsHere && reads.listsFailed;
-  const settled = !pending && !failedViews && !failedLists;
+  const read = reads.readOf(group === "shared" ? "shared" : "mine");
   // Rows held from the previous archived toggle cannot say the group is empty.
-  const held = listsHere && reads.listsHeld;
-  const empty = settled && !held && rows.length === 0 && !narrowed;
-  const counted =
-    settled && !held && !reads.truncated ? (
-      <span className="t-num">{formatNumber(rows.length, locale)}</span>
-    ) : undefined;
+  const answered = read === "answered" && !(listsHere && reads.listsHeld);
+  const floor =
+    (group !== "shared" && reads.viewsTruncated) ||
+    (listsHere && reads.listsTruncated);
   return (
-    <Panel title={title} titleAction={counted}>
-      <GroupFailures
-        failedViews={failedViews}
-        failedLists={failedLists}
-        reads={reads}
-      />
+    <Panel
+      title={title}
+      className="library-pane"
+      titleAction={
+        answered && (
+          <GroupCount
+            count={rows.length}
+            floor={floor}
+            viewsOnly={!listsHere}
+          />
+        )
+      }
+      footer={
+        truncatedNote && (
+          <p className="t-caption">
+            {t("filters.library.truncated", { limit: reads.limit })}
+          </p>
+        )
+      }
+    >
       {rows.length > 0 && (
         <LibraryTable
           label={title}
           items={rows}
           group={group}
           captionOf={captionOf}
-          folded={folded}
           returnFocusTo={returnFocusTo}
         />
       )}
-      {pending && (
-        <PanelBody>
-          <PendingBody label={t("filters.library.loading")} lines={6} />
-        </PanelBody>
+      {read === "pending" && rows.length === 0 && (
+        <PendingBody label={t("filters.library.loading")} lines={6} />
       )}
-      {empty && (
+      {answered && rows.length === 0 && !narrowed && (
         <PanelBody>
           <EmptyState>
             {t(
@@ -92,41 +94,41 @@ export function LibraryGroupPanel({
   );
 }
 
-/** The group's failed reads, each with its Retry, in a band above the rows. */
-function GroupFailures({
-  failedViews,
-  failedLists,
-  reads,
-}: Readonly<{
-  failedViews: boolean;
-  failedLists: boolean;
-  reads: LibraryReads;
-}>) {
-  const t = useT();
-  if (!failedViews && !failedLists) {
-    return null;
-  }
-  return (
-    <PanelBody>
-      {failedViews && (
-        <ErrorLine actions={<RetryButton onRetry={reads.retryViews} />}>
-          {t("filters.library.viewsFailed")}
-        </ErrorLine>
-      )}
-      {failedLists && (
-        <ErrorLine actions={<RetryButton onRetry={reads.retryLists} />}>
-          {t("filters.library.listsFailed")}
-        </ErrorLine>
-      )}
-    </PanelBody>
-  );
-}
+const COUNT_NOUN: Record<
+  "items" | "views",
+  Record<"whole" | "floor", PluralBase>
+> = {
+  items: {
+    whole: "filters.library.itemsCount",
+    floor: "filters.library.itemsAtLeast",
+  },
+  views: {
+    whole: "filters.library.viewsCount",
+    floor: "filters.library.viewsAtLeast",
+  },
+};
 
-function RetryButton({ onRetry }: Readonly<{ onRetry: () => void }>) {
-  const t = useT();
+/** The group's row count, said with its noun; a read cut short makes it a floor. */
+function GroupCount({
+  count,
+  floor,
+  viewsOnly,
+}: Readonly<{ count: number; floor: boolean; viewsOnly: boolean }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const figure = formatNumber(count, locale);
+  const noun = COUNT_NOUN[viewsOnly ? "views" : "items"];
+  const said = plural(
+    noun[readsAsFloor(floor, count) ? "floor" : "whole"],
+    count,
+    {
+      count: figure,
+    },
+  );
   return (
-    <Button variant="link" onClick={onRetry}>
-      {t("common.retry")}
-    </Button>
+    <Badge job="count">
+      <span aria-hidden="true">{floorFigure(figure, floor, count)}</span>
+      <span className="sr-only">{said}</span>
+    </Badge>
   );
 }

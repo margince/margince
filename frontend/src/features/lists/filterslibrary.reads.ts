@@ -18,6 +18,7 @@ import type { UrlParams } from "../../lib/urlstate";
 import { filterSentence, useSentenceWords } from "./filtersentence";
 import { mergeReferencedIds, referencedIdsOf } from "./filtersentence.names";
 import {
+  type GroupRead,
   type LibraryCut,
   type LibraryGroup,
   type LibraryItem,
@@ -48,14 +49,18 @@ export type LibraryReads = Readonly<{
   failed: boolean;
   viewsPending: boolean;
   viewsFailed: boolean;
+  viewsError: unknown;
   listsPending: boolean;
   listsFailed: boolean;
+  listsError: unknown;
   /** The list rows on screen answer the previous archived toggle, not this one. */
   listsHeld: boolean;
   /** A capped library's search the server has not answered: still paused, or out. */
   searchPending: boolean;
-  unsettled: (group: LibraryGroup) => boolean;
+  readOf: (group: LibraryGroup) => GroupRead;
   truncated: boolean;
+  viewsTruncated: boolean;
+  listsTruncated: boolean;
   /** Every read answered in full, so a count is the whole figure. */
   countable: boolean;
   /** How many rows a truncated read stopped at, formatted. */
@@ -103,30 +108,35 @@ export function useLibraryReads(
   const listsFailed = listsOn && listRead.isError;
   // Taken from the uncut reads: a search the server answered in full still
   // leaves the library itself past its cap, and a count over it would be short.
-  const truncatedRows = [
-    views.data?.truncated ? (viewRows?.length ?? 0) : 0,
-    listsTruncated ? (cappedRows?.length ?? 0) : 0,
-  ];
+  const viewsCut = views.data?.truncated ? (viewRows?.length ?? 0) : 0;
+  const listsCut = listsTruncated ? (cappedRows?.length ?? 0) : 0;
   const settled = !viewsPending && !listsPending;
   const failed = viewsFailed || listsFailed;
-  const truncated = truncatedRows.some((rows) => rows > 0);
+  const truncated = viewsCut > 0 || listsCut > 0;
   return {
     items,
     settled,
     failed,
     viewsPending,
     viewsFailed,
+    viewsError: views.error,
     listsPending,
     listsFailed,
+    listsError: listRead.error,
     listsHeld,
     searchPending: search.pending,
-    unsettled: (group) =>
-      listsPending ||
-      listsFailed ||
-      (group === "mine" && (viewsPending || viewsFailed)),
+    readOf: (group) => {
+      const withViews = group === "mine";
+      if (listsPending || (withViews && viewsPending)) {
+        return "pending";
+      }
+      return listsFailed || (withViews && viewsFailed) ? "failed" : "answered";
+    },
     truncated,
+    viewsTruncated: viewsCut > 0,
+    listsTruncated: listsCut > 0,
     countable: settled && !failed && !truncated && !listsHeld,
-    limit: formatNumber(Math.max(...truncatedRows), locale),
+    limit: formatNumber(Math.max(viewsCut, listsCut), locale),
     retryViews: () => void views.refetch(),
     retryLists: () => void listRead.refetch(),
   };

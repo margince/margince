@@ -25,7 +25,9 @@ import {
 import { filterView } from "./filters.testkit";
 import {
   cutLibrary,
+  type GroupRead,
   groupOf,
+  hiddenBy,
   hrefOf,
   isFirstRun,
   type LibraryCut,
@@ -269,10 +271,10 @@ describe("the first run", () => {
 
 describe("the groups drawn", () => {
   const both = ["mine", "shared"] as const;
-  const nothingOutstanding = () => false;
+  const answered = (): GroupRead => "answered";
   const theirs = libraryItems([], [{ ...liveList, owner_id: OTHER_OWNER_ID }]);
   const drawn = (shown: readonly LibraryItem[], cut: boolean) =>
-    visibleGroups(both, shown, READER_ID, cut, nothingOutstanding);
+    visibleGroups(both, shown, READER_ID, cut, answered);
 
   it("are both, with no cut, so an empty one can say what goes there", () => {
     expect(drawn(libraryItems([view], []), false)).toEqual(["mine", "shared"]);
@@ -284,10 +286,36 @@ describe("the groups drawn", () => {
     expect(drawn([], true)).toEqual([]);
   });
 
-  it("include one whose read is still out or failed", () => {
+  it("include one whose read is still out, to hold its place", () => {
     expect(
-      visibleGroups(both, [], READER_ID, true, (group) => group === "shared"),
+      visibleGroups(both, [], READER_ID, true, (group) =>
+        group === "shared" ? "pending" : "answered",
+      ),
     ).toEqual(["shared"]);
+  });
+
+  it("leave out one whose only content would be its failed read", () => {
+    expect(
+      visibleGroups(
+        both,
+        libraryItems([view], []),
+        READER_ID,
+        false,
+        (group) => (group === "shared" ? "failed" : "answered"),
+      ),
+    ).toEqual(["mine"]);
+  });
+});
+
+describe("what hid every row", () => {
+  it("names the one control whose undo brings rows back", () => {
+    expect(hiddenBy({ ...ALL, q: "munich" })).toBe("search");
+    expect(hiddenBy({ ...ALL, type: "deals" })).toBe("type");
+    expect(hiddenBy({ ...ALL, q: "munich", type: "deals" })).toBe("both");
+  });
+
+  it("is nothing when neither narrows, a blank search included", () => {
+    expect(hiddenBy({ ...ALL, q: "  " })).toBeNull();
   });
 });
 

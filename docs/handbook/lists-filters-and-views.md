@@ -207,7 +207,7 @@ Also called: team view, shared list, share a filter, share a segment.
 
 **Filters and views** in the sidebar (under **Work**) is the Margince screen for a filter that a list's toolbar cannot build. That means many rules, "any of" instead of "all of", groups inside groups, custom fields, and a colleague other than you. Its filters cover **Contacts**, **Companies**, **Deals** and **Leads**. A filter runs again every time you look, so it always shows the matches of today.
 
-The screen opens on the library of every saved view and list you can use. You can narrow it by search and by record type. A view saved on a list, **Projects** included, opens that list and says which, such as "Saved on the Contacts list". **Mine** holds your saved views and every list you own, whoever can find it. **Shared with me** holds the lists that someone else owns or that have no owner. With Lists off, one group, **Saved views**, holds your views.
+The screen opens on the library of every saved view and list you can use, which you can narrow by search and by record type. A view saved on a list, **Projects** included, opens that list and says which, such as "Saved on the Contacts list". **Mine** holds your saved views and every list you own, whoever can find it. **Shared with me** holds the lists that someone else owns or that have no owner. With Lists off, one group, **Saved views**, holds your views. Each row shows its record type, **Kind** and **Who can find it**, and **Show archived** adds archived lists.
 
 ### How do I build a filter?
 To build a detailed filter in Margince, open **Filters and views** in the sidebar. Press **New filter** and pick **Contacts**, **Companies**, **Deals** or **Leads**.
@@ -300,7 +300,7 @@ To make a Live List in Margince, build its filter on **Filters and views** → *
 Also called: dynamic list, smart list, saved segment, audience.
 
 ### How do I start a Shortlist?
-To start a Shortlist in Margince, open **Filters and views** and press **New Shortlist** next to **New filter**.
+To start a Shortlist in Margince, open **Filters and views** and press **New Shortlist** next to **New filter**. On a phone it is under **⋯** next to **New filter**.
 1. Type a **Name**, pick the **Record type**, and if you like say **What it is for**. **Who can find it** starts on **A team**; pick **Only me** to keep it to yourself. If you are in no team, it starts on **Only me**, and you cannot pick **A team**.
 2. Press **Create list**.
 3. Add records from a record's page: press **Add to Shortlist** and pick the Shortlist (or **A new Shortlist…**).

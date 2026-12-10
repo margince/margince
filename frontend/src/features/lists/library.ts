@@ -295,23 +295,38 @@ export function isFirstRun(items: readonly LibraryItem[]): boolean {
   return items.every(isArchived);
 }
 
-/**
- * The groups worth drawing. A group with rows always is. With no cut, an
- * empty group still is, to say what would go there; under a cut it is left
- * out, so the reader sees only where their search landed. A group whose read
- * is still out or failed is drawn to say so.
- */
+/** Where a group's reads stand: still out, refused, or answered. */
+export type GroupRead = "pending" | "failed" | "answered";
+
+/** A group with rows or a read still out is drawn; an empty one only uncut, to
+ * say what goes there. A refused read is said above the groups instead. */
 export function visibleGroups(
   groups: readonly LibraryGroup[],
   shown: readonly LibraryItem[],
   readerId: string | undefined,
   cut: boolean,
-  unsettled: (group: LibraryGroup) => boolean,
+  readOf: (group: LibraryGroup) => GroupRead,
 ): LibraryGroup[] {
-  return groups.filter(
-    (group) =>
-      unsettled(group) ||
-      shown.some((item) => groupOf(item, readerId) === group) ||
-      (!cut && shown.length > 0),
-  );
+  return groups.filter((group) => {
+    if (shown.some((item) => groupOf(item, readerId) === group)) {
+      return true;
+    }
+    const read = readOf(group);
+    return (
+      read === "pending" || (read === "answered" && !cut && shown.length > 0)
+    );
+  });
+}
+
+/** What hid every row, so the one verb that undoes it clears that and no more. */
+export function hiddenBy(cut: LibraryCut): "search" | "type" | "both" | null {
+  const searched = cut.q.trim() !== "";
+  const typed = cut.type !== "all";
+  if (searched && typed) {
+    return "both";
+  }
+  if (searched) {
+    return "search";
+  }
+  return typed ? "type" : null;
 }

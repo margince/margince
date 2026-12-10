@@ -7,7 +7,7 @@
 
 import { Plus } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { ActionRow } from "../../design-system/actionrow";
+import { PageHeadAction } from "../../components/pageheadaction";
 import {
   Button,
   EmptyState,
@@ -15,9 +15,12 @@ import {
   PendingBody,
   SearchField,
 } from "../../design-system/atoms";
+import { Callout } from "../../design-system/callout";
 import { type FilterPill, FilterPills } from "../../design-system/filterpills";
+import { ArchivedSwitch } from "../../design-system/listtoolbar";
 import { Popover } from "../../design-system/popover";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import {
   type CoreLibraryType,
   type LibraryAnchor,
@@ -27,13 +30,23 @@ import {
   useObjectTabs,
   useTabWords,
 } from "../../lib/filtersaddress";
+import { labelFor } from "../../lib/labelfor";
+import { useListsAvailable } from "../../lib/lists.queries";
+import { problemMessageOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import {
+  currentParams,
+  replaceDial,
+  replaceParams,
+  useUrlParams,
+} from "../../lib/urlstate";
 import { useFoldedViewport } from "../../lib/viewport";
+import { LibraryGroupPanel } from "./filterslibrary.group";
 import {
   ARCHIVED_PARAM,
   cutOf,
+  type LibraryReads,
   SEARCH_PARAM,
   TYPE_PARAM,
   useCaptions,
@@ -42,6 +55,8 @@ import {
 import {
   cutLibrary,
   groupOf,
+  hiddenBy,
+  isArchived,
   isCut,
   isFirstRun,
   type LibraryCut,
@@ -52,17 +67,14 @@ import {
   typeOf,
   visibleGroups,
 } from "./library";
-import "../voice-knowledge/library.css";
-import { labelFor } from "../../lib/labelfor";
-import { useListsAvailable } from "../../lib/lists.queries";
-import { LibraryGroupPanel } from "./filterslibrary.group";
+import { KeptAsLines, TypeGlyph } from "./librarykinds";
 import { NewShortlistAction } from "./listlibrary";
+import "./library.css";
 
 export function FiltersLibrary({
   anchor,
 }: Readonly<{ anchor?: LibraryAnchor }>) {
   const t = useT();
-  const folded = useFoldedViewport();
   const listsOn = useListsAvailable();
   // FiltersScreen draws this page only once the session has answered, so a
   // list is never filed before its owner can be told from the reader.
@@ -83,7 +95,7 @@ export function FiltersLibrary({
         shown,
         readerId,
         narrowed,
-        reads.unsettled,
+        reads.readOf,
       );
   const anchors = useAnchorFocus(
     anchor,
@@ -98,23 +110,42 @@ export function FiltersLibrary({
     narrowed &&
     hasItems &&
     shown.length === 0;
+  // Said once, under the last group the cut-short read fills.
+  const truncatedIn = [...groups]
+    .reverse()
+    .find((group) =>
+      group === "mine" ? reads.truncated : reads.listsTruncated,
+    );
   return (
     <div className="wrap library-page">
+      <LibraryVerbs type={cut.type} listsOn={listsOn} />
       <LibraryToolbar
         cut={cut}
-        items={reads.items}
-        countable={reads.countable}
-        searchable={hasItems}
-        folded={folded}
+        reads={reads}
+        finders={!firstRun}
         listsOn={listsOn}
       />
+      {reads.viewsFailed && (
+        <ReadFailed
+          title={t("filters.library.viewsFailed")}
+          error={reads.viewsError}
+          onRetry={reads.retryViews}
+        />
+      )}
+      {reads.listsFailed && (
+        <ReadFailed
+          title={t("filters.library.listsFailed")}
+          error={reads.listsError}
+          onRetry={reads.retryLists}
+        />
+      )}
       {cutEmpty &&
         (reads.searchPending ? (
           <PendingBody label={t("filters.searching")} visible />
         ) : (
           <NoHits cut={cut} />
         ))}
-      {/* The first-run plate takes the saved-views group's place, so the group
+      {/* The first-run state takes the saved-views group's place, so the group
           a deleted last view handed focus to stays mounted and keeps it. */}
       {(firstRun ? (["mine"] as const) : groups).map((group) => (
         <div
@@ -125,20 +156,7 @@ export function FiltersLibrary({
           tabIndex={-1}
         >
           {firstRun ? (
-            <EmptyState
-              plate
-              title={t(
-                listsOn
-                  ? "filters.library.firstRunTitle"
-                  : "filters.library.viewsEmptyTitle",
-              )}
-            >
-              {t(
-                listsOn
-                  ? "filters.library.firstRunBody"
-                  : "filters.library.viewsEmptyBody",
-              )}
-            </EmptyState>
+            <FirstRun listsOn={listsOn} />
           ) : (
             <LibraryGroupPanel
               group={listsOn ? group : "views"}
@@ -146,91 +164,108 @@ export function FiltersLibrary({
               reads={reads}
               narrowed={narrowed}
               captionOf={captionOf}
-              folded={folded}
+              truncatedNote={group === truncatedIn}
               returnFocusTo={() => anchors.mine.current}
             />
           )}
         </div>
       ))}
-      {reads.truncated && (
-        <p className="t-caption">
-          {t("filters.library.truncated", { limit: reads.limit })}
-        </p>
-      )}
-      {listsOn && (
-        <div>
-          <Button
-            variant="link"
-            onClick={() =>
-              replaceDial(ARCHIVED_PARAM, cut.archived ? undefined : "1")
-            }
-          >
-            {t(
-              cut.archived
-                ? "filters.library.hideArchived"
-                : "filters.library.showArchived",
-            )}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
 
+/**
+ * The page's two verbs, in its head. A phone keeps New filter in sight and
+ * puts New Shortlist one press behind More, as a list page folds its verbs.
+ */
+function LibraryVerbs({
+  type,
+  listsOn,
+}: Readonly<{ type: CoreLibraryType | "all"; listsOn: boolean }>) {
+  const t = useT();
+  const folded = useFoldedViewport();
+  const newFilter = <NewFilterAction type={type} />;
+  if (!listsOn) {
+    return <PageHeadAction>{newFilter}</PageHeadAction>;
+  }
+  return (
+    <PageHeadAction>
+      {folded ? (
+        <>
+          {newFilter}
+          <OverflowMenu label={t("list.headActions")} keepMounted>
+            <NewShortlistAction />
+          </OverflowMenu>
+        </>
+      ) : (
+        <>
+          <NewShortlistAction />
+          {newFilter}
+        </>
+      )}
+    </PageHeadAction>
+  );
+}
+
+/** A first run keeps the archived toggle: the live read cannot say whether
+ * archived lists exist, and they would have no other way in. */
 function LibraryToolbar({
   cut,
-  items,
-  countable,
-  searchable,
-  folded,
+  reads,
+  finders,
   listsOn,
 }: Readonly<{
   cut: LibraryCut;
-  items: readonly LibraryItem[];
-  countable: boolean;
-  searchable: boolean;
-  folded: boolean;
+  reads: LibraryReads;
+  finders: boolean;
   listsOn: boolean;
 }>) {
   const t = useT();
-  const newFilter = <NewFilterAction type={cut.type} />;
-  const shortlist = listsOn ? <NewShortlistAction /> : null;
-  const finders = searchable ? (
-    <>
-      <SearchField
-        value={cut.q}
-        onChange={(event) => replaceDial(SEARCH_PARAM, event.target.value)}
-        placeholder={t("filters.library.search")}
-        aria-label={t("filters.library.search")}
-      />
-      <TypePills cut={cut} items={items} countable={countable} />
-    </>
-  ) : null;
-  if (!folded) {
-    return (
-      <ActionRow
-        primary={
-          <>
-            {shortlist}
-            {newFilter}
-          </>
-        }
-      >
-        {finders}
-      </ActionRow>
-    );
+  const listsAnswered = !reads.listsPending && !reads.listsFailed;
+  // Kept while archived lists are asked for, so a failed read of them can
+  // still be turned back off.
+  const archivedShown = listsOn && (cut.archived || listsAnswered);
+  const noneArchived =
+    cut.archived &&
+    listsAnswered &&
+    !reads.listsHeld &&
+    !reads.items.some(isArchived);
+  if (!finders && !archivedShown) {
+    return null;
   }
-  // A phone puts the verb first and full width, the Shortlist one press
-  // behind it, and the search and pills each on their own line under them.
   return (
     <div className="library-toolbar">
-      <div className="library-toolbar-head">
-        {newFilter}
-        {shortlist && (
-          <OverflowMenu label={t("shell.more")}>{shortlist}</OverflowMenu>
-        )}
-      </div>
-      {finders}
+      {finders && (
+        <>
+          <SearchField
+            value={cut.q}
+            onChange={(event) => replaceDial(SEARCH_PARAM, event.target.value)}
+            placeholder={t("filters.library.search")}
+            aria-label={t("filters.library.search")}
+          />
+          <TypePills
+            cut={cut}
+            items={reads.items}
+            countable={reads.countable}
+          />
+        </>
+      )}
+      {archivedShown && (
+        <span className="library-archived">
+          <ArchivedSwitch
+            archived={{
+              checked: cut.archived,
+              onChange: (next) =>
+                replaceDial(ARCHIVED_PARAM, next ? "1" : undefined),
+            }}
+          />
+          {noneArchived && (
+            <span className="t-caption">
+              {t("filters.library.noneArchived")}
+            </span>
+          )}
+        </span>
+      )}
     </div>
   );
 }
@@ -280,9 +315,9 @@ function TypePills({
 }
 
 /**
- * The one primary verb. With a record type pressed it starts that type's
- * filter; otherwise it asks which records first, because a filter is built
- * over the fields of one type and there is no neutral one to start on.
+ * The page's primary verb. With a record type pressed it starts that type's
+ * filter. Otherwise it asks which records first: a filter is built over the
+ * fields of one type, and there is no neutral one to start on.
  */
 function NewFilterAction({
   type,
@@ -293,11 +328,7 @@ function NewFilterAction({
   const open = (tab: ObjectTab) => navigate({ screen: "filters", id: tab });
   if (type !== "all" && type !== "projects") {
     return (
-      <Button
-        variant="primary"
-        className="library-new"
-        onClick={() => open(type)}
-      >
+      <Button variant="primary" onClick={() => open(type)}>
         <Plus aria-hidden />
         {wordsOf(type).newFilter}
       </Button>
@@ -306,7 +337,6 @@ function NewFilterAction({
   return (
     <Popover
       variant="primary"
-      className="library-new"
       label={
         <>
           <Plus aria-hidden />
@@ -317,7 +347,8 @@ function NewFilterAction({
       <p className="t-caption">{t("filters.library.whichRecords")}</p>
       <div className="library-types">
         {tabs.map((tab) => (
-          <Button key={tab} onClick={() => open(tab)}>
+          <Button key={tab} align="start" onClick={() => open(tab)}>
+            <TypeGlyph type={tab} />
             {wordsOf(tab).tab}
           </Button>
         ))}
@@ -326,37 +357,92 @@ function NewFilterAction({
   );
 }
 
-/** Nothing left under the cut, and the one way to undo the part that hid it. */
+/** A read that did not answer, said once above the groups, with its Retry. */
+function ReadFailed({
+  title,
+  error,
+  onRetry,
+}: Readonly<{ title: string; error: unknown; onRetry: () => void }>) {
+  const t = useT();
+  // An empty fallback, so a failure that names no cause shows its title alone.
+  const cause = problemMessageOf(error, t, "").trim();
+  return (
+    <Callout
+      tone="danger"
+      kind="event"
+      title={title}
+      actions={<Button onClick={onRetry}>{t("common.retry")}</Button>}
+    >
+      {cause === "" ? undefined : cause}
+    </Callout>
+  );
+}
+
+/** Nothing saved yet: what a filter is kept as, and where one starts. */
+function FirstRun({ listsOn }: Readonly<{ listsOn: boolean }>) {
+  const t = useT();
+  return (
+    <EmptyState
+      title={t(
+        listsOn
+          ? "filters.library.firstRunTitle"
+          : "filters.library.viewsEmptyTitle",
+      )}
+    >
+      <p>
+        {t(
+          listsOn
+            ? "filters.library.firstRunBody"
+            : "filters.library.viewsEmptyBody",
+        )}
+      </p>
+      <KeptAsLines listsOn={listsOn} />
+    </EmptyState>
+  );
+}
+
+const UNDO_LABEL: Record<"search" | "type" | "both", MessageKey> = {
+  search: "filters.library.clearSearch",
+  type: "list.showAll",
+  both: "filters.library.clearSearchAndType",
+};
+
+/** Nothing left under the cut, and the one verb that undoes what hid it. */
 function NoHits({ cut }: Readonly<{ cut: LibraryCut }>) {
   const t = useT();
-  const q = cut.q.trim();
-  const searched = q !== "";
-  let said: string;
-  if (searched) {
-    said = t("filters.library.noHits", { q });
-  } else if (cut.type !== "all") {
-    said = t(labelFor(NO_TYPE_HITS_LABEL, cut.type));
-  } else {
+  const hidden = hiddenBy(cut);
+  if (hidden === null) {
     return null;
   }
+  const said =
+    hidden === "type" && cut.type !== "all"
+      ? t(labelFor(NO_TYPE_HITS_LABEL, cut.type))
+      : t("filters.library.noHits", { q: cut.q.trim() });
+  const undo = () => {
+    const next = new Map(currentParams());
+    if (hidden !== "type") {
+      next.delete(SEARCH_PARAM);
+    }
+    if (hidden !== "search") {
+      next.delete(TYPE_PARAM);
+    }
+    replaceParams(next);
+  };
   return (
     <EmptyState>
-      <p>{said}</p>
-      <Button
-        variant="link"
-        onClick={() =>
-          replaceDial(searched ? SEARCH_PARAM : TYPE_PARAM, undefined)
-        }
-      >
-        {t(searched ? "filters.library.clearSearch" : "list.showAll")}
-      </Button>
+      <span className="library-nohits">
+        {said}
+        <Button variant="link" onClick={undo}>
+          {t(UNDO_LABEL[hidden])}
+        </Button>
+      </span>
     </EmptyState>
   );
 }
 
 /**
  * An address lands on its `landing` group, or on the one drawn when a cut or
- * the first-run plate leaves that out. Focus waits one commit after the rows
+ * the first-run state leaves that out. Focus waits one commit after the rows
  * draw, so the shell's scroll memory cannot undo the move.
  */
 function useAnchorFocus(
