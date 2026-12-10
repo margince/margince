@@ -11,10 +11,10 @@ import type { MessageKey } from "../../i18n/en";
 import { useOAuthApp } from "../../lib/oauth-app";
 import type { FlowPlace, SignupOutcome } from "./connectors.addchannel.address";
 import {
-  AccountFirstMessage,
   useConnectDialog,
   useFlowAccount,
 } from "./connectors.addchannel.business";
+import { AccountFirstMessage } from "./connectors.addchannel.firstmessage";
 import {
   AccountRecheck,
   StepActions,
