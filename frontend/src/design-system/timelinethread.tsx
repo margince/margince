@@ -221,12 +221,7 @@ function MessageWords({
  * date gutter, no rail and no kind of its own to announce. The card has
  * already placed the conversation on the axis and said what it is.
  *
- * Openable when, and only when, the surface mounted a drawer for it. It uses
- * the same opener the canonical row takes. Read here but not openable, its
- * messages would be a different kind of object from the mail they are. Only
- * a message drawn from the server's summary opens, because its words are one
- * span. A folded body carries controls of its own that cannot sit inside a
- * button.
+ * The opener and expandable words are siblings so the toggle stays a separate control.
  */
 function ThreadMessage({
   entry,
@@ -241,6 +236,8 @@ function ThreadMessage({
 }>) {
   const { locale } = useLocale();
   const t = useT();
+  const wordsId = useId();
+  const dateId = useId();
   const lead = messageLead(entry, t);
   const visibility = messageVisibilityState(entry);
   const onOpen = threadMessageOpener(entry);
@@ -248,7 +245,7 @@ function ThreadMessage({
   const content = (
     <>
       <MessageMark entry={entry} />
-      <span className="tl-msg-body">
+      <span id={wordsId} className="tl-msg-body">
         <span className="tl-msg-lead">
           <b className="tl-msg-who">{lead.actor}</b>
           {lead.verb && <span>{lead.verb}</span>}
@@ -267,25 +264,26 @@ function ThreadMessage({
       {/* The time, and the day only when it is not the one the gutter already
           shows: a one-message thread printed its date twice a hand apart, and
           an older member from another day still needs its own. */}
-      <span className="tl-msg-when t-num">
+      <span id={dateId} className="tl-msg-when t-num">
         {[day !== cardDay && day, entryTimeOfDay(entry, locale, zone)]
           .filter(Boolean)
           .join(" ")}
       </span>
     </>
   );
-  if (!onOpen) {
-    return <div className="tl-msg">{content}</div>;
-  }
   return (
-    <button
-      type="button"
-      className="tl-msg tl-msg-open"
-      onClick={onOpen}
-      aria-haspopup="dialog"
-    >
+    <div className={`tl-msg tl-msg-shell${onOpen ? " tl-msg-open" : ""}`}>
       {content}
-    </button>
+      {onOpen && (
+        <button
+          type="button"
+          className="tl-msg-opener"
+          aria-labelledby={`${wordsId} ${dateId}`}
+          onClick={onOpen}
+          aria-haspopup="dialog"
+        />
+      )}
+    </div>
   );
 }
 

@@ -103,7 +103,7 @@ func TestAnUnscopedInquiryIsRecordedWithoutGrantingPermission(t *testing.T) {
 	if err := e.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		return RecordSubjectInquiry(ctx, tx, e.contact.String(), QualifyingEvent{
 			Kind: KindInquiry, OccurredAt: when, SourceEntityType: "activity", SourceEntityID: source.String(),
-		}, "system:booking")
+		}, e.address, "system:booking")
 	}); err != nil {
 		t.Fatalf("unknown company prevented recording the inquiry: %v", err)
 	}

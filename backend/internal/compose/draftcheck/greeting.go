@@ -12,6 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -25,10 +26,21 @@ func EnsureGreeting(body string, envelope draftfloor.Envelope, to Grounds) strin
 		return floor + "\n\n" + trimmed
 	}
 	opening, ok := salutation.Opening(trimmed)
-	if !ok || !opening.Closed || (!misaddressed(opening, to) && !foreign(opening, envelope.Lang()) && !wrongSalutation(trimmed[:opening.End], envelope, to)) {
+	end := -1
+	if envelope.LearnedGreeting != "" && len(to.CoRecipients) == 0 {
+		if ok && opening.Closed {
+			end = opening.End
+		} else {
+			end = nameOpeningEnd(trimmed, to.FirstName, to.LastName)
+		}
+	} else if ok && opening.Closed && (misaddressed(opening, to) || foreign(opening, envelope.Lang()) || wrongSalutation(trimmed[:opening.End], envelope, to)) {
+		end = opening.End
+	}
+	if end < 0 {
 		return body
 	}
-	if message := strings.TrimSpace(trimmed[opening.End:]); message != "" {
+
+	if message := strings.TrimSpace(trimmed[end:]); message != "" {
 		return floor + "\n\n" + message
 	}
 	return floor
@@ -131,16 +143,21 @@ func missingGreeting(body, firstName, lastName string) bool {
 // opensOnName reports a line that starts with one of the recipient's names,
 // whole, and then a comma, an exclamation mark or a full stop.
 func opensOnName(line, firstName, lastName string) bool {
+	return nameOpeningEnd(line, firstName, lastName) >= 0
+}
+
+func nameOpeningEnd(line, firstName, lastName string) int {
 	firstName, lastName = draftfloor.NameLine(firstName), draftfloor.NameLine(lastName)
 	full := draftfloor.NameLine(firstName + " " + lastName)
+	runes := []rune(line)
 	for _, name := range []string{full, firstName, lastName} {
-		name = strings.ToLower(strings.TrimSpace(name))
-		if name == "" || !strings.HasPrefix(line, name) {
+		length := utf8.RuneCountInString(name)
+		if length == 0 || length >= len(runes) || !strings.EqualFold(textcut.Runes(line, length), name) {
 			continue
 		}
-		if rest := line[len(name):]; rest != "" && strings.ContainsRune(",!.", rune(rest[0])) {
-			return true
+		if strings.ContainsRune(",!.", runes[length]) {
+			return len(textcut.Runes(line, length+1))
 		}
 	}
-	return false
+	return -1
 }

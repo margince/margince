@@ -61,7 +61,8 @@ const (
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
-	composeRootProductionFiles = 1_406
+	// Reader greeting selection binds the scoped activity store to the installation database.
+	composeRootProductionFiles = 1_407
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -93,7 +94,8 @@ const (
 	// Raised by 1 test file for the retention job's purge cases, which drive the
 	// unexported job worker.
 	// Raised by 1 for the deal owner hand-over cases.
-	composeRootTestFiles = 1_944
+	// Greeting and reader-language cases exercise private Server factories and wiring.
+	composeRootTestFiles = 1_947
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -239,7 +241,8 @@ const (
 	// Raised by 27 for the take-over refusal's reasons, which read the source
 	// mail beside the extractor rule.
 	// Raised by 20 for the history file import's wiring: its handler seam and generated stubs.
-	composeRootProductionLines = 234_507
+	// Greeting selection and earlier-turn payloads bind the private drafting seams.
+	composeRootProductionLines = 234_619
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -320,7 +323,8 @@ const (
 	// a colleague took over, which drives the unexported take-over handler.
 	// Raised by 54 for the take-over refusal that names why the mail is not
 	// read, which drives the unexported take-over handler and refusal.
-	composeRootTestLines = 369_986
+	// Real reader-cache and greeting cases exercise the private composition.
+	composeRootTestLines = 370_228
 )
 
 // A read under these floors stopped early or read the wrong place, and would

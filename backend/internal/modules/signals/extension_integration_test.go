@@ -37,6 +37,7 @@ type extensionSignalFixture struct {
 	actorID string
 }
 
+// These fixtures change process-wide catalogs, so their tests stay serial through cleanup.
 func newExtensionSignalFixture(t *testing.T) extensionSignalFixture {
 	t.Helper()
 	db := testdb.New(t)
@@ -111,7 +112,6 @@ func loss(fingerprint string) ExtensionSignal {
 }
 
 func TestAnExtensionSignalCarriesItsLayoutAndCoreStampedProvenance(t *testing.T) {
-	t.Parallel()
 	f := newExtensionSignalFixture(t)
 	_, id, err := f.file(loss("provenance-1"))
 	if err != nil {
@@ -137,7 +137,6 @@ func TestAnExtensionSignalCarriesItsLayoutAndCoreStampedProvenance(t *testing.T)
 }
 
 func TestTheSameFingerprintFromTwoReportersIsOneSignal(t *testing.T) {
-	t.Parallel()
 	f := newExtensionSignalFixture(t)
 	createdFirst, first, err := f.file(loss("same-event"))
 	if err != nil {
@@ -163,7 +162,6 @@ func TestTheSameFingerprintFromTwoReportersIsOneSignal(t *testing.T) {
 }
 
 func TestADismissedExtensionSignalIsNotRaisedAgainByAReplay(t *testing.T) {
-	t.Parallel()
 	f := newExtensionSignalFixture(t)
 	_, first, err := f.file(loss("dismissed-event"))
 	if err != nil {
@@ -179,7 +177,6 @@ func TestADismissedExtensionSignalIsNotRaisedAgainByAReplay(t *testing.T) {
 }
 
 func TestTheSameKeyOnTwoSubjectsIsTwoSignals(t *testing.T) {
-	t.Parallel()
 	f := newExtensionSignalFixture(t)
 	if _, _, err := f.file(loss("shared-key")); err != nil {
 		t.Fatal(err)
@@ -197,7 +194,6 @@ func TestTheSameKeyOnTwoSubjectsIsTwoSignals(t *testing.T) {
 }
 
 func TestAnExtensionSignalThatBreaksTheRulesIsRefused(t *testing.T) {
-	t.Parallel()
 	f := newExtensionSignalFixture(t)
 	mutate := func(fn func(*ExtensionSignal)) ExtensionSignal {
 		in := loss("refused")
@@ -225,7 +221,6 @@ func TestAnExtensionSignalThatBreaksTheRulesIsRefused(t *testing.T) {
 }
 
 func TestTheSignalKindCheckAdmitsOnlyCoreKindsAndTheExtensionSpelling(t *testing.T) {
-	t.Parallel()
 	f := newExtensionSignalFixture(t)
 	insert := func(kind string) error {
 		_, err := f.owner.Exec(f.ctx, `
@@ -246,7 +241,6 @@ func TestTheSignalKindCheckAdmitsOnlyCoreKindsAndTheExtensionSpelling(t *testing
 }
 
 func TestAnExtensionSignalCannotBeMovedToACoreKindOrHaveItsEvidenceReplaced(t *testing.T) {
-	t.Parallel()
 	f := newExtensionSignalFixture(t)
 	_, id, err := f.file(loss("frozen-1"))
 	if err != nil {
@@ -266,7 +260,6 @@ func TestAnExtensionSignalCannotBeMovedToACoreKindOrHaveItsEvidenceReplaced(t *t
 }
 
 func TestACallerCannotForgeExtensionEvidenceThroughTheHumanPaths(t *testing.T) {
-	t.Parallel()
 	f := newExtensionSignalFixture(t)
 	forged := []crmcontracts.SignalEvidence{{Snippet: "x", Provenance: &crmcontracts.SignalProvenance{Unit: "sigtest", CapturedBy: "someone"}}}
 	_, err := f.store.CreateSignal(f.ctx, CreateSignalInput{Kind: "risk", Summary: "s", Source: "manual", Evidence: forged})
