@@ -76062,7 +76062,8 @@ components:
             the first instant the installation locks fully. Until then every seat reads records
             and makes data exports. Every other change is refused with `license_lapsed`, except
             the routes the lock always admits: the license routes, data-subject requests and a
-            recipient's own preferences.
+            recipient's own preferences. A read seat's change is refused with
+            `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`.
             Agent tools that only read answer, and every other tool call is refused with
             `license_lapsed`. Mail and calendar capture keep running; every other background
             job waits, so nothing sends mail or changes data outside Margince. A refused

@@ -282,7 +282,9 @@ A license past its end date first leaves the installation read-only for 10 days,
   `license_lapsed`;
 - the job kinds that `api/jobs.yaml` marks `inbound_capture` keep running: the mail and calendar
   sync, its dispatcher, the push watches and the import of past mail. The sweep that deletes
-  capture traces after 24 hours runs with them. Every other job, the event lanes
+  capture traces after 24 hours runs with them. It also deletes a held message after 7 days
+  (`pendingforward.Window`), and that message has no other copy. Read-only refuses the change that
+  files it on a record, so file it before the license ends. Every other job, the event lanes
   and the outbox relay wait, so nothing sends mail or changes data outside Margince;
 - `/me` answers `license_lapsed: true` and `license_read_only_until`, the first moment of the
   lock. The app opens for every seat with a banner that names that day, and a change control says
@@ -292,7 +294,8 @@ From `license_read_only_until` on, the installation is locked as a refused licen
 judges the period on the clock, so it starts at `expiry` and ends 10 days later with no check in
 between. A new token ends it at once, through **Check now** or a start.
 
-The installation is read-only for the first 10 days of the grace period, and locked for the rest. The renewal notice opens as long before the end date as the
+The installation is read-only for 10 days from `expiry`. If the module's grace period ends first,
+the license is refused from `grace_until` on, and the installation locks then. The renewal notice opens as long before the end date as the
 module's grace period runs after it. Both dates, `expiry` and `grace_until`, come from the module
 (`licenseentitlement.Holder`). With no grace end after `expiry`, the notice shows at once.
 To name yourself as not production does not let you run a license the module has refused.

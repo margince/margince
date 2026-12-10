@@ -119,6 +119,14 @@ it("tells a seat that may check the licence to set the new key, and a reader alo
   );
 });
 
+it("tells a seat that may update settings but not read the licence to ask", async () => {
+  mount({ installation_settings: ["update"] }, "valid", READ_ONLY);
+  await screen.findByText(en["license.readOnly.title"]);
+  const banner = document.querySelector(".appbanner")?.textContent;
+  expect(banner).toContain(en["license.readOnly.member"]);
+  expect(screen.queryByRole("link")).toBeNull();
+});
+
 it("offers no way to dismiss a refused licence", async () => {
   mount(LICENSE_READER, "rejected");
   await screen.findByText(en["shell.license.refused"]);

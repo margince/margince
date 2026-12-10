@@ -51,7 +51,9 @@ function ReadOnlyNotice({ until }: Readonly<{ until: string }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const mayReadLicense = useCan("license", "read");
-  const mayCheck = useCanWriteWhileLocked("installation_settings", "update");
+  // The settings page shows the check only to a license reader.
+  const mayUpdate = useCanWriteWhileLocked("installation_settings", "update");
+  const mayCheck = mayReadLicense && mayUpdate;
   useRefreshAtReadOnlyEnd(until);
   const tab = t("settings.tab.seats");
   return (
