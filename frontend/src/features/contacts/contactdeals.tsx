@@ -469,8 +469,8 @@ function useSeatEdit(
   };
 }
 
-// Every seat edge of the contact, page by page, so a seat the Deals tab lists
-// never lacks its Edit because its edge sat past the first page.
+// Every seat edge of the contact, page by page. A seat whose edge sits past
+// the first page still gets its Edit.
 async function fetchEverySeat(scope: {
   contact_id: string;
 }): Promise<Relationship[]> {

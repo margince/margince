@@ -186,9 +186,8 @@ const DERIVED_FROM_RECORD: Record<string, (id: string) => QueryKey[]> = {
   contact: (id) => [recordListsKey("contact", id)],
   company: (id) => [recordListsKey("company", id)],
   lead: (id) => [recordListsKey("lead", id)],
-  // Keyed on the relationship's own id nowhere: what goes stale is the deal and
-  // the contact the edge names, and the edit form knows only the edge. The
-  // prefixes cover them, as `invalidateAfterEdge` does for a seat added.
+  // What goes stale is the deal and the contact the edge names. The edit form
+  // knows only the edge, so prefixes cover them, as in `invalidateAfterEdge`.
   relationship: () => [
     DEAL_COVERAGE_KEY,
     ["contact360"],
