@@ -76,3 +76,23 @@ it("says the list is cut short when the walk stopped early", () => {
   );
   expect(screen.getByRole("status")).toHaveTextContent(/cut short/);
 });
+
+it("shows a failed listing with a retry instead of drawing nothing", async () => {
+  const user = userEvent.setup();
+  const onRetry = vi.fn();
+  render(
+    <StoryProviders>
+      <FolderChoice
+        folders={[]}
+        failed
+        onRetry={onRetry}
+        picked={[]}
+        disabled={false}
+        onChange={vi.fn()}
+      />
+    </StoryProviders>,
+  );
+  expect(screen.getByRole("alert")).toHaveTextContent(/could not be loaded/);
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  expect(onRetry).toHaveBeenCalledTimes(1);
+});
