@@ -130,6 +130,28 @@ describe("an ended seat on the deals tab", () => {
     ).toBeTruthy();
   });
 
+  it("finds the seat's edge on a later page of the contact's edges", async () => {
+    stubWithSession(
+      {
+        "GET /deals/d-1": () => jsonResponse(DEAL),
+        "GET /relationships": (_body, url) =>
+          url.searchParams.get("cursor") === "next"
+            ? jsonResponse({ data: [EDGE], page: { has_more: false } })
+            : jsonResponse({
+                data: [{ ...EDGE, id: "r-other", deal_id: "d-2" }],
+                page: { has_more: true, next_cursor: "next" },
+              }),
+      },
+      { relationship: ["read", "update"] },
+    );
+    drawTab(viewWithSeat(false));
+    expect(
+      await screen.findByRole("button", {
+        name: "Edit role on Fleet renewal 2026",
+      }),
+    ).toBeTruthy();
+  });
+
   it("offers no Edit without the grant to change a relationship", async () => {
     drawTab(viewWithSeat(false));
     await screen.findByText(englishCopy["contact.deals.seatEnded"]);
