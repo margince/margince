@@ -52,6 +52,7 @@ const (
 	paramSelect   = "$select"
 	paramTop      = "$top"
 	paramCount    = "$count"
+	fieldParent   = "parentFolderId"
 
 	// maxMIMELen bounds one message's fetched RFC822 bytes. A message over
 	// this is refused rather than truncated (a truncated MIME blob is not
@@ -459,7 +460,7 @@ func (a *httpAPI) FolderParent(ctx context.Context, accessToken, folderID string
 	var out struct {
 		Parent string `json:"parentFolderId"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
 	}
-	q := url.Values{paramSelect: {"parentFolderId"}}
+	q := url.Values{paramSelect: {fieldParent}}
 	status, err := a.get(ctx, accessToken, a.root()+"/mailFolders/"+url.PathEscape(folderID)+"?"+q.Encode(), nil, &out)
 	if status == http.StatusNotFound {
 		return "", fmt.Errorf("graph: %s: %w: %w", folderID, err, errFolderAbsent)
