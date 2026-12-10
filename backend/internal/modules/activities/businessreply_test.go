@@ -19,24 +19,29 @@ import (
 
 const businessThread = "telegram:biz:880001:990001"
 
-func TestABusinessReplyGoesOnlyWithinADayOfTheCustomersLastMessage(t *testing.T) {
+func TestABusinessReplyGoesOnlyWithinTheNetworksWindowAfterTheCustomersLastMessage(t *testing.T) {
 	wrote := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
-	reply := businessReply{live: true, mayReply: true, reader: true, lastInbound: &wrote}
 	rep := principal.Principal{Type: principal.PrincipalHuman}
-	for _, tc := range []struct {
-		at   time.Time
-		want error
+	for _, network := range []struct {
+		provider, thread string
+		window           time.Duration
 	}{
-		{wrote.Add(23 * time.Hour), nil},
-		{wrote.Add(businessReplyWindow), &connector.BusinessReplyRefusedError{Reason: connector.BusinessReplyWindowClosed}},
+		{"telegram", businessThread, 24 * time.Hour},
+		{"whatsapp", "whatsapp:biz:106540352242922:84906520611", 24 * time.Hour},
+		{"zalo_oa", "zalo_oa:biz:4318826411:7012345678", 48 * time.Hour},
 	} {
-		err := connector.AllowChannelSend(connector.PurposeReply, "telegram", businessThread, reply.standing(rep, tc.at))
-		if (err == nil) != (tc.want == nil) {
-			t.Errorf("at %s the reply = %v, want %v", tc.at, err, tc.want)
+		reply := businessReply{provider: network.provider, live: true, mayReply: true, reader: true, lastInbound: &wrote}
+		for _, at := range []time.Time{wrote.Add(network.window - time.Minute), wrote.Add(network.window)} {
+			err := connector.AllowChannelSend(connector.PurposeReply, network.provider, network.thread, reply.standing(rep, at))
+			var refused *connector.BusinessReplyRefusedError
+			closed := errors.As(err, &refused) && refused.Reason == connector.BusinessReplyWindowClosed
+			if want := !at.Before(wrote.Add(network.window)); closed != want || (err != nil && !closed) {
+				t.Errorf("%s at %s: the reply = %v, want closed %v", network.provider, at, err, want)
+			}
 		}
-	}
-	if closes := reply.windowClosesAt(); closes == nil || !closes.Equal(wrote.Add(businessReplyWindow)) {
-		t.Errorf("window closes at %v, want a day after the customer wrote", closes)
+		if closes := reply.windowClosesAt(); closes == nil || !closes.Equal(wrote.Add(network.window)) {
+			t.Errorf("%s window closes at %v, want %s after the customer wrote", network.provider, closes, network.window)
+		}
 	}
 }
 
@@ -76,6 +81,7 @@ func TestOnlyABusinessMessageOrItsOpenReplyTaskOffersAReply(t *testing.T) {
 	botThread := "telegram:42:990001"
 	whatsapp := crmcontracts.ProviderRef("whatsapp")
 	whatsappThread := "whatsapp:biz:880001:990001"
+	retainedThread := "biz:880001:990001:42"
 	source := openapi_types.UUID(message)
 	cases := []struct {
 		name   string
@@ -87,7 +93,8 @@ func TestOnlyABusinessMessageOrItsOpenReplyTaskOffersAReply(t *testing.T) {
 		{"done reply task", crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, SourceSystem: &reply, SourceActivityId: &source, IsDone: new(true)}, ids.Nil},
 		{"other task", crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, SourceSystem: &other, SourceActivityId: &source}, ids.Nil},
 		{"bot message", crmcontracts.Activity{Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &provider, ThreadKey: &botThread}, ids.Nil},
-		{"whatsapp business message", crmcontracts.Activity{Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &whatsapp, ThreadKey: &whatsappThread}, ids.Nil},
+		{"whatsapp business message", crmcontracts.Activity{Id: source, Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &whatsapp, ThreadKey: &whatsappThread}, message},
+		{"retained whatsapp forward", crmcontracts.Activity{Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &whatsapp, ThreadKey: &retainedThread}, ids.Nil},
 		{"withheld message", crmcontracts.Activity{Kind: crmcontracts.ActivityKindMessage, ChannelProvider: &provider, ThreadKey: &thread, ContentState: &withheld}, ids.Nil},
 	}
 	for _, tc := range cases {

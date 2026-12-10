@@ -178,23 +178,28 @@ func (c *Client) DownloadURL(ctx context.Context, token, mediaURL string, maxByt
 func checksumMatches(data []byte, want string) bool { return safedownload.SHA256Matches(data, want) }
 
 // SendText sends one free-form text message from phoneNumberID to the
-// customer's wa_id and returns Meta's message id. Outside the 24-hour window
-// this fails with ErrOutsideWindow.
+// customer and returns Meta's message id. A wa_id is all digits and goes in
+// `to`; a BSUID ("VN.1473…") names a customer who shows only a username, and
+// goes in `recipient`. Outside the 24-hour window this fails with
+// ErrOutsideWindow.
 func (c *Client) SendText(ctx context.Context, token, phoneNumberID, to, text string) (string, error) {
-	body, err := json.Marshal(struct {
+	request := struct {
 		MessagingProduct string `json:"messaging_product"`
-		RecipientType    string `json:"recipient_type"`
-		To               string `json:"to"`
+		RecipientType    string `json:"recipient_type,omitempty"`
+		To               string `json:"to,omitempty"`
+		Recipient        string `json:"recipient,omitempty"`
 		Type             string `json:"type"`
 		Text             struct {
 			Body string `json:"body"`
 		} `json:"text"`
-	}{
-		MessagingProduct: "whatsapp", RecipientType: "individual", To: to, Type: typeText,
-		Text: struct {
-			Body string `json:"body"`
-		}{Body: text},
-	})
+	}{MessagingProduct: "whatsapp", Type: typeText}
+	request.Text.Body = text
+	if strings.Contains(to, ".") {
+		request.Recipient = to
+	} else {
+		request.RecipientType, request.To = "individual", to
+	}
+	body, err := json.Marshal(request)
 	if err != nil {
 		return "", fmt.Errorf("whatsapp: encoding the send request: %w", err)
 	}

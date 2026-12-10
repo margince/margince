@@ -127,21 +127,19 @@ To change a business account's reader team, open **Settings → Integrations →
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?
-A member of a Telegram Business account's reader team can. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task.
+A member of the account's reader team can, for a Telegram Business, WhatsApp Business or Zalo OA account. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task.
 
-The reply shows once in **History**, also after Telegram reports it back. The team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
+The reply shows once in **History**, also when the network reports it back. The team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
 
 **Reply** stays visible but is off when the reply cannot go, and it says why:
 
 - you are not in the team that reads the account;
 - the owner did not give the bot the right to reply in their Telegram Business settings;
-- the customer last wrote more than 24 hours ago, which Telegram no longer allows a reply to;
+- the customer last wrote too long ago: 24 hours on Telegram and WhatsApp, 48 hours on Zalo;
 - the account is not connected.
 
-Then reply in the Telegram app. An assistant cannot send the reply; a member of the reader team sends it.
-
-WhatsApp Business and Zalo company conversations are read-only in Margince. Reply in the WhatsApp Business app or OA Admin chat. Margince captures the reply when the provider delivers it. A bot conversation that can be answered from Margince is a separate kind of connection.
-Also called: reply to Telegram Business, Reply is off, reply to WhatsApp, reply to Zalo, read-only chat.
+Then reply in the network's own app: Telegram, the WhatsApp Business app or OA Admin chat. Margince captures that reply when the network delivers it. An assistant cannot send the reply; a member of the reader team sends it.
+Also called: reply to Telegram Business, reply to WhatsApp, reply to Zalo, Reply is off, reply window.
 
 ### Which legal entity is the Telegram bot for?
 When your company has more than one legal entity, the bot's row shows **Legal entity of Telegram**. A new bot is for your default entity.
@@ -178,7 +176,7 @@ Open **Details** on the customer's contact. Telegram shows the user ID and any h
 When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History.
 
 ### Where do I pick up a customer reply?
-The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Reply from the account in the provider's app, press **Reply** on a Telegram Business task, or complete the task in Margince. The next customer message opens a new task.
+The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Press **Reply** on the task, reply in the provider's app, or complete the task in Margince. The next customer message opens a new task.
 
 A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
 

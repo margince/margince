@@ -26,6 +26,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -282,7 +284,11 @@ func (r *Registry) liveChannelBindings(ctx context.Context, provider string) ([]
 
 // businessReplyLinks are the link providers a reply into a network's business
 // conversation goes out through.
-var businessReplyLinks = map[string]string{"telegram": telegram.BusinessProvider}
+var businessReplyLinks = map[string]string{
+	"telegram":        telegram.BusinessProvider,
+	whatsapp.Provider: whatsapp.Provider,
+	zalo.Provider:     zalo.Provider,
+}
 
 // BusinessReplySenderFor resolves the sender of reply, sent into a business
 // conversation of network as the account seat holds. It goes out through the

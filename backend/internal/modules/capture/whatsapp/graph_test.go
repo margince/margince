@@ -194,6 +194,19 @@ func TestSendText(t *testing.T) {
 	}
 }
 
+func TestSendTextAddressesAUsernameOnlyCustomerByBSUID(t *testing.T) {
+	c, got := sendServer(t, 200, `{"messaging_product":"whatsapp","messages":[{"id":"wamid.SENT2"}]}`, nil)
+	id, err := c.SendText(context.Background(), testToken, "PNID1", "VN.1473427314327882", "Hi there")
+	if err != nil || id != "wamid.SENT2" {
+		t.Fatalf("SendText = %q, %v", id, err)
+	}
+	_, hasTo := got.body["to"]
+	_, hasType := got.body["recipient_type"]
+	if got.body["recipient"] != "VN.1473427314327882" || hasTo || hasType {
+		t.Fatalf("a BSUID went out as %+v, want it in recipient alone", got.body)
+	}
+}
+
 func TestSendTextMapsGraphErrors(t *testing.T) {
 	envelope := func(code int) string {
 		return fmt.Sprintf(`{"error":{"message":"m","type":"OAuthException","code":%d,"error_subcode":7,"fbtrace_id":"x"}}`, code)

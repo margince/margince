@@ -8883,7 +8883,7 @@ export const en = {
   "compose.businessReply.no_reply_right":
     "The account owner has not allowed replies from here. Answer in the messaging app.",
   "compose.businessReply.window_closed":
-    "Replies from here are possible for 24 hours after the customer’s last message. Answer in the messaging app.",
+    "The customer last wrote too long ago for a reply from here. Answer in the messaging app.",
   "compose.businessReply.account_offline":
     "This business account is not connected, so no reply can go out as it.",
   "invitation.answer.label": "Answer the invitation",

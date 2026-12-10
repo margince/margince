@@ -175,8 +175,9 @@ Zalo expects a `200` within two seconds and retries a failed delivery after 30 s
 ## How a message is filed
 
 The `zalo_oa_ingest` job files the message through the same entry as every chat network, while the connection is
-still live. A customer's message and an OA Admin reply are one thread per customer on one contact. The thread is
-capture-only: a reply from Margince into it is refused, so staff answer in Zalo. The worker keeps the files of a
+still live. A customer's message and an OA Admin reply are one thread per customer on one contact. A reader of
+the seat can reply from Margince within 48 hours after the customer's last message, the free consultation window.
+Zalo reports the sent reply back as an OA message, and capture files that copy onto the reply. The worker keeps the files of a
 message. It downloads them over https, from allowed hosts only, and it checks each redirect. The limits are 25 MiB for
 a file, 20 files and 50 MiB for a message. A file that is too large, is refused, fails its checksum, or stays
 unavailable after retries is not kept. The message is still filed with a note that the file was not kept, as for

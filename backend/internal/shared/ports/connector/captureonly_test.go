@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 )
 
 func TestAClarificationGoesOnlyToAVerifiedColleagueOnAnyThread(t *testing.T) {
@@ -22,12 +23,13 @@ func TestAClarificationGoesOnlyToAVerifiedColleagueOnAnyThread(t *testing.T) {
 	}
 }
 
-func TestAReplyIntoAWhatsAppOrZaloBusinessConversationIsRefusedWhoeverSendsIt(t *testing.T) {
+func TestAReplyIntoARetainedForwardIsRefusedWhoeverSendsIt(t *testing.T) {
 	t.Parallel()
-	reader := SendStanding{SenderIsHuman: true, SenderReadsAccount: true}
+	reader := SendStanding{SenderIsHuman: true, SenderReadsAccount: true, AccountLive: true, AccountMayReply: true, WindowOpen: true}
 	for provider, thread := range map[string]string{
-		"whatsapp": "whatsapp:biz:109:4915112345678",
-		"zalo_oa":  "zalo_oa:biz:55:7001",
+		"whatsapp": "biz:109:4915112345678:9",
+		"zalo_oa":  "biz:55:7001:9",
+		"telegram": "77:biz:8800:5001:9",
 	} {
 		var refused *CaptureOnlyConversationError
 		if err := AllowChannelSend(PurposeReply, provider, thread, reader); !errors.As(err, &refused) {
@@ -39,9 +41,13 @@ func TestAReplyIntoAWhatsAppOrZaloBusinessConversationIsRefusedWhoeverSendsIt(t 
 	}
 }
 
-func TestATelegramBusinessReplyGoesOnlyFromAReaderWhileTheLinkAndWindowTakeIt(t *testing.T) {
+func TestABusinessReplyGoesOnlyFromAReaderWhileTheLinkAndWindowTakeIt(t *testing.T) {
 	t.Parallel()
-	const thread = "telegram:biz:8800:5001"
+	threads := map[string]string{
+		"telegram": "telegram:biz:8800:5001",
+		"whatsapp": "whatsapp:biz:109:4915112345678",
+		"zalo_oa":  "zalo_oa:biz:55:7001",
+	}
 	open := SendStanding{SenderIsHuman: true, SenderReadsAccount: true, AccountLive: true, AccountMayReply: true, WindowOpen: true}
 	without := func(change func(*SendStanding)) SendStanding {
 		s := open
@@ -60,14 +66,28 @@ func TestATelegramBusinessReplyGoesOnlyFromAReaderWhileTheLinkAndWindowTakeIt(t 
 		{without(func(s *SendStanding) { s.WindowOpen = false }), BusinessReplyWindowClosed},
 		{SendStanding{}, BusinessReplyNeedsHuman},
 	}
-	for _, c := range cases {
-		err := AllowChannelSend(PurposeReply, "telegram", thread, c.standing)
-		var refused *BusinessReplyRefusedError
-		switch {
-		case c.want == "" && err != nil:
-			t.Errorf("%+v = %v, want the reply allowed", c.standing, err)
-		case c.want != "" && (!errors.As(err, &refused) || refused.Reason != c.want):
-			t.Errorf("%+v = %v, want refusal %s", c.standing, err, c.want)
+	for provider, thread := range threads {
+		for _, c := range cases {
+			err := AllowChannelSend(PurposeReply, provider, thread, c.standing)
+			var refused *BusinessReplyRefusedError
+			switch {
+			case c.want == "" && err != nil:
+				t.Errorf("%s %+v = %v, want the reply allowed", provider, c.standing, err)
+			case c.want != "" && (!errors.As(err, &refused) || refused.Reason != c.want):
+				t.Errorf("%s %+v = %v, want refusal %s", provider, c.standing, err, c.want)
+			}
+		}
+	}
+}
+
+func TestOnlyANetworkWithAReplyWindowTakesABusinessReply(t *testing.T) {
+	t.Parallel()
+	for provider, want := range map[string]time.Duration{"telegram": 24 * time.Hour, "whatsapp": 24 * time.Hour, "zalo_oa": 48 * time.Hour, "line": 0} {
+		if got := BusinessReplyWindow(provider); got != want {
+			t.Errorf("%s window = %s, want %s", provider, got, want)
+		}
+		if takes := RepliesIntoBusinessChat(provider, provider+":biz:8800:5001"); takes != (want > 0) {
+			t.Errorf("%s takes a business reply = %v, want %v", provider, takes, want > 0)
 		}
 	}
 }
