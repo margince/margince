@@ -91,11 +91,15 @@ func (c *telegramEnv) replyRegistry(api *networkSendAPI) *capture.Registry {
 // sendReply posts a reader's reply to the message and waits for its send job.
 func (c *telegramEnv) sendReply(t *testing.T, anchor, text string, awaitSend func()) crmcontracts.Activity {
 	t.Helper()
-	var sent crmcontracts.Activity
+	var answer json.RawMessage
 	if status := c.Call(t, http.MethodPost, "/v1/activities/"+anchor+"/send-message", integration.AnyMap{
 		"body": text, "consent_purpose": "transactional",
-	}, nil, &sent); status != http.StatusAccepted {
-		t.Fatalf("a reader's reply into the business chat → %d, want 202", status)
+	}, nil, &answer); status != http.StatusAccepted {
+		t.Fatalf("a reader's reply into the business chat → %d %s, want 202", status, answer)
+	}
+	var sent crmcontracts.Activity
+	if err := json.Unmarshal(answer, &sent); err != nil {
+		t.Fatalf("decoding the staged reply: %v", err)
 	}
 	awaitSend()
 	return sent
