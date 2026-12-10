@@ -15,13 +15,15 @@ func messagingRules() []messaging.Rules {
 		Jurisdiction: "au",
 		Version:      1,
 		Instruments: []messaging.Instrument{{
-			Name:          "Spam Act 2003 (Cth)",
-			EffectiveFrom: time.Date(2004, time.April, 10, 0, 0, 0, 0, time.UTC),
-			Provision:     "ss. 16-18",
-			SourceURL:     "https://www.legislation.gov.au/C2004A01214/latest/text",
-			TextURL:       "https://www.legislation.gov.au/C2004A01214/2016-03-10/2016-03-10/text/original/epub/OEBPS/document_1/document_1.html",
-			TextDigest:    "013e7d926da51b0284bd80138e13247344f07c7a32057b79b39acdd3b1bf019b",
-			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
+			Name:           "Spam Act 2003 (Cth)",
+			EffectiveFrom:  time.Date(2004, time.April, 10, 0, 0, 0, 0, time.UTC),
+			Provision:      "ss. 16-18",
+			SourceURL:      "https://www.legislation.gov.au/C2004A01214/latest/text",
+			TextURL:        "https://www.legislation.gov.au/C2004A01214/2016-03-10/2016-03-10/text/original/epub/OEBPS/document_1/document_1.html",
+			TextDigest:     "013e7d926da51b0284bd80138e13247344f07c7a32057b79b39acdd3b1bf019b",
+			TextFetchedAt:  time.Date(2026, time.December, 10, 0, 0, 0, 0, time.UTC),
+			VersionsURL:    "https://api.prod.legislation.gov.au/v1/Versions?%24filter=titleId%20eq%20%27C2004A01214%27&%24select=registerId,start&%24orderby=start",
+			VersionsDigest: "0a86539fb05477d6cc13d141bd8da32af7c7c984984d746c2f1845422d08c586",
 		}, {
 			Name:          "Spam Regulations 2021 (Cth)",
 			SourceURL:     "https://www.legislation.gov.au/F2021L00285/latest/text",
@@ -96,7 +98,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Spam Act 2003 (Cth)",
 			Provision:  "Schedule 2, cl. 6",
 		}},
-		Digest: "2282a245211bf1167c1dd2f0cad18a58b8edc55b9fbdc27ee5554f8d7cb73204",
+		Digest: "6b45b2e66cc4127c6ba6c158095c95ab2842e0da4898d47b4bc7bef88d299db6",
 	}, {
 		Jurisdiction: "cn",
 		Version:      1,
@@ -208,7 +210,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Personal Information Protection Law of the PRC (PIPL)",
 			Provision:  "art. 17(1)",
 		}},
-		Digest: "015380d94e18108ef9a808c50db4d998324eb9cc9ab9366ac489a2d7b01e41ae",
+		Digest: "cb4495a66725e93d9f853018a854827f47a9764a8d4134aff856888082ec07b2",
 	}, {
 		Jurisdiction: "hk",
 		Version:      1,
@@ -271,7 +273,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Unsolicited Electronic Messages Ordinance (Cap. 593)",
 			Provision:  "s. 9",
 		}},
-		Digest: "a6444cc4c5110b1e5f7b82206dcd97060d6d366868c39ab19894c4bcf887b741",
+		Digest: "1c6383d8d172ff9ffcae365919670b2e4debed83bca00d99a9e21df02d86927d",
 	}, {
 		Jurisdiction: "id",
 		Version:      1,
@@ -293,7 +295,7 @@ func messagingRules() []messaging.Rules {
 		Provenance: messaging.Provenance{
 			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "fa2cf00f6d9e3e639fc4667a94d849264a71717f0e2568b90c8f2b77b42395f6",
+		Digest: "8350f86479c23f31d889b8b4238c2b3598999a1aac8687ab2fcfbdb291e1e7b8",
 	}, {
 		Jurisdiction: "in",
 		Version:      1,
@@ -320,7 +322,7 @@ func messagingRules() []messaging.Rules {
 		Provenance: messaging.Provenance{
 			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "c1b3bc909c787faa7fb8f5d412f9b7ea3cbb27aa8fd4334b41c8a6c13ce0c044",
+		Digest: "4b2e8ba5fb92cc3b505d659af5e3854a445a2c7a465ed602a1afa5c76d7edb25",
 	}, {
 		Jurisdiction: "jp",
 		Version:      1,
@@ -400,25 +402,29 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Act on Regulation of Transmission of Specified Electronic Mail (Act No. 26 of 2002)",
 			Provision:  "art. 4(ii)",
 		}},
-		Digest: "7da3f6ca30ffa824ae32c55d2b6c6bbc0afad01e0e5e51bb55373a9292c161cd",
+		Digest: "a492e2fe2e969725d476d52c8ccc2c22d22c487c27586d67939c544607a19a7d",
 	}, {
 		Jurisdiction: "kr",
 		Version:      1,
 		Instruments: []messaging.Instrument{{
-			Name:          "Act on Promotion of Information and Communications Network Utilization and Information Protection",
-			EffectiveFrom: time.Date(2014, time.November, 29, 0, 0, 0, 0, time.UTC),
-			Provision:     "art. 50",
-			SourceURL:     "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률",
-			TextURL:       "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=290001&efYd=20261002&chrClsCd=010202&ancYnChk=0",
-			TextDigest:    "337e1748f0440b0b07fc563077c819f2db3b7d1f7f01d92be8d83036fa303f90",
-			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
+			Name:           "Act on Promotion of Information and Communications Network Utilization and Information Protection",
+			EffectiveFrom:  time.Date(2014, time.November, 29, 0, 0, 0, 0, time.UTC),
+			Provision:      "art. 50",
+			SourceURL:      "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률",
+			TextURL:        "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=290001&efYd=20261002&chrClsCd=010202&ancYnChk=0",
+			TextDigest:     "337e1748f0440b0b07fc563077c819f2db3b7d1f7f01d92be8d83036fa303f90",
+			TextFetchedAt:  time.Date(2026, time.December, 10, 0, 0, 0, 0, time.UTC),
+			VersionsURL:    "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률",
+			VersionsDigest: "b50d655e7b3747359e875701285166c29c83cc46e3f1f9cd2682f7f2cd4bd85c",
 		}, {
-			Name:          "Enforcement Decree of the Act on Promotion of Information and Communications Network Utilization and Information Protection",
-			Provision:     "arts. 61 and 62-2",
-			SourceURL:     "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률시행령",
-			TextURL:       "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=290483&efYd=20261002&chrClsCd=010202&ancYnChk=0",
-			TextDigest:    "dd29911852573b53770a4eb336394924d580defe5bc3c8a108ce4580409030ae",
-			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
+			Name:           "Enforcement Decree of the Act on Promotion of Information and Communications Network Utilization and Information Protection",
+			Provision:      "arts. 61 and 62-2",
+			SourceURL:      "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률시행령",
+			TextURL:        "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=290483&efYd=20261002&chrClsCd=010202&ancYnChk=0",
+			TextDigest:     "dd29911852573b53770a4eb336394924d580defe5bc3c8a108ce4580409030ae",
+			TextFetchedAt:  time.Date(2026, time.December, 10, 0, 0, 0, 0, time.UTC),
+			VersionsURL:    "https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률시행령",
+			VersionsDigest: "32c4610bcae4939ec1373fdd3f1a61f87889c197410f0853c10c9898f690516b",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -438,7 +444,7 @@ func messagingRules() []messaging.Rules {
 		ConsentRequestFirstFor:          []messaging.PurposeClass{"marketing", "phone_outreach"},
 		Provenance: messaging.Provenance{
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
-			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 10, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_marketing_consent",
@@ -481,7 +487,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Act on Promotion of Information and Communications Network Utilization and Information Protection",
 			Provision:  "art. 50(4)",
 		}},
-		Digest: "b0e6726c16f9aa2e5be5a99cb36aed612f3d88dd6e6cc4b20d0945359f00858b",
+		Digest: "a6c83c7a0b37e29a05c056c23031e7f01ed3f83ee5b8f6a62992e0208aa47fae",
 	}, {
 		Jurisdiction: "my",
 		Version:      1,
@@ -561,7 +567,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Unsolicited Electronic Messages Act 2007",
 			Provision:  "s. 11",
 		}},
-		Digest: "d05bbac80c215b92c04906834dfd969a3dda3ae38910a3b89a4cd013832b4d08",
+		Digest: "58f87325cf57d5b4011278a28b56f8e2d2f6acb9bdee8627cce4ed117f1e7886",
 	}, {
 		Jurisdiction: "ph",
 		Version:      1,
@@ -594,7 +600,7 @@ func messagingRules() []messaging.Rules {
 			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "0bf87bc222ded529be4fdc6817c29e517d4c17adb639d0132d4718686352dae5",
+		Digest: "c6afced3790c9a22b2c0831691915ffd5375c3c82e916e1a4614c64facd7a733",
 	}, {
 		Jurisdiction: "sg",
 		Version:      1,
@@ -664,7 +670,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Spam Control Act 2007",
 			Provision:  "Second Schedule, para. 2(7)",
 		}},
-		Digest: "76e2a80b8aa86a55f26dac92bdd76faa0f68bac5319b1a63b6475706c9c46496",
+		Digest: "1b53578eeb2362285e2e391ecfa54b3668ab6a704fee41550471bf76c50367de",
 	}, {
 		Jurisdiction: "th",
 		Version:      1,
@@ -722,7 +728,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Personal Data Protection Act",
 			Provision:  "art. 20(3)",
 		}},
-		Digest: "db0d613451a8548ae240c2d29bbe9fa312e14dd32857f04f8461659baff9c1ba",
+		Digest: "6ed238fd2ffe902016b1c7acb69c06447623c43e17fe7915771e0880ce4eea14",
 	}, {
 		Jurisdiction: "vn",
 		Version:      5,
@@ -859,6 +865,6 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Advertising Law 16/2012/QH13, as amended by Law 75/2025/QH15",
 			Provision:  "Art. 39(2)",
 		}},
-		Digest: "df1bb75bc33de12e4ff94164ac13909f4a928a91d79c20ba05fbe6292f44f611",
+		Digest: "0ae4cf89f6be682408c1dbac8a54d4ea5ddc1e9d94729282d4aabbf6383dacd7",
 	}}
 }

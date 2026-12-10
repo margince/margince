@@ -2,14 +2,16 @@
 jurisdiction: sk
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-09
+source-checked: 2026-12-10
 instruments:
   - name: "Zákon č. 452/2021 Z. z. o elektronických komunikáciách"
     provision: "§ 116"
     source-url: https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2021/452/
     text-url: https://static.slov-lex.sk/static/SK/ZZ/2021/452/20260818.html
+    versions-url: "https://static.slov-lex.sk/static/SK/ZZ/2021/452/"
     text-digest: 93203b9792065ef911eb5847b2eb8d5dd19d6413873a95f55e431a7939cda9ae
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-10
+    versions-digest: bab68d3d5cfb7acc38cf88085c14049d8b5936fd9000a2656a5734eb757c12c4
 fixtures:
   - finding: objection_route
     triggers: sk/fixtures/advertising-without-objection-route.md

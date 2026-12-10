@@ -7,6 +7,7 @@ instruments:
     effective: 2007-09-05
     provision: "ss. 9-11"
     source-url: https://www.legislation.govt.nz/act/public/2007/0007/latest/whole.html
+    text-version: current
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions:

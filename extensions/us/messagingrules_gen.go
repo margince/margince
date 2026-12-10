@@ -73,6 +73,6 @@ func messagingRules() []messaging.Rules {
 			Instrument: "CAN-SPAM Act of 2003 (15 U.S.C. 7701 et seq.)",
 			Provision:  "15 U.S.C. 7704(a)(4)(A)",
 		}},
-		Digest: "f46eebb4ecefd07995117acef15e5f10a0e713ed7d6c3a8eaae8872e09f9635b",
+		Digest: "b4abeb60ce2b7b6c220e8b960c795d133dfe563cabc5107025fe51e7d0e1b99d",
 	}}
 }

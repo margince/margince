@@ -104,22 +104,52 @@ type fixturePair struct {
 	Clears   string `yaml:"clears"`
 }
 
-// instrumentEntry is one law. A refresh writes text-digest and text-fetched;
-// text-url, checked-by-hand and checked-by are written by whoever maintains
-// the pack.
+// instrumentEntry is one law. A refresh writes text-digest, versions-digest
+// and text-fetched; whoever maintains the pack writes the rest.
 //
 //nolint:tagliatelle // policy files spell their keys in kebab case
 type instrumentEntry struct {
-	Name          string    `yaml:"name"`
-	Effective     time.Time `yaml:"effective"`
-	Expires       time.Time `yaml:"expires"`
-	Provision     string    `yaml:"provision"`
-	SourceURL     string    `yaml:"source-url"`
-	TextURL       string    `yaml:"text-url"`
-	TextDigest    string    `yaml:"text-digest"`
-	TextFetched   time.Time `yaml:"text-fetched"`
-	CheckedByHand time.Time `yaml:"checked-by-hand"`
-	CheckedBy     string    `yaml:"checked-by"`
+	Name           string    `yaml:"name"`
+	Effective      time.Time `yaml:"effective"`
+	Expires        time.Time `yaml:"expires"`
+	Provision      string    `yaml:"provision"`
+	SourceURL      string    `yaml:"source-url"`
+	TextURL        string    `yaml:"text-url"`
+	TextDigest     string    `yaml:"text-digest"`
+	TextFetched    time.Time `yaml:"text-fetched"`
+	TextVersion    string    `yaml:"text-version"`
+	VersionsURL    string    `yaml:"versions-url"`
+	VersionsDigest string    `yaml:"versions-digest"`
+	CheckedByHand  time.Time `yaml:"checked-by-hand"`
+	CheckedBy      string    `yaml:"checked-by"`
+}
+
+// The text-version claims. Current is an address that always serves the
+// version in force, so a new version shows in its digest. As-published is the
+// text as first published, which no amendment changes: an amendment shows only
+// as an instrument someone adds.
+const (
+	textVersionCurrent     = "current"
+	textVersionAsPublished = "as-published"
+)
+
+// validateVersionClaim refuses a fetched instrument that does not say how a
+// new version of its law would show. Nothing guesses that from the address,
+// so a new source cannot skip the choice.
+func (e instrumentEntry) validateVersionClaim() error {
+	fetched := e.readFrom() != "" && e.CheckedByHand.IsZero()
+	switch {
+	case e.TextVersion != "" && e.TextVersion != textVersionCurrent && e.TextVersion != textVersionAsPublished:
+		return fmt.Errorf("instrument %q: text-version is %q; write %q or %q, or leave it out and state a versions-url",
+			e.Name, e.TextVersion, textVersionCurrent, textVersionAsPublished)
+	case !fetched && (e.TextVersion != "" || e.VersionsURL != ""):
+		return fmt.Errorf("instrument %q is not fetched, and states a text-version or versions-url to read", e.Name)
+	case fetched && (e.TextVersion == "") == (e.VersionsURL == ""):
+		return fmt.Errorf("instrument %q: state one of text-version: %s when %s always serves the version in force, "+
+			"text-version: %s when it serves the text as first published, or a versions-url, the publisher's list "+
+			"of the law's versions", e.Name, textVersionCurrent, e.readFrom(), textVersionAsPublished)
+	}
+	return nil
 }
 
 // readFrom is the address a refresh fetches: the readable form when the layer

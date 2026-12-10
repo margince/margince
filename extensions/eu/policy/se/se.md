@@ -7,6 +7,7 @@ instruments:
   - name: "Marknadsföringslagen (2008:486)"
     provision: "19–20 §§"
     source-url: https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/marknadsforingslag-2008486_sfs-2008-486/
+    text-version: current
     text-digest: 88070068c1e854f91189030ba7bca4682b6959182959a1dc537b38acd30634eb
     text-fetched: 2026-12-09
 fixtures:

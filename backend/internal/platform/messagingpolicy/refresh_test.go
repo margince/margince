@@ -43,8 +43,10 @@ const blockInstruments = `instruments:
   - name: Act A
     provision: "§ 1"
     source-url: https://example.org/a
+    text-version: current
   - name: "Act B: second"
     source-url: https://example.org/b
+    text-version: current
 `
 
 func refresh(t *testing.T, fsys fstest.MapFS, served *sources) SourceReport {
@@ -86,9 +88,9 @@ func TestAFirstRefreshStampsEachInstrumentAndTheLayerInPlace(t *testing.T) {
 	stamped := string(report.Stamped["aa.md"])
 	digest := report.Findings[0].digest
 	want := "---\njurisdiction: aa\nversion: 3\ncreated: 2026-01-02\nsource-checked: 2026-03-09\ninstruments:\n" +
-		"  - name: Act A\n    provision: \"§ 1\"\n    source-url: https://example.org/a\n" +
+		"  - name: Act A\n    provision: \"§ 1\"\n    source-url: https://example.org/a\n    text-version: current\n" +
 		"    text-digest: " + digest + "\n    text-fetched: 2026-03-09\n" +
-		"  - name: \"Act B: second\"\n    source-url: https://example.org/b\n" +
+		"  - name: \"Act B: second\"\n    source-url: https://example.org/b\n    text-version: current\n" +
 		"    text-digest: " + report.Findings[1].digest + "\n    text-fetched: 2026-03-09\n" +
 		"reply-window: 720h\n" + pairKeys + "---\nWhy.\n"
 	if stamped != want {
@@ -151,7 +153,7 @@ func TestALayerWithAnUnreadSourceKeepsItsCheckedDate(t *testing.T) {
 
 func TestALayerWithAnInstrumentWithoutSourceKeepsItsCheckedDate(t *testing.T) {
 	served := &sources{pages: map[string]SourcePage{"https://example.org/a": lawPage("Act A", "1")}}
-	unsourced := strings.Replace(blockInstruments, "    source-url: https://example.org/b\n", "", 1)
+	unsourced := strings.Replace(blockInstruments, "    source-url: https://example.org/b\n    text-version: current\n", "", 1)
 	for _, before := range []string{"source-checked: 2026-01-05\n", ""} {
 		report := refresh(t, policyFS(country+before+unsourced), served)
 
@@ -168,7 +170,7 @@ func TestALayerWithAnInstrumentWithoutSourceKeepsItsCheckedDate(t *testing.T) {
 
 func TestASourceCheckedByHandIsNotFetchedAndDatesTheLayer(t *testing.T) {
 	served := &sources{pages: map[string]SourcePage{"https://example.org/a": lawPage("Act A", "1")}}
-	byHand := strings.Replace(blockInstruments, "source-url: https://example.org/b\n",
+	byHand := strings.Replace(blockInstruments, "source-url: https://example.org/b\n    text-version: current\n",
 		"source-url: https://example.org/b\n    checked-by-hand: 2026-02-20\n    checked-by: A. Reader\n", 1)
 	report := refresh(t, policyFS(country+byHand), served)
 
@@ -187,7 +189,7 @@ func TestAReadableTextAddressIsFetchedInsteadOfTheOfficialPage(t *testing.T) {
 	served := &sources{pages: map[string]SourcePage{
 		"https://example.org/a.pdf": {ContentType: "application/pdf", Body: []byte("%PDF-1.7 Act A")},
 	}}
-	front := country + "instruments:\n  - name: Act A\n    source-url: https://example.org/a\n    text-url: https://example.org/a.pdf\n"
+	front := country + "instruments:\n  - name: Act A\n    source-url: https://example.org/a\n    text-url: https://example.org/a.pdf\n    text-version: current\n"
 	report := refresh(t, policyFS(front), served)
 
 	if got := report.Findings[0]; got.Outcome != SourceFirstRead || got.Address != "https://example.org/a.pdf" || got.Detail != "14 bytes" {
@@ -197,8 +199,8 @@ func TestAReadableTextAddressIsFetchedInsteadOfTheOfficialPage(t *testing.T) {
 
 func TestASharedLayerIsReadOnceAndAnAddressFetchedOnce(t *testing.T) {
 	served := &sources{pages: map[string]SourcePage{"https://example.org/a": lawPage("Act A", "1")}}
-	shared := "instruments:\n  - name: Act A\n    source-url: https://example.org/a\n"
-	own := "instruments:\n  - name: Act A again\n    source-url: https://example.org/a\n"
+	shared := "instruments:\n  - name: Act A\n    source-url: https://example.org/a\n    text-version: current\n"
+	own := "instruments:\n  - name: Act A again\n    source-url: https://example.org/a\n    text-version: current\n"
 	fsys := fstest.MapFS{
 		"regional/r.md": {Data: []byte("---\n" + shared + pairKeys + "---\nWhy.\n")},
 		"fixtures/a.md": {Data: []byte(draft)},
@@ -233,8 +235,77 @@ func TestInstrumentsOnOneLineAreRefusedAStamp(t *testing.T) {
 func TestAStampThatWouldLandOutsideItsInstrumentIsRefused(t *testing.T) {
 	served := &sources{pages: map[string]SourcePage{"https://example.org/a": lawPage("Act A", "1")}}
 	digestFirst := country + "instruments:\n  - text-digest: " + strings.Repeat("0", 64) +
-		"\n    text-fetched: 2026-01-03\n    name: Act A\n    source-url: https://example.org/a\n"
+		"\n    text-fetched: 2026-01-03\n    name: Act A\n    source-url: https://example.org/a\n    text-version: current\n"
 	if _, err := RefreshSources(t.Context(), policyFS(digestFirst), served.fetch, refreshDay); err == nil {
 		t.Error("a second text-digest key was written beside the one on the item's first line")
+	}
+}
+
+// pinnedAct reads one dated version of Act A, which a newer version leaves as
+// it was. Beside it, it reads the publisher's list of the act's versions.
+const pinnedAct = "instruments:\n  - name: Act A\n    source-url: https://example.org/a\n" +
+	"    text-url: https://example.org/a/2026-01-01.pdf\n    versions-url: https://example.org/a/versions\n"
+
+func pinnedSources(versions string) *sources {
+	return &sources{pages: map[string]SourcePage{
+		"https://example.org/a/2026-01-01.pdf": {ContentType: "application/pdf", Body: []byte("%PDF-1.7 Act A as of 2026-01-01")},
+		"https://example.org/a/versions":       {ContentType: "application/json", Body: []byte(versions)},
+	}}
+}
+
+func TestTheReportNamesATextAsPublished(t *testing.T) {
+	served := &sources{pages: map[string]SourcePage{"https://example.org/a.pdf": {ContentType: "application/pdf", Body: []byte("%PDF-1.7 Act A")}}}
+	front := country + "instruments:\n  - name: Act A\n    text-url: https://example.org/a.pdf\n    text-version: as-published\n"
+	if got := refresh(t, policyFS(front), served).Findings[0].Detail; got != "14 bytes, the text as published" {
+		t.Errorf("detail %q, want it to say no amendment shows in this text", got)
+	}
+}
+
+func TestAVersionListIsStampedBesideTheTextItDates(t *testing.T) {
+	served := pinnedSources(`["2026-01-01"]`)
+	fsys := policyFS(country + pinnedAct)
+	report := refresh(t, fsys, served)
+
+	got := report.Findings[0]
+	if got.Outcome != SourceFirstRead || got.Detail != "31 bytes, version list 14 bytes" {
+		t.Fatalf("finding %+v, want a first read of the text and of a list far shorter than a law", got)
+	}
+	stamped := string(report.Stamped["aa.md"])
+	if !strings.Contains(stamped, "    versions-digest: "+got.versionsDigest+"\n    text-fetched: 2026-03-09\n") {
+		t.Errorf("the list's digest was not stamped beside the text's:\n%s", stamped)
+	}
+	policy, err := Compile(applied(fsys, report))
+	if err != nil {
+		t.Fatalf("the stamped layer does not compile: %v", err)
+	}
+	if in := policy.Rules.Instruments[0]; in.VersionsDigest != got.versionsDigest || in.VersionsURL != "https://example.org/a/versions" {
+		t.Errorf("compiled instrument %+v", in)
+	}
+}
+
+func TestANewVersionChangesTheListWhileThePinnedTextStaysTheSame(t *testing.T) {
+	served := pinnedSources(`["2026-01-01"]`)
+	fsys := policyFS(country + pinnedAct)
+	fsys = applied(fsys, refresh(t, fsys, served))
+
+	if got := refresh(t, fsys, served).Findings[0].Outcome; got != SourceUnchanged {
+		t.Fatalf("a second read of the same list is %q, want unchanged", got)
+	}
+	served.pages["https://example.org/a/versions"] = SourcePage{ContentType: "application/json", Body: []byte(`["2026-01-01","2027-01-01"]`)}
+	if got := refresh(t, fsys, served).Findings[0].Outcome; got != SourceChanged {
+		t.Errorf("a list with a new version is %q beside the same pinned text, want changed", got)
+	}
+}
+
+func TestAnUnreadVersionListLeavesTheLayerUnchecked(t *testing.T) {
+	served := pinnedSources("")
+	delete(served.pages, "https://example.org/a/versions")
+	report := refresh(t, policyFS(country+"source-checked: 2026-01-05\n"+pinnedAct), served)
+
+	if got := report.Findings[0]; got.Outcome != SourceUnread || got.Detail != "the version list: the host answered 403" {
+		t.Errorf("finding %+v, want the list named as what was not read", got)
+	}
+	if _, stamped := report.Stamped["aa.md"]; stamped {
+		t.Error("a layer whose version list was not read was stamped")
 	}
 }

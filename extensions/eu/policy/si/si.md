@@ -5,6 +5,7 @@ created: 2026-11-19
 instruments:
   - name: "Zakon o elektronskih komunikacijah (ZEKom-2)"
     source-url: https://pisrs.si/pregledPredpisa?id=ZAKO8611
+    text-version: current
 fixtures:
   - finding: objection_route
     triggers: si/fixtures/advertising-without-objection-route.md

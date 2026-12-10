@@ -232,8 +232,20 @@ report. The command reads and writes these keys of an instrument:
   loads its text with a script, and a PDF or an XML form of the same law exists.
 - `text-digest`: the SHA-256 of the text the refresh last read, in lower-case hex.
 - `text-fetched`: the day of that read.
+- `text-version` or `versions-url`: how a new version of the law would show. An instrument the
+  refresh fetches states one of these, and only one:
+  - `text-version: current`: the address always serves the version in force, so a new version
+    changes its digest.
+  - `text-version: as-published`: the address serves the text as first published, such as a decree
+    as signed or an act as printed in the gazette. No amendment changes it, so an amendment shows only
+    as an instrument someone adds. The report marks each such source.
+  - `versions-url`: the publisher's own list of the law's versions, which the refresh reads beside
+    the text. State it when the text address names one dated version: that page stays as it was when a
+    newer version takes over, and only the list moves.
+- `versions-digest`: the SHA-256 of the list the refresh last read.
 - `checked-by-hand`: the day someone read a source that no plain HTTP request can read. The refresh
-  does not fetch such an instrument, and it states no `text-url` and no `text-digest`.
+  does not fetch such an instrument, and it states no `text-url`, no `text-version`, no
+  `versions-url` and no digest.
 - `checked-by`: who read it. It is stated together with `checked-by-hand`, never alone.
 
 ```yaml
@@ -241,11 +253,13 @@ instruments:
   - name: "Gesetz gegen den unlauteren Wettbewerb (UWG)"
     provision: "§ 7"
     source-url: https://www.gesetze-im-internet.de/uwg_2004/__7.html
+    text-version: current
     text-digest: 5f2b8a0c9d3e4f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c
     text-fetched: 2026-11-21
 ```
 
-You write `source-url`, `text-url`, `checked-by-hand` and `checked-by`. The refresh writes `text-digest`, `text-fetched` and the
+You write `source-url`, `text-url`, `text-version`, `versions-url`, `checked-by-hand` and
+`checked-by`. The refresh writes `text-digest`, `versions-digest`, `text-fetched` and the
 `source-checked` of the layer, so do not type those. The digest above is an example and not the
 digest of that page.
 
@@ -256,7 +270,10 @@ How the refresh reads a source:
   request.
 - From a page it drops scripts, styles and tags, and joins the white space. It then takes the
   digest of that text. So two reads of one page give one digest while the law stays the same.
-- A page with fewer than 500 characters of text holds no law, and the report says `not read`.
+- A page with fewer than 500 characters of text holds no law, and the report says `not read`. A list
+  of versions is short, so it needs only some text.
+- It reports `changed` when the text or the list of versions differs from the digest the layer
+  records, and `not read` when either cannot be read.
 - Another kind of answer, such as a PDF, is digested as its bytes.
 
 `RefreshSources` in
@@ -277,6 +294,10 @@ sets `reviewed` again.
 `Validate` in `backend/pkg/extension/messaging/provenance.go` checks the keys an instrument states:
 a digest has its day and an address, a check by hand has its reader, and one instrument states a
 digest or a check by hand, never both.
+`validateVersionClaim` in
+[`backend/internal/platform/messagingpolicy/source.go`](../../backend/internal/platform/messagingpolicy/source.go)
+refuses a fetched instrument that states no `text-version` and no `versions-url`, or both. Nothing
+guesses the answer from the address, so a new source cannot leave it out.
 
 ## Every instrument names its source
 

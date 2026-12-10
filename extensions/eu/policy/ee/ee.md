@@ -6,6 +6,7 @@ instruments:
   - name: "Elektroonilise side seadus (Electronic Communications Act)"
     provision: "§ 103¹"
     source-url: https://www.riigiteataja.ee/akt/ESS
+    text-version: current
   - name: "Infoühiskonna teenuse seadus (Information Society Services Act)"
     provision: "§ 6"
 fixtures:
