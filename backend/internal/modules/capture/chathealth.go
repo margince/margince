@@ -208,8 +208,18 @@ func recordChatDownloadsTx(ctx context.Context, tx pgx.Tx, fields ActivityFields
 	return nil
 }
 
-// RecordChatResultTx retains the last successful filing while failures remain visible.
+// RecordChatResultTx retains the last successful filing while failures remain
+// visible. A filing that waits for another writer is neither, so it records nothing.
 func RecordChatResultTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, failure error) error {
+	if waitsForAnotherWriter(failure) {
+		return nil
+	}
+	// The link is locked before its seat's sync state, the order approval takes.
+	if errors.Is(failure, connector.ErrAuthRejected) {
+		if err := markChatCredentialRejectedTx(ctx, tx, connection); err != nil {
+			return err
+		}
+	}
 	var class *string
 	if failure != nil {
 		value := string(classifySyncError(failure))
@@ -226,13 +236,7 @@ func RecordChatResultTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, fai
  THEN capture_sync_state.last_error_class ELSE EXCLUDED.last_error_class END,
  failing_since=CASE WHEN EXCLUDED.last_error_class IS NULL AND capture_sync_state.last_error_class IS DISTINCT FROM 'forbidden' THEN NULL ELSE coalesce(capture_sync_state.failing_since, EXCLUDED.failing_since) END`,
 		pgx.NamedArgs{"id": connection, "class": class})
-	if err != nil {
-		return err
-	}
-	if errors.Is(failure, connector.ErrAuthRejected) {
-		return markChatCredentialRejectedTx(ctx, tx, connection)
-	}
-	return nil
+	return err
 }
 
 func markChatCredentialRejectedTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
