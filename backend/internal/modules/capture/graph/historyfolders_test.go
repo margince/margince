@@ -6,6 +6,8 @@ package graph
 import (
 	"context"
 	"errors"
+	"fmt"
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -26,7 +28,7 @@ func folderTree() []FolderNode {
 
 func TestListBackfillFoldersOffersOwnFoldersNeverJunkOrTheStandingOnes(t *testing.T) {
 	c := pinnedConn(&fakeAPI{historyTree: folderTree()}).WithHistoryFolders([]string{FolderPickable})
-	got, err := c.ListBackfillFolders(context.Background(), authBytes(t))
+	got, _, err := c.ListBackfillFolders(context.Background(), authBytes(t))
 	if err != nil {
 		t.Fatalf("ListBackfillFolders: %v", err)
 	}
@@ -39,10 +41,33 @@ func TestListBackfillFoldersOffersOwnFoldersNeverJunkOrTheStandingOnes(t *testin
 	}
 }
 
+func TestListBackfillFoldersSaysWhenTheWalkStoppedShort(t *testing.T) {
+	c := pinnedConn(&fakeAPI{historyTree: folderTree(), historyCut: true}).WithHistoryFolders([]string{FolderPickable})
+	_, partial, err := c.ListBackfillFolders(context.Background(), authBytes(t))
+	if err != nil || !partial {
+		t.Errorf("partial = %v, %v; want true", partial, err)
+	}
+}
+
+func TestPickedRefsSkipsAFolderMovedUnderAnExcludedTree(t *testing.T) {
+	api := &fakeAPI{
+		knownFolders: map[string]bool{"f-acme": true, "f-ok": true},
+		parentOf:     map[string]string{"f-acme": "f-mid", "f-mid": junkFolderID},
+	}
+	c := pinnedConn(api)
+	ctx := connector.WithBackfillFolders(context.Background(), []connector.BackfillFolder{
+		{ID: "f-acme", Path: "Customers/Acme"}, {ID: "f-ok", Path: "Other"},
+	})
+	got, err := c.pickedRefs(ctx, "access-1")
+	if err != nil || len(got) != 1 || got[0].ID != "f-ok" {
+		t.Errorf("pickedRefs = %+v, %v; want only f-ok", got, err)
+	}
+}
+
 func TestListBackfillFoldersOffersNothingUnlessTheInstallationAllowsPicking(t *testing.T) {
 	for _, extra := range [][]string{nil, {FolderArchive}} {
 		c := pinnedConn(&fakeAPI{historyTree: folderTree()}).WithHistoryFolders(extra)
-		got, err := c.ListBackfillFolders(context.Background(), authBytes(t))
+		got, _, err := c.ListBackfillFolders(context.Background(), authBytes(t))
 		if err != nil || len(got) != 0 {
 			t.Errorf("extra %v: offered %+v, %v; want nothing", extra, got, err)
 		}
@@ -112,9 +137,9 @@ type brokenAPI struct {
 	listErr, idErr error
 }
 
-func (b brokenAPI) ListHistoryFolders(ctx context.Context, access string) ([]FolderNode, error) {
+func (b brokenAPI) ListHistoryFolders(ctx context.Context, access string) ([]FolderNode, bool, error) {
 	if b.listErr != nil {
-		return nil, b.listErr
+		return nil, false, b.listErr
 	}
 	return b.fakeAPI.ListHistoryFolders(ctx, access)
 }
@@ -134,12 +159,56 @@ func TestListBackfillFoldersSurfacesProviderAndCredentialFailures(t *testing.T) 
 	}
 	for name, api := range cases {
 		c := New(&fakeOAuth{access: "access-1"}, api).WithHistoryFolders([]string{FolderPickable})
-		if _, err := c.ListBackfillFolders(context.Background(), authBytes(t)); !errors.Is(err, boom) {
+		if _, _, err := c.ListBackfillFolders(context.Background(), authBytes(t)); !errors.Is(err, boom) {
 			t.Errorf("%s: err = %v, want the provider error", name, err)
 		}
 	}
 	c := pinnedConn(&fakeAPI{}).WithHistoryFolders([]string{FolderPickable})
-	if _, err := c.ListBackfillFolders(context.Background(), connector.Auth("not json")); err == nil {
+	if _, _, err := c.ListBackfillFolders(context.Background(), connector.Auth("not json")); err == nil {
 		t.Error("an unreadable credential must fail the listing")
+	}
+}
+
+// A folder moved deeper than the walk lists still counts as excluded when its
+// chain never reaches a root, so the check fails closed.
+func TestUnderExcludedTreatsAChainPastTheCapAsExcluded(t *testing.T) {
+	parents := map[string]string{}
+	for i := range folderChainCap + 2 {
+		parents[fmt.Sprintf("d%d", i)] = fmt.Sprintf("d%d", i+1)
+	}
+	c := pinnedConn(&fakeAPI{parentOf: parents})
+	moved, err := c.underExcluded(context.Background(), "access-1", "d0")
+	if err != nil || !moved {
+		t.Errorf("underExcluded = %v, %v; want true for a chain past the cap", moved, err)
+	}
+}
+
+func TestUnderExcludedFindsAnExcludedAncestorBeyondTheWalkDepth(t *testing.T) {
+	parents := map[string]string{"d0": "d1"}
+	for i := 1; i < folderDepthLimit+10; i++ {
+		parents[fmt.Sprintf("d%d", i)] = fmt.Sprintf("d%d", i+1)
+	}
+	parents[fmt.Sprintf("d%d", folderDepthLimit+10)] = junkFolderID
+	c := pinnedConn(&fakeAPI{parentOf: parents})
+	moved, err := c.underExcluded(context.Background(), "access-1", "d0")
+	if err != nil || !moved {
+		t.Errorf("underExcluded = %v, %v; want true for Junk Email nested deeper than the walk", moved, err)
+	}
+}
+
+// The discovery cache keeps picked folders for minutes, so each page drops one
+// moved under an excluded folder since, and keeps the rest.
+func TestWithoutMovedPicksDropsOnlyPicksNowUnderAnExcludedFolder(t *testing.T) {
+	c := pinnedConn(&fakeAPI{parentOf: map[string]string{"f-acme": junkFolderID}})
+	cached := map[string]string{
+		"f-acme": pickedLabel + "Customers/Acme", "f-ok": pickedLabel + "Other", inboxFolderID: folderInbox,
+	}
+	got, err := c.withoutMovedPicks(context.Background(), "access-1", cached)
+	want := map[string]string{"f-ok": pickedLabel + "Other", inboxFolderID: folderInbox}
+	if err != nil || !maps.Equal(got, want) {
+		t.Errorf("withoutMovedPicks = %v, %v; want %v", got, err, want)
+	}
+	if len(cached) != 3 {
+		t.Errorf("the cached map was changed: %v", cached)
 	}
 }
