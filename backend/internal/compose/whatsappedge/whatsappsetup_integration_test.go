@@ -326,6 +326,31 @@ func TestASecondCheckOfANumberWaitsForTheFirst(t *testing.T) {
 	}
 }
 
+// A check whose lease ended while it waited on Meta may have been overtaken by
+// a newer check, so its verdict changes nothing.
+func TestACheckThatLostItsLeaseRecordsNoVerdict(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withGraph(t, e)
+	live := e.connectUnder(t, "p5", "app-secret-live", "w1")
+	graph.Tokens["EAAG-token-p5"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true, Secret: live.secret}
+	lease := "capture:whatsapp_check:" + e.ws.String() + ":" + live.conn.ID.String()
+	graph.BeforeCall = func() {
+		if _, err := e.owner.Exec(context.Background(), `SELECT pg_terminate_backend(pid) FROM pg_locks
+ WHERE locktype = 'advisory' AND granted AND objsubid = 1
+ AND ((classid::bigint << 32) | (objid::bigint & 4294967295)) = hashtextextended($1, 0)`, lease); err != nil {
+			t.Error(err)
+		}
+	}
+
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); setupCode(err) != capture.SetupTokenRejected {
+		t.Fatalf("the check got %v, want Meta's refusal reported", err)
+	}
+	if status, _ := e.liveRow(t, live.conn.ID); status != "connected" {
+		t.Errorf("a check without its lease set status %q, want connected left alone", status)
+	}
+}
+
 // One Meta app serves every company that onboards through it, so two numbers
 // of two businesses verify with the same app secret. Each item still files only
 // under the number and account it was connected with.

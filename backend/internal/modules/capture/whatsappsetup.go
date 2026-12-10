@@ -169,15 +169,25 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	// Two checks of one number never overlap, so their verdicts cannot land out of order.
-	lease, held, err := s.db.TryWorkLease(ctx, "capture:whatsapp_check", id, slog.Default())
+	// Two checks of one number never overlap, and a check that lost its lease records nothing.
+	var conn WhatsAppConnection
+	var setup WhatsAppSetup
+	held, err := s.db.WithWorkLease(ctx, "capture:whatsapp_check", id, slog.Default(), func(owned context.Context) error {
+		var checkErr error
+		conn, setup, checkErr = s.checkWhatsAppToken(owned, id, webhookURL)
+		return checkErr
+	})
+	if err == nil && !held {
+		err = apperrors.ErrConflict
+	}
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	if !held {
-		return WhatsAppConnection{}, WhatsAppSetup{}, apperrors.ErrConflict
-	}
-	defer lease.Close(ctx)
+	return conn, setup, nil
+}
+
+// checkWhatsAppToken asks Meta with the sealed token and records its verdict.
+func (s *ChannelStore) checkWhatsAppToken(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, WhatsAppSetup, error) {
 	conn, token, version, err := s.unsealWhatsAppRef(ctx, id, whatsappAccessTokenRef)
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
