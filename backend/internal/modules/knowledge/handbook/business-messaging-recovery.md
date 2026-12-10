@@ -6,7 +6,9 @@ A saved business account needs provider setup and a running worker before messag
 
 ### How do I find the webhook settings again?
 <!-- opens: settings/integrations -->
-To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations → Messaging accounts** and choose **Setup guide** in the **…** menu on that account's row. A role that may add accounts gets **Add customer channel** again, at that account's webhook step, which also shows whether an event has arrived. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this. If the public address is missing, ask the admin to set it up before turning events on.
+To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations → Messaging accounts** and choose **Setup guide** in the **…** menu on that account's row. A role that may add accounts gets **Add customer channel** again, at that account's webhook step, which also shows whether an event has arrived. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this.
+
+If the public address is missing, ask the admin to set it up before turning events on.
 Also called: lost verification token, webhook URL, finish setup.
 
 ### Why does an account say Waiting for first message?
@@ -46,7 +48,9 @@ Also called: messages not filed, capture is late.
 Also called: capture off, capture paused.
 
 ### Why does a Telegram Business account say Bot stopped?
-**Bot stopped** means the company's Telegram bot is not reading messages, so nothing arrives from the account. When Telegram refused the bot's token, or another program reads the bot, the account's row says so. The bot's row in **Settings → Integrations → Messaging accounts** says why it stopped, and **Check setup** in the account's **…** menu checks the bot. When it says **Not polling**, ask whoever runs Margince to check the background worker; the account starts again once the bot is read again. For any other cause, fix it, then choose **Replace token** on the bot's row or in its **…** menu. The account starts again once Margince checks the token.
+**Bot stopped** means the company's Telegram bot is not reading messages, so nothing arrives from the account. When Telegram refused the bot's token, or another program reads the bot, the account's row says so. The bot's row in **Settings → Integrations → Messaging accounts** says why it stopped, and **Check setup** in the account's **…** menu checks the bot.
+
+When it says **Not polling**, ask whoever runs Margince to check the background worker; the account starts again once the bot is read again. For any other cause, fix it, then choose **Replace token** on the bot's row or in its **…** menu. The account starts again once Margince checks the token.
 Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 
 ### How do I replace expired credentials?
@@ -82,9 +86,9 @@ Also called: Zalo token renewal, Zalo check setup, colleague forwards waiting.
 To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. The menu offers it only to a role that may change messaging accounts, and only on these rows:
 - the **Telegram bot** row while it shows **Capturing**, **Not polling** or **Needs reconnect**, but not **Sync error**;
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on and Margince has failed work on record for it. An account in **Waiting for approval** has no retry;
-- a WhatsApp or Zalo row that is connected or whose access needs renewing, while its capture is on and Margince has failed work on record for it. A **Disconnected** row or one in any other state has no retry.
+- a WhatsApp or Zalo row that is connected or needs reconnect, while its capture is on and it has failed work on record. A **Disconnected** row or one in any other state has no retry.
 
-Such a row shows **Needs attention**, unless **Needs reconnect** shows in its place. Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the failure on record held no event back.
+Such a row shows **Needs attention**, unless **Needs reconnect** shows in its place. Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
 
 Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry.
 

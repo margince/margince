@@ -38,12 +38,12 @@ Also called: add customer channel, set up a customer chat, connect a messaging a
 
 ### What is the Meta app for WhatsApp?
 <!-- opens: settings/integrations -->
-The **Meta app for WhatsApp** is the one Meta app that **Connect with Meta** logs a business in with. It is a row on the **WhatsApp Business** card, under the numbers, and it is optional. A number you enter by hand with **Enter details** uses its own access token and app secret, so it captures without this app, and **Not set up** on the row is no fault.
+The **Meta app for WhatsApp** is the one Meta app that **Connect with Meta** logs a business in with. It is a row on the **WhatsApp Business** card, under the numbers, and it is optional. A number you enter by hand with **Enter details** uses its own access token and app secret. So it captures without this app, and **Not set up** on the row is no problem.
 
-Set it up when businesses should connect a number by logging in to Meta, with no ID, token or webhook to copy. Whoever runs Margince registers the app in Meta and enters its app ID, app secret and Embedded Signup configuration ID. **Set up Meta app** lists each step. Once all three are saved, **Connect with Meta** shows in **Add customer channel**.
+Set it up when businesses should connect a number by logging in to Meta, with no ID, token or webhook to copy. Whoever runs Margince registers the app in Meta and enters its app ID, app secret and **Configuration ID**. **Set up Meta app** lists each step. Once all three are saved, **Connect with Meta** shows in **Add customer channel**.
 
 Removing the app does not disconnect a number. Numbers already connected keep their own copy of the secret and keep receiving; only new connections through Meta stop.
-Also called: Meta app, WhatsApp Embedded Signup app, what is the Meta app row.
+Also called: Meta app, WhatsApp login app, what is the Meta app row.
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->

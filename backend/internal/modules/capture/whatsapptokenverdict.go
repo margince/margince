@@ -11,6 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -28,8 +29,9 @@ func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UU
 	var written string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var status, held string
-		err := tx.QueryRow(ctx, `SELECT status, `+string(whatsappAccessTokenRef)+` FROM channel_connection
- WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR UPDATE`, pgx.NamedArgs{"id": id}).Scan(&status, &held)
+		var version int64
+		err := tx.QueryRow(ctx, `SELECT status, `+string(whatsappAccessTokenRef)+`, version FROM channel_connection
+ WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR UPDATE`, pgx.NamedArgs{"id": id}).Scan(&status, &held, &version)
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && keyvault.Ref(held) != checked) {
 			return nil
 		}
@@ -47,7 +49,7 @@ func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UU
 			return nil
 		}
 		written = channelStatusConnected
-		return restoreAcceptedChatTokenTx(ctx, tx, id)
+		return restoreAcceptedChatTokenTx(ctx, tx, id, version)
 	})
 	if err != nil {
 		return "", err
@@ -58,16 +60,21 @@ func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UU
 // restoreAcceptedChatTokenTx returns a parked number to service once Meta
 // accepts its token again, with the same audit and re-armed colleague
 // questions as a credential replacement.
-func restoreAcceptedChatTokenTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
-	if _, err := tx.Exec(ctx, `UPDATE channel_connection SET status=@status WHERE id=@id`,
-		pgx.NamedArgs{"id": id, columnStatus: channelStatusConnected}); err != nil {
+func restoreAcceptedChatTokenTx(ctx context.Context, tx pgx.Tx, id ids.UUID, version int64) error {
+	tag, err := tx.Exec(ctx, `UPDATE channel_connection SET status=@status
+ WHERE id=@id AND version=@version AND archived_at IS NULL`,
+		pgx.NamedArgs{"id": id, "version": version, columnStatus: channelStatusConnected})
+	if err != nil {
 		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return apperrors.ErrConflict
 	}
 	if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id,
 		map[string]any{detailProvider: whatsapp.Provider, columnStatus: channelStatusReauthRequired},
 		map[string]any{detailProvider: whatsapp.Provider, columnStatus: channelStatusConnected, "token_accepted": true}); err != nil {
 		return err
 	}
-	_, err := rearmClarificationQuestionsTx(ctx, tx, id)
+	_, err = rearmClarificationQuestionsTx(ctx, tx, id)
 	return err
 }
