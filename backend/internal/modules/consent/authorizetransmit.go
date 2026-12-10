@@ -145,6 +145,14 @@ func (g *Gate) transmitVerdictTx(
 		return commsauthz.TransmitTicket{}, nil, err
 	}
 	applyWordingVerdict(&ticket, changed)
+	footerOwed, err := footerOwedSinceStaging(ctx, tx, req.DeliveryID, set)
+	if err != nil {
+		return commsauthz.TransmitTicket{}, nil, err
+	}
+	if footerOwed {
+		ticket.Allowed, ticket.ConsentRefused = false, false
+		ticket.Reason = errFooterOwedSinceStaging.Error()
+	}
 	ticket.Fingerprint, err = decisionFingerprint(ticket, set, countries)
 	if err != nil {
 		return commsauthz.TransmitTicket{}, nil, err
