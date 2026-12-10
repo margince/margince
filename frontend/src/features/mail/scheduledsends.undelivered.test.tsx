@@ -9,13 +9,14 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { ScheduledOrigin } from "./scheduledorigin";
 import { ScheduledSendsScreen } from "./scheduledsends";
 
 const COPY = "019f7e65-fbf7-7114-b114-40af4af63b00";
-const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const ZONE = browserZone();
 
 // A message that fired and whose delivery is still in progress.
 const FIRED = {
@@ -99,10 +100,14 @@ it("says on the queue row that a message has not reached the provider, with both
   expect(await screen.findByText(attemptLine)).toBeTruthy();
   expect(screen.queryByText(en["sched.sending"])).toBeNull();
   expect(
-    screen.getByRole("button", { name: "Try again now: The renewal quote" }),
+    screen.getByRole("button", {
+      name: `${en["sched.retryNow"]}: The renewal quote`,
+    }),
   ).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "Cancel sending: The renewal quote" }),
+    screen.getByRole("button", {
+      name: `${en["sched.cancelSending"]}: The renewal quote`,
+    }),
   ).toBeTruthy();
 });
 
@@ -117,8 +122,14 @@ it("keeps the handed-over line, and offers no action, once the handover started"
   mountWith(<ScheduledSendsScreen />);
   expect(await screen.findByText(en["sched.sending"])).toBeTruthy();
   expect(screen.queryByText(attemptLine)).toBeNull();
-  expect(screen.queryByRole("button", { name: /Try again now/ })).toBeNull();
-  expect(screen.queryByRole("button", { name: /Cancel sending/ })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: new RegExp(en["sched.retryNow"]) }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: new RegExp(en["sched.cancelSending"]),
+    }),
+  ).toBeNull();
 });
 
 it("tries the delivery again now from the queue row", async () => {
@@ -131,7 +142,9 @@ it("tries the delivery again now from the queue row", async () => {
   });
   mountWith(<ScheduledSendsScreen />);
   await user.click(
-    await screen.findByRole("button", { name: /Try again now/ }),
+    await screen.findByRole("button", {
+      name: new RegExp(en["sched.retryNow"]),
+    }),
   );
   expect(await screen.findByText(en["sched.retryingNow"])).toBeTruthy();
   expect(calls.some((call) => call.path.endsWith("/retry-delivery"))).toBe(
@@ -149,7 +162,9 @@ it("stops the delivery from the queue row and says the message is back in drafts
   });
   mountWith(<ScheduledSendsScreen />);
   await user.click(
-    await screen.findByRole("button", { name: /Cancel sending/ }),
+    await screen.findByRole("button", {
+      name: new RegExp(en["sched.cancelSending"]),
+    }),
   );
   expect(await screen.findByText(en["sched.sendingCancelled"])).toBeTruthy();
   expect(calls.some((call) => call.path.endsWith("/cancel-delivery"))).toBe(
@@ -178,7 +193,9 @@ it("shows the server's sentence when the message is already on its way", async (
   });
   mountWith(<ScheduledSendsScreen />);
   await user.click(
-    await screen.findByRole("button", { name: /Cancel sending/ }),
+    await screen.findByRole("button", {
+      name: new RegExp(en["sched.cancelSending"]),
+    }),
   );
   expect(await screen.findByText(sentence)).toBeTruthy();
 });
@@ -188,10 +205,14 @@ it("says on the thread's origin line that the message has not left, with both ac
   mountWith(<ScheduledOrigin activityId={COPY} zone={ZONE} />);
   expect(await screen.findByText(attemptLine)).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "Try again now: The renewal quote" }),
+    screen.getByRole("button", {
+      name: `${en["sched.retryNow"]}: The renewal quote`,
+    }),
   ).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: "Cancel sending: The renewal quote" }),
+    screen.getByRole("button", {
+      name: `${en["sched.cancelSending"]}: The renewal quote`,
+    }),
   ).toBeTruthy();
 });
 
@@ -202,7 +223,11 @@ it("keeps the sent-from line on the thread once the handover started", async () 
     await screen.findByText(/^Sent from the scheduled email for/),
   ).toBeTruthy();
   expect(screen.queryByText(attemptLine)).toBeNull();
-  expect(screen.queryByRole("button", { name: /Cancel sending/ })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: new RegExp(en["sched.cancelSending"]),
+    }),
+  ).toBeNull();
 });
 
 it("stops the delivery from the thread's origin line", async () => {
@@ -215,7 +240,9 @@ it("stops the delivery from the thread's origin line", async () => {
   });
   mountWith(<ScheduledOrigin activityId={COPY} zone={ZONE} />);
   await user.click(
-    await screen.findByRole("button", { name: /Cancel sending/ }),
+    await screen.findByRole("button", {
+      name: new RegExp(en["sched.cancelSending"]),
+    }),
   );
   expect(await screen.findByText(en["sched.sendingCancelled"])).toBeTruthy();
   expect(calls.some((call) => call.path.endsWith("/cancel-delivery"))).toBe(
