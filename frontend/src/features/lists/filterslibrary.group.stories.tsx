@@ -105,15 +105,17 @@ function group(
   });
   return (
     <StoryProviders>
-      <LibraryGroupPanel
-        group={which}
-        rows={rows}
-        reads={reads}
-        narrowed={false}
-        captionOf={captionOf}
-        truncatedNote={truncatedNote}
-        returnFocusTo={() => null}
-      />
+      <div className="page-pane">
+        <LibraryGroupPanel
+          group={which}
+          rows={rows}
+          reads={reads}
+          narrowed={false}
+          captionOf={captionOf}
+          truncatedNote={truncatedNote}
+          returnFocusTo={() => null}
+        />
+      </div>
     </StoryProviders>
   );
 }

@@ -117,7 +117,7 @@ export function FiltersLibrary({
       group === "mine" ? reads.truncated : reads.listsTruncated,
     );
   return (
-    <div className="wrap library-page">
+    <div className="wrap library-page page-pane">
       <LibraryVerbs type={cut.type} listsOn={listsOn} />
       <LibraryToolbar
         cut={cut}

@@ -117,14 +117,16 @@ function table(items: readonly LibraryItem[], group: "mine" | "shared") {
   });
   return (
     <StoryProviders>
-      <Panel title="Library">
-        <LibraryTable
-          label="Library"
-          items={items}
-          group={group}
-          captionOf={captionOf}
-        />
-      </Panel>
+      <div className="page-pane">
+        <Panel title="Library">
+          <LibraryTable
+            label="Library"
+            items={items}
+            group={group}
+            captionOf={captionOf}
+          />
+        </Panel>
+      </div>
     </StoryProviders>
   );
 }
