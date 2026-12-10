@@ -8094,8 +8094,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.companyPhotoTitle": "Ảnh không được gắn vào công ty",
   "vcardImport.companyPhoto":
     "Thẻ đọc từ ảnh chờ bạn duyệt và không được gắn vào công ty nào. Hãy chọn tệp .vcf ở đây, hoặc nhập ảnh từ danh sách liên hệ.",
-  "create.quickCapture": "Ghi nhanh",
-  "create.quickCaptureSaved": "Đã lưu {name}",
   "create.saveContact": "Tạo liên hệ",
   "create.saveAnother": "Tạo và thêm liên hệ khác",
   "create.reachBy": "Liên lạc qua",

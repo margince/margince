@@ -71,6 +71,40 @@ export const createContact: Handler = (
   );
 };
 
+// The quick path's answer: the contact, plus the employer fields the real
+// endpoint adds.
+export const quickCaptureContact: Handler = (
+  { route, json },
+  { recordReferences },
+) => {
+  const body = route.request().postDataJSON();
+  recordReferences.set("contact:p-new", {
+    id: "p-new",
+    name: String(body.full_name),
+    archived: false,
+  });
+  const emails = body.email
+    ? [{ email: String(body.email), is_primary: true }]
+    : [];
+  return json(
+    {
+      contact: {
+        ...anna,
+        id: "p-new",
+        full_name: String(body.full_name),
+        title: body.title ?? null,
+        emails,
+        primary_email: primaryEmailOf(emails),
+        captured_by: "human:u1",
+        source: "manual",
+      },
+      company_id: null,
+      company_created: false,
+    },
+    201,
+  );
+};
+
 export const newContact = { ...anna, id: "p-new", full_name: "Peter Neu" };
 
 // The contact the search fixture finds through Brandt, so opening that hit

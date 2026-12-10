@@ -446,11 +446,32 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     //
     // German, like every other name this suite reaches for: the app under test
     // runs in it.
+    // The create verb stays in the head at every width; only Import folds.
+    await expect(
+      page.getByRole("button", { name: de["create.contact"] }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await expect(
-      page.getByRole("button", { name: "Neuer Kontakt" }),
+      page.getByRole("button", { name: de["vcardImport.action"] }),
     ).toBeVisible();
     await expectNoAaViolations(page, "contacts (folded header)");
+  });
+
+  test("no AA violations on the New contact drawer with More details and a channel error", async ({
+    page,
+  }) => {
+    await page.goto("/#/contacts");
+    await page.waitForLoadState("networkidle");
+    await expectShellRendered(page);
+    await page.getByRole("button", { name: de["create.contact"] }).click();
+    await page.getByLabel(de["create.fullName"]).fill("Peter Neu");
+    await page.getByText(de["create.moreDetails"], { exact: true }).click();
+    await page.getByRole("button", { name: de["create.saveContact"] }).click();
+    await expect(
+      page.getByText(de["create.contactChannelRequired"]),
+    ).toBeVisible();
+    await settleAnimations(page);
+    await expectNoAaViolations(page, "contacts (new contact drawer)");
   });
 
   // An address whose whole meaning is "the create form is open", at the width

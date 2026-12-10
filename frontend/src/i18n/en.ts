@@ -8303,8 +8303,6 @@ export const en = {
   "vcardImport.companyPhotoTitle": "Photos are not filed under a company",
   "vcardImport.companyPhoto":
     "A card read from a photo waits for your approval and is filed under no company. Choose a .vcf file here, or import the photo from the contacts list.",
-  "create.quickCapture": "Quick capture",
-  "create.quickCaptureSaved": "{name} saved",
   "create.saveContact": "Create contact",
   "create.saveAnother": "Create and add another",
   "create.reachBy": "Reach them by",

@@ -8313,8 +8313,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.companyPhotoTitle": "Fotos werden keinem Unternehmen zugeordnet",
   "vcardImport.companyPhoto":
     "Eine aus einem Foto gelesene Karte wartet auf deine Freigabe und wird keinem Unternehmen zugeordnet. Wähle hier eine .vcf-Datei oder importiere das Foto aus der Kontaktliste.",
-  "create.quickCapture": "Schnellerfassung",
-  "create.quickCaptureSaved": "{name} gespeichert",
   "create.saveContact": "Kontakt erstellen",
   "create.saveAnother": "Erstellen und weiteren hinzufügen",
   "create.reachBy": "Erreichbar über",

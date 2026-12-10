@@ -41,20 +41,20 @@ A lead's company starts as text, and imports create no company. **Link to** offe
 ## Contacts
 
 ### How do I add a new contact?
-To add a new contact in Margince, open **Contacts** in the sidebar and choose **New contact**. See [Review a contact source](source-review.md) to check where it came from.
-1. Enter the **Full name** and at least one email, phone number or LinkedIn profile link.
-2. If you like, fill **First name**, **Last name**, **Title**, **Company** and **LinkedIn**.
-3. Choose **Add email** for each address and set its **Type** (Work, Personal or Other); choose **Add phone** for each number.
-4. Fill any custom fields, then choose **Create**. If something is missing, Create says so under each field and takes you to the first one.
+To add a new contact in Margince, open **Contacts** in the sidebar and choose **New contact**. A form opens beside the list. See [Review a contact source](source-review.md) to check where it came from.
+1. Enter the **Full name**. If you like, fill **Job title** and **Company**.
+2. Under **Reach them by**, fill an **Email**, a **Phone** or a **LinkedIn** link. One is enough. If all three are empty, the form says so under the group.
+3. For more, open **More details**. It holds **Salutation**, name parts, **More emails**, **More phones**, the source and custom fields.
+4. Choose **Create contact** to save and open the new contact. Choose **Create and add another** to save, clear the form, keep it open and see "{name} added" with **Open**.
 
-The **Company** box lists the companies that match what you type: pick one to link it. A typed name links the company of that name, or creates one if there is none. Until you use the box, a work email fills it with the company whose domain covers the address, such as `example.com` for `dana@eu.example.com`. Margince never makes up a company from a domain alone. On a company's **Contacts** tab, **New contact** files the contact under that company, without the box.
+While **More details** is empty, the contact is saved as a quick capture: it needs only the name and one way to reach them. An email saved that way is stored as an address the contact told you, not as one seen in mail. Anything under **More details** saves the contact in full.
 
-If the contact is already in Margince, **View existing record** opens it instead. If a live lead holds the email or LinkedIn profile, Margince offers **Convert the lead**. It does not create another contact. An email that belongs to a sending system, such as `noreply@` or `receipts@`, is refused.
+The **Company** box lists the companies that match what you type: pick one to link it. A typed name links the company of that name, or creates one if there is none. Until you use the box, a work email in **Email** fills it with the company whose domain covers the address. Margince never makes up a company from a domain alone, so `dana@eu.example.com` finds `example.com` only if it exists. On a company's **Contacts** tab, **New contact** opens "New contact at" that company, without the box, and **Create contact** keeps you on that tab.
 
-### How do I add a contact quickly, or import contacts from vCards?
-To add a contact quickly in Margince, open **Contacts** and choose **Quick capture**. To add many from a .vcf file, choose **Import vCards**.
-- **Quick capture** requires **Full name** and at least one **LinkedIn**, **Email** or **Phone**. It also asks for **Title** and **Company**, and confirms with "{name} saved"; the form stays open. Its **Company** box lists and creates companies as in **New contact**, but its **Email** does not fill it. If the email or LinkedIn profile belongs to a live lead, it offers to convert that lead instead. On a company's **Contacts** tab it files the contact under that company, without the **Company** box, if you may change the company.
-- **Import vCards** opens **Import business cards**: choose **Select file or photo** for a **vCard file or card photo**. A name-only card is kept with a warning to add an email, phone or LinkedIn profile link. Each card is Added, Updated, Possible duplicate, Waiting for approval or Skipped; a card for a live lead offers **Convert the lead**. A file card whose email, phone or text cannot be read or stored is Skipped, and the other cards still import. A model reads a photo of up to 20 cards, so every card from a photo waits for your approval.
+If another contact already has the address, the form says "{name} already has this address." under **Email**, and **Open** that name takes you to them. If a live lead holds the email or LinkedIn profile, Margince offers **Convert the lead**. It does not create another contact. An email that belongs to a sending system, such as `noreply@` or `receipts@`, is refused.
+
+### How do I import contacts from vCards?
+To add many contacts from a .vcf file in Margince, open **Contacts** and choose **Import vCards** (under **More actions** on a narrow screen). It opens **Import business cards**: choose **Select file or photo** for a **vCard file or card photo**. A name-only card is kept with a warning to add an email, phone or LinkedIn profile link. Each card is Added, Updated, Possible duplicate, Waiting for approval or Skipped; a card for a live lead offers **Convert the lead**. A file card whose email, phone or text cannot be read or stored is Skipped, and the other cards still import. A model reads a photo of up to 20 cards, so every card from a photo waits for your approval.
 
   A photo card whose email is already a contact is Skipped, as is a card with a name over 120 characters. A job title over 120 characters keeps its first 120, and the card says so. Each field of a card from a file says Imported, "Replaced, old value can be restored", "Record value kept" or "Not in the card". **Next vCard** clears the result for the next card. On a company's **Contacts** tab, the import files the contacts it creates under that company and reads no photos. A contact it only updates keeps its own employer.
 - A card photo must be a JPEG or PNG. An iPhone converts it automatically when you pick it. A photo in another format is refused until you save it as JPEG or PNG.
