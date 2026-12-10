@@ -263,7 +263,7 @@ To delete or move a scheduled email in Margince, press the clock beside the bell
 4. To remove it, press **Delete**, then **Delete email** in "Delete scheduled email?". The dialog says "This email won’t be sent."
 Also called: unschedule, cancel a scheduled email, withdraw a scheduled email, change send time.
 
-The **Scheduled messages** page lists the messages you set for later. Only you can see them.
+The **Scheduled messages** page lists the messages you set for later. Only you can see them. A message you sent with **Send anyway** is not listed, because you never set a time for it. It shows under **Needs attention** only if its delivery fails. Every time on the page shows in the time zone of your profile. A message set in another time zone also shows its time there, in brackets.
 It has no sidebar row. With none and a mailbox connected, **Write a message** opens Contacts.
 The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
 
