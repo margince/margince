@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+//go:build integration
+
 package consent
 
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -90,7 +92,7 @@ func TestABookingIsTheBookersRequestAboutTheDealItsMeetingIsFiledOn(t *testing.T
 			if tc.retract {
 				if _, err := e.owner.Exec(context.Background(), `
 					UPDATE consent_qualifying_event SET retracted_at = @at WHERE source_entity_id = @meeting`,
-					pgx.StrictNamedArgs{"at": time.Now(), "meeting": meeting}); err != nil {
+					pgx.StrictNamedArgs{"at": clocktest.Now(t), "meeting": meeting}); err != nil {
 					t.Fatal(err)
 				}
 			}

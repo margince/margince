@@ -153,7 +153,8 @@ func (s *Store) RecordInquiry(
 		}, address, by); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT id FROM contact_acquisition_evidence WHERE contact_id = $1 ORDER BY id FOR UPDATE`, holder)
+		// A merged record's acquisitions of another address are not settled by this booking.
+		rows, err := tx.Query(ctx, `SELECT id FROM contact_acquisition_evidence WHERE contact_id = $1 AND `+requestCoversSQL("recorded_for_addresses", "$2")+` ORDER BY id FOR UPDATE`, holder, address)
 		if err != nil {
 			return err
 		}
