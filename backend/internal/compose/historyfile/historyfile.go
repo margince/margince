@@ -43,6 +43,9 @@ const (
 // stored is what the upload read of the file, kept beside it so a
 // start needs no second read of gigabytes.
 type stored struct {
+	// Roles is 1 once the index carries folder roles. An older index
+	// has none, so a default selection over it would read Deleted Items.
+	Roles   int     `json:"roles,omitempty"`
 	Name    string  `json:"name"`
 	Size    int64   `json:"size"`
 	Folders []entry `json:"folders"`
@@ -52,12 +55,13 @@ type entry struct {
 	ID       uint64 `json:"id"`
 	Path     string `json:"path"`
 	Messages int    `json:"messages"`
+	Special  string `json:"special,omitempty"`
 }
 
 func (x stored) folders() []pstimport.Folder {
 	out := make([]pstimport.Folder, len(x.Folders))
 	for i, f := range x.Folders {
-		out[i] = pstimport.Folder{ID: f.ID, Path: f.Path, Messages: f.Messages}
+		out[i] = pstimport.Folder{ID: f.ID, Path: f.Path, Messages: f.Messages, Special: f.Special}
 	}
 	return out
 }
@@ -79,9 +83,9 @@ func Store(ctx context.Context, blob blobstore.Store, userID ids.UserID, seat ca
 	if err != nil {
 		return crmcontracts.HistoryFilePreview{}, err
 	}
-	idx := stored{Name: name, Size: size}
+	idx := stored{Roles: 1, Name: name, Size: size}
 	for _, f := range folders {
-		idx.Folders = append(idx.Folders, entry{ID: f.ID, Path: f.Path, Messages: f.Messages})
+		idx.Folders = append(idx.Folders, entry{ID: f.ID, Path: f.Path, Messages: f.Messages, Special: f.Special})
 	}
 	meta, err := json.Marshal(idx)
 	if err != nil {
@@ -163,6 +167,9 @@ func Source(ctx context.Context, blob blobstore.Store, prefix string, req crmcon
 	var requested []string
 	if req.FolderIds != nil {
 		requested = *req.FolderIds
+	}
+	if len(requested) == 0 && idx.Roles == 0 {
+		return nil, connector.BackfillEstimate{}, missing
 	}
 	chosen := make([]uint64, 0, len(requested))
 	for _, s := range requested {

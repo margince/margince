@@ -75,6 +75,7 @@ type Reader struct {
 	subtree uint32
 	loaded  bool
 	folders []folderInfo
+	roleNID map[string]uint32
 }
 
 // damaged builds an ErrDamaged that says where the structure broke, so a
@@ -89,7 +90,7 @@ func Open(r io.ReaderAt, size int64, lim Limits) (*Reader, error) {
 	if size < 4 {
 		return nil, fmt.Errorf("%w: file is too short", ErrNotPST)
 	}
-	rd := &Reader{ra: r, size: size, lim: lim.withDefaults(), pages: map[int64][]byte{}}
+	rd := &Reader{ra: r, size: size, lim: lim.withDefaults(), pages: map[int64][]byte{}, roleNID: map[string]uint32{}}
 	buf, err := rd.readAt(0, min(headerSize, int(size)), "header")
 	if err != nil {
 		return nil, err
