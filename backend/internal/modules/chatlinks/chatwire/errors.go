@@ -16,5 +16,6 @@ var (
 	ErrChannelGone               = errors.New("chat: the channel is gone")
 	ErrUnreachable               = errors.New("chat: the chat could not be reached")
 	ErrRequestRejected           = errors.New("chat: the chat refused the request")
+	ErrNameTaken                 = errors.New("chat: a channel already holds this name")
 	ErrNameRefused               = errors.New("chat: the chat refused the channel name")
 )

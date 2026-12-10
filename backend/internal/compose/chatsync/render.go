@@ -130,7 +130,7 @@ func chatSignature(record chatRecord, origin string) string {
 // chatCardText is the card: what the record is and where it stands. The
 // amount stays out: a channel is read by everyone in it, and the amount is
 // masked from members who may not see it.
-func chatCardText(record chatRecord, origin string) string {
+func chatCardText(record chatRecord, origin, provider string) string {
 	var facts []string
 	if record.stage != "" {
 		facts = append(facts, record.stage)
@@ -145,8 +145,8 @@ func chatCardText(record chatRecord, origin string) string {
 		}
 		facts = append(facts, label+" "+record.due.Format("2006-01-02"))
 	}
-	if record.ownerEmail != "" {
-		facts = append(facts, "Owner "+mention(record.ownerEmail, record.ownerName))
+	if record.ownerEmail != "" && (provider == chatlinks.ProviderDispact || record.ownerName != "") {
+		facts = append(facts, "Owner "+ownerLabel(provider, record.ownerEmail, record.ownerName))
 	}
 	lines := []string{"*" + chatSafe(strings.TrimSpace(record.name)) + "*"}
 	if len(facts) > 0 {
@@ -169,11 +169,13 @@ func chatPostText(record chatRecord, lines []string, origin string) string {
 	return b.String()
 }
 
-// mention names the owner by their app_user email, a value Margince controls.
-// The label is the display name, which the viewer set and chatSafe cleans.
-func mention(email, name string) string {
+// Only Dispact resolves mentions by email. Slack and Teams receive a display name.
+func ownerLabel(provider, email, name string) string {
 	if name == "" {
 		name = email
+	}
+	if provider != chatlinks.ProviderDispact {
+		return chatSafe(name)
 	}
 	return "<@" + email + "|" + chatSafe(name) + ">"
 }

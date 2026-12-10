@@ -88,6 +88,12 @@ func TestTheFrontendsCopiesOfServerLimitsMatchTheirOwners(t *testing.T) {
 			drift: "a list read asks for more rows than the contract's Limit serves, or fewer than it could, so move both together",
 		},
 		{
+			file: "../frontend/src/components/vcardimport.files.ts", name: "CARD_PHOTO_MAX_CARDS",
+			read:  regexp.MustCompile(`(?m)^export const CARD_PHOTO_MAX_CARDS = ([0-9_]+);`),
+			owner: fixed(strconv.Itoa(contacts.CardPhotoMaxCards)),
+			drift: "the import names a card limit contacts.CardPhotoMaxCards does not hold, so change both together",
+		},
+		{
 			file: "../frontend/src/lib/voice-refusal.ts", name: "VOICE_SOURCE_MAX_BYTES",
 			read:  regexp.MustCompile(`(?m)^export const VOICE_SOURCE_MAX_BYTES = ([0-9_]+);`),
 			owner: fixed(strconv.Itoa(httperr.MaxBodyBytes)),

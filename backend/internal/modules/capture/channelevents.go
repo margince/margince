@@ -47,7 +47,10 @@ func checkEventsSecret(check ChannelBotCheck, secret string) error {
 		return fmt.Errorf("this provider sends no events, so it takes no events secret: %w", apperrors.ErrInvalidArgument)
 	}
 	if err := events.ValidateEventsSecret(secret); err != nil {
-		return fmt.Errorf("the events secret is not one the chat issues, which start with whsec_: %w: %w", err, apperrors.ErrInvalidArgument)
+		if errors.Is(err, apperrors.ErrInvalidArgument) {
+			return err
+		}
+		return fmt.Errorf("%w: %w", err, apperrors.ErrInvalidArgument)
 	}
 	return nil
 }

@@ -53,6 +53,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | GDPR | The EU General Data Protection Regulation, the law on personal data. |
 | German | The language of the German compliance pack and UI catalog. |
 | Germany | The country the German compliance pack is written for. |
+| GIF | A common image file format, saved as .gif. |
 | git | The version control tool the repository uses. |
 | GitHub | The site that hosts the repository, issues and pull requests. |
 | Gmail | Google's mail service, one of the mailboxes Margince connects to. |

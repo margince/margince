@@ -7,14 +7,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // ReplyWindow is how long after a customer last wrote the business may send them
 // a free-form message.
-const ReplyWindow = 24 * time.Hour
+var ReplyWindow = connector.BusinessReplyWindow(Provider)
 
 // Sender is the connector.MessageSender of a connected WhatsApp Business number.
 // The auth names the number's access token and its phone number id, so one

@@ -8067,31 +8067,89 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.action": "Nhập vCard",
   "vcardImport.title": "Nhập danh thiếp",
   "vcardImport.fileLabel": "Tệp vCard hoặc ảnh danh thiếp",
-  "vcardImport.whichFile":
-    "Tệp .vcf (danh bạ xuất từ điện thoại hoặc ứng dụng email), hoặc ảnh chụp một hay nhiều danh thiếp. vCard do chính người đó cung cấp nên được nhập ngay, không cần duyệt. Ảnh do AI đọc và có thể sai, nên mỗi danh thiếp đọc từ ảnh đều chờ bạn duyệt.",
-  "vcardImport.choose": "Chọn tệp hoặc ảnh",
-  "vcardImport.working": "Đang đọc danh thiếp…",
-  "vcardImport.noCards": "Tệp này không chứa danh thiếp nào.",
+  "vcardImport.fileLabelVcard": "Tệp vCard",
+  "vcardImport.acceptsVcard": "Chỉ nhận tệp .vcf",
+  "vcardImport.dropVcard": "Thả tệp vCard vào đây",
+  "vcardImport.accepts": ".vcf, JPG, PNG, GIF hoặc WebP",
+  "vcardImport.drop": "Thả tệp vCard hoặc ảnh danh thiếp vào đây",
+  "vcardImport.choose": "hoặc chọn tệp",
+  "vcardImport.ways": "Cách nhập từng loại tệp",
+  "vcardImport.way.vcard": "Tệp vCard (.vcf)",
+  "vcardImport.way.vcardBody":
+    "Được nhập ngay, vì vCard do chính chủ danh thiếp cung cấp.",
+  "vcardImport.way.vcardBadge": "Không cần duyệt",
+  "vcardImport.way.photo": "Ảnh danh thiếp",
+  "vcardImport.way.photoBody":
+    "Margince đọc tối đa {max} danh thiếp trong một ảnh. Kết quả đọc có thể sai, nên mỗi danh thiếp sẽ chờ bạn duyệt trong Danh sách công việc.",
+  "vcardImport.way.photoBadge": "Cần duyệt",
+  "vcardImport.way.photoCompany":
+    "Ảnh danh thiếp không được gắn vào công ty nào.",
+  "vcardImport.way.photoCompanyLink": "Nhập ảnh từ danh sách liên hệ.",
+  "vcardImport.readingPhoto": "Đang đọc ảnh…",
+  "vcardImport.readingPhotoBody": "Việc này có thể mất một lúc.",
+  "vcardImport.readingFile": "Đang nhập {name}…",
+  "vcardImport.photoAlt": "Ảnh danh thiếp: {name}",
+  "vcardImport.leaveBody":
+    "Việc nhập vẫn tiếp tục, nhưng kết quả sẽ không hiển thị lại.",
+  "vcardImport.noCards":
+    "Tệp này không có danh thiếp nào. Kiểm tra xem đây có phải tệp .vcf xuất từ điện thoại hoặc ứng dụng email không.",
+  "vcardImport.csvImport": "Nhập bảng tính dạng CSV",
   "vcardImport.failed": "Danh thiếp chưa được nhập.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince đọc ảnh JPEG, PNG, GIF và WebP. Hãy lưu mọi ảnh khác, chẳng hạn ảnh HEIC hoặc HEIF, thành JPEG hoặc PNG rồi tải ảnh đó lên.",
+  "vcardImport.photoRefused.tooLarge":
+    "Ảnh quá lớn để đọc. Hãy gửi ảnh nhỏ hơn.",
+  "vcardImport.photoRefused.notReadable":
+    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn. Nếu không thể đọc ảnh nào, hãy liên hệ quản trị viên để thiết lập mô hình có thể đọc hình ảnh.",
+  "vcardImport.photoRefused.tooManyCards":
+    "Ảnh có hơn {max} danh thiếp. Hãy chụp ít danh thiếp hơn mỗi lần.",
+  "vcardImport.photoRefused.noCards":
+    "Không thể đọc danh thiếp nào trong ảnh. Hãy thử ảnh rõ nét và đủ sáng hơn.",
+  "vcardImport.photoRefused.noModel":
+    "Bản cài đặt này chưa có mô hình đọc ảnh. Hãy nhập tệp .vcf, hoặc liên hệ quản trị viên để thiết lập mô hình.",
+  "vcardImport.total_one": "{count} danh thiếp",
+  "vcardImport.total_other": "{count} danh thiếp",
+  "vcardImport.count.created_one": "Đã thêm {count}",
+  "vcardImport.count.created_other": "Đã thêm {count}",
+  "vcardImport.count.updated_one": "Đã cập nhật {count}",
+  "vcardImport.count.updated_other": "Đã cập nhật {count}",
+  "vcardImport.count.needsReview_one": "{count} có thể là bản trùng",
+  "vcardImport.count.needsReview_other": "{count} có thể là bản trùng",
+  "vcardImport.count.proposed_one": "{count} đang chờ duyệt",
+  "vcardImport.count.proposed_other": "{count} đang chờ duyệt",
+  "vcardImport.count.skipped_one": "Đã bỏ qua {count}",
+  "vcardImport.count.skipped_other": "Đã bỏ qua {count}",
   "vcardImport.outcome.created": "Đã thêm",
   "vcardImport.outcome.updated": "Đã cập nhật",
   "vcardImport.outcome.needsReview": "Có thể là bản trùng",
   "vcardImport.outcome.proposed": "Đang chờ duyệt",
   "vcardImport.outcome.skipped": "Đã bỏ qua",
+  "vcardImport.tally.imported_one": "Đã nhập {count} trường",
+  "vcardImport.tally.imported_other": "Đã nhập {count} trường",
+  "vcardImport.tally.replaced_one": "{count} đã thay",
+  "vcardImport.tally.replaced_other": "{count} đã thay",
+  "vcardImport.tally.kept_one": "{count} giữ nguyên",
+  "vcardImport.tally.kept_other": "{count} giữ nguyên",
+  "vcardImport.fieldsOf": "Các trường trên danh thiếp của {name}",
   "vcardImport.field.imported": "Đã nhập",
-  "vcardImport.field.replaced": "Đã thay, có thể khôi phục giá trị cũ",
+  "vcardImport.field.replaced": "Đã thay",
+  "vcardImport.field.restorable":
+    "Có thể khôi phục giá trị cũ của trường đã thay.",
   "vcardImport.field.kept": "Giữ giá trị trong hồ sơ",
-  "vcardImport.field.notInCard": "Không có trong thẻ",
-  "vcardImport.next": "vCard tiếp theo",
+  "vcardImport.field.notInCard": "Không có trên danh thiếp:",
+  "vcardImport.next": "Nhập thêm",
+  "vcardImport.done": "Xong",
   "vcardImport.staged_one":
-    "{count} danh thiếp đang chờ phản hồi trong Danh sách công việc. Danh thiếp chưa trả lời sẽ hết hạn sau 30 ngày.",
+    "{count} danh thiếp đang chờ bạn phản hồi trong Danh sách công việc",
   "vcardImport.staged_other":
-    "{count} danh thiếp đang chờ phản hồi trong Danh sách công việc. Danh thiếp chưa trả lời sẽ hết hạn sau 30 ngày.",
+    "{count} danh thiếp đang chờ bạn phản hồi trong Danh sách công việc",
+  "vcardImport.staged.expiry":
+    "Danh thiếp chưa được phản hồi sẽ hết hạn sau 30 ngày.",
   "vcardImport.staged.open": "Mở Danh sách công việc",
-  "vcardImport.forCompany": "Liên hệ tạo từ các thẻ này làm việc tại",
+  "vcardImport.forCompany": "Liên hệ mới được gắn vào công ty",
   "vcardImport.companyPhotoTitle": "Ảnh không được gắn vào công ty",
   "vcardImport.companyPhoto":
-    "Thẻ đọc từ ảnh chờ bạn duyệt và không được gắn vào công ty nào. Hãy chọn tệp .vcf ở đây, hoặc nhập ảnh từ danh sách liên hệ.",
+    "Danh thiếp đọc từ ảnh chờ bạn duyệt và không được gắn vào công ty nào. Hãy chọn tệp .vcf ở đây, hoặc nhập ảnh từ danh sách liên hệ.",
   "create.quickCapture": "Ghi nhanh",
   "create.quickCaptureSaved": "Đã lưu {name}",
   "create.company": "Công ty mới",
@@ -8675,7 +8733,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.businessReply.no_reply_right":
     "Chủ tài khoản chưa cho phép trả lời từ đây. Hãy trả lời trong ứng dụng nhắn tin.",
   "compose.businessReply.window_closed":
-    "Chỉ có thể trả lời từ đây trong 24 giờ kể từ tin nhắn cuối cùng của khách hàng. Hãy trả lời trong ứng dụng nhắn tin.",
+    "Không có tin nhắn nào của khách hàng đủ gần để trả lời từ đây. Bạn có thể trả lời khi khách hàng nhắn lại.",
   "compose.businessReply.account_offline":
     "Tài khoản doanh nghiệp này chưa được kết nối, nên không thể gửi trả lời thay tài khoản.",
   "invitation.answer.label": "Trả lời lời mời",
@@ -22515,6 +22573,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Ch\u01b0a c\u00f3 h\u1ed9p th\u01b0 n\u00e0o \u0111\u01b0\u1ee3c k\u1ebft n\u1ed1i \u0111\u1ec3 g\u1eedi. H\u00e3y k\u1ebft n\u1ed1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.cannotSend":
     "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. H\u00e3y k\u1ebft n\u1ed1i m\u1ed9t h\u1ed9p th\u01b0 g\u1eedi \u0111\u01b0\u1ee3c trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+  "deliveryReason.replyWindowClosed":
+    "Thời hạn trả lời khách hàng đã hết trước khi tin trả lời này được gửi đi. Hãy trả lời lại khi khách hàng nhắn tiếp.",
   "deliveryReason.sharedMailbox":
     "B\u1ea1n kh\u00f4ng c\u00f2n \u0111\u1ecdc h\u1ed9p th\u01b0 chung m\u00e0 email tr\u1ea3 l\u1eddi n\u00e0y thu\u1ed9c v\u1ec1, ho\u1eb7c h\u1ed9p th\u01b0 \u0111\u00f3 \u0111\u00e3 t\u1eaft tr\u1ea3 l\u1eddi. H\u00e3y li\u00ean h\u1ec7 qu\u1ea3n tr\u1ecb vi\u00ean r\u1ed3i vi\u1ebft l\u1ea1i email tr\u1ea3 l\u1eddi.",
   "deliveryReason.senderInactive":

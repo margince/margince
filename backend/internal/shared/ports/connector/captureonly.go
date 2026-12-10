@@ -7,11 +7,12 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 )
 
 // CaptureOnlyConversationError refuses a reply into a conversation that is only
-// read here, such as a WhatsApp Business or Zalo OA chat. Staff answer it in
-// the provider's app. It maps to 422 and stages nothing.
+// read here, such as a forward retained under its source key. Staff answer it
+// in the provider's app. It maps to 422 and stages nothing.
 type CaptureOnlyConversationError struct{ Provider string }
 
 func (e *CaptureOnlyConversationError) Error() string {
@@ -136,16 +137,33 @@ func AllowChannelSend(purpose SendPurpose, provider, threadKey string, standing 
 	return nil
 }
 
-// businessReplyNetworks are the providers whose business conversations take a
-// reply from Margince.
-var businessReplyNetworks = map[string]bool{"telegram": true}
+// businessReplyWindows are the networks whose business conversations take a
+// reply from Margince, each with how long after the customer's last message it
+// still takes one. Zalo charges for a consultation message sent after 48 hours,
+// so Margince stops there.
+var businessReplyWindows = map[string]time.Duration{
+	"telegram": 24 * time.Hour,
+	"whatsapp": 24 * time.Hour,
+	"zalo_oa":  48 * time.Hour,
+}
+
+// BusinessReplyWindow is how long after the customer's last message the
+// network takes a reply sent as the business account. It is zero for a
+// network that takes none.
+func BusinessReplyWindow(provider string) time.Duration { return businessReplyWindows[provider] }
+
+// BusinessReplyWindowOpen reports whether a reply still goes out at now. The
+// staging check and the send ask it, so a reply that waited past it parks.
+func BusinessReplyWindowOpen(provider string, lastInbound *time.Time, now time.Time) bool {
+	return lastInbound != nil && now.Before(lastInbound.Add(BusinessReplyWindow(provider)))
+}
 
 // RepliesIntoBusinessChat reports whether a reply into this business
 // conversation can go out through the account's own link. Only the current
 // thread form counts: a retained forward keyed on its source names no account.
 func RepliesIntoBusinessChat(provider, threadKey string) bool {
 	_, _, ok := BusinessConversation(provider, threadKey)
-	return ok && businessReplyNetworks[provider]
+	return ok && BusinessReplyWindow(provider) > 0
 }
 
 // BusinessConversation splits a business thread key,
