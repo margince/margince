@@ -304,7 +304,12 @@ func (c *Connector) historyFolderIDs(ctx context.Context, access, owner string) 
 		return ids, nil
 	}
 	v, err, _ := cache.flight.Do(owner, func() (any, error) {
-		list, partial, err := c.historyFolderRefs(ctx, access)
+		// A caller that waited out a finished listing finds it kept here.
+		if ids, ok := cache.fresh(owner, c.now()); ok {
+			return ids, nil
+		}
+		// Waiters share this listing, so one caller's cancel must not fail them.
+		list, partial, err := c.historyFolderRefs(context.WithoutCancel(ctx), access)
 		if err != nil {
 			return nil, err
 		}
