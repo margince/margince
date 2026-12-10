@@ -15,6 +15,7 @@ import {
 } from "./scheduledqueue";
 import {
   isUndelivered,
+  offersDeliveryVerbs,
   UndeliveredLine,
   UndeliveredVerbs,
 } from "./scheduledsends.undelivered";
@@ -24,7 +25,7 @@ import {
  * with a similar held message can tell the two apart. A parked delivery did
  * not leave, so its line says the message was not sent, unless the provider
  * may have taken it. A delivery still trying says so, and offers to try again
- * now or stop. The queue lists only the sender's own entries, so a
+ * now or stop when the server allows it. The queue lists only the sender's own entries, so a
  * message anyone else reads draws nothing.
  */
 export function ScheduledOrigin({
@@ -42,7 +43,9 @@ export function ScheduledOrigin({
     return (
       <div>
         <UndeliveredLine send={entry} className="t-caption" />
-        <UndeliveredVerbs send={entry} subject={entry.subject} />
+        {offersDeliveryVerbs(entry) && (
+          <UndeliveredVerbs send={entry} subject={entry.subject} />
+        )}
       </div>
     );
   }

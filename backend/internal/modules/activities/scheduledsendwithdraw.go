@@ -62,25 +62,58 @@ const unsentCopyReason = "sender_stopped_delivery"
 // not import, so compose supplies it.
 type DeliveryStop func(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error
 
+// WithdrawnDraft is the draft a withdrawn message comes back as. It is resolved
+// before the withdrawal's transaction opens, because resolving its files reads
+// through the pool and would hold a second connection beside the transaction.
+type WithdrawnDraft struct {
+	send    ids.UUID
+	anchor  MailDraftAnchor
+	content MailDraftContent
+}
+
+// PrepareWithdrawal resolves the draft a fired message would come back as,
+// refusing first what WithdrawUndeliveredTx would refuse for this row.
+func (s *Store) PrepareWithdrawal(ctx context.Context, row ScheduledSend) (WithdrawnDraft, error) {
+	if err := requireHumanSender(ctx); err != nil {
+		return WithdrawnDraft{}, err
+	}
+	if err := waitingRefusal(row); err != nil {
+		return WithdrawnDraft{}, err
+	}
+	anchor, ok := draftPlaceOf(row)
+	if !ok {
+		return WithdrawnDraft{}, ErrNoDraftPlace
+	}
+	frozen, err := frozenDraftContent(row)
+	if err != nil {
+		return WithdrawnDraft{}, err
+	}
+	content, _, err := s.prepareDraft(ctx, anchor, frozen)
+	if err != nil {
+		return WithdrawnDraft{}, err
+	}
+	return WithdrawnDraft{send: row.ID, anchor: anchor, content: content}, nil
+}
+
 // WithdrawUndeliveredTx takes a fired message back before it reached the
 // provider. It stops the delivery through stop and ends the scheduled row as
-// cancelled. It archives the email written at release and returns the frozen
-// message to its sender's drafts. Only the human sender reaches it.
+// cancelled. It archives the email written at release and files draft as its
+// sender's draft. Only the human sender reaches it.
 //
 // A message whose handover has started is refused, because the provider may
 // already have it (waitingRefusal).
-func (s *Store) WithdrawUndeliveredTx(ctx context.Context, tx pgx.Tx, id ids.UUID, stop DeliveryStop) error {
+func (s *Store) WithdrawUndeliveredTx(ctx context.Context, tx pgx.Tx, draft WithdrawnDraft, stop DeliveryStop) error {
 	if err := requireHumanSender(ctx); err != nil {
 		return err
 	}
-	row, delivery, err := lockWaitingDeliveryTx(ctx, tx, id)
+	row, delivery, err := lockWaitingDeliveryTx(ctx, tx, draft.send)
 	if err != nil {
 		return err
 	}
 	if err := stop(ctx, tx, delivery); err != nil {
 		return err
 	}
-	return s.closeWithdrawnTx(ctx, tx, row)
+	return s.closeWithdrawnTx(ctx, tx, row, draft)
 }
 
 // requireHumanSender admits the signed-in human who may change activities. The
@@ -146,7 +179,7 @@ func lockWaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (Schedul
 
 // closeWithdrawnTx writes the activities side of a withdrawal: the row, the
 // email the release saved, and the sender's draft.
-func (s *Store) closeWithdrawnTx(ctx context.Context, tx pgx.Tx, row ScheduledSend) error {
+func (s *Store) closeWithdrawnTx(ctx context.Context, tx pgx.Tx, row ScheduledSend, draft WithdrawnDraft) error {
 	tag, err := tx.Exec(ctx, `
 		UPDATE scheduled_send SET status = 'cancelled', version = version + 1, updated_at = now()
 		 WHERE id = $1 AND status = 'released'`, row.ID)
@@ -164,32 +197,20 @@ func (s *Store) closeWithdrawnTx(ctx context.Context, tx pgx.Tx, row ScheduledSe
 	if _, err := archiveActivityInTx(ctx, tx, ids.ActivityID{UUID: row.ActivityID}, nil, collectArchiveOptions([]ArchiveOption{archiveUnsentCopy()}), s.now()); err != nil {
 		return err
 	}
-	return s.returnToDraftsTx(ctx, tx, row)
+	return returnToDraftsTx(ctx, tx, draft)
 }
 
 // returnToDraftsTx files the frozen message as its sender's draft for the place
 // it was written from, so nothing they typed is lost.
-func (s *Store) returnToDraftsTx(ctx context.Context, tx pgx.Tx, row ScheduledSend) error {
-	anchor, ok := draftPlaceOf(row)
-	if !ok {
-		return ErrNoDraftPlace
-	}
-	frozen, err := frozenDraftContent(row)
-	if err != nil {
-		return err
-	}
-	content, _, err := s.prepareDraft(ctx, anchor, frozen)
-	if err != nil {
-		return err
-	}
+func returnToDraftsTx(ctx context.Context, tx pgx.Tx, draft WithdrawnDraft) error {
 	author, err := draftAuthor(ctx)
 	if err != nil {
 		return err
 	}
-	if err := ensureDraftAnchorVisible(ctx, tx, anchor); err != nil {
+	if err := ensureDraftAnchorVisible(ctx, tx, draft.anchor); err != nil {
 		return err
 	}
-	if _, err := insertMailDraft(ctx, tx, author, anchor, content); err != nil {
+	if _, err := insertMailDraft(ctx, tx, author, draft.anchor, draft.content); err != nil {
 		if errors.Is(err, apperrors.ErrVersionSkew) {
 			return ErrDraftPlaceTaken
 		}

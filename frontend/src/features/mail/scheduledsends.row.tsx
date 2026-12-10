@@ -30,6 +30,7 @@ import { StatusBadge } from "./scheduledsends.status";
 import {
   isStoppedBeforeSending,
   isUndelivered,
+  offersDeliveryVerbs,
   UndeliveredLine,
   UndeliveredVerbs,
 } from "./scheduledsends.undelivered";
@@ -314,7 +315,7 @@ function RowSide({
           onDiscard={onDelete}
         />
       )}
-      {isUndelivered(send) && (
+      {isUndelivered(send) && offersDeliveryVerbs(send) && (
         <UndeliveredVerbs send={send} subject={sendTitle(send, t)} />
       )}
       {STILL_MOVABLE.has(send.status) && (
