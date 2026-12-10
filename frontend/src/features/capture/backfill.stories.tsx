@@ -352,3 +352,30 @@ export const FolderListPartial: Story = {
     });
   },
 };
+
+// The folder listing fails: the picker names the failure and offers a retry,
+// and the retry reads the listing again.
+export const FolderListFailed: Story = {
+  render: panelStory(
+    "graph",
+    { state: "none" },
+    {
+      "GET /connectors/graph/backfill/folders": () =>
+        jsonResponse({ title: "Unavailable", status: 503 }, 503),
+      "POST /connectors/graph/backfill/preview": () =>
+        jsonResponse({
+          window: "6m",
+          estimated_messages: 300,
+          computed_at: "2026-07-23T10:00:00Z",
+        }),
+    },
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the folder listing is refused after mount
+    const canvas = within(canvasElement);
+    await canvas.findByText(englishCopy["backfill.foldersFailed"]);
+    await canvas.findByRole("button", {
+      name: englishCopy["backfill.foldersRetry"],
+    });
+  },
+};

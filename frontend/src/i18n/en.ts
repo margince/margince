@@ -13549,6 +13549,9 @@ export const en = {
     "Tick the folders to read besides Inbox and Sent Items. With no box ticked, the import reads the folders your administrator set. Ticking one replaces them.",
   "backfill.foldersPartial":
     "This list is cut short: the mailbox has more folders than could be read, so a folder you look for may be missing.",
+  "backfill.foldersFailed":
+    "The folder list could not be loaded. With no folder picked, the import reads the folders your administrator set. Try again to choose folders.",
+  "backfill.foldersRetry": "Try again",
   "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
