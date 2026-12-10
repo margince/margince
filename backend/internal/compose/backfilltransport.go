@@ -432,12 +432,12 @@ func (h backfillHandlers) ListConnectorBackfillFolders(w http.ResponseWriter, r 
 	if !ok {
 		return
 	}
-	offered, err := h.registry.BackfillFolders(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID)
+	offered, partial, err := h.registry.BackfillFolders(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID)
 	if err != nil {
 		h.writeBackfillError(w, r, err)
 		return
 	}
-	list := crmcontracts.BackfillFolderList{Folders: make([]crmcontracts.BackfillFolder, len(offered))}
+	list := crmcontracts.BackfillFolderList{Folders: make([]crmcontracts.BackfillFolder, len(offered)), Partial: partial}
 	for i, f := range offered {
 		list.Folders[i] = crmcontracts.BackfillFolder{Id: f.ID, Path: f.Path, MessageCount: f.Messages}
 	}

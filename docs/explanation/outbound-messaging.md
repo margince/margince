@@ -382,17 +382,17 @@ uses the retry ladder. The `sendMessage` call of Telegram has **neither a key th
 safe nor a lookup of past sends**. So no later try could ever tell. `sendSeam.detectsPriorSend` is the
 one flag that tells them apart, and it turns on two things:
 
-- **`MarkInFlight` before the provider call.** Marked after the call, a worker that stopped half way
-  through a send would leave a row that looks never tried. The second delivery of the job would then
-  send a second copy, and nothing could see it. A delivery that *already* carries the mark parks
-  under the reason for an unknown result. `ClearInFlight` takes the mark off only on a **clear** answer
-  from the provider, which proves nothing was sent. It works on any shape, and does nothing on mail
-  rows, where the column is always `NULL`.
-- **`ParkTransmitted` instead of the ladder** when the receipt itself fails to write. For a seam with
-  no lookup of past sends, going back to the ladder is a *loss*. The next try reads the mark, learns
-  nothing, and parks the delivery as a result nobody knows, while the customer already has the
-  message. Parking here states the plain fact and **keeps the provider's message id**. After a failed
-  receipt, that id is the only handle we still have on that message.
+- **`MarkInFlight` before the provider call.** Marked after the call, a worker that stopped
+  in a send leaves a row that looks never tried. The next run sends a second copy. A row that *already*
+  carries the mark parks under the reason for an unknown result. `ClearInFlight` takes it off only on
+  a **clear** answer, which proves nothing was sent.
+- **`ParkTransmitted` instead of the ladder** when the receipt fails to write. Going back to the
+  ladder would be a *loss*: the next try parks it as a result nobody knows, while the customer has it.
+  Parking says it went and **keeps the provider's message id**, the only handle left on it.
+
+Every seam commits `handover_at` before the call (`MarkHandover`), and **Cancel sending** is refused
+while it is set. Only an answer that proves nothing left clears it (`provesNothingLeft` in
+`handoff.go`). **Try again now** stays, as a retry first looks for the sent message.
 
 In the connector, `sendOutcome` maps the errors of Telegram onto the shared error values:
 

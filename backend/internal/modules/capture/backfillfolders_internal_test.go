@@ -90,7 +90,7 @@ func TestBackfillFoldersAndAPickStopWhereTheMemberMayNotCapture(t *testing.T) {
 	t.Parallel()
 	r := &Registry{}
 	ctx := context.Background()
-	if got, err := r.BackfillFolders(ctx, Mailbox{}, ids.UserID{}); err == nil || got != nil {
+	if got, _, err := r.BackfillFolders(ctx, Mailbox{}, ids.UserID{}); err == nil || got != nil {
 		t.Errorf("BackfillFolders = %v, %v; want the refusal", got, err)
 	}
 	if _, err := r.WithPickedBackfillFolders(ctx, Mailbox{}, ids.UserID{}, []string{"a"}); err == nil {

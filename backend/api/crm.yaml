@@ -11878,6 +11878,76 @@ paths:
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /scheduled-sends/{id}/retry-delivery:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Activities]
+      operationId: retryScheduledSendDelivery
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # moves a message a user wrote to leave now, as that user
+      summary: Try the delivery of a fired message again now.
+      description: |
+        Moves the delivery's queued attempt to run now instead of at its next retry time. It queues
+        no second attempt, and the attempt passes the same send checks as any other. Only the human
+        sender may ask. It may also ask once an attempt started the handover
+        (`delivery_handover_started`): the attempt first asks the provider whether the message
+        already arrived, so it does not send it twice.
+
+        It answers 409 when no attempt is queued: the delivery is sent, parked, canceled or being
+        attempted right now. Another user's message answers 404.
+      responses:
+        '200':
+          description: The scheduled message, with its delivery state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduledSend' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '409':
+          description: No attempt is queued for this delivery.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /scheduled-sends/{id}/cancel-delivery:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Activities]
+      operationId: cancelScheduledSendDelivery
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # stops a message a user wrote and returns it to that user's drafts
+      summary: Stop a fired message whose delivery has not reached the provider.
+      description: |
+        Stops the delivery, archives the email saved when the message fired, and puts the message
+        back in the sender's drafts for the place it was written from. The scheduled message ends
+        `cancelled`. No provider call is made. Only the human sender may ask.
+
+        It answers 409 when an attempt holds the delivery or has started the handover to the
+        provider (`delivery_handover_started`): the message is on its way and can no longer be
+        stopped. It also answers 409 when the sender already holds a draft for that place, and
+        when the delivery is sent or parked. Another user's message answers 404.
+      responses:
+        '200':
+          description: The canceled scheduled message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduledSend' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '409':
+          description: The message can no longer be stopped, or the sender already holds a draft for its place.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /mail-drafts:
     get:
       tags: [Activities]
@@ -50493,11 +50563,12 @@ components:
     BackfillFolderList:
       type: object
       readOnly: true
-      required: [folders]
+      required: [folders, partial]
       properties:
         folders:
           type: array
           items: { $ref: '#/components/schemas/BackfillFolder' }
+        partial: { type: boolean, description: 'True when the provider walk stopped at its request or depth budget, so folders it never reached are not listed. A folder missing from a partial list is not proven absent.' }
     InternalMailHistoryPreview:
       type: object
       readOnly: true
@@ -69376,6 +69447,13 @@ components:
             What this caller may do about the review in `review_id`, in the words a refusal's
             `available_actions` uses. Absent or empty when they may only read it.
             `direct_send` sends the held message now on a recorded reason.
+        timed:
+          type: boolean
+          description: |
+            Someone gave this message a send time. False for a refused message that was held so
+            "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+            screen lists timed messages. Of the untimed ones it lists only those still held and those
+            whose delivery gave up, both under Needs attention.
         delivery_status:
           type: [string, 'null']
           enum: [in_progress, sent, parked, null]
@@ -69393,11 +69471,45 @@ components:
           description: |
             What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
             The codes are those of `EmailDelivery.reason_code`.
+        delivery_attempts:
+          type: integer
+          description: |
+            How many delivery attempts have started, present once the message fired. While
+            `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+            them reached the provider.
+        delivery_max_attempts:
+          type: integer
+          description: |
+            The most attempts the delivery makes before it gives up. Present with `delivery_attempts`.
+        delivery_handover_started:
+          type: boolean
+          description: |
+            True once an attempt began handing the message to the provider, so it may already be on
+            its way. It stays true after a failure that does not prove the message stayed behind;
+            `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+            `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
+        delivery_last_fault:
+          type: [string, 'null']
+          description: |
+            The latest sentence the delivery recorded, present only while `delivery_status` is
+            `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+            such as a sending pace that holds it back for now.
         can_send_again:
           type: boolean
           description: |
             The caller may send the parked message again with `sendScheduledSendAgain`. False once it
             was sent again, for a message an agent wrote, and for any caller but its human sender.
+        can_retry_delivery:
+          type: boolean
+          description: |
+            The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+            on it, also after the handover started. False for a message an agent wrote, a channel
+            reply, and any message that is not waiting.
+        can_cancel_delivery:
+          type: boolean
+          description: |
+            `can_retry_delivery` holds and no attempt began the handover
+            (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
         sent_at:
           type: [string, 'null']
           format: date-time
@@ -69500,6 +69612,13 @@ components:
         scheduled_tz:
           type: [string, 'null']
           description: The IANA zone name `scheduled_at` was picked in. Required with `scheduled_at`.
+        from_connection_id:
+          type: [string, 'null']
+          format: uuid
+          description: |
+            The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+            Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+            than refused, so the draft still saves and the answer comes back without it.
         override_explanation:
           type: string
           maxLength: 1000
@@ -69576,6 +69695,12 @@ components:
         scheduled_tz:
           type: string
           description: The IANA zone `scheduled_at` was picked in. Present exactly when it is.
+        from_connection_id:
+          type: string
+          format: uuid
+          description: |
+            The mailbox the author chose to send from. Absent for the automatic choice, and when the
+            author can no longer send from the mailbox they chose.
         override_explanation:
           type: string
           maxLength: 1000
