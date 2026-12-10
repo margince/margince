@@ -12,8 +12,8 @@ import { newClient, renderWith } from "../../testing/shellharness";
 import { SettingsHome } from "./settingshome";
 
 // The "Your setup" card at the top of the settings home. It holds the steps the
-// top bar reminds a reader of. It stays when that reminder is hidden, and goes
-// once every step is done.
+// top bar reminds a reader of, then the ones worth doing when there is time. It
+// stays when that reminder is hidden, and goes once every step is done.
 
 const VOICE_WRITER: GrantSpec = {
   voice_profile: ["read", "create", "update"],
@@ -40,11 +40,14 @@ function connection(provider: "gmail" | "gcal") {
   };
 }
 
-function serve({ finished }: Readonly<{ finished: boolean }>) {
+function serve({
+  finished,
+  connected = finished,
+}: Readonly<{ finished: boolean; connected?: boolean }>) {
   const answers: Readonly<Record<string, () => Response>> = {
     "/connectors": () =>
       jsonResponse({
-        data: finished
+        data: connected
           ? [connection("gmail"), connection("gcal")]
           : [connection("gmail")],
         providers: ["gmail", "graph", "imap"].map((provider) => ({
@@ -79,17 +82,13 @@ function serve({ finished }: Readonly<{ finished: boolean }>) {
   );
 }
 
-// The reader already answered the three personal steps, so these cases keep to
+// The reader already chose a language and a time zone, so these cases keep to
 // mail, voice and booking.
 function mountHome() {
   const snapshot = meFixture({
     allow: VOICE_WRITER,
     personalChoicesMade: true,
   });
-  writeStored(
-    { family: STORAGE_KEYS.setupPermissionsSeen, member: snapshot.user.id },
-    "1",
-  );
   const client = newClient();
   client.setQueryData(["me"], snapshot);
   renderWith(client, <SettingsHome reach={settingsReach(snapshot)} />);
@@ -120,13 +119,43 @@ describe("Your setup card", () => {
     const headings = screen.getAllByRole("heading", { level: 2 });
     expect(headings[0].textContent).toBe("Your setup");
     expect(within(setup).getByText("Only you")).not.toBeNull();
-    expect(within(setup).getByText("4 of 7 done")).not.toBeNull();
-    expect(within(setup).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(setup).getByText("1 of 2 done")).not.toBeNull();
+    expect(within(setup).getAllByRole("listitem")).toHaveLength(4);
     expect(
       within(setup).getByRole("button", {
         name: englishCopy["setup.action.calendar"],
       }),
     ).not.toBeNull();
+    // Writing voice and the booking link follow, uncounted, under their own head.
+    const later = within(setup).getByRole("heading", {
+      name: englishCopy["setup.later"],
+    });
+    const voice = within(setup).getByText(
+      englishCopy["setup.step.writingVoice"],
+      { exact: false },
+    );
+    expect(
+      later.compareDocumentPosition(voice) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    within(setup).getByRole("button", {
+      name: englishCopy["setup.permissions.title"],
+    });
+  });
+
+  it("keeps the later steps once the needed ones are done", async () => {
+    serve({ finished: false, connected: true });
+    mountHome();
+
+    const setup = await card();
+    expect(within(setup).queryByText(/of 2 done/)).toBeNull();
+    expect(
+      within(setup)
+        .getAllByRole("listitem")
+        .map((step) => step.querySelector(".t-name")?.textContent),
+    ).toEqual([
+      "Train your writing voice Still to do",
+      "Turn on your booking link Still to do",
+    ]);
   });
 
   it("stays when the reader hid the top bar reminder", async () => {
@@ -134,7 +163,7 @@ describe("Your setup card", () => {
     serve({ finished: false });
     mountHome();
 
-    expect(within(await card()).getAllByRole("listitem")).toHaveLength(7);
+    expect(within(await card()).getAllByRole("listitem")).toHaveLength(4);
   });
 
   it("is gone once every step is done, and the steps' pages stay listed", async () => {
