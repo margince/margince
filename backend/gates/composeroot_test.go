@@ -63,7 +63,9 @@ const (
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
 	// Reader greeting selection binds the scoped activity store to the installation database.
-	composeRootProductionFiles = 1_407
+	// Raised by 1 for the seam that gives "Try again now" and "Cancel sending" the
+	// delivery job insert path the staging seam already binds.
+	composeRootProductionFiles = 1_408
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -248,7 +250,11 @@ const (
 	// Raised by 1 for the shared mailbox file import's upload ceiling.
 	// Raised by 5 for the deal status seam handing the committee's coverage
 	// risks to the verdict driver beside its seats.
-	composeRootProductionLines = 234_626
+	// Raised by 65 for the seam behind "Try again now" and "Cancel sending".
+	// The opening reader binds saved choices and validation names to the private draft seams.
+	// Raised by 10 for "Try again now" queueing a fresh attempt when a delivery's job is gone.
+	// Raised by 9 for the mail pre-flight the integration lane drives a reopened draft's mailbox through.
+	composeRootProductionLines = 234_717
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -330,7 +336,8 @@ const (
 	// Raised by 54 for the take-over refusal that names why the mail is not
 	// read, which drives the unexported take-over handler and refusal.
 	// Real reader-cache and greeting cases exercise the private composition.
-	composeRootTestLines = 370_228
+	// Saved greeting choices are checked against the sender’s own private mail.
+	composeRootTestLines = 370_264
 )
 
 // A read under these floors stopped early or read the wrong place, and would

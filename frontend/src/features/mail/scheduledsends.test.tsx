@@ -583,7 +583,7 @@ it("names a held channel reply and offers only its review and Delete", async () 
 
 it("names the zone a moment was picked in when it is not the reader's", async () => {
   mount([{ ...WAITING, scheduled_tz: OTHER_ZONE }]);
-  const named = await screen.findByText(/^in .+ Time · UTC[+-]\d/);
+  const named = await screen.findByText(/^\(.+ in .+ Time · UTC[+-]\d.*\)$/);
   expect(named.textContent).not.toContain(OTHER_ZONE);
 });
 
@@ -591,7 +591,7 @@ it("names the zone a moment was picked in when it is not the reader's", async ()
 // the same instant can sit on a different date, so the row keeps its date.
 it("keeps the date on a row picked in another zone", async () => {
   mount([{ ...WAITING, scheduled_tz: OTHER_ZONE }]);
-  const moment = await screen.findByText(/^in .+ Time · UTC[+-]\d/);
+  const moment = await screen.findByText(/^\(.+ in .+ Time · UTC[+-]\d.*\)$/);
   expect(moment.parentElement?.textContent).toMatch(/\d{2}\/\d{2}\/\d{4}/);
 });
 

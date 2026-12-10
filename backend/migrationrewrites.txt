@@ -411,5 +411,6 @@
 1796834383_a_colleague_can_be_on_a_deal_without_a_named_job.down.sql | record_role | deletes the one shipped deal_team role, and only when no assignment uses it
 1796865069_a_booking_covers_the_address_it_was_made_from.up.sql | consent_qualifying_event | only the captured inquiries public bookings wrote are touched, one row per booking, so the set is the bookings made through booking pages
 1796865069_a_booking_covers_the_address_it_was_made_from.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1796878053_a_message_sent_anyway_is_not_a_scheduled_message.up.sql | scheduled_send | marks only rows a refusal review points at, so the set is the held refusals, one row per refused message
 1796904867_a_channel_delivery_keeps_its_recipients_account_scope.up.sql | * | adds one column with a constant default and replaces the comms_outbound text-limit triggers; Postgres stores the default in the catalog and rewrites no row
 1796904867_a_channel_delivery_keeps_its_recipients_account_scope.down.sql | * | restores the comms_outbound text-limit triggers and drops one column; it changes no row

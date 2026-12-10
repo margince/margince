@@ -15,10 +15,12 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/leaddraft"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
+	"github.com/margince/margince/backend/internal/shared/kernel/greetingregister"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -108,5 +110,39 @@ func TestComposedDraftServicesPreserveOwnGreetingsAndKeepGroupsSeparate(t *testi
 	}
 	if !strings.HasPrefix(draft.Body, leadOpening+"\n\n") {
 		t.Fatalf("lead opening = %q", draft.Body)
+	}
+}
+
+func TestChangedSavedChoicesOverrideTheSendersEarlierOpening(t *testing.T) {
+	t.Parallel()
+	f := newRelationshipFixture(t)
+	f.now = time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)
+	opening := "Guten Tag Frau Dr. Client,"
+	f.mail(t, "saved-opening", f.seatAddr, f.contactAddr, "", 1, "Content-Type: text/plain; charset=utf-8", "", opening, "", "Bitte bestätigen Sie den Umfang.")
+	reader := f.e.As(f.seat, []ids.UUID{f.e.Team1}, integration.AdminPerms)
+	log := slog.New(slog.DiscardHandler)
+	server := &Server{contact360Svc: f.contactPages(), company360Svc: f.companyPages(), contactsStore: f.e.Contacts, log: log}
+	service := server.contactDraft(f.e.Pool, nil).WithEnvelope(draftEnvelope(f.e.Pool, log).SetClock(func() time.Time { return f.now }))
+	id := ids.From[ids.ContactKind](f.contact)
+	for _, tc := range []struct {
+		register greetingregister.Register
+		choice   crmcontracts.Salutation
+		want     string
+	}{
+		{greetingregister.Formal, "ms", opening},
+		{greetingregister.Formal, "mr", "Sehr geehrter Herr Dr. Client,"},
+		{greetingregister.Familiar, "mr", "Hallo Anna,"},
+		{greetingregister.Formal, "none", "Guten Tag Dr. Anna Client,"},
+	} {
+		if _, err := f.e.Contacts.UpdateContact(reader, id, contacts.UpdateContactInput{GreetingRegister: &tc.register, Salutation: &tc.choice}); err != nil {
+			t.Fatal(err)
+		}
+		draft, _, err := service.Draft(reader, id, contactdraft.Request{Language: textlang.German})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(draft.Body, tc.want+"\n\n") {
+			t.Fatalf("%s/%s opening = %q, want %q", tc.register, tc.choice, draft.Body, tc.want)
+		}
 	}
 }

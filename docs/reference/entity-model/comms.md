@@ -6,7 +6,7 @@ The 1 table owned by `comms`, as the migrations build them. [Back to the entity 
 
 ## comms_outbound
 
-52 columns · primary key `(id)` · referenced by 6 foreign keys
+53 columns · primary key `(id)` · referenced by 6 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -32,6 +32,7 @@ The 1 table owned by `comms`, as the migrations build them. [Back to the entity 
 | `execution_authority` | `text`, default `'supported'::text` | yes | One of `supported`, `instruction`. |
 | `from_address` | `text` |  |  |
 | `from_name` | `text` |  |  |
+| `handover_at` | `timestamp with time zone` |  |  |
 | `html_body` | `text` |  |  |
 | `in_reply_to` | `text` |  |  |
 | `inflight_at` | `timestamp with time zone` |  |  |
@@ -83,7 +84,6 @@ The 1 table owned by `comms`, as the migrations build them. [Back to the entity 
 - `comms_outbound_bounce_recipient_stated`: `CHECK (((bounce_recipient IS NULL) OR (bounced_at IS NOT NULL)))`
 - `comms_outbound_cc_array`: `CHECK ((jsonb_typeof(cc) = 'array'))`
 - `comms_outbound_execution_authority`: `CHECK ((execution_authority = ANY (ARRAY['supported', 'instruction'])))`
-- `comms_outbound_inflight_cannot_detect_prior_send`: `CHECK (((inflight_at IS NULL) OR (channel_user_id IS NOT NULL) OR (sender_kind = 'controller')))`
 - `comms_outbound_instruction_shape`: `CHECK (((execution_authority = 'instruction') = (instruction_id IS NOT NULL)))`
 - `comms_outbound_message_unique`: `UNIQUE (message_id)`
 - `comms_outbound_payload_expires`: `CHECK (((payload_ref IS NULL) OR (payload_expires_at IS NOT NULL)))`

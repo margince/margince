@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/margince/margince/backend/internal/compose/draftcheck"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/salutation"
@@ -22,7 +23,7 @@ import (
 
 func ownGreetingReader(pool *pgxpool.Pool) draftfloor.OpeningReader {
 	store := activities.NewStore(InstallationDB(pool)).WithOwnDomains(ownDomainReader{store: capture.NewOwnDomainStore(InstallationDB(pool))})
-	return func(ctx context.Context, to draftfloor.GreetingRecipient, lang textlang.Lang) (string, error) {
+	return func(ctx context.Context, to draftfloor.GreetingRecipient, envelope draftfloor.Envelope) (string, error) {
 		actor, ok := principal.Actor(ctx)
 		if !ok || !actor.HumanOrItsAgent() {
 			return "", nil
@@ -43,7 +44,12 @@ func ownGreetingReader(pool *pgxpool.Pool) draftfloor.OpeningReader {
 		if len(rows) == 0 || rows[0].Body == nil {
 			return "", nil
 		}
-		return learnedOpening(*rows[0].Body, to.Name, lang), nil
+		opening := learnedOpening(*rows[0].Body, to.Name, envelope.Lang())
+		recipient := draftcheck.Grounds{FirstName: to.FirstName, LastName: to.LastName}
+		if recipient.FirstName == "" && recipient.LastName == "" {
+			recipient.FirstName = to.Name
+		}
+		return draftcheck.OpeningWithSavedChoices(opening, envelope, recipient), nil
 	}
 }
 
