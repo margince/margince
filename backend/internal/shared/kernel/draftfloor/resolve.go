@@ -52,10 +52,12 @@ type GreetingRecipient struct {
 	RecordType string
 	ID         ids.UUID
 	Name       string
+	FirstName  string
+	LastName   string
 }
 
 // OpeningReader supplies the sender's latest greeting in the draft's language.
-type OpeningReader func(context.Context, GreetingRecipient, textlang.Lang) (string, error)
+type OpeningReader func(context.Context, GreetingRecipient, Envelope) (string, error)
 
 // WithOpeningReader keeps stored greetings behind the same envelope as generated ones.
 func (r *Resolver) WithOpeningReader(read OpeningReader) *Resolver {
@@ -225,7 +227,7 @@ func (r *Resolver) Resolve(ctx context.Context, written Written, state convstate
 		envelope.Salutation = written.Salutation
 	}
 	if r != nil && r.opening != nil && written.CoRecipients == 0 && !written.Recipient.ID.IsZero() {
-		greeting, err := r.opening(ctx, written.Recipient, envelope.Lang())
+		greeting, err := r.opening(ctx, written.Recipient, envelope)
 		if err != nil {
 			r.log().WarnContext(ctx, "the sender's last opening could not be read", "reason", err)
 		} else {

@@ -68,9 +68,17 @@ export type QueueTab = "upcoming" | "attention" | "history";
  * Upcoming is work still going out: waiting messages and those handed to
  * delivery that the provider has not answered. Needs attention waits on the
  * sender: held messages and deliveries that gave up. History is closed: sent
- * and deleted.
+ * and deleted. A message sent anyway was never given a time, so once released
+ * it is listed only if its delivery gave up.
  */
-export function tabOf(send: ScheduledSend): QueueTab {
+export function tabOf(send: ScheduledSend): QueueTab | undefined {
+  if (
+    send.timed === false &&
+    send.status !== "held" &&
+    send.delivery_status !== "parked"
+  ) {
+    return undefined;
+  }
   switch (send.status) {
     case "scheduled":
       return "upcoming";
@@ -91,7 +99,8 @@ export function partitionQueue(sends: readonly ScheduledSend[]) {
     history: [],
   };
   for (const send of sends) {
-    cut[tabOf(send)].push(send);
+    const tab = tabOf(send);
+    if (tab) cut[tab].push(send);
   }
   return cut;
 }

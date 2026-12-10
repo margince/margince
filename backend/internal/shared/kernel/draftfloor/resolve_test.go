@@ -366,7 +366,7 @@ func TestAChosenLanguageOutranksEveryDerivedTier(t *testing.T) {
 
 func TestAGroupDoesNotReadAnIndividualOpening(t *testing.T) {
 	calls := 0
-	resolver := draftfloor.NewResolver().SetClock(func() time.Time { return time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC) }).WithOpeningReader(func(context.Context, draftfloor.GreetingRecipient, textlang.Lang) (string, error) {
+	resolver := draftfloor.NewResolver().SetClock(func() time.Time { return time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC) }).WithOpeningReader(func(context.Context, draftfloor.GreetingRecipient, draftfloor.Envelope) (string, error) {
 		calls++
 		return "Hallo Anna,", nil
 	})

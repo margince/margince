@@ -15,8 +15,10 @@ import (
 type Message struct {
 	FolderID   uint64
 	FolderPath string
-	ReceivedAt time.Time
-	MIME       []byte
+	// FolderSpecial is the role of the message's folder, as in Folder.Special.
+	FolderSpecial string
+	ReceivedAt    time.Time
+	MIME          []byte
 }
 
 // Property ids of a message and its sub-tables.
@@ -70,7 +72,7 @@ func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) 
 	}
 	emitted := 0
 	for _, f := range targets {
-		if err := r.walkFolder(ctx, f, 0, &emitted, fn); err != nil {
+		if err := r.walkFolder(ctx, f, 0, 0, &emitted, fn); err != nil {
 			return err
 		}
 	}
@@ -80,7 +82,9 @@ func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) 
 // WalkFrom walks one mail folder from row skip of its contents table, in the
 // same order and under the same limits as Walk. Skipped rows are counted
 // against MaxMessages but never decoded. A skip past the end yields nothing.
-func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(Message) error) error {
+// A positive limit stops the walk after that many messages. The next row is
+// never decoded, so a caller that wants no more cannot be refused by it.
+func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip, limit int, fn func(Message) error) error {
 	if err := r.loadFolders(); err != nil {
 		return err
 	}
@@ -89,15 +93,15 @@ func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn fun
 		return err
 	}
 	emitted := max(skip, 0)
-	return r.walkFolder(ctx, targets[0], skip, &emitted, fn)
+	return r.walkFolder(ctx, targets[0], skip, limit, &emitted, fn)
 }
 
-func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip int, emitted *int, fn func(Message) error) error {
+func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, emitted *int, fn func(Message) error) error {
 	t, err := r.contentsTable(f.id)
 	if err != nil || t == nil {
 		return err
 	}
-	return t.eachFrom(skip, func(id uint32, _ []byte) error {
+	return t.eachFrom(skip, limit, func(id uint32, _ []byte) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -159,7 +163,7 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	if err != nil {
 		return Message{}, err
 	}
-	return Message{FolderID: uint64(f.id), FolderPath: f.path, ReceivedAt: m.received, MIME: raw}, nil
+	return Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, ReceivedAt: m.received, MIME: raw}, nil
 }
 
 // budget is the one running byte allowance of a message. Every decoded string
