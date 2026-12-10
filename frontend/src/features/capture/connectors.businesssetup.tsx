@@ -134,6 +134,8 @@ export const PROVIDER_LINKS = {
   zaloTokenGuide:
     "https://developers.zalo.me/docs/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new",
   zaloApiExplorer: "https://developers.zalo.me/tools/explorer",
+  zaloOaChat: "https://oa.zalo.me/chat",
+  whatsappWeb: "https://web.whatsapp.com/",
   metaDashboard: VENDOR_CONSOLE.meta,
   metaGetStarted:
     "https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started",
@@ -228,7 +230,9 @@ export function WhatsAppWebhookSteps({
   verifyToken,
   revealToken,
   last,
-}: Omit<SetupValues, "provider"> & Readonly<{ last?: ReactNode }>) {
+  fields = true,
+}: Omit<SetupValues, "provider"> &
+  Readonly<{ last?: ReactNode; fields?: boolean }>) {
   const t = useT();
   return (
     <Checklist>
@@ -277,13 +281,22 @@ export function WhatsAppWebhookSteps({
           />
         </div>
       </ChecklistStep>
-      <ChecklistStep
-        state="open"
-        title={t("connectors.business.metaFields")}
-        caption={t("connectors.business.metaSubscribe")}
-      />
+      {fields && <WhatsAppFieldsStep />}
       {last}
     </Checklist>
+  );
+}
+
+/** Meta's message fields. A callback Meta checked says nothing of them, so
+ *  this step stays in view once the pasted values are done. */
+export function WhatsAppFieldsStep() {
+  const t = useT();
+  return (
+    <ChecklistStep
+      state="open"
+      title={t("connectors.business.metaFields")}
+      caption={t("connectors.business.metaSubscribe")}
+    />
   );
 }
 

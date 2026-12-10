@@ -6,7 +6,9 @@ A saved business account needs provider setup and a running worker before messag
 
 ### How do I find the webhook settings again?
 <!-- opens: settings/integrations -->
-To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations → Messaging accounts** and choose **Setup guide** in the **…** menu on that account's row. A role that may add accounts gets **Add customer channel** again, at that account's webhook step, which also shows whether an event has arrived. A row that shows **Needs reconnect** opens the plain settings steps instead, even for an admin, without the event check. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this.
+To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations → Messaging accounts** and choose **Setup guide** in the **…** menu on that account's row. A role that may add accounts gets **Add customer channel** again, at that account's connect step. It asks Meta or Zalo about the account at once, and its webhook step shows whether an event has arrived.
+
+A row that shows **Needs reconnect** opens the plain settings steps instead, even for an admin, without the event check. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this.
 
 If the public address is missing, ask the admin to set it up before turning events on.
 Also called: lost verification token, webhook URL, finish setup.
