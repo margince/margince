@@ -479,12 +479,11 @@ in the same run. It fails when the count starts to grow with the number of lanes
   states `x-archives` in the contract, and `archivedrecordanswer_integration_test.go` holds every
   `true` to these answers.
 - **Mark every id.** Every id in the body of a write states `x-names-record`, the kind of record it
-  names. So does a path id, except one that ends an archive's own record path and an `{id}` that
-  ends a path with no archive ([add-an-endpoint.md](../how-to/add-an-endpoint.md)).
-  `archivedwritecensusrun_integration_test.go`
-  sends each write whose id names a kind with an archive to an archived record of that kind. The
-  edit at a record's own path is the exception, because `archivedrecordanswer_integration_test.go`
-  holds it. A write that answers another way, or that the test app cannot send, needs a waiver
+  names, and so does a path id. Two path ids need none: one that ends an archive's own record path,
+  and an `{id}` on a path with no archive ([add-an-endpoint.md](../how-to/add-an-endpoint.md)).
+  `archivedwritecensusrun_integration_test.go` sends each write whose id names a kind with an
+  archive to an archived record of that kind. The edit at a record's own path is the exception,
+  because `archivedrecordanswer_integration_test.go` holds it. A write that answers another way, or that the test app cannot send, needs a waiver
   with a reason.
 
 ## Where the code lives
