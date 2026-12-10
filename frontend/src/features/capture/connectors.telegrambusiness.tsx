@@ -28,8 +28,9 @@ import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
 import { botStopped, linkedStopReason } from "./connectors.botstatus";
+import { progressReason } from "./connectors.business";
 import {
-  businessAccountProgress,
+  businessAccountProgressLines,
   businessAccountState,
   pollStopped,
   reapprovalReason,
@@ -221,7 +222,9 @@ function BusinessRow({
         name={connection.ownerLabel}
         status={{ tone: status.tone, label: t(status.label) }}
         facts={readBy}
-        reason={businessAccountProgress(connection, t, date, health)}
+        reason={progressReason(
+          businessAccountProgressLines(connection, t, date, health),
+        )}
         action={action}
         menu={
           <OverflowMenu label={menuLabel} pending={writing}>

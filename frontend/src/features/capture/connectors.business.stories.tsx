@@ -64,6 +64,58 @@ export const Accounts: Story = {
     );
   },
 };
+// Meta refused one number's token at Check setup: Needs reconnect, with Replace
+// credentials as the row's action. The other holds failed work, so its menu
+// offers Retry failed events.
+export const TokenRefusedAndFailedWork: Story = {
+  render: () => {
+    const received = {
+      captureEnabled: true,
+      readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+      mailVisibility: "held",
+      lastReceivedAt: "2026-03-04T09:00:00Z",
+      lastProcessedAt: "2026-03-04T09:00:05Z",
+    };
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                ...received,
+                id: "wa-refused",
+                displayPhoneNumber: "+49 170 1234567",
+                status: "reauth_required",
+              },
+              {
+                ...received,
+                id: "wa-failed",
+                displayPhoneNumber: "+49 170 7654321",
+                status: "connected",
+                lastErrorClass: "retained_events",
+              },
+            ],
+          }),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+      </StoryProviders>
+    );
+  },
+};
 // A number that has had messages, all filed: Capturing, with the last message's
 // time and no test hint.
 export const Capturing: Story = {

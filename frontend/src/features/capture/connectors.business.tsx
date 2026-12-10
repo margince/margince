@@ -481,7 +481,7 @@ function BusinessAccountRow({
 }
 
 /** The row's reason, with its times on a line of their own under it. */
-function progressReason(lines: readonly string[]): ReactNode {
+export function progressReason(lines: readonly string[]): ReactNode {
   return lines.map((line, index) => (
     <Fragment key={line}>
       {index > 0 && <br />}
