@@ -22,12 +22,13 @@ type stagedDuties struct {
 	recorded bool
 }
 
-// stagedAdvertisingDuties reads the newest staging set of a delivery. Each row
-// records whether the staged body carried the footer. A row staged before that
-// was recorded carried it when any identified recipient resolved to marketing.
+// stagedAdvertisingDuties reads the newest staging set of a delivery. A row
+// that records no footer counts it only when that set owed it. An unknown body
+// is then at worst parked, never sent without a footer it owes.
 func stagedAdvertisingDuties(ctx context.Context, tx pgx.Tx, deliveryID ids.UUID) (stagedDuties, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT coalesce(subject_kind, ''), coalesce(requested_category, ''), resolved_category, evidence
+		SELECT coalesce(subject_kind, ''), coalesce(requested_category, ''), resolved_category,
+		       verdict, coalesce(reason_code, ''), coalesce(mode, ''), evidence
 		  FROM communication_decision
 		 WHERE delivery_id = $1 AND phase = 'staging'
 		   AND decision_set_id = (
@@ -39,25 +40,28 @@ func stagedAdvertisingDuties(ctx context.Context, tx pgx.Tx, deliveryID ids.UUID
 		return stagedDuties{}, fmt.Errorf("consent: read the footer this delivery was staged with: %w", err)
 	}
 	defer rows.Close()
+	var set commsauthz.DecisionSet
 	var out stagedDuties
-	var stored, storedCarried, legacyCarried bool
+	var stored, storedCarried bool
 	for rows.Next() {
-		var subjectKind, requested, resolved string
+		var d commsauthz.Decision
+		var requested, resolved, verdict, mode string
 		var evidence []byte
-		if err := rows.Scan(&subjectKind, &requested, &resolved, &evidence); err != nil {
+		if err := rows.Scan(&d.SubjectKind, &requested, &resolved, &verdict, &d.ReasonCode, &mode, &evidence); err != nil {
 			return stagedDuties{}, fmt.Errorf("consent: read the footer this delivery was staged with: %w", err)
 		}
-		out.claimed, out.recorded = commsauthz.Category(requested), true
+		d.Requested, d.Resolved = commsauthz.Category(requested), commsauthz.Category(resolved)
+		d.Verdict, d.Mode = commsauthz.Verdict(verdict), commsauthz.Mode(mode)
+		out.claimed, out.recorded = d.Requested, true
+		set.Decisions = append(set.Decisions, d)
 		if carried, ok := stagedFooterFrom(evidence); ok {
 			stored, storedCarried = true, storedCarried || carried
 		}
-		legacyCarried = legacyCarried ||
-			(subjectKind != "" && commsauthz.Category(resolved) == commsauthz.CategoryMarketing)
 	}
 	if err := rows.Err(); err != nil {
 		return stagedDuties{}, fmt.Errorf("consent: read the footer this delivery was staged with: %w", err)
 	}
-	out.carried = legacyCarried
+	out.carried = set.OwesAdvertisingDuties(out.claimed)
 	if stored {
 		out.carried = storedCarried
 	}

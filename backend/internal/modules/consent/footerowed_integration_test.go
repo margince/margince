@@ -18,7 +18,8 @@ import (
 
 // stageFollowupRefusedAsMarketing stages a deal follow-up that the engine reads
 // as marketing and refuses under enforce, and checks transmit still refuses it.
-func stageFollowupRefusedAsMarketing(t *testing.T, e *resolveEnv, omitsFooter bool) ids.UUID {
+// footer holds what the caller states about the body's advertising duties.
+func stageFollowupRefusedAsMarketing(t *testing.T, e *resolveEnv, footer commsauthz.Request) ids.UUID {
 	t.Helper()
 	e.livesIn(t, reviewableMarketingCountry())
 	e.seedPurpose(t, "newsletter", "marketing")
@@ -26,7 +27,8 @@ func stageFollowupRefusedAsMarketing(t *testing.T, e *resolveEnv, omitsFooter bo
 	if err := e.store.db.Tx(e.ctx, func(tx pgx.Tx) error {
 		set, err := e.gate.AuthorizeStagingTx(e.ctx, tx, delivery, commsauthz.Request{
 			Recipients: []connector.Recipient{{Email: e.address}}, Context: commsauthz.CategoryActiveDealFollowup,
-			Subject: "S", Body: "b", OmitsAdvertisingDuties: omitsFooter,
+			Subject: "S", Body: "b",
+			OmitsAdvertisingDuties: footer.OmitsAdvertisingDuties, CarriesAdvertisingDuties: footer.CarriesAdvertisingDuties,
 		})
 		if err != nil {
 			return err
@@ -57,17 +59,15 @@ func transmitFollowup(t *testing.T, e *resolveEnv, delivery ids.UUID, attempt in
 }
 
 // TestATransmitRefusesAFooterOwedSinceStaging: a deal follow-up refused as
-// marketing is staged without the unsubscribe footer, because a send anyway
-// goes out as the claimed kind. An admin then switches to observe mode, where
-// that refusal no longer binds, so the recipient would get marketing. Transmit
-// names the missing footer, a refusal no recorded decision can answer.
+// marketing is staged without the footer, as a send anyway goes out as the
+// claimed kind. Observe mode then lifts that refusal, so transmit names the
+// missing footer, a refusal no recorded decision can answer.
 //
-// Mutation: drop the footerOwedSinceStaging check in transmitVerdictTx and
-// the reason no longer names the footer.
+// Mutation: drop the footerOwedSinceStaging check in transmitVerdictTx.
 func TestATransmitRefusesAFooterOwedSinceStaging(t *testing.T) {
 	t.Parallel()
 	e := setupResolve(t)
-	delivery := stageFollowupRefusedAsMarketing(t, e, true)
+	delivery := stageFollowupRefusedAsMarketing(t, e, commsauthz.Request{OmitsAdvertisingDuties: true})
 	e.grantNewsletter(t)
 	e.observeEveryCategory(t)
 	ticket := transmitFollowup(t, e, delivery, 2)
@@ -85,7 +85,7 @@ func TestATransmitRefusesAFooterOwedSinceStaging(t *testing.T) {
 func TestATransmitTrustsTheFooterTheStagedBodyCarried(t *testing.T) {
 	t.Parallel()
 	e := setupResolve(t)
-	delivery := stageFollowupRefusedAsMarketing(t, e, false)
+	delivery := stageFollowupRefusedAsMarketing(t, e, commsauthz.Request{CarriesAdvertisingDuties: true})
 	e.grantNewsletter(t)
 	e.observeEveryCategory(t)
 	if ticket := transmitFollowup(t, e, delivery, 2); ticket.Reason == errFooterOwedSinceStaging.Error() {
@@ -93,24 +93,38 @@ func TestATransmitTrustsTheFooterTheStagedBodyCarried(t *testing.T) {
 	}
 }
 
-// TestAStagingRowWithoutAFooterRecordCarriedItWhenReadAsMarketing: a row staged
-// before the footer was recorded has no advertising_footer key. Such a body
-// carried the footer whenever an identified recipient resolved to marketing.
+// TestAStagingRowWithoutAFooterRecordIsParkedOnceTheFooterIsOwed: a row with no
+// advertising_footer key counts the footer only if its own set owed it. Such a
+// row comes from a caller that stated nothing, or from before the key.
 //
-// Mutation: read an absent key as "no footer", and transmit refuses for it.
-func TestAStagingRowWithoutAFooterRecordCarriedItWhenReadAsMarketing(t *testing.T) {
+// Mutation: read a missing key as carried whenever a recipient resolved to
+// marketing, and both cases transmit without refusing for the footer.
+func TestAStagingRowWithoutAFooterRecordIsParkedOnceTheFooterIsOwed(t *testing.T) {
 	t.Parallel()
-	e := setupResolve(t)
-	delivery := stageFollowupRefusedAsMarketing(t, e, true)
-	tag, err := e.owner.Exec(context.Background(), `
-		UPDATE communication_decision SET evidence = evidence - 'advertising_footer'
-		 WHERE delivery_id = $1 AND phase = 'staging' AND evidence ? 'advertising_footer'`, delivery)
-	if err != nil || tag.RowsAffected() == 0 {
-		t.Fatalf("removing the footer record from the staging row: %v (rows %d)", err, tag.RowsAffected())
-	}
-	e.grantNewsletter(t)
-	e.observeEveryCategory(t)
-	if ticket := transmitFollowup(t, e, delivery, 2); ticket.Reason == errFooterOwedSinceStaging.Error() {
-		t.Errorf("transmit under observe = %+v, want the footer a marketing reading implied", ticket)
+	for name, stage := range map[string]func(*testing.T, *resolveEnv) ids.UUID{
+		"a caller that states nothing": func(t *testing.T, e *resolveEnv) ids.UUID {
+			return stageFollowupRefusedAsMarketing(t, e, commsauthz.Request{})
+		},
+		"a row staged before the key": func(t *testing.T, e *resolveEnv) ids.UUID {
+			delivery := stageFollowupRefusedAsMarketing(t, e, commsauthz.Request{CarriesAdvertisingDuties: true})
+			tag, err := e.owner.Exec(context.Background(), `
+				UPDATE communication_decision SET evidence = evidence - 'advertising_footer'
+				 WHERE delivery_id = $1 AND phase = 'staging' AND evidence ? 'advertising_footer'`, delivery)
+			if err != nil || tag.RowsAffected() == 0 {
+				t.Fatalf("removing the footer record from the staging row: %v (rows %d)", err, tag.RowsAffected())
+			}
+			return delivery
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupResolve(t)
+			delivery := stage(t, e)
+			e.grantNewsletter(t)
+			e.observeEveryCategory(t)
+			if ticket := transmitFollowup(t, e, delivery, 2); ticket.Allowed || ticket.Reason != errFooterOwedSinceStaging.Error() {
+				t.Errorf("transmit under observe = %+v, want a refusal for the footer", ticket)
+			}
+		})
 	}
 }

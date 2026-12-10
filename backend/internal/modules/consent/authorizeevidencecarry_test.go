@@ -140,3 +140,22 @@ func TestTheStagedFooterSurvivesTheRoundTrip(t *testing.T) {
 		t.Error("a row without the key read as recorded")
 	}
 }
+
+// Only a caller's statement is recorded. A caller that states neither, as the
+// channel and controller-mail paths do, leaves the footer unrecorded.
+func TestOnlyAStatedFooterIsRecorded(t *testing.T) {
+	for _, c := range []struct {
+		name           string
+		req            commsauthz.Request
+		want, recorded bool
+	}{
+		{"omitted", commsauthz.Request{OmitsAdvertisingDuties: true}, false, true},
+		{"carried", commsauthz.Request{CarriesAdvertisingDuties: true}, true, true},
+		{"not stated", commsauthz.Request{}, false, false},
+	} {
+		got := stagedFooterClaim(c.req)
+		if (got != nil) != c.recorded || (got != nil && *got != c.want) {
+			t.Errorf("%s: recorded %v, want recorded %v carried %v", c.name, got, c.recorded, c.want)
+		}
+	}
+}

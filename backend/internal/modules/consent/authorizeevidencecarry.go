@@ -59,8 +59,22 @@ type stagedEvidence struct {
 	// was judged under, so transmit judges under the same one.
 	SenderCountry string `json:"sender_country,omitempty"`
 	// AdvertisingFooter says whether the staged body carried the advertising
-	// footer. Absent on a row staged before it was recorded.
+	// duties. Absent when the caller stated neither, or staged before this key.
 	AdvertisingFooter *bool `json:"advertising_footer,omitempty"`
+}
+
+// stagedFooterClaim is what the caller stated about the body's advertising
+// duties, nil when it stated nothing: only a stated footer is recorded as one.
+func stagedFooterClaim(req commsauthz.Request) *bool {
+	switch {
+	case req.OmitsAdvertisingDuties:
+		carried := false
+		return &carried
+	case req.CarriesAdvertisingDuties:
+		carried := true
+		return &carried
+	}
+	return nil
 }
 
 // evidenceJSON renders the evidence a caller named for storage on the decision
