@@ -47,11 +47,7 @@ func (s *Store) draftContentFindings(ctx context.Context, in PreviewSendInput, d
 	if s.draftContent == nil || strings.TrimSpace(in.Subject+in.Body) == "" {
 		return nil, nil
 	}
-	advertising := in.Context == commsauthz.CategoryMarketing
-	for _, d := range decisions.Decisions {
-		advertising = advertising || d.Resolved == commsauthz.CategoryMarketing
-	}
-	if !advertising {
+	if in.Context != commsauthz.CategoryMarketing && !decisions.OwesAdvertisingDuties(in.Context) {
 		return nil, nil
 	}
 	return s.draftContent.CheckAdvertisingDraft(ctx, in.Recipients, in.Evidence.RecipientCountries, in.Subject, in.Body)

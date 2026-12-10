@@ -67,11 +67,13 @@ func TestEachRecipientsFooterFindingCarriesTheirOwnProvision(t *testing.T) {
 	}
 }
 
-// A refused recipient gets the message only through a send anyway, which goes
-// out as claimed. A recipient the engine allowed as marketing still owes the
-// duties, and so does every marketing claim and a message claiming nothing.
+// A recipient whose refusal binds gets the message only through a send anyway,
+// which goes out as claimed. A recipient allowed as marketing still owes the
+// duties, and so does a refusal that does not bind, every marketing claim and a
+// message claiming nothing.
 func TestARefusedRecipientOwesAdvertisingDutiesOnlyAsClaimed(t *testing.T) {
-	refused := Decision{SubjectKind: "contact", Resolved: CategoryMarketing, Verdict: VerdictReview}
+	refused := Decision{SubjectKind: "contact", Resolved: CategoryMarketing, Verdict: VerdictReview, Mode: ModeEnforce}
+	observed := Decision{SubjectKind: "contact", Resolved: CategoryMarketing, Verdict: VerdictReview, Mode: ModeObserve}
 	allowed := Decision{SubjectKind: "contact", Resolved: CategoryMarketing, Verdict: VerdictAllow}
 	unknown := Decision{Resolved: CategoryMarketing, Verdict: VerdictAllow}
 	for name, tc := range map[string]struct {
@@ -80,6 +82,7 @@ func TestARefusedRecipientOwesAdvertisingDutiesOnlyAsClaimed(t *testing.T) {
 		owes    bool
 	}{
 		"a refused deal follow-up":                            {[]Decision{refused}, CategoryActiveDealFollowup, false},
+		"a refusal observe mode lets through":                 {[]Decision{observed}, CategoryActiveDealFollowup, true},
 		"a refused marketing mail":                            {[]Decision{refused}, CategoryMarketing, true},
 		"a refused message claiming nothing":                  {[]Decision{refused}, "", true},
 		"a deal follow-up the engine allowed as marketing":    {[]Decision{allowed}, CategoryActiveDealFollowup, true},
