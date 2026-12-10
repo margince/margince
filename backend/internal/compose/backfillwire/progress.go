@@ -29,7 +29,7 @@ func Status(run *capture.BackfillRun, window crmcontracts.BackfillStatusWindow) 
 	st := crmcontracts.BackfillStatus{
 		State:       crmcontracts.BackfillStatusState(run.Status),
 		BackfillId:  &id,
-		Window:      &window,
+		FileName:    run.FileName,
 		StartedAt:   run.StartedAt,
 		CompletedAt: run.CompletedAt,
 		UpdatedAt:   &run.UpdatedAt,
@@ -40,6 +40,10 @@ func Status(run *capture.BackfillRun, window crmcontracts.BackfillStatusWindow) 
 			floor := true
 			st.EstimateIsFloor = &floor
 		}
+	}
+	// A file import reads no window, so it names none.
+	if run.WindowMonths > 0 {
+		st.Window = &window
 	}
 	st.Counts = &struct {
 		Captured         *int `json:"captured,omitempty"`

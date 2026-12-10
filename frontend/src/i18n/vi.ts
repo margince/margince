@@ -5644,8 +5644,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "email.sending": "Đang gửi",
   "email.notSentTo": "Chưa gửi tới {who}",
   "email.notSent": "Chưa gửi",
-  "email.bouncedFrom": "Không thể gửi tới {who}",
-  "email.bounced": "Bị trả về",
+  "email.unconfirmedTo": "Chưa xác nhận đã gửi tới {who}",
+  "email.unconfirmed": "Chưa xác nhận đã gửi",
+  "email.notDelivered": "Chưa đến nơi",
+  "email.deliveryUnconfirmed": "Chưa xác nhận đã đến nơi",
+  "email.sentBack": "Bị máy chủ thư gửi trả lại",
+  "email.bouncedFrom": "Đã gửi tới {who}, bị máy chủ thư gửi trả lại",
+  "email.bounced": "Đã gửi, bị máy chủ thư gửi trả lại",
   "email.access.sentence.workspace":
     "Mọi thành viên trong công ty đều đọc được email này.",
   "email.access.sentence.team":
@@ -7144,6 +7149,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "recordRoles.builtin.project_manager": "Quản lý dự án",
   "recordRoles.builtin.technical_contact": "Liên hệ kỹ thuật",
   "recordRoles.builtin.executive_sponsor": "Lãnh đạo bảo trợ",
+  "recordRoles.builtin.deal_team": "Tham gia deal",
   "recordRoles.builtin.support_team": "Nhóm hỗ trợ",
   "recordRoles.loading": "Đang tải vai trò…",
   "recordRoles.addOpen": "Th\u00eam vai tr\u00f2",
@@ -13315,6 +13321,43 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.startOverCta": "Bắt đầu lại",
   "backfill.failedNote_one": "Không thể thêm {count} email nên đã bỏ qua.",
   "backfill.failedNote_other": "Không thể thêm {count} email nên đã bỏ qua.",
+  "backfill.pstCta": "Nhập tệp PST",
+  "backfill.pstBack": "Quay lại",
+  "backfill.pstIntro":
+    "Chọn tệp dữ liệu Outlook (.pst). Chưa có gì được nhập cho đến khi nhấn Bắt đầu nhập.",
+  "backfill.pstFileLabel": "Tệp dữ liệu Outlook",
+  "backfill.pstDrop": "Chọn tệp .pst hoặc thả vào đây",
+  "backfill.pstUploadProgress": "Tiến độ tải tệp lên",
+  "backfill.pstUploading": "Đang tải {file} lên…",
+  "backfill.pstSize": "Dung lượng tệp: {size}.",
+  "backfill.pstTotal_one": "{count} email trong tệp.",
+  "backfill.pstTotal_other": "{count} email trong tệp.",
+  "backfill.pstFolders": "Thư mục cần nhập",
+  "backfill.pstSelected_one": "{count} email trong các thư mục đã chọn.",
+  "backfill.pstSelected_other": "{count} email trong các thư mục đã chọn.",
+  "backfill.pstStartCta": "Bắt đầu nhập",
+  "backfill.runFile": "Từ tệp {file}.",
+  "backfill.pstError.notPst":
+    "Đây không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst xuất từ Outlook.",
+  "backfill.pstError.ansi":
+    "Đây là tệp ANSI cũ, chỉ định dạng Unicode được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới, sao chép email vào đó rồi xuất tệp này.",
+  "backfill.pstError.encrypted":
+    "Tệp này được bảo vệ bằng mật khẩu hoặc đã mã hóa. Hãy gỡ bảo vệ trong Outlook rồi xuất lại.",
+  "backfill.pstError.damaged":
+    "Tệp này bị hỏng. Hãy sửa bằng công cụ sửa hộp thư đến của Outlook rồi tải lên lại.",
+  "backfill.pstError.tooMany":
+    "Tệp này có nhiều thư mục hoặc email hơn mức một đợt nhập đọc được. Hãy xuất một phần hộp thư và nhập từng phần.",
+  "backfill.pstError.tooLarge":
+    "Tệp này lớn hơn mức bản cài đặt này chấp nhận. Hãy xuất một phần hộp thư và nhập từng phần.",
+  "backfill.pstError.unsupported":
+    "Chỉ hộp thư Outlook mới nhập được tệp dữ liệu.",
+  "backfill.pstError.running":
+    "Hộp thư này đang có một đợt nhập chạy. Hãy chờ đến khi xong rồi tải tệp lên lại.",
+  "backfill.pstError.missing":
+    "Tệp đã tải lên không còn được lưu. Hãy tải lên lại.",
+  "backfill.pstError.folderUnknown":
+    "Một thư mục đã chọn không có trong tệp. Hãy tải tệp lên lại.",
+  "connectors.svc.pastEmailFile": "Email cũ, {file}",
 
   // Connected inboxes (Settings → Integrations): the "manage in Settings"
   // surface the onboarding copy promises.
@@ -13800,6 +13843,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
   "connectors.business.refusedZalo_other":
     "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
+  "connectors.business.mediaFailed_one":
+    "Từ {date}, {count} tệp trong tin nhắn không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
+  "connectors.business.mediaFailed_other":
+    "Từ {date}, {count} tệp trong tin nhắn không tải xuống được. Các tin nhắn đã được lưu mà không có các tệp đó.",
+  "connectors.business.mediaFailedLatest": "Tin nhắn gần nhất trên",
   "connectors.business.delayed": "Bị chậm",
   "connectors.business.delayedHelp":
     "Tin nhắn mới chưa được lưu. Kiểm tra trong Tình trạng hệ thống rằng tác vụ nền đang chạy. Tin nhắn đã nhận sẽ chờ đến khi tác vụ chạy.",
@@ -13819,11 +13867,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.pairMatched":
     "Đã khớp mã và khóa: mã truy cập và khóa bí mật ứng dụng thuộc cùng một ứng dụng Meta.",
   "connectors.whatsapp.checkSetup": "Kiểm tra thiết lập",
-  "connectors.whatsapp.checkTitle": "Kiểm tra thiết lập của {name}",
+  "connectors.check.title": "Kiểm tra thiết lập của {name}",
   "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
   "connectors.whatsapp.checkWebhook":
     "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Lần kiểm tra thất bại không thay đổi gì trên kết nối.",
-  "connectors.whatsapp.checkAgain": "Kiểm tra lại",
+  "connectors.check.again": "Kiểm tra lại",
   "connectors.whatsapp.signup": "Kết nối với Meta",
   "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",
   "connectors.whatsapp.signupHelp":
@@ -13843,10 +13891,38 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Phiên đăng nhập Meta cho các số này đã hết hạn. Hãy kết nối lại với Meta để chọn một số.",
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
+  "connectors.whatsapp.signupStateExpired":
+    "Quá trình đăng ký đã hết hạn sau mười phút, hoặc Margince không thể xác minh lần quay lại từ Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu Meta yêu cầu tạo tài khoản doanh nghiệp hoặc xác minh số, hãy chuẩn bị sẵn trước.",
+  "connectors.whatsapp.signupOtherBrowser":
+    "Margince không thể khớp lần quay lại từ Meta với một lần đăng ký mà trình duyệt này đã bắt đầu: Meta quay lại một trình duyệt khác, một lần đăng ký thứ hai đã bắt đầu tại đây, hoặc trình duyệt chặn cookie. Không có gì được kết nối. Hãy cho phép cookie cho Margince, chỉ bắt đầu Kết nối với Meta một lần và hoàn tất trên cùng một trình duyệt.",
+  "connectors.whatsapp.signupAppRefused":
+    "Meta đã từ chối đăng ký vì một lý do khác ngoài mã đã hết hạn. Không có gì được kết nối, và lần thử mới nhiều khả năng cũng thất bại như vậy. Nguyên nhân thường gặp là mã bí mật ứng dụng sai trong Ứng dụng Meta cho WhatsApp, địa chỉ gọi lại thiếu trong Valid OAuth Redirect URIs của ứng dụng, hoặc token do một ứng dụng Meta khác cấp. Bên vận hành Margince tìm lý do của Meta trong nhật ký máy chủ.",
   "connectors.whatsapp.signupDenied":
     "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
   "connectors.whatsapp.signupFailed":
-    "Meta chưa hoàn tất đăng ký, hoặc đăng ký đã hết hạn. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
+    "Margince không thể hoàn tất đăng ký. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu vẫn lỗi, bên vận hành Margince tìm nguyên nhân trong nhật ký máy chủ.",
+  "connectors.whatsapp.signupNoCode":
+    "Meta đã quay lại trước khi đăng ký hoàn tất. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất mọi bước trong cửa sổ của Meta.",
+  "connectors.whatsapp.signupNoAccess":
+    "Vai trò của bạn không còn cho phép kết nối kênh. Không có gì được kết nối. Liên hệ quản trị viên để kết nối số này.",
+  "connectors.whatsapp.signupReadOnlySeat":
+    "Tài khoản của bạn chỉ có quyền xem nên không thể kết nối kênh. Không có gì được kết nối. Liên hệ quản trị viên để được cấp tài khoản đầy đủ quyền, hoặc để kết nối số này.",
+  "connectors.whatsapp.signupNoApp":
+    "Ứng dụng Meta cho WhatsApp không còn được thiết lập. Không có gì được kết nối. Hãy thiết lập ứng dụng này với ID cấu hình trên thẻ WhatsApp Business, rồi bắt đầu Kết nối với Meta lại.",
+  "connectors.whatsapp.signupCodeRefused":
+    "Mã đăng ký của Meta đã hết hạn hoặc đã được dùng. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất mà không tải lại trang.",
+  "connectors.whatsapp.signupMetaUnreachable":
+    "Không thể kết nối tới Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại sau một phút.",
+  "connectors.whatsapp.signupNoAccount":
+    "Lần đăng nhập Meta không cấp cho Margince tài khoản WhatsApp Business nào. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại, chọn tài khoản doanh nghiệp trong cửa sổ của Meta và cho phép truy cập.",
+  "connectors.whatsapp.platformCloudApi":
+    "Nền tảng: Cloud API. Meta ghi nhận số này cho Cloud API.",
+  "connectors.whatsapp.platformCoexistence":
+    "Nền tảng: Coexistence. Số này vẫn được dùng trong ứng dụng WhatsApp Business, và Cloud API cũng tới được số này.",
+  "connectors.whatsapp.platformNeither":
+    "Nền tảng: không phải Cloud API cũng không phải Coexistence",
+  "connectors.whatsapp.platformNeitherHelp":
+    "Chưa có tin nhắn nào của số này tới Margince. Hãy đăng ký số cho Cloud API trong WhatsApp Manager, sau đó kiểm tra lại. Để Kết nối với Meta đăng ký số, hãy ngắt kết nối số này trước, rồi kết nối lại bằng Kết nối với Meta. Với số vẫn dùng trong ứng dụng WhatsApp Business, hãy chọn loại đó ở đó.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
@@ -13918,6 +13994,49 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể kết nối Zalo, nên không lưu gì. Thử lại sau một phút.",
   "connectors.business.refused.zaloRefused":
     "Zalo từ chối việc kiểm tra, nên không lưu gì. Kiểm tra các giá trị đã nhập rồi thử lại.",
+  "connectors.business.refused.zaloCheckNeedsCredentials":
+    "Zalo không còn gia hạn cặp mã của tài khoản này, nên tài khoản cần thông tin xác thực mới. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới từ trang dành cho nhà phát triển của Zalo.",
+  "connectors.business.refused.zaloCheckOAMismatch":
+    "Zalo đã gia hạn cặp mã của tài khoản này, nhưng cặp mã mở một Official Account khác. Hãy chọn “Thay thông tin xác thực” và dán cặp mã của Official Account này.",
+  "connectors.business.refused.zaloCheckRenewalRunning":
+    "Margince đang gia hạn cặp mã của tài khoản này. Hãy kiểm tra lại sau một phút.",
+  "connectors.business.refused.zaloCheckNotRenewed":
+    "Zalo không trả lời hoặc yêu cầu Margince chờ, nên cặp mã chưa được gia hạn. Tài khoản vẫn giữ cặp mã cũ. Hãy kiểm tra lại sau vài phút.",
+  "connectors.business.refused.zaloCheckOAUnread":
+    "Margince giữ cặp mã của tài khoản này, nhưng Zalo không cho biết cặp mã mở Official Account nào. Hãy kiểm tra lại sau một phút.",
+  "connectors.business.refused.zaloCheckUnsettled":
+    "Zalo đã gia hạn cặp mã của tài khoản này, nhưng Margince không xác nhận được là đã giữ chúng. Hãy tải lại trang: nếu tài khoản cần xử lý, hãy chọn “Thay thông tin xác thực”.",
+  "connectors.zalo.renewsIn": "Mã truy cập được gia hạn {when}",
+  "connectors.zalo.renewalDue": "Đã đến lúc gia hạn mã truy cập",
+  "connectors.zalo.lastRenewed": "Gia hạn mã truy cập gần nhất {date}",
+  "connectors.zalo.renewal.grantRefused":
+    "Zalo từ chối gia hạn mã truy cập. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới từ trang dành cho nhà phát triển của Zalo.",
+  "connectors.zalo.renewal.renewalLost":
+    "Zalo đã gia hạn mã, nhưng Margince không lưu được cặp mã mới, và cặp mã cũ không còn dùng được. Hãy chọn “Thay thông tin xác thực” và dán cặp mã mới.",
+  "connectors.zalo.renewal.unreachable":
+    "Zalo không trả lời lần gia hạn mã truy cập gần nhất. Margince thử lại mỗi nửa giờ.",
+  "connectors.zalo.renewal.rateLimited":
+    "Zalo yêu cầu Margince chờ trước lần gia hạn mã truy cập tiếp theo. Margince thử lại mỗi nửa giờ.",
+  "connectors.zalo.renewal.renewalFailed":
+    "Lần gia hạn mã truy cập gần nhất thất bại trước khi Zalo gia hạn, nên cặp mã vẫn dùng được. Margince thử lại mỗi nửa giờ. Nếu lỗi vẫn còn, hãy liên hệ quản trị viên để xem nhật ký máy chủ.",
+  "connectors.zalo.heldBatches_one":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
+  "connectors.zalo.heldBatches_other":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
+  "connectors.zalo.expiredBatches_one":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp không thể được hỏi nữa: khung thời gian trả lời của Zalo đã đóng, hoặc Zalo từ chối câu hỏi. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
+  "connectors.zalo.expiredBatches_other":
+    "{count} nhóm tin chuyển tiếp của đồng nghiệp không thể được hỏi nữa: khung thời gian trả lời của Zalo đã đóng, hoặc Zalo từ chối câu hỏi. Đồng nghiệp có thể tự xếp chúng trong 7 ngày kể từ khi tin đến.",
+  "connectors.zalo.checking": "Đang kiểm tra với Zalo…",
+  "connectors.zalo.check.renewed": "Zalo đã gia hạn cặp mã",
+  "connectors.zalo.check.renewedHelp":
+    "Margince giữ cặp mã mới và sẽ gia hạn lại trước khi hết hạn.",
+  "connectors.zalo.check.fresh": "Zalo đã chấp nhận cặp mã",
+  "connectors.zalo.check.freshHelp":
+    "Cặp mã vừa được gia hạn vài phút trước, nên Margince kiểm tra mà không gia hạn lại.",
+  "connectors.zalo.check.account": "Tài khoản Official Account: {name}",
+  "connectors.zalo.check.accountHelp":
+    "Cặp mã Margince đang giữ mở tài khoản này.",
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
   "connectors.business.disconnectHelp":
     "Ngắt kết nối sẽ ngừng nhận tin nhắn mới và xóa thông tin truy cập đã lưu. Lịch sử hiện có vẫn được giữ. Kết nối mới bắt đầu ở chế độ Giữ riêng.",
@@ -22257,6 +22376,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.status.sent": "\u0110\u00e3 g\u1eedi",
   "sched.status.cancelled": "\u0110\u00e3 x\u00f3a",
   "sched.status.parked": "Ch\u01b0a g\u1eedi \u0111\u01b0\u1ee3c",
+  "sched.status.unconfirmed": "Chưa xác nhận",
   "sched.status.held": "Bị giữ lại",
   "sched.held.consentWithdrawn":
     "Một người nhận đã rút lại sự đồng ý sau khi bạn hẹn giờ tin nhắn này. Tin nhắn sẽ không gửi đi cho đến khi bạn viết cho họ theo một mục đích họ đã đồng ý.",
@@ -22336,13 +22456,88 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.openSent": "M\u1edf b\u1ea3n \u0111\u00e3 g\u1eedi",
   "sched.sending":
     "\u0110\u00e3 chuy\u1ec3n cho kh\u00e2u g\u1eedi. Nh\u00e0 cung c\u1ea5p ch\u01b0a x\u00e1c nh\u1eadn.",
-  "sched.parked": "G\u1eedi kh\u00f4ng th\u00e0nh c\u00f4ng: {outcome}",
-  "sched.parkedNoReason":
-    "G\u1eedi kh\u00f4ng th\u00e0nh c\u00f4ng. Tin nh\u1eafn ch\u01b0a \u0111\u01b0\u1ee3c g\u1eedi \u0111i.",
+  "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
+  "sched.unconfirmed": "Chưa xác nhận. {outcome}",
+  "sched.status.notSent": "Ch\u01b0a g\u1eedi",
+  "sched.sendAgain": "G\u1eedi l\u1ea1i",
+  "sched.sendAgainFor": "G\u1eedi l\u1ea1i: {subject}",
+  "sched.sentAgain":
+    "\u0110\u00e3 chuy\u1ec3n l\u1ea1i cho kh\u00e2u g\u1eedi. D\u00f2ng n\u00e0y cho bi\u1ebft k\u1ebft qu\u1ea3.",
+  "sched.noSendAgain":
+    "Không thể gửi lại tin nhắn này. Hãy bỏ nó hoặc viết lại.",
+  "sched.discard": "B\u1ecf",
+  "sched.discardFor": "B\u1ecf: {subject}",
+  "sched.discardTitle": "B\u1ecf email n\u00e0y?",
+  "sched.discardBody":
+    "Email chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a g\u1eedi. Kh\u00f4ng c\u00f3 g\u00ec \u0111\u01b0\u1ee3c g\u1eedi \u0111i.",
+  "sched.discardBodyUnconfirmed":
+    "Tin nh\u1eafn chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a x\u00e1c nh\u1eadn. Margince kh\u00f4ng g\u1eedi l\u1ea1i tin nh\u1eafn n\u00e0y.",
+  "sched.discardConfirm": "B\u1ecf email",
+  "deliveryReason.footer":
+    "Ch\u00e2n email c\u1ee7a c\u00f4ng ty b\u1ea1n thi\u1ebfu m\u1ed9t th\u00f4ng tin b\u1eaft bu\u1ed9c. Qu\u1ea3n tr\u1ecb vi\u00ean b\u1ed5 sung trong th\u00f4ng tin c\u00f4ng ty.",
+  "deliveryReason.legal":
+    "Email thi\u1ebfu th\u00f4ng tin m\u00e0 qu\u1ed1c gia c\u1ee7a ng\u01b0\u1eddi nh\u1eadn y\u00eau c\u1ea7u. Qu\u1ea3n tr\u1ecb vi\u00ean b\u1ed5 sung trong th\u00f4ng tin c\u00f4ng ty.",
+  "deliveryReason.objected":
+    "M\u1ed9t ng\u01b0\u1eddi nh\u1eadn \u0111\u00e3 y\u00eau c\u1ea7u kh\u00f4ng nh\u1eadn lo\u1ea1i email n\u00e0y. Ch\u1ec9 ng\u01b0\u1eddi nh\u1eadn m\u1edbi thay \u0111\u1ed5i \u0111\u01b0\u1ee3c.",
+  "deliveryReason.restricted":
+    "Vi\u1ec7c d\u00f9ng d\u1eef li\u1ec7u c\u1ee7a m\u1ed9t ng\u01b0\u1eddi nh\u1eadn \u0111ang b\u1ecb h\u1ea1n ch\u1ebf. B\u1ed9 ph\u1eadn quy\u1ec1n ri\u00eang t\u01b0 quy\u1ebft \u0111\u1ecbnh khi n\u00e0o k\u1ebft th\u00fac.",
+  "deliveryReason.noPermission":
+    "Ch\u01b0a c\u00f3 s\u1ef1 \u0111\u1ed3ng \u00fd nh\u1eadn ti\u1ebfp th\u1ecb c\u1ee7a m\u1ed9t ng\u01b0\u1eddi nh\u1eadn. H\u00e3y ghi nh\u1eadn tr\u00ean li\u00ean h\u1ec7 r\u1ed3i g\u1eedi l\u1ea1i.",
+  "deliveryReason.unconfirmed":
+    "M\u1ed9t ng\u01b0\u1eddi nh\u1eadn ch\u01b0a x\u00e1c nh\u1eadn mu\u1ed1n nh\u1eadn tin nh\u1eafn. Ch\u1ec9 ng\u01b0\u1eddi nh\u1eadn m\u1edbi c\u00f3 th\u1ec3 x\u00e1c nh\u1eadn.",
+  "deliveryReason.noReason":
+    "Ch\u01b0a c\u00f3 l\u00fd do n\u00e0o \u0111\u01b0\u1ee3c ghi nh\u1eadn \u0111\u1ec3 g\u1eedi email n\u00e0y cho m\u1ed9t ng\u01b0\u1eddi nh\u1eadn. H\u00e3y ghi l\u00fd do tr\u00ean li\u00ean h\u1ec7 r\u1ed3i g\u1eedi l\u1ea1i.",
+  "deliveryReason.tooMany":
+    "M\u1ed9t ng\u01b0\u1eddi nh\u1eadn \u0111\u00e3 nh\u1eadn \u0111\u1ee7 s\u1ed1 email ti\u1ebfp th\u1ecb cho ph\u00e9p trong l\u00fac n\u00e0y. H\u00e3y g\u1eedi l\u1ea1i sau.",
+  "deliveryReason.noSingleContact":
+    "\u0110\u1ecba ch\u1ec9 c\u1ee7a m\u1ed9t ng\u01b0\u1eddi nh\u1eadn kh\u00f4ng kh\u1edbp v\u1edbi \u0111\u00fang m\u1ed9t li\u00ean h\u1ec7. H\u00e3y s\u1eeda \u0111\u1ecba ch\u1ec9 tr\u00ean li\u00ean h\u1ec7 r\u1ed3i g\u1eedi l\u1ea1i.",
+  "deliveryReason.label":
+    "Ti\u00eau \u0111\u1ec1 thi\u1ebfu nh\u00e3n qu\u1ea3ng c\u00e1o m\u00e0 qu\u1ed1c gia c\u1ee7a ng\u01b0\u1eddi nh\u1eadn y\u00eau c\u1ea7u. H\u00e3y vi\u1ebft l\u1ea1i email c\u00f3 nh\u00e3n n\u00e0y.",
+  "deliveryReason.bounced":
+    "M\u00e1y ch\u1ee7 th\u01b0 c\u1ee7a ng\u01b0\u1eddi nh\u1eadn \u0111\u00e3 tr\u1ea3 l\u1ea1i email. H\u00e3y ki\u1ec3m tra \u0111\u1ecba ch\u1ec9 tr\u00ean li\u00ean h\u1ec7.",
+  "deliveryReason.bouncedBefore":
+    "M\u1ed9t email tr\u01b0\u1edbc \u0111\u00f3 g\u1eedi \u0111\u1ebfn c\u00f9ng \u0111\u1ecba ch\u1ec9 \u0111\u00e3 b\u1ecb tr\u1ea3 l\u1ea1i, n\u00ean email n\u00e0y ch\u01b0a \u0111\u01b0\u1ee3c g\u1eedi. H\u00e3y ki\u1ec3m tra \u0111\u1ecba ch\u1ec9 tr\u00ean li\u00ean h\u1ec7.",
+  "deliveryReason.sendScope":
+    "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 c\u1ee7a b\u1ea1n kh\u00f4ng \u0111\u01b0\u1ee3c ph\u00e9p g\u1eedi email. H\u00e3y k\u1ebft n\u1ed1i l\u1ea1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+  "deliveryReason.connectionRejected":
+    "Nhà cung cấp không còn chấp nhận kết nối hộp thư dùng để gửi tin nhắn này. Hãy kết nối lại hộp thư đó trong phần cài đặt.",
+  "deliveryReason.connectionRejectedBot":
+    "Telegram không còn chấp nhận token của bot. Quản trị viên dùng Thay token ở bot Telegram trong Cài đặt, mục Tích hợp.",
+  "deliveryReason.connectionRejectedChannel":
+    "Nhà cung cấp không còn chấp nhận thông tin xác thực của kênh này. Quản trị viên thay thông tin đó ở kênh này trong Cài đặt, mục Tích hợp.",
+  "deliveryReason.noMailbox":
+    "Ch\u01b0a c\u00f3 h\u1ed9p th\u01b0 n\u00e0o \u0111\u01b0\u1ee3c k\u1ebft n\u1ed1i \u0111\u1ec3 g\u1eedi. H\u00e3y k\u1ebft n\u1ed1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+  "deliveryReason.cannotSend":
+    "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. H\u00e3y k\u1ebft n\u1ed1i m\u1ed9t h\u1ed9p th\u01b0 g\u1eedi \u0111\u01b0\u1ee3c trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+  "deliveryReason.sharedMailbox":
+    "B\u1ea1n kh\u00f4ng c\u00f2n \u0111\u1ecdc h\u1ed9p th\u01b0 chung m\u00e0 email tr\u1ea3 l\u1eddi n\u00e0y thu\u1ed9c v\u1ec1, ho\u1eb7c h\u1ed9p th\u01b0 \u0111\u00f3 \u0111\u00e3 t\u1eaft tr\u1ea3 l\u1eddi. H\u00e3y li\u00ean h\u1ec7 qu\u1ea3n tr\u1ecb vi\u00ean r\u1ed3i vi\u1ebft l\u1ea1i email tr\u1ea3 l\u1eddi.",
+  "deliveryReason.senderInactive":
+    "T\u00e0i kho\u1ea3n ng\u01b0\u1eddi g\u1eedi kh\u00f4ng c\u00f2n \u0111\u01b0\u1ee3c g\u1eedi email. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 kh\u00f4i ph\u1ee5c.",
+  "deliveryReason.fileGone":
+    "M\u1ed9t t\u1ec7p \u0111\u00ednh k\u00e8m kh\u00f4ng c\u00f2n d\u00f9ng \u0111\u01b0\u1ee3c. H\u00e3y vi\u1ebft l\u1ea1i email v\u1edbi t\u1ec7p \u0111\u00f3.",
+  "deliveryReason.filesNotCarried":
+    "K\u00eanh n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c c\u00e1c t\u1ec7p \u0111\u00ednh k\u00e8m. H\u00e3y g\u1eedi t\u1ec7p theo c\u00e1ch kh\u00e1c.",
+  "deliveryReason.captionTooLong":
+    "K\u00eanh n\u00e0y ch\u1ec9 cho ph\u00e9p m\u1ed9t \u0111o\u1ea1n v\u0103n b\u1ea3n ng\u1eafn k\u00e8m t\u1ec7p, v\u00e0 v\u0103n b\u1ea3n n\u00e0y d\u00e0i h\u01a1n. H\u00e3y vi\u1ebft l\u1ea1i tin nh\u1eafn v\u1edbi v\u0103n b\u1ea3n ng\u1eafn h\u01a1n.",
+  "deliveryReason.retries":
+    "M\u00e1y ch\u1ee7 th\u01b0 kh\u00f4ng nh\u1eadn email sau nhi\u1ec1u l\u1ea7n th\u1eed.",
+  "deliveryReason.outcomeUnknown":
+    "Nhà cung cấp không xác nhận tin nhắn đã đến hay chưa. Hãy kiểm tra cuộc trò chuyện trước khi gửi lại để tin nhắn không đến hai lần.",
+  "deliveryReason.waitedTooLong":
+    "Email \u0111\u00e3 ch\u1edd g\u1eedi qu\u00e1 l\u00e2u.",
+  "deliveryReason.setup":
+    "Thi\u1ebft l\u1eadp g\u1eedi email ch\u01b0a ho\u00e0n t\u1ea5t. Qu\u1ea3n tr\u1ecb vi\u00ean s\u1ebd ho\u00e0n t\u1ea5t.",
+  "deliveryReason.refused":
+    "B\u01b0\u1edbc ki\u1ec3m tra tr\u01b0\u1edbc khi g\u1eedi \u0111\u00e3 t\u1eeb ch\u1ed1i email n\u00e0y. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
+  "deliveryReason.other":
+    "Kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
   "sched.retryNote":
     "\u0110\u1ed5i gi\u1edd g\u1eedi ch\u1ec9 ch\u1ea1y l\u1ea1i c\u00f9ng l\u1ea7n ki\u1ec3m tra. V\u1ea5n \u0111\u1ec1 \u1edf tr\u00ean v\u1eabn c\u1ea7n \u0111\u01b0\u1ee3c x\u1eed l\u00fd.",
   "sched.fromEntry":
     "\u0110\u01b0\u1ee3c g\u1eedi t\u1eeb email \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
+  "sched.notSentFromEntry":
+    "Ch\u01b0a g\u1eedi: \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
+  "sched.unconfirmedFromEntry": "Chưa xác nhận: đã hẹn giờ lúc {when}",
   "sched.openQueue": "M\u1edf tin nh\u1eafn \u0111\u00e3 h\u1eb9n gi\u1edd",
   "sched.willSend": "G\u1eedi l\u00fac {when}",
   "outbox.name": "Tin nhắn hẹn giờ gửi",
@@ -22567,7 +22762,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.committee.owner": "Người phụ trách",
   "deal.committee.ourTeam": "Nhóm của bạn",
   "deal.committee.theirTeam": "Phía khách hàng",
-  "deal.committee.legend": "Ý nghĩa các ký hiệu",
   "deal.committee.noRole": "Chưa có vai trò",
   "deal.committee.seatWrote":
     "{role} · {engagement} · phản hồi lần cuối {date}",
@@ -22612,7 +22806,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.meetCompanyWithheld":
     "Công ty của deal này không được chia sẻ với bạn, nên không thể đặt lịch họp từ đây.",
   "deal.committee.card": "Nhóm quyết định mua",
-  "deal.committee.change": "Sửa hoặc gỡ bên liên quan",
+  "deal.committee.added":
+    "Margince đã thêm vì họ tham gia hoặc được nêu tên trong hồ sơ của deal này",
+  "deal.committee.addColleague": "Thêm đồng nghiệp",
+  "deal.committee.takeOff": "Gỡ {name} khỏi deal",
+  "deal.committee.editRole": "Sửa vai trò: {role}",
+  "deal.committee.removeRole": "Gỡ {name} khỏi deal với vai trò {role}",
   "deal.links.card": "Liên kết",
   "deal.links.add": "Thêm liên kết",
   "deal.links.none": "Deal này chưa liên kết với hồ sơ nào khác.",

@@ -125,6 +125,10 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 			msg.PartDrops = append(msg.PartDrops, connector.PartDrop{Reason: reason, Count: n})
 		}
 	}
+	msg.Downloads = &connector.ChatDownloads{
+		Failed:  drops[DropRefused] + drops[DropChecksum] + drops[DropUnavailable] + drops[DropEmpty],
+		AllKept: len(msg.PartDrops) == 0,
+	}
 	return nil
 }
 

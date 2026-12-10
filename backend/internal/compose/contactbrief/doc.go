@@ -23,9 +23,9 @@
 // REQUESTING CALLER, inside the normal gates. Not a filter applied afterwards:
 // the scope is inherited from the caller's own gated read, so the brief can
 // only describe records that caller could open themselves. A single shared
-// brief would either leak scoped deals and activities to a restricted reader,
-// or degrade to the lowest common scope and tell the record owner less than
-// they can already see.
+// brief would leak scoped deals and activities to a restricted reader, or tell
+// the record owner less than they can already see. Two readers whose assembled
+// inputs are equal share one brief: an equal fingerprint means equal facts.
 //
 // CACHED ON THE INPUTS, not on the record. The key is a fingerprint over the
 // assembled input plus the prompt and model-routing versions. Activities,

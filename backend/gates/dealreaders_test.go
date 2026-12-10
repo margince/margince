@@ -126,6 +126,7 @@ var predicateDealReads = gatekit.Waive(map[string]string{
 // gate would admit them anyway and the entry records why asking was never the
 // point.
 var lifecycleDealReads = gatekit.Waive(map[string]string{
+	"internal/compose/dealseats/candidates.go:readDeal":                                "the deal seats consumer reads one deal's company, owner, description and whether it is open, under the deal seats consumer's system principal (system:deal_seats). Nothing leaves to a caller; the seats it writes go through the owning modules' writers",
 	"internal/compose/chatsync/outboundaudience.go:filedOnLink":                        "asks whether an activity is filed on the deal or project a channel is linked to, under the chat engine's system principal. It matches the deal ids of one project and returns only a yes or no",
 	"internal/modules/activities/dealownerfollow.go:RepairDealSystemTasksTx":           "the repair of a deal's system tasks reads only the deal's owner_id, a user id, under a share lock, to name who the tasks go to. No deal column leaves it, and it runs for the system actor or inside the deal writer's own transaction",
 	"internal/modules/activities/dealownerfollow.go:CountDealsWithStrandedSystemTasks": "the data task's scope count: how many live deals have a system task held by a previous owner. Only a count leaves, to an operator holding the data_task grant",

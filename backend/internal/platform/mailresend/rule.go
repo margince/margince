@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Package mailresend states, once, when a bounced message may be sent again
+// Package mailresend states, once, when a bounced or parked message may be sent again
 // and which contact it belongs to. The Worklist row, the endpoint behind it
 // and the timeline all read the answer from here, so they give one answer.
 package mailresend

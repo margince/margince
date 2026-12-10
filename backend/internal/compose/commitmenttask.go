@@ -298,10 +298,10 @@ func heldByAnotherThanOwner(privateTo *ids.UUID, holder ids.UUID) bool {
 func sourcePrivateToNow(ctx context.Context, tx pgx.Tx, source ids.UUID, staged *ids.UUID) (*ids.UUID, error) {
 	var kind string
 	var key *string
-	var gone bool
+	var gone, captured bool
 	err := tx.QueryRow(ctx, `
-		SELECT kind, thread_key, archived_at IS NOT NULL OR restricted_at IS NOT NULL
-		  FROM activity WHERE id = $1`, source).Scan(&kind, &key, &gone)
+		SELECT kind, thread_key, archived_at IS NOT NULL OR restricted_at IS NOT NULL, captured_by LIKE 'connector:%'
+		  FROM activity WHERE id = $1`, source).Scan(&kind, &key, &gone, &captured)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && gone) {
 		return nil, fmt.Errorf("the conversation this commitment was read from is gone: %w",
 			apperrors.ErrNotFound)
@@ -318,9 +318,7 @@ func sourcePrivateToNow(ctx context.Context, tx pgx.Tx, source ids.UUID, staged 
 	}
 	owner := reader.privateTo
 	if !reader.offered || !reader.everyMessageOpen {
-		return nil, fmt.Errorf("the conversation this commitment was read from changed since, "+
-			"and who may read it is no longer known — review conversation access before retrying: %w",
-			apperrors.ErrConflict)
+		return nil, unreadableSourceRefusal(ctx, tx, *key, captured)
 	}
 	if staged != nil || owner.IsZero() {
 		return staged, nil

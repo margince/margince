@@ -284,10 +284,8 @@ func (s *Service) foldRoom(
 // page's own read and reusing it whole is what keeps the brief and the page
 // from disagreeing about what this caller may see.
 //
-// It answers the scope report beside the input: the lead attendee's page,
-// read under the scope, counts what the narrowing kept of their history.
-// Nil when the read ran unscoped, and nil too for a scoped room nobody in
-// may be seen — there is no attendee whose history the count would be of.
+// It answers the scope report beside the input: the lead contact's page, or
+// roomScope when no contact leads the room.
 func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, requested *ids.ProjectID) (Input, *crmcontracts.ProjectScope, error) {
 	var room meeting
 	language := identity.BaseLanguageForPrompt(ctx, s.pool)
@@ -304,6 +302,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	var seats []ids.UUID
 	var zone *time.Location
 	var dates datenotation.Notation
+	var viewScope *crmcontracts.ProjectScope
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		// The requested project is gated BEFORE the meeting is read, because
 		// the meeting read already narrows by it (the attendees' last-touch
@@ -323,11 +322,9 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 		zone = dates.Zone
 		loaded.Opens = opensAt(loaded, zone)
 		room = loaded
-		chosen, err := resolveScope(loaded, requested)
-		if err != nil {
+		if scope, viewScope, err = roomScope(ctx, tx, loaded, requested); err != nil {
 			return err
 		}
-		scope = chosen.project
 		claims, err = s.readRoomClaims(ctx, tx, loaded, scope)
 		if err != nil {
 			return err
@@ -362,7 +359,6 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	in.CompanyHistory, in.CompanyWithheld = companyTopics, companyWithheld
 	// With nobody in the room this caller may see, there is nothing to add.
 	// The header still stands.
-	var viewScope *crmcontracts.ProjectScope
 	lead, ok := room.lead()
 	if ok && lead.ContactID.IsZero() {
 		withLead(&in, lead)

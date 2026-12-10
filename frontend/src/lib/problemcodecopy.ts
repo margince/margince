@@ -30,6 +30,12 @@ const CHAT_CREDENTIAL_REFUSALS: Readonly<
   zalo_token_spent: "zaloTokenSpent",
   zalo_unreachable: "zaloUnreachable",
   zalo_setup_refused: "zaloRefused",
+  zalo_check_needs_credentials: "zaloCheckNeedsCredentials",
+  zalo_check_oa_mismatch: "zaloCheckOAMismatch",
+  zalo_check_renewal_running: "zaloCheckRenewalRunning",
+  zalo_check_not_renewed: "zaloCheckNotRenewed",
+  zalo_check_oa_unread: "zaloCheckOAUnread",
+  zalo_check_unsettled: "zaloCheckUnsettled",
 };
 
 function chatCredentialRefusalCopy(): [string, MessageKey][] {
@@ -77,6 +83,14 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["approval_needs_wider_sight", "approval.preview.needsWiderSight"],
   // An edit that moves an entity id; the detail names JSON paths.
   ["retargeted", "approval.editRetargeted"],
+  // An Outlook data file the import refused, or a stored one that is gone.
+  ["pst_not_a_pst", "backfill.pstError.notPst"],
+  ["pst_ansi", "backfill.pstError.ansi"],
+  ["pst_encrypted", "backfill.pstError.encrypted"],
+  ["pst_damaged", "backfill.pstError.damaged"],
+  ["pst_too_many_items", "backfill.pstError.tooMany"],
+  ["file_missing", "backfill.pstError.missing"],
+  ["folder_unknown", "backfill.pstError.folderUnknown"],
   ["gateway_unavailable", "common.gatewayUnavailable"],
   ["request_timed_out", "common.requestTimedOut"],
   ["assistant_unavailable", "common.assistantUnavailable"],

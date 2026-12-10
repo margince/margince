@@ -26,6 +26,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/backfillwire"
 	"github.com/margince/margince/backend/internal/compose/costestimate"
+	"github.com/margince/margince/backend/internal/compose/historyfile"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -55,6 +56,7 @@ type backfillHandlers struct {
 	estimator       backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
 	sharedEstimator backfillEstimator // as estimator, reading a shared mailbox's yields; nil ⇒ shared preview is message-count-only
 	log             *slog.Logger
+	historyfile.Handler
 }
 
 // WithCaptureBackfill wires the backfill ops over the connect registry and
@@ -67,11 +69,12 @@ func WithCaptureBackfill(inserter *jobs.Runner) Option {
 		if s.connectorHandlers.registry == nil || inserter == nil || s.backfillHandlers.registry != nil {
 			return
 		}
-		s.backfillHandlers = backfillHandlers{
-			registry: s.connectorHandlers.registry,
-			inserter: inserter,
-			log:      s.log,
+		h := backfillHandlers{registry: s.connectorHandlers.registry, inserter: inserter, log: s.log}
+		h.Handler = historyfile.Handler{
+			Registry: h.registry, Blob: s.blob, Log: h.log,
+			Wired: h.backfillWired, Caller: h.caller, Schedule: h.scheduled, Fail: h.writeBackfillError, Status: h.statusPayload,
 		}
+		s.backfillHandlers = h
 		s.importer = s.importOnConnect()
 	}
 }
@@ -399,6 +402,14 @@ func backfillStatusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus
 func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Request, err error) {
 	if _, refused := errors.AsType[*capture.RoleCannotCaptureError](err); refused {
 		httperr.Write(w, r, err)
+		return
+	}
+	if errors.Is(err, errBackfillEnqueue) {
+		h.log.ErrorContext(r.Context(), "backfill: enqueue", "err", err)
+		httperr.Write(w, r, &httperr.DetailedError{
+			Status: http.StatusInternalServerError, Code: "backfill_enqueue_failed",
+			Detail: "The import could not be scheduled, so nothing was started. Try again.",
+		})
 		return
 	}
 	if refusal, ok := backfillwire.Refusal(err, windowOffer); ok {
