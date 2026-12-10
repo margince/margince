@@ -35,9 +35,9 @@ import (
 const composeRootDir = "internal/compose"
 
 // Lower a ceiling whenever a change moves code out. A branch that grows a
-// measure raises its ceiling by at least the growth and writes the reason
-// above it. Two such branches then edit the same lines in different ways, and
-// git stops the second at a conflict.
+// measure raises its ceiling by at least the growth and ends the reason on
+// the line directly above it. Two such branches then edit the same lines in
+// different ways, and git stops the second at a conflict.
 //
 // The ceilings below hold develop and main together: each side's additions
 // stayed under its own ceilings, and the two sets of additions sum to these.
@@ -451,19 +451,29 @@ func unraisedGrowth(before, now composeRootSize, was, is map[string]declaredCons
 				"package meets this one in a merge conflict, not on main", growth, measure.what, measure.constant,
 				raise, growth))
 		case is[measure.constant].reason == old.reason:
-			findings = append(findings, fmt.Sprintf("this branch raises %s by %d and leaves the comment above it "+
-				"as it was. Write the reason there: two branches that raise it by the same amount make the same "+
-				"edit, and git merges that edit with no conflict", measure.constant, raise))
+			findings = append(findings, fmt.Sprintf("this branch raises %s by %d and leaves the comment line "+
+				"directly above it as it was. End the reason there: two branches that raise it by the same "+
+				"amount make the same edit, and git merges that edit with no conflict", measure.constant, raise))
 		}
 	}
 	return findings
 }
 
-// declaredConstant is an integer constant as its source writes it, with the
-// comment above it, where a raised ceiling states its reason.
+// declaredConstant is an integer constant as its source writes it. reason is
+// the comment line directly above it: a reason written anywhere else in the
+// block lets two same-sized raises merge with no conflict.
 type declaredConstant struct {
 	value  int
 	reason string
+}
+
+// lineAbove answers the comment line directly above a constant, or "" when
+// the line above holds none.
+func lineAbove(spec *ast.ValueSpec) string {
+	if spec.Doc == nil {
+		return ""
+	}
+	return spec.Doc.List[len(spec.Doc.List)-1].Text
 }
 
 // readDeclaredConstants reads the integer constants of a file in this module.
@@ -506,7 +516,7 @@ func declaredConstantsIn(source []byte) (map[string]declaredConstant, error) {
 				if err != nil {
 					return nil, fmt.Errorf("read %s: %w", name.Name, err)
 				}
-				constants[name.Name] = declaredConstant{value: int(number), reason: value.Doc.Text()}
+				constants[name.Name] = declaredConstant{value: int(number), reason: lineAbove(value)}
 			}
 		}
 	}
