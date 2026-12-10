@@ -70047,6 +70047,11 @@ type ScheduledSend struct {
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
 
+	// CanChangeDelivery The message waits for another delivery attempt that has not begun the handover, so
+	// `retryScheduledSendDelivery` and `cancelScheduledSendDelivery` may act on it. False for a
+	// message an agent wrote, a channel reply, and any message that is not waiting.
+	CanChangeDelivery *bool `json:"can_change_delivery,omitempty"`
+
 	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
 	// was sent again, for a message an agent wrote, and for any caller but its human sender.
 	CanSendAgain *bool                  `json:"can_send_again,omitempty"`
@@ -70076,8 +70081,9 @@ type ScheduledSend struct {
 	// left and `cancelScheduledSendDelivery` can still stop it.
 	DeliveryHandoverStarted *bool `json:"delivery_handover_started,omitempty"`
 
-	// DeliveryLastFault The sentence the delivery recorded for its latest failed attempt, present only while
-	// `delivery_status` is `in_progress`.
+	// DeliveryLastFault The latest sentence the delivery recorded, present only while `delivery_status` is
+	// `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+	// such as a sending pace that holds it back for now.
 	DeliveryLastFault *string `json:"delivery_last_fault,omitempty"`
 
 	// DeliveryMaxAttempts The most attempts the delivery makes before it gives up. Present with `delivery_attempts`.
@@ -70182,7 +70188,8 @@ type ScheduledSend struct {
 
 	// Timed Someone gave this message a send time. False for a refused message that was held so
 	// "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
-	// screen lists only timed messages, plus any message whose delivery gave up.
+	// screen lists timed messages. Of the untimed ones it lists only those still held and those
+	// whose delivery gave up, both under Needs attention.
 	Timed     *bool                 `json:"timed,omitempty"`
 	To        []openapi_types.Email `json:"to"`
 	UpdatedAt time.Time             `json:"updated_at"`

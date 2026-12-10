@@ -69444,7 +69444,8 @@ components:
           description: |
             Someone gave this message a send time. False for a refused message that was held so
             "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
-            screen lists only timed messages, plus any message whose delivery gave up.
+            screen lists timed messages. Of the untimed ones it lists only those still held and those
+            whose delivery gave up, both under Needs attention.
         delivery_status:
           type: [string, 'null']
           enum: [in_progress, sent, parked, null]
@@ -69481,13 +69482,20 @@ components:
         delivery_last_fault:
           type: [string, 'null']
           description: |
-            The sentence the delivery recorded for its latest failed attempt, present only while
-            `delivery_status` is `in_progress`.
+            The latest sentence the delivery recorded, present only while `delivery_status` is
+            `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+            such as a sending pace that holds it back for now.
         can_send_again:
           type: boolean
           description: |
             The caller may send the parked message again with `sendScheduledSendAgain`. False once it
             was sent again, for a message an agent wrote, and for any caller but its human sender.
+        can_change_delivery:
+          type: boolean
+          description: |
+            The message waits for another delivery attempt that has not begun the handover, so
+            `retryScheduledSendDelivery` and `cancelScheduledSendDelivery` may act on it. False for a
+            message an agent wrote, a channel reply, and any message that is not waiting.
         sent_at:
           type: [string, 'null']
           format: date-time

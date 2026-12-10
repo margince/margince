@@ -12,6 +12,7 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { emailPresentationKey } from "../../lib/activitykeys";
 import { ScheduledOrigin } from "./scheduledorigin";
 import { ScheduledSendsScreen } from "./scheduledsends";
 
@@ -34,9 +35,17 @@ const FIRED = {
   delivery_attempts: 3,
   delivery_max_attempts: 10,
   delivery_handover_started: false,
+  can_change_delivery: true,
 };
 
-const HANDED_OVER = { ...FIRED, delivery_handover_started: true };
+const HANDED_OVER = {
+  ...FIRED,
+  delivery_handover_started: true,
+  can_change_delivery: false,
+};
+
+// An agent wrote it, so its seat reads where it stands but may not change it.
+const AGENT_WROTE = { ...FIRED, can_change_delivery: false };
 
 type Call = { method: string; path: string };
 
@@ -66,10 +75,10 @@ function stubQueue(
   return calls;
 }
 
-function mountWith(children: ReactNode) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function mountWith(
+  children: ReactNode,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
@@ -82,7 +91,8 @@ function mountWith(children: ReactNode) {
   );
 }
 
-const attemptLine = "Not sent yet. Margince is trying again (attempt 3 of 10).";
+const attemptLine =
+  "Not sent yet. Margince will try again (3 of 10 attempts made).";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-31T10:00:00Z") });
@@ -246,6 +256,55 @@ it("stops the delivery from the thread's origin line", async () => {
   );
   expect(await screen.findByText(en["sched.sendingCancelled"])).toBeTruthy();
   expect(calls.some((call) => call.path.endsWith("/cancel-delivery"))).toBe(
+    true,
+  );
+});
+
+it("keeps the not-sent-yet line but offers no action on a message the server will not let the reader change", async () => {
+  stubQueue([AGENT_WROTE]);
+  mountWith(<ScheduledSendsScreen />);
+  expect(await screen.findByText(attemptLine)).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: new RegExp(en["sched.retryNow"]) }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: new RegExp(en["sched.cancelSending"]),
+    }),
+  ).toBeNull();
+});
+
+it("keeps the not-sent-yet line on the thread but offers no action the server refuses", async () => {
+  stubQueue([AGENT_WROTE]);
+  mountWith(<ScheduledOrigin activityId={COPY} />);
+  expect(await screen.findByText(attemptLine)).toBeTruthy();
+  expect(
+    screen.queryByRole("button", {
+      name: new RegExp(en["sched.cancelSending"]),
+    }),
+  ).toBeNull();
+});
+
+it("reads the stopped message's body again, so an open drawer drops the archived copy", async () => {
+  const user = userEvent.setup();
+  stubQueue([FIRED], {
+    [`POST /scheduled-sends/${FIRED.id}/cancel-delivery`]: () =>
+      new Response(JSON.stringify({ ...FIRED, status: "cancelled" }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+  });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(emailPresentationKey(COPY), { body: "archived" });
+  mountWith(<ScheduledOrigin activityId={COPY} />, client);
+  await user.click(
+    await screen.findByRole("button", {
+      name: new RegExp(en["sched.cancelSending"]),
+    }),
+  );
+  await screen.findByText(en["sched.sendingCancelled"]);
+  expect(client.getQueryState(emailPresentationKey(COPY))?.isInvalidated).toBe(
     true,
   );
 });

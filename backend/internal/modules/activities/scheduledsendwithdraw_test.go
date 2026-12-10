@@ -4,8 +4,12 @@
 package activities
 
 import (
+	"context"
 	"errors"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestAFiredMessageIsStoppedOnlyWhileItsDeliveryWaitsAndHasNotBegunTheHandover(t *testing.T) {
@@ -32,6 +36,9 @@ func TestAFiredMessageIsStoppedOnlyWhileItsDeliveryWaitsAndHasNotBegunTheHandove
 	} {
 		if got := waitingRefusal(tc.row); !errors.Is(got, tc.want) {
 			t.Errorf("%s: refusal = %v, want %v", name, got, tc.want)
+		}
+		if offered := ScheduledSendResponse(tc.row).CanChangeDelivery; offered == nil || *offered != (tc.want == nil) {
+			t.Errorf("%s: can_change_delivery = %v, want %v", name, offered, tc.want == nil)
 		}
 	}
 }
@@ -60,5 +67,37 @@ func TestAFrozenMessageComesBackAsADraftOfItsAnchor(t *testing.T) {
 	}
 	if _, ok := draftPlaceOf(row); ok {
 		t.Error("a reply with no anchor named a place for its draft")
+	}
+}
+
+func senderCtx() context.Context {
+	return principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:rep", UserID: ids.NewV7(),
+		Permissions: principal.Permissions{RoleKeys: []string{"rep"}, Objects: map[string]principal.ObjectGrant{
+			"activity": {Read: true, Update: true},
+		}, RowScope: principal.RowScopeAll},
+	})
+}
+
+// The store here has no database: the draft a withdrawal files is resolved
+// before the withdrawal's transaction opens, so it needs none.
+func TestAWithdrawnDraftIsResolvedWithoutATransaction(t *testing.T) {
+	t.Parallel()
+	anchor := ids.NewV7()
+	row := ScheduledSend{
+		ID: ids.NewV7(), Status: ScheduledStatusReleased, DeliveryStatus: "in_progress", PrincipalKind: "human",
+		OriginKind: originKindReply, Anchor: ids.ActivityID{UUID: anchor}, Subject: "Quote", Recipients: []string{"to@x.test"},
+	}
+	draft, err := (&Store{}).PrepareWithdrawal(senderCtx(), row)
+	if err != nil {
+		t.Fatalf("PrepareWithdrawal: %v", err)
+	}
+	if draft.send != row.ID || draft.anchor.ID != anchor || draft.content.Subject != "Quote" {
+		t.Errorf("draft = %+v, want the reply's anchor and subject under the message's id", draft)
+	}
+	agentWrote := row
+	agentWrote.PrincipalKind = "agent"
+	if _, err := (&Store{}).PrepareWithdrawal(senderCtx(), agentWrote); !errors.Is(err, ErrSendNotWaiting) {
+		t.Errorf("PrepareWithdrawal of an agent's message = %v, want the not-waiting refusal", err)
 	}
 }

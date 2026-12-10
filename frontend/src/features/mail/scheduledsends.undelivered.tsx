@@ -7,7 +7,7 @@ import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { isTimelineRead } from "../../lib/activitykeys";
+import { emailPresentationKey, isTimelineRead } from "../../lib/activitykeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
 
@@ -22,6 +22,14 @@ export function isUndelivered(send: ScheduledSend): boolean {
     send.delivery_status === "in_progress" &&
     send.delivery_handover_started === false
   );
+}
+
+/**
+ * The server lets the caller try this message again now or stop it. A message
+ * an agent wrote and a channel reply read as not sent yet, but offer neither.
+ */
+export function offersDeliveryVerbs(send: ScheduledSend): boolean {
+  return send.can_change_delivery === true;
 }
 
 /**
@@ -70,6 +78,11 @@ export function UndeliveredVerbs({
     void queryClient.invalidateQueries({
       predicate: (query) => isTimelineRead(query.queryKey),
     });
+    if (send.activity_id) {
+      void queryClient.invalidateQueries({
+        queryKey: emailPresentationKey(send.activity_id),
+      });
+    }
   };
   const retry = useMutation({
     mutationFn: async () =>
