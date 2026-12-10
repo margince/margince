@@ -15,7 +15,7 @@ import {
   type SetupReads,
   useSetupChecklist,
 } from "./setup-checklist";
-import { forgetSeat, STORAGE_KEYS, writeStored } from "./storage";
+import { forgetSeat } from "./storage";
 
 // The reminder and the settings home both draw these steps. These cases pin
 // what each roster asks of the reader. Nothing is stored except the reader's
@@ -188,14 +188,27 @@ function summary(input: SetupReads) {
   }));
 }
 
+// The connect step and which half of it is open.
+function connectOf(input: SetupReads) {
+  return deriveSetupSteps(input).find((step) => step.id === "connect");
+}
+
 describe("deriveSetupSteps", () => {
-  it("asks for all four steps from a reader with nothing set up, mail first", () => {
+  it("asks for mail and calendar as one step, mail first, and the rest later", () => {
     expect(summary(reads())).toEqual([
-      { id: "mail", state: "current", blocked: false, reason: null },
-      { id: "calendar", state: "open", blocked: false, reason: null },
+      { id: "connect", state: "current", blocked: false, reason: null },
       { id: "voice", state: "open", blocked: false, reason: null },
       { id: "booking", state: "open", blocked: true, reason: "needsCalendar" },
     ]);
+    expect(deriveSetupSteps(reads()).map((step) => step.later)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(connectOf(reads())?.connect).toEqual({
+      part: "mail",
+      withCalendar: true,
+    });
   });
 
   it("keeps asking for the calendar a Google mailbox came without", () => {
@@ -204,26 +217,22 @@ describe("deriveSetupSteps", () => {
     );
 
     expect(steps[0]).toMatchObject({
-      id: "mail",
-      state: "done",
-      account: { label: "ada@example.test", provider: "gmail" },
-    });
-    expect(steps[1]).toMatchObject({
-      id: "calendar",
+      id: "connect",
       state: "current",
       blocked: false,
       reason: "skipped",
+      connect: { part: "calendar", withCalendar: true },
     });
   });
 
   it("tells an IMAP reader their calendar comes from Google or Microsoft", () => {
-    const steps = summary(reads({ connectors: roster([connection("imap")]) }));
+    const step = connectOf(reads({ connectors: roster([connection("imap")]) }));
 
-    expect(steps[1]).toEqual({
-      id: "calendar",
+    expect(step).toMatchObject({
       state: "current",
       blocked: false,
       reason: "needsVendor",
+      connect: { part: "calendar" },
     });
   });
 
@@ -237,8 +246,8 @@ describe("deriveSetupSteps", () => {
       }),
     );
 
-    expect(steps.find((step) => step.id === "calendar")).toEqual({
-      id: "calendar",
+    expect(steps.find((step) => step.id === "connect")).toEqual({
+      id: "connect",
       state: "open",
       blocked: true,
       reason: "waitsAdmin",
@@ -263,8 +272,7 @@ describe("deriveSetupSteps", () => {
     );
 
     expect(steps).toEqual([
-      { id: "mail", state: "open", blocked: true, reason: "waitsAdmin" },
-      { id: "calendar", state: "open", blocked: true, reason: "waitsAdmin" },
+      { id: "connect", state: "open", blocked: true, reason: "waitsAdmin" },
       { id: "booking", state: "open", blocked: true, reason: "needsCalendar" },
     ]);
   });
@@ -291,15 +299,8 @@ describe("deriveSetupSteps", () => {
       })),
     ).toEqual([
       {
-        id: "mail",
+        id: "connect",
         state: "current",
-        page: "authentication",
-        blocked: false,
-        reason: "registerApp",
-      },
-      {
-        id: "calendar",
-        state: "open",
         page: "authentication",
         blocked: false,
         reason: "registerApp",
@@ -316,7 +317,17 @@ describe("deriveSetupSteps", () => {
       }),
     );
 
-    expect(steps.map((step) => step.id)).toEqual(["mail", "voice"]);
+    expect(steps.map((step) => step.id)).toEqual(["connect", "voice"]);
+    expect(
+      connectOf(
+        reads({
+          connectors: roster([], {
+            gmail: "unsupported",
+            graph: "unsupported",
+          }),
+        }),
+      )?.connect,
+    ).toEqual({ part: "mail", withCalendar: false });
   });
 
   it("opens the booking link only once a calendar is connected", () => {
@@ -327,8 +338,9 @@ describe("deriveSetupSteps", () => {
       reads({ connectors: roster([connection("gmail"), connection("gcal")]) }),
     );
 
-    expect(before[3]).toMatchObject({ blocked: true, reason: "needsCalendar" });
-    expect(after[3]).toEqual({
+    expect(before[2]).toMatchObject({ blocked: true, reason: "needsCalendar" });
+    expect(after[0]).toMatchObject({ id: "connect", state: "done" });
+    expect(after[2]).toEqual({
       id: "booking",
       state: "open",
       blocked: false,
@@ -349,8 +361,8 @@ describe("deriveSetupSteps", () => {
       }),
     );
 
-    expect(steps[1]).toMatchObject({
-      id: "calendar",
+    expect(steps[0]).toMatchObject({
+      id: "connect",
       state: "current",
       reason: "needsReconnect",
     });
@@ -366,11 +378,11 @@ describe("deriveSetupSteps", () => {
       }),
     );
 
-    expect(steps[1]).toMatchObject({
-      id: "calendar",
+    expect(steps[0]).toMatchObject({
+      id: "connect",
       reason: "needsReconnect",
     });
-    expect(steps[3]).toMatchObject({ id: "booking", blocked: true });
+    expect(steps[2]).toMatchObject({ id: "booking", blocked: true });
   });
 
   it("does not call a calendar disconnected later skipped", () => {
@@ -383,28 +395,29 @@ describe("deriveSetupSteps", () => {
       }),
     );
 
-    expect(steps[1]).toMatchObject({ id: "calendar", reason: null });
+    expect(steps[0]).toMatchObject({ id: "connect", reason: null });
   });
 
   it("asks to reconnect an expired mailbox rather than connect a new one", () => {
-    const steps = summary(
-      reads({ connectors: roster([connection("gmail", "reauth_required")]) }),
-    );
+    const input = reads({
+      connectors: roster([connection("gmail", "reauth_required")]),
+    });
 
-    expect(steps[0]).toEqual({
-      id: "mail",
+    expect(summary(input)[0]).toEqual({
+      id: "connect",
       state: "current",
       blocked: false,
       reason: "needsReconnect",
     });
+    expect(connectOf(input)?.connect?.part).toBe("mail");
   });
 
   it("counts a voice only once a version of it has been built", () => {
     const collecting = summary(reads({ voice: { profile: voiceProfile(0) } }));
     const built = summary(reads({ voice: { profile: voiceProfile(2) } }));
 
-    expect(collecting[2]).toMatchObject({ id: "voice", state: "open" });
-    expect(built[2]).toMatchObject({ id: "voice", state: "done" });
+    expect(collecting[1]).toMatchObject({ id: "voice", state: "open" });
+    expect(built[1]).toMatchObject({ id: "voice", state: "done" });
   });
 
   it("reads the voice step off the active version, the candidate and the newest build", () => {
@@ -465,11 +478,7 @@ describe("deriveSetupSteps", () => {
       }),
     );
 
-    expect(steps.map((step) => step.id)).toEqual([
-      "mail",
-      "calendar",
-      "booking",
-    ]);
+    expect(steps.map((step) => step.id)).toEqual(["connect", "booking"]);
   });
 
   it("leaves out the steps a refused read would have fed", () => {
@@ -478,7 +487,7 @@ describe("deriveSetupSteps", () => {
     ]);
     expect(
       summary(reads({ voice: null, scheduling: null })).map((s) => s.id),
-    ).toEqual(["mail", "calendar"]);
+    ).toEqual(["connect"]);
   });
 
   it("asks a role that cannot capture to connect nothing", () => {
@@ -498,10 +507,9 @@ describe("deriveSetupSteps", () => {
     expect(steps.map((step) => step.id)).toEqual(["voice"]);
   });
 
-  it("asks to connect an AI tool after the calendar, once the connector is on", () => {
+  it("asks to connect an AI tool after mail and calendar, once the connector is on", () => {
     expect(summary(reads({ passports: [] })).map((s) => s.id)).toEqual([
-      "mail",
-      "calendar",
+      "connect",
       "ai",
       "voice",
       "booking",
@@ -539,8 +547,8 @@ describe("deriveSetupSteps", () => {
     expect(first(false)?.page).toBe("models");
     expect(first(true)).toMatchObject({ id: "model", state: "done" });
     // Unknown, or a reader who cannot act on the models page: no step.
-    expect(first(null)?.id).toBe("mail");
-    expect(first(false, actsFor())?.id).toBe("mail");
+    expect(first(null)?.id).toBe("connect");
+    expect(first(false, actsFor())?.id).toBe("connect");
   });
 
   it("still counts a booking link that is on, whatever the roster says", () => {
@@ -591,12 +599,6 @@ function wrapperFor(allow: GrantSpec, personalChoicesMade = true) {
     });
     const me = meFixture({ allow, personalChoicesMade });
     client.setQueryData(["me"], me);
-    if (personalChoicesMade) {
-      writeStored(
-        { family: STORAGE_KEYS.setupPermissionsSeen, member: me.user.id },
-        "1",
-      );
-    }
     return (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
@@ -636,21 +638,20 @@ describe("useSetupChecklist", () => {
 
     await waitFor(() => expect(result.current.settled).toBe(true));
     expect(result.current.steps.map((step) => step.id)).toEqual([
-      "mail",
-      "calendar",
-      "timezone",
-      "language",
-      "permissions",
+      "connect",
+      "region",
+    ]);
+    expect(result.current.later.map((step) => step.id)).toEqual([
       "voice",
       "booking",
     ]);
-    // An unknown voice is never counted done, so the reminder cannot read as
-    // complete just because the profile could not be read.
-    expect(result.current.steps[5]).toMatchObject({
+    // An unknown voice is never counted done, though it no longer holds the
+    // reminder open: later steps sit outside the count.
+    expect(result.current.later[0]).toMatchObject({
       state: "open",
       voice: null,
     });
-    expect([result.current.done, result.current.total]).toEqual([4, 7]);
+    expect([result.current.done, result.current.total]).toEqual([1, 2]);
   });
 
   it("is complete only once every read answered and every step is done", async () => {
@@ -736,9 +737,7 @@ describe("a seat that sets up the company apps", () => {
         { wrapper: wrapperFor(allow) },
       );
       await waitFor(() => expect(result.current.settled).toBe(true));
-      const step = result.current.steps.find(
-        (entry) => entry.id === "calendar",
-      );
+      const step = result.current.steps.find((entry) => entry.id === "connect");
       unmount();
       return step;
     };
@@ -779,7 +778,7 @@ describe("a seat that may not book", () => {
       { wrapper: wrapperFor(reader) },
     );
     await waitFor(() => expect(result.current.settled).toBe(true));
-    expect(result.current.steps.map((step) => step.id)).not.toContain(
+    expect(result.current.later.map((step) => step.id)).not.toContain(
       "booking",
     );
     expect(asked).toEqual([]);

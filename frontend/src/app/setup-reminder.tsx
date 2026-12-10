@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { SetupSteps } from "../components/setup-steps";
+import { PermissionsLink, SetupSteps } from "../components/setup-steps";
 import { Badge, Button } from "../design-system/atoms";
 import { Heading } from "../design-system/heading";
 import { Popover } from "../design-system/popover";
@@ -123,6 +123,7 @@ export function SetupReminder({
           >
             {t("setup.reminder.hide")}
           </Button>
+          <PermissionsLink />
         </div>
       </div>
     </Popover>

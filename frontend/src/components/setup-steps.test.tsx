@@ -12,9 +12,11 @@ import { SetupSteps } from "./setup-steps";
 
 function calendarStep(fields: Pick<SetupStep, "page" | "blocked" | "reason">) {
   const step: SetupStep = {
-    id: "calendar",
+    id: "connect",
     state: "current",
+    later: false,
     account: null,
+    connect: { part: "calendar", withCalendar: true },
     ...fields,
   };
   return step;
@@ -64,4 +66,33 @@ it("offers no action to a reader who waits on an administrator", () => {
     screen.getByText(englishCopy["setup.caption.waitsAdmin"]),
   ).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("names mail and calendar as one step, and acts on the half still open", () => {
+  render(
+    <LocaleProvider initial="en">
+      <SetupSteps
+        steps={[
+          calendarStep({ page: "connections", blocked: false, reason: null }),
+          {
+            ...calendarStep({
+              page: "connections",
+              blocked: false,
+              reason: null,
+            }),
+            id: "connect",
+            connect: { part: "mail", withCalendar: false },
+            state: "open",
+          },
+        ]}
+      />
+    </LocaleProvider>,
+  );
+
+  const [both, mailOnly] = screen.getAllByRole("listitem");
+  expect(both.textContent).toContain(englishCopy["setup.step.connect"]);
+  expect(both.textContent).toContain(englishCopy["setup.caption.calendar"]);
+  screen.getByRole("button", { name: englishCopy["setup.action.calendar"] });
+  expect(mailOnly.textContent).toContain(englishCopy["setup.step.mail"]);
+  screen.getByRole("button", { name: englishCopy["setup.action.mail"] });
 });
