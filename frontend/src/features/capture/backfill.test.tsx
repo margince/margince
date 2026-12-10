@@ -814,4 +814,41 @@ describe("internal history consent", () => {
       internal_mail_preview_token: "authorized-source-window",
     });
   });
+
+  it("lists a newly eligible folder when setup is opened again", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    let offered: components["schemas"]["BackfillFolder"][] = [];
+    installFetchStub({
+      "GET /connectors/gmail/backfill": () => jsonResponse(statusNone),
+      "POST /connectors/gmail/backfill/preview": () =>
+        jsonResponse(previewOf(400)),
+      "GET /connectors/gmail/backfill/folders": () =>
+        jsonResponse({ folders: offered, partial: false }),
+    });
+    const open = () =>
+      rtlRender(
+        <QueryClientProvider client={client}>
+          <LocaleProvider initial="en">
+            <BackfillPanel onClose={noop} provider="gmail" />
+          </LocaleProvider>
+        </QueryClientProvider>,
+      );
+    open();
+    await screen.findByRole("button", {
+      name: englishCopy["backfill.startCta"],
+    });
+    cleanup();
+
+    offered = [
+      { id: "f-new", path: "Customers/Newly Eligible", message_count: 3 },
+    ];
+    open();
+    expect(
+      await screen.findByRole("checkbox", {
+        name: /Customers\/Newly Eligible/,
+      }),
+    ).toBeTruthy();
+  });
 });
