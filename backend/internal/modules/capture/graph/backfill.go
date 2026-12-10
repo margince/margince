@@ -271,6 +271,10 @@ func folderLabel(name string) string {
 	return name
 }
 
+// folderListingBudget bounds a listing no single caller owns, so a stalled
+// Graph call cannot hold every waiter of the mailbox.
+const folderListingBudget = 2 * time.Minute
+
 // subtreeTTL bounds how long a page reuses a mailbox's resolved folders. It
 // outlasts an import's pages and still picks up a folder made since.
 const subtreeTTL = 15 * time.Minute
@@ -309,7 +313,9 @@ func (c *Connector) historyFolderIDs(ctx context.Context, access, owner string) 
 			return ids, nil
 		}
 		// Waiters share this listing, so one caller's cancel must not fail them.
-		list, partial, err := c.historyFolderRefs(context.WithoutCancel(ctx), access)
+		listCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), folderListingBudget)
+		defer stop()
+		list, partial, err := c.historyFolderRefs(listCtx, access)
 		if err != nil {
 			return nil, err
 		}
