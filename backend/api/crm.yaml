@@ -19103,7 +19103,7 @@ paths:
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: 'Another installation now receives the account''s events (`code: whatsapp_account_taken_over`).'
+          description: 'Another installation now receives the account''s events (`code: whatsapp_account_taken_over`), or another check of this number is still running; retry once it ends.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }

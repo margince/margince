@@ -90479,7 +90479,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
-            /** @description Another installation now receives the account's events (`code: whatsapp_account_taken_over`). */
+            /** @description Another installation now receives the account's events (`code: whatsapp_account_taken_over`), or another check of this number is still running; retry once it ends. */
             409: {
                 headers: {
                     [name: string]: unknown;

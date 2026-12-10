@@ -169,6 +169,15 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
+	// Two checks of one number never overlap, so their verdicts cannot land out of order.
+	lease, held, err := s.db.TryWorkLease(ctx, "capture:whatsapp_check", id, slog.Default())
+	if err != nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, err
+	}
+	if !held {
+		return WhatsAppConnection{}, WhatsAppSetup{}, apperrors.ErrConflict
+	}
+	defer lease.Close(ctx)
 	conn, token, version, err := s.unsealWhatsAppRef(ctx, id, whatsappAccessTokenRef)
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err

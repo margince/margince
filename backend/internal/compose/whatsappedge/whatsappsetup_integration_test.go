@@ -299,6 +299,33 @@ func TestAnOlderTokenVerdictNeverOverwritesANewerOne(t *testing.T) {
 	}
 }
 
+// A second check of the number would race the first one's verdict, so it is
+// refused while the first waits on Meta.
+func TestASecondCheckOfANumberWaitsForTheFirst(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withGraph(t, e)
+	live := e.connectUnder(t, "p4", "app-secret-live", "w1")
+	var second error
+	asked := false
+	graph.BeforeCall = func() {
+		if !asked {
+			asked = true
+			_, _, second = e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook)
+		}
+	}
+
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); err != nil {
+		t.Fatalf("the first check got %v, want Meta's acceptance", err)
+	}
+	if !errors.Is(second, apperrors.ErrConflict) {
+		t.Errorf("a check during another got %v, want ErrConflict", second)
+	}
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); err != nil {
+		t.Errorf("a check after the first got %v, want it to run", err)
+	}
+}
+
 // One Meta app serves every company that onboards through it, so two numbers
 // of two businesses verify with the same app secret. Each item still files only
 // under the number and account it was connected with.
