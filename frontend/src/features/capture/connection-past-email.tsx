@@ -65,6 +65,20 @@ function pastStatus(kind: StatusKind, label: string, live?: boolean) {
   return { tone: statusTone(kind), label, live };
 }
 
+function pastEmailName(
+  t: Translator,
+  window: string | null | undefined,
+  fileName: string | undefined | null,
+) {
+  if (isImportWindow(window)) {
+    return t("connectors.svc.pastEmailWindow", {
+      window: t(labelFor(IMPORT_WINDOW_LABELS, window)),
+    });
+  }
+  if (fileName) return t("connectors.svc.pastEmailFile", { file: fileName });
+  return t("connectors.svc.pastEmail");
+}
+
 export function usePastEmail({
   mail,
   heldWindow,
@@ -100,11 +114,11 @@ export function usePastEmail({
   const held = covered ? null : heldWindow;
   const ran = run && run.state !== "none" ? run.window : null;
   const window = held ?? ran;
-  const name = isImportWindow(window)
-    ? t("connectors.svc.pastEmailWindow", {
-        window: t(labelFor(IMPORT_WINDOW_LABELS, window)),
-      })
-    : t("connectors.svc.pastEmail");
+  const name = pastEmailName(
+    t,
+    window,
+    held === null ? run?.file_name : undefined,
+  );
 
   if (held !== null) {
     return {

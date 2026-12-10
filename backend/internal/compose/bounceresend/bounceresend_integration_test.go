@@ -76,6 +76,36 @@ func newBounceFixtureSending(
 	t *testing.T, as func(bounceFixture) context.Context, tweak func(*activities.SendEmailInput),
 ) bounceFixture {
 	t.Helper()
+	f, anchor := newSendFixture(t)
+	original := retrofitQuote()
+	if tweak != nil {
+		tweak(&original)
+	}
+	sender := f.rep
+	if other := as(f); other != nil {
+		sender = other
+	}
+	if _, err := f.svc.Sends.SendEmail(sender, activities.FromActivity(anchor), original, f.svc.Gate, f.svc.Delivery); err != nil {
+		t.Fatalf("the original send: %v", err)
+	}
+	f.bounceID = ids.MustParse(f.e.WsScalar(t, `SELECT id::text FROM comms_outbound`))
+	f.bounce(t, f.bounceID, bouncedAddress)
+	return f
+}
+
+// retrofitQuote is the message every fixture sends first.
+func retrofitQuote() activities.SendEmailInput {
+	return activities.SendEmailInput{
+		Recipients: []string{bouncedAddress}, Subject: "Retrofit quote",
+		Body: "Here is the quote.", HTMLBody: "<p>Here is the quote.</p>",
+		ConsentPurpose: "newsletter",
+	}
+}
+
+// newSendFixture is a rep, a consented contact and the inbound mail the rep
+// answers, with nothing sent yet.
+func newSendFixture(t *testing.T) (bounceFixture, ids.ActivityID) {
+	t.Helper()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
 	inserter, err := jobs.NewInserter(e.Pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
@@ -111,24 +141,7 @@ func newBounceFixtureSending(
 	}); err != nil {
 		t.Fatalf("seed the thread: %v", err)
 	}
-	original := activities.SendEmailInput{
-		Recipients: []string{bouncedAddress}, Subject: "Retrofit quote",
-		Body: "Here is the quote.", HTMLBody: "<p>Here is the quote.</p>",
-		ConsentPurpose: "newsletter",
-	}
-	if tweak != nil {
-		tweak(&original)
-	}
-	sender := f.rep
-	if other := as(f); other != nil {
-		sender = other
-	}
-	if _, err := f.svc.Sends.SendEmail(sender, activities.FromActivity(ids.From[ids.ActivityKind](anchor)), original, f.svc.Gate, f.svc.Delivery); err != nil {
-		t.Fatalf("the original send: %v", err)
-	}
-	f.bounceID = ids.MustParse(e.WsScalar(t, `SELECT id::text FROM comms_outbound`))
-	f.bounce(t, f.bounceID, bouncedAddress)
-	return f
+	return f, ids.From[ids.ActivityKind](anchor)
 }
 
 // bounce records a hard bounce the way the mailbox connector does.

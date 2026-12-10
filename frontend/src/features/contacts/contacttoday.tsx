@@ -157,7 +157,7 @@ export function ContactToday({
       <ColleagueWorkBar
         moment={colleagues}
         // The Commitments card below lists the work and who holds each row.
-        onOpenTasks={() => showOpenWork(view)}
+        onOpen={() => showOpenWork(view)}
         more={more(rest)}
       />
     );

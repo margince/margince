@@ -5716,8 +5716,13 @@ export const en = {
   "email.sending": "Sending",
   "email.notSentTo": "Not sent to {who}",
   "email.notSent": "Not sent",
-  "email.bouncedFrom": "Did not reach {who}",
-  "email.bounced": "Did not arrive",
+  "email.unconfirmedTo": "Unconfirmed send to {who}",
+  "email.unconfirmed": "Unconfirmed send",
+  "email.notDelivered": "Not delivered",
+  "email.deliveryUnconfirmed": "Delivery not confirmed",
+  "email.sentBack": "Sent back by a mail server",
+  "email.bouncedFrom": "Sent to {who}, returned by a mail server",
+  "email.bounced": "Sent, returned by a mail server",
   "email.access.sentence.workspace": "Everyone in the company can read this.",
   "email.access.sentence.team":
     "Everyone who can open the records this is filed against can read it.",
@@ -6859,7 +6864,6 @@ export const en = {
   "deal.committee.owner": "Owner",
   "deal.committee.ourTeam": "Your team",
   "deal.committee.theirTeam": "Their team",
-  "deal.committee.legend": "What the marks mean",
   "deal.committee.noRole": "No role set",
   "deal.committee.seatWrote": "{role} · {engagement} · last wrote {date}",
   "deal.committee.carriesContact": "Handles most exchanges",
@@ -6899,7 +6903,12 @@ export const en = {
   "deal.meetCompanyWithheld":
     "The company on this deal is not shared with you, so a meeting cannot be booked from here.",
   "deal.committee.card": "Committee",
-  "deal.committee.change": "Change or remove stakeholders",
+  "deal.committee.added":
+    "Added by Margince: they took part in, or are named in, this deal’s records",
+  "deal.committee.addColleague": "Add colleague",
+  "deal.committee.takeOff": "Take {name} off the deal",
+  "deal.committee.editRole": "Edit role: {role}",
+  "deal.committee.removeRole": "Take {name} off the deal as {role}",
   "deal.links.card": "Links",
   "deal.links.add": "Add link",
   "deal.links.none": "This deal is not linked to another record.",
@@ -7287,6 +7296,7 @@ export const en = {
   "recordRoles.builtin.project_manager": "Project manager",
   "recordRoles.builtin.technical_contact": "Technical contact",
   "recordRoles.builtin.executive_sponsor": "Executive sponsor",
+  "recordRoles.builtin.deal_team": "On the deal",
   "recordRoles.builtin.support_team": "Support team",
   "recordRoles.loading": "Loading roles…",
   "recordRoles.addOpen": "Add role",
@@ -13581,6 +13591,43 @@ export const en = {
     "{count} email could not be added and was left out.",
   "backfill.failedNote_other":
     "{count} emails could not be added and were left out.",
+  "backfill.pstCta": "Import a PST file",
+  "backfill.pstBack": "Back",
+  "backfill.pstIntro":
+    "Choose an Outlook data file (.pst). Nothing is imported until you click Start the import.",
+  "backfill.pstFileLabel": "Outlook data file",
+  "backfill.pstDrop": "Choose a .pst file or drop it here",
+  "backfill.pstUploadProgress": "File upload progress",
+  "backfill.pstUploading": "Uploading {file}…",
+  "backfill.pstSize": "File size: {size}.",
+  "backfill.pstTotal_one": "{count} email in the file.",
+  "backfill.pstTotal_other": "{count} emails in the file.",
+  "backfill.pstFolders": "Folders to import",
+  "backfill.pstSelected_one": "{count} email in the ticked folders.",
+  "backfill.pstSelected_other": "{count} emails in the ticked folders.",
+  "backfill.pstStartCta": "Start the import",
+  "backfill.runFile": "From file {file}.",
+  "backfill.pstError.notPst":
+    "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
+  "backfill.pstError.ansi":
+    "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
+  "backfill.pstError.encrypted":
+    "This file is password protected or encrypted. Remove the protection in Outlook and export it again.",
+  "backfill.pstError.damaged":
+    "This file is damaged. Repair it with Outlook’s inbox repair tool and upload it again.",
+  "backfill.pstError.tooMany":
+    "This file holds more folders or emails than one import reads. Export part of the mailbox and import it in pieces.",
+  "backfill.pstError.tooLarge":
+    "This file is larger than this installation accepts. Export part of the mailbox and import it in pieces.",
+  "backfill.pstError.unsupported":
+    "Only an Outlook mailbox can import a data file.",
+  "backfill.pstError.running":
+    "An import is already running for this mailbox. Wait until it ends, then upload the file again.",
+  "backfill.pstError.missing":
+    "The uploaded file is no longer stored. Upload it again.",
+  "backfill.pstError.folderUnknown":
+    "A chosen folder is not in the file. Upload the file again.",
+  "connectors.svc.pastEmailFile": "Past email, {file}",
 
   // The units an installation composed, offered on the settings page that
   // already holds the kind of credential each one is configured with. The two
@@ -22670,6 +22717,7 @@ export const en = {
   "sched.status.sent": "Sent",
   "sched.status.cancelled": "Deleted",
   "sched.status.parked": "Not delivered",
+  "sched.status.unconfirmed": "Not confirmed",
   "sched.status.held": "Held",
   "sched.held.consentWithdrawn":
     "A recipient withdrew their consent after you scheduled this. It will not send until you write to them under a purpose they have agreed to.",
@@ -22743,11 +22791,83 @@ export const en = {
   "sched.sentAt": "Sent {when}",
   "sched.openSent": "Open sent copy",
   "sched.sending": "Handed to delivery. The provider has not confirmed it yet.",
-  "sched.parked": "Delivery failed: {outcome}",
-  "sched.parkedNoReason": "Delivery failed. The message did not leave.",
+  "sched.parked": "Not sent. {outcome}",
+  "sched.unconfirmed": "Not confirmed. {outcome}",
+  "sched.status.notSent": "Not sent",
+  "sched.sendAgain": "Send again",
+  "sched.sendAgainFor": "Send again: {subject}",
+  "sched.sentAgain": "Handed to delivery again. The row shows how it goes.",
+  "sched.noSendAgain":
+    "This message cannot be sent again. Discard it, or write it again.",
+  "sched.discard": "Discard",
+  "sched.discardFor": "Discard: {subject}",
+  "sched.discardTitle": "Discard this email?",
+  "sched.discardBody": "It moves to History as not sent. Nothing is sent.",
+  "sched.discardBodyUnconfirmed":
+    "It moves to History as not confirmed. Margince does not send it again.",
+  "sched.discardConfirm": "Discard email",
+  "deliveryReason.footer":
+    "Your company’s mail footer is missing a required company detail. An admin adds it in the company details.",
+  "deliveryReason.legal":
+    "The message lacks details the recipient’s country requires. An admin adds them in the company details.",
+  "deliveryReason.objected":
+    "A recipient asked not to get this kind of message. Only the recipient can change that.",
+  "deliveryReason.restricted":
+    "Use of a recipient’s data is restricted. Your privacy team decides when that ends.",
+  "deliveryReason.noPermission":
+    "No marketing permission is on record for a recipient. Record it on the contact, then send again.",
+  "deliveryReason.unconfirmed":
+    "A recipient has not confirmed they want to receive messages. Only the recipient can confirm.",
+  "deliveryReason.noReason":
+    "Nothing on record gives a reason to send this to a recipient. Record the reason on the contact, then send again.",
+  "deliveryReason.tooMany":
+    "A recipient has had as many marketing messages as allowed for now. Send it again later.",
+  "deliveryReason.noSingleContact":
+    "A recipient’s address matches no single contact. Fix the address on the contact, then send again.",
+  "deliveryReason.label":
+    "The subject lacks the advertising label a recipient’s country requires. Write the message again with the label.",
+  "deliveryReason.bounced":
+    "The recipient’s mail server sent the message back. Check the address on the contact.",
+  "deliveryReason.bouncedBefore":
+    "An earlier message to a recipient bounced, so this one was not sent. Check the address on the contact.",
+  "deliveryReason.sendScope":
+    "Your mailbox connection may not send mail. Reconnect your mailbox in your settings.",
+  "deliveryReason.connectionRejected":
+    "The provider no longer accepts the mailbox connection this message goes out on. Reconnect that mailbox in your settings.",
+  "deliveryReason.connectionRejectedBot":
+    "Telegram no longer accepts the bot token. An admin uses Replace token on the Telegram bot in Settings under Integrations.",
+  "deliveryReason.connectionRejectedChannel":
+    "The provider no longer accepts this channel’s credentials. An admin replaces them on that channel in Settings under Integrations.",
+  "deliveryReason.noMailbox":
+    "No mailbox is connected to send from. Connect your mailbox in your settings.",
+  "deliveryReason.cannotSend":
+    "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
+  "deliveryReason.sharedMailbox":
+    "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
+  "deliveryReason.senderInactive":
+    "The sender’s account may no longer send mail. An admin can restore it.",
+  "deliveryReason.fileGone":
+    "A file attached to the message is no longer available. Write the message again with the file.",
+  "deliveryReason.filesNotCarried":
+    "This channel cannot carry the files attached to the message. Send the files another way.",
+  "deliveryReason.captionTooLong":
+    "This channel allows only a short text with files, and this text is longer. Write the message again with a shorter text.",
+  "deliveryReason.retries":
+    "The mail server did not take the message after several tries.",
+  "deliveryReason.outcomeUnknown":
+    "The provider never confirmed whether the message arrived. Check the conversation before you send it again, so it does not arrive twice.",
+  "deliveryReason.waitedTooLong": "The message waited too long to go out.",
+  "deliveryReason.setup":
+    "The mail setup is incomplete. An admin completes it.",
+  "deliveryReason.refused":
+    "The send checks refused this message. An admin can look into why.",
+  "deliveryReason.other":
+    "The message could not be sent. An admin can look into why.",
   "sched.retryNote":
     "Rescheduling only runs the same check again. The problem above still needs fixing.",
   "sched.fromEntry": "Sent from the scheduled email for {when}",
+  "sched.notSentFromEntry": "Not sent: scheduled for {when}",
+  "sched.unconfirmedFromEntry": "Not confirmed: scheduled for {when}",
   "sched.openQueue": "Open scheduled messages",
   "sched.willSend": "Will send {when}",
   "outbox.name": "Scheduled messages",

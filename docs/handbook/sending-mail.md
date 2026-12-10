@@ -269,8 +269,8 @@ The toast after you set a send time links there, and so does the command palette
 
 Three tabs split the page. The number on each tab is the number of rows under it.
 - **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery.
-- **Needs attention** holds held messages and failed deliveries, with the reason.
-- **History** holds sent and deleted messages, the newest first. A row shows **Scheduled for**, the time you chose. A sent row also shows **Sent**, the real time, and **Open sent copy**. A deleted row shows neither. The sent email names the scheduled entry it came from.
+- **Needs attention** holds held messages and failed deliveries. A failed delivery says what stopped it and who can fix it. Once that is fixed, press **Send again** to send the same message now, through the same checks. **Send again** works once. To give up on the message, press **Discard**. It moves to **History** as **Not sent**.
+- **History** holds sent and deleted messages, and those marked **Not sent**, the newest first. A row shows **Scheduled for**, the time you chose. A sent row also shows **Sent**, the real time, and **Open sent copy**. A deleted row shows neither. The sent email names the scheduled entry it came from.
 
 **Reschedule** changes the time only. Margince checked the text itself, so to change the text, press **Edit**. A message without **Edit** has to be deleted and written again. **Delete** warns that the message will not be sent, nothing reaches the timeline, and sending it later means writing it again.
 

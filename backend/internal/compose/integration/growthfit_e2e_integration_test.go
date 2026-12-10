@@ -114,20 +114,17 @@ func TestGrowthFitAbstainsAndNamesWhatToGather(t *testing.T) {
 	}
 }
 
-// The assembly is cached PER READER, and that is a disclosure guarantee rather
-// than an optimisation: a growth fit can rest on records scoped to one reader.
-// The row must therefore be keyed to the human who asked for it.
-func TestTheGrowthFitCacheRowIsKeyedToTheReaderWhoAskedForIt(t *testing.T) {
+// The assembly is cached per reader, and a growth fit can rest on records
+// scoped to one reader. So another reader's row is served only when it was
+// written from the facts this reader's own read gives, and never otherwise.
+func TestTheGrowthFitCacheServesAnotherReadersRowOnlyForTheSameFacts(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	companyID := createBareCompany(t, e)
 
 	// One real read first, purely to MINT a row. Its fingerprint is the one
-	// this company's facts compute to, and a hand-written one would not be:
-	// the cache gate rejects a stale fingerprint before it ever consults the
-	// reader, so a seeded row with an invented fingerprint is refused for the
-	// wrong reason and an unkeyed read would pass this test too.
+	// this company's facts compute to, and a hand-written one would not be.
 	var first growthFitResponse
 	if status := e.Call(t, "GET", "/v1/companies/"+companyID+"/growth-fit", nil, nil, &first); status != http.StatusOK {
 		t.Fatalf("GET growth-fit = %d, want 200", status)
@@ -136,34 +133,42 @@ func TestTheGrowthFitCacheRowIsKeyedToTheReaderWhoAskedForIt(t *testing.T) {
 		t.Fatalf("a bare company assessed as %q, so that band cannot mark the other reader's row", first.Band)
 	}
 
-	// Now move that row — fingerprint and all — to a DIFFERENT reader, with a
-	// band this company could not produce, and leave the acting reader with
-	// nothing of their own. The row is live: it would be served on sight.
+	// Move that row, fingerprint and all, to a DIFFERENT reader, with a band
+	// this company could not produce, and leave the acting reader with none.
 	acting := readerByEmail(t, e, bootstrappedAdminEmail)
 	other := giveTheCachedRowToAnotherReader(t, e, companyID, acting)
 
-	var second growthFitResponse
-	if status := e.Call(t, "GET", "/v1/companies/"+companyID+"/growth-fit", nil, nil, &second); status != http.StatusOK {
+	var shared growthFitResponse
+	if status := e.Call(t, "GET", "/v1/companies/"+companyID+"/growth-fit", nil, nil, &shared); status != http.StatusOK {
 		t.Fatalf("second GET growth-fit = %d, want 200", status)
 	}
-	if second.Band == otherReadersBand {
-		t.Fatal("the read served another reader's cached assessment — the cache is keyed on write and not on read")
+	if shared.Band != otherReadersBand {
+		t.Errorf("band = %q, want the other reader's assessment of the same facts served", shared.Band)
 	}
 
-	// And it wrote its own row rather than overwriting theirs — BOTH halves,
-	// because either alone is satisfied by the defect. A write keyed on the
-	// company and not the reader replaces the other reader's row and still
-	// leaves the acting reader with one of their own, so "mine exists" passes
-	// for exactly the keying this test exists to refuse. What separates them is
-	// that theirs is still there.
+	// Now the other reader's row stands for facts this reader does not see.
+	if _, err := e.Owner.Exec(context.Background(),
+		`UPDATE generated_summary SET fingerprint = 'facts another reader sees'
+		  WHERE kind = 'company_growth_fit' AND company_id = $1 AND user_id = $2`, companyID, other); err != nil {
+		t.Fatalf("give the other reader's row other facts: %v", err)
+	}
+	var own growthFitResponse
+	if status := e.Call(t, "GET", "/v1/companies/"+companyID+"/growth-fit", nil, nil, &own); status != http.StatusOK {
+		t.Fatalf("third GET growth-fit = %d, want 200", status)
+	}
+	if own.Band == otherReadersBand {
+		t.Fatal("the read served another reader's assessment of other facts")
+	}
+
+	// It wrote its own row beside theirs. A write keyed on the company alone
+	// would replace their row and still leave the acting reader one.
 	readers := cachedGrowthFitReaders(t, e, companyID)
 	if !slices.Contains(readers, acting) {
 		t.Errorf("the acting reader has no row of their own after their read; the cache holds %v", readers)
 	}
 	if !slices.Contains(readers, other) {
-		t.Errorf("the other reader's cached row is gone after somebody else read the same company — the "+
-			"cache write is keyed on the company rather than on (company, reader), so one "+
-			"reader's assessment evicts another's; the cache holds %v", readers)
+		t.Errorf("the other reader's cached row is gone after somebody else read the same company; "+
+			"the cache holds %v", readers)
 	}
 }
 
@@ -332,12 +337,8 @@ func readerByEmail(t *testing.T, e *apptest.AppEnv, email string) ids.UUID {
 // cache row to a second reader and marks it with a band this company could not
 // produce, leaving the acting reader with none of their own.
 //
-// Moving the REAL row rather than writing one is what makes this a probe. The
-// cache gate checks the fingerprint before it checks anything about the reader,
-// so an invented fingerprint is rejected for a reason that has nothing to do
-// with keying — and the test would pass over an unkeyed read. This row carries
-// the fingerprint the next read will compute, so it is live: an unkeyed read
-// finds it, accepts it, and serves it.
+// Moving the REAL row rather than writing one keeps the fingerprint the next
+// read computes, so the row is one that read may take.
 // giveTheCachedRowToAnotherReader returns the reader it handed the row to, so
 // the caller can assert that reader's row is still there afterwards. Without
 // the id there is nothing to look for, and "the acting reader has a row" is

@@ -50,7 +50,7 @@ func TestASummaryIsKeyedOnItsReaderItsKindAndItsRecord(t *testing.T) {
 		{"the colleague's brief", colleague, brief, "the colleague's brief"},
 		{"the brief of another company", reader, generatedsummary.CompanyBrief(other), "another company"},
 	} {
-		got, found, err := generatedsummary.Read(e.ctx, e.pool, c.reader, c.subject)
+		got, found, err := generatedsummary.Read(e.ctx, e.pool, c.reader, c.subject, c.want)
 		if err != nil || !found || got.Fingerprint != c.want {
 			t.Errorf("%s read as (%q, %t, %v), want %q", c.name, got.Fingerprint, found, err, c.want)
 		}
@@ -59,7 +59,7 @@ func TestASummaryIsKeyedOnItsReaderItsKindAndItsRecord(t *testing.T) {
 		}
 	}
 	if _, found, err := generatedsummary.Read(e.ctx, e.pool, reader,
-		generatedsummary.CompanyGrowthFit(company)); err != nil || found {
+		generatedsummary.CompanyGrowthFit(company), "fit"); err != nil || found {
 		t.Errorf("a kind nobody stored read as found=%t, err=%v", found, err)
 	}
 	if n := e.count(t, `SELECT count(*) FROM generated_summary WHERE company_id = $1`, company); n != 3 {
@@ -78,7 +78,7 @@ func TestEachKindReadsBackFromItsOwnRecord(t *testing.T) {
 	e.store(t, reader, generatedsummary.DealStatusCard(deal), "card")
 
 	if got, found, err := generatedsummary.Read(e.ctx, e.pool, reader,
-		generatedsummary.ContactBrief(contact)); err != nil || !found || got.Fingerprint != "contact" {
+		generatedsummary.ContactBrief(contact), "contact"); err != nil || !found || got.Fingerprint != "contact" {
 		t.Errorf("the contact brief read as (%q, %t, %v)", got.Fingerprint, found, err)
 	}
 	var cards map[ids.UUID]generatedsummary.Entry
@@ -93,6 +93,49 @@ func TestEachKindReadsBackFromItsOwnRecord(t *testing.T) {
 	if len(cards) != 1 || cards[deal.UUID].Fingerprint != "card" {
 		t.Errorf("the cards read as %+v, want the one stored deal and neither the deal without a card "+
 			"nor the contact, whose id is not a deal's", cards)
+	}
+}
+
+// A reader without a current summary takes one another reader wrote from the
+// same input. It never takes one written from other facts.
+func TestAReaderTakesOnlyASummaryWrittenFromTheSameInput(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	reader, colleague, deterministic := e.reader(t), e.reader(t), e.reader(t)
+	contact, quiet := e.contact(t), e.contact(t)
+	brief := generatedsummary.ContactBrief(contact)
+	e.storeBy(t, deterministic, brief, "same facts", "deterministic")
+	e.storeBy(t, colleague, brief, "same facts", "model")
+	e.storeBy(t, colleague, generatedsummary.ContactBrief(quiet), "", "model")
+
+	readAs := func(subject generatedsummary.Subject, fingerprint string) (generatedsummary.Entry, bool) {
+		t.Helper()
+		got, found, err := generatedsummary.Read(e.ctx, e.pool, reader, subject, fingerprint)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got, found
+	}
+	if got, found := readAs(brief, "same facts"); !found || got.GeneratedBy != "model" {
+		t.Errorf("a reader with no brief read (%+v, %t), want the model's brief written from the same facts", got, found)
+	}
+	if got, found := readAs(brief, "other facts"); found {
+		t.Errorf("a reader with no brief read %+v, which was written from other facts", got)
+	}
+	if got, found := readAs(generatedsummary.ContactBrief(quiet), ""); found {
+		t.Errorf("an empty fingerprint read another reader's %+v, want the reader's own row alone", got)
+	}
+
+	e.storeBy(t, reader, brief, "older facts", "model")
+	if got, _ := readAs(brief, "same facts"); got.Fingerprint != "same facts" {
+		t.Errorf("read %q, want another reader's current brief before the reader's own stale one", got.Fingerprint)
+	}
+	if got, _ := readAs(brief, "newer facts"); got.Fingerprint != "older facts" {
+		t.Errorf("read %q, want the reader's own stale brief when nobody wrote from the current facts", got.Fingerprint)
+	}
+	e.storeBy(t, reader, brief, "same facts", "deterministic")
+	if got, _ := readAs(brief, "same facts"); got.GeneratedBy != "deterministic" {
+		t.Errorf("read the brief by %q, want the reader's own current brief first", got.GeneratedBy)
 	}
 }
 
@@ -124,7 +167,7 @@ func TestACompanyMergeCarriesSummariesTheSurvivorLacks(t *testing.T) {
 		{colleague, generatedsummary.CompanyBrief(survivor), "the colleague's retired brief"},
 		{colleague, generatedsummary.CompanyDossier(survivor), "the colleague's survivor dossier"},
 	} {
-		got, found, err := generatedsummary.Read(e.ctx, e.pool, c.reader, c.subject)
+		got, found, err := generatedsummary.Read(e.ctx, e.pool, c.reader, c.subject, c.want)
 		if err != nil || !found || got.Fingerprint != c.want {
 			t.Errorf("after the merge a summary read as (%q, %t, %v), want %q", got.Fingerprint, found, err, c.want)
 		}
@@ -153,7 +196,7 @@ func TestForgettingAContactDeletesItsSummariesForAllReaders(t *testing.T) {
 		t.Errorf("%d summaries of the forgotten contacts remain", n)
 	}
 	if _, found, err := generatedsummary.Read(e.ctx, e.pool, reader,
-		generatedsummary.ContactBrief(bystander)); err != nil || !found {
+		generatedsummary.ContactBrief(bystander), "bystander"); err != nil || !found {
 		t.Errorf("the bystander's brief read as found=%t, err=%v after another contact was forgotten", found, err)
 	}
 }
@@ -177,7 +220,7 @@ func TestASummaryIsStoredOnlyWhileItsRecordStillReadsAsItWasWritten(t *testing.T
 		t.Errorf("a save whose record could not be read again returned %v, want the read's own error", err)
 	}
 
-	got, found, err := generatedsummary.Read(e.ctx, e.pool, reader, brief)
+	got, found, err := generatedsummary.Read(e.ctx, e.pool, reader, brief, "")
 	if err != nil || !found || got.Fingerprint != "the first reading" {
 		t.Errorf("the stored summary reads as (%q, %t, %v), want the first reading left in place",
 			got.Fingerprint, found, err)
@@ -243,7 +286,7 @@ func TestASaveAndAPurgeOfRecordSummariesTakeTurns(t *testing.T) {
 	if !waitedOnALock(beside) {
 		t.Errorf("a purge beside a save in flight returned %v, want it to wait for the save", beside)
 	}
-	if _, found, err := generatedsummary.Read(e.ctx, e.pool, reader, brief); err != nil || !found {
+	if _, found, err := generatedsummary.Read(e.ctx, e.pool, reader, brief, ""); err != nil || !found {
 		t.Errorf("the save that went first read as found=%t, err=%v: the turn it held stored nothing", found, err)
 	}
 }
@@ -276,8 +319,13 @@ func (e env) inTx(t *testing.T, fn func(pgx.Tx) error) {
 
 func (e env) store(t *testing.T, reader ids.UserID, subject generatedsummary.Subject, fingerprint string) {
 	t.Helper()
+	e.storeBy(t, reader, subject, fingerprint, "model")
+}
+
+func (e env) storeBy(t *testing.T, reader ids.UserID, subject generatedsummary.Subject, fingerprint, writer string) {
+	t.Helper()
 	if err := generatedsummary.Save(e.ctx, e.pool, reader, subject, generatedsummary.Entry{
-		Fingerprint: fingerprint, GeneratedAt: writtenAt, GeneratedBy: "model", Payload: []byte(`{"n":1}`),
+		Fingerprint: fingerprint, GeneratedAt: writtenAt, GeneratedBy: writer, Payload: []byte(`{"n":1}`),
 	}, reads(fingerprint)); err != nil {
 		t.Fatalf("storing %q: %v", fingerprint, err)
 	}

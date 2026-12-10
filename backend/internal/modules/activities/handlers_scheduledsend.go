@@ -11,6 +11,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -59,7 +60,7 @@ func (h Handlers) ListScheduledSends(w http.ResponseWriter, r *http.Request, par
 	}
 	out := make([]crmcontracts.ScheduledSend, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, scheduledSendResponse(row))
+		out = append(out, ScheduledSendResponse(row))
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
@@ -77,7 +78,7 @@ func (h Handlers) GetScheduledSend(w http.ResponseWriter, r *http.Request, id cr
 		writeStoreErr(w, r, err)
 		return
 	}
-	out := scheduledSendResponse(row)
+	out := ScheduledSendResponse(row)
 	withScheduledFiles(&out, files)
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
@@ -113,7 +114,7 @@ func (h Handlers) RescheduleScheduledSend(w http.ResponseWriter, r *http.Request
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, scheduledSendResponse(row))
+	httperr.WriteJSON(w, http.StatusOK, ScheduledSendResponse(row))
 }
 
 // CancelScheduledSend withdraws a waiting message.
@@ -125,8 +126,8 @@ func (h Handlers) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// scheduledSendResponse renders one row onto the wire.
-func scheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
+// ScheduledSendResponse renders one row onto the wire, without its files.
+func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 	out := crmcontracts.ScheduledSend{
 		Id:              openapi_types.UUID(row.ID),
 		Status:          crmcontracts.ScheduledSendStatus(row.Status),
@@ -209,13 +210,23 @@ func scheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 		reason := crmcontracts.ScheduledSendHeldReason(row.HeldReason)
 		out.HeldReason = &reason
 	}
+	withDelivery(&out, row)
+	return out
+}
+
+// withDelivery puts the fired message's delivery on the wire: its state, why
+// it parked, when it was sent, and whether it may be sent again.
+func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	if row.DeliveryStatus != "" {
 		state := crmcontracts.ScheduledSendDeliveryStatus(row.DeliveryStatus)
 		out.DeliveryStatus = &state
 	}
 	out.DeliveryOutcome = ptrOrNil(row.DeliveryOutcome)
+	if row.DeliveryStatus == "parked" {
+		out.DeliveryReasonCode = ptrOrNil(deliveryreason.Code(row.DeliveryOutcome))
+	}
 	out.SentAt = row.SentAt
-	return out
+	out.CanSendAgain = &row.CanSendAgain
 }
 
 func withScheduledFiles(out *crmcontracts.ScheduledSend, files resolvedFiles) {

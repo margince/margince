@@ -26,8 +26,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
-// sourceHuman is what a human acting in the UI writes. Connectors and imports
-// would name themselves; nothing writes assignments but humans today.
+// sourceHuman is what a human acting in the UI writes. Any other writer names
+// itself in CreateAssignmentInput.Source.
 const sourceHuman = "human"
 
 // assignmentSelect reads an assignment with the role and subject it names. The
