@@ -13219,6 +13219,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.since": "Email từ ngày {date}.",
   "backfill.extendNote":
     "Sau này có thể lấy thêm thư cũ hơn. Email đã có sẽ không bị thêm trùng.",
+  "backfill.foldersTitle": "Thư mục bổ sung",
+  "backfill.foldersNote":
+    "Hộp thư đến và Thư đã gửi luôn được đọc. Chọn thêm thư mục nếu muốn. Nếu không chọn, việc nhập đọc các thư mục quản trị viên đã đặt; chọn thư mục sẽ thay thế chúng. Số lượng bên dưới theo lựa chọn của bạn.",
+  "backfill.folderOption": "{path} · {size} tổng cộng",
   "backfill.costFloorNote": "Chi phí có thể cao hơn nếu có nhiều email hơn.",
   "backfill.window3m": "3 tháng",
   "backfill.window6m": "6 tháng",

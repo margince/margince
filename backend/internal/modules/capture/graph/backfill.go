@@ -215,8 +215,12 @@ func (c *Connector) backfillPageWith(
 	return res, nil
 }
 
-// historyFolderList is the folder list the import's preview and walk share.
-func (c *Connector) historyFolderList() []string {
+// historyFolderList is the standing folders plus the installation's extras.
+// A pick replaces the extras, so the preview and the walk read what was ticked.
+func (c *Connector) historyFolderList(ctx context.Context) []string {
+	if len(connector.BackfillFoldersFrom(ctx)) > 0 {
+		return syncedFolders[:]
+	}
 	if c.historyFolders == nil {
 		return HistoryFolders(nil)
 	}
@@ -232,7 +236,7 @@ func (c *Connector) historyFolderList() []string {
 func (c *Connector) historyFolderRefs(ctx context.Context, access string) ([]connector.NamedContainer, bool, error) {
 	var out []connector.NamedContainer
 	partial := false
-	for _, folder := range c.historyFolderList() {
+	for _, folder := range c.historyFolderList(ctx) {
 		id, err := c.api.FolderID(ctx, access, folder)
 		if errors.Is(err, errFolderAbsent) && !slices.Contains(syncedFolders[:], folder) {
 			continue
@@ -253,7 +257,30 @@ func (c *Connector) historyFolderRefs(ctx context.Context, access string) ([]con
 			out = append(out, connector.NamedContainer{ID: child.ID, Name: FolderArchive + "/" + child.Name})
 		}
 	}
-	return out, partial, nil
+	picked, err := c.pickedRefs(ctx, access)
+	return append(out, picked...), partial, err
+}
+
+// pickedLabel prefixes a picked folder's path so no folder name can pass for
+// a well-known one: Sent Items attests that the owner sent a message.
+const pickedLabel = "folder:"
+
+// pickedRefs looks each picked folder up again, as it may have moved since the
+// preview. One deleted since is walked past with a warning; the rest holds.
+func (c *Connector) pickedRefs(ctx context.Context, access string) ([]connector.NamedContainer, error) {
+	var out []connector.NamedContainer
+	for _, picked := range connector.BackfillFoldersFrom(ctx) {
+		id, err := c.api.FolderID(ctx, access, picked.ID)
+		if errors.Is(err, errFolderAbsent) {
+			slog.WarnContext(ctx, "graph: a picked history folder no longer exists", "folder", picked.Path)
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, connector.NamedContainer{ID: id, Name: pickedLabel + picked.Path})
+	}
+	return out, nil
 }
 
 // folderLabel is what the preview calls a folder: the well-known names read as
@@ -264,6 +291,9 @@ func folderLabel(name string) string {
 		return "Inbox"
 	case folderSent:
 		return "Sent Items"
+	}
+	if path, ok := strings.CutPrefix(name, pickedLabel); ok {
+		return path
 	}
 	if rest, ok := strings.CutPrefix(name, FolderArchive); ok {
 		return "Archive" + rest

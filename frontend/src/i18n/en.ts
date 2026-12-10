@@ -13489,6 +13489,10 @@ export const en = {
   "backfill.since": "Emails since {date}.",
   "backfill.extendNote":
     "You can go further back later. Emails that are already here are not added twice.",
+  "backfill.foldersTitle": "Extra folders",
+  "backfill.foldersNote":
+    "Tick the folders to read besides Inbox and Sent Items. With no box ticked, the import reads the folders your administrator set. Ticking one replaces them.",
+  "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
   "backfill.window6m": "6 months",
