@@ -128,8 +128,22 @@ const home = entryChunks("home", entries.home, 5);
 
 // Classifying the suite reads every test file, so only a test run pays for it.
 const sourceScans = process.env.VITEST ? await compilerTests(frontendRoot) : [];
+// CI runs the vm pool: a worker keeps its DOM and dependencies and runs each file
+// in a fresh context. That cuts the per-file setup and holds several times the
+// memory, so a laptop keeps threads. GitHub Actions sets CI=true.
+const unitPool = process.env.CI === "true" ? "vmThreads" : "threads";
 // census/ is its own lane, `make fe-census`: one parse serves every rule.
 const testExclude = ["**/node_modules/**", "e2e/**", "census/**"];
+// These need the real Node realm: a Vite build rejects plugins made in a vm
+// context, and the font test redefines the document global.
+const nodeRealm = [
+  "scripts/vite-entry-chunks.test.ts",
+  "scripts/vite-precompress.test.ts",
+  "scripts/vite-startup-styles.test.ts",
+  "src/app/webtier.test.ts",
+  "src/design-system/fontsloaded.test.ts",
+  "src/lib/voice-corpus-file.test.ts",
+];
 
 export default defineConfig({
   build: {
@@ -405,7 +419,9 @@ export default defineConfig({
     // `isolate: false`). A
     // thread saves the process spawn and the IPC per file: 123s to 108s on the
     // whole suite, same verdict on every test.
-    pool: "threads",
+    pool: unitPool,
+    // Replaces a vm worker that grows past this; threads ignore it.
+    vmMemoryLimit: "1GB",
     // Derived in vitest.budget.ts, which carries the measurement and the
     // arithmetic. The short version: a test of N sequential waits may spend N
     // seconds without a single wait failing, and the longest chain here is six —
@@ -431,11 +447,24 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: "unit", exclude: [...testExclude, ...sourceScans] },
+        test: {
+          name: "unit",
+          exclude: [...testExclude, ...sourceScans, ...nodeRealm],
+        },
       },
       {
         extends: true,
-        test: { name: "source-scan", include: sourceScans, isolate: false },
+        test: { name: "node-realm", include: nodeRealm, pool: "threads" },
+      },
+      {
+        extends: true,
+        test: {
+          name: "source-scan",
+          include: sourceScans,
+          isolate: false,
+          // These files share one module graph; they keep their pool.
+          pool: "threads",
+        },
       },
     ],
     // The lcov report is written for ONE reader, the SonarCloud scanner, and

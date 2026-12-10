@@ -15,8 +15,10 @@ import (
 type Message struct {
 	FolderID   uint64
 	FolderPath string
-	ReceivedAt time.Time
-	MIME       []byte
+	// FolderSpecial is the role of the message's folder, as in Folder.Special.
+	FolderSpecial string
+	ReceivedAt    time.Time
+	MIME          []byte
 }
 
 // Property ids of a message and its sub-tables.
@@ -159,7 +161,7 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	if err != nil {
 		return Message{}, err
 	}
-	return Message{FolderID: uint64(f.id), FolderPath: f.path, ReceivedAt: m.received, MIME: raw}, nil
+	return Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, ReceivedAt: m.received, MIME: raw}, nil
 }
 
 // budget is the one running byte allowance of a message. Every decoded string
