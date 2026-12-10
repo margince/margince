@@ -14732,13 +14732,35 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
   "addChannel.zalo.consoleCreateHelp":
-    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel.",
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jedes Kontakts lesen.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
-    "Öffne in der App Domain verification und füge diese Domain hinzu. Schicke den DNS-Eintrag, die Datei oder das Meta-Tag von Zalo an die Systemadministration von Margince und wähle dann Verify.",
+    "Öffne in der App Domain verification, füge diese Domain hinzu und wähle die HTML-Datei. Gib die Datei von Zalo unten ein und wähle dann Verify.",
   "addChannel.zalo.domain": "Domain",
   "addChannel.zalo.copyDomain": "Domain kopieren",
+  "addChannel.zalo.verifierEnter": "Datei von Zalo eingeben",
+  "addChannel.zalo.verifierChange": "Datei von Zalo ändern",
+  "addChannel.zalo.verifierTitle": "Prüfdatei von Zalo",
+  "addChannel.zalo.verifierLabel": "Dateiname oder Meta-Tag",
+  "addChannel.zalo.verifierHint":
+    "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html. Das Meta-Tag von Zalo geht auch.",
+  "addChannel.zalo.verifierReplaces":
+    "Margince stellt nur eine Datei bereit. Speicherst du eine andere, ersetzt sie {file}, und Zalo kann eine Domain nicht mehr mit {file} prüfen.",
+  "addChannel.zalo.verifierNeeded": "Füge zuerst den Dateinamen von Zalo ein.",
+  "addChannel.zalo.verifierStop": "Datei nicht mehr bereitstellen",
+  "addChannel.zalo.verifierStopTitle":
+    "Datei von Zalo nicht mehr bereitstellen?",
+  "addChannel.zalo.verifierStopBody":
+    "Margince stellt {file} nicht mehr bereit. Zalo kann diese Domain dann nicht mehr damit prüfen.",
+  "addChannel.zalo.verifierKeep": "Weiter bereitstellen",
+  "addChannel.zalo.verifierSave": "Datei speichern",
+  "addChannel.zalo.verifierFile": "Datei, die Zalo prüft",
+  "addChannel.zalo.copyVerifierFile": "Adresse der Datei kopieren",
+  "addChannel.zalo.verifierServed":
+    "Margince stellt diese Datei jetzt bereit. Wähle in Zalo Verify.",
+  "addChannel.zalo.verifierUnreadable":
+    "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html, oder ihr Meta-Tag.",
   "addChannel.zalo.secretKey": "Geheimen Schlüssel des OA kopieren",
   "addChannel.zalo.secretKeyHelp":
     "Zalo zeigt ihn auf der Webhook-Seite, sobald die URL gespeichert ist. Gib ihn im nächsten Schritt mit den Tokens ein.",

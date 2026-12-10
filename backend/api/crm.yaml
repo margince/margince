@@ -19340,6 +19340,74 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  # The file Zalo fetches to verify the domain of the webhook URL. Admin-only and human-only, as
+  # the connections are: it decides what this installation serves to Zalo on its own host.
+  /channel-connections/zalo-oa/domain-verification:
+    get:
+      tags: [Connectors]
+      operationId: getZaloDomainVerification
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: The Zalo domain verification file this installation serves.
+      description: |
+        Zalo refuses a webhook URL until the Zalo app has verified the URL's domain. With the HTML
+        file method, Zalo names a file `zalo_verifier<code>.html` and fetches it from the root of
+        the domain. Margince serves that one file at `/zalo_verifier<code>.html` on the api for the
+        code saved here (`capture.zalo_domain_verifier`). Every other path, code or method gets the
+        api's ordinary answer, as does a caller over the route's rate limit. The front server must
+        send that path to the api, as it sends `/v1/`. Needs `channel_connection.read`.
+      responses:
+        '200':
+          description: The file served now, if any.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloDomainVerification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '503':
+          description: 'This deployment stores no settings, so it serves no Zalo domain file (`code: zalo_domain_settings_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Connectors]
+      operationId: updateZaloDomainVerification
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Set the Zalo domain verification file this installation serves.
+      description: |
+        Takes what Zalo shows for the HTML file method: the file's name, its address or the code in
+        its name. The meta tag Zalo shows for the meta tag method holds the same code and is taken
+        too. An empty `value` stops serving the file. One file is served at a time, so a second
+        Zalo app's file replaces the first. Needs `channel_connection.update`. A boot value of the
+        setting answers `409` before the value is read.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateZaloDomainVerificationRequest' }
+      responses:
+        '200':
+          description: The file served now.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ZaloDomainVerification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/SettingLocked' }
+        '422':
+          description: '`value` holds no Zalo verification code (`code: validation_error`, field `value`, field code `zalo_verifier_unreadable`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: 'This deployment stores no settings, so it serves no Zalo domain file (`code: zalo_domain_settings_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/zalo-oa/{id}/visibility:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -51945,6 +52013,32 @@ components:
           enum: [held, shared, null]
           x-extensible-enum: true
           description: What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
+    ZaloDomainVerification:
+      type: object
+      additionalProperties: false
+      properties:
+        fileName:
+          type: string
+          readOnly: true
+          description: The name of the file served, `zalo_verifier<code>.html`. Absent while no file is served.
+        fileUrl:
+          type: string
+          format: uri
+          readOnly: true
+          description: >-
+            Where Zalo fetches the file: the root of the host of `<api_base_url>`, where the base is
+            `--api-base-url`, or `--public-base-url` when that is unset. Absent while no file is
+            served or neither is set.
+        locks: { $ref: '#/components/schemas/SettingLocks', readOnly: true }
+    UpdateZaloDomainVerificationRequest:
+      type: object
+      additionalProperties: false
+      required: [value]
+      properties:
+        value:
+          type: string
+          maxLength: 2000
+          description: The file's name, its address, the code in its name or Zalo's meta tag. Empty stops serving the file.
     ZaloOAConnectionListResponse:
       type: object
       required: [data]
