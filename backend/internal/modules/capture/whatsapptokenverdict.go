@@ -10,17 +10,16 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
-	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // recordWhatsAppTokenVerdict moves the row to reauth_required when Meta refuses
 // its token, and back when Meta accepts it again. Inbound text needs no token,
-// so without this a dead token stays hidden. A replacement made during the
-// check is newer than the verdict, which then writes nothing. It returns the
-// status it wrote, or "".
-func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UUID, checked keyvault.Ref, failure error) (string, error) {
+// so without this a dead token stays hidden. A verdict counts only while the
+// row is at the version its check started from: a newer verdict or credential
+// replacement wins. It returns the status it wrote, or "".
+func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UUID, checkedAt int64, failure error) (string, error) {
 	var setupErr *WhatsAppSetupError
 	refused := errors.As(failure, &setupErr) && setupErr.Code == SetupTokenRejected
 	if failure != nil && !refused {
@@ -28,11 +27,11 @@ func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UU
 	}
 	var written string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var status, held string
+		var status string
 		var version int64
-		err := tx.QueryRow(ctx, `SELECT status, `+string(whatsappAccessTokenRef)+`, version FROM channel_connection
- WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR UPDATE`, pgx.NamedArgs{"id": id}).Scan(&status, &held, &version)
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && keyvault.Ref(held) != checked) {
+		err := tx.QueryRow(ctx, `SELECT status, version FROM channel_connection
+ WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR UPDATE`, pgx.NamedArgs{"id": id}).Scan(&status, &version)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && version != checkedAt) {
 			return nil
 		}
 		if err != nil {

@@ -218,6 +218,18 @@ describe("a business account whose bot stopped", () => {
     expect(progress).not.toContain(en["connectors.tgbiz.botStopped"]);
   });
 
+  it("tells a paused row its failed work can no longer be retried", () => {
+    const account = {
+      status: "connected",
+      captureEnabled: false,
+      lastReceivedAt: ago(5),
+      lastErrorClass: "processing",
+    };
+    const progress = businessAccountProgress(account, say, () => "at");
+    expect(progress).toContain(en["connectors.business.processingErrorPaused"]);
+    expect(progress).not.toContain(en["connectors.business.retryEvents"]);
+  });
+
   it("still waits for approval first", () => {
     expect(
       businessAccountState({ status: "pending_approval" }, { botStopped: true })

@@ -54,16 +54,17 @@ func (s *ChannelStore) unsealWhatsApp(ctx context.Context, id ids.UUID, ref what
 
 // unsealWhatsAppRef also names the vault handle it opened, so a later write can
 // tell whether the row still holds the secret that was used.
-func (s *ChannelStore) unsealWhatsAppRef(ctx context.Context, id ids.UUID, ref whatsappSealedRef) (WhatsAppConnection, []byte, keyvault.Ref, error) {
+func (s *ChannelStore) unsealWhatsAppRef(ctx context.Context, id ids.UUID, ref whatsappSealedRef) (WhatsAppConnection, []byte, int64, error) {
 	if s.vault == nil {
-		return WhatsAppConnection{}, nil, "", ErrChannelWiringIncomplete
+		return WhatsAppConnection{}, nil, 0, ErrChannelWiringIncomplete
 	}
 	var connection WhatsAppConnection
 	var sealed []byte
 	var handle string
+	var version int64
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `SELECT `+string(ref)+` FROM channel_connection
- WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR SHARE`, pgx.NamedArgs{"id": id}).Scan(&handle); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT `+string(ref)+`, version FROM channel_connection
+ WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR SHARE`, pgx.NamedArgs{"id": id}).Scan(&handle, &version); err != nil {
 			return err
 		}
 		company, err := database.WorkspaceTx(ctx, tx)
@@ -77,9 +78,9 @@ func (s *ChannelStore) unsealWhatsAppRef(ctx context.Context, id ids.UUID, ref w
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return WhatsAppConnection{}, nil, "", apperrors.ErrNotFound
+		return WhatsAppConnection{}, nil, 0, apperrors.ErrNotFound
 	}
-	return connection, sealed, keyvault.Ref(handle), err
+	return connection, sealed, version, err
 }
 
 // GetWhatsAppConnectionVerification keeps the returned challenge token out of caches.

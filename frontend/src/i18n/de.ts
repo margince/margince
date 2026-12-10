@@ -14216,6 +14216,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
   "connectors.business.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“. Ersetze widerrufene Zugangsdaten.",
+  "connectors.business.processingErrorPaused":
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden, bevor die Erfassung pausiert wurde. Diese Ereignisse lassen sich nicht mehr erneut versuchen: „Erfassung fortsetzen“ beginnt wieder mit neuen Nachrichten.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
@@ -14540,7 +14542,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.statusPaused": "Bot gestoppt",
   "connectors.tgbiz.botStopped":
-    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft. „Einrichtung prüfen“ zeigt, warum er steht.",
+    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft. „Einrichtung prüfen“ zeigt, wann der Bot zuletzt Nachrichten gelesen hat.",
   "connectors.tgbiz.botTokenRefused":
     "Telegram hat das Token des Bots abgelehnt, daher kommt von diesem Konto nichts an. Erstelle in BotFather mit /token ein neues und wähle dann beim Bot oben „Token ersetzen“.",
   "connectors.tgbiz.botRival":

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
+  bot,
   live,
   menuItem,
   off,
@@ -109,6 +110,25 @@ describe("the Telegram Business accounts", () => {
     expect(await screen.findByRole("dialog")).toBeVisible();
     expect(globalThis.location.hash).toContain("add_channel=account");
     globalThis.history.replaceState(null, "", "/");
+  });
+
+  it("shows the owner's steps to a reader who may not start the guided setup", async () => {
+    stubApi({
+      accounts: [live],
+      me: meFixture({ allow: { channel_connection: ["read", "update"] } }),
+    });
+    const user = userEvent.setup();
+    render();
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.business.setup"));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(englishCopy["connectors.tgbiz.stepsTitle"]),
+    ).toBeVisible();
+    expect(within(dialog).getByRole("textbox")).toHaveTextContent(
+      `@${bot.channelLabel}`,
+    );
+    expect(globalThis.location.hash).not.toContain("add_channel");
   });
 
   it("offers a switched-off account no capture verbs", async () => {

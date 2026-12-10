@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 
@@ -168,14 +169,18 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	conn, token, handle, err := s.unsealWhatsAppRef(ctx, id, whatsappAccessTokenRef)
+	conn, token, version, err := s.unsealWhatsAppRef(ctx, id, whatsappAccessTokenRef)
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
 	setup, err := s.checkWhatsAppWith(ctx, id, conn, string(token), webhookURL)
-	status, verdictErr := s.recordWhatsAppTokenVerdict(ctx, id, handle, err)
-	if verdictErr != nil {
+	status, verdictErr := s.recordWhatsAppTokenVerdict(ctx, id, version, err)
+	if verdictErr != nil && err == nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, verdictErr
+	}
+	if verdictErr != nil {
+		// Meta's refusal and its remedy still reach the admin; the unrecorded status is logged.
+		slog.ErrorContext(ctx, "whatsapp token verdict not recorded", "connection", id, "err", verdictErr)
 	}
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err

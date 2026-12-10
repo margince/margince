@@ -261,6 +261,44 @@ func TestATokenVerdictLeavesARowWhoseTokenWasReplacedDuringTheCheck(t *testing.T
 	}
 }
 
+// Two checks of one token can overlap. A verdict written while a check ran is
+// newer than that check's verdict, which then writes nothing.
+func TestAnOlderTokenVerdictNeverOverwritesANewerOne(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, newer string
+		expired     bool
+	}{
+		{name: "an acceptance after a newer refusal", newer: "reauth_required"},
+		{name: "a refusal after a newer acceptance", newer: "connected", expired: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := setup(t)
+			graph := withGraph(t, e)
+			live := e.connectUnder(t, "p3", "app-secret-live", "w1")
+			graph.Tokens["EAAG-token-p3"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: tc.expired, Secret: live.secret}
+			if tc.newer == "connected" {
+				if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET status = 'reauth_required' WHERE id = $1`, live.conn.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			graph.BeforeCall = func() {
+				if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET status = $2 WHERE id = $1`, live.conn.ID, tc.newer); err != nil {
+					t.Error(err)
+				}
+			}
+
+			_, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook)
+			if tc.expired != (setupCode(err) == capture.SetupTokenRejected) {
+				t.Fatalf("the check got %v", err)
+			}
+			if status, _ := e.liveRow(t, live.conn.ID); status != tc.newer {
+				t.Errorf("the older verdict set status %q, want the newer %q kept", status, tc.newer)
+			}
+		})
+	}
+}
+
 // One Meta app serves every company that onboards through it, so two numbers
 // of two businesses verify with the same app secret. Each item still files only
 // under the number and account it was connected with.

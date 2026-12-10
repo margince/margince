@@ -14107,6 +14107,8 @@ export const en = {
     "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
   "connectors.business.processingError":
     "Some chat work failed. Check System health, correct the cause, then choose Retry failed events. Replace credentials if access was revoked.",
+  "connectors.business.processingErrorPaused":
+    "Some chat work failed before capture was paused. Those events can no longer be retried: Resume capture starts again with new messages.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
   "connectors.business.refused": "Deliveries refused",
@@ -14426,7 +14428,7 @@ export const en = {
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.statusPaused": "Bot stopped",
   "connectors.tgbiz.botStopped":
-    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs. Check setup shows why it stopped.",
+    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs. Check setup shows when the bot last read messages.",
   "connectors.tgbiz.botTokenRefused":
     "Telegram refused the bot’s token, so nothing arrives from this account. Create a new one in BotFather with /token, then choose Replace token on the bot above.",
   "connectors.tgbiz.botRival":

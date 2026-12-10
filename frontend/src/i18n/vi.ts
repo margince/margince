@@ -13828,6 +13828,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhà cung cấp từ chối quyền gửi tin nhắn. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
   "connectors.business.processingError":
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân, rồi chọn Thử lại sự kiện lỗi. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
+  "connectors.business.processingErrorPaused":
+    "Một số thao tác trò chuyện bị lỗi trước khi tạm dừng ghi nhận. Không thể thử lại các sự kiện đó nữa: Tiếp tục ghi nhận sẽ bắt đầu lại với tin nhắn mới.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
   "connectors.business.refused": "Sự kiện bị từ chối",
@@ -14150,7 +14152,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.statusPaused": "Bot đã dừng",
   "connectors.tgbiz.botStopped":
-    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động. Kiểm tra thiết lập cho biết vì sao bot dừng.",
+    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động. Kiểm tra thiết lập cho biết lần cuối bot đọc tin nhắn.",
   "connectors.tgbiz.botTokenRefused":
     "Telegram đã từ chối token của bot, nên không có gì đến từ tài khoản này. Tạo token mới trong BotFather bằng /token, rồi chọn Thay token ở bot phía trên.",
   "connectors.tgbiz.botRival":

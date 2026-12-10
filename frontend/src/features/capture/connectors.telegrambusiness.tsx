@@ -36,6 +36,7 @@ import {
   reapprovalReason,
   retainsFailedWork,
 } from "./connectors.businesshealth";
+import { TelegramOwnerGuide } from "./connectors.businesssetup";
 import {
   CaptureButton,
   type CaptureToggle,
@@ -308,6 +309,8 @@ export function TelegramBusinessRows({
     null,
   );
   const [checkingBot, setCheckingBot] = useState(false);
+  const [guiding, setGuiding] = useState(false);
+  const guide = onSetUp ?? (() => setGuiding(true));
   const refresh = () => qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
   const retry = useRetryEvents(BUSINESS_LINKS_KEY);
   const capture = useCaptureToggle(BUSINESS_LINKS_KEY);
@@ -361,7 +364,7 @@ export function TelegramBusinessRows({
                 stopped={botStopped(bot.status) || pollStopped(bot)}
                 stopCause={linkedStopReason(bot.status)}
                 onCheck={() => setCheckingBot(true)}
-                onSetUp={onSetUp}
+                onSetUp={guide}
                 capture={capture}
                 onRetry={
                   connection.status === "connected" &&
@@ -430,6 +433,12 @@ export function TelegramBusinessRows({
       )}
       {checkingBot && (
         <CheckedBotDialog bot={bot} onClose={() => setCheckingBot(false)} />
+      )}
+      {guiding && (
+        <TelegramOwnerGuide
+          username={bot.channelLabel}
+          onClose={() => setGuiding(false)}
+        />
       )}
       {planning && (
         <ConversationHandlingDialog

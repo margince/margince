@@ -55,7 +55,7 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 
 ### How do I replace expired credentials?
 <!-- opens: settings/integrations -->
-To renew WhatsApp or Zalo access, open the **…** menu on the account's row in **Settings → Integrations → Messaging accounts** and choose **Replace credentials**. When access needs renewing, the row shows **Needs reconnect** and says why, such as "Meta refused this number’s access token" for WhatsApp. On that row, **Replace credentials** is the row's own button. A WhatsApp row moves there when **Check setup** finds that Meta refuses the token, and back to **Capturing** when a later check finds it accepted. Enter new credentials for the same account and confirm.
+To renew WhatsApp or Zalo access, open the **…** menu on the account's row in **Settings → Integrations → Messaging accounts** and choose **Replace credentials**. When access needs renewing, the row shows **Needs reconnect** and says why, such as "Meta refused this number’s access token" for WhatsApp. On that row, **Replace credentials** is the row's own button. A WhatsApp row moves there when **Check setup** finds that Meta refuses the token, and **Needs reconnect** clears when a later check finds it accepted. Enter new credentials for the same account and confirm.
 
 On a row that shows **Deliveries refused**, **Replace credentials** is the row's own button too. Use it there only when the WhatsApp app secret or the Zalo OA secret key changed at the provider. A count of refused deliveries alone does not prove the saved secret wrong.
 
@@ -90,7 +90,7 @@ To retry failed business messages, first fix the cause shown in **System health*
 
 Such a row shows **Needs attention**, unless **Needs reconnect** shows in its place. Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
 
-Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry.
+Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry, and the row says that work failed before the pause can no longer be retried.
 
 Retry cannot fetch a message the provider never sent to Margince. A Telegram Business retry selects only that account. A parent-bot retry skips business accounts waiting for approval or switched off.
 Also called: retry WhatsApp capture, recover a failed Zalo job.

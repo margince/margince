@@ -624,6 +624,32 @@ it("opens the guided steps at an existing number's webhook from its setup guide"
   globalThis.history.replaceState(null, "", "/");
 });
 
+// The guided steps take saved credentials as checked, which a refused account
+// has not passed.
+it("shows the plain setup guide for an account whose credentials were refused", async () => {
+  mount("whatsapp", {
+    accounts: [
+      {
+        id: "refused",
+        displayPhoneNumber: "+49 170 1234567",
+        status: "reauth_required",
+        readerTeamId: team.id,
+        mailVisibility: "held",
+        webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["connectors.business.setup"] }),
+  );
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  expect(globalThis.location.hash).not.toContain("add_step");
+});
+
 // A reader who may not connect cannot open the guided steps, so the setup
 // guide shows the values to copy.
 it("can retrieve the webhook token again from an existing account's setup guide", async () => {

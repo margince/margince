@@ -158,8 +158,10 @@ function BusinessAccountsBody({
   const card = PROVIDER_CARD[provider];
   // The guided steps check the account again; a reader who may not connect
   // gets the static guide with the values to copy.
+  // The guided steps take an account's saved credentials as checked, so an
+  // account whose credentials were refused gets the plain guide.
   const openSetup = (account: BusinessAccount) => {
-    if (!canConnect || !canChange) {
+    if (!canConnect || !canChange || account.status === "reauth_required") {
       setSettingUp(account);
       return;
     }

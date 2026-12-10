@@ -72,6 +72,9 @@ type Graph struct {
 	Registered map[string]string
 	// FailRegister answers the next N registrations with a refusal.
 	FailRegister int
+	// BeforeCall runs ahead of every answer, so a test can change state while
+	// a check waits on Meta.
+	BeforeCall func()
 }
 
 // New starts the fake and returns it with a client that reaches it.
@@ -105,6 +108,9 @@ func (g *Graph) Registration(phone string) (string, bool) {
 func (g *Graph) serve(w http.ResponseWriter, r *http.Request) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.BeforeCall != nil {
+		g.BeforeCall()
+	}
 	switch strings.TrimPrefix(r.URL.Path, "/"+Version) {
 	case "/oauth/access_token":
 		g.exchange(w, r)

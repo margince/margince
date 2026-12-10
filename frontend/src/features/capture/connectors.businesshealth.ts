@@ -220,16 +220,20 @@ export function businessAccountState(
 
 // Each sentence names a fix the row offers. A Telegram Business row's
 // credentials are the bot's, so its token problems point at the bot row.
+// Retry replays only work failed since capture last resumed. It is offered
+// only while capture is on, so a paused row cannot send its reader there.
 function errorExplanation(
   account: BusinessHealth,
+  paused: boolean,
   context: BusinessHealthContext,
 ): MessageKey {
-  if (context.credentialsOnBot)
-    return account.lastErrorClass === "auth"
-      ? "connectors.tgbiz.botTokenRefused"
-      : "connectors.tgbiz.processingError";
-  return account.lastErrorClass === "forbidden"
-    ? "connectors.business.permissionHelp"
+  if (context.credentialsOnBot && account.lastErrorClass === "auth")
+    return "connectors.tgbiz.botTokenRefused";
+  if (!context.credentialsOnBot && account.lastErrorClass === "forbidden")
+    return "connectors.business.permissionHelp";
+  if (paused) return "connectors.business.processingErrorPaused";
+  return context.credentialsOnBot
+    ? "connectors.tgbiz.processingError"
     : "connectors.business.processingError";
 }
 
@@ -247,7 +251,7 @@ function progressExplanation(
       : "connectors.tgbiz.approveBeforeTest";
   if (account.status === "reauth_required")
     return context.renewal ? undefined : "connectors.business.reauthHelp";
-  if (account.lastErrorClass) return errorExplanation(account, context);
+  if (account.lastErrorClass) return errorExplanation(account, paused, context);
   if (deliveriesRefused(account)) return undefined;
   if (!paused && context.botStopped)
     return context.botCause ?? "connectors.tgbiz.botStopped";
