@@ -162,29 +162,41 @@ func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req Connect
 // token, and subscribes the app when the subscription is missing. The new
 // subscription sends the account's events to webhookURL, checked with the
 // connection's verify token. An account whose events go to another address
-// was taken over by another installation's later signup, and is refused. The
-// connection itself is not changed, whatever Meta answers.
+// was taken over by another installation's later signup, and is refused. Only
+// Meta's verdict on the token changes the connection (recordWhatsAppTokenVerdict).
 func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, WhatsAppSetup, error) {
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	conn, token, err := s.unsealWhatsApp(ctx, id, whatsappAccessTokenRef)
+	conn, token, handle, err := s.unsealWhatsAppRef(ctx, id, whatsappAccessTokenRef)
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
+	setup, err := s.checkWhatsAppWith(ctx, id, conn, string(token), webhookURL)
+	status, verdictErr := s.recordWhatsAppTokenVerdict(ctx, id, handle, err)
+	if verdictErr != nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, verdictErr
+	}
+	if err != nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, err
+	}
+	if status != "" {
+		conn.Status = status
+	}
+	return conn, setup, nil
+}
+
+func (s *ChannelStore) checkWhatsAppWith(ctx context.Context, id ids.UUID, conn WhatsAppConnection, token, webhookURL string) (WhatsAppSetup, error) {
 	_, events, hook, err := s.whatsappHook(ctx, id, webhookURL)
 	if err != nil {
-		return WhatsAppConnection{}, WhatsAppSetup{}, err
+		return WhatsAppSetup{}, err
 	}
-	caller := whatsapp.Caller{Token: string(token), AppSecret: events.AppSecret}
+	caller := whatsapp.Caller{Token: token, AppSecret: events.AppSecret}
 	setup, err := s.ensureWhatsAppSetup(ctx, caller, conn.WABAID, conn.PhoneNumberID, hook)
 	if err == nil && hook != nil {
 		err = s.refuseAccountTakenOver(ctx, caller, conn.WABAID, setup.app, webhookURL)
 	}
-	if err != nil {
-		return WhatsAppConnection{}, WhatsAppSetup{}, err
-	}
-	return conn, setup, nil
+	return setup, err
 }
 
 // refuseAccountTakenOver refuses a live account whose events Meta sends to

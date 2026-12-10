@@ -19,6 +19,7 @@ import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { formatRelativeTime } from "../../format/relativetime";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -49,6 +50,7 @@ import {
   mediaFailureReason,
   refusalReason,
   renewalRefusalReason,
+  retainsFailedWork,
   tokenRenewalTimes,
 } from "./connectors.businesshealth";
 import { FailedMediaNote } from "./connectors.businessmedia";
@@ -57,6 +59,7 @@ import {
   PROVIDER_CARD,
   PROVIDER_CHANNEL,
   PROVIDER_CHECK,
+  PROVIDER_REAUTH,
 } from "./connectors.businessproviders";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import {
@@ -153,6 +156,19 @@ function BusinessAccountsBody({
     void qc.invalidateQueries({ queryKey });
   };
   const card = PROVIDER_CARD[provider];
+  // The guided steps check the account again; a reader who may not connect
+  // gets the static guide with the values to copy.
+  const openSetup = (account: BusinessAccount) => {
+    if (!canConnect || !canChange) {
+      setSettingUp(account);
+      return;
+    }
+    setUpFocus.opened();
+    flow.open(PROVIDER_CHANNEL[provider], {
+      step: "webhook",
+      account: account.id,
+    });
+  };
   const Mark = card.mark;
   return (
     <>
@@ -196,14 +212,13 @@ function BusinessAccountsBody({
                   mark={<Mark />}
                   now={now}
                   capture={canManage ? capture : undefined}
-                  onSetup={() => setSettingUp(account)}
+                  onSetup={() => openSetup(account)}
                   Check={check(account)}
                   refusalCopy={businessRefusalCopy[provider]}
+                  reauthCopy={PROVIDER_REAUTH[provider]}
                   canManage={canManage}
-                  // No field says whether work is retained: an error class
-                  // may be a sync failure. The row reports what was queued.
                   onRetry={
-                    canManage && account.captureEnabled !== false
+                    canManage && retainsFailedWork(account)
                       ? () => retry.mutate(account.id)
                       : undefined
                   }
@@ -306,6 +321,7 @@ function BusinessAccountRow({
   onSetup,
   Check,
   refusalCopy,
+  reauthCopy,
   canManage,
   onRetry,
   retryOutcome,
@@ -327,6 +343,9 @@ function BusinessAccountRow({
    *  provider offers it for this account. */
   Check?: CheckDialog;
   refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
+  /** Why the provider refused the credentials, where it says more than the
+   *  plain advice to renew access. */
+  reauthCopy?: MessageKey;
   canManage: boolean;
   onRetry?: () => void;
   retryOutcome: ReactNode;
@@ -341,7 +360,7 @@ function BusinessAccountRow({
   const health = {
     now,
     refusal: refusalReason(account, refusalCopy, plural, count, date),
-    renewal: renewalRefusalReason(account, t),
+    renewal: credentialRefusal(account, t, reauthCopy),
     after: colleagueBatchReasons(account, plural, count),
     times: tokenRenewalTimes(
       account,
@@ -399,6 +418,24 @@ function BusinessAccountRow({
         action={action}
         menu={
           <OverflowMenu label={menuLabel} pending={writing}>
+            {Check && canManage && (
+              <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
+                {t("connectors.whatsapp.checkSetup")}
+              </Button>
+            )}
+            <Button aria-haspopup="dialog" onClick={onSetup}>
+              {t("connectors.business.setup")}
+            </Button>
+            {onCredentials && !credentialsFirst && (
+              <Button aria-haspopup="dialog" onClick={onCredentials}>
+                {t("connectors.business.replaceCredentials")}
+              </Button>
+            )}
+            {onRetry && (
+              <Button onClick={onRetry}>
+                {t("connectors.business.retryEvents")}
+              </Button>
+            )}
             {onReaders && (
               <Button aria-haspopup="dialog" onClick={onReaders}>
                 {t("connectors.tgbiz.changeReaders")}
@@ -409,11 +446,6 @@ function BusinessAccountRow({
                 {t("chatplan.menu")}
               </Button>
             )}
-            {onCredentials && !credentialsFirst && (
-              <Button aria-haspopup="dialog" onClick={onCredentials}>
-                {t("connectors.business.replaceCredentials")}
-              </Button>
-            )}
             {/* Resume is the row's action unless credentials hold that place. */}
             {capture && (capturing || credentialsFirst) && (
               <CaptureButton
@@ -422,19 +454,6 @@ function BusinessAccountRow({
                 enabled={!capturing}
                 focus={captureFocus}
               />
-            )}
-            {Check && canManage && (
-              <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
-                {t("connectors.whatsapp.checkSetup")}
-              </Button>
-            )}
-            <Button aria-haspopup="dialog" onClick={onSetup}>
-              {t("connectors.business.setup")}
-            </Button>
-            {onRetry && (
-              <Button onClick={onRetry}>
-                {t("connectors.business.retryEvents")}
-              </Button>
             )}
             {onDisconnect && (
               <Button
@@ -459,6 +478,18 @@ function BusinessAccountRow({
       </ProviderRow>
     </div>
   );
+}
+
+/** Why the provider refused the account's credentials, in its own words. */
+function credentialRefusal(
+  account: BusinessAccount,
+  t: ReturnType<typeof useT>,
+  reauthCopy: MessageKey | undefined,
+): string | null {
+  const renewal = renewalRefusalReason(account, t);
+  if (renewal || account.status !== "reauth_required" || !reauthCopy)
+    return renewal;
+  return t(reauthCopy);
 }
 
 /** The row's reason, with its times on a line of their own under it. */

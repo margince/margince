@@ -21,6 +21,7 @@ import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
@@ -31,6 +32,7 @@ import {
   businessAccountState,
   pollStopped,
   reapprovalReason,
+  retainsFailedWork,
 } from "./connectors.businesshealth";
 import {
   CaptureButton,
@@ -49,7 +51,11 @@ import {
   planOpener,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
-import { botStopped } from "./connectors.telegram";
+import {
+  botStopped,
+  CheckedBotDialog,
+  linkedStopReason,
+} from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
   BusinessVisibilityDialog,
@@ -129,6 +135,9 @@ function BusinessRow({
   now,
   teamName,
   stopped,
+  stopCause,
+  onCheck,
+  onSetUp,
   capture,
   onApprove,
   onVisibility,
@@ -143,6 +152,12 @@ function BusinessRow({
   now: number;
   /** The bot that carries this account is not polling. */
   stopped: boolean;
+  /** Why it stopped, when the bot's status says. */
+  stopCause?: MessageKey;
+  /** Checks the bot this account's messages come through. */
+  onCheck: () => void;
+  /** Opens the guided steps, whose first step checks the bot again. */
+  onSetUp?: () => void;
   /** Present when this reader may pause and resume the account's capture. */
   capture?: CaptureToggle;
   onApprove?: () => void;
@@ -161,6 +176,8 @@ function BusinessRow({
   const health = {
     now,
     botStopped: stopped,
+    botCause: stopCause,
+    credentialsOnBot: true,
     reapproval: reapprovalReason(
       connection,
       { t, plural },
@@ -210,42 +227,48 @@ function BusinessRow({
         reason={businessAccountProgress(connection, t, date, health)}
         action={action}
         menu={
-          (changeReaders || plan || pause || onRetry || onDisconnect) && (
-            <OverflowMenu label={menuLabel} pending={writing}>
-              {changeReaders && (
-                <Button aria-haspopup="dialog" onClick={onVisibility}>
-                  {t("connectors.tgbiz.changeReaders")}
-                </Button>
-              )}
-              {plan && (
-                <Button aria-haspopup="dialog" onClick={onPlan}>
-                  {t("chatplan.menu")}
-                </Button>
-              )}
-              {pause && (
-                <CaptureButton
-                  toggle={toggle}
-                  id={connection.id}
-                  enabled={false}
-                  focus={captureFocus}
-                />
-              )}
-              {onRetry && (
-                <Button onClick={onRetry}>
-                  {t("connectors.business.retryEvents")}
-                </Button>
-              )}
-              {onDisconnect && (
-                <Button
-                  variant="danger"
-                  aria-haspopup="dialog"
-                  onClick={onDisconnect}
-                >
-                  {t("connectors.disconnect")}
-                </Button>
-              )}
-            </OverflowMenu>
-          )
+          <OverflowMenu label={menuLabel} pending={writing}>
+            <Button aria-haspopup="dialog" onClick={onCheck}>
+              {t("connectors.telegramSetup.check")}
+            </Button>
+            {onSetUp && (
+              <Button aria-haspopup="dialog" onClick={onSetUp}>
+                {t("connectors.business.setup")}
+              </Button>
+            )}
+            {onRetry && (
+              <Button onClick={onRetry}>
+                {t("connectors.business.retryEvents")}
+              </Button>
+            )}
+            {changeReaders && (
+              <Button aria-haspopup="dialog" onClick={onVisibility}>
+                {t("connectors.tgbiz.changeReaders")}
+              </Button>
+            )}
+            {plan && (
+              <Button aria-haspopup="dialog" onClick={onPlan}>
+                {t("chatplan.menu")}
+              </Button>
+            )}
+            {pause && (
+              <CaptureButton
+                toggle={toggle}
+                id={connection.id}
+                enabled={false}
+                focus={captureFocus}
+              />
+            )}
+            {onDisconnect && (
+              <Button
+                variant="danger"
+                aria-haspopup="dialog"
+                onClick={onDisconnect}
+              >
+                {t("connectors.disconnect")}
+              </Button>
+            )}
+          </OverflowMenu>
         }
       >
         {retryOutcome}
@@ -284,6 +307,7 @@ export function TelegramBusinessRows({
   const [disconnecting, setDisconnecting] = useState<BusinessConnection | null>(
     null,
   );
+  const [checkingBot, setCheckingBot] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
   const retry = useRetryEvents(BUSINESS_LINKS_KEY);
   const capture = useCaptureToggle(BUSINESS_LINKS_KEY);
@@ -335,12 +359,13 @@ export function TelegramBusinessRows({
                 connection={connection}
                 now={now}
                 stopped={botStopped(bot.status) || pollStopped(bot)}
+                stopCause={linkedStopReason(bot.status)}
+                onCheck={() => setCheckingBot(true)}
+                onSetUp={onSetUp}
                 capture={capture}
-                // No field says whether work is retained; the row reports
-                // what was queued.
                 onRetry={
                   connection.status === "connected" &&
-                  connection.captureEnabled !== false
+                  retainsFailedWork(connection)
                     ? () => retry.mutate(connection.id)
                     : undefined
                 }
@@ -402,6 +427,9 @@ export function TelegramBusinessRows({
             void refresh();
           }}
         />
+      )}
+      {checkingBot && (
+        <CheckedBotDialog bot={bot} onClose={() => setCheckingBot(false)} />
       )}
       {planning && (
         <ConversationHandlingDialog

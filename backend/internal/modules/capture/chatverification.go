@@ -48,13 +48,20 @@ const (
 // unsealWhatsApp reads a live number and one of its sealed values. The caller
 // holds the admin gate.
 func (s *ChannelStore) unsealWhatsApp(ctx context.Context, id ids.UUID, ref whatsappSealedRef) (WhatsAppConnection, []byte, error) {
+	connection, sealed, _, err := s.unsealWhatsAppRef(ctx, id, ref)
+	return connection, sealed, err
+}
+
+// unsealWhatsAppRef also names the vault handle it opened, so a later write can
+// tell whether the row still holds the secret that was used.
+func (s *ChannelStore) unsealWhatsAppRef(ctx context.Context, id ids.UUID, ref whatsappSealedRef) (WhatsAppConnection, []byte, keyvault.Ref, error) {
 	if s.vault == nil {
-		return WhatsAppConnection{}, nil, ErrChannelWiringIncomplete
+		return WhatsAppConnection{}, nil, "", ErrChannelWiringIncomplete
 	}
 	var connection WhatsAppConnection
 	var sealed []byte
+	var handle string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var handle string
 		if err := tx.QueryRow(ctx, `SELECT `+string(ref)+` FROM channel_connection
  WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR SHARE`, pgx.NamedArgs{"id": id}).Scan(&handle); err != nil {
 			return err
@@ -70,9 +77,9 @@ func (s *ChannelStore) unsealWhatsApp(ctx context.Context, id ids.UUID, ref what
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return WhatsAppConnection{}, nil, apperrors.ErrNotFound
+		return WhatsAppConnection{}, nil, "", apperrors.ErrNotFound
 	}
-	return connection, sealed, err
+	return connection, sealed, keyvault.Ref(handle), err
 }
 
 // GetWhatsAppConnectionVerification keeps the returned challenge token out of caches.

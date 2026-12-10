@@ -36,6 +36,15 @@ If you close the steps before you pick, opening them again shows the numbers aga
 For every channel, the page address keeps your place in the steps, so they open where they were when you load the page again. If you close them before **Done**, choose **Add customer channel** again. The steps open on the step you closed them on. If the account you connected or picked, or the bot, is gone, they go back to the step that sets it up. Another channel starts at its first step.
 Also called: add customer channel, set up a customer chat, connect a messaging account.
 
+### What is the Meta app for WhatsApp?
+<!-- opens: settings/integrations -->
+The **Meta app for WhatsApp** is the one Meta app that **Connect with Meta** logs a business in with. It is a row on the **WhatsApp Business** card, under the numbers, and it is optional. A number you enter by hand with **Enter details** uses its own access token and app secret, so it captures without this app, and **Not set up** on the row is no fault.
+
+Set it up when businesses should connect a number by logging in to Meta, with no ID, token or webhook to copy. Whoever runs Margince registers the app in Meta and enters its app ID, app secret and Embedded Signup configuration ID. **Set up Meta app** lists each step. Once all three are saved, **Connect with Meta** shows in **Add customer channel**.
+
+Removing the app does not disconnect a number. Numbers already connected keep their own copy of the secret and keep receiving; only new connections through Meta stop.
+Also called: Meta app, WhatsApp Embedded Signup app, what is the Meta app row.
+
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
 To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business** and **Connect with Meta**. On a **WhatsApp Business** card with no number yet, **Set up** on the **WhatsApp number** row opens the same steps. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, the steps open again: pick the number and its reader team and choose **Connect number**. The steps then go on to the test message.

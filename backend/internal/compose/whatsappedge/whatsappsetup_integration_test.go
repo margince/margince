@@ -6,13 +6,13 @@
 package whatsappedge_test
 
 // The admin's Verify and connect over a real Postgres, with Meta's Graph API
-// faked by whatsapptest. A refused step writes nothing, the subscription is
-// made once per account, and a check of a live number never changes it.
+// faked by whatsapptest. A refused step writes nothing, and the subscription
+// is made once per account. A check changes a live number only on Meta's
+// verdict on its token.
 
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -173,23 +173,27 @@ func TestAFailedSubscriptionIsRetriedWithoutDuplicates(t *testing.T) {
 	}
 }
 
-func TestCheckingALiveConnectionNeverTakesItOffline(t *testing.T) {
+// liveRow is the connection's status and its audit count, read as the owner.
+func (e *env) liveRow(t *testing.T, id ids.UUID) (string, int) {
+	t.Helper()
+	var status string
+	var audits int
+	if err := e.owner.QueryRow(context.Background(), `SELECT status, (SELECT count(*) FROM audit_log WHERE entity_id = $1)
+		 FROM channel_connection WHERE id = $1`, id).Scan(&status, &audits); err != nil {
+		t.Fatal(err)
+	}
+	return status, audits
+}
+
+func TestACheckChangesALiveConnectionOnlyOnMetasTokenVerdict(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	graph := withGraph(t, e)
 	live := e.connectUnder(t, "p2", "app-secret-live", "w1")
 	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: live.secret}
-	state := func() string {
-		var version, audits int
-		if err := e.owner.QueryRow(context.Background(), `SELECT version, (SELECT count(*) FROM audit_log WHERE entity_id = $1)
-			 FROM channel_connection WHERE id = $1`, live.conn.ID).Scan(&version, &audits); err != nil {
-			t.Fatal(err)
-		}
-		return fmt.Sprint(version, "/", audits)
-	}
-	before := state()
-
 	graph.CheckCallback = func(hook whatsapp.Webhook) bool { return e.challenge(hook.VerifyToken).Code == http.StatusOK }
+	_, audits := e.liveRow(t, live.conn.ID)
+
 	_, setup, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook)
 	if err != nil || !setup.SubscribedNow || setup.Number.ID != "p2" {
 		t.Fatalf("checking a hand-connected number got %+v, %v; want it verified and the missing subscription made", setup, err)
@@ -198,16 +202,62 @@ func TestCheckingALiveConnectionNeverTakesItOffline(t *testing.T) {
 		t.Errorf("the check subscribed with %+v, want this installation's address and the number's verify token", hook)
 	}
 
+	numbers := graph.Numbers["w1"]
+	graph.Numbers["w1"] = []whatsapp.PhoneNumber{numbers[0]}
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); setupCode(err) != capture.SetupNumberNotInAccount {
+		t.Errorf("a check of a number Meta no longer lists got %v, want %s", err, capture.SetupNumberNotInAccount)
+	}
+	graph.Numbers["w1"] = numbers
+	if status, after := e.liveRow(t, live.conn.ID); status != "connected" || after != audits {
+		t.Errorf("checks that Meta's token verdict did not fail left status %q and %d audit rows, want connected and %d", status, after, audits)
+	}
+
 	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true, Secret: live.secret}
 	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); setupCode(err) != capture.SetupTokenRejected {
 		t.Errorf("a check with an expired token got %v, want whatsapp_token_rejected", err)
 	}
-	if after := state(); after != before {
-		t.Errorf("checks changed the connection or wrote audit rows: version/audits %s before, %s after", before, after)
+	if status, after := e.liveRow(t, live.conn.ID); status != "reauth_required" || after != audits+1 {
+		t.Errorf("a refused token left status %q and %d audit rows, want reauth_required and one audit row more than %d", status, after, audits)
 	}
 	body := []byte(strings.Replace(string(batch(change("p2", msg("wamid.LIVE", "still here")))), `"id":"waba"`, `"id":"w1"`, 1))
 	if rec := e.post(body, sign(live.secret, body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {
-		t.Errorf("after a failed check the number answered %d and stored %d items, want it still receiving", rec.Code, e.rawRows(t))
+		t.Errorf("after a refused token the number answered %d and stored %d items, want text still received", rec.Code, e.rawRows(t))
+	}
+
+	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: live.secret}
+	conn, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook)
+	if err != nil || conn.Status != "connected" {
+		t.Fatalf("a check Meta accepts again got %q, %v; want the number connected", conn.Status, err)
+	}
+	if status, after := e.liveRow(t, live.conn.ID); status != "connected" || after != audits+2 {
+		t.Errorf("an accepted token left status %q and %d audit rows, want connected and two audit rows more than %d", status, after, audits)
+	}
+}
+
+// A replacement made while a check waits on Meta is newer than the check's
+// verdict, so the verdict leaves the row to the replacement.
+func TestATokenVerdictLeavesARowWhoseTokenWasReplacedDuringTheCheck(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withGraph(t, e)
+	live := e.connectUnder(t, "p2", "app-secret-live", "w1")
+	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true, Secret: live.secret}
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); setupCode(err) != capture.SetupTokenRejected {
+		t.Fatalf("a check with an expired token got %v, want whatsapp_token_rejected", err)
+	}
+	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: live.secret}
+	graph.CheckCallback = func(whatsapp.Webhook) bool {
+		if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET credential_ref = 'replaced-meanwhile' WHERE id = $1`, live.conn.ID); err != nil {
+			t.Error(err)
+		}
+		return true
+	}
+
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); err != nil {
+		t.Fatalf("the check got %v, want Meta's acceptance", err)
+	}
+	if status, _ := e.liveRow(t, live.conn.ID); status != "reauth_required" {
+		t.Errorf("a verdict on a replaced token set status %q, want reauth_required left for the replacement", status)
 	}
 }
 

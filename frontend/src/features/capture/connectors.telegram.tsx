@@ -58,6 +58,21 @@ const TELEGRAM_STOP_REASON: Partial<
   reauth_required: "connectors.telegramTokenReason",
 };
 
+// The same causes as worded on a linked account's row, which sends the reader
+// to the bot row, where the fix is.
+const LINKED_STOP_REASON: typeof TELEGRAM_STOP_REASON = {
+  error: "connectors.tgbiz.botRival",
+  reauth_required: "connectors.tgbiz.botTokenRefused",
+};
+
+/** Why a stopped bot's linked accounts receive nothing, when the bot's status
+ *  says. */
+export function linkedStopReason(
+  status: ChannelConnection["status"],
+): MessageKey | undefined {
+  return LINKED_STOP_REASON[status];
+}
+
 /** Whether a bot no longer polls, so nothing reaches its linked accounts. */
 export function botStopped(status: ChannelConnection["status"]): boolean {
   return Object.hasOwn(TELEGRAM_STOP_REASON, status);
@@ -260,8 +275,8 @@ function BotConnectionRow({
   );
 }
 
-// The setup check of one bot, led by the same reason its row gives.
-function CheckedBotDialog({
+/** The setup check of one bot, led by the same reason its row gives. */
+export function CheckedBotDialog({
   bot,
   onClose,
 }: Readonly<{ bot: ChannelConnection; onClose: () => void }>) {

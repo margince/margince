@@ -32,8 +32,17 @@ describe("business connection evidence", () => {
     ).toEqual({ tone: "success", label: "connectors.business.receiving" });
   });
 
+  it("names refused credentials as a Telegram bot does, whatever came in", () => {
+    expect(
+      businessAccountState({
+        status: "reauth_required",
+        lastReceivedAt: "2026-11-01T10:00:00Z",
+        lastErrorClass: "auth",
+      }),
+    ).toEqual({ tone: "warning", label: "connectors.statusReauth" });
+  });
+
   it.each([
-    { status: "reauth_required" },
     { status: "connected", lastErrorClass: "auth" },
     { status: "connected", lastErrorClass: "retained_events" },
     { status: "connected", lastErrorClass: "forbidden" },
@@ -82,7 +91,7 @@ it("keeps credential guidance visible while capture is off", () => {
     translate("en", key, params);
   expect(businessAccountState(paused)).toEqual({
     tone: "warning",
-    label: "connectors.business.attention",
+    label: "connectors.statusReauth",
   });
   expect(businessAccountProgress(paused, say, () => "unused")).toContain(
     en["connectors.business.reauthHelp"],

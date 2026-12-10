@@ -12264,9 +12264,12 @@ export interface paths {
          * Check a connected number with Meta, and subscribe the app when it is missing.
          * @description Reads the number from `GET /{waba-id}/phone_numbers` and the subscription from
          *     `GET /{waba-id}/subscribed_apps` with the connection's sealed token. When the token's app is
-         *     not subscribed it subscribes it with `POST` and reads the subscription again. The
-         *     connection is not changed, whatever Meta answers, so a failed check never takes a working
-         *     number offline; run it again after fixing the cause. Admin only, in a signed-in session.
+         *     not subscribed it subscribes it with `POST` and reads the subscription again. Only Meta's
+         *     verdict on the token changes the connection: a refused token (`whatsapp_token_rejected`)
+         *     moves a `connected` number to `reauth_required`, and a later check Meta accepts moves it
+         *     back. Any other failure leaves it as it was, so run the check again after fixing the cause.
+         *     Both moves apply only while the number still holds the token the check used. Admin only, in a
+         *     signed-in session.
          *     A refusal answers `422` or `502` with a `code`: those of the number lookup,
          *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
          *     `override_callback_uri` names another address, another installation's later signup took the
@@ -36139,8 +36142,11 @@ export interface components {
             phoneNumberId: string;
             /** @description The number in the form WhatsApp shows it. Display only. */
             displayPhoneNumber: string;
-            /** @enum {string} */
-            status: "connected" | "disconnected";
+            /**
+             * @description `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
+             * @enum {string}
+             */
+            status: "connected" | "reauth_required" | "disconnected";
             /** Format: date-time */
             connectedAt: string;
             /**

@@ -66,13 +66,20 @@ describe("the Telegram Business accounts", () => {
     ).toBeNull();
     await openActions(user, "Jonas Weiss");
     for (const key of [
+      "connectors.telegramSetup.check",
+      "connectors.business.setup",
       "connectors.tgbiz.changeReaders",
       "connectors.capture.pause",
-      "connectors.business.retryEvents",
       "connectors.disconnect",
     ] as const) {
       expect(await menuItem(key)).toBeVisible();
     }
+    // Nothing failed, so there is nothing to retry.
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    ).toBeNull();
 
     expect(
       within(rows[2]).getByText(
@@ -87,7 +94,24 @@ describe("the Telegram Business accounts", () => {
     ).toBeNull();
   });
 
-  it("offers a switched-off account only Disconnect", async () => {
+  it("checks the bot and reopens the guided steps from an account row", async () => {
+    stubApi({ accounts: [live] });
+    const user = userEvent.setup();
+    render();
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.telegramSetup.check"));
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.business.setup"));
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(globalThis.location.hash).toContain("add_channel=account");
+    globalThis.history.replaceState(null, "", "/");
+  });
+
+  it("offers a switched-off account no capture verbs", async () => {
     stubApi({ accounts: [off] });
     const user = userEvent.setup();
     render();
