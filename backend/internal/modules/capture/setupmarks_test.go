@@ -180,6 +180,30 @@ func TestAStalledStoreDoesNotHoldTheZaloAnswer(t *testing.T) {
 	}
 }
 
+// stalledReads never answers a read until the test ends, whatever its context
+// says, as the bus client waits out a reply.
+type stalledReads struct {
+	memoryMarks
+	release chan struct{}
+}
+
+func (m *stalledReads) LastOf(context.Context, []string) ([]time.Time, error) {
+	<-m.release
+	return nil, nil
+}
+
+func TestAReadThatIgnoresItsDeadlineStillGivesUp(t *testing.T) {
+	marks := &stalledReads{release: make(chan struct{})}
+	t.Cleanup(func() { close(marks.release) })
+	checks := NewSetupChecks(func() SetupMarks { return marks }, func() time.Time { return setupCheckedAt }, slog.New(slog.DiscardHandler))
+	// A request out of time stands for one past setupMarkWait, without a real wait.
+	spent, cancel := context.WithDeadline(t.Context(), time.Unix(0, 0))
+	defer cancel()
+	if at, read := checks.zaloReached(spent); at != nil || read {
+		t.Errorf("a read that never answered gave %v read=%t, want none read=false", at, read)
+	}
+}
+
 func TestAnUnreadMarkIsToldApartFromNoMark(t *testing.T) {
 	read := ChannelHandlers{}.WithSetupChecks(checksOver(&memoryMarks{at: map[string]time.Time{}}, &bytes.Buffer{}))
 	if at, ok := read.setup.zaloReached(t.Context()); at != nil || !ok {

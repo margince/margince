@@ -16,6 +16,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -186,6 +187,9 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 	return conn, setup, nil
 }
 
+// whatsappVerdictWrite bounds the write of a token verdict once the request is gone.
+const whatsappVerdictWrite = 5 * time.Second
+
 // checkWhatsAppToken asks Meta with the sealed token and records its verdict.
 func (s *ChannelStore) checkWhatsAppToken(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, WhatsAppSetup, error) {
 	conn, token, version, err := s.unsealWhatsAppRef(ctx, id, whatsappAccessTokenRef)
@@ -193,7 +197,10 @@ func (s *ChannelStore) checkWhatsAppToken(ctx context.Context, id ids.UUID, webh
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
 	setup, err := s.checkWhatsAppWith(ctx, id, conn, string(token), webhookURL)
-	status, verdictErr := s.recordWhatsAppTokenVerdict(ctx, id, version, err)
+	// Meta's verdict on the token holds even when the admin left before the check ended.
+	verdictCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), whatsappVerdictWrite)
+	defer cancel()
+	status, verdictErr := s.recordWhatsAppTokenVerdict(verdictCtx, id, version, err)
 	if verdictErr != nil && err == nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, verdictErr
 	}

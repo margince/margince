@@ -105,11 +105,28 @@ func (c SetupChecks) lastOf(ctx context.Context, keys []string) (moments []*time
 	if store == nil {
 		return moments, true
 	}
+	// The bus client ignores a context's deadline once a reply is awaited, so the
+	// wait is bounded here, as mark bounds its write.
 	reading, cancel := context.WithTimeout(ctx, setupMarkWait)
 	defer cancel()
-	held, err := store.LastOf(reading, keys)
-	if err != nil || len(held) != len(keys) {
-		c.log.WarnContext(ctx, "capture: the setup checks could not be read", "marks", len(keys), "err", err)
+	type answer struct {
+		held []time.Time
+		err  error
+	}
+	answered := make(chan answer, 1)
+	go func() {
+		held, err := store.LastOf(reading, keys)
+		answered <- answer{held, err}
+	}()
+	var got answer
+	select {
+	case got = <-answered:
+	case <-reading.Done():
+		got.err = reading.Err()
+	}
+	held := got.held
+	if got.err != nil || len(held) != len(keys) {
+		c.log.WarnContext(ctx, "capture: the setup checks could not be read", "marks", len(keys), "err", got.err)
 		return moments, false
 	}
 	for i, at := range held {
