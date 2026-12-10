@@ -49,12 +49,12 @@ func (p pstReader) Walk(ctx context.Context, folderIDs []uint64, fn func(pstimpo
 // WalkFrom starts a folder at its skip-th message. A reader that can seek to a
 // row of the contents table does, so a resumed page costs one page. One that
 // cannot reads past the skipped messages.
-func (p pstReader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(pstimport.Message) error) error {
+func (p pstReader) WalkFrom(ctx context.Context, folderID uint64, skip, limit int, fn func(pstimport.Message) error) error {
 	wrapped := func(m pstfile.Message) error { return fn(pstimport.Message(m)) }
 	if seeker, ok := any(p.r).(interface {
-		WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(pstfile.Message) error) error
+		WalkFrom(ctx context.Context, folderID uint64, skip, limit int, fn func(pstfile.Message) error) error
 	}); ok {
-		return translatePST(seeker.WalkFrom(ctx, folderID, skip, wrapped))
+		return translatePST(seeker.WalkFrom(ctx, folderID, skip, limit, wrapped))
 	}
 	seen := 0
 	return translatePST(p.r.Walk(ctx, []uint64{folderID}, func(m pstfile.Message) error {

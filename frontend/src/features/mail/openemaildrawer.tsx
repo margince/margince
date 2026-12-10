@@ -109,7 +109,7 @@ export function OpenEmailDrawer({
         notice={replied === shown ? t("email.thread.replied") : undefined}
         renderRelated={() => (
           <>
-            <ScheduledOrigin activityId={activityId ?? undefined} zone={zone} />
+            <ScheduledOrigin activityId={activityId ?? undefined} />
             <SourceCommitmentReview
               activityId={activityId ?? undefined}
               open={activityId !== null}

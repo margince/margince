@@ -429,7 +429,7 @@ func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
 	}
 	from := func(skip int) []Message {
 		var out []Message
-		err := r.WalkFrom(context.Background(), inbox, skip, func(m Message) error { out = append(out, m); return nil })
+		err := r.WalkFrom(context.Background(), inbox, skip, 0, func(m Message) error { out = append(out, m); return nil })
 		if err != nil {
 			t.Fatalf("WalkFrom(%d): %v", skip, err)
 		}
@@ -448,7 +448,7 @@ func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
 	if got := from(1000); len(got) != 0 {
 		t.Errorf("skip beyond the end yielded %d", len(got))
 	}
-	if err := r.WalkFrom(context.Background(), 1, 0, func(Message) error { return nil }); err == nil {
+	if err := r.WalkFrom(context.Background(), 1, 0, 0, func(Message) error { return nil }); err == nil {
 		t.Errorf("unknown folder must be refused")
 	}
 }

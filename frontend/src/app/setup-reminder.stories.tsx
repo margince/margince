@@ -116,9 +116,6 @@ export const NeedsReconnect: Story = {
   play: openPanel,
 };
 
-// The default world opened: booking shows the grey Waiting badge.
-export const Waiting: Story = { play: openPanel };
-
 // Mail, voice and booking done: connecting an AI tool is the one step left.
 export const AiToolLeft: Story = {
   render: () =>

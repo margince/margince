@@ -61,3 +61,18 @@ it("draws nothing when the installation offers no folder", () => {
   );
   expect(container).toBeEmptyDOMElement();
 });
+
+it("says the list is cut short when the walk stopped early", () => {
+  render(
+    <StoryProviders>
+      <FolderChoice
+        folders={folders}
+        partial
+        picked={[]}
+        disabled={false}
+        onChange={vi.fn()}
+      />
+    </StoryProviders>,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent(/cut short/);
+});

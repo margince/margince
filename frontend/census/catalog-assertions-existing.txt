@@ -12,7 +12,6 @@ src/app/palette.configuration.test.tsx	00b3a2bd58ee0b66d39b 41ce958d8e83f5834b82
 src/app/palette.searchload.test.tsx	5cb18e6f17cf1fb7e895
 src/app/palette.test.tsx	037225a576e1ee25d6e2 484534d8d470a0890b23
 src/app/paletterecents.test.tsx	10cecff77d6cbc6735fb d746620bf85ce0731c2b fb5a0510de1fa372d8d7
-src/app/setup-reminder.personal.test.tsx	07c33c6fd4a2e0e6e05c 318d062b79dbbeed0aed 7f41a756c5c0ce76c2c7 9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632 d425016efb880b3bd676
 src/app/setup-reminder.stories.tsx	9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632 9d9e9d9515b1dbc97632
 src/app/setup-reminder.test.tsx	0a287d1448a614d39c0c 16570717fb2c623a95a6 16570717fb2c623a95a6 1963d007832005198b83 3ee9848210afeb861471 4901bf9636566b142d11 54e289667d40e061afae 54e289667d40e061afae 9d9e9d9515b1dbc97632 b5228af771ab2171083e b5228af771ab2171083e b5228af771ab2171083e bc8ad7adcc3e5fd26bfa cf006aa47358a0108963 e8e8b320d5830ee2128e
 src/app/shelltitle.stories.tsx	3f986ccbcd8b76af5932
@@ -29,7 +28,7 @@ src/components/sourcereviewdialog.stories.tsx	3811296c0d1096578ccc
 src/components/taskreminder.test.tsx	701d662d7c5188397105
 src/components/workareas.test.tsx	9f4649cb45c9dc289fcf a45a253513353b6e907f
 src/design-system/airuntimechip.stories.tsx	140df3cafe0b32c01ddc
-src/design-system/checklist.test.tsx	b7827566092aee047a98 c553b1dab202b8c3f202 c870d9d5c7cd16f73647
+src/design-system/checklist.test.tsx	b7827566092aee047a98
 src/design-system/choicelist.test.tsx	0e7a832f1b90f4ede433
 src/design-system/clipboardcopy.test.tsx	17d2b9fcd32166c9f378 42afbdb428e27618ae9c 42afbdb428e27618ae9c 53d9a00fa754918d18ba 8e55ebf1c3830eedd727 8f6829b91479bab866d3 8f6829b91479bab866d3 c738d916cd0d79eb4e08 c738d916cd0d79eb4e08 e16f7f0fcac3b3e79c5d e16f7f0fcac3b3e79c5d ecc0c58237d666fdd260 ecc0c58237d666fdd260
 src/design-system/confirmmodal.test.tsx	80b89ff753297f4f636d
