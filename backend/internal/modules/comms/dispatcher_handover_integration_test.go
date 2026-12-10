@@ -145,3 +145,35 @@ func TestACancelBetweenAcceptanceAndReceiptIsRefused(t *testing.T) {
 		t.Errorf("status = %q, want sent", status)
 	}
 }
+
+// An IMAP mailbox cannot find a prior send, so its user mail row carries the
+// in-flight marker, and the schema must take it.
+func TestAUserMailRowTakesTheInFlightMarkerAndRefusesCancel(t *testing.T) {
+	t.Parallel()
+	e := setupStore(t)
+	id := e.stage(t, e.baseInput(e.activity, "msg-imap-inflight@example.com"))
+
+	if err := e.store.MarkInFlight(e.ctx, id); err != nil {
+		t.Fatalf("MarkInFlight on a user mail row: %v", err)
+	}
+	if !e.handedOver(t, id) {
+		t.Error("MarkInFlight left no handover marker")
+	}
+	if err := e.cancelBySender(id); !errors.Is(err, ErrTerminal) {
+		t.Fatalf("cancel = %v, want ErrTerminal once the mail is in flight", err)
+	}
+}
+
+func TestAMailboxWithoutAPriorSendLookupDelivers(t *testing.T) {
+	t.Parallel()
+	e := setupStore(t)
+	id := e.stage(t, e.baseInput(e.activity, "msg-imap-sends@example.com"))
+	sender := &noLookupSender{}
+
+	if outcome, _, err := e.handoverDispatcher(sender, &stubConsent{}).DispatchWithWait(e.ctx, id); outcome != OutcomeSent {
+		t.Fatalf("dispatch → %v (%v), want sent: the in-flight write must not be refused", outcome, err)
+	}
+	if sender.calls != 1 {
+		t.Errorf("calls = %d, want one transmission", sender.calls)
+	}
+}

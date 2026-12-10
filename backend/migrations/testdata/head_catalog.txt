@@ -3360,7 +3360,6 @@ public.comms_outbound.comms_outbound_bounce_recipient_stated CHECK (((bounce_rec
 public.comms_outbound.comms_outbound_cc_array CHECK ((jsonb_typeof(cc) = 'array'::text))
 public.comms_outbound.comms_outbound_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES capture_connection(id) ON DELETE SET NULL
 public.comms_outbound.comms_outbound_execution_authority CHECK ((execution_authority = ANY (ARRAY['supported'::text, 'instruction'::text])))
-public.comms_outbound.comms_outbound_inflight_cannot_detect_prior_send CHECK (((inflight_at IS NULL) OR (channel_user_id IS NOT NULL) OR (sender_kind = 'controller'::text)))
 public.comms_outbound.comms_outbound_instruction_id_fkey FOREIGN KEY (instruction_id) REFERENCES communication_instruction(id) ON DELETE RESTRICT
 public.comms_outbound.comms_outbound_instruction_shape CHECK (((execution_authority = 'instruction'::text) = (instruction_id IS NOT NULL)))
 public.comms_outbound.comms_outbound_link_id_fkey FOREIGN KEY (link_id) REFERENCES confirm_token(id) ON DELETE SET NULL

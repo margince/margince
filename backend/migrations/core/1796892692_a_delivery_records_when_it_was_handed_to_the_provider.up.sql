@@ -4,3 +4,7 @@
 SET LOCAL lock_timeout = '3s';
 
 ALTER TABLE comms_outbound ADD COLUMN IF NOT EXISTS handover_at timestamptz;
+
+-- Whether a retry can detect a prior send belongs to the connector, not the row:
+-- an IMAP mailbox needs inflight_at on a user mail row, and this check refused it.
+ALTER TABLE comms_outbound DROP CONSTRAINT IF EXISTS comms_outbound_inflight_cannot_detect_prior_send;

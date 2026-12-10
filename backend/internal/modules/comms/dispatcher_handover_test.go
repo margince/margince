@@ -108,3 +108,16 @@ func TestTheHandoverIsMarkedBeforeTheProviderCall(t *testing.T) {
 		t.Error("the provider was called before the handover marker was set")
 	}
 }
+
+func TestAMailboxWithoutAPriorSendLookupIsMarkedBothWays(t *testing.T) {
+	store := &fakeStore{delivery: liveDelivery()}
+	sender := &noLookupSender{fakeSender: fakeSender{err: fmt.Errorf("imap: %w", connector.ErrUnreachable)}}
+	d := newTestDispatcher(store, fakeResolver{sender: sender, granted: []string{sendScope}}, &stubConsent{})
+
+	if outcome, _ := dispatch(context.Background(), d, store.delivery.ID); outcome != OutcomeRetry {
+		t.Fatalf("outcome=%s, want a retry", outcome)
+	}
+	if store.marked != 1 || !store.handedOver {
+		t.Errorf("marked=%d handedOver=%v, want the in-flight and handover markers both set", store.marked, store.handedOver)
+	}
+}
