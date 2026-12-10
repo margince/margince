@@ -245,7 +245,10 @@ func adoptHistoryFileTx(ctx context.Context, tx pgx.Tx, source json.RawMessage) 
 	var s struct {
 		File string `json:"file"`
 	}
-	if err := json.Unmarshal(source, &s); err != nil || s.File == "" {
+	if err := json.Unmarshal(source, &s); err != nil {
+		return fmt.Errorf("capture: reading the file import source: %w", err)
+	}
+	if s.File == "" {
 		return nil
 	}
 	for _, key := range []string{s.File, strings.TrimSuffix(s.File, historyFileExt) + historyFileIndexExt} {
