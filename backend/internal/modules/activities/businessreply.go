@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -28,10 +29,13 @@ type businessReply struct {
 	provider, threadKey string
 	link, seat, entity  ids.UUID
 	customerKeys        []string
-	live                bool
-	mayReply            bool
-	reader              bool
-	lastInbound         *time.Time
+	// accountScopes are the link's own ids. A network scopes a user id to one of
+	// them or to none: Zalo to the OA, a WhatsApp BSUID to the business account.
+	accountScopes []string
+	live          bool
+	mayReply      bool
+	reader        bool
+	lastInbound   *time.Time
 }
 
 // windowClosesAt is when the network stops taking a reply, nil when the
@@ -45,13 +49,12 @@ func (b businessReply) windowClosesAt() *time.Time {
 
 // standing is this reply's side of connector.AllowChannelSend.
 func (b businessReply) standing(sender principal.Principal, now time.Time) connector.SendStanding {
-	closes := b.windowClosesAt()
 	return connector.SendStanding{
 		SenderIsHuman:      sender.Type == principal.PrincipalHuman,
 		SenderReadsAccount: b.reader,
 		AccountLive:        b.live,
 		AccountMayReply:    b.mayReply,
-		WindowOpen:         closes != nil && now.Before(*closes),
+		WindowOpen:         connector.BusinessReplyWindowOpen(b.provider, b.lastInbound, now),
 	}
 }
 
@@ -79,6 +82,7 @@ var businessReplyFactsSQL = `
 	SELECT coalesce(anchor.channel_provider, ''), coalesce(anchor.thread_key, ''),
 	       coalesce(account.id, ` + noID + `), coalesce(seat.id, ` + noID + `),
 	       coalesce(` + storekit.ChannelEntitySQL("account") + `, ` + noID + `),
+	       ARRAY[coalesce(account.account_id, ''), coalesce(account.channel_id, '')],
 	       coalesce((SELECT k.business_chat_customer_keys FROM activity k
 	          JOIN channel_connection k_link ON k_link.id = k.business_chat_link_id
 	          WHERE k.thread_key = anchor.thread_key AND k_link.provider = account.provider
@@ -88,8 +92,7 @@ var businessReplyFactsSQL = `
 	       coalesce(` + storekit.BusinessLinkLiveSQL("account") + `, false),
 	       coalesce(` + storekit.BusinessLinkMayReplySQL("account") + `, false),
 	       %s,
-	       (SELECT max(i.occurred_at) FROM activity i
-	         WHERE i.thread_key = anchor.thread_key AND i.kind = 'message' AND i.direction = 'inbound')
+	       ` + storekit.BusinessThreadLastInboundSQL("anchor.thread_key") + `
 	  FROM anchor LEFT JOIN channel_connection account ON account.id = anchor.link_id
 	  LEFT JOIN capture_connection seat ON seat.id = account.seat_id`
 
@@ -99,7 +102,7 @@ func readBusinessReplyTx(ctx context.Context, tx pgx.Tx, anchor ids.UUID, sender
 	var b businessReply
 	query := fmt.Sprintf(businessReplyFactsSQL, auth.SeatReadsSharedMailboxSQL("seat", "@sender::uuid"))
 	err := tx.QueryRow(ctx, query, pgx.StrictNamedArgs{"anchor_id": anchor, "sender": sender}).Scan(
-		&b.provider, &b.threadKey, &b.link, &b.seat, &b.entity, &b.customerKeys,
+		&b.provider, &b.threadKey, &b.link, &b.seat, &b.entity, &b.accountScopes, &b.customerKeys,
 		&b.live, &b.mayReply, &b.reader, &b.lastInbound)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return businessReply{}, nil
@@ -125,10 +128,21 @@ func (s *Store) resolveBusinessConversation(ctx context.Context, tx pgx.Tx, anch
 	if err := connector.AllowChannelSend(connector.PurposeReply, provider, out.threadKey, reply.standing(sender, s.now())); err != nil {
 		return err
 	}
-	_, customer, _ := connector.BusinessConversation(provider, out.threadKey)
-	out.recipient = connector.ChannelIdentity{Provider: provider, ChannelUserID: customer}
+	out.recipient = reply.customer(out.threadKey)
 	out.business = &reply
 	return nil
+}
+
+// customer is the conversation's customer under the scope capture stored them
+// with, since consent finds the contact only under that scope.
+func (b businessReply) customer(threadKey string) connector.ChannelIdentity {
+	_, conversation, _ := connector.BusinessConversation(b.provider, threadKey)
+	for _, scope := range append([]string{""}, b.accountScopes...) {
+		if slices.Contains(b.customerKeys, storekit.BusinessChatCustomerKey(b.provider, scope, conversation)) {
+			return connector.ChannelIdentity{Provider: b.provider, AccountScope: scope, ChannelUserID: conversation}
+		}
+	}
+	return connector.ChannelIdentity{Provider: b.provider, ChannelUserID: conversation}
 }
 
 func (b *businessReply) linkID() *ids.UUID {

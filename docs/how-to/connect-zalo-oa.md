@@ -127,9 +127,9 @@ processed receipt shows as filed even when the account has an error class.
 
 Once the test message is filed, the step asks for a reply in OA Admin chat and waits for the account's
 `lastEchoAt` to be later than the test message's `lastReceivedAt`. `lastEchoAt` is the send time of the newest
-`oa_send_*` message that Margince filed through the OA, in any of its conversations. Margince refuses a reply into
-a customer's OA chat, and consumes the echo of its own question to a colleague before filing, so nothing Margince
-sent counts. While a newer receipt waits unfiled, the line says a message arrived, with the filing error if the
+`oa_send_*` message that Margince filed through the OA, in any of its conversations. Nothing Margince sent counts.
+The copy of a reply sent from Margince is filed onto that reply, which is already filed, and Margince consumes the
+echo of its own question to a colleague before filing. While a newer receipt waits unfiled, the line says a message arrived, with the filing error if the
 account has one. If nothing newer arrives 3 minutes after the reply line appears, the line names the webhook events
 for messages the OA sends and keeps waiting. **Done** does not wait for the reply.
 

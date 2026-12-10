@@ -111,7 +111,7 @@ token:
 | `CannotSend` | anything else | Nothing on this installation sends for it. It is the zero value, so a provider nobody answered for refuses instead of sending. |
 
 If "sends without a scope" turned into "cannot send", a channel provider would look capture-only.
-Every message handed to it would park, under a reason naming a connector limit that does not exist.
+Every message handed to it would park, under a reason naming a connector limit that does not exist. A reply into a business chat skips the table, because the seam already resolved its connection's own token.
 
 > **Gmail asks for more than read access.** The Gmail connector asks for two scopes on one consent:
 > `gmail.readonly` for capture and `gmail.send` for the governed outbound path. Google will not add a

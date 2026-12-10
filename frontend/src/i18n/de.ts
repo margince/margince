@@ -8913,7 +8913,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.businessReply.no_reply_right":
     "Der Kontoinhaber erlaubt keine Antworten von hier. Antworte in der Messaging-App.",
   "compose.businessReply.window_closed":
-    "Die letzte Nachricht des Kunden ist zu lange her, um von hier zu antworten. Antworte in der Messaging-App.",
+    "Keine Nachricht des Kunden ist neu genug für eine Antwort von hier. Du kannst antworten, sobald der Kunde wieder schreibt.",
   "compose.businessReply.account_offline":
     "Dieses Geschäftskonto ist nicht verbunden, daher kann keine Antwort in seinem Namen gesendet werden.",
   "invitation.answer.label": "Auf die Einladung antworten",

@@ -152,6 +152,12 @@ var businessReplyWindows = map[string]time.Duration{
 // network that takes none.
 func BusinessReplyWindow(provider string) time.Duration { return businessReplyWindows[provider] }
 
+// BusinessReplyWindowOpen reports whether a reply still goes out at now. The
+// staging check and the send ask it, so a reply that waited past it parks.
+func BusinessReplyWindowOpen(provider string, lastInbound *time.Time, now time.Time) bool {
+	return lastInbound != nil && now.Before(lastInbound.Add(BusinessReplyWindow(provider)))
+}
+
 // RepliesIntoBusinessChat reports whether a reply into this business
 // conversation can go out through the account's own link. Only the current
 // thread form counts: a retained forward keyed on its source names no account.

@@ -11,6 +11,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -52,6 +53,23 @@ func TestAConversationTheCustomerNeverWroteIntoTakesNoReply(t *testing.T) {
 	var refused *connector.BusinessReplyRefusedError
 	if !errors.As(err, &refused) || refused.Reason != connector.BusinessReplyWindowClosed || reply.windowClosesAt() != nil {
 		t.Fatalf("a reply nobody asked for = %v, want the window closed", err)
+	}
+}
+
+func TestAReplyGoesToTheCustomerUnderTheScopeCaptureStoredThemWith(t *testing.T) {
+	for _, network := range []struct {
+		provider, thread, scope, customer string
+	}{
+		{"zalo_oa", "zalo_oa:biz:4318826411:7012345678", "4318826411", "7012345678"},
+		{"whatsapp", "whatsapp:biz:106540352242922:84906520611", "", "84906520611"},
+		{"whatsapp", "whatsapp:biz:106540352242922:VN.13491208655302741918", "102290129340398", "VN.13491208655302741918"},
+	} {
+		reply := businessReply{provider: network.provider, accountScopes: []string{"4318826411", "102290129340398"}, customerKeys: []string{
+			storekit.BusinessChatCustomerKey(network.provider, network.scope, network.customer)}}
+		want := connector.ChannelIdentity{Provider: network.provider, AccountScope: network.scope, ChannelUserID: network.customer}
+		if got := reply.customer(network.thread); got != want {
+			t.Errorf("%s customer = %+v, want %+v", network.provider, got, want)
+		}
 	}
 }
 

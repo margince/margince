@@ -8676,7 +8676,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.businessReply.no_reply_right":
     "Chủ tài khoản chưa cho phép trả lời từ đây. Hãy trả lời trong ứng dụng nhắn tin.",
   "compose.businessReply.window_closed":
-    "Tin nhắn cuối của khách hàng đã quá lâu nên không thể trả lời từ đây. Hãy trả lời trong ứng dụng nhắn tin.",
+    "Không có tin nhắn nào của khách hàng đủ gần để trả lời từ đây. Bạn có thể trả lời khi khách hàng nhắn lại.",
   "compose.businessReply.account_offline":
     "Tài khoản doanh nghiệp này chưa được kết nối, nên không thể gửi trả lời thay tài khoản.",
   "invitation.answer.label": "Trả lời lời mời",

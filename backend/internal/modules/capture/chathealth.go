@@ -133,8 +133,8 @@ const chatEchoColumn = `,
 
 // recordChatEchoTx keeps the send time of a reply the capture just filed into
 // a company account's customer chat. Only the capture sink files there.
-// Margince refuses a reply into such a chat, and consumes the echo of its own
-// question to a colleague before filing. A reply filed late never moves it back.
+// A reply sent from Margince is already filed, so its copy replays onto it and
+// never reaches here. A reply filed late never moves the time back.
 func recordChatEchoTx(ctx context.Context, tx pgx.Tx, fields ActivityFields) error {
 	if fields.businessChatLink.IsZero() || fields.Direction != connector.DirectionOutbound {
 		return nil

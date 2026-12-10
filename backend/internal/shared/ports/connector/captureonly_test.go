@@ -92,6 +92,19 @@ func TestOnlyANetworkWithAReplyWindowTakesABusinessReply(t *testing.T) {
 	}
 }
 
+func TestTheReplyWindowClosesAtItsEndAndStaysShutWithoutACustomerMessage(t *testing.T) {
+	t.Parallel()
+	wrote := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+	for at, want := range map[time.Time]bool{wrote.Add(48*time.Hour - time.Second): true, wrote.Add(48 * time.Hour): false} {
+		if open := BusinessReplyWindowOpen("zalo_oa", &wrote, at); open != want {
+			t.Errorf("window open at %s = %v, want %v", at, open, want)
+		}
+	}
+	if BusinessReplyWindowOpen("zalo_oa", nil, wrote) {
+		t.Error("a conversation the customer never wrote into opened the window")
+	}
+}
+
 func TestABusinessReplyRefusalNamesItsCodeAndSaysWhy(t *testing.T) {
 	t.Parallel()
 	for _, reason := range []BusinessReplyRefusal{

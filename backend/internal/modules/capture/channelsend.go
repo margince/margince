@@ -22,6 +22,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -29,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -304,12 +306,14 @@ func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, 
 	}
 	var link ids.UUID
 	var reader bool
+	var lastInbound *time.Time
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT link.id, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`
+		return tx.QueryRow(ctx, `SELECT link.id, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`,
+			`+storekit.BusinessThreadLastInboundSQL("reply.thread_key")+`
 			FROM activity reply JOIN channel_connection link ON link.id = reply.business_chat_link_id
 			JOIN capture_connection seat ON seat.id = link.seat_id
 			WHERE reply.id = @reply AND reply.restricted_at IS NULL AND link.seat_id = @link_seat AND link.provider = @link_provider`,
-			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider}).Scan(&link, &reader)
+			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider}).Scan(&link, &reader, &lastInbound)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil, fmt.Errorf("capture: the reply names no link of the business account: %w", ErrNoConnection)
@@ -319,6 +323,10 @@ func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, 
 	}
 	if !reader {
 		return nil, nil, fmt.Errorf("capture: the sender no longer reads this business account: %w", ErrSharedReplyRefused)
+	}
+	// A reply that waited in the queue past the window parks; Zalo would take it at a charge.
+	if !connector.BusinessReplyWindowOpen(linkProvider, lastInbound, r.now()) {
+		return nil, nil, fmt.Errorf("capture: the customer's reply window closed before the reply went out: %w", ErrConnectorCannotSend)
 	}
 	return r.ChatSenders().For(ctx, linkProvider, link)
 }

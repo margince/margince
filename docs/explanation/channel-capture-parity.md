@@ -138,8 +138,9 @@ cannot erase the message for every user: an audience write that leaves no reader
 
 A member in the reader team of a Telegram Business, WhatsApp Business or Zalo OA account can reply from
 Margince. The reply goes out as the account, not a bot, and `connector.AllowChannelSend` decides whether it
-may. Each network takes a reply for a set time after the customer's last message
-(`connector.BusinessReplyWindow`).
+may. Margince sends a reply only for a set time after the customer's last message
+(`connector.BusinessReplyWindow`). On Telegram and WhatsApp that is the network's own window. Zalo would take a
+later reply at a charge, so Margince sets the 48 hours there.
 
 The reply takes the conversation's audience: a held seat's reply is read by its reader team, and by the
 member who sent it. Telegram and Zalo then report the sent message back, like any message the account
