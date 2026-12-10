@@ -21,22 +21,37 @@ const lockedRecheck = 5 * time.Minute
 
 type workPauseKey struct{}
 
+// workPauses are the two questions a lane asks before it works: is this
+// installation locked, and, for inbound capture, is it locked past the
+// read-only period?
+type workPauses struct {
+	all, capture func(context.Context) bool
+}
+
 // pauseAfterTrial binds the question every lane and job asks before it works:
 // is this installation locked? It rides the context because every lane is
 // started on it, and a parameter would thread through each one. The daily
 // re-check is what lets a license that expires while the worker runs lock it.
 func pauseAfterTrial(ctx context.Context, pool *pgxpool.Pool, license *licensecheck.Watcher, env runtimeenv.Environment, log *slog.Logger) context.Context {
-	paused := installtrial.New(pool, env, license.Posture, time.Now).Paused(log)
+	trial := installtrial.New(pool, env, license.Posture, time.Now)
+	pauses := workPauses{all: trial.Paused(log), capture: trial.CapturePaused(log)}
 	go license.RunRecheck(ctx)
-	go recheckWhileLocked(ctx, license, paused)
-	return context.WithValue(ctx, workPauseKey{}, paused)
+	go recheckWhileLocked(ctx, license, pauses.all)
+	return context.WithValue(ctx, workPauseKey{}, pauses)
 }
 
 // workPause is the pause pauseAfterTrial bound, or nil for a context without
 // one, which never pauses.
 func workPause(ctx context.Context) func(context.Context) bool {
-	paused, _ := ctx.Value(workPauseKey{}).(func(context.Context) bool)
-	return paused
+	pauses, _ := ctx.Value(workPauseKey{}).(workPauses)
+	return pauses.all
+}
+
+// capturePause is workPause for inbound mail and calendar capture, which goes
+// on through the read-only period.
+func capturePause(ctx context.Context) func(context.Context) bool {
+	pauses, _ := ctx.Value(workPauseKey{}).(workPauses)
+	return pauses.capture
 }
 
 // recheckWhileLocked re-reads the license while the worker is paused, so a key

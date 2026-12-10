@@ -59,9 +59,11 @@ type jobRegistry struct {
 	admission    *kindAdmission
 	withContext  func(context.Context) context.Context
 	paused       func(context.Context) bool
-	modelBound   func() bool
-	workers      *river.Workers
-	kinds        []string
+	// capturePaused is paused for an inbound_capture kind (pausedFor).
+	capturePaused func(context.Context) bool
+	modelBound    func() bool
+	workers       *river.Workers
+	kinds         []string
 	// wired is what this build put in, keyed by kind. MustBeTotal needs only
 	// the kind list above; the census needs the two things a kind string
 	// cannot carry — the args value its type parameter named, whose fields the
@@ -158,5 +160,15 @@ func addGovernedWorker[T river.JobArgs](reg *jobRegistry, w jobs.WorkOnly[T]) {
 	// River's one-minute default — away from a running job.
 	spec, _ := reg.jobTable.SpecFor(kind)
 	//nolint:forbidigo // the ONE sanctioned registration: every kind reaches River through this line, already wrapped in jobs.Govern and already recorded for MustBeTotal
-	river.AddWorker(reg.workers, jobs.Govern[T](jobs.QuietWhileUnbound[T](jobs.SnoozeWhilePaused[T](kindAdmissionWorker[T]{work: sessionBudgetWorker[T]{work: w, jobTable: reg.jobTable, slots: reg.sessionSlots, withContext: reg.withContext}, jobTable: reg.jobTable, admission: reg.admission, bulk: isBulkQueue(spec.Queue)}, reg.paused), spec, reg.modelBound), spec))
+	river.AddWorker(reg.workers, jobs.Govern[T](jobs.QuietWhileUnbound[T](jobs.SnoozeWhilePaused[T](kindAdmissionWorker[T]{work: sessionBudgetWorker[T]{work: w, jobTable: reg.jobTable, slots: reg.sessionSlots, withContext: reg.withContext}, jobTable: reg.jobTable, admission: reg.admission, bulk: isBulkQueue(spec.Queue)}, reg.pausedFor(spec)), spec, reg.modelBound), spec))
+}
+
+// pausedFor is the pause a kind waits on: capture keeps running through the
+// read-only period, so an inbound_capture kind waits only on a full lock. A
+// runner wired with no capture pause holds capture to the one it has.
+func (r *jobRegistry) pausedFor(spec jobs.Spec) func(context.Context) bool {
+	if spec.InboundCapture && r.capturePaused != nil {
+		return r.capturePaused
+	}
+	return r.paused
 }

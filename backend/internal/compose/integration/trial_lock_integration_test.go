@@ -113,20 +113,39 @@ func TestAnUnlicensedInstallationLocksWhenItsTrialEnds(t *testing.T) {
 	}
 }
 
-// A license that was refused, or that the module still accepts past its expiry,
-// locks the installation through the real server. There is no grace period. A
-// change answers license_lapsed, /me tells every seat, and reads still answer.
+// lapseOnMe is what /me says about a license lock.
+type lapseOnMe struct {
+	TrialEnded    *bool      `json:"trial_ended"`
+	LicenseLapsed *bool      `json:"license_lapsed"`
+	ReadOnlyUntil *time.Time `json:"license_read_only_until"`
+}
+
+// licensedUntil is a verified license that expires at expiry.
+func licensedUntil(expiry time.Time) licensecheck.Posture {
+	return licensecheck.Posture{State: licensecheck.StateValid, License: licensecheck.License{Expiry: expiry}}
+}
+
+// A license that was refused, or that expired, refuses every change through
+// the real server with license_lapsed, and reads still answer. For
+// ReadOnlyLength after the expiry /me names the end of the read-only period;
+// from that end on, and for a refused license at once, /me reports the lock
+// alone.
 func TestALapsedLicenseLocksTheInstallation(t *testing.T) {
 	t.Parallel()
-	expired := func() licensecheck.Posture {
-		return licensecheck.Posture{State: licensecheck.StateValid, License: licensecheck.License{InGrace: true}}
+	now := clocktest.Now(t)
+	// Expired so that now is the period's last instant: it ends a nanosecond later.
+	periodEnd := now.Add(time.Nanosecond)
+	cases := map[string]struct {
+		posture licensecheck.Posture
+		until   *time.Time
+	}{
+		"refused":                        {posture: licensecheck.Posture{State: licensecheck.StateRejected}},
+		"last instant of the period":     {posture: licensedUntil(periodEnd.Add(-licensecheck.ReadOnlyLength)), until: &periodEnd},
+		"first instant after the period": {posture: licensedUntil(now.Add(-licensecheck.ReadOnlyLength))},
 	}
-	for name, posture := range map[string]func() licensecheck.Posture{
-		"refused":         postureOf(licensecheck.StateRejected),
-		"past its expiry": expired,
-	} {
+	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			now := clocktest.Now(t)
+			posture := func() licensecheck.Posture { return c.posture }
 			e := apptest.SetupAppWithOptions(t,
 				compose.WithLicensePosture(posture),
 				compose.WithInstallationTrial(runtimeenv.Development, posture, func() time.Time { return now }))
@@ -139,16 +158,42 @@ func TestALapsedLicenseLocksTheInstallation(t *testing.T) {
 			if status := e.Call(t, "POST", "/v1/contacts", AnyMap{"source": "manual", "full_name": "On A Lapsed License"}, nil, &refusal); status != http.StatusForbidden || refusal.Code != "license_lapsed" {
 				t.Fatalf("create a contact → %d %q, want 403 license_lapsed", status, refusal.Code)
 			}
-			var me struct {
-				TrialEnded    *bool `json:"trial_ended"`
-				LicenseLapsed *bool `json:"license_lapsed"`
-			}
+			var me lapseOnMe
 			if status := e.Call(t, "GET", "/v1/me", nil, nil, &me); status != http.StatusOK || me.LicenseLapsed == nil || !*me.LicenseLapsed || me.TrialEnded != nil {
 				t.Fatalf("/me → %d license_lapsed=%v trial_ended=%v, want 200, true and absent", status, me.LicenseLapsed, me.TrialEnded)
+			}
+			if (me.ReadOnlyUntil == nil) != (c.until == nil) || (c.until != nil && !me.ReadOnlyUntil.Equal(*c.until)) {
+				t.Errorf("/me license_read_only_until = %v, want %v", me.ReadOnlyUntil, c.until)
 			}
 			if status := e.Call(t, "GET", "/v1/contacts", nil, nil, nil); status != http.StatusOK {
 				t.Errorf("list contacts → %d, want 200: the data stays readable", status)
 			}
 		})
+	}
+}
+
+// A key entered inside the read-only period makes the installation fully
+// usable on the next request, with no restart.
+func TestAKeyEnteredInTheReadOnlyPeriodUnlocksAtOnce(t *testing.T) {
+	t.Parallel()
+	now := clocktest.Now(t)
+	current := licensedUntil(now.Add(-time.Hour))
+	posture := func() licensecheck.Posture { return current }
+	e := apptest.SetupAppWithOptions(t,
+		compose.WithLicensePosture(posture),
+		compose.WithInstallationTrial(runtimeenv.Development, posture, func() time.Time { return now }))
+	e.BootstrapWorkspace(t)
+	contact := AnyMap{"source": "manual", "full_name": "After The New Key"}
+	if status := e.Call(t, "POST", "/v1/contacts", contact, nil, nil); status != http.StatusForbidden {
+		t.Fatalf("create a contact in the read-only period → %d, want 403", status)
+	}
+
+	current = licensedUntil(now.AddDate(1, 0, 0))
+	if status := e.Call(t, "POST", "/v1/contacts", contact, nil, nil); status != http.StatusCreated {
+		t.Errorf("create a contact after the new key → %d, want 201", status)
+	}
+	var me lapseOnMe
+	if status := e.Call(t, "GET", "/v1/me", nil, nil, &me); status != http.StatusOK || me.LicenseLapsed != nil || me.ReadOnlyUntil != nil {
+		t.Errorf("/me after the new key → %d license_lapsed=%v until=%v, want both absent", status, me.LicenseLapsed, me.ReadOnlyUntil)
 	}
 }

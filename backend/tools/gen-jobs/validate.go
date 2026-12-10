@@ -281,6 +281,9 @@ func (c contract) validateFanOut(name string, def kindDef) error {
 	if child.Role != roleWorker {
 		return fmt.Errorf("kind %q: fans_out_to %q, whose role is %q — a fan-out child does the work for one unit", name, def.FansOutTo, child.Role)
 	}
+	if def.InboundCapture != child.InboundCapture {
+		return fmt.Errorf("kind %q: declares inbound_capture %v and fans out to %q, which declares %v — a capture lane and its dispatcher run and wait together", name, def.InboundCapture, def.FansOutTo, child.InboundCapture)
+	}
 	return nil
 }
 

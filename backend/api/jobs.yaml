@@ -41,6 +41,13 @@
 #                                     a negative River timeout takes the row out
 #                                     of the rescuer on purpose
 #
+# inbound_capture: true marks a kind that brings mail and calendar events in:
+# the sync, its dispatcher, the push watches and the history backfill. Such a
+# kind keeps running in a lapsed license's 10-day read-only period, so records
+# keep what arrives in it. Every other kind waits, so nothing sends mail or
+# changes data outside Margince. Omitted is the strict posture: the kind waits.
+# A dispatcher and the kind it fans out to declare the same value.
+#
 # fault: and args: are both declared by EXCEPTION, and both are read that way
 # on purpose — an omission is the strict posture, never a licence.
 #
@@ -367,6 +374,7 @@ kinds:
 
   capture_backfill_reconcile:
     role: worker
+    inbound_capture: true
     fleet: true
     go_type: CaptureBackfillReconcileArgs
     queue: mail_admission
@@ -381,6 +389,7 @@ kinds:
 
   capture_backfill:
     role: worker
+    inbound_capture: true
     go_type: CaptureBackfillArgs
     queue: mail_history
     timeout: 8m
@@ -619,6 +628,7 @@ kinds:
 
   capture_sync:
     role: worker
+    inbound_capture: true
     go_type: CaptureSyncArgs
     queue: default
     timeout: 8m
@@ -1078,6 +1088,7 @@ kinds:
 
   gmail_sync:
     role: dispatcher
+    inbound_capture: true
     go_type: GmailSyncArgs
     queue: default
     timeout: 2m
@@ -1093,6 +1104,7 @@ kinds:
 
   gmail_watch_renew:
     role: dispatcher
+    inbound_capture: true
     go_type: GmailWatchArgs
     queue: default
     timeout: 2m
@@ -1104,6 +1116,7 @@ kinds:
 
   gmail_watch_renew_connection:
     role: worker
+    inbound_capture: true
     go_type: GmailWatchRenewArgs
     queue: default
     timeout: 2m
@@ -1118,6 +1131,7 @@ kinds:
 
   graph_watch_renew:
     role: dispatcher
+    inbound_capture: true
     go_type: GraphWatchArgs
     queue: default
     timeout: 2m
@@ -1135,6 +1149,7 @@ kinds:
 
   graph_watch_renew_connection:
     role: worker
+    inbound_capture: true
     go_type: GraphWatchRenewArgs
     queue: default
     timeout: 2m
