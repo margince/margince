@@ -452,18 +452,20 @@ export function useSetupChecklist(
   const hiddenStored = useSyncExternalStore(watchHidden, storedHidden);
   const [hiddenHere, setHiddenHere] = useState(false);
 
-  const asked = [
+  const needed = [
     acts.has("connections") && connectors,
-    acts.has("voice") && voice,
-    acts.has("meetings") && scheduling,
     acts.has("agents") && connector,
     aiConnects && passports,
     model.asked,
     withPersonal && me,
   ];
+  const asked = [
+    ...needed,
+    acts.has("voice") && voice,
+    acts.has("meetings") && scheduling,
+  ];
   // A refused or failed read drops the steps it feeds rather than claiming
-  // them open. The voice step stays as unknown instead: dropping it could
-  // leave every remaining step done and hide the reminder on a failed read.
+  // them open. Only the needed reads hold `complete` back.
   const all = deriveSetupSteps({
     acts,
     connectors: connectors.data ?? null,
@@ -485,7 +487,7 @@ export function useSetupChecklist(
     done,
     total: steps.length,
     complete:
-      asked.every((query) => query === false || query.isSuccess) &&
+      needed.every((query) => query === false || query.isSuccess) &&
       done === steps.length,
     hidden: hiddenStored || hiddenHere,
     hide: () => {

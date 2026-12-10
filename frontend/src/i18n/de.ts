@@ -19512,8 +19512,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.step.mail": "E-Mail verbinden",
   "setup.step.connect": "E-Mail und Kalender verbinden",
   "setup.step.region": "Sprache und Zeitzone wählen",
-  "setup.caption.region":
-    "Bildschirme, Zeiten, Buchungen und E-Mails folgen ihnen.",
+  "setup.caption.region": "Bildschirme, Zeiten und Buchungen folgen ihnen.",
   "setup.action.region": "Wählen",
   "setup.step.regionDone": "Deine Sprache und Zeitzone sind gespeichert.",
   "setup.later": "Wenn du Zeit hast",

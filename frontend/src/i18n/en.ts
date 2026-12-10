@@ -19293,7 +19293,7 @@ export const en = {
   "setup.step.mail": "Connect your mail",
   "setup.step.connect": "Connect mail and calendar",
   "setup.step.region": "Choose language and time zone",
-  "setup.caption.region": "Screens, times, bookings and mail follow them.",
+  "setup.caption.region": "Screens, times and bookings follow them.",
   "setup.action.region": "Choose",
   "setup.step.regionDone": "Your language and time zone are saved.",
   "setup.later": "When you have time",

@@ -686,6 +686,26 @@ describe("useSetupChecklist", () => {
     await waitFor(() => expect(answered.result.current.complete).toBe(true));
   });
 
+  it("is complete when only the reads behind the later steps fail", async () => {
+    const down = () =>
+      jsonResponse({ status: 500, code: "internal", title: "Down" }, 500);
+    serve({
+      "/voice-profiles": down,
+      "/scheduling/profile": down,
+      "/connectors": () =>
+        jsonResponse({
+          data: [connection("gmail"), connection("gcal")],
+          providers: MAIL_PROVIDERS.map((provider) => ({
+            provider,
+            reason: "ready",
+          })),
+        }),
+    });
+    const { result } = renderHook(() => useSetupChecklist(REACH), { wrapper });
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    expect(result.current.complete).toBe(true);
+  });
+
   it("hides the reminder until the seat is forgotten at sign-out", async () => {
     serve({
       "/connectors": () => jsonResponse({ data: [], providers: [] }),

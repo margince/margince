@@ -18972,7 +18972,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.step.mail": "Kết nối email",
   "setup.step.connect": "Kết nối email và lịch",
   "setup.step.region": "Chọn ngôn ngữ và múi giờ",
-  "setup.caption.region": "Màn hình, thời gian, lịch hẹn và email sẽ theo đó.",
+  "setup.caption.region": "Màn hình, thời gian và lịch hẹn sẽ theo đó.",
   "setup.action.region": "Chọn",
   "setup.step.regionDone": "Đã lưu ngôn ngữ và múi giờ của bạn.",
   "setup.later": "Khi bạn có thời gian",
