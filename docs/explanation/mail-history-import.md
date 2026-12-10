@@ -237,6 +237,8 @@ total.
 
 A mailbox whose history exists only as an Outlook data file (`.pst`) goes through the same engine. Two operations feed it. `uploadConnectorHistoryFile` reads the file and previews its folders. `startConnectorHistoryFile` opens the run. Status and cancel are the history run's own.
 
+A shared mailbox has the same pair, `uploadSharedMailboxHistoryFile` and `startSharedMailboxHistoryFile`, next to `startSharedMailboxHistoryImport`. They are for an admin in a signed-in session, and the stored file is the admin's. A file run on a shared mailbox has no owner, so it refuses an upload by any member or admin until it ends.
+
 - **Upload.** The file is read before it is kept, so a refused file stores nothing. It is refused if it is of another kind, locked, broken, in the old format, over 2 GiB or holds too many items. The file and a small index of its folders go under one prefix for each member.
 - **One file per member.** An upload clears the last file of that member. It is refused while a run is live on the mailbox. It is also refused while a file run is live on any mailbox of that member, because they share the one file.
 - **The run** is a `capture_backfill` row with a `source` (file key and chosen folders) in place of a window. With no window, it never moves the widest window the owner chose. It never settles the unread time of the connection. The live-run index still allows one run for each connection. It reaches back no further than the widest window this installation offers. A message with no received time is left out when that limit applies, because it cannot be shown to be inside it.
