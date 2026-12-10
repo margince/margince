@@ -32,6 +32,10 @@ var ErrNoConnection = errors.New("capture: no live connection for this user and 
 // it.
 var ErrConnectorCannotSend = errors.New("capture: this connector cannot transmit messages")
 
+// ErrBusinessReplyWindowClosed marks a business account reply that waited past
+// the network's reply window. No retry reopens it; only a new customer message does.
+var ErrBusinessReplyWindowClosed = errors.New("capture: the customer's reply window closed before the reply went out")
+
 // ErrConnectorNotConfigured marks a provider this process role did not compile
 // in — the deployment configured no OAuth app for it, so the registry holds no
 // connector to reach it through.
