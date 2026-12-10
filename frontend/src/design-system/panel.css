@@ -48,6 +48,14 @@
   padding: var(--padPanel) var(--padPanel) var(--space-2);
   border-bottom: none;
 }
+/* A flex box takes its baseline from its first item. A leading glyph has none,
+ * so ✦ "Capture a chat" stood 4px above "Add document". A zero-width character
+ * set first gives back the label's baseline; its margin takes back its gap. */
+.panel-head-flat > .btn:not(.btn-icon, .btn-link):has(> svg)::after {
+  content: "\200b" / "";
+  order: -1;
+  margin-inline-end: calc(-1 * var(--controlGap));
+}
 /* The zone's title in the display face: the one word a reader finds a zone
  * by, so it is set as a heading rather than as a label on a card.
  *
