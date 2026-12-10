@@ -191,13 +191,23 @@ const MAX_TIMER_MS = 2 ** 31 - 1;
 /** How often a session past the end asks again while the server still runs it. */
 export const TRIAL_END_RETRY_MS = 60_000;
 
-// A session left open past the end reads the lock at the end. The server's
-// clock may run behind, so it asks again each minute while the trial still
-// runs there. An ended trial schedules nothing.
+// A session left open past the end reads the lock at the end. An ended trial
+// schedules nothing.
 export function useRefreshAtTrialEnd(trial: LicenseTrial | undefined): void {
+  useRefreshAt(
+    trial === undefined || trial.ended ? undefined : Date.parse(trial.ends_at),
+  );
+}
+
+/** A session open at the end of the read-only period reads the full lock then. */
+export function useRefreshAtReadOnlyEnd(until: string | undefined): void {
+  useRefreshAt(until === undefined ? undefined : Date.parse(until));
+}
+
+// The server's clock may run behind, so this asks again each minute until the
+// server reports the end and the caller stops passing it.
+function useRefreshAt(endsAt: number | undefined): void {
   const client = useQueryClient();
-  const endsAt =
-    trial === undefined || trial.ended ? undefined : Date.parse(trial.ends_at);
   useEffect(() => {
     if (endsAt === undefined || Number.isNaN(endsAt)) {
       return;

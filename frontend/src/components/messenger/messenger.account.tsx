@@ -13,6 +13,7 @@ import { useCanMutate } from "../../lib/capability";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
+import { useSeatRefusal } from "../../lib/writerefusal";
 import { DispactParticipantConnect } from "./messenger.dispact";
 import {
   type MessengerProvider,
@@ -134,6 +135,7 @@ function ConnectMessengerAccount({
   const t = useT();
   const canMutate = useCanMutate();
   const connect = useMessengerConnect();
+  const refusal = useSeatRefusal();
   return (
     <div className="messenger-compose">
       <p>
@@ -143,7 +145,7 @@ function ConnectMessengerAccount({
             : "messenger.unavailable",
         )}
       </p>
-      {!canMutate && <p>{t("settings.seatRefused")}</p>}
+      {refusal && <p>{refusal}</p>}
       {state === "needs_consent" && (
         <Button
           variant="primary"

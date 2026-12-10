@@ -10,6 +10,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/licensecheck"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -70,21 +72,49 @@ func TestALockThatCannotBeReadRefusesTheChangeWithThatError(t *testing.T) {
 
 // /me tells every seat which lock holds, and says nothing while there is none.
 func TestMeReportsTheLockByItsReason(t *testing.T) {
-	trial, lapsed := lockedBy(apperrors.ErrTrialEnded).lockForMe(context.Background())
-	if trial == nil || !*trial || lapsed != nil {
-		t.Errorf("ended trial: lockForMe = (%v, %v), want (true, absent)", trial, lapsed)
+	lock := lockedBy(apperrors.ErrTrialEnded).lockForMe(context.Background())
+	if lock.trialEnded == nil || !*lock.trialEnded || lock.licenseLapsed != nil || lock.readOnlyUntil != nil {
+		t.Errorf("ended trial: lockForMe = %+v, want only trial_ended", lock)
 	}
-	trial, lapsed = lockedBy(apperrors.ErrLicenseLapsed).lockForMe(context.Background())
-	if lapsed == nil || !*lapsed || trial != nil {
-		t.Errorf("lapsed license: lockForMe = (%v, %v), want (absent, true)", trial, lapsed)
+	lock = lockedBy(apperrors.ErrLicenseLapsed).lockForMe(context.Background())
+	if lock.licenseLapsed == nil || !*lock.licenseLapsed || lock.trialEnded != nil || lock.readOnlyUntil != nil {
+		t.Errorf("lapsed license: lockForMe = %+v, want only license_lapsed", lock)
 	}
 	for name, h := range map[string]Handlers{
 		"no lock wired":   {},
 		"not locked":      lockedBy(nil),
 		"unreadable lock": lockedBy(errors.New("database unreachable")),
 	} {
-		if trial, lapsed := h.lockForMe(context.Background()); trial != nil || lapsed != nil {
-			t.Errorf("%s: lockForMe = (%v, %v), want both absent", name, trial, lapsed)
+		if lock := h.lockForMe(context.Background()); lock != (meLock{}) {
+			t.Errorf("%s: lockForMe = %+v, want no field", name, lock)
+		}
+	}
+}
+
+// In the read-only period /me says the license lapsed and the day the period
+// ends. So every seat reads the app instead of the lock screen.
+func TestMeReportsTheReadOnlyPeriodWithItsEnd(t *testing.T) {
+	until := clocktest.Now(t)
+	lock := lockedBy(&licensecheck.ReadOnlyPeriod{Until: until}).lockForMe(context.Background())
+	if lock.licenseLapsed == nil || !*lock.licenseLapsed || lock.trialEnded != nil {
+		t.Errorf("read-only period: lockForMe = %+v, want license_lapsed", lock)
+	}
+	if lock.readOnlyUntil == nil || !lock.readOnlyUntil.Equal(until) {
+		t.Errorf("read-only period: license_read_only_until = %v, want %v", lock.readOnlyUntil, until)
+	}
+}
+
+// The read-only period refuses every change the full lock refuses, and lets
+// through the same ones.
+func TestTheReadOnlyPeriodRefusesChangesLikeTheLock(t *testing.T) {
+	h := lockedBy(&licensecheck.ReadOnlyPeriod{Until: clocktest.Now(t)})
+	refused := h.refuseWhenLocked(context.Background(), httptest.NewRequest(http.MethodPost, "/v1/contacts", nil))
+	if !errors.Is(refused, apperrors.ErrLicenseLapsed) {
+		t.Errorf("POST /v1/contacts: refuseWhenLocked = %v, want %v", refused, apperrors.ErrLicenseLapsed)
+	}
+	for _, path := range []string{"/v1/exports", "/v1/installation/license/check"} {
+		if err := h.refuseWhenLocked(context.Background(), httptest.NewRequest(http.MethodPost, path, nil)); err != nil {
+			t.Errorf("POST %s: refuseWhenLocked = %v, want nil", path, err)
 		}
 	}
 }

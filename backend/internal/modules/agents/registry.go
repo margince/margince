@@ -210,12 +210,6 @@ func (r *Registry) InvokeServed(ctx context.Context, name string, in json.RawMes
 // It serves name as given and resolves no router. Callers holding a name a
 // client chose go through InvokeServed; taskexecute holds the stored target.
 func (r *Registry) InvokeServing(ctx context.Context, name string, in json.RawMessage) (json.RawMessage, int, error) {
-	if err := r.refuseWhenLocked(ctx); err != nil {
-		return nil, 0, err
-	}
-	if r.callAvailability != nil {
-		ctx = r.callAvailability.Context(ctx)
-	}
 	// The REGISTERED spec, not a fresh Spec() call. The two are the same for a
 	// tool whose spec is a literal, and every tool here is — but the registered
 	// one is what tools/list advertised and what the argument constraints were
@@ -226,6 +220,12 @@ func (r *Registry) InvokeServing(ctx context.Context, name string, in json.RawMe
 	t, ok := r.tools[name]
 	spec := r.specs[name]
 	r.mu.RUnlock()
+	if err := r.refuseWhenLocked(ctx, spec, ok); err != nil {
+		return nil, 0, err
+	}
+	if r.callAvailability != nil {
+		ctx = r.callAvailability.Context(ctx)
+	}
 	if !ok {
 		return nil, 0, &UnknownToolError{Name: name}
 	}
