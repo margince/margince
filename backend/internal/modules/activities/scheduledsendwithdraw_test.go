@@ -10,7 +10,9 @@ import (
 
 func TestAFiredMessageIsStoppedOnlyWhileItsDeliveryWaitsAndHasNotBegunTheHandover(t *testing.T) {
 	t.Parallel()
-	waiting := ScheduledSend{Status: ScheduledStatusReleased, DeliveryStatus: "in_progress"}
+	waiting := ScheduledSend{Status: ScheduledStatusReleased, DeliveryStatus: "in_progress", PrincipalKind: "human"}
+	agentWrote := waiting
+	agentWrote.PrincipalKind = "agent"
 	handedOver := waiting
 	handedOver.DeliveryHandoverStarted = true
 	channelReply := waiting
@@ -26,6 +28,7 @@ func TestAFiredMessageIsStoppedOnlyWhileItsDeliveryWaitsAndHasNotBegunTheHandove
 		"the sender already stopped it":             {ScheduledSend{Status: ScheduledStatusCancelled, DeliveryStatus: "in_progress"}, ErrSendNotWaiting},
 		"it has not fired":                          {ScheduledSend{Status: ScheduledStatusScheduled}, ErrSendNotWaiting},
 		"a channel reply":                           {channelReply, ErrSendNotWaiting},
+		"a message an agent wrote":                  {agentWrote, ErrSendNotWaiting},
 	} {
 		if got := waitingRefusal(tc.row); !errors.Is(got, tc.want) {
 			t.Errorf("%s: refusal = %v, want %v", name, got, tc.want)
