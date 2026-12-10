@@ -98,6 +98,22 @@ describe("DayLine", () => {
   });
 });
 
+describe("DayLine without a calendar", () => {
+  it("says the calendar is not connected under a line of timed meetings", () => {
+    stubApi(() => jsonResponse({ items: [] }));
+    const day: Worklist = {
+      ...readingsDay({}, [meetingAt("m-10", 10)]),
+      calendar: "not_connected",
+    };
+    const { container, getByText } = render(<DayLine day={day} now={at(9)} />);
+
+    expect(container.querySelector(".hz-day")).not.toBeNull();
+    expect(
+      getByText(en["brief.schedule.notConnected"], { exact: false }),
+    ).toBeTruthy();
+  });
+});
+
 describe("HorizonCard", () => {
   it("draws one segment per open item, the most pressing first", () => {
     const day = {
