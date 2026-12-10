@@ -1,0 +1,275 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId, useRef, useState } from "react";
+import type { components } from "../api/schema";
+import { Button, EmptyState, Modal, PendingBody } from "../design-system/atoms";
+import { Callout } from "../design-system/callout";
+import {
+  DrawerBody,
+  DrawerFoot,
+  DrawerHead,
+} from "../design-system/drawerbands";
+import { Heading } from "../design-system/heading";
+import { WriteRefused } from "../design-system/querystates";
+import { useT } from "../i18n";
+import { companyContactsListKey } from "../lib/companycontacts.keys";
+import { postMultipart } from "../lib/multipart";
+import { useMeSettled } from "../lib/writerefusal";
+import { EntityRef } from "./entityref";
+import { useUnsavedGuard } from "./unsaved";
+import { isCardPhoto } from "./vcardimport.files";
+import { VCardIntake, VCardReading } from "./vcardimport.intake";
+import { VCardImportReport } from "./vcardimport.report";
+import { useVCardImportRefusal } from "./vcardimportlink";
+import "./vcardimport.css";
+
+type VCardReport = components["schemas"]["VCardImportReport"];
+
+/** isReport reports whether a body carries the one thing the report renderer
+ * needs. It guards against a truncated or wrong answer, not against a server
+ * that disagrees with the contract about a field. */
+function isReport(body: unknown): body is VCardReport {
+  if (typeof body !== "object" || body === null || !("results" in body)) {
+    return false;
+  }
+  return Array.isArray(body.results);
+}
+
+/** The vCard import route; a company's Contacts tab names the company in the query. */
+function vcardImportPath(companyId: string | undefined): string {
+  return companyId === undefined
+    ? "/v1/contacts/vcard-import"
+    : `/v1/contacts/vcard-import?company_id=${encodeURIComponent(companyId)}`;
+}
+
+type ImportAsk = Readonly<{ file: File; companyId: string | undefined }>;
+
+/** useImportVCards posts the file and refreshes the contact lists behind it. */
+function useImportVCards() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      file,
+      companyId,
+    }: ImportAsk): Promise<VCardReport> => {
+      const payload = await postMultipart(
+        isCardPhoto(file)
+          ? "/v1/contacts/card-photos"
+          : vcardImportPath(companyId),
+        { file },
+      );
+      // A 200 whose body is not a report is a transport fault. Drawn as a
+      // report it would say "no cards" about a file whose cards were written.
+      if (!isReport(payload)) {
+        throw new Error(
+          "the import answered with something this app cannot read",
+        );
+      }
+      return payload;
+    },
+    onSuccess: async (_report, { companyId }) => {
+      await client.invalidateQueries({ queryKey: ["contacts"] });
+      if (companyId !== undefined) {
+        // The company's Contacts tab and its counts read the new employment edges.
+        await client.invalidateQueries({
+          queryKey: [companyContactsListKey(companyId)],
+        });
+        await client.invalidateQueries({ queryKey: ["companies"] });
+      }
+    },
+  });
+}
+
+/** The business-card import, as a drawer over the list that opened it. Closing
+ * it discards the file and the report. */
+export function VCardImportDrawer({
+  open,
+  onClose,
+  companyId,
+}: Readonly<{
+  open: boolean;
+  onClose: () => void;
+  companyId?: string;
+}>) {
+  const t = useT();
+  const titleId = useId();
+  const forId = useId();
+  const title = useRef<HTMLHeadingElement>(null);
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      describedBy={companyId === undefined ? undefined : forId}
+      intent="drawer"
+      initialFocusTo={() => title.current}
+      unsavedBody={t("vcardImport.leaveBody")}
+    >
+      <DrawerHead>
+        <Heading
+          size="large"
+          id={titleId}
+          ref={title}
+          tabIndex={-1}
+          className="t-h2 modal-title vcard-import-title"
+        >
+          {t("vcardImport.title")}
+        </Heading>
+        {companyId !== undefined && (
+          <p
+            id={forId}
+            className="t-sub vcard-import-for"
+            data-testid="vcard-import-company"
+          >
+            {t("vcardImport.forCompany")}{" "}
+            <EntityRef kind="company" id={companyId} newTab />
+          </p>
+        )}
+      </DrawerHead>
+      <VCardImportFlow companyId={companyId} onClose={onClose} />
+    </Modal>
+  );
+}
+
+/** The drawer's body and foot, mounted afresh on each opening. */
+function VCardImportFlow({
+  companyId,
+  onClose,
+}: Readonly<{ companyId: string | undefined; onClose: () => void }>) {
+  const t = useT();
+  const refusal = useVCardImportRefusal();
+  // No file field before the seat's access is read: a file picked then would
+  // be sent at once.
+  const settled = useMeSettled();
+  const importer = useImportVCards();
+  const [photoRefused, setPhotoRefused] = useState(false);
+  const refocus = useRef(false);
+  // Leaving mid-flight does not stop the write; it only loses its report.
+  useUnsavedGuard(importer.isPending);
+
+  const pick = (file: File) => {
+    // A photo goes to the approval queue, which files its contacts under no
+    // company. Saying so beats an import that silently ignores the company.
+    const refused = companyId !== undefined && isCardPhoto(file);
+    setPhotoRefused(refused);
+    if (!refused) {
+      importer.mutate({ file, companyId });
+    }
+  };
+  const startNext = () => {
+    setPhotoRefused(false);
+    importer.reset();
+    refocus.current = true;
+  };
+  // The file field is back only on the render after "Import another".
+  const takeFocus = (field: HTMLDivElement | null) => {
+    if (field && refocus.current) {
+      refocus.current = false;
+      field.querySelector("input")?.focus();
+    }
+  };
+  const answered = importer.isSuccess || importer.isError || photoRefused;
+
+  return (
+    <>
+      <DrawerBody className="vcard-import-body">
+        {!settled ? (
+          <PendingBody label={t("vcardImport.title")} />
+        ) : (
+          <>
+            {/* A refusal takes the file field's place only: an import already
+                sent keeps its report, whatever /me says since. */}
+            {importer.isPending ? (
+              <VCardReading file={importer.variables.file} />
+            ) : refusal !== undefined ? (
+              <div data-testid="vcard-import-file">
+                <EmptyState>{refusal}</EmptyState>
+              </div>
+            ) : (
+              !answered && (
+                <div data-testid="vcard-import-file" ref={takeFocus}>
+                  <VCardIntake companyId={companyId} onPick={pick} />
+                </div>
+              )
+            )}
+            {photoRefused && (
+              <div data-testid="vcard-import-photo-refused">
+                <Callout
+                  tone="warning"
+                  kind="outcome"
+                  title={t("vcardImport.companyPhotoTitle")}
+                >
+                  {t("vcardImport.companyPhoto")}
+                </Callout>
+              </div>
+            )}
+            {importer.isError && (
+              <div data-testid="vcard-import-error">
+                <WriteRefused
+                  titleKey="vcardImport.failed"
+                  error={importer.error}
+                />
+              </div>
+            )}
+            {importer.isSuccess && (
+              <VCardImportReport
+                report={importer.data}
+                machineRead={isCardPhoto(importer.variables.file)}
+              />
+            )}
+          </>
+        )}
+      </DrawerBody>
+      {!importer.isPending && (
+        <DrawerFoot className="actions">
+          {answered && refusal === undefined ? (
+            <>
+              <Button data-testid="vcard-import-next" onClick={startNext}>
+                {t("vcardImport.next")}
+              </Button>
+              <Button variant="primary" onClick={onClose}>
+                {t("vcardImport.done")}
+              </Button>
+            </>
+          ) : (
+            <Button onClick={onClose}>{t("common.close")}</Button>
+          )}
+        </DrawerFoot>
+      )}
+    </>
+  );
+}
+
+/** The import verb on a company's Contacts tab. It opens the drawer in place,
+ *  and the import files each new contact under the company. */
+export function CompanyVCardImport({
+  companyId,
+}: Readonly<{ companyId: string }>) {
+  const t = useT();
+  const refusalId = useId();
+  const refusal = useVCardImportRefusal();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        data-testid="vcard-import"
+        reasonId={refusal === undefined ? undefined : refusalId}
+        onClick={() => setOpen(true)}
+      >
+        {t("vcardImport.action")}
+      </Button>
+      {refusal !== undefined && (
+        <span className="t-caption" id={refusalId}>
+          {refusal}
+        </span>
+      )}
+      <VCardImportDrawer
+        open={open}
+        onClose={() => setOpen(false)}
+        companyId={companyId}
+      />
+    </>
+  );
+}

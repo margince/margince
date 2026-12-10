@@ -19,7 +19,6 @@ import {
   opensWorklistPanel,
   parentScreenOf,
   recordKindOf,
-  reservedPageTitle,
 } from "./nav";
 import { useOfferLocation } from "./offerlocation";
 
@@ -215,10 +214,6 @@ export function usePagePath(
   }
   if (app) {
     return [translate(locale, app.label)];
-  }
-  const reserved = reservedPageTitle(route);
-  if (reserved) {
-    return [t(reserved), screenTitle];
   }
   const unit =
     route.screen === EXTENSION_SCREEN ? findExtension(route.id) : null;

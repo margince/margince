@@ -12,7 +12,7 @@ import {
 } from "../../../components/listquery";
 import { NewContactAction } from "../../../components/newcontact";
 import { QuickCaptureAction } from "../../../components/quickcapture";
-import { CompanyVCardImport } from "../../../components/vcardimportlink";
+import { CompanyVCardImport } from "../../../components/vcardimport";
 import { Badge } from "../../../design-system/atoms";
 import {
   type HiddenRecords,

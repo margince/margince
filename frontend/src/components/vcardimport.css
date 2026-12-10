@@ -1,0 +1,188 @@
+/* Not a control, so programmatic arrival draws no ring, as the dialog box itself does not. */
+.vcard-import-title:focus {
+  outline: none;
+}
+
+.vcard-import-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.vcard-import-intake {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.vcard-import-ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vcard-import-ways > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.vcard-import-way-glyph {
+  width: var(--space-5);
+  height: var(--space-5);
+  color: var(--textSecondary);
+}
+
+.vcard-import-way-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.vcard-import-ways p,
+.vcard-import-card p {
+  margin: 0;
+}
+
+/* The head's last line keeps the room the title alone would leave above the body. */
+.vcard-import-for {
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+/* The photo beside the notice; its box is fixed, so the picture's own shape
+   never moves the notice as it loads. */
+.vcard-import-reading {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.vcard-import-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--borderSubtle);
+  border-radius: var(--r-sm);
+  background: var(--bgInset);
+}
+
+.vcard-import-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* The counts stand as a band over the cards: tight inside, a section step below. */
+.vcard-import-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding-block-end: var(--space-3);
+  border-bottom: 1px solid var(--borderSubtle);
+}
+
+/* One row per card in the file's order, every row on one set of columns, so
+   the outcomes stand in a line the eye can run down. */
+.vcard-import-report {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vcard-import-card {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-3);
+}
+
+.vcard-import-card + .vcard-import-card {
+  border-top: 1px solid var(--borderSubtle);
+}
+
+.vcard-import-card-outcome {
+  display: flex;
+  grid-column: 3;
+  justify-self: end;
+}
+
+.vcard-import-card-toggle {
+  grid-column: 4;
+}
+
+.vcard-import-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.vcard-import-card-name {
+  overflow-wrap: anywhere;
+}
+
+.vcard-import-card-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gapActions);
+  padding-top: var(--space-1);
+}
+
+/* Under the name, not the avatar, so the fields read as this card's. */
+.vcard-import-card-fold {
+  grid-column: 2 / -1;
+}
+
+.vcard-import-card-detail {
+  padding-top: var(--space-3);
+}
+
+.vcard-import-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.vcard-import-field {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 720px) {
+  /* A phone gives the name the width: the outcome goes under it. */
+  .vcard-import-card-outcome {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    margin-top: var(--space-1);
+  }
+
+  .vcard-import-card-fold {
+    grid-row: 3;
+  }
+
+  .vcard-import-reading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vcard-import-thumb {
+    max-width: 12rem;
+  }
+}

@@ -96,19 +96,24 @@ describe("Creating a contact from a company's Contacts tab", () => {
     expect(writes[0]?.body).not.toHaveProperty("company_name");
   });
 
-  it("offers the vCard import for the company, which files each new contact under it", () => {
+  it("opens the vCard import in place, filing each new contact under the company", async () => {
     stubApi();
+    const user = userEvent.setup();
+    const client = newClient();
+    // The import writes or updates a contact, so the seat holds both grants.
+    client.setQueryData(
+      ["me"],
+      meFixture({ allow: { contact: ["read", "create", "update"] } }),
+    );
     render(
-      providers(
-        <CompanyContactsList companyId="co-acme" mayCreate />,
-        newClient(),
-      ),
+      providers(<CompanyContactsList companyId="co-acme" mayCreate />, client),
     );
 
-    expect(screen.getByTestId("vcard-import")).toHaveAttribute(
-      "href",
-      "/#/contacts/import?company=co-acme",
-    );
+    await user.click(screen.getByTestId("vcard-import"));
+
+    expect(
+      await screen.findByTestId("vcard-import-company"),
+    ).toBeInTheDocument();
   });
 
   it("files a full new contact under the company, by id", async () => {

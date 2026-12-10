@@ -4,7 +4,8 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   memoryStorage,
@@ -23,8 +24,9 @@ const IMPORTER = meFixture({
   allow: { ...READS_RECORDS, contact: ["read", "create", "update"] },
 });
 
-// `#/contacts/import` is asserted through the real router, shell and trail:
-// the screens alone cannot see `import` being read as a contact id.
+// `#/contacts/import` is asserted through the real router, shell and trail.
+// The screens alone cannot see `import` read as a contact id, nor the drawer
+// closing onto the list's own address.
 
 const SETTLE_MS = 10_000;
 
@@ -74,36 +76,93 @@ afterEach(async () => {
   }
 });
 
+async function drawerOverTheList() {
+  const dialog = await screen.findByRole(
+    "dialog",
+    { name: englishCopy["vcardImport.title"] },
+    { timeout: SETTLE_MS },
+  );
+  await waitFor(
+    () =>
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Contacts" }),
+      ).toBeInTheDocument(),
+    { timeout: SETTLE_MS },
+  );
+  return dialog;
+}
+
 describe("the vCard import address", () => {
   it(
-    "opens the import page on a deep link without reading a contact",
+    "opens the import drawer over the contact list on a deep link",
     async () => {
       window.location.hash = "#/contacts/import";
       renderApp();
 
-      expect(
-        await screen.findByRole(
-          "heading",
-          { level: 1, name: englishCopy["vcardImport.title"] },
-          { timeout: SETTLE_MS },
-        ),
-      ).toBeInTheDocument();
-      expect(screen.getByTestId("vcard-import-file")).toBeInTheDocument();
+      const dialog = await drawerOverTheList();
+      expect(within(dialog).getByTestId("vcard-import-file")).toBeVisible();
       expect(
         requestedUrls(fetchSpy).filter((url) =>
           /\/v1\/contacts\/import\b/.test(url),
         ),
       ).toEqual([]);
-      // The page stands below the Contacts list: the bar leads back to it, and
-      // the Contacts row is its ancestor rather than the page.
+      // The list is the page, as under its create form: no Back, and the
+      // Contacts row is the current page.
       expect(screen.queryByText("Name could not load")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
-      expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(
-        0,
-      );
+      expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
       expect(
-        screen.getByRole("link", { name: "Contacts", current: true }),
+        screen.getByRole("link", { name: "Contacts", current: "page" }),
       ).toHaveAttribute("href", "/#/contacts");
+    },
+    SETTLE_MS * 2,
+  );
+
+  it(
+    "closes onto the contact list, leaving the import address",
+    async () => {
+      const user = userEvent.setup();
+      window.location.hash = "#/contacts/import";
+      renderApp();
+      const dialog = await drawerOverTheList();
+
+      // The corner X comes last; the foot's Close is the first of the two.
+      const [footClose] = within(dialog).getAllByRole("button", {
+        name: englishCopy["common.close"],
+      });
+      if (!footClose) throw new Error("the drawer drew no Close");
+      await user.click(footClose);
+
+      await waitFor(
+        () => expect(window.location.hash.split("?")[0]).toBe("#/contacts"),
+        { timeout: SETTLE_MS },
+      );
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
+        timeout: SETTLE_MS,
+      });
+    },
+    SETTLE_MS * 3,
+  );
+
+  // A link from before the drawer named the company's tab it came from.
+  it(
+    "names the company an older company link carries",
+    async () => {
+      window.location.hash = "#/contacts/import?company=co-acme";
+      renderApp();
+
+      const dialog = await drawerOverTheList();
+      expect(
+        within(dialog).getByTestId("vcard-import-company"),
+      ).toHaveTextContent(englishCopy["vcardImport.forCompany"]);
+      const lists = requestedUrls(fetchSpy).filter((url) =>
+        new URL(url, "http://app.test").pathname.endsWith("/v1/contacts"),
+      );
+      expect(lists.length).toBeGreaterThan(0);
+      for (const url of lists) {
+        expect(
+          new URL(url, "http://app.test").searchParams.has("company"),
+        ).toBe(false);
+      }
     },
     SETTLE_MS * 2,
   );
@@ -122,26 +181,16 @@ describe("the vCard import address", () => {
       );
 
       window.location.hash = "#/contacts/import";
-      await screen.findByRole(
-        "heading",
-        { level: 1, name: englishCopy["vcardImport.title"] },
-        { timeout: SETTLE_MS },
-      );
+      await drawerOverTheList();
 
       globalThis.history.back();
       await waitFor(
-        () =>
-          expect(
-            screen.getByRole("heading", { level: 1, name: "Contacts" }),
-          ).toBeInTheDocument(),
+        () => expect(window.location.hash.split("?")[0]).toBe("#/contacts"),
         { timeout: SETTLE_MS },
       );
-      expect(window.location.hash.split("?")[0]).toBe("#/contacts");
-      expect(
-        screen.queryByRole("heading", {
-          name: englishCopy["vcardImport.title"],
-        }),
-      ).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
+        timeout: SETTLE_MS,
+      });
     },
     SETTLE_MS * 3,
   );

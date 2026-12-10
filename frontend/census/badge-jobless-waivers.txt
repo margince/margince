@@ -220,7 +220,6 @@ src/features/import/import.problems.tsx 1
 src/features/import/import.template.tsx 1
 src/features/import/import.tsx 1
 src/features/import/importmapping.tsx 2
-src/features/import/vcard-import.tsx 1
 src/features/leads/leaddetails.tsx 1
 src/features/leads/leadheader.tsx 3
 src/features/leads/leadpresentation.board.tsx 4

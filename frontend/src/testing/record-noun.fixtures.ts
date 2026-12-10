@@ -321,7 +321,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contact.attachRefused",
     "record.attachRefused",
     "companyReach.none",
-    "vcardImport.whichFile",
     "analytics.overview.targetWho",
     "senders.sub",
     "hold.holdDomain",
