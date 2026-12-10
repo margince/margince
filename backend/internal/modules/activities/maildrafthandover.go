@@ -69,14 +69,13 @@ func (s *Store) TransferableMailDraftsTx(ctx context.Context, tx pgx.Tx, author 
 // to, who reads them from then on as their own. A draft on an anchor to
 // already holds a draft on is discarded. A member who has not left keeps
 // every draft, so no handover can read an active colleague's unsent mail.
-//
-// A caller without the update grant on activities moves none, as for tasks, so
-// the rest of the handover still lands.
+// A moved draft forgets its mailbox, which was the leaver's own. A caller
+// without the update grant moves none, so the rest of the handover lands.
 func (s *Store) HandOverMailDraftsTx(ctx context.Context, tx pgx.Tx, from, to ids.UserID) (MailDraftHandover, error) {
 	if movable, err := mayMoveDraftsOf(ctx, tx, from); err != nil || !movable {
 		return MailDraftHandover{}, err
 	}
-	rows, err := tx.Query(ctx, `UPDATE mail_draft SET author_id = $2, version = version + 1
+	rows, err := tx.Query(ctx, `UPDATE mail_draft SET author_id = $2, from_connection_id = NULL, version = version + 1
 		WHERE author_id = $1 AND `+draftFreeOfLiveSend+` AND NOT `+receiverHoldsAnchor+`
 		RETURNING `+mailDraftColumns, from, to)
 	if err != nil {
