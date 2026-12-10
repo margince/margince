@@ -8309,6 +8309,9 @@ export const en = {
   "vcardImport.action": "Import vCards",
   "vcardImport.title": "Import business cards",
   "vcardImport.fileLabel": "vCard file or card photo",
+  "vcardImport.fileLabelVcard": "vCard file",
+  "vcardImport.acceptsVcard": ".vcf files only",
+  "vcardImport.dropVcard": "Drop a vCard here",
   "vcardImport.accepts": ".vcf, JPG, PNG, GIF or WebP",
   "vcardImport.drop": "Drop a vCard or a card photo here",
   "vcardImport.choose": "or choose a file",
@@ -8321,12 +8324,12 @@ export const en = {
   "vcardImport.way.photoBody":
     "Margince reads up to 20 cards in one photo. A reading can be wrong, so each card waits for your approval in the Worklist.",
   "vcardImport.way.photoBadge": "Needs approval",
-  "vcardImport.way.photoCompany":
-    "A card read from a photo is filed under no company. Import photos from the Contacts list.",
+  "vcardImport.way.photoCompany": "Card photos are filed under no company.",
+  "vcardImport.way.photoCompanyLink": "Import them from the Contacts list.",
   "vcardImport.readingPhoto": "Reading the photo…",
   "vcardImport.readingPhotoBody": "This can take up to a minute.",
   "vcardImport.readingFile": "Importing {name}…",
-  "vcardImport.photoAlt": "Photo being read: {name}",
+  "vcardImport.photoAlt": "Card photo: {name}",
   "vcardImport.leaveBody":
     "The import goes on, but its result is not shown again.",
   "vcardImport.noCards":

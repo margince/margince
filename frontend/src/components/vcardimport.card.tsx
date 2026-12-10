@@ -110,12 +110,14 @@ export function CardRow({ card }: Readonly<{ card: VCardResult }>) {
     fields.some((f) => f.action === "replaced"),
   );
   return (
-    <li className="vcard-import-card">
+    <li className="vcard-import-card" data-open={open || undefined}>
       {/* A card nothing wrote has no record id; its name keeps one card in one colour. */}
-      <Avatar
-        identity={card.contact_id ?? card.full_name}
-        name={card.full_name}
-      />
+      <span className="vcard-import-card-avatar">
+        <Avatar
+          identity={card.contact_id ?? card.full_name}
+          name={card.full_name}
+        />
+      </span>
       <div className="vcard-import-card-main">
         <p className="vcard-import-card-name">
           {card.contact_id && WROTE.has(card.outcome) ? (
@@ -191,7 +193,7 @@ function CardFold({
     <div ref={box} id={id} className="vcard-import-card-fold">
       {shown && (
         <div className="vcard-import-card-detail" inert={!open}>
-          {children}
+          <div className="vcard-import-card-plate">{children}</div>
         </div>
       )}
     </div>

@@ -517,8 +517,23 @@
 .modal-drawer-wide:not(:has(> .drawer-head)) {
   padding: var(--space-5);
 }
+/* The title and the lines that qualify it sit one step apart; the band, not the
+   title, pays the space to the body. `:where` lets a screen's own head layout win. */
+:where(.modal-drawer > .drawer-head) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.modal-drawer > .drawer-head > .modal-title,
+.modal-drawer > .drawer-head > .drawer-head-line {
+  margin-block: 0;
+}
 .modal-drawer:not(.modal-drawer-wide) > .drawer-head {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+.modal-drawer:not(.modal-drawer-wide) > .drawer-foot {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
 }
 /* The room a field's focus glow draws in, which the body's scroll would clip. */
 .modal-drawer:not(.modal-drawer-wide) > .drawer-body {
@@ -545,6 +560,8 @@
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   background: var(--ground);
+}
+.modal-drawer > .drawer-foot {
   border-top: 1px solid var(--borderSubtle);
 }
 /* A form or drawer whose body is one `.form-stack` scrolls that body, keeping
@@ -743,7 +760,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--gapActions);
-  margin-top: 18px;
+  margin-top: var(--space-4);
 }
 
 /* A verb that is neither the confirm nor the cancel goes to the far end of the

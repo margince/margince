@@ -16,6 +16,12 @@ import "./vcardimport.css";
 type VCardReport = components["schemas"]["VCardImportReport"];
 type VCardResult = components["schemas"]["VCardImportResult"];
 
+/** Moves focus to an answer's head as it lands, so a screen reader reads it.
+ * Kept at module scope: a stable callback runs once per mount, never per render. */
+export function takeAnswerFocus(head: HTMLElement | null) {
+  head?.focus();
+}
+
 /** Every card appears, in the file's order, including the ones nothing was
  * written for: a file half-ignored under a success message hides who is missing. */
 export function VCardImportReport({
@@ -32,16 +38,18 @@ export function VCardImportReport({
   }
   return (
     <div className="vcard-import-result">
-      <ReportSummary cards={cards} />
       <StagedForReview
         count={report.staged_for_review ?? 0}
         machineRead={machineRead}
       />
-      <ul className="vcard-import-report" data-testid="vcard-import-report">
-        {cards.map((card) => (
-          <CardRow key={card.index} card={card} />
-        ))}
-      </ul>
+      <div>
+        <ReportSummary cards={cards} />
+        <ul className="vcard-import-report" data-testid="vcard-import-report">
+          {cards.map((card) => (
+            <CardRow key={card.index} card={card} />
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -53,7 +61,13 @@ function ReportSummary({ cards }: Readonly<{ cards: readonly VCardResult[] }>) {
   const counted = (base: PluralBase, count: number) =>
     plural(base, count, { count: formatNumber(count, locale) });
   return (
-    <p className="vcard-import-summary" data-testid="vcard-import-summary">
+    <p
+      className="vcard-import-summary vcard-import-landing"
+      data-testid="vcard-import-summary"
+      role="status"
+      tabIndex={-1}
+      ref={takeAnswerFocus}
+    >
       <span className="t-name t-num">
         {counted("vcardImport.total", cards.length)}
       </span>
@@ -111,16 +125,23 @@ function NoCards() {
   const mayAdvance = useCan("import_run", "update");
   const mayImport = mayStart && mayAdvance;
   return (
-    <EmptyState>
-      {t("vcardImport.noCards")}
-      {mayImport && (
-        <>
-          {" "}
-          <AppLink href={routeHash(settingsHref("import"))}>
-            {t("vcardImport.csvImport")}
-          </AppLink>
-        </>
-      )}
-    </EmptyState>
+    <div
+      data-testid="vcard-import-none"
+      className="vcard-import-landing"
+      tabIndex={-1}
+      ref={takeAnswerFocus}
+    >
+      <EmptyState>
+        {t("vcardImport.noCards")}
+        {mayImport && (
+          <>
+            {" "}
+            <AppLink href={routeHash(settingsHref("import"))}>
+              {t("vcardImport.csvImport")}
+            </AppLink>
+          </>
+        )}
+      </EmptyState>
+    </div>
   );
 }

@@ -243,25 +243,27 @@ export function FileDropzoneControl({
               as a status rather than as part of the control's name, which would
               rename the control on every pick. `polite` because a file the
               reader just chose is a confirmation, not an interruption. */}
-      <span className="fdz-prompt">
-        <span
-          aria-live="polite"
-          className={chosenLabel ? "fdz-label chosen" : "fdz-label"}
-        >
-          {chosenLabel || emptyLabel}
+      <span className="fdz-text">
+        <span>
+          <span
+            aria-live="polite"
+            className={chosenLabel ? "fdz-label chosen" : "fdz-label"}
+          >
+            {chosenLabel || emptyLabel}
+          </span>
+          {choose && !chosenLabel && (
+            <span className="fdz-choose" aria-hidden="true">
+              {" "}
+              {choose}
+            </span>
+          )}
         </span>
-        {choose && !chosenLabel && (
-          <span className="fdz-choose" aria-hidden="true">
-            {" "}
-            {choose}
+        {hint && (
+          <span id={hintId} className="fdz-hint">
+            {hint}
           </span>
         )}
       </span>
-      {hint && (
-        <span id={hintId} className="fdz-hint">
-          {hint}
-        </span>
-      )}
     </div>
   );
 }

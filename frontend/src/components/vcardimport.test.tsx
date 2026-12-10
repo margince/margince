@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   cleanup,
+  fireEvent,
   render as rtlRender,
   screen,
   within,
@@ -224,7 +225,7 @@ describe("the vCard import drawer", () => {
     );
 
     expect(
-      await screen.findByRole("img", { name: "Photo being read: desk.jpg" }),
+      await screen.findByRole("img", { name: "Card photo: desk.jpg" }),
     ).toBeInTheDocument();
     expect(screen.getByText(en["vcardImport.readingPhoto"])).toBeVisible();
   });
@@ -243,10 +244,57 @@ describe("the vCard import drawer", () => {
 
     await user.upload(fileInput(), VCARD);
 
-    expect(await screen.findByTestId("vcard-import-error")).toHaveTextContent(
-      en["vcardImport.failed"],
-    );
+    const failure = await screen.findByTestId("vcard-import-error");
+    expect(failure).toHaveTextContent(en["vcardImport.failed"]);
+    expect(failure).toHaveFocus();
     expect(screen.queryByTestId("vcard-import-report")).not.toBeInTheDocument();
+    expect(fileInput()).toBeInTheDocument();
+  });
+
+  it("shows a refused photo beside its failure", async () => {
+    const user = userEvent.setup();
+    answering({ title: "Unprocessable Entity", status: 422 }, 422);
+    render(drawer());
+
+    await user.upload(
+      fileInput(),
+      new File(["jpeg"], "desk.jpg", { type: "image/jpeg" }),
+    );
+
+    await screen.findByTestId("vcard-import-error");
+    expect(
+      screen.getByRole("img", { name: "Card photo: desk.jpg" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lands the reader on the report's counts and announces them", async () => {
+    const user = userEvent.setup();
+    answering({
+      results: [
+        { index: 0, full_name: "Ada Lovelace", outcome: "created" },
+        { index: 1, full_name: "Grace Hopper", outcome: "updated" },
+      ],
+      staged_for_review: 0,
+    });
+    render(drawer());
+    await user.upload(fileInput(), VCARD);
+
+    const summary = await screen.findByTestId("vcard-import-summary");
+    expect(document.activeElement).toBe(summary);
+    expect(summary).toHaveAttribute("role", "status");
+    expect(summary).toHaveTextContent("2 cards");
+    expect(summary).toHaveTextContent("1 added");
+  });
+
+  it("lands the reader on a file that held no card, with the field still under it", async () => {
+    const user = userEvent.setup();
+    answering({ results: [], staged_for_review: 0 });
+    render(drawer());
+    await user.upload(fileInput(), VCARD);
+
+    const none = await screen.findByTestId("vcard-import-none");
+    expect(none).toHaveFocus();
+    expect(fileInput()).toBeInTheDocument();
   });
 
   it("starts the next import from an empty field and puts focus on it", async () => {
@@ -267,14 +315,16 @@ describe("the vCard import drawer", () => {
     expect(fileInput()).toHaveFocus();
   });
 
-  it("closes on Done, the one primary verb once the import answered", async () => {
+  it("closes on Done, the one primary verb once cards were imported", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    answering({ results: [], staged_for_review: 0 });
+    answering({
+      results: [{ index: 0, full_name: "Ada Lovelace", outcome: "created" }],
+      staged_for_review: 0,
+    });
     render(drawer(undefined, onClose));
-    expect(
-      screen.queryByRole("button", { name: en["vcardImport.done"] }),
-    ).toBeNull();
+    // The corner control and Escape close an idle drawer; it has no foot.
+    expect(document.querySelector(".drawer-foot")).toBeNull();
 
     await user.upload(fileInput(), VCARD);
     await user.click(
@@ -282,6 +332,23 @@ describe("the vCard import drawer", () => {
     );
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers only Close when nothing was imported", async () => {
+    const user = userEvent.setup();
+    answering({ results: [], staged_for_review: 0 });
+    render(drawer());
+    await user.upload(fileInput(), VCARD);
+    await screen.findByTestId("vcard-import-none");
+
+    const foot = document.querySelector(".drawer-foot");
+    if (!(foot instanceof HTMLElement)) {
+      throw new Error("the answered drawer has no foot");
+    }
+    expect(within(foot).getAllByRole("button")).toHaveLength(1);
+    expect(
+      within(foot).getByRole("button", { name: en["common.close"] }),
+    ).not.toHaveClass("btn-primary");
   });
 
   // A file picked is sent at once, so no field shows before the seat's access
@@ -346,26 +413,40 @@ describe("the drawer for one company", () => {
     );
   });
 
-  it("says before the pick that a photo files under no company", () => {
+  it("says before the pick that a photo files under no company, and where it goes", () => {
     render(drawer("co-acme"));
+    const ways = screen.getByRole("list", { name: en["vcardImport.ways"] });
+    expect(ways).toHaveTextContent(en["vcardImport.way.photoCompany"]);
     expect(
-      screen.getByRole("list", { name: en["vcardImport.ways"] }),
-    ).toHaveTextContent(en["vcardImport.way.photoCompany"]);
+      within(ways).getByRole("link", {
+        name: en["vcardImport.way.photoCompanyLink"],
+      }),
+    ).toHaveAttribute("href", expect.stringMatching(/#\/contacts\/import$/));
   });
 
-  it("sends a card photo nowhere, because it files under no company", async () => {
-    const user = userEvent.setup();
+  it("takes vCards only in the picker", () => {
+    render(drawer("co-acme"));
+    expect(fileInput().accept).toBe(".vcf,text/vcard");
+    expect(screen.getByText(en["vcardImport.dropVcard"])).toBeVisible();
+    expect(screen.getByText(en["vcardImport.acceptsVcard"])).toBeVisible();
+  });
+
+  // A dropped file passes no picker filter.
+  it("sends a dropped card photo nowhere, because it files under no company", async () => {
     const fetchSpy = answering({ results: [], staged_for_review: 0 });
     render(drawer("co-acme"));
 
-    await user.upload(
-      fileInput(),
-      new File(["x"], "card.jpg", { type: "image/jpeg" }),
-    );
+    fireEvent.drop(fileInput(), {
+      dataTransfer: {
+        files: [new File(["x"], "card.jpg", { type: "image/jpeg" })],
+      },
+    });
 
     expect(
       await screen.findByTestId("vcard-import-photo-refused"),
     ).toHaveTextContent(en["vcardImport.companyPhoto"]);
+    expect(screen.getByTestId("vcard-import-photo-refused")).toHaveFocus();
+    expect(fileInput()).toBeInTheDocument();
     expect(
       fetchSpy.mock.calls.some(
         ([url]) => typeof url === "string" && url.startsWith("/v1/contacts/"),

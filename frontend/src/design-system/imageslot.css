@@ -54,7 +54,7 @@
   outline: none;
 }
 
-.image-slot-tile > .fdz > .fdz-prompt {
+.image-slot-tile > .fdz > .fdz-text {
   position: absolute;
   width: 1px;
   height: 1px;

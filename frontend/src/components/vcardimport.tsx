@@ -20,8 +20,8 @@ import { useMeSettled } from "../lib/writerefusal";
 import { EntityRef } from "./entityref";
 import { useUnsavedGuard } from "./unsaved";
 import { isCardPhoto } from "./vcardimport.files";
-import { VCardIntake, VCardReading } from "./vcardimport.intake";
-import { VCardImportReport } from "./vcardimport.report";
+import { PhotoBeside, VCardIntake, VCardReading } from "./vcardimport.intake";
+import { takeAnswerFocus, VCardImportReport } from "./vcardimport.report";
 import { useVCardImportRefusal } from "./vcardimportlink";
 import "./vcardimport.css";
 
@@ -113,16 +113,12 @@ export function VCardImportDrawer({
           id={titleId}
           ref={title}
           tabIndex={-1}
-          className="t-h2 modal-title vcard-import-title"
+          className="t-h2 modal-title vcard-import-landing"
         >
           {t("vcardImport.title")}
         </Heading>
         {companyId !== undefined && (
-          <p
-            id={forId}
-            className="t-sub vcard-import-for"
-            data-testid="vcard-import-company"
-          >
+          <p id={forId} className="t-sub" data-testid="vcard-import-company">
             {t("vcardImport.forCompany")}{" "}
             <EntityRef kind="company" id={companyId} newTab />
           </p>
@@ -154,12 +150,13 @@ function VCardImportFlow({
     // company. Saying so beats an import that silently ignores the company.
     const refused = companyId !== undefined && isCardPhoto(file);
     setPhotoRefused(refused);
-    if (!refused) {
+    if (refused) {
+      importer.reset();
+    } else {
       importer.mutate({ file, companyId });
     }
   };
   const startNext = () => {
-    setPhotoRefused(false);
     importer.reset();
     refocus.current = true;
   };
@@ -170,48 +167,27 @@ function VCardImportFlow({
       field.querySelector("input")?.focus();
     }
   };
-  const answered = importer.isSuccess || importer.isError || photoRefused;
+  const report = importer.isSuccess ? importer.data : undefined;
+  const { imported, nothingImported } = outcomeOf(
+    report,
+    importer.isError || photoRefused,
+  );
 
   return (
     <>
       <DrawerBody className="vcard-import-body">
         {!settled ? (
           <PendingBody label={t("vcardImport.title")} />
+        ) : importer.isPending ? (
+          <VCardReading file={importer.variables.file} />
         ) : (
           <>
-            {/* A refusal takes the file field's place only: an import already
-                sent keeps its report, whatever /me says since. */}
-            {importer.isPending ? (
-              <VCardReading file={importer.variables.file} />
-            ) : refusal !== undefined ? (
-              <div data-testid="vcard-import-file">
-                <EmptyState>{refusal}</EmptyState>
-              </div>
-            ) : (
-              !answered && (
-                <div data-testid="vcard-import-file" ref={takeFocus}>
-                  <VCardIntake companyId={companyId} onPick={pick} />
-                </div>
-              )
-            )}
-            {photoRefused && (
-              <div data-testid="vcard-import-photo-refused">
-                <Callout
-                  tone="warning"
-                  kind="outcome"
-                  title={t("vcardImport.companyPhotoTitle")}
-                >
-                  {t("vcardImport.companyPhoto")}
-                </Callout>
-              </div>
-            )}
+            {photoRefused && <CompanyPhotoRefused />}
             {importer.isError && (
-              <div data-testid="vcard-import-error">
-                <WriteRefused
-                  titleKey="vcardImport.failed"
-                  error={importer.error}
-                />
-              </div>
+              <ImportFailure
+                error={importer.error}
+                file={importer.variables.file}
+              />
             )}
             {importer.isSuccess && (
               <VCardImportReport
@@ -219,27 +195,117 @@ function VCardImportFlow({
                 machineRead={isCardPhoto(importer.variables.file)}
               />
             )}
+            {/* A refusal takes the file field's place only: an import already
+                sent keeps its report, whatever /me says since. */}
+            {refusal !== undefined ? (
+              <div data-testid="vcard-import-file">
+                <EmptyState>{refusal}</EmptyState>
+              </div>
+            ) : (
+              !imported && (
+                <div data-testid="vcard-import-file" ref={takeFocus}>
+                  <VCardIntake companyId={companyId} onPick={pick} />
+                </div>
+              )
+            )}
           </>
         )}
       </DrawerBody>
-      {!importer.isPending && (
-        <DrawerFoot className="actions">
-          {answered && refusal === undefined ? (
-            <>
-              <Button data-testid="vcard-import-next" onClick={startNext}>
-                {t("vcardImport.next")}
-              </Button>
-              <Button variant="primary" onClick={onClose}>
-                {t("vcardImport.done")}
-              </Button>
-            </>
-          ) : (
-            <Button onClick={onClose}>{t("common.close")}</Button>
-          )}
-        </DrawerFoot>
+      {!importer.isPending && (imported || nothingImported) && (
+        <FlowFoot
+          imported={imported}
+          onNext={refusal === undefined ? startNext : undefined}
+          onClose={onClose}
+        />
       )}
     </>
   );
+}
+
+/** The way out once the import answered. Nothing imported leaves nothing to be
+ * done with, so the drawer offers only Close. */
+function FlowFoot({
+  imported,
+  onNext,
+  onClose,
+}: Readonly<{
+  imported: boolean;
+  // Absent when the seat may no longer import.
+  onNext: (() => void) | undefined;
+  onClose: () => void;
+}>) {
+  const t = useT();
+  if (!imported) {
+    return (
+      <DrawerFoot className="actions">
+        <Button onClick={onClose}>{t("common.close")}</Button>
+      </DrawerFoot>
+    );
+  }
+  return (
+    <DrawerFoot className="actions">
+      {onNext && (
+        <Button data-testid="vcard-import-next" onClick={onNext}>
+          {t("vcardImport.next")}
+        </Button>
+      )}
+      <Button variant="primary" onClick={onClose}>
+        {t("vcardImport.done")}
+      </Button>
+    </DrawerFoot>
+  );
+}
+
+/** A photo picked on a company's import, which files its cards under no company. */
+function CompanyPhotoRefused() {
+  const t = useT();
+  return (
+    <div
+      data-testid="vcard-import-photo-refused"
+      className="vcard-import-landing"
+      tabIndex={-1}
+      ref={takeAnswerFocus}
+    >
+      <Callout
+        tone="warning"
+        kind="outcome"
+        title={t("vcardImport.companyPhotoTitle")}
+      >
+        {t("vcardImport.companyPhoto")}
+      </Callout>
+    </div>
+  );
+}
+
+/** Why the import failed, beside the photo it was for when it was one. */
+function ImportFailure({
+  error,
+  file,
+}: Readonly<{ error: unknown; file: File }>) {
+  const refused = (
+    <div
+      data-testid="vcard-import-error"
+      className="vcard-import-landing"
+      tabIndex={-1}
+      ref={takeAnswerFocus}
+    >
+      <WriteRefused titleKey="vcardImport.failed" error={error} />
+    </div>
+  );
+  return isCardPhoto(file) ? (
+    <PhotoBeside file={file}>{refused}</PhotoBeside>
+  ) : (
+    refused
+  );
+}
+
+/** Whether an answer wrote cards, or came back with none to write. */
+function outcomeOf(report: VCardReport | undefined, refused: boolean) {
+  const imported = (report?.results?.length ?? 0) > 0;
+  return {
+    imported,
+    nothingImported: refused || (report !== undefined && !imported),
+  };
 }
 
 /** The import verb on a company's Contacts tab. It opens the drawer in place,

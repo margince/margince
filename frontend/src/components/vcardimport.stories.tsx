@@ -40,13 +40,18 @@ function drawer(routes: RouteMap, companyId?: string, me = IMPORTER) {
   );
 }
 
-async function upload(file: File) {
+async function fileField() {
   const dialog = await visibleDialog();
   const holder = await within(dialog).findByTestId("vcard-import-file");
   const input = holder.querySelector("input[type=file]");
   if (!(input instanceof HTMLInputElement)) {
     throw new Error("the drawer drew no file input");
   }
+  return { dialog, input };
+}
+
+async function upload(file: File) {
+  const { dialog, input } = await fileField();
   await userEvent.upload(input, file);
   return dialog;
 }
@@ -143,6 +148,9 @@ export const Report: Story = {
     const dialog = await upload(VCARD);
     const report = await within(dialog).findByTestId("vcard-import-report");
     await waitFor(() => expect(report).toBeVisible());
+    await expect(
+      within(dialog).getByTestId("vcard-import-summary"),
+    ).toHaveFocus();
   },
 };
 
@@ -186,15 +194,49 @@ export const ImportFailed: Story = {
     const dialog = await upload(VCARD);
     const error = await within(dialog).findByTestId("vcard-import-error");
     await waitFor(() => expect(error).toBeVisible());
+    await expect(within(dialog).getByTestId("vcard-import-file")).toBeVisible();
+  },
+};
+
+export const PhotoFailed: Story = {
+  render: () =>
+    drawer({
+      [PHOTO_ROUTE]: () =>
+        jsonResponse(
+          {
+            title: "Unprocessable Entity",
+            detail:
+              "Send a JPEG, PNG, GIF or WebP photo. Export or save HEIC photos as JPEG or PNG first.",
+            status: 422,
+          },
+          422,
+        ),
+    }),
+  play: async () => {
+    // state: the refusal answers only an uploaded photo, so no arg reaches it
+    const dialog = await upload(cardPhotoFile());
+    await within(dialog).findByTestId("vcard-import-error");
+    await expect(within(dialog).getByRole("img")).toBeVisible();
   },
 };
 
 export const PhotoForACompany: Story = {
   render: () => drawer({}, "01a04fdf-7a3c-75f6-bdf6-5f868ea3a7c0"),
   play: async () => {
-    // state: the refusal answers only a picked photo, so no arg reaches it
-    const dialog = await upload(cardPhotoFile());
+    // state: the refusal answers only a dropped photo, so no arg reaches it
+    const { dialog, input } = await fileField();
+    // The picker takes vCards only here; a drop passes no filter.
+    const dropped = new DataTransfer();
+    dropped.items.add(cardPhotoFile());
+    input.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: dropped,
+      }),
+    );
     await within(dialog).findByTestId("vcard-import-photo-refused");
+    await expect(within(dialog).getByTestId("vcard-import-file")).toBeVisible();
   },
 };
 

@@ -20,9 +20,11 @@ export const CARD_PHOTO_EXTENSIONS = [
  * which refuses it with the instruction to save it as JPEG or PNG. */
 const UNSERVED_PHOTO_EXTENSIONS = [".heic", ".heif"] as const;
 
+/** The picker filter for vCard files alone, as a company's import takes. */
+export const VCARD_FILE_ACCEPT = ".vcf,text/vcard";
+
 export const VCARD_ACCEPT = [
-  ".vcf",
-  "text/vcard",
+  VCARD_FILE_ACCEPT,
   "image/jpeg",
   "image/png",
   "image/gif",

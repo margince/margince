@@ -80,8 +80,12 @@
   color: var(--textPrimary);
 }
 
-/* Inert like the label: the input under it is the control. */
-.fdz-prompt {
+/* The prompt over what the zone takes. Inert like the label: the input under
+   it is the control. */
+.fdz-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   pointer-events: none;
 }
 .fdz-choose {
@@ -91,7 +95,6 @@
 .fdz-hint {
   font: var(--fontBodySmall);
   color: var(--textSecondary);
-  pointer-events: none;
 }
 
 /* A zone with a mark stands as a panel: the mark on its tile, the prompt and
@@ -99,8 +102,9 @@
 .fdz-panel {
   flex-direction: column;
   justify-content: center;
+  gap: var(--space-3);
   min-height: 7rem;
-  padding-block: var(--space-5);
+  padding-block: var(--space-8);
   text-align: center;
 }
 .fdz-panel .fdz-icon {

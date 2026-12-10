@@ -1,5 +1,5 @@
 /* Not a control, so programmatic arrival draws no ring, as the dialog box itself does not. */
-.vcard-import-title:focus {
+.vcard-import-landing:focus {
   outline: none;
 }
 
@@ -12,13 +12,19 @@
 .vcard-import-intake {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-8);
+}
+
+.vcard-import-ways-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .vcard-import-ways {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -26,9 +32,20 @@
 
 .vcard-import-ways > li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: var(--space-5) minmax(0, 1fr);
   gap: var(--space-3);
   align-items: start;
+}
+
+.vcard-import-way {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Under the ways' words, not under their glyphs. */
+.vcard-import-way-aside > p {
+  grid-column: 2;
 }
 
 .vcard-import-way-glyph {
@@ -50,21 +67,16 @@
   margin: 0;
 }
 
-/* The head's last line keeps the room the title alone would leave above the body. */
-.vcard-import-for {
-  margin: var(--space-1) 0 var(--space-3);
-}
-
 /* The photo beside the notice; its box is fixed, so the picture's own shape
    never moves the notice as it loads. */
 .vcard-import-reading {
   display: grid;
   grid-template-columns: 7.5rem minmax(0, 1fr);
   gap: var(--space-3);
-  align-items: start;
 }
 
 .vcard-import-thumb {
+  align-self: start;
   display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
@@ -77,10 +89,10 @@
 .vcard-import-result {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 
-/* The counts stand as a band over the cards: tight inside, a section step below. */
+/* The counts head the list of cards, on the hairline over its first row. */
 .vcard-import-summary {
   display: flex;
   flex-wrap: wrap;
@@ -106,16 +118,29 @@
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   column-gap: var(--space-3);
-  align-items: center;
+  align-items: start;
   padding-block: var(--space-3);
+}
+
+.vcard-import-card[data-open] {
+  padding-block-end: var(--space-4);
 }
 
 .vcard-import-card + .vcard-import-card {
   border-top: 1px solid var(--borderSubtle);
 }
 
-.vcard-import-card-outcome {
+/* Each mark beside the name centres on the name's line, however many lines
+   follow it. Not the row's centre: a long row would float them off the name. */
+.vcard-import-card-avatar,
+.vcard-import-card-outcome,
+.vcard-import-card-toggle {
   display: flex;
+  align-items: center;
+  block-size: 1lh;
+}
+
+.vcard-import-card-outcome {
   grid-column: 3;
   justify-self: end;
 }
@@ -150,6 +175,11 @@
 
 .vcard-import-card-detail {
   padding-top: var(--space-3);
+}
+
+.vcard-import-card-plate {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
 }
 
 .vcard-import-fields {

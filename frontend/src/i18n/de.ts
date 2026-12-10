@@ -8319,6 +8319,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.action": "vCards importieren",
   "vcardImport.title": "Visitenkarten importieren",
   "vcardImport.fileLabel": "vCard-Datei oder Kartenfoto",
+  "vcardImport.fileLabelVcard": "vCard-Datei",
+  "vcardImport.acceptsVcard": "Nur .vcf-Dateien",
+  "vcardImport.dropVcard": "vCard hier ablegen",
   "vcardImport.accepts": ".vcf, JPG, PNG, GIF oder WebP",
   "vcardImport.drop": "vCard oder Kartenfoto hier ablegen",
   "vcardImport.choose": "oder Datei auswählen",
@@ -8332,11 +8335,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Margince liest bis zu 20 Karten aus einem Foto. Dabei kann ein Wert falsch gelesen werden, daher wartet jede Karte in der Worklist auf deine Freigabe.",
   "vcardImport.way.photoBadge": "Braucht Freigabe",
   "vcardImport.way.photoCompany":
-    "Eine aus einem Foto gelesene Karte wird keinem Unternehmen zugeordnet. Importiere Fotos aus der Kontaktliste.",
+    "Kartenfotos werden keinem Unternehmen zugeordnet.",
+  "vcardImport.way.photoCompanyLink": "Importiere sie aus der Kontaktliste.",
   "vcardImport.readingPhoto": "Foto wird gelesen…",
   "vcardImport.readingPhotoBody": "Das kann bis zu einer Minute dauern.",
   "vcardImport.readingFile": "{name} wird importiert…",
-  "vcardImport.photoAlt": "Foto, das gelesen wird: {name}",
+  "vcardImport.photoAlt": "Kartenfoto: {name}",
   "vcardImport.leaveBody":
     "Der Import läuft weiter, aber sein Ergebnis wird nicht noch einmal angezeigt.",
   "vcardImport.noCards":

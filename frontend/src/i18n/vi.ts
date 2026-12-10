@@ -8102,6 +8102,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.action": "Nhập vCard",
   "vcardImport.title": "Nhập danh thiếp",
   "vcardImport.fileLabel": "Tệp vCard hoặc ảnh danh thiếp",
+  "vcardImport.fileLabelVcard": "Tệp vCard",
+  "vcardImport.acceptsVcard": "Chỉ nhận tệp .vcf",
+  "vcardImport.dropVcard": "Thả tệp vCard vào đây",
   "vcardImport.accepts": ".vcf, JPG, PNG, GIF hoặc WebP",
   "vcardImport.drop": "Thả tệp vCard hoặc ảnh danh thiếp vào đây",
   "vcardImport.choose": "hoặc chọn tệp",
@@ -8115,11 +8118,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Margince đọc tối đa 20 danh thiếp trong một ảnh. Kết quả đọc có thể sai, nên mỗi danh thiếp sẽ chờ bạn duyệt trong Danh sách công việc.",
   "vcardImport.way.photoBadge": "Cần duyệt",
   "vcardImport.way.photoCompany":
-    "Danh thiếp đọc từ ảnh không được gắn vào công ty nào. Nhập ảnh từ danh sách liên hệ.",
+    "Ảnh danh thiếp không được gắn vào công ty nào.",
+  "vcardImport.way.photoCompanyLink": "Nhập ảnh từ danh sách liên hệ.",
   "vcardImport.readingPhoto": "Đang đọc ảnh…",
   "vcardImport.readingPhotoBody": "Việc này có thể mất tới một phút.",
   "vcardImport.readingFile": "Đang nhập {name}…",
-  "vcardImport.photoAlt": "Ảnh đang được đọc: {name}",
+  "vcardImport.photoAlt": "Ảnh danh thiếp: {name}",
   "vcardImport.leaveBody":
     "Việc nhập vẫn tiếp tục, nhưng kết quả sẽ không hiển thị lại.",
   "vcardImport.noCards":
