@@ -226,6 +226,10 @@ Both services sit behind one reverse proxy / ingress, under **one host**:
 | `/oauth/`, `/mcp`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` (and its `/mcp`-suffixed form) | api (present only with the MCP connector declared) |
 | everything else, `/` included | web (the SPA, port 8080) |
 
+The proxy must also take a request body of just over 2 GiB on `/v1/connectors/{provider}/backfill/file`, the Outlook
+data-file upload, and should not buffer it to disk. The server bundle's `nginx.conf` sets this for that one route; the
+rest of the api stays at the limit that file sets for the upload settings.
+
 Route the OAuth metadata documents and `security.txt` by those full paths. Do not use a `/.well-known/*` prefix. They
 are the only things the api serves under `/.well-known`, and a prefix rule takes `/.well-known/acme-challenge/…` away
 from whatever answers your certificate challenges. The webhook row is the api's because the caller is the provider.
