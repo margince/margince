@@ -50493,11 +50493,12 @@ components:
     BackfillFolderList:
       type: object
       readOnly: true
-      required: [folders]
+      required: [folders, partial]
       properties:
         folders:
           type: array
           items: { $ref: '#/components/schemas/BackfillFolder' }
+        partial: { type: boolean, description: 'True when the provider walk stopped at its request or depth budget, so folders it never reached are not listed. A folder missing from a partial list is not proven absent.' }
     InternalMailHistoryPreview:
       type: object
       readOnly: true

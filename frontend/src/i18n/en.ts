@@ -8089,7 +8089,6 @@ export const en = {
   "brief.firstDay.turnOn": "Turn on overnight preparation",
   "brief.firstDay.briefLater":
     "Your Morning brief opens Home once one has been prepared for you.",
-  "brief.firstDay.setup": "Set up next",
   "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
@@ -13492,6 +13491,8 @@ export const en = {
   "backfill.foldersTitle": "Extra folders",
   "backfill.foldersNote":
     "Tick the folders to read besides Inbox and Sent Items. With no box ticked, the import reads the folders your administrator set. Ticking one replaces them.",
+  "backfill.foldersPartial":
+    "This list is cut short: the mailbox has more folders than could be read, so a folder you look for may be missing.",
   "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
@@ -15895,6 +15896,8 @@ export const en = {
   "buyer.docs.downloadShort": "Download",
   "buyer.poweredBy": "Powered by",
   "buyer.poweredByMargince": "Powered by Margince",
+  "roomtab.noneReadOnly":
+    "This deal has no open Deal Room. Ask a colleague who can edit the deal to open one.",
   "roomtab.documents": "Documents",
   "roomtab.welcomeEmpty":
     "No welcome message yet. It is the first paragraph a buyer reads.",
@@ -19292,8 +19295,13 @@ export const en = {
   "setup.reminder.title": "Finish setting up",
   "setup.reminder.hide": "Hide until next sign-in",
   "setup.step.mail": "Connect your mail",
+  "setup.step.connect": "Connect mail and calendar",
+  "setup.step.region": "Choose language and time zone",
+  "setup.caption.region": "Screens, times and bookings follow them.",
+  "setup.action.region": "Choose",
+  "setup.step.regionDone": "Your language and time zone are saved.",
+  "setup.later": "When you have time",
   "setup.step.connectedAs": "{address}, {provider}",
-  "setup.step.calendar": "Connect your calendar",
   "setup.step.voiceDone": "Drafts now sound like you.",
   "setup.step.booking": "Turn on your booking link",
   "setup.step.bookingDone": "Customers can book time with you.",
@@ -19301,20 +19309,6 @@ export const en = {
   "setup.action.calendar": "Connect calendar",
   "setup.action.voice": "Add samples",
   "setup.action.booking": "Turn on",
-  "setup.step.timezone": "Choose where you work",
-  "setup.caption.timezone":
-    "Sets your time zone. Times, bookings and mail follow it.",
-  "setup.action.timezone": "Choose place",
-  "setup.step.timezoneDone": "Times follow {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Your time zone is chosen.",
-  "setup.step.language": "Choose your language",
-  "setup.caption.language": "Margince shows its screens in it.",
-  "setup.action.language": "Choose language",
-  "setup.step.languageDone": "Your language is saved.",
-  "setup.step.permissions": "See what Margince may do",
-  "setup.caption.permissions": "What it reads, what it writes and how to undo.",
-  "setup.action.permissions": "Review",
-  "setup.step.permissionsDone": "You have read what Margince may do.",
   "account.keepChoice": "Keep {value}",
   "setup.permissions.title": "What Margince reads and writes",
   "setup.permissions.reads":
@@ -19324,7 +19318,6 @@ export const en = {
   "setup.permissions.undo":
     "What it changes shows under Done for you in the Worklist, and most changes can be undone there.",
   "setup.permissions.confirm": "Got it",
-  "setup.permissions.later": "Later",
   "settings.home.setup.title": "Your setup",
   "connectors.tile.notSetUp": "Not set up",
   "connectors.tile.askAdmin": "An administrator turns {vendor} on in {page}.",
@@ -21702,6 +21695,7 @@ export const en = {
   "contact.deals.untitled": "Untitled deal",
   "contact.deals.noStage": "No stage yet",
   "contact.deals.seatEnded": "No longer on this deal",
+  "contact.deals.editSeat": "Edit role on {deal}",
   "contact.meetings.upcoming": "Upcoming",
   "contact.meetings.past": "Held",
   "contact.meetings.noneBooked": "No upcoming meetings.",

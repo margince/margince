@@ -13,11 +13,14 @@ type Folder = components["schemas"]["BackfillFolder"];
  *  always did. */
 export function FolderChoice({
   folders,
+  partial = false,
   picked,
   disabled,
   onChange,
 }: Readonly<{
   folders: readonly Folder[];
+  /** The mailbox has more folders than the list reached. */
+  partial?: boolean;
   picked: readonly string[];
   disabled: boolean;
   onChange: (ids: string[]) => void;
@@ -32,6 +35,7 @@ export function FolderChoice({
   return (
     <section className="form-stack" aria-label={t("backfill.foldersTitle")}>
       <p>{t("backfill.foldersNote")}</p>
+      {partial && <p role="status">{t("backfill.foldersPartial")}</p>}
       {folders.map((folder) => (
         <Checkbox
           key={folder.id}

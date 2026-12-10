@@ -122,3 +122,26 @@ func TestAttachmentAllowanceCountsMIMEWrapping(t *testing.T) {
 		t.Errorf("want a note and a message within the limit, got %d bytes", len(got))
 	}
 }
+
+// A caller that wants no more messages must not pay for, or be refused by,
+// the one after its last.
+func TestWalkFromLimitStopsBeforeDecodingTheNextMessage(t *testing.T) {
+	big := &wmsg{subject: "big", plain: strings.Repeat("x", 5000)}
+	root := &wfolder{name: "Top", kids: []*wfolder{{name: "Inbox", class: "IPF.Note", msgs: []*wmsg{{subject: "s", plain: "x"}, big}}}}
+	r := openFile(t, buildPST(root, wopts{}), Limits{MaxMessageBytes: 2000})
+	folders, _ := r.Folders()
+	var inbox uint64
+	for _, f := range folders {
+		if f.Path == "Inbox" {
+			inbox = f.ID
+		}
+	}
+	n := 0
+	count := func(Message) error { n++; return nil }
+	if err := r.WalkFrom(context.Background(), inbox, 0, 1, count); err != nil || n != 1 {
+		t.Fatalf("limit 1: %d messages, err %v", n, err)
+	}
+	if err := r.WalkFrom(context.Background(), inbox, 1, 1, count); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("the oversized message must still be refused when it is wanted: %v", err)
+	}
+}
