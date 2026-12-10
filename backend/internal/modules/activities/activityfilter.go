@@ -327,6 +327,9 @@ func activityRowClauses(in ListActivitiesInput, arg func(any) int) []string {
 	if in.ThreadKey != nil && *in.ThreadKey != "" {
 		where = append(where, sprintf("a.thread_key = $%d", arg(*in.ThreadKey)))
 	}
+	if in.OnlySentByReader {
+		where = append(where, sentByReaderSQL(fmt.Sprintf("$%d::uuid", arg(in.sentReader)), fmt.Sprintf("$%d::text[]", arg(in.readerAddresses))))
+	}
 	if in.SentBy != nil {
 		where = append(where, sprintf(`EXISTS (SELECT 1 FROM activity_participant sent
 		          WHERE sent.activity_id = a.id AND sent.role = 'from' AND sent.contact_id = $%d)`, arg(*in.SentBy)))
@@ -380,7 +383,7 @@ func occurredWindowClauses(in ListActivitiesInput, arg func(any) int) []string {
 func filtersOnContent(in ListActivitiesInput) bool {
 	return in.ChatProvider != nil || (in.ThreadKey != nil && *in.ThreadKey != "") || (in.Query != nil && *in.Query != "") ||
 		in.WaitingReplyAsOf != nil || in.RequestReviewAsOf != nil || in.RequestCurrentAsOf != nil || in.ReadableOnly || in.ConversationAsOf != nil || in.SourceActivityID != nil || in.WebsiteFormID != nil ||
-		in.SentBy != nil || in.ConversationOf != nil || in.RemindersDue || len(in.SourceIDs) > 0 || len(in.CustomFilters) > 0
+		in.OnlySentByReader || in.SentBy != nil || in.ConversationOf != nil || in.RemindersDue || len(in.SourceIDs) > 0 || len(in.CustomFilters) > 0
 }
 
 // directionPredicate spells a known direction as a literal, as kindPredicate

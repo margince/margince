@@ -49,10 +49,13 @@ const (
 type Connector struct {
 	oauth Authorizer
 	api   API
-	// historyFolders is what a history import counts and walks; nil is the
-	// synced folders alone.
+	// historyFolders is what a history import counts and walks and the standing
+	// sync reads; nil is the synced folders alone.
 	historyFolders []string
-	owner          string // used only by Normalize (the test-guarded pure mapping); never set by Sync
+	// subtrees keeps each mailbox's resolved history folders across the pages
+	// of one import, so a page does not re-walk Archive's subfolders.
+	subtrees *subtreeCache
+	owner    string // used only by Normalize (the test-guarded pure mapping); never set by Sync
 	// now anchors the initial-sync window; a field so tests pin the clock.
 	now func() time.Time
 	// bounces records the delivery reports this mailbox receives against the
@@ -114,10 +117,11 @@ func (c *Connector) WithBackfillTuning(t connector.BackfillTuning) *Connector {
 }
 
 // WithHistoryFolders returns a copy whose history import also reads the named
-// extra folders; see HistoryFolders. The standing sync is not affected.
+// extra folders, and whose standing sync follows them too; see HistoryFolders.
 func (c *Connector) WithHistoryFolders(extra []string) *Connector {
 	copied := *c
 	copied.historyFolders = HistoryFolders(extra)
+	copied.subtrees = &subtreeCache{}
 	return &copied
 }
 
@@ -128,7 +132,7 @@ func (c *Connector) WithHistoryFolders(extra []string) *Connector {
 // may be resolved per call, which building a consent URL cannot report a failure
 // from. The transport holds the wider OAuth surface.
 func New(oauth Authorizer, api API) *Connector {
-	return &Connector{oauth: oauth, api: api, now: time.Now}
+	return &Connector{oauth: oauth, api: api, now: time.Now, subtrees: &subtreeCache{}}
 }
 
 var (
@@ -155,7 +159,10 @@ type cursorState struct {
 	// same window a fresh connection gets, so an old mailbox picks up its
 	// recent sent mail rather than its whole history.
 	SentDeltaLink string `json:"sent_delta_link,omitempty"`
-	Email         string `json:"email"`
+	// ArchiveDeltaLink is the Archive watermark. Empty until the folder is
+	// opted in, which anchors it once inside the same window.
+	ArchiveDeltaLink string `json:"archive_delta_link,omitempty"`
+	Email            string `json:"email"`
 	// Rounds holds a folder's round still in progress, keyed by folder: where a
 	// checkpoint left it. Absent once the folder's round has closed.
 	Rounds map[string]*DeltaResume `json:"rounds,omitempty"`
@@ -170,18 +177,24 @@ type cursorState struct {
 
 // link is the stored watermark of one folder.
 func (s *cursorState) link(folder string) string {
-	if folder == folderSent {
+	switch folder {
+	case folderSent:
 		return s.SentDeltaLink
+	case FolderArchive:
+		return s.ArchiveDeltaLink
 	}
 	return s.DeltaLink
 }
 
 func (s *cursorState) setLink(folder, link string) {
-	if folder == folderSent {
+	switch folder {
+	case folderSent:
 		s.SentDeltaLink = link
-		return
+	case FolderArchive:
+		s.ArchiveDeltaLink = link
+	default:
+		s.DeltaLink = link
 	}
-	s.DeltaLink = link
 }
 
 // AuthRequestFrom packages an OAuth callback's code into the opaque connector
@@ -317,7 +330,10 @@ func (c *Connector) syncWith(
 	// a no-op. Inbox-first left exactly those messages permanently unattested,
 	// which is the T1 evidence this change exists to collect.
 	start.Email = owner
-	for _, folder := range syncedFolders {
+	for _, folder := range c.historyFolderList() {
+		if folder == FolderArchive && !c.archiveExists(ctx, access) {
+			continue
+		}
 		next, err := c.pullFolder(ctx, access, folder, &start, from, sink, owner)
 		if err != nil {
 			return nil, err
@@ -338,6 +354,14 @@ func (c *Connector) syncWith(
 	// inbox walked, which is safe because that folder's round was complete.
 	start.Rounds = nil
 	return marshalCursor(start)
+}
+
+// archiveExists reports whether the mailbox has an Archive folder. A mailbox
+// that never created one is skipped; any other failure reads as present so the
+// pull surfaces the real error.
+func (c *Connector) archiveExists(ctx context.Context, access string) bool {
+	_, err := c.api.FolderID(ctx, access, FolderArchive)
+	return !errors.Is(err, errFolderAbsent)
 }
 
 // captureOne parses, drops, or upserts one raw message — the same discipline

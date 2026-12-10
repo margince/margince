@@ -410,3 +410,33 @@ export const NotAssessed: Story = {
     );
   },
 };
+
+export const PrivateActivityScopeKeepsTheReadingDate: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ deal: ["read"] }),
+      "GET /field-history": stageHistory,
+    });
+    return (
+      <StoryProviders>
+        <DealHowItStands
+          head={{
+            verdict: {
+              word: "On track",
+              sentence: "The scope is agreed.",
+              tone: "success",
+            },
+            standing: "live",
+            sources: { by: "model", count: 1 },
+            readAt: "2026-08-12T12:00:00Z",
+          }}
+          inputs={{
+            ...drifting,
+            deal: { ...DEAL, expected_close_date: null },
+            card: undefined,
+          }}
+        />
+      </StoryProviders>
+    );
+  },
+};

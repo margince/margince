@@ -2463,7 +2463,7 @@ public.capture_backfill.capture_backfill_internal_mail_authorization CHECK (((in
 public.capture_backfill.capture_backfill_pkey PRIMARY KEY (id)
 public.capture_backfill.capture_backfill_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'error'::text, 'cancelled'::text])))
 public.capture_backfill.capture_backfill_window_months_check CHECK ((window_months = ANY (ARRAY[3, 6, 12, 24, 36, 60, 84, 120])))
-public.capture_backfill.capture_backfill_window_or_span CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to))))
+public.capture_backfill.capture_backfill_window_span_or_file CHECK ((((window_months IS NOT NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL) AND (source IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NOT NULL) AND (recovers_to IS NOT NULL) AND (recovers_from < recovers_to) AND (source IS NULL)) OR ((window_months IS NULL) AND (recovers_from IS NULL) AND (recovers_to IS NULL) AND (source IS NOT NULL) AND (jsonb_typeof(source) = 'object'::text))))
 public.capture_backfill.captured integer NOT NULL gen=- def=0
 public.capture_backfill.companies_created integer NOT NULL gen=- def=0
 public.capture_backfill.completed_at timestamp with time zone gen=- def=-
@@ -2487,6 +2487,7 @@ public.capture_backfill.recovers_from timestamp with time zone gen=- def=-
 public.capture_backfill.recovers_to timestamp with time zone gen=- def=-
 public.capture_backfill.scanned integer NOT NULL gen=- def=0
 public.capture_backfill.skipped integer NOT NULL gen=- def=0
+public.capture_backfill.source jsonb gen=- def=-
 public.capture_backfill.started_at timestamp with time zone gen=- def=-
 public.capture_backfill.status text NOT NULL gen=- def='queued'::text
 public.capture_backfill.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_backfill FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "last_error_class": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"last_error_class":20000,"status":20000}')
@@ -10864,7 +10865,7 @@ public.scheduled_send.scheduled_send_origin_links_shape CHECK (((origin_links IS
 public.scheduled_send.scheduled_send_origin_shape CHECK ((((origin_kind = 'reply'::text) AND (anchor_activity_id IS NOT NULL) AND (origin_links IS NULL)) OR ((origin_kind = 'account'::text) AND (anchor_activity_id IS NULL) AND (origin_links IS NOT NULL))))
 public.scheduled_send.scheduled_send_pkey PRIMARY KEY (id)
 public.scheduled_send.scheduled_send_principal_kind CHECK ((principal_kind = ANY (ARRAY['human'::text, 'agent'::text])))
-public.scheduled_send.scheduled_send_released_shape CHECK ((((status = 'released'::text) AND (activity_id IS NOT NULL) AND (delivery_id IS NOT NULL)) OR ((status <> 'released'::text) AND (activity_id IS NULL) AND (delivery_id IS NULL))))
+public.scheduled_send.scheduled_send_released_shape CHECK (((((status = 'released'::text) OR (status = 'cancelled'::text)) AND (activity_id IS NOT NULL) AND (delivery_id IS NOT NULL)) OR ((status <> 'released'::text) AND (activity_id IS NULL) AND (delivery_id IS NULL))))
 public.scheduled_send.scheduled_send_scheduled_by_fkey FOREIGN KEY (scheduled_by) REFERENCES app_user(id) ON DELETE RESTRICT
 public.scheduled_send.scheduled_send_scheduled_by_retirement_guard CREATE TRIGGER scheduled_send_scheduled_by_retirement_guard BEFORE INSERT OR UPDATE ON public.scheduled_send FOR EACH ROW WHEN (((new.scheduled_by IS NOT NULL) AND (new.status = ANY (ARRAY['scheduled'::text, 'held'::text, 'sending'::text])))) EXECUTE FUNCTION refuse_retired_member_work('scheduled_by')
 public.scheduled_send.scheduled_send_status CHECK ((status = ANY (ARRAY['scheduled'::text, 'released'::text, 'cancelled'::text, 'held'::text])))

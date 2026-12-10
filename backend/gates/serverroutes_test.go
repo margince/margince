@@ -25,6 +25,7 @@ var (
 	apiMount       = regexp.MustCompile(`mux\.Handle(?:Func)?\("(?:[A-Z]+ )?(/[^"]*)"`)
 	securityTxt    = regexp.MustCompile(`securityTxtPath = "(/[^"]+)"`)
 	inboundPrefix  = regexp.MustCompile(`inboundPrefix = "(/[^"]+)"`)
+	zaloVerifier   = regexp.MustCompile(`ZaloVerifierPrefix = "(/[^"]+)"`)
 	uploadMax      = regexp.MustCompile(`Max: config\.Some\((\d+)\)`)
 	frontBodyLimit = regexp.MustCompile(`(?m)^    client_max_body_size (\d+)m;$`)
 	nginxLocation  = regexp.MustCompile(`(?m)^    location (\^~|~|=)? ?(\S+) \{\n((?:        .*\n)*?)    \}`)
@@ -84,20 +85,22 @@ func apiMounts(t *testing.T) []string {
 		}
 	}
 	mounts = append(mounts,
-		declaredPath(t, securityTxt, "securitytxt.go"),
+		declaredPath(t, securityTxt, filepath.Join("internal", "compose", "securitytxt.go")),
 		// Extension inbound edges mount at run time under this prefix, one per
 		// declared endpoint, so a path below it stands for all of them.
-		declaredPath(t, inboundPrefix, "extinbound.go")+"unit/endpoint")
+		declaredPath(t, inboundPrefix, filepath.Join("internal", "compose", "extinbound.go"))+"unit/endpoint",
+		// Zalo's domain file is answered in front of the mux, so no mount names it.
+		declaredPath(t, zaloVerifier, filepath.Join("internal", "modules", "capture", "zalodomain.go"))+"0123456789.html")
 	if !slices.Contains(mounts, "/v1/") || len(mounts) < 10 {
 		t.Fatalf("read %d mounts from routes.go (%v); the pattern no longer sees how routes.go mounts", len(mounts), mounts)
 	}
 	return mounts
 }
 
-// declaredPath reads one path constant from a compose file.
+// declaredPath reads one path constant from a backend file.
 func declaredPath(t *testing.T, declaration *regexp.Regexp, file string) string {
 	t.Helper()
-	m := declaration.FindStringSubmatch(readRepoFile(t, filepath.Join("internal", "compose", file)))
+	m := declaration.FindStringSubmatch(readRepoFile(t, file))
 	if m == nil {
 		t.Fatalf("%s no longer matches %s; read the path from where it is now", file, declaration)
 	}

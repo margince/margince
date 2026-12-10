@@ -18,6 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -84,6 +85,13 @@ func (g *Gate) resolveAndRecord(ctx context.Context, tx pgx.Tx, req commsauthz.R
 	// asks — the same answer, not a guess standing in for one.
 	if phase == commsauthz.PhaseStaging && !suppressionBindsAny(stops, res.Category, nil) &&
 		!objectionBindsResolution(res, stops) {
+		// The validator read the named deal without a lock. Holding it here makes
+		// an archive wait until the basis that rests on it commits.
+		if req.Evidence.DealID != (ids.UUID{}) {
+			if err := auth.EnsureLinkTarget(ctx, tx, "deal", req.Evidence.DealID); err != nil {
+				return resolution{}, err
+			}
+		}
 		if err := recordBasis(ctx, tx, subject, res, req, packRulesFor(subject.Country)); err != nil {
 			return resolution{}, err
 		}
