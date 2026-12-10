@@ -836,11 +836,19 @@ describe("internal history consent", () => {
         </QueryClientProvider>,
       );
     open();
-    await screen.findByRole("button", { name: englishCopy["backfill.startCta"] });
+    await screen.findByRole("button", {
+      name: englishCopy["backfill.startCta"],
+    });
     cleanup();
 
-    offered = [{ id: "f-new", path: "Customers/Newly Eligible" }];
+    offered = [
+      { id: "f-new", path: "Customers/Newly Eligible", message_count: 3 },
+    ];
     open();
-    expect(await screen.findByText("Customers/Newly Eligible")).toBeTruthy();
+    expect(
+      await screen.findByRole("checkbox", {
+        name: /Customers\/Newly Eligible/,
+      }),
+    ).toBeTruthy();
   });
 });
