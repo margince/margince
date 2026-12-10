@@ -62,6 +62,10 @@ func NewSetupChecks(marks func() SetupMarks, now func() time.Time, log *slog.Log
 	return SetupChecks{marks: marks, now: now, log: log}
 }
 
+// setupMarkWrite bounds the wait for a connection to write a mark. The bus client
+// ends a write already on the socket by its own timeouts, so a mark may land later.
+const setupMarkWrite = 5 * time.Second
+
 // mark never fails or holds up the webhook answer it rides on: the provider's
 // check succeeded whether or not the moment could be kept. A write still
 // running after setupMarkWait goes on, and the answer goes out without it.
@@ -73,19 +77,21 @@ func (c SetupChecks) mark(ctx context.Context, key string) {
 	if store == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(ctx, setupMarkWait)
-	defer cancel()
+	write, cancelWrite := context.WithTimeout(context.WithoutCancel(ctx), setupMarkWrite)
+	wait, cancelWait := context.WithTimeout(ctx, setupMarkWait)
+	defer cancelWait()
 	at := c.now()
 	recorded := make(chan struct{})
 	go func() {
 		defer close(recorded)
-		if err := store.Mark(ctx, key, at, setupMarkTTL); err != nil {
-			c.log.WarnContext(ctx, "capture: a setup check could not be recorded", "mark", key, "err", err)
+		defer cancelWrite()
+		if err := store.Mark(write, key, at, setupMarkTTL); err != nil {
+			c.log.WarnContext(write, "capture: a setup check could not be recorded", "mark", key, "err", err)
 		}
 	}()
 	select {
 	case <-recorded:
-	case <-ctx.Done():
+	case <-wait.Done():
 	}
 }
 
@@ -100,9 +106,28 @@ func (c SetupChecks) lastOf(ctx context.Context, keys []string) (moments []*time
 	if store == nil {
 		return moments, true
 	}
-	held, err := store.LastOf(ctx, keys)
-	if err != nil || len(held) != len(keys) {
-		c.log.WarnContext(ctx, "capture: the setup checks could not be read", "marks", len(keys), "err", err)
+	// The bus client ignores a context's deadline once a reply is awaited, so the
+	// wait is bounded here, as mark bounds its write.
+	reading, cancel := context.WithTimeout(ctx, setupMarkWait)
+	defer cancel()
+	type answer struct {
+		held []time.Time
+		err  error
+	}
+	answered := make(chan answer, 1)
+	go func() {
+		held, err := store.LastOf(reading, keys)
+		answered <- answer{held, err}
+	}()
+	var got answer
+	select {
+	case got = <-answered:
+	case <-reading.Done():
+		got.err = reading.Err()
+	}
+	held := got.held
+	if got.err != nil || len(held) != len(keys) {
+		c.log.WarnContext(ctx, "capture: the setup checks could not be read", "marks", len(keys), "err", got.err)
 		return moments, false
 	}
 	for i, at := range held {

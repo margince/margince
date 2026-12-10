@@ -225,12 +225,21 @@ func TestACheckChangesALiveConnectionOnlyOnMetasTokenVerdict(t *testing.T) {
 	}
 
 	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: live.secret}
+	graph.Numbers["w1"] = []whatsapp.PhoneNumber{numbers[0]}
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); setupCode(err) != capture.SetupNumberNotInAccount {
+		t.Errorf("a check whose token Meta accepts and whose number it no longer lists got %v, want %s", err, capture.SetupNumberNotInAccount)
+	}
+	if status, after := e.liveRow(t, live.conn.ID); status != "connected" || after != audits+2 {
+		t.Errorf("a token Meta accepted before a later step failed left status %q and %d audit rows, want connected and two audit rows more than %d", status, after, audits)
+	}
+
+	graph.Numbers["w1"] = numbers
 	conn, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook)
 	if err != nil || conn.Status != "connected" {
 		t.Fatalf("a check Meta accepts again got %q, %v; want the number connected", conn.Status, err)
 	}
 	if status, after := e.liveRow(t, live.conn.ID); status != "connected" || after != audits+2 {
-		t.Errorf("an accepted token left status %q and %d audit rows, want connected and two audit rows more than %d", status, after, audits)
+		t.Errorf("a passing check left status %q and %d audit rows, want connected and no audit row more than %d", status, after, audits+2)
 	}
 }
 
