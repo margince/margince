@@ -24,6 +24,7 @@ import {
   ZaloFlow,
   ZaloValuesChecked,
 } from "./connectors.addchannel.business";
+import { AccountFirstMessage } from "./connectors.addchannel.firstmessage";
 import type {
   Arrival,
   CustomerChannel,
@@ -429,6 +430,28 @@ export const WhatsAppSignupTestMessage: Story = {
 export const WhatsAppSignupTestMessageDark: Story = {
   ...WhatsAppSignupTestMessage,
   globals: { theme: "dark" },
+};
+
+function NumberTestMessage() {
+  const t = useT();
+  return (
+    <AccountFirstMessage
+      provider="whatsapp"
+      id={NUMBER_ID}
+      nav={nav}
+      send={(name) => t("addChannel.whatsapp.send", { number: name })}
+    />
+  );
+}
+
+/** The test message step on its own, waiting for a message newer than the
+ *  number's last one. */
+export const TestMessageWaiting: Story = {
+  render: stepStory(
+    { numbers: [number(RECEIVED_AT)] },
+    "addChannel.step.firstMessage",
+    () => <NumberTestMessage />,
+  ),
 };
 
 function SetupCheckLines() {
