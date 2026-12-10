@@ -75,12 +75,18 @@ func (r *Reader) noteSpecials(p *pc) {
 	}
 }
 
-// special is the role of folder id, or "".
+// special is the role of folder id, or "". A folder that two roles
+// claim has none, so every reader of the same file answers the same way.
 func (r *Reader) special(id uint32) string {
-	for role, nid := range r.roleNID {
-		if nid == id {
-			return role
+	found := ""
+	for _, role := range []string{SpecialSent, SpecialDeleted, SpecialJunk} {
+		if nid, ok := r.roleNID[role]; !ok || nid != id {
+			continue
 		}
+		if found != "" {
+			return ""
+		}
+		found = role
 	}
-	return ""
+	return found
 }

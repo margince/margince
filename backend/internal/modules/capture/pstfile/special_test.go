@@ -69,3 +69,13 @@ func TestMultiBinaryAtRefusesBrokenLists(t *testing.T) {
 		t.Error("a short entry id gave a node id")
 	}
 }
+
+func TestAFolderTwoRolesClaimHasNoRole(t *testing.T) {
+	r := &Reader{roleNID: map[string]uint32{SpecialSent: 7, SpecialJunk: 7, SpecialDeleted: 9}}
+	if got := r.special(7); got != "" {
+		t.Errorf("a folder claimed as sent and junk has role %q, want none", got)
+	}
+	if got := r.special(9); got != SpecialDeleted {
+		t.Errorf("a single claim has role %q, want %q", got, SpecialDeleted)
+	}
+}
