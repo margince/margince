@@ -204,7 +204,7 @@ func (r *sourceRefresh) instrument(ctx context.Context, layer string, in instrum
 	}
 	finding.digest, finding.Detail = text.digest, text.size
 	if in.TextVersion == textVersionAsPublished {
-		finding.Detail += ", the text as published"
+		finding.Detail += ", one fixed text"
 	}
 	if in.VersionsURL != "" {
 		list := r.read(ctx, sourceRead{address: in.VersionsURL, list: true})
@@ -214,13 +214,18 @@ func (r *sourceRefresh) instrument(ctx context.Context, layer string, in instrum
 		}
 		finding.versionsDigest, finding.Detail = list.digest, text.size+", version list "+list.size
 	}
+	// A text that moved is changed, even when its list is read for the first time.
 	switch {
-	case in.TextDigest == "" || (in.VersionsDigest == "" && in.VersionsURL != ""):
+	case in.TextDigest == "":
 		finding.Outcome = SourceFirstRead
-	case in.TextDigest == text.digest && in.VersionsDigest == finding.versionsDigest:
-		finding.Outcome = SourceUnchanged
-	default:
+	case in.TextDigest != text.digest:
 		finding.Outcome = SourceChanged
+	case in.VersionsURL != "" && in.VersionsDigest == "":
+		finding.Outcome = SourceFirstRead
+	case in.VersionsDigest != finding.versionsDigest:
+		finding.Outcome = SourceChanged
+	default:
+		finding.Outcome = SourceUnchanged
 	}
 	return finding
 }
@@ -230,28 +235,30 @@ func (r *sourceRefresh) read(ctx context.Context, source sourceRead) sourceText 
 		return text
 	}
 	// A list of versions is short, so only a law's text must reach the minimum.
-	least := minSourceText
+	// A list in XML or JSON may name its versions in attributes, so only an HTML
+	// page of one is reduced to its text.
+	least, reduce := minSourceText, isMarkup
 	if source.list {
-		least = 1
+		least, reduce = 1, isHTML
 	}
 	var text sourceText
 	page, err := r.fetch(ctx, source.address)
 	if err != nil {
 		text.err = err
 	} else {
-		text.digest, text.size, text.err = digestText(page, least)
+		text.digest, text.size, text.err = digestText(page, least, reduce)
 	}
 	r.texts[source] = text
 	return text
 }
 
-// digestText answers the SHA-256 of the text a page holds. Markup is reduced
-// to its text, because two fetches of one page differ in scripts and tokens.
-// Another type, such as a PDF, is digested as the bytes it is.
-func digestText(page SourcePage, least int) (digest, size string, err error) {
+// digestText answers the SHA-256 of the text a page holds. A type reduce
+// reports is reduced to its text, because two fetches of one page differ in
+// scripts and tokens. Another type, such as a PDF, is digested as its bytes.
+func digestText(page SourcePage, least int, reduce func(contentType string) bool) (digest, size string, err error) {
 	content := page.Body
 	size = fmt.Sprintf("%d bytes", len(content))
-	if isMarkup(page.ContentType) {
+	if reduce(page.ContentType) {
 		text := webread.StripTags(string(page.Body))
 		if len([]rune(text)) < least {
 			return "", "", fmt.Errorf("the page holds %d characters of text, too few to read", len([]rune(text)))
@@ -263,6 +270,12 @@ func digestText(page SourcePage, least int) (digest, size string, err error) {
 	}
 	sum := sha256.Sum256(content)
 	return hex.EncodeToString(sum[:]), size, nil
+}
+
+// isHTML reports a web page. An answer that names no type is read as one.
+func isHTML(contentType string) bool {
+	media, _, err := mime.ParseMediaType(contentType)
+	return err != nil || media == "text/html"
 }
 
 // isMarkup reports a type whose text sits between tags. An answer that names

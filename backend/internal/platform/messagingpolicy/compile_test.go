@@ -268,7 +268,7 @@ func TestAFetchedInstrumentSaysHowANewVersionShows(t *testing.T) {
 	for name, front := range map[string]string{
 		"an address that serves the version in force": act(", text-version: current"),
 		"a list of versions":                          act(", versions-url: https://example.org/a/versions"),
-		"a text as first published":                   act(", text-version: as-published"),
+		"one fixed text":                              act(", text-version: as-published"),
 		"a check by hand":                             act(", checked-by-hand: 2026-02-20, checked-by: A. Reader"),
 		"no address":                                  country + "instruments: [{name: Act A}]\n",
 	} {

@@ -125,9 +125,9 @@ type instrumentEntry struct {
 }
 
 // The text-version claims. Current is an address that always serves the
-// version in force, so a new version shows in its digest. As-published is the
-// text as first published, which no amendment changes: an amendment shows only
-// as an instrument someone adds.
+// version in force, so a new version shows in its digest. As-published is one
+// fixed text as its publisher issued it: the act as enacted, or one dated
+// consolidation. No later amendment changes it, so the refresh cannot see one.
 const (
 	textVersionCurrent     = "current"
 	textVersionAsPublished = "as-published"
@@ -146,7 +146,7 @@ func (e instrumentEntry) validateVersionClaim() error {
 		return fmt.Errorf("instrument %q is not fetched, and states a text-version or versions-url to read", e.Name)
 	case fetched && (e.TextVersion == "") == (e.VersionsURL == ""):
 		return fmt.Errorf("instrument %q: state one of text-version: %s when %s always serves the version in force, "+
-			"text-version: %s when it serves the text as first published, or a versions-url, the publisher's list "+
+			"text-version: %s when it serves one fixed text, or a versions-url, the publisher's list "+
 			"of the law's versions", e.Name, textVersionCurrent, e.readFrom(), textVersionAsPublished)
 	}
 	return nil

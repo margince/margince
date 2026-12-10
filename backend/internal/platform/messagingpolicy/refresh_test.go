@@ -256,7 +256,7 @@ func pinnedSources(versions string) *sources {
 func TestTheReportNamesATextAsPublished(t *testing.T) {
 	served := &sources{pages: map[string]SourcePage{"https://example.org/a.pdf": {ContentType: "application/pdf", Body: []byte("%PDF-1.7 Act A")}}}
 	front := country + "instruments:\n  - name: Act A\n    text-url: https://example.org/a.pdf\n    text-version: as-published\n"
-	if got := refresh(t, policyFS(front), served).Findings[0].Detail; got != "14 bytes, the text as published" {
+	if got := refresh(t, policyFS(front), served).Findings[0].Detail; got != "14 bytes, one fixed text" {
 		t.Errorf("detail %q, want it to say no amendment shows in this text", got)
 	}
 }
@@ -307,5 +307,35 @@ func TestAnUnreadVersionListLeavesTheLayerUnchecked(t *testing.T) {
 	}
 	if _, stamped := report.Stamped["aa.md"]; stamped {
 		t.Error("a layer whose version list was not read was stamped")
+	}
+}
+
+func TestATextThatMovedIsChangedWhenItsListIsFirstRead(t *testing.T) {
+	served := pinnedSources(`["2026-01-01"]`)
+	front := strings.Replace(pinnedAct, "    versions-url: https://example.org/a/versions\n",
+		"    text-version: current\n", 1)
+	fsys := policyFS(country + front)
+	fsys = applied(fsys, refresh(t, fsys, served))
+
+	fsys["aa.md"].Data = []byte(strings.Replace(string(fsys["aa.md"].Data), "    text-version: current\n",
+		"    versions-url: https://example.org/a/versions\n", 1))
+	served.pages["https://example.org/a/2026-01-01.pdf"] = SourcePage{ContentType: "application/pdf", Body: []byte("%PDF-1.7 Act A, amended")}
+	if got := refresh(t, fsys, served).Findings[0].Outcome; got != SourceChanged {
+		t.Errorf("a moved text beside a list read for the first time is %q, want changed", got)
+	}
+}
+
+func TestAVersionListInXMLKeepsTheVersionsItsAttributesName(t *testing.T) {
+	served := pinnedSources("")
+	list := func(version string) SourcePage {
+		return SourcePage{ContentType: "application/xml", Body: []byte(`<versions><version id="` + version + `"/></versions>`)}
+	}
+	fsys := policyFS(country + pinnedAct)
+	served.pages["https://example.org/a/versions"] = list("2026-01-01")
+	fsys = applied(fsys, refresh(t, fsys, served))
+
+	served.pages["https://example.org/a/versions"] = list("2027-01-01")
+	if got := refresh(t, fsys, served).Findings[0].Outcome; got != SourceChanged {
+		t.Errorf("a list whose new version shows only in an attribute is %q, want changed", got)
 	}
 }

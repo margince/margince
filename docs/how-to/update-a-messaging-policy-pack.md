@@ -236,9 +236,10 @@ report. The command reads and writes these keys of an instrument:
   refresh fetches states one of these, and only one:
   - `text-version: current`: the address always serves the version in force, so a new version
     changes its digest.
-  - `text-version: as-published`: the address serves the text as first published, such as a decree
-    as signed or an act as printed in the gazette. No amendment changes it, so an amendment shows only
-    as an instrument someone adds. The report marks each such source.
+  - `text-version: as-published`: the address serves one fixed text as its publisher issued it.
+    That is the act as enacted, such as a decree as signed, or one dated consolidation. No later
+    amendment changes it, so the refresh cannot see one. The report marks each such source, and a
+    maintainer adds a version list where the publisher has one.
   - `versions-url`: the publisher's own list of the law's versions, which the refresh reads beside
     the text. State it when the text address names one dated version: that page stays as it was when a
     newer version takes over, and only the list moves.
