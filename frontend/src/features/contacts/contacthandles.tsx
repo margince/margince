@@ -121,7 +121,7 @@ export function useContactReachRows(
 type ChatHandle = Readonly<{ key: string; provider: string; handle?: string }>;
 type ChannelIdentity = NonNullable<Contact["channel_identities"]>[number];
 
-// A scoped id is the network's key under one business account: a reader can
+// A scoped id is the network's key under one business account. A reader can
 // neither dial nor search it, so its row names the network instead.
 function handleOf(identity: ChannelIdentity): string | undefined {
   if (identity.username) return `@${identity.username}`;
