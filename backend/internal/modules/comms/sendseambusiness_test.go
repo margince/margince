@@ -89,7 +89,7 @@ func TestAReaderRemovedBeforeTheWireParksTheReply(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			store := &fakeStore{delivery: del}
-			d := newTestDispatcher(store, &businessResolver{fakeResolver: fakeResolver{channel: &credentialSender{}}, recheckIs: tc.recheck}, &stubConsent{})
+			d := newTestDispatcher(store, &businessResolver{channel: &credentialSender{}, recheckIs: tc.recheck}, &stubConsent{})
 			seam, err := d.channelSeam(context.Background(), del)
 			if err != nil {
 				t.Fatal(err)
