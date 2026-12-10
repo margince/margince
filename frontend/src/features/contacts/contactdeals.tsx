@@ -142,8 +142,8 @@ function DealTile({
   const company = companyRead.data;
   const roleWord = dealRoleLabel(role.role, t);
   if (!deal) {
-    // The card replaces this row when the read lands, and an editor open on
-    // the row would lose its form, so Edit waits for the read to settle.
+    // The card replaces this row when the read lands. An editor open on the
+    // row would lose its form then, so Edit waits for the read to settle.
     const settledEdit = dealRead.isPending ? undefined : edit;
     return <DealRow role={role} roleWord={roleWord} edit={settledEdit} />;
   }
