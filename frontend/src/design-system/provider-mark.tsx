@@ -301,8 +301,7 @@ export function ProviderMark({
         aria-hidden="true"
         focusable="false"
       >
-        {/* Both shapes scale about the centre. The badge fills a lucide frame's 20
-            units, where its 2.4 stroke draws at lucide's 2. */}
+        {/* Scaled by 0.8333, the 2.4 stroke draws at lucide's 2. */}
         <rect
           width="24"
           height="24"

@@ -217,10 +217,14 @@ export function createDefaults(
 export function holdsTyping(
   values: Record<string, string>,
   fields: readonly CreateField[],
+  rows: FormRows,
 ): boolean {
   const defaults = createDefaults(fields);
-  return Object.entries(values).some(
-    ([key, value]) => value.trim() !== "" && value !== defaults[key],
+  return (
+    Object.values(rows).some((list) => list.length > 0) ||
+    Object.entries(values).some(
+      ([key, value]) => value.trim() !== "" && value !== defaults[key],
+    )
   );
 }
 
@@ -239,6 +243,31 @@ export function keepUnsubmitted(
     }
   }
   return next;
+}
+
+// keepUnsubmitted for row lists: a row still equal to one that was sent
+// clears, and a row added or changed since stays.
+export function keepUnsubmittedRows(
+  current: FormRows,
+  submitted: FormRows,
+): FormRows {
+  const next: FormRows = {};
+  for (const [key, list] of Object.entries(current)) {
+    const sent = [...(submitted[key] ?? [])];
+    const kept = list.filter((row) => {
+      const at = sent.findIndex((other) => sameRow(row, other));
+      if (at === -1) return true;
+      sent.splice(at, 1);
+      return false;
+    });
+    if (kept.length > 0) next[key] = kept;
+  }
+  return next;
+}
+
+function sameRow(row: FormRow, other: FormRow): boolean {
+  const keys = new Set([...Object.keys(row), ...Object.keys(other)]);
+  return [...keys].every((key) => (row[key] ?? "") === (other[key] ?? ""));
 }
 
 // The days a date field can store; the server refuses a day outside them.

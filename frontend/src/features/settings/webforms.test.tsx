@@ -580,8 +580,13 @@ describe("WebFormsCard", () => {
       name: en["unsaved.title"],
     });
     expect(question.textContent).toContain(en["webForms.setup.leaveWarning"]);
+    expect(
+      within(question).queryByRole("button", {
+        name: en["unsaved.keepEditing"],
+      }),
+    ).toBeNull();
     await user.click(
-      within(question).getByRole("button", { name: en["unsaved.keepEditing"] }),
+      within(question).getByRole("button", { name: en["create.cancel"] }),
     );
     expect(screen.getByTestId("web-form-secret").textContent).toBe(
       "mwf_minted",

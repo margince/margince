@@ -26,14 +26,29 @@ afterEach(() => {
   window.location.hash = "";
 });
 
+const nameField: CreateField = {
+  key: "name",
+  labelText: "Name",
+  type: "text",
+  required: true,
+};
 const fields: CreateField[] = [
-  { key: "name", labelText: "Name", type: "text", required: true },
+  nameField,
   { key: "email", labelText: "Email", type: "email" },
 ];
+
+const phoneRows: CreateField = {
+  key: "phones",
+  labelText: "Phone",
+  type: "repeatable",
+  addLabel: "field.addPhone",
+  rowFields: [{ key: "phone", label: "create.phone", type: "text" }],
+};
 
 function mount(
   props: Readonly<{
     create: () => Promise<{ id: string }>;
+    fields?: CreateField[];
     onCreated?: (created: { id: string }, saved: { another: boolean }) => void;
     conflict?: CreateConflict | readonly CreateConflict[];
     existingLink?: (existing: { id: string; code: string }) => ReactNode;
@@ -48,7 +63,7 @@ function mount(
         <CreateAction
           requires={{ object: "contact", action: "create" }}
           label="New contact"
-          fields={fields}
+          fields={props.fields ?? fields}
           create={props.create}
           onCreated={props.onCreated}
           conflict={props.conflict}
@@ -84,6 +99,93 @@ describe("a create form with a second verb that keeps it open", () => {
     expect(dialog.querySelectorAll('[type="submit"]')).toHaveLength(1);
     expect(save()).toHaveProperty("type", "submit");
     expect(saveAnother()).toHaveProperty("type", "button");
+  });
+
+  it("saves as the primary on Enter and opens the record", async () => {
+    const user = userEvent.setup();
+    const onCreated = vi.fn();
+    // One box, as user-event takes Enter for a submit only in a form of one.
+    mount({
+      fields: [nameField],
+      create: async () => ({ id: "c1" }),
+      onCreated,
+    });
+    await openWithName(user);
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(window.location.hash).toBe("#/contacts/c1"));
+    expect(onCreated).toHaveBeenCalledWith({ id: "c1" }, { another: false });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("leaves Enter the primary's after a refused second verb", async () => {
+    const user = userEvent.setup();
+    const onCreated = vi.fn();
+    const create = vi
+      .fn<() => Promise<{ id: string }>>()
+      .mockImplementationOnce(() =>
+        throwProblem({ status: 500, title: "Internal Server Error" }),
+      )
+      .mockResolvedValue({ id: "c1" });
+    mount({ fields: [nameField], create, onCreated });
+    await openWithName(user);
+    await user.click(saveAnother());
+    expect(await screen.findByText(en["create.failedKept"])).toBeTruthy();
+    await user.click(nameBox());
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(onCreated).toHaveBeenCalledWith({ id: "c1" }, { another: false });
+    await waitFor(() => expect(window.location.hash).toBe("#/contacts/c1"));
+  });
+
+  it("keeps rows added while the save was out, and clears the rows it sent", async () => {
+    let finish: (created: { id: string }) => void = () => undefined;
+    const user = userEvent.setup();
+    mount({
+      fields: [...fields, phoneRows],
+      create: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+    await openWithName(user);
+    await user.click(screen.getByText(en["field.addPhone"]));
+    await user.type(screen.getByRole("textbox", { name: /^Phone/ }), "111");
+    await user.click(saveAnother());
+    await user.click(screen.getByText(en["field.addPhone"]));
+    const [, next] = screen.getAllByRole("textbox", { name: /^Phone/ });
+    if (!next) throw new Error("the second phone row is missing");
+    fireEvent.change(next, { target: { value: "222" } });
+    await act(async () => finish({ id: "c1" }));
+    await waitFor(() => expect(nameBox()).toHaveProperty("value", ""));
+    const kept = screen.getAllByRole("textbox", { name: /^Phone/ });
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toHaveValue("222");
+  });
+
+  it("leaves a form opened since the save alone, though the record was made", async () => {
+    let finish: (created: { id: string }) => void = () => undefined;
+    const onCreated = vi.fn();
+    mount({
+      onCreated,
+      create: () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    });
+    fireEvent.click(screen.getByText("New contact"));
+    fireEvent.change(nameBox(), { target: { value: "Ada" } });
+    fireEvent.click(saveAnother());
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByText("New contact"));
+    fireEvent.change(await screen.findByRole("textbox", { name: /^Name/ }), {
+      target: { value: "Ada" },
+    });
+    await act(async () => finish({ id: "c1" }));
+    expect(onCreated).toHaveBeenCalledWith({ id: "c1" }, { another: true });
+    expect(nameBox()).toHaveProperty("value", "Ada");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(await screen.findByText(en["unsaved.title"])).toBeTruthy();
   });
 
   it("saves, stays open and empties the form for the next record", async () => {
@@ -172,6 +274,24 @@ describe("a create the server failed without words for the reader", () => {
     ).toBeTruthy();
     expect(screen.queryByText(/Internal Server Error/)).toBeNull();
     expect(nameBox()).toHaveProperty("value", "Ada");
+  });
+
+  it("keeps the catalog's words for a server error it names", async () => {
+    const user = userEvent.setup();
+    mount({
+      create: () =>
+        throwProblem({
+          status: 504,
+          code: "request_timed_out",
+          title: "Gateway Timeout",
+        }),
+    });
+    await openWithName(user);
+    await user.click(save());
+    expect(
+      await screen.findByText(en["common.requestTimedOut"], { exact: false }),
+    ).toBeTruthy();
+    expect(screen.queryByText(en["create.failedKept"])).toBeNull();
   });
 
   it("says the same for a failure that is no problem at all", async () => {

@@ -79,7 +79,11 @@ const box = (name: string) =>
   screen.getByRole("textbox", { name: new RegExp(`^${name}`) });
 const fold = () =>
   screen.getByText(en["create.moreDetails"]).closest("details");
-const form = () => document.querySelector("form") as HTMLFormElement;
+function form(): HTMLFormElement {
+  const found = document.querySelector("form");
+  if (!(found instanceof HTMLFormElement)) throw new Error("no form is drawn");
+  return found;
+}
 
 describe("a record form's sections", () => {
   it("draws a group under its legend, with its hint", () => {

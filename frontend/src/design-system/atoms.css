@@ -1857,7 +1857,7 @@ span.error-line {
   flex: 1;
   min-inline-size: 0;
 }
-/* The caption takes its own line under the name, in the meta ink at body S. */
+/* The caption takes its own line under the name. */
 .disclosure-caption {
   display: block;
 }

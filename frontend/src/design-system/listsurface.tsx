@@ -130,7 +130,7 @@ export function ListSurface({
    * count is loading, or a narrowed list has no rows yet.
    */
   holdCount?: boolean;
-  /** The one primary action for this surface, e.g. "New contact". */
+  /** The head's verbs, folded into one menu below `NARROW_MAX_WIDTH`. */
   action?: ReactNode;
   /**
    * The head's filled verb, after `action` and never folded into its menu,
@@ -341,7 +341,7 @@ function HeadActions({
   return children || primary ? (
     <span className="lt-actions">
       {verbs}
-      {primary}
+      {primary && <span className="lt-primary">{primary}</span>}
     </span>
   ) : null;
 }

@@ -46,6 +46,18 @@ afterEach(() => {
   window.location.hash = "";
 });
 
+function sentFullName(body: unknown): string {
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "full_name" in body &&
+    typeof body.full_name === "string"
+  ) {
+    return body.full_name;
+  }
+  throw new Error("the create sent no full_name");
+}
+
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -170,7 +182,7 @@ describe("contact create flow", () => {
             {
               contact: {
                 id: "p-new",
-                full_name: (body as { full_name: string }).full_name,
+                full_name: sentFullName(body),
                 version: 1,
               },
             },
@@ -206,7 +218,7 @@ describe("contact create flow", () => {
           jsonResponse(
             {
               id: "p-new",
-              full_name: (body as { full_name: string }).full_name,
+              full_name: sentFullName(body),
               captured_by: "human:u1",
               source: "manual",
               version: 1,

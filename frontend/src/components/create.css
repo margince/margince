@@ -9,8 +9,6 @@
   margin-block-start: calc(var(--space-1) - var(--space-3));
 }
 
-/* A group of a record form: the browser's frame and inset cleared, its fields
-   spaced as the form's own. */
 .form-section {
   margin: 0;
   padding: 0;

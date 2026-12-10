@@ -14,8 +14,14 @@ import type { RequiredGrant } from "../lib/capability";
 import { writeFailureKey } from "../lib/connectivity";
 import { binding, shortcutTip } from "../lib/keymap";
 import { leaveCreateForm } from "../lib/listreturn";
-import { ProblemError, problemExistingId, problemStatus } from "../lib/problem";
+import {
+  ProblemError,
+  problemCodeOf,
+  problemExistingId,
+  problemStatus,
+} from "../lib/problem";
 import { problemRequestId } from "../lib/problembody";
+import { PROBLEM_CODE_COPY } from "../lib/problemcodecopy";
 import type { Route, Screen } from "../lib/router";
 import { useShortcutAria } from "../lib/shortcuts";
 import { useAddressWriters } from "../lib/urlstate";
@@ -31,6 +37,7 @@ import {
   createDefaults,
   type FormRows,
   keepUnsubmitted,
+  keepUnsubmittedRows,
   usePublishedValues,
 } from "./create.fields";
 import { RecordFormBody } from "./create.form";
@@ -108,7 +115,7 @@ export function CreateAction<Created extends { id: string }>({
   submitLabel?: MessageKey;
   // A second verb whose save empties the form for the next record.
   another?: Readonly<{ label: MessageKey }>;
-  // Draws the verb filled, as a list head's one primary action.
+  // Draws the verb filled, as a list head's primary action.
   primary?: boolean;
   // Draws the verb as a card's text link. See NewRecordButton.
   link?: boolean;
@@ -306,7 +313,7 @@ export function NewRecordButton({
   onClick: () => void;
   // A record page card's header link ("New deal"): text only, no plus glyph.
   link?: boolean;
-  // Filled, as the one primary action of a list's head.
+  // Filled, as a list head's primary action.
   primary?: boolean;
   // A screen that carries two create buttons names each, since one shared id
   // would make both unaddressable.
@@ -401,6 +408,7 @@ export function CreateRecordModal({
   // What the last submit carried, so a reset can tell the saved record's words
   // apart from words typed after it while the save was still in flight.
   const [submitted, setSubmitted] = useState<Record<string, string>>({});
+  const [submittedRows, setSubmittedRows] = useState<FormRows>({});
   // Seeded DURING RENDER on the closed→open transition, not in an effect (see
   // EditRecordModal), nor on `fields`, which a refetch renews, wiping input.
   // Starts false, not `open`: a modal mounted already open still has to seed.
@@ -421,7 +429,9 @@ export function CreateRecordModal({
       setValues((current) =>
         reopened ? defaults : keepUnsubmitted(current, submitted, defaults),
       );
-      setRows({});
+      setRows((current) =>
+        reopened ? {} : keepUnsubmittedRows(current, submittedRows),
+      );
     }
   }
 
@@ -447,6 +457,7 @@ export function CreateRecordModal({
       another={another}
       onSubmit={(sent, sentRows, submit) => {
         setSubmitted(sent);
+        setSubmittedRows(sentRows ?? {});
         onSubmit(sent, sentRows, submit);
       }}
       onClose={onClose}
@@ -466,15 +477,16 @@ function footLine(
   return failureLine(error, t) ?? refused.rest;
 }
 
-// A failure the server did not word for the reader: what was typed stays, so
-// the line says so. The reference still names the request.
+// A failure the catalog has no sentence for: what was typed stays, so the line
+// says so. The reference still names the request.
 function failureLine(
   error: unknown,
   t: (key: MessageKey) => string,
 ): string | null {
   const unworded =
     error instanceof ProblemError
-      ? problemStatus(error) >= 500
+      ? problemStatus(error) >= 500 &&
+        !PROBLEM_CODE_COPY.has(problemCodeOf(error) ?? "")
       : writeFailureKey(error) === null;
   if (!unworded) return null;
   const id =

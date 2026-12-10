@@ -174,7 +174,7 @@ export function RecordFormBody({
   const [resetSeen, setResetSeen] = useState(resetToken);
   if (resetToken !== resetSeen) {
     setResetSeen(resetToken);
-    setEdited(holdsTyping(values, fields));
+    setEdited(holdsTyping(values, fields, rows));
     setTouched(new Set());
     faults.show(new Map());
   }
@@ -404,7 +404,6 @@ export function RecordFormBody({
   );
 }
 
-// The shown fields a save needs and the reader has not answered.
 function missingFields(
   shown: readonly CreateField[],
   values: Record<string, string>,

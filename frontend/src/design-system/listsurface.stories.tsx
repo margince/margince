@@ -446,3 +446,47 @@ export const HeadVerbsFoldIntoAMenuPhone: Story = {
     );
   },
 };
+
+// On a phone the filled verb shares the name's line, so the tabs keep theirs.
+export const PrimaryVerbOnTheNamesLinePhone: Story = {
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  render: () => (
+    <ListSurface
+      title="Kontakte"
+      views={[
+        { label: "Alle" },
+        { label: "Meine" },
+        { label: "Für mich freigegeben" },
+      ]}
+      activeView={0}
+      onViewChange={() => undefined}
+      count={<CountLine first={1} last={5} total={5} />}
+      action={<Button action="open">Importieren</Button>}
+      primaryAction={
+        <Button variant="primary">
+          <Plus aria-hidden="true" />
+          Neuer Kontakt
+        </Button>
+      }
+    >
+      <p>Zeilen</p>
+    </ListSurface>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the verb's line and the rail's cut are measured
+    const canvas = within(canvasElement);
+    const verb = await canvas.findByRole("button", { name: "Neuer Kontakt" });
+    const name = canvas.getByRole("heading", { name: "Kontakte" });
+    const rail = canvasElement.querySelector(".lt-views");
+    await waitFor(() =>
+      expect(
+        Math.abs(
+          verb.getBoundingClientRect().top - name.getBoundingClientRect().top,
+        ),
+      ).toBeLessThan(name.getBoundingClientRect().height),
+    );
+    await expect(rail).not.toHaveClass("is-clipped-end");
+  },
+};

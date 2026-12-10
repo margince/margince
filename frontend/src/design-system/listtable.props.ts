@@ -101,7 +101,7 @@ export type ListTableProps<Row> = Readonly<{
    */
   scopeKey?: string;
   onViewChange?: (index: number) => void;
-  /** The one primary action for this surface, e.g. "New contact". */
+  /** The head's verbs, folded into one menu below `NARROW_MAX_WIDTH`. */
   action?: ReactNode;
   /** The head's filled verb, never folded; see `ListSurface`. */
   primaryAction?: ReactNode;

@@ -23,13 +23,13 @@ import { FillButton } from "./create.fill";
 import { OfferedNameControl, offeredHint } from "./create.offered";
 import { RepeatableRowsField } from "./repeatablerowsfield";
 
-export type FieldRun = Readonly<{
+type FieldRun = Readonly<{
   section?: FormSection;
   fields: readonly CreateField[];
 }>;
 
 /** The form's fields as runs: consecutive fields of one section, or fields of none. */
-export function sectionRuns(fields: readonly CreateField[]): FieldRun[] {
+function sectionRuns(fields: readonly CreateField[]): FieldRun[] {
   const runs: { section?: FormSection; fields: CreateField[] }[] = [];
   for (const field of fields) {
     const last = runs.at(-1);
@@ -77,7 +77,6 @@ export function sectionFaults(
   });
 }
 
-/** The open folds once `key` opens or shuts. */
 export function withFold(
   folds: ReadonlySet<string>,
   key: string,
@@ -90,13 +89,13 @@ export function withFold(
 }
 
 /** The line a section's refusal is said on, which its controls point at. */
-export function sectionRefusalId(formId: string, section: FormSection): string {
+function sectionRefusalId(formId: string, section: FormSection): string {
   return `${formId}-${section.key}-refusal`;
 }
 
 // A group under its legend, or a fold the reader opens. Its refusal stands
 // under its fields, where each control's aria-describedby points.
-export function SectionRun({
+function SectionRun({
   section,
   refusal,
   refusalId,
@@ -147,7 +146,6 @@ export function SectionRun({
   );
 }
 
-// One field of a record form, in the control its type asks for.
 export function FieldRow({
   field,
   formId,
@@ -284,7 +282,6 @@ function withFill(
   );
 }
 
-/** Each run of fields, a section's inside its group, in form order. */
 export function SectionRuns({
   fields,
   formId,

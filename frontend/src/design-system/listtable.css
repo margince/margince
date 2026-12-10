@@ -1696,6 +1696,22 @@
   .lt-title {
     width: 100%;
   }
+  /* A filled verb shares the name's line, so the tabs keep the next line for
+     themselves and the folded menu. */
+  .lt-head:has(.lt-primary) .lt-title {
+    order: -2;
+    width: auto;
+    flex: 1 1 auto;
+  }
+  .lt-head:has(.lt-primary) .lt-actions {
+    display: contents;
+  }
+  .lt-primary {
+    order: -1;
+  }
+  .lt-head:has(.lt-primary) .lt-views {
+    flex-basis: calc(100% - var(--controlHeight) - var(--space-3));
+  }
 
   /* The view rail is ONE row that continues sideways, never two rows that
      wrap — the same rule the record page's tab strip keeps, and for the same
