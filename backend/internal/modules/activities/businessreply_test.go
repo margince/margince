@@ -64,8 +64,8 @@ func TestAReplyGoesToTheCustomerUnderTheScopeCaptureStoredThemWith(t *testing.T)
 		{"whatsapp", "whatsapp:biz:106540352242922:84906520611", "", "84906520611"},
 		{"whatsapp", "whatsapp:biz:106540352242922:VN.13491208655302741918", "102290129340398", "VN.13491208655302741918"},
 	} {
-		reply := businessReply{provider: network.provider, accountScopes: []string{"4318826411", "102290129340398"}, customerKeys: []string{
-			storekit.BusinessChatCustomerKey(network.provider, network.scope, network.customer)}}
+		stored := storekit.BusinessChatCustomerKey(network.provider, network.scope, network.customer)
+		reply := businessReply{provider: network.provider, accountScopes: []string{"4318826411", "102290129340398"}, customerKeys: []string{stored}}
 		want := connector.ChannelIdentity{Provider: network.provider, AccountScope: network.scope, ChannelUserID: network.customer}
 		if got := reply.customer(network.thread); got != want {
 			t.Errorf("%s customer = %+v, want %+v", network.provider, got, want)
