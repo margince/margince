@@ -66,9 +66,13 @@ func AdmitTelegramUpdateTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, update 
 // countHeldForApprovalTx counts a new message refused because its link waits for
 // approval again, on the link's own seat. A link never approved has no seat and
 // counts nothing. A counted wait always has its row, so a missing row or NULL
-// is a wait from before the count, and stays unknown. The link is locked
-// before the count, the order approval takes.
+// is a wait from before the count, and stays unknown. The bot, then the link,
+// is locked before the count, the order a disconnect takes. The poll writes
+// the bot row later in this transaction.
 func countHeldForApprovalTx(ctx context.Context, tx pgx.Tx, bot ids.UUID, connectionID string) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM channel_connection WHERE id=@bot FOR NO KEY UPDATE`, pgx.NamedArgs{"bot": bot}); err != nil {
+		return fmt.Errorf("capture: locking the bot a held message came through: %w", err)
+	}
 	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, held_for_approval)
  SELECT seat_id, NULL FROM (SELECT seat_id FROM channel_connection
   WHERE provider=@provider AND channel_id=@channel AND parent_connection_id=@bot
@@ -217,4 +221,11 @@ func FileThroughLiveChatLink(
 		return live, errors.Join(err, healthErr)
 	}
 	return live, nil
+}
+
+// waitsForAnotherWriter reports a filing that waits for a reply still being sent,
+// or lost a race to another copy. The job tries it again, and the account is
+// not failing meanwhile.
+func waitsForAnotherWriter(err error) bool {
+	return errors.Is(err, ErrBusinessReplyInFlight) || errors.Is(err, ErrBusinessReplyCopyRaced)
 }
