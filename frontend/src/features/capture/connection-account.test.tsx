@@ -412,9 +412,10 @@ describe("the past email service", () => {
   });
 
   it("offers the PST import in the menu of an Outlook mailbox only, on its file step", async () => {
+    const user = userEvent.setup();
     stubApi();
     renderAccount([{ ...gmail, backfill: { state: "none" } }]);
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: "More actions for Google" }),
     );
     expect(
@@ -425,10 +426,10 @@ describe("the past email service", () => {
     renderAccount([
       { ...gmail, provider: "graph", backfill: { state: "none" } },
     ]);
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: /More actions for/ }),
     );
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", {
         name: englishCopy["backfill.pstCta"],
       }),

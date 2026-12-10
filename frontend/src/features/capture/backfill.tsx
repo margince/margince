@@ -126,12 +126,20 @@ function internalHistoryOffer(
   return { internalOffer, includeInternal };
 }
 
-function resumeErrorOf(
+// A refused continuation belongs to the file it named. A later run on another
+// file, started from the file step, must not show the earlier refusal.
+export function resumeErrorOf(
   start: { error: unknown; isError: boolean },
-  startFile: { error: unknown; isError: boolean },
+  startFile: {
+    error: unknown;
+    isError: boolean;
+    variables?: { fileRef: string };
+  },
+  fileRef: string | null | undefined,
   t: ReturnType<typeof useT>,
 ): string | null {
-  const failed = startFile.isError ? startFile : start;
+  const own = startFile.isError && startFile.variables?.fileRef === fileRef;
+  const failed = own ? startFile : start;
   return failed.isError ? problemMessageOf(failed.error, t) : null;
 }
 
@@ -278,7 +286,7 @@ export function BackfillPanel({
           : importRun.resume(run)
       }
       resuming={start.isPending || startFile.isPending}
-      resumeError={resumeErrorOf(start, startFile, t)}
+      resumeError={resumeErrorOf(start, startFile, run.file_ref, t)}
     />
   );
 }

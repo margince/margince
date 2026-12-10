@@ -34481,7 +34481,7 @@ export interface components {
             window?: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m" | null;
             /** @description Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`. */
             file_name?: string | null;
-            /** @description Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error continues by starting again with this reference and `folder_ids`, with no new upload. The file is gone once a later upload replaces it, and that start then answers `file_missing`. */
+            /** @description Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`. */
             file_ref?: string | null;
             /** @description Set with `file_ref`: the folders the run reads. Empty means the default selection. */
             folder_ids?: string[];

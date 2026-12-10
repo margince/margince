@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { BackfillPanel } from "./backfill";
+import { BackfillPanel, resumeErrorOf } from "./backfill";
 import { HistoryFileImport } from "./historyfile";
 
 type Preview = components["schemas"]["HistoryFilePreview"];
@@ -397,5 +397,17 @@ describe("the dialog around the file path", () => {
     expect(
       await screen.findByLabelText(en["backfill.pstFileLabel"]),
     ).toBeTruthy();
+  });
+
+  it("shows a refused continuation only for the file it named", () => {
+    const t = (key: string) => key;
+    const none = { error: null, isError: false };
+    const refused = {
+      error: new Error("x"),
+      isError: true,
+      variables: { fileRef: "old" },
+    };
+    expect(resumeErrorOf(none, refused, "old", t as never)).not.toBeNull();
+    expect(resumeErrorOf(none, refused, "new", t as never)).toBeNull();
   });
 });
