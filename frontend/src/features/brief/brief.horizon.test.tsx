@@ -158,6 +158,27 @@ describe("HorizonCard", () => {
     fireEvent.click(getByRole("button", { name: en["brief.horizon.orb"] }));
     expect(onOrb).toHaveBeenCalledOnce();
   });
+
+  it("opens the list its count names, and shows a bare count with nothing to open", () => {
+    const onOrb = vi.fn();
+    const figure = "12 items in the Worklist";
+    const card = (open?: () => void) => (
+      <HorizonCard
+        day={readingsDay({}, [])}
+        onOrb={open}
+        head={null}
+        focus={null}
+        figure={figure}
+      />
+    );
+    const { getByRole, rerender, queryByRole, getByText } = render(card(onOrb));
+
+    fireEvent.click(getByRole("button", { name: figure }));
+    expect(onOrb).toHaveBeenCalledOnce();
+    rerender(card());
+    expect(queryByRole("button", { name: figure })).toBeNull();
+    expect(getByText(figure)).toBeTruthy();
+  });
 });
 
 // Home reads the session before the row asks for it; the row only reuses it.

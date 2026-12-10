@@ -338,6 +338,18 @@
   font: var(--fontBody);
   color: var(--textPrimary);
 }
+/* The count opens the list it counts. Beside the big orb it keeps the
+   design's plain ink; on a phone it is the way in, so it reads as a link. */
+.hz-side .btn.btn-link.hz-figure {
+  block-size: auto;
+  padding: 0;
+  font: var(--fontBody);
+}
+@media (min-width: 641px) {
+  .hz-side .btn.btn-link.hz-figure:not(:hover) {
+    color: var(--textPrimary);
+  }
+}
 .hz-split {
   margin: 0;
   color: var(--textSecondary);
@@ -679,6 +691,66 @@
   }
   .hz-deals-row {
     grid-auto-columns: 82%;
+  }
+  /* The orb, the greeting and the count share the card's first rows, so the
+     task starts high. The count is the way to the rest, so the link goes. */
+  .card.hz-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "orb greet"
+      "orb figure"
+      "orb split"
+      "focus focus"
+      "foot foot";
+    row-gap: 0;
+  }
+  .hz-main,
+  .hz-side {
+    display: contents;
+  }
+  .hz-orb {
+    grid-area: orb;
+    align-self: center;
+  }
+  .hz-greet {
+    grid-area: greet;
+    align-self: end;
+  }
+  .hz-main .glance-greeting {
+    font: var(--fontHeadingMedium);
+    font-weight: var(--fontWeightRegular);
+  }
+  .hz-side .hz-figure {
+    grid-area: figure;
+  }
+  .hz-split {
+    grid-area: split;
+  }
+  .hz-focus {
+    grid-area: focus;
+    margin-block-start: var(--space-5);
+  }
+  .hz-foot {
+    grid-area: foot;
+    margin-block-start: var(--space-6);
+  }
+  .hz-more {
+    display: none;
+  }
+  /* One row of verbs: Done keeps its own width beside View details. */
+  .hz-main .brief-triage-lead .worklist-row-acts::before {
+    content: none;
+  }
+  .hz-main .brief-triage-lead .worklist-row-acts > :is(.btn-primary, .btn-ai) {
+    flex-grow: 0;
+  }
+  /* The model's reason in two lines; View details holds the rest. */
+  .hz-main .brief-triage-lead .worklist-row-ask {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
 }
 /* The way to the rest of the day, read after the task's own buttons. */

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { Card } from "../../design-system/atoms";
+import { Button, Card } from "../../design-system/atoms";
 import { MarginceCoreScene } from "../../design-system/margince-core";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -115,13 +115,25 @@ export function HorizonCard({
   return (
     <Card as="div" className="hz-card">
       <div className="hz-main">
-        {head}
-        {focus}
+        <div className="hz-greet">{head}</div>
+        <div className="hz-focus">{focus}</div>
         {more && <div className="hz-more">{more}</div>}
       </div>
       <div className="hz-side">
         <DayOrb day={day} onOpen={onOrb} />
-        {figure && <p className="hz-figure">{figure}</p>}
+        {figure &&
+          (onOrb ? (
+            <Button
+              variant="link"
+              align="start"
+              className="hz-figure"
+              onClick={onOrb}
+            >
+              {figure}
+            </Button>
+          ) : (
+            <p className="hz-figure">{figure}</p>
+          ))}
         {buckets && segmentsOf(day).length > 0 && (
           <p className="t-caption hz-split">
             {t("brief.horizon.split", {
