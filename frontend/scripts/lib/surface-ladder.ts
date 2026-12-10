@@ -60,11 +60,13 @@ export const UNDERLAY_HOSTS = [
   ".analytics-body .meterbar-flat span",
   ".analytics-body .stat-card-meter-fill",
   ".arphead",
-  ".avatar-mesh",
+  '.avatar[data-shape="hexagon"]',
+  '.avatar[data-shape="plus"]',
   ".brief-triage-frame",
   ".core-glass",
   ".core-glow",
   ".core-rim",
+  '.focus-card[data-reveal]:not([data-light="neutral"]) > .focus-card-pane:not(.focus-card-ghost)',
   ".meterbar span",
   ".ob-build",
   ".ob-page",
@@ -75,8 +77,9 @@ export const UNDERLAY_HOSTS = [
   ".report-chart-bullet-fill",
   ".report-chart-column-fill",
   ".report-chart-range-band",
-  ".standing-sheet > .standing-sheet-pane",
+  '.standing-timeline-key-item[data-side="axis"] .standing-timeline-key-chip',
   '.stat-strip[data-density="tray"] .stat-card-open[aria-pressed="true"]',
+  ".timeline .tl-body > .tl-actions",
   ".voiceprint-bars span",
   ".waterfall-anchor .waterfall-fill",
   ".waterfall-down .waterfall-fill",
@@ -107,13 +110,49 @@ const HEADER = `/* A pane's ground and edge are its depth among panes, counted f
 }
 `;
 
+const LINE_WIDTH = 80;
+
+// The selector's compounds and combinators, split on the spaces outside any
+// brackets.
+function topLevelWords(selector: string): string[] {
+  const words: string[] = [];
+  let depth = 0;
+  let start = 0;
+  [...selector].forEach((char, at) => {
+    depth += "([".includes(char) ? 1 : ")]".includes(char) ? -1 : 0;
+    if (depth === 0 && char === " ") {
+      words.push(selector.slice(start, at));
+      start = at + 1;
+    }
+  });
+  return [...words, selector.slice(start)];
+}
+
+// A selector too long for one line breaks before each combinator, one step
+// further in, as the formatter breaks it.
+function laidOut(selector: string, indent: string, comma: string): string {
+  const line = `${indent}${selector}${comma}`;
+  if (line.length <= LINE_WIDTH) {
+    return line;
+  }
+  const [first, ...rest] = topLevelWords(selector);
+  const lines = [`${indent}${first}`];
+  rest.forEach((word, at) => {
+    if (at > 0 && /^[>+~]$/.test(rest[at - 1])) {
+      lines[lines.length - 1] += ` ${word}`;
+    } else {
+      lines.push(`${indent}  ${word}`);
+    }
+  });
+  return `${lines.join("\n")}${comma}`;
+}
+
 // One `:where()` per depth, laid out the way the formatter lays it out, so a
 // generated sheet passes the lint lane unchanged.
 function compound(list: readonly string[], at: number, of: number): string {
   const indent = of === 1 ? "  " : "    ";
-  const items = list.map(
-    (selector, index) =>
-      `${indent}${selector}${index < list.length - 1 ? "," : ""}`,
+  const items = list.map((selector, index) =>
+    laidOut(selector, indent, index < list.length - 1 ? "," : ""),
   );
   const close = of === 1 ? ")" : "  )";
   return [`${at === 0 ? "" : "  "}:where(`, ...items, close].join("\n");

@@ -61,6 +61,7 @@ export function CorrectCloseDayAction({
   return (
     <>
       <Button
+        action="changeCloseDate"
         reasonId={disabledReasonId}
         data-testid="correct-close-day-open"
         onClick={() => {
@@ -68,7 +69,7 @@ export function CorrectCloseDayAction({
           setOpen(true);
         }}
       >
-        {t("deal.correctCloseDay")}
+        {t("deal.card.changeCloseDate")}
       </Button>
       <ConfirmModal
         open={open}

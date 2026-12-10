@@ -20,6 +20,7 @@ import { problemMessageOf } from "../lib/problem";
 import { AppLink } from "./applink";
 import { Button, EmptyState, Field } from "./atoms";
 import { ConfirmModal } from "./confirmmodal";
+import { IconAction } from "./iconaction";
 import { OverflowMenu } from "./overflowmenu";
 import { Panel, PanelBody, PanelGroupHead, PanelRow } from "./panel";
 import { RecordPicker, type RecordPickerCandidate } from "./recordpicker";
@@ -153,10 +154,10 @@ export function ProjectLinks({
     detachConfirm: t("projectLinks.detachConfirm"),
     search: t("projectLinks.searchLabel"),
   };
-  // Focus returns to the SECTION rather than to the row's own verb: a
-  // successful detach removes that button, and focus restored to a node that
-  // is about to unmount leaves a keyboard reader nowhere.
+  // Focus returns to the row's own verb while it is still on the page. Once a
+  // detach has removed it, focus goes to the section: a gone node leaves a reader nowhere.
   const section = useRef<HTMLDivElement>(null);
+  const detachOpener = useRef<HTMLElement | null>(null);
 
   const canAdd =
     !adapter.readOnly && (adapter.allowsMany || adapter.linked.length === 0);
@@ -171,6 +172,8 @@ export function ProjectLinks({
     setPicking(true);
   }
   function startDetach(project: LinkedProject) {
+    const opener = document.activeElement;
+    detachOpener.current = opener instanceof HTMLElement ? opener : null;
     setRefusal(null);
     setDetaching(project);
   }
@@ -245,13 +248,20 @@ export function ProjectLinks({
         detach={adapter.detach}
         busy={busy}
         refusal={refusal}
-        returnFocusTo={() => section.current}
+        returnFocusTo={() =>
+          detachOpener.current?.isConnected
+            ? detachOpener.current
+            : section.current
+        }
         words={said}
         onClose={() => setDetaching(null)}
         onConfirm={(id) =>
           run(
             () => adapter.detach?.(id) ?? Promise.resolve(),
-            () => setDetaching(null),
+            () => {
+              detachOpener.current = null;
+              setDetaching(null);
+            },
           )
         }
       />
@@ -321,10 +331,10 @@ function LinkedRows({
 }
 
 /**
- * The verb that takes one linked record off this one: a "Remove" item in the
- * row's overflow menu, which stays in view. The caller asks before removing.
- * The row's other verbs, as `children`, come before it. A null `name` is a
- * record with no name to read, and the menu takes the generic label.
+ * The verb that takes one linked record off this one. The caller asks before
+ * removing. Alone it is a glyph button; with the row's other verbs, as
+ * `children`, it is the last item of the row's menu. A null `name` is a record
+ * with no name to read, and the control takes the generic label.
  */
 export function RemoveLinkMenu({
   name,
@@ -336,17 +346,31 @@ export function RemoveLinkMenu({
   children?: ReactNode;
 }>) {
   const t = useT();
+  // Named for the record, because every row's control looks the same.
+  if (!children) {
+    return (
+      <IconAction
+        label={
+          name
+            ? t("table.rowVerb", { verb: t("rel.remove"), name })
+            : t("rel.remove")
+        }
+        action="unlink"
+        onClick={onRemove}
+      />
+    );
+  }
   return (
-    // Named for the record, because every row's menu looks the same.
     <OverflowMenu
       label={
         name
           ? t("record.moreActionsFor", { subject: name })
           : t("record.moreActions")
       }
+      glyphs="action"
     >
       {children}
-      <Button variant="danger" onClick={onRemove}>
+      <Button action="unlink" variant="danger" onClick={onRemove}>
         {t("rel.remove")}
       </Button>
     </OverflowMenu>

@@ -5,6 +5,7 @@ import type { QueryKey } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
+import { RowLine } from "../design-system/timelinerowline";
 import { undoAction, useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { useCanWriteRecord } from "../lib/capability";
@@ -61,16 +62,20 @@ function MeetingOutcomeControls({
       <HeldMeetingNotes activity={activity} invalidateKeys={invalidateKeys} />
     );
   }
+  // In a timeline row the question takes a line under the meeting's words,
+  // apart from the verbs the row reveals on hover.
   return (
-    <MeetingOutcome
-      id={activity.id}
-      version={activity.version}
-      title={activity.subject ?? undefined}
-      cancellable={activity.calendar_managed !== true}
-      priorStatus={activity.meeting_status === "booked" ? "booked" : null}
-      // The Worklist asks about the same meeting, so an answer here clears it there.
-      invalidateKeys={[...invalidateKeys, worklistKey]}
-    />
+    <RowLine>
+      <MeetingOutcome
+        id={activity.id}
+        version={activity.version}
+        title={activity.subject ?? undefined}
+        cancellable={activity.calendar_managed !== true}
+        priorStatus={activity.meeting_status === "booked" ? "booked" : null}
+        // The Worklist asks about the same meeting, so an answer here clears it there.
+        invalidateKeys={[...invalidateKeys, worklistKey]}
+      />
+    </RowLine>
   );
 }
 
@@ -211,6 +216,7 @@ export function MeetingOutcome({
       {/* Only "Did not happen" writes from here; the other two open a
           dialog, so they wait on its write without showing it as theirs. */}
       <Button
+        action="meetingHeld"
         disabled={record.isPending}
         aria-label={
           title
@@ -222,6 +228,7 @@ export function MeetingOutcome({
         {t("worklist.verb.meetingHeld")}
       </Button>
       <Button
+        action="logActivity"
         disabled={record.isPending}
         aria-label={
           title
@@ -234,6 +241,7 @@ export function MeetingOutcome({
       </Button>
       {cancellable && !refusedAsManaged && (
         <Button
+          action="meetingCanceled"
           pending={record.isPending || reading}
           aria-label={
             title

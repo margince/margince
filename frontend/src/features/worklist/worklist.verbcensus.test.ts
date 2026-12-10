@@ -105,10 +105,9 @@ const ANSWERED_BY = {
 >;
 
 describe("a row claims no verb it cannot perform", () => {
-  // The row's VERBS, which are their own module: the row decides how a piece
-  // of work reads and worklist.rowverbs.tsx decides what can be done about it,
-  // so the destination map lives there.
-  const verbs = readFileSync(join(SCREENS, "worklist.rowverbs.tsx"), "utf8");
+  // Where each routed verb leads is its own module: worklist.rowverbs.tsx draws
+  // the verbs and worklist.destinations.ts decides where each one goes.
+  const verbs = readFileSync(join(SCREENS, "worklist.destinations.ts"), "utf8");
 
   // The routed verbs, read from VERB_DESTINATION's own body. Read as source
   // rather than imported, because the map is not exported and exporting it to

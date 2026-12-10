@@ -572,7 +572,8 @@ describe("RecordView + timeline", () => {
     ).toBeTruthy();
     expect(screen.getByText("12/06/2026")).toBeTruthy();
     expect(screen.getByText("Automated by capture")).toBeTruthy();
-    expect(screen.getByText(englishCopy["trust.typedByYou"])).toBeTruthy();
+    // The reader's own typing is the default, so it carries no source words.
+    expect(screen.queryByText(englishCopy["trust.typedByYou"])).toBeNull();
   });
 
   it("keeps the whole message in the document, clamped but never cut", () => {

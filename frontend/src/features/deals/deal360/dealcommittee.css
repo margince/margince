@@ -79,7 +79,7 @@
 }
 
 .dc-row-name {
-  font: var(--fontBodySmall);
+  font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
 }

@@ -276,7 +276,7 @@
   row-gap: var(--space-1);
 }
 
-/* THE BARS SHAPE (`variant="bars"`): the ladder inside How it stands. A
+/* THE BARS SHAPE (`variant="bars"`): the ladder in a stage chip's popover. A
    summary line, then one 6px bar per open stage with its name and its time
    under it. The bars share the width while every name fits, and the run
    scrolls under the same fade and buttons once one would be cut. */
@@ -315,6 +315,20 @@
 }
 .stage-ladder-exit-label {
   color: var(--textSecondary);
+}
+/* The ladder opts out of the touch floor every control takes: under a thumb
+   its rungs and doors keep their drawn height, and a layer takes the press. */
+@media (pointer: coarse) {
+  .stage-ladder .btn {
+    position: relative;
+    min-block-size: var(--controlHeight);
+  }
+  .stage-ladder .btn::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+    inset-inline: 0;
+  }
 }
 /* At least the run's own width, so the bars fill a card they fit; past it the
    list keeps its content's width and the run scrolls. */

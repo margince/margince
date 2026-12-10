@@ -244,7 +244,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `gmail_push_token` | `MARGINCE_GMAIL_PUSH_TOKEN` | `--gmail-push-token` | `string`, secret | — | api | Shared secret on the Pub/Sub push URL; unset, POST `/webhooks/gmail` is absent. |
 | `graph_client_id` | `MARGINCE_GRAPH_CLIENT_ID` | `--graph-client-id` | `string` | — | api, worker | Microsoft Entra app id of the Outlook and Microsoft 365 capture connector. |
 | `graph_client_secret` | `MARGINCE_GRAPH_CLIENT_SECRET` | `--graph-client-secret` | `string`, secret | — | api, worker | Microsoft client secret of the Outlook and Microsoft 365 capture connector. |
-| `graph_history_folders` | `MARGINCE_GRAPH_HISTORY_FOLDERS` | `--graph-history-folders` | `list<enum(archive)>` | — | api, worker | Extra Microsoft folders that Import older email counts and reads besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items. |
+| `graph_history_folders` | `MARGINCE_GRAPH_HISTORY_FOLDERS` | `--graph-history-folders` | `list<enum(archive\|pickable)>` | — | api, worker | Extra Microsoft folders that Import older email may read besides Inbox and Sent Items, and that the mail sync keeps reading. archive adds the Archive folder to every import. `pickable` lets the mailbox owner choose from the mailbox's own folders (never Deleted Items or Drafts), and a choice replaces the extras for that import. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. A folder added later anchors once within the first-sync window. Unset keeps Inbox and Sent Items. |
 | `graph_notification_url` | `MARGINCE_GRAPH_NOTIFICATION_URL` | `--graph-notification-url` | `string`, secret | — | worker | Public URL, token included, that Microsoft posts Graph change notices to; unset leaves Outlook capture on the poll. |
 | `graph_push_token` | `MARGINCE_GRAPH_PUSH_TOKEN` | `--graph-push-token` | `string`, secret | — | api | Shared secret on the Graph change notice URL; unset, POST `/webhooks/graph` is absent. |
 | `graph_tenant` | `MARGINCE_GRAPH_TENANT` | `--graph-tenant` | `string` | — | api, worker | Microsoft identity tenant of the capture consent endpoint and token refresh; unset means common. |
@@ -349,6 +349,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `capture.transactional_extra` | `MARGINCE_CAPTURE_TRANSACTIONAL_EXTRA` | — | `list<string>` | — | api, worker | Domains of mail services added to the built-in list; their mail keeps the activity and derives no counterparty. |
 | `capture.transactional_never` | `MARGINCE_CAPTURE_TRANSACTIONAL_NEVER` | — | `list<string>` | — | api, worker | Domains never held back as system mail, whatever the built-in rules say. |
 | `capture.verdict_pass_cap` | `MARGINCE_CAPTURE_VERDICT_PASS_CAP` | — | `int`, `1` to `1000`, stored | `200` | api, worker | Unresolved senders one counterparty review run may judge; the rest wait for the next run. |
+| `capture.zalo_domain_verifier` | `MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER` | — | `string`, stored | `""` | api | The code in the name of the domain check file a Zalo app issued; the api serves `zalo_verifier<code>.html` at the root of its host. |
 
 ### `company_context`
 

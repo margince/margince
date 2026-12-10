@@ -39,6 +39,7 @@ import { LeftBehindNotice, useLeftBehind } from "./historyleftbehind";
 import { historyRows } from "./historyreversal";
 import { actorName, ReversalPairRow } from "./historyreversalrow";
 import "./history.css";
+import "../../design-system/timeline.css";
 
 // The per-record change list: one sentence per audit_log row, from its verb
 // and actor, never from its before/after diffs. A link change is worded from the

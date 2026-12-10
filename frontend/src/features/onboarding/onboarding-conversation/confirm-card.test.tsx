@@ -153,15 +153,15 @@ function only(selector: string): Element {
   return node;
 }
 
-// The mesh Avatar derives from the name, read off the element rather than
-// recomputed here: a test that re-implements the hash passes even when the two
-// surfaces disagree, which is the only thing worth asserting.
-function meshOf(node: Element): string {
-  const mesh = node.getAttribute("style");
-  if (!mesh?.includes("--avatar-hue-a")) {
-    throw new Error(`no deterministic mesh on ${node.className}`);
+// The tone Avatar derives from the name, read off the element rather than
+// recomputed here. A test that re-implements the hash passes even when the two
+// surfaces disagree, and that disagreement is the one thing worth asserting.
+function toneOf(node: Element): string {
+  const tone = node.getAttribute("data-tone");
+  if (!tone) {
+    throw new Error(`no deterministic tone on ${node.className}`);
   }
-  return mesh;
+  return tone;
 }
 
 afterEach(cleanup);
@@ -297,7 +297,7 @@ describe("the identity card's mark", () => {
     const card = only(".ob-company-card .avatar");
     const reference = only('[data-testid="reference-mark"] .avatar');
 
-    expect(meshOf(card)).toBe(meshOf(reference));
+    expect(toneOf(card)).toBe(toneOf(reference));
     expect(card).toHaveTextContent("GG");
   });
 });

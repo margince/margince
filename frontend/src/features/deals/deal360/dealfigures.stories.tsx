@@ -10,7 +10,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../../testing/story-utils";
-import { DealFigures, DealTimeline } from "./dealfigures";
+import { DealTimeline } from "./dealfigures";
 import type { DealStandingInputs } from "./dealstanding";
 
 const meta = {
@@ -92,7 +92,6 @@ function render(read: DealStandingInputs) {
     });
     return (
       <StoryProviders>
-        <DealFigures inputs={read} />
         <DealTimeline inputs={read} onOpenHistory={() => undefined} />
       </StoryProviders>
     );

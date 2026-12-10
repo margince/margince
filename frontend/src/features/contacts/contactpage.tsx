@@ -1,7 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useId, useState } from "react";
 import type { components } from "../../api/schema";
-import { contactOnSight, useActivityGate } from "../../components/activitygate";
+import {
+  type ActivityGate,
+  contactOnSight,
+  useActivityGate,
+} from "../../components/activitygate";
+import { useEmployerSummary } from "../../components/contactemployersummary";
 import { MergedIntoSentence } from "../../components/historymergedref";
 import {
   LatestInboundLine,
@@ -22,6 +27,10 @@ import {
   openingIdentity,
 } from "../../lib/contact.queries";
 import type { ContactTab } from "../../lib/contacttab";
+import {
+  currentEmployer,
+  useEmploymentZone,
+} from "../../lib/employmentcurrency";
 import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { useKindWriteRefusal } from "../../lib/writerefusal";
@@ -58,7 +67,7 @@ import {
   runContactMomentAction,
   useComposer,
 } from "./contactpage.drawers";
-import { ContactPulse, placeLogRefusal } from "./contactpage.marks";
+import { ContactPulse } from "./contactpage.marks";
 import {
   ContactRecordTabs,
   ContactTabPanel,
@@ -69,8 +78,18 @@ export { runContactMomentAction } from "./contactpage.drawers";
 
 export type Contact360 = components["schemas"]["Contact360"];
 type Contact = components["schemas"]["Contact"];
+type Employment = components["schemas"]["Contact360Employment"];
 
 export type ContactMomentAction = components["schemas"]["ContactMomentAction"];
+
+// A message in the rail opens its reply only for a reader who may log one.
+function replyVerb(
+  activity: ActivityGate,
+  openComposer: (intent: string, drafts: boolean, activityId: string) => void,
+): ((activityId: string) => void) | undefined {
+  if (activity.refusalKey) return undefined;
+  return (activityId) => openComposer("", false, activityId);
+}
 
 // An archived contact that was merged says where it went, after its reason.
 function mergedInto(row: Contact | undefined): ReactNode {
@@ -158,13 +177,16 @@ export function ContactPageV2({
   const refusedReasonId = readOnlyReason ? readOnlyReasonId : undefined;
   // A live contact states its read-only sentence in the head's View only
   // pill; the archived page states it in its band.
-  const band = useWaitingDraftBand({
+  const { band, draft } = useWaitingDraftBand({
     anchor: { type: "contact", id },
     composerOpen: drawer === "composer",
     onOpen: () => openComposer(""),
     readOnlyReason: record.data?.archived_at ? readOnlyReason : undefined,
     readOnlyReasonId,
     readOnlyMore: mergedInto(record.data),
+    // A live contact's Overview holds the draft in its Focus card's step slot.
+    cardShown: tab === "overview",
+    live,
   });
 
   const archived = archivedContactRow(record);
@@ -206,10 +228,6 @@ export function ContactPageV2({
       nextMeetingId: view.data.next_meeting?.activity_id ?? null,
     });
 
-  // A contact this reader may only view says so once, in the head's pill.
-  // Any other refusal stays at the foot of the left card, beside the Email
-  // verb's own, which the rail reads from the same transports.
-  const logRefusal = placeLogRefusal(activity, t, readOnlyReason);
   const contactDetails = (
     <ContactRail
       view={view.data}
@@ -217,12 +235,10 @@ export function ContactPageV2({
         guard: guard.data,
         loading: guard.isPending,
         failed: guard.isError,
-        onRetry: () => {
-          void guard.refetch();
-        },
+        onRetry: () => void guard.refetch(),
       }}
-      refusals={logRefusal.footnote}
       writeRefusalId={writeRefusalId}
+      onMessage={replyVerb(activity, openComposer)}
     />
   );
 
@@ -251,6 +267,7 @@ export function ContactPageV2({
         >
           <ContactRecordView
             contact={contact}
+            employments={view.data.employments?.data}
             // The contact's details, under the head in the left card. They hold
             // for the contact, not the open tab, so a tab change leaves them put.
             // The split folds them above the feed once the row has no room.
@@ -261,11 +278,7 @@ export function ContactPageV2({
             // to reach them are details, and live in the aside.
             nameBadge={<ContactSubtitle view={view.data} />}
             pulse={
-              <ContactPulse
-                view={view.data}
-                reasonId={readOnlyReasonId}
-                activityRefused={logRefusal.head}
-              />
+              <ContactPulse view={view.data} reasonId={readOnlyReasonId} />
             }
             latest={
               tab !== "overview" && (
@@ -321,6 +334,8 @@ export function ContactPageV2({
                     onAction={runAction}
                     onOpenEmail={setOpenEmail}
                     onOpenTab={openTab}
+                    draft={draft}
+                    readOnlyReason={readOnlyReason}
                     onAddTask={
                       !activity.pending && activity.refusedId === undefined
                         ? () => setDrawer("activity_task")
@@ -392,18 +407,29 @@ export function ContactPageV2({
   );
 }
 
-// The record renamed from its heading, through the details' own edit.
+// The record renamed from its heading, through the details' own edit. Its
+// mark carries the current employer's logo.
 function ContactRecordView({
   contact,
+  employments,
   ...view
-}: RecordViewProps & Readonly<{ contact: Contact }>) {
+}: RecordViewProps &
+  Readonly<{ contact: Contact; employments?: readonly Employment[] }>) {
   const t = useT();
   const rename = useRailRename(
     useContactEdit(contact),
     "full_name",
     t("create.fullName"),
   );
-  return <RecordView {...view} rename={rename} />;
+  const current = currentEmployer(employments, useEmploymentZone());
+  const employer = useEmployerSummary(current?.company_id).data;
+  return (
+    <RecordView
+      {...view}
+      rename={rename}
+      avatarBadge={employer?.archived_at ? null : employer?.logo_url}
+    />
+  );
 }
 
 // A failed row read decides. After a live row, the 360 can still find the

@@ -8,10 +8,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
 // replyEvidenceRows is how many thread rows the language evidence orders
@@ -69,4 +71,35 @@ func (d replyDrafter) markSenders(ctx context.Context, turns []draftcore.Turn) {
 			}
 		}
 	}
+}
+
+// Earlier turns stay newest first, with their processing subjects beside the prompt text.
+func (t replyThread) context() (string, []ids.UUID) {
+	var out strings.Builder
+	var subjects []ids.UUID
+	count := 0
+	for _, turn := range t.evidence {
+		if len(t.anchor) > 0 && !t.anchor[0].At.IsZero() && turn.At.After(t.anchor[0].At) {
+			continue
+		}
+		if count == contactdraft.DraftInputActivities {
+			break
+		}
+		count++
+		if id, err := ids.Parse(turn.ID); err == nil {
+			subjects = append(subjects, id)
+		}
+		side := "unspecified"
+		if turn.OurWord() {
+			side = "ours"
+		} else if turn.TheirWord() {
+			side = "theirs"
+		}
+		date := turn.At.Format("2006-01-02T15:04:05Z07:00")
+		if turn.DateOnly {
+			date = turn.At.Format("2006-01-02")
+		}
+		out.WriteString(date + " | " + side + " | " + textcut.Runes(turn.Subject, 200) + "\n" + turn.Text + "\n\n")
+	}
+	return out.String(), subjects
 }

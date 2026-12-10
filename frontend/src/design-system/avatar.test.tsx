@@ -17,9 +17,9 @@ function chipOf(container: HTMLElement): string {
   return container.querySelector("span")?.className ?? "";
 }
 
-// The mesh as the chip carries it: the inline numbers `.avatar-mesh` reads.
-function meshOf(container: HTMLElement): string | null | undefined {
-  return container.querySelector(".avatar-mesh")?.getAttribute("style");
+// The tone a chip with no picture wears.
+function toneOf(container: HTMLElement): string | null | undefined {
+  return container.querySelector(".avatar-fallback")?.getAttribute("data-tone");
 }
 
 describe("Avatar", () => {
@@ -42,15 +42,15 @@ describe("Avatar", () => {
   });
 
   // A seat with no picture yet looks as a contact without one does.
-  it("waits for a seat's picture on the mesh, and drops it once painted", () => {
+  it("waits for a seat's picture on the tone, and drops it once painted", () => {
     const { container } = render(
       <Avatar name="Lena Hoffmann" identity="seat-1" photo={LOGO} />,
     );
-    expect(meshOf(container)).toContain("--avatar-hue-a");
+    expect(toneOf(container)).toBeTruthy();
     expect(container.textContent).toBe("LH");
     const img = document.querySelector("img");
     if (img) fireEvent.load(img);
-    expect(meshOf(container)).toBeUndefined();
+    expect(toneOf(container)).toBeUndefined();
     expect(chipOf(container)).toContain("avatar-photo");
     // A painted picture prints no initials.
     expect(container.textContent).toBe("");
@@ -88,44 +88,44 @@ describe("Avatar", () => {
     });
   });
 
-  describe("the mesh", () => {
+  describe("the tone", () => {
     it("is the same for the same record every time", () => {
       const { container: first } = render(
         <Avatar name="Nordwind Energie" identity={ID} />,
       );
-      const firstMesh = meshOf(first);
-      expect(firstMesh).toContain("--avatar-hue-a");
+      const firstTone = toneOf(first);
+      expect(firstTone).toBeTruthy();
       cleanup();
       const { container: second } = render(
         <Avatar name="Nordwind Energie" identity={ID} />,
       );
-      expect(meshOf(second)).toBe(firstMesh);
+      expect(toneOf(second)).toBe(firstTone);
     });
 
     it("differs between two records that share their initials", () => {
       const { container: first } = render(
         <Avatar name="Anna Schulz" identity="contact_1" />,
       );
-      const firstMesh = meshOf(first);
+      const firstTone = toneOf(first);
       cleanup();
       const { container: second } = render(
         <Avatar name="Andreas Sommer" identity="contact_2" />,
       );
-      expect(meshOf(second)).not.toBe(firstMesh);
+      expect(toneOf(second)).not.toBe(firstTone);
     });
 
-    // The key is what makes the mesh a property of the RECORD rather than of
-    // the string displayed for it: a rename keeps the record's ground.
+    // The key makes the tone a property of the record, not of the string shown
+    // for it. A rename keeps the record's ground.
     it("follows the identity key across a rename", () => {
       const { container: before } = render(
         <Avatar identity={ID} name="Voltaq Systems" />,
       );
-      const meshBefore = meshOf(before);
+      const toneBefore = toneOf(before);
       cleanup();
       const { container: after } = render(
         <Avatar identity={ID} name="Voltaq Systems GmbH" />,
       );
-      expect(meshOf(after)).toBe(meshBefore);
+      expect(toneOf(after)).toBe(toneBefore);
     });
 
     // A payload that lost its id must not hash every such chip to one colour.
@@ -133,27 +133,65 @@ describe("Avatar", () => {
       const { container: keyed } = render(
         <Avatar identity="Voltaq Systems" name="Voltaq Systems" />,
       );
-      const byName = meshOf(keyed);
+      const byName = toneOf(keyed);
       cleanup();
       const { container: empty } = render(
         <Avatar identity="" name="Voltaq Systems" />,
       );
-      expect(meshOf(empty)).toBe(byName);
+      expect(toneOf(empty)).toBe(byName);
     });
 
-    // A logo's chip draws no mesh at any moment — the initials wait on a
-    // neutral ground — and only a logo that fails falls back to the mesh.
+    // A logo's chip draws no tone at any moment: the initials wait on a neutral
+    // ground. Only a logo that fails falls back to the tone.
     it("is never drawn under a logo, and returns when the logo fails", () => {
       const { container } = render(
         <Avatar name="Voltaq Systems" identity={ID} src={LOGO} />,
       );
       const chip = container.querySelector(".avatar");
       expect(chip?.classList.contains("avatar-has-logo")).toBe(true);
-      expect(meshOf(container)).toBeUndefined();
+      expect(toneOf(container)).toBeUndefined();
       expect(chip?.getAttribute("style")).toBeNull();
       const img = container.querySelector("img");
       if (img) fireEvent.error(img);
-      expect(meshOf(container)).toContain("--avatar-hue-a");
+      expect(toneOf(container)).toBeTruthy();
+    });
+  });
+
+  // The outline tells a company from a human; the tone stays the record's.
+  describe("the kind", () => {
+    it("is a round human unless the caller names another", () => {
+      const { container } = render(
+        <Avatar name="Lena Hoffmann" identity="contact_1" />,
+      );
+      const chip = container.querySelector(".avatar");
+      expect(chip?.getAttribute("data-shape")).toBe("circle");
+    });
+
+    it("draws the named kind's outline and never moves the tone", () => {
+      const { container: human } = render(
+        <Avatar name="Voltaq Systems" identity={ID} />,
+      );
+      const tone = toneOf(human);
+      cleanup();
+      const { container } = render(
+        <Avatar name="Voltaq Systems" identity={ID} kind="company" />,
+      );
+      const chip = container.querySelector(".avatar");
+      expect(chip?.getAttribute("data-shape")).toBe("square");
+      expect(toneOf(container)).toBe(tone);
+    });
+
+    it("keeps the outline when a logo stands in for the tone", () => {
+      const { container } = render(
+        <Avatar
+          name="Voltaq Systems"
+          identity={ID}
+          src={LOGO}
+          kind="company"
+        />,
+      );
+      const chip = container.querySelector(".avatar");
+      expect(chip?.getAttribute("data-shape")).toBe("square");
     });
   });
 

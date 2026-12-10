@@ -23,8 +23,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-var historyIndex = stored{Name: "archive.pst", Size: 10, Folders: []entry{
-	{ID: 1, Path: "Top/Inbox", Messages: 3}, {ID: 2, Path: "Top/Deleted Items", Messages: 9}, {ID: 3, Path: "Top/Empty", Messages: 0},
+var historyIndex = stored{Roles: 1, Name: "archive.pst", Size: 10, Folders: []entry{
+	{ID: 1, Path: "Top/Inbox", Messages: 3}, {ID: 2, Path: "Top/Gelöschte Elemente", Messages: 9, Special: pstimport.Deleted}, {ID: 3, Path: "Top/Empty", Messages: 0},
 }}
 
 func historyHandlers(t *testing.T) (blobstore.Store, string, string) {
@@ -42,12 +42,30 @@ func TestAStartReadsTheStoredIndexAndSelectsTheDefaultFolders(t *testing.T) {
 	blob, prefix, ref := historyHandlers(t)
 	source, estimate, err := Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref})
 	noErr(t, err)
-	eq(t, 3, estimate.Messages, "Deleted Items and the empty folder are not read by default")
+	eq(t, 3, estimate.Messages, "the deleted folder and the empty folder are not read by default")
 	var got pstimport.Source
 	noErr(t, json.Unmarshal(source, &got))
 	eq(t, prefix+ref+".pst", got.File)
 	eq(t, []uint64{1}, got.Folders)
 	eq(t, "archive.pst", got.Name)
+}
+
+func TestAnIndexWithoutRolesRefusesADefaultSelection(t *testing.T) {
+	blob := blobstore.NewMemory()
+	legacy := historyIndex
+	legacy.Roles = 0
+	meta, err := json.Marshal(legacy)
+	noErr(t, err)
+	ref := ids.NewV7().String()
+	prefix := "ws/history-file/user/"
+	noErr(t, blob.Put(t.Context(), prefix+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
+	_, _, err = Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref})
+	if err == nil {
+		t.Fatal("a default selection over an index without roles must be refused")
+	}
+	chosen := []string{"1"}
+	_, _, err = Source(t.Context(), blob, prefix, crmcontracts.StartHistoryFileRequest{FileRef: ref, FolderIds: &chosen})
+	noErr(t, err)
 }
 
 func TestAStartMayPickAFolderTheDefaultLeavesOut(t *testing.T) {
@@ -148,7 +166,7 @@ func errIs(t *testing.T, err, target error) {
 	}
 }
 
-func runClear(ctx context.Context, clear func(context.Context) error) error { return clear(ctx) }
+func runClear(ctx context.Context, wipe func(context.Context) error) error { return wipe(ctx) }
 
 func TestAStartFindsAReplacedFileGoneAndAnswersItAsMissing(t *testing.T) {
 	blob := blobstore.NewMemory()

@@ -30,6 +30,7 @@ export { ConfirmDetailsAction };
 import { stable } from "../../format/collate";
 import { labelFor } from "../../lib/labelfor";
 import { useViewerZone } from "../../lib/viewerzone";
+import "../../design-system/timeline.css";
 
 // The Art. 7 proof log (G-4) + the double-opt-in redeem field (G-5) for the
 // Contact 360. GET /contacts/{id}/consent already returns {state, events}; this

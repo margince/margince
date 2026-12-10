@@ -169,7 +169,8 @@ func TestACalledOffMeetingMovesNeitherDirectionClock(t *testing.T) {
 
 // A meeting that happened is a touch: it is the account's last contact. It is
 // nobody writing, so the "they wrote" clock stays on their reply, as the
-// contact page's does.
+// contact page's does. A logged meeting has no direction; an inbound one would
+// need an employee to have sent it.
 func TestAMeetingThatHappenedIsTheLastContactButNoLetter(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -185,6 +186,9 @@ func TestAMeetingThatHappenedIsTheLastContactButNoLetter(t *testing.T) {
 	met := integration.AccountMailDirectedAt(t, owner, e.WS, "the meeting we had", "inbound",
 		company360Clock.Add(-2*time.Hour))
 	held(t, owner, met)
+	if _, err := owner.Exec(context.Background(), `UPDATE activity SET direction = NULL WHERE id = $1`, met); err != nil {
+		t.Fatalf("logging the meeting without a direction: %v", err)
+	}
 	integration.LinkActivity(t, owner, met, "contact", employee)
 
 	touched := lastTouchFor(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), t, e, []ids.UUID{company})

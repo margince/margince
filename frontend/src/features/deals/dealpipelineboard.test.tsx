@@ -215,8 +215,12 @@ describe("DealPipelineBoard", () => {
       stubGrants({ activity: ["create"], deal: ["read", "update", "delete"] });
     });
 
-    // The panel, once the grants have answered: the task verb waits on them.
-    async function openMenu(name: string) {
+    // The panel, once the row `ready` names has drawn. The moves wait on the
+    // grants, and a seat that may not write the deal sees Copy link alone.
+    async function openMenu(
+      name: string,
+      ready: string = englishCopy["deals.bulkStage"],
+    ) {
       const user = userEvent.setup();
       const trigger = screen.getByRole("button", {
         name: `More actions for ${name}`,
@@ -226,7 +230,7 @@ describe("DealPipelineBoard", () => {
         trigger.getAttribute("aria-controls") ?? "",
       );
       if (!panel) throw new Error(`no menu for ${name}`);
-      await within(panel).findByRole("button", { name: "Add task" });
+      await within(panel).findByRole("button", { name: ready });
       return { user, panel: within(panel) };
     }
     const itemNames = (panel: BoundFunctions<typeof queries>) =>
@@ -328,7 +332,7 @@ describe("DealPipelineBoard", () => {
         stages: pipeline,
         onAdvance,
       });
-      const { panel } = await openMenu("Fleet retrofit");
+      const { panel } = await openMenu("Fleet retrofit", "Copy link");
       expect(itemNames(panel)).toEqual([
         englishCopy["deal.card.summaryItem"],
         "Add task",
@@ -377,6 +381,8 @@ describe("DealPipelineBoard", () => {
   // own `writable` decides whether it hides the move for the reader alone.
   describe("summary set-aside", () => {
     const REASON = "Nobody has been contacted yet. Open with the champion.";
+    // The step's title is the reason's last sentence: what to do.
+    const MOVE = "Open with the champion.";
     beforeEach(() => {
       vi.stubGlobal(
         "fetch",
@@ -415,7 +421,7 @@ describe("DealPipelineBoard", () => {
       const drawer = await screen.findByRole("dialog", {
         name: "Fleet retrofit",
       });
-      await within(drawer).findByText(REASON);
+      await within(drawer).findByText(MOVE);
       return within(drawer);
     }
 

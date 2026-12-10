@@ -35,17 +35,24 @@ export function appHref(href: string | undefined): string | undefined {
   if (!href) return href;
   const hash = href.startsWith("/#/") ? href.slice(1) : href;
   if (!hash.startsWith("#/")) return href;
-  return `${recordPath(hash)}${hash}`;
+  return `${linkPath(hash)}${hash}`;
 }
 
 const BOOKING = /^#\/book\/([^/?]+)(?:[/?]|$)/;
 
-// The server-visible path an address mirrors: a record card, a host's public
-// booking page, or the root. Any other booking id maps to the root. A guest's
-// token so never leaves the fragment.
-function recordPath(hash: string): string {
+// The server-visible path a link carries, so a preview fetcher that never sees
+// the fragment can name its record card.
+function linkPath(hash: string): string {
   const record = RECORD.exec(hash);
   if (record) return `/r/${record[1]}/${record[2]}`;
+  return barPath(hash);
+}
+
+// The path the address bar keeps: a host's public booking page, or the root.
+// A record is named once, by its fragment; its card path is for links. Any
+// other booking id maps to the root, so a guest's token never leaves the
+// fragment.
+function barPath(hash: string): string {
   const booking = BOOKING.exec(hash);
   if (booking && isShareableBookingSlug(booking[1]))
     return `/book/${booking[1]}`;
@@ -91,18 +98,16 @@ export function followAppLink(event: LinkPress): void {
   location.hash = link.hash;
 }
 
-// A browser can enter the app directly at the same address a preview fetcher reads.
+// A browser can enter the app directly at the card path a preview fetcher reads.
+// The bar then names the record once, in its fragment.
 export function restoreRecordAddress(): void {
-  if (location.hash) return;
   const record = RECORD_PATH.exec(location.pathname);
   if (record) {
-    history.replaceState(
-      history.state,
-      "",
-      `${location.pathname}${location.search}#/${record[1]}/${record[2]}`,
-    );
+    const hash = location.hash || `#/${record[1]}/${record[2]}`;
+    history.replaceState(history.state, "", `/${location.search}${hash}`);
     return;
   }
+  if (location.hash) return;
   const slug = bookingSlugFromPath(location.pathname);
   if (slug)
     history.replaceState(
@@ -133,7 +138,8 @@ export function isEmbedAddress(pathname: string, hash: string): boolean {
   return pathname === EMBED_PATH && EMBED_ROUTE.test(hash);
 }
 
-// Keep the hash router while making the record identity visible to preview fetchers.
+// Keep the bar's path to the one the hash router needs. Back or Forward can
+// still reach an entry at a record's card path, and it moves to the root here.
 export function publishRecordAddress(): void {
   const { pathname, search, hash } = globalThis.location;
   // Any other screen here would leave a window handle open to whoever opened it,
@@ -152,7 +158,7 @@ export function publishRecordAddress(): void {
     !pathname.startsWith("/book/")
   )
     return;
-  const next = recordPath(hash);
+  const next = barPath(hash);
   if (pathname !== next)
     history.replaceState(history.state, "", `${next}${search}${hash}`);
 }

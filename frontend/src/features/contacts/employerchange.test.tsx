@@ -121,7 +121,6 @@ function mount(view: Contact360, beyondPage: Employment[] = []) {
             guard: undefined,
             loading: false,
             failed: false,
-            onRetry: () => undefined,
           }}
           writeRefusalId="write-refused"
         />
@@ -134,14 +133,17 @@ function driver() {
   return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 }
 
+// The employer is edited from More details, the tier that holds the head's facts.
+const MORE = englishCopy["record.details.more"];
+
 async function changeEmployer(user: ReturnType<typeof driver>) {
-  await user.click(await screen.findByRole("button", { name: "Edit About" }));
-  const about = await screen.findByRole("dialog", { name: "About" });
+  await user.click(await screen.findByRole("button", { name: `Edit ${MORE}` }));
+  const more = await screen.findByRole("dialog", { name: MORE });
   await user.click(
-    within(about).getByRole("button", { name: "Change Employer" }),
+    within(more).getByRole("button", { name: "Change Employer" }),
   );
   await waitFor(() =>
-    expect(screen.queryByRole("dialog", { name: "About" })).toBeNull(),
+    expect(screen.queryByRole("dialog", { name: MORE })).toBeNull(),
   );
 }
 
@@ -158,7 +160,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the About column's employer", () => {
+describe("the contact's employer in More details", () => {
   it("moves the contact to another company and keeps the old one as former", async () => {
     mount(viewWith([brandt]));
     const user = driver();
@@ -258,7 +260,6 @@ describe("the About column's employer", () => {
   it("opens the add dialog for a contact who works nowhere", async () => {
     mount(viewWith([]));
     const user = driver();
-    await user.click(await screen.findByText(/Show \d+ empty field/));
     await changeEmployer(user);
     expect(
       await screen.findByRole("checkbox", {
@@ -272,7 +273,7 @@ describe("the About column's employer", () => {
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     mount(viewWith([brandt]));
-    await screen.findByRole("button", { name: "Edit About" });
+    await screen.findByRole("button", { name: `Edit ${MORE}` });
     expect(
       logged.mock.calls.filter(([message]) =>
         String(message).includes("same key"),
@@ -283,7 +284,10 @@ describe("the About column's employer", () => {
 
   it("stays read-only for a reader who cannot change the contact", async () => {
     mount(viewWith([brandt], false));
-    await screen.findByText("Brandt Automotive GmbH");
-    expect(screen.queryByRole("button", { name: "Edit About" })).toBeNull();
+    await screen.findByText(MORE, { selector: ".disclosure-label" });
+    expect(screen.queryByRole("button", { name: `Edit ${MORE}` })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Change Employer" }),
+    ).toBeNull();
   });
 });

@@ -237,14 +237,20 @@ describe("an account's verbs", () => {
     );
   });
 
-  // No field says whether work is retained, so a capturing account always
-  // offers the retry; a paused one has nothing it would run.
-  it("offers retry on a capturing account and not on a paused one", async () => {
+  // The server reports an error class whenever retained work waits, so only
+  // a capturing account with one has something to retry.
+  it("offers retry only on a capturing account that reports failed work", async () => {
+    const failed = { ...number, lastErrorClass: "retained_events" };
     mount("whatsapp", {
       accounts: [
-        number,
+        failed,
         {
           ...number,
+          id: "wa-clean",
+          displayPhoneNumber: "+49 170 1111111",
+        },
+        {
+          ...failed,
           id: "wa-off",
           displayPhoneNumber: "+49 170 7654321",
           captureEnabled: false,
@@ -254,11 +260,11 @@ describe("an account's verbs", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: actions }));
     expect(menuVerbs()).toContain(en["connectors.business.retryEvents"]);
-    await user.keyboard("{Escape}");
-    await user.click(
-      screen.getByRole("button", { name: rowActions("+49 170 7654321") }),
-    );
-    expect(menuVerbs()).not.toContain(en["connectors.business.retryEvents"]);
+    for (const phone of ["+49 170 1111111", "+49 170 7654321"]) {
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: rowActions(phone) }));
+      expect(menuVerbs()).not.toContain(en["connectors.business.retryEvents"]);
+    }
   });
 
   it("orders the menu with Disconnect last", async () => {

@@ -294,6 +294,27 @@ describe("a record timeline you can work in", () => {
     expect(feed.calls).toHaveLength(1);
   });
 
+  it("switched off from the start, is not pending, so no line waits on it", () => {
+    const feed = activityFeed({});
+    vi.stubGlobal("fetch", feed.fetcher);
+    const client = newQueryClient();
+    const { result } = renderHook(
+      () => useRecordTimeline("contact", "p-1", { enabled: false }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>
+            <ViewerZoneProvider zone={INSTALLATION_ZONE}>
+              {children}
+            </ViewerZoneProvider>
+          </QueryClientProvider>
+        ),
+      },
+    );
+    expect(result.current.isPending).toBe(false);
+    expect(result.current.activities).toEqual([]);
+    expect(feed.calls).toHaveLength(0);
+  });
+
   it("seeded from the 360's own page, fetches nothing on open and continues from that page's cursor", async () => {
     const user = userEvent.setup();
     const feed = activityFeed({
@@ -467,6 +488,10 @@ describe("a record timeline you can work in", () => {
     // One card for three mails, titled once by the newest: its members carry
     // their words, not the subject over again.
     expect(screen.getAllByText(/Cutover plan/)).toHaveLength(1);
+    expect(document.querySelectorAll(".tl-msg")).toHaveLength(1);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show 2 earlier messages" }),
+    );
     expect(document.querySelectorAll(".tl-msg")).toHaveLength(3);
     // Relink is reachable from the card's head.
     expect(screen.getByRole("button", { name: "relink a-1" })).toBeTruthy();
@@ -571,6 +596,7 @@ describe("a record timeline you can work in", () => {
 
     expect(await screen.findByText("2 messages")).toBeTruthy();
     // The server's preview on each message.
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
     expect(
       screen.getAllByText("Are we still moving on the 14th?"),
     ).toHaveLength(2);

@@ -1,4 +1,9 @@
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -306,7 +311,7 @@ export function VoiceHistory({
               {versions.hasNextPage && (
                 <PanelBody>
                   <Button
-                    disabled={versions.isFetchingNextPage}
+                    pending={versions.isFetchingNextPage}
                     onClick={() => versions.fetchNextPage()}
                   >
                     {t("voice.history.loadMore")}
@@ -373,6 +378,9 @@ export function VoiceChangeLog({ profileId }: Readonly<{ profileId: string }>) {
       setAllDeltas((prev) => mergeById(prev, data.data));
       return { items: data.data, next: data.page.next_cursor ?? null };
     },
+    // The page on screen stays while the next one reads. Its Load more then
+    // shows the wait, and the whole log does not fall back to a skeleton.
+    placeholderData: keepPreviousData,
   });
   return (
     <QueryGate query={deltas} pendingLabel={t("voice.history.deltasLabel")}>
@@ -389,7 +397,10 @@ export function VoiceChangeLog({ profileId }: Readonly<{ profileId: string }>) {
               rowKey={(delta) => delta.id}
             />
             {page.next && (
-              <Button onClick={() => setDeltaCursor(page.next ?? undefined)}>
+              <Button
+                pending={deltas.isPlaceholderData}
+                onClick={() => setDeltaCursor(page.next ?? undefined)}
+              >
                 {t("voice.history.loadMore")}
               </Button>
             )}

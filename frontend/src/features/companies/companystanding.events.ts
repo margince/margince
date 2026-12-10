@@ -8,13 +8,18 @@ import {
   activityDay,
   activityDaysAway,
   activityHasHappened,
+  activityPlacedAt,
+  activityTimeOfDay,
   type OccurredPrecision,
 } from "../../format/activitywhen";
 import { formatMoneyCompact, formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { companyTabRoute } from "../../lib/companytab";
 import { labelFor } from "../../lib/labelfor";
+import { routeHash } from "../../lib/router";
+import { readerOpens } from "../../lib/standingmarks";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { ENGAGEMENT_LABELS } from "./company360.strip";
 import { upcomingMeeting } from "./companynextmeeting";
@@ -54,7 +59,7 @@ const KIND_WORD: Record<Activity["kind"], MessageKey> = {
 const DID_NOT_HAPPEN = new Set(["canceled", "no_show"]);
 
 /**
- * The account's time for How it stands: what happened, the last contact,
+ * The account's time on a dated line: what happened, the last contact,
  * what is owed or booked ahead, and the expected close. Read from the 360
  * alone, dated by `as_of`, never by the clock.
  */
@@ -70,6 +75,7 @@ export function companyTimeline(
       (row) =>
         row.kind !== "task" &&
         row.id !== last?.activity_id &&
+        readerOpens(row) &&
         !DID_NOT_HAPPEN.has(row.meeting_status ?? "") &&
         activityHasHappened(row, asOf, words.zone),
     )
@@ -125,7 +131,11 @@ function pastStop(
   return [
     {
       key: `activity-${newest.id}`,
-      at: newest.occurred_at,
+      at: activityPlacedAt(
+        { at: newest.occurred_at, precision: newest.occurred_precision },
+        words.zone,
+      ),
+      precision: "instant",
       title: alone
         ? activityHeadline(newest, words.t)
         : words.t("co.spine.exchangeCount", {
@@ -162,7 +172,11 @@ function lastContact(
   return [
     {
       key: "last-contact",
-      at: last.at,
+      at: activityPlacedAt(
+        { at: last.at, precision: last.occurred_precision },
+        words.zone,
+      ),
+      precision: "instant",
       title: row
         ? activityHeadline(row, words.t)
         : words.t("co.spine.lastSpoke"),
@@ -191,11 +205,14 @@ function owedAhead(view: Company360, words: TimelineWords): TimelineEvent[] {
       events.push({
         key: `step-${step.activity_id}`,
         at,
+        precision: "instant",
         title: step.subject,
-        sub: step.overdue
-          ? `${dueDay(at)} · ${words.t("co.spine.overdue")}`
-          : dueDay(at),
+        // The card says how late it is beside this, so it names who owes it.
+        sub: [words.t("co.next.due", { when: dueDay(at) }), step.assignee_name]
+          .filter(Boolean)
+          .join(" · "),
         kind: step.overdue ? "late" : "ahead",
+        href: routeHash(companyTabRoute(view.company.id, "tasks")),
       });
     }
   }
@@ -203,40 +220,90 @@ function owedAhead(view: Company360, words: TimelineWords): TimelineEvent[] {
   if (meeting) {
     events.push({
       key: `meeting-${meeting.activity_id}`,
-      at: meeting.starts_at,
+      at: activityPlacedAt(
+        { at: meeting.starts_at, precision: meeting.occurred_precision },
+        words.zone,
+      ),
+      precision: "instant",
       title: meeting.subject,
-      sub: `${activityStopDay(meeting.starts_at, meeting.occurred_precision, words)} · ${words.t("co.recent.kind.meeting")}`,
+      sub: meetingWhenWho(meeting, words),
       kind: "ahead",
+      href: routeHash(companyTabRoute(view.company.id, "meetings")),
     });
   }
   const close = view.state_strip?.commercial?.next_close_on;
   if (close) {
-    const amount = closingAmount(view, close, words.locale);
+    const rows = closingDeals(view, close, words);
     events.push({
       key: "close",
       at: close,
+      precision: "day",
       title: words.t("co.spine.expectedClose"),
-      sub: amount ? `${day(close)} · ${amount}` : day(close),
+      sub: day(close),
       kind: "end",
+      rows: rows.length > 0 ? rows : undefined,
     });
   }
   return events;
 }
 
-// The amount of the one open deal that closes on the date the strip names.
-// Two deals on that day have no single amount, so none is shown.
-function closingAmount(
-  view: Company360,
-  close: string,
-  locale: Locale,
-): string | undefined {
-  const closing = (view.deals?.data ?? []).filter(
-    (deal) => deal.status === "open" && deal.expected_close_date === close,
+// The booked meeting's day and time and who comes, for its card.
+function meetingWhenWho(
+  meeting: NonNullable<Company360["next_meeting"]>,
+  words: TimelineWords,
+): string {
+  const when = activityStopDay(
+    meeting.starts_at,
+    meeting.occurred_precision,
+    words,
   );
-  const amount = closing.length === 1 ? closing[0]?.amount : undefined;
-  return amount?.amount_minor != null && amount.currency
-    ? formatMoneyCompact(amount.amount_minor, amount.currency, locale)
-    : undefined;
+  const names = meeting.participants.map((who) => who.display_name);
+  const more = (meeting.participants_more ?? 0) + Math.max(names.length - 2, 0);
+  const others =
+    more > 0
+      ? words.plural("standing.timeline.more", more, {
+          count: formatNumber(more, words.locale),
+        })
+      : undefined;
+  const time = activityTimeOfDay(
+    meeting.starts_at,
+    meeting.occurred_precision,
+    words.locale,
+    words.zone,
+  );
+  return [
+    time === null ? when : `${when}, ${time}`,
+    [names.slice(0, 2).join(", "), others].filter(Boolean).join(" "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+// The open deals that close on the strip's date, each a door to the deal.
+function closingDeals(view: Company360, close: string, words: TimelineWords) {
+  return (view.deals?.data ?? [])
+    .filter(
+      (deal) => deal.status === "open" && deal.expected_close_date === close,
+    )
+    .map((deal) => ({
+      key: deal.deal_id,
+      title: deal.name,
+      sub: [
+        deal.stage_name,
+        deal.stalled ? words.t("deal.stalledBadge") : undefined,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      right:
+        deal.amount?.amount_minor != null && deal.amount.currency
+          ? formatMoneyCompact(
+              deal.amount.amount_minor,
+              deal.amount.currency,
+              words.locale,
+            )
+          : undefined,
+      href: routeHash({ screen: "deals", id: deal.deal_id }),
+    }));
 }
 
 // The wait since the last word, on the server's own reading of whose move it

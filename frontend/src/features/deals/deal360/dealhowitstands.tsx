@@ -3,11 +3,6 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
-import {
-  HowItStands,
-  type StandingSources,
-  type StandingVerdict,
-} from "../../../design-system/howitstands";
 import type { ReadingTone } from "../../../design-system/readingtone";
 import {
   type StandingDim,
@@ -31,18 +26,17 @@ import {
 import {
   type LossReason,
   lostReasonParts,
-  useLossReasons,
 } from "../../../lib/lossreasons.queries";
 import { dealRoleLabel } from "../../../lib/recordlabels";
 import { routeHash } from "../../../lib/router";
-import { latestWord } from "../../../lib/standinglatest";
+import type {
+  StandingSources,
+  StandingVerdict,
+} from "../../../lib/standingverdict";
 import { useViewerZone } from "../../../lib/viewerzone";
-import { DealStageLadder } from "../deals.stepper";
 import { wonReasonParts } from "../dealwinreason";
-import { DealFigures, DealTimeline } from "./dealfigures";
 import { closeWords } from "./dealheaderfacts";
 import { committeeRows } from "./dealoverviewrows";
-import { useStageTimes } from "./dealstagehistory";
 import {
   type Committee,
   closeTone,
@@ -52,13 +46,16 @@ import {
   momentumOf,
   momentumTone,
 } from "./dealstanding";
-import { openDealVerdict } from "./dealverdict";
 import { currentReplyTarget } from "./dealwaiting";
 
 type Deal = components["schemas"]["Deal"];
 
 export type DealStandingHead = Readonly<{
   verdict: StandingVerdict;
+  // The records a written verdict's sentence cites, drawn under it.
+  receipts?: ReactNode;
+  // The rows those receipts name.
+  receiptIds?: readonly string[];
   // The card's own call, when it made one; the verdict says it in words.
   standing?: string;
   sources: StandingSources;
@@ -66,70 +63,21 @@ export type DealStandingHead = Readonly<{
   readAt?: string;
 }>;
 
-// The ladder sits under the readings rather than beside them: seven stages
-// do not fit beside the verdict word.
-export function DealHowItStands({
-  head,
+/**
+ * What the deal's status rests on, behind the Focus card's Breakdown: the
+ * three readings, each with what it counts. The stage ladder opens from the
+ * stage chip in the head.
+ */
+export function DealMeasures({
   inputs,
-  onOpenHistory,
-}: Readonly<{
-  head: DealStandingHead;
-  inputs: DealStandingInputs;
-  onOpenHistory?: () => void;
-}>) {
+}: Readonly<{ inputs: DealStandingInputs }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const { deal, stages, ladder } = inputs;
-  const subs = useStageSubs(inputs);
-  const closed = deal.status !== "open";
-  const open = openDealVerdict(head.verdict, head.standing, inputs, {
-    t,
-    locale,
-    zone,
-  });
-  const reasons = useLossReasons(deal.status === "lost").data;
-  const verdict = closedVerdict(deal, { t, locale, zone }, reasons) ?? open;
-  // A closed deal, or a fact that replaced the card's call, is read off the
-  // record now, not off the card's last read.
-  const fromRecords = closed || open !== head.verdict;
-  const readAt = fromRecords ? inputs.asOf : (head.readAt ?? inputs.asOf);
   return (
-    <HowItStands
-      date={formatDayMonth(readAt, locale, zone)}
-      sources={fromRecords ? { by: "records" } : head.sources}
-      verdict={verdict}
-      latest={latestWord(inputs.activities, {
-        t,
-        locale,
-        zone,
-        record: zone,
-        asOf: inputs.asOf,
-        onOpen: onOpenHistory,
-      })}
-      heroLayout="below"
-      hero={
-        <DealStageLadder
-          deal={deal}
-          stages={stages}
-          variant="bars"
-          tone={ladderTone(deal, verdict.tone)}
-          subs={subs}
-          advancing={ladder.advancing}
-          advanceRefused={ladder.advanceRefused}
-          pipelineRetired={ladder.pipelineRetired}
-          refusedReasonId={ladder.refusedReasonId}
-          onAdvance={ladder.onAdvance}
-        />
-      }
-      dims={
-        <StandingDims
-          label={t("deal.standing.dims")}
-          dims={dealDims(inputs, { t, locale, zone })}
-        />
-      }
-      timeline={<DealTimeline inputs={inputs} onOpenHistory={onOpenHistory} />}
-      figures={<DealFigures inputs={inputs} />}
+    <StandingDims
+      label={t("deal.standing.dims")}
+      dims={dealDims(inputs, { t, locale, zone })}
     />
   );
 }
@@ -190,8 +138,8 @@ function closeReason(
   return { label, note: detail };
 }
 
-// A closed deal's outcome in the reading words, so the verdict and the ladder
-// colour it as its status badge does.
+// A closed deal's outcome in the reading words, so the verdict and the stage
+// ladder colour it as its status badge does.
 const OUTCOME_TONE: Readonly<Record<StatusKind, ReadingTone>> = {
   done: "success",
   neutral: "neutral",
@@ -199,35 +147,8 @@ const OUTCOME_TONE: Readonly<Record<StatusKind, ReadingTone>> = {
   failure: "danger",
 };
 
-function outcomeTone(status: string): ReadingTone {
+export function outcomeTone(status: string): ReadingTone {
   return OUTCOME_TONE[dealOutcomeKind(status)];
-}
-
-// A closed deal stands in its outcome's colour, whatever the last reading
-// said. An open deal stands in the verdict's colour.
-function ladderTone(deal: Deal, verdictTone: ReadingTone): ReadingTone {
-  const closed = deal.status === "won" || deal.status === "lost";
-  return closed ? outcomeTone(deal.status) : verdictTone;
-}
-
-// The line under each rung: how many days the deal spent there. The history
-// is a human's read only, so for any other reader no rung has a line.
-function useStageSubs(
-  inputs: DealStandingInputs,
-): ReadonlyMap<string, ReactNode> {
-  const { locale } = useLocale();
-  const times = useStageTimes(inputs);
-  return new Map(
-    [...(times ?? [])].map(([id, time]) => [
-      id,
-      translatePlural(
-        locale,
-        time.current ? "standing.daysNow" : "standing.days",
-        time.days,
-        { count: formatNumber(time.days, locale) },
-      ),
-    ]),
-  );
 }
 
 type Words = Readonly<{ t: Translator; locale: Locale; zone: string }>;
@@ -257,27 +178,11 @@ export function dealDims(
 // What the records already flag, counted rather than scored: nothing on the
 // wire rates a deal's risk, so the reading is the findings themselves. A
 // finding the page cannot see is not "none found".
-export function riskDim(
-  { deal, card, coverage }: DealStandingInputs,
-  { t, locale, zone }: Words,
-): StandingDim {
+export function riskDim(inputs: DealStandingInputs, words: Words): StandingDim {
+  const { card, coverage } = inputs;
+  const { t, locale } = words;
   const base = { key: "risk", label: t("deal.standing.risk") };
-  const closeDays = closeWords(deal, locale, zone, t).daysLeft;
-  const signals = [
-    ...(card && currentReplyTarget(card)
-      ? [{ key: "reply", title: t("deal.standing.risk.replyOwed") }]
-      : []),
-    ...(closeTone(deal, closeDays) === "danger"
-      ? [{ key: "close", title: t("deal.standing.risk.closePassed") }]
-      : []),
-    ...(coverage.withheld ? [] : (coverage.coverage?.risks ?? [])).map(
-      (risk, index) => ({
-        key: `${risk.kind}-${index}`,
-        title: t(`coverage.risk.${risk.kind}`),
-        sub: risk.summary,
-      }),
-    ),
-  ];
+  const signals = dealRisks(inputs, words);
   if (signals.length > 0) {
     return {
       ...base,
@@ -314,6 +219,31 @@ export function riskDim(
     ),
     tone: "neutral",
   };
+}
+
+/** The findings the Risk reading counts: a reply owed, a passed close, and the
+ *  coverage rules' risks unless they were withheld. The Focus card names the
+ *  first as its driver. */
+export function dealRisks(
+  { deal, card, coverage }: DealStandingInputs,
+  { t, locale, zone }: Words,
+): { key: string; title: string; sub?: string }[] {
+  const closeDays = closeWords(deal, locale, zone, t).daysLeft;
+  return [
+    ...(card && currentReplyTarget(card)
+      ? [{ key: "reply", title: t("deal.standing.risk.replyOwed") }]
+      : []),
+    ...(closeTone(deal, closeDays) === "danger"
+      ? [{ key: "close", title: t("deal.standing.risk.closePassed") }]
+      : []),
+    ...(coverage.withheld ? [] : (coverage.coverage?.risks ?? [])).map(
+      (risk, index) => ({
+        key: `${risk.kind}-${index}`,
+        title: t(`coverage.risk.${risk.kind}`),
+        sub: risk.summary,
+      }),
+    ),
+  ];
 }
 
 function momentumDim(

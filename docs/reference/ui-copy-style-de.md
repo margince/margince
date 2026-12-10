@@ -208,7 +208,7 @@ the English opens lowercase ("Über Partner" for "via partner").
   address is the Empfangsadresse, and whoever runs the installation is "die
   Systemadministration".
 - **Person and Personen** appear only where a value means a human being, and
-  then the key is on the German human-sense list in `record-noun.test.ts`: "die
+  then the key is on the German human-sense list in `record-noun.fixtures.ts`: "die
   verantwortliche Person", "die empfangende Person". A key that means the contact
   record says Kontakt. The gate sees the whole word only, so a compound such as
   Ansprechperson is the author's to judge.

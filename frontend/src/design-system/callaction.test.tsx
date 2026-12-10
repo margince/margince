@@ -244,19 +244,25 @@ const CHATS = {
   Zalo: "https://zalo.me/493012345678",
 } as const;
 
-// The chats fold behind one glyph, so a reader opens it before any is drawn.
-async function chatLinks(): Promise<HTMLElement[]> {
-  fireEvent.click(await screen.findByRole("button", { name: "Open a chat" }));
+// Each messenger is its own mark beside the number, named by its app.
+function chatLinks(): Promise<HTMLElement[]> {
   return screen.findAllByRole("link", { name: /^Open chat in / });
 }
 
+const chatName = (app: string) => `Open chat in ${app}`;
+
 describe("CallAction offers the number's chat in each messenger", () => {
-  it("draws one link per messenger behind the number's chat glyph, each off our origin", async () => {
+  it("draws one link per messenger beside the number, each off our origin", async () => {
     render(<CallAction appearance="value" record={DANA} number={DIALS} />);
     const links = await chatLinks();
     expect(
-      links.map((link) => [link.textContent, link.getAttribute("href")]),
-    ).toEqual(Object.entries(CHATS));
+      links.map((link) => [
+        link.getAttribute("aria-label"),
+        link.getAttribute("href"),
+      ]),
+    ).toEqual(
+      Object.entries(CHATS).map(([app, href]) => [chatName(app), href]),
+    );
     for (const link of links) {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
@@ -270,8 +276,14 @@ describe("CallAction offers the number's chat in each messenger", () => {
   ] as const)("drops only its own link when %s is off", async (key, name) => {
     answerSettings(() => jsonResponse({ ...ALL_ON, [key]: false }));
     render(<CallAction appearance="value" record={DANA} number={DIALS} />);
-    const shown = (await chatLinks()).map((link) => link.textContent);
-    expect(shown).toEqual(Object.keys(CHATS).filter((app) => app !== name));
+    const shown = (await chatLinks()).map((link) =>
+      link.getAttribute("aria-label"),
+    );
+    expect(shown).toEqual(
+      Object.keys(CHATS)
+        .filter((app) => app !== name)
+        .map(chatName),
+    );
   });
 
   it("draws no link before the settings answer, and all once they do", async () => {

@@ -29,25 +29,25 @@ func TestAReplaceRunsItsClearOnlyWhileNoRunIsLive(t *testing.T) {
 	user, mailbox := ids.From[ids.UserKind](actor.UserID), capture.ProviderMailbox("gmail")
 
 	cleared := 0
-	clear := func(context.Context) error { cleared++; return nil }
-	if err := reg.ReplaceFile(ctx, mailbox, user, clear); err != nil {
+	wipe := func(context.Context) error { cleared++; return nil }
+	if err := reg.ReplaceFile(ctx, mailbox, user, wipe); err != nil {
 		t.Fatalf("ReplaceFile with no run: %v", err)
 	}
 	if cleared != 1 {
-		t.Fatalf("clear ran %d times, want 1", cleared)
+		t.Fatalf("wipe ran %d times, want 1", cleared)
 	}
 
 	startFixtureBackfill(ctx, t, reg)
-	if err := reg.ReplaceFile(ctx, mailbox, user, clear); !errors.Is(err, capture.ErrBackfillRunning) {
+	if err := reg.ReplaceFile(ctx, mailbox, user, wipe); !errors.Is(err, capture.ErrBackfillRunning) {
 		t.Fatalf("ReplaceFile with a live run = %v, want ErrBackfillRunning", err)
 	}
 	if cleared != 1 {
-		t.Errorf("clear ran while a run was live")
+		t.Errorf("wipe ran while a run was live")
 	}
 
 	failing := errors.New("store down")
 	if err := reg.ReplaceFile(ctx, mailbox, user, func(context.Context) error { return failing }); err == nil {
-		t.Error("a failed clear must fail the replace")
+		t.Error("a failed wipe must fail the replace")
 	}
 }
 

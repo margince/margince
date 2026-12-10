@@ -4,6 +4,7 @@
 import { useId } from "react";
 import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
+import { useActionGlyph } from "../design-system/button";
 import { useT } from "../i18n";
 import { companyTabRoute } from "../lib/companytab";
 import { IMPORT_ID } from "../lib/importpage";
@@ -61,9 +62,14 @@ export function VCardImportAction({
   companyId?: string;
 }>) {
   const t = useT();
+  const menuGlyph = useActionGlyph("importContacts");
   if (refusalId !== undefined) {
     return (
-      <Button reasonId={refusalId} data-testid="vcard-import">
+      <Button
+        action="importContacts"
+        reasonId={refusalId}
+        data-testid="vcard-import"
+      >
         {t("vcardImport.action")}
       </Button>
     );
@@ -74,6 +80,7 @@ export function VCardImportAction({
       data-testid="vcard-import"
       href={vcardImportHref(companyId)}
     >
+      {menuGlyph}
       {t("vcardImport.action")}
     </AppLink>
   );

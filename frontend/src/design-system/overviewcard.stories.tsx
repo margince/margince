@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { FileSignature, ReceiptText } from "lucide-react";
 import { Badge, Button } from "./atoms";
 import { CallAction } from "./callaction";
 import { Checkbox } from "./field";
@@ -91,14 +92,27 @@ export const Text: Story = {
   ),
 };
 
-/** Nothing to list: one sentence and its verb. */
+/** Nothing to list: the card folds to its title over one line, the subject's
+ *  glyph at its start. */
 export const Empty: Story = {
   render: () => (
     <OverviewCard
       title="Offers"
       action={link("New offer")}
+      glyph={ReceiptText}
       empty="No offer sent yet."
-      emptyAction={link("Write the first offer")}
+    />
+  ),
+};
+
+/** The line's own verb follows the sentence; a long one wraps under it. */
+export const EmptyWithVerb: Story = {
+  render: () => (
+    <OverviewCard
+      title="Contracts"
+      glyph={FileSignature}
+      empty="No contract is filed under this project. A contract names its project when it is recorded."
+      emptyAction={link("Open documents")}
     />
   ),
 };

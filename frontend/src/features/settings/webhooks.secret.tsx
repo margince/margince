@@ -53,6 +53,7 @@ export function RotateSecretAction({
           confirm's own button both read as destructive. The confirm names the
           act, not the dialog's mechanics. */}
       <Button
+        action="rotateSecret"
         variant="danger"
         onClick={() => setConfirming(true)}
         data-testid="rotate-webhook-secret"

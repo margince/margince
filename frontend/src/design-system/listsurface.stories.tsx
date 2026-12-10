@@ -405,3 +405,44 @@ function LongFilters() {
     </ListSurface>
   );
 }
+
+// On a phone the head's verbs fold into one menu, each led by its glyph.
+export const HeadVerbsFoldIntoAMenuPhone: Story = {
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  render: () => (
+    <ListSurface
+      title="Unternehmen"
+      count={<CountLine first={1} last={25} total={1312} />}
+      action={
+        <>
+          <Button action="open">Partner</Button>
+          <Button action="create">Neues Unternehmen</Button>
+        </>
+      }
+    >
+      <p>Zeilen</p>
+    </ListSurface>
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the folded verbs show only once the head's menu is pressed
+    const trigger = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(
+        ".lt-actions .overflow-menu > button",
+      );
+      if (!found) throw new Error("the head has not folded its verbs yet");
+      return found;
+    });
+    await userEvent.click(trigger);
+    const panel = document.getElementById(
+      trigger.getAttribute("aria-controls") ?? "",
+    );
+    await waitFor(() =>
+      expect(
+        [...(panel?.querySelectorAll(".btn > .action-glyph") ?? [])].map(
+          (glyph) => glyph.getAttribute("data-action"),
+        ),
+      ).toEqual(["open", "create"]),
+    );
+  },
+};

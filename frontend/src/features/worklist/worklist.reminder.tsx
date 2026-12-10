@@ -26,7 +26,11 @@ export function RowTaskReminder({ item }: Readonly<{ item: WorklistItem }>) {
     return null;
   return (
     <>
-      <Button aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+      <Button
+        action="remind"
+        aria-expanded={open}
+        onClick={() => setOpen((was) => !was)}
+      >
         {t("tasks.remind.menu")}
       </Button>
       {open && <RowReminderLines taskId={item.id} />}

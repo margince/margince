@@ -121,19 +121,9 @@ var invention = map[textlang.Lang][]string{
 	},
 }
 
-// mixedRegister reports a German draft that uses BOTH du and Sie.
-//
-// To a German reader this is worse than picking the wrong one consistently: it
-// reads as machine-written, which is the thing VOICE-STRIP exists to prevent.
-// It is checked rather than merely instructed because the prompt already said
-// to be consistent and the model was not — three consecutive drafts to one
-// contact came back du, du, Sie.
-//
-// The check is on the draft's OWN text, so it needs no envelope: a body holding
-// both forms is inconsistent whichever one the envelope asked for.
+// A single stray address form makes a German draft inconsistent.
 func mixedRegister(body string) bool {
-	return textlang.DetectRegister(body) == textlang.RegisterUnknown &&
-		textlang.HasBothRegisters(body)
+	return textlang.HasBothRegisters(body)
 }
 
 // resolvedEvent are the ways a draft asserts that something the other side was
@@ -179,6 +169,9 @@ var resolvedEvent = map[textlang.Lang][]string{
 func Body(body string, lang textlang.Lang, band convstate.Band, on Grounds) []Finding {
 	lowered := strings.ToLower(body)
 	var findings []Finding
+	if band != convstate.BandNone {
+		findings = append(findings, statedSilence(body, lang)...)
+	}
 
 	// The wellbeing rule reads the OPENING only. "I hope that works for you" in
 	// a closing paragraph is an ordinary sentence; the same words as the first

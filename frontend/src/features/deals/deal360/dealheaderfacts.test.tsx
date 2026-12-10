@@ -322,8 +322,8 @@ describe("the details rows say where a deal stands and how it closed", () => {
     expect(screen.queryByText(foreign)).not.toBeInTheDocument();
   });
 
-  // The stored source is a key, so the popover says it in the reader's words.
-  it("names how the record reached Margince in words, behind the provenance tag", async () => {
+  // The stored source is a key, so the row says it in the reader's words.
+  it("names how the record reached Margince in words, never the stored key", () => {
     show(
       <FieldGrid>
         <DealRecordRows
@@ -339,8 +339,8 @@ describe("the details rows say where a deal stands and how it closed", () => {
       </FieldGrid>,
       "de",
     );
-    await userEvent.setup().click(screen.getByRole("button"));
-    expect(await screen.findByText("Manuell erstellt")).toBeInTheDocument();
+    expect(screen.getByText("Hinzugefügt von")).toBeInTheDocument();
+    expect(screen.getByText("Manuell erstellt")).toBeInTheDocument();
     expect(screen.queryByText("manual")).not.toBeInTheDocument();
   });
 
@@ -365,15 +365,13 @@ describe("the details rows say where a deal stands and how it closed", () => {
         />
       </FieldGrid>,
     );
-    expect(
-      screen.getByText("Logged in HubSpot by Mutaz Suleiman"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Typed by/)).not.toBeInTheDocument();
+    expect(screen.getByText("Mutaz Suleiman, in HubSpot")).toBeInTheDocument();
+    expect(screen.queryByText(/typed in/)).not.toBeInTheDocument();
   });
 
-  // "Source" is the channel a deal came through, so who recorded it has its own
+  // "Source" is the channel a deal came through, so who added it has its own
   // label. The system it was logged in reads as its maker spells it.
-  it("labels who recorded the deal apart from its source, naming the system as its maker does", () => {
+  it("labels who added the deal apart from its source, naming the system as its maker does", () => {
     show(
       <FieldGrid>
         <DealRecordRows
@@ -390,10 +388,10 @@ describe("the details rows say where a deal stands and how it closed", () => {
       "vi",
     );
     // "Nguồn" is Source's word, and "bởi" a passive no reader says.
-    expect(screen.getByText("Bên ghi nhận")).toBeInTheDocument();
+    expect(screen.getByText("Người thêm")).toBeInTheDocument();
     expect(screen.queryByText(/Nguồn|bởi/)).not.toBeInTheDocument();
     expect(
-      screen.getByText("Mutaz Suleiman đã ghi nhận trong HubSpot"),
+      screen.getByText("Mutaz Suleiman, trong HubSpot"),
     ).toBeInTheDocument();
   });
 });
@@ -509,17 +507,27 @@ describe("a deal an import wrote", () => {
       </FieldGrid>,
     );
 
-  it("reads as imported from its source, not typed by the administrator", () => {
+  it("reads as imported, with the import it came from behind the value", async () => {
     imported("crm");
 
-    expect(screen.getByText("Imported from crm")).toBeInTheDocument();
-    expect(screen.queryByText(/Typed by/)).toBeNull();
+    await userEvent.setup().click(
+      screen.getByRole("button", {
+        name: en["trust.addedByColleagueImported"],
+      }),
+    );
+    expect(
+      await screen.findByText("From the import “crm”"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/typed in/)).toBeNull();
   });
 
   it("a deal no import wrote carries no imported label", () => {
     imported(null);
 
-    expect(screen.queryByText(/Imported/)).toBeNull();
+    expect(
+      screen.getByText(en["trust.addedByColleagueTyped"]),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/import/i)).toBeNull();
   });
 });
 
@@ -553,14 +561,12 @@ describe("a deal an agent created", () => {
       agent_client: "Claude",
     });
 
-    expect(
-      screen.getByText("Made by Claude for Anna Weber"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Claude, for Anna Weber")).toBeInTheDocument();
   });
 
   it("says only that an agent made it when the create row is not known", () => {
     created(undefined);
 
-    expect(screen.getByText(en["trust.agentUnnamed"])).toBeInTheDocument();
+    expect(screen.getByText(en["trust.addedByAgent"])).toBeInTheDocument();
   });
 });

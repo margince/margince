@@ -288,15 +288,24 @@ func (s DecisionSet) Allowed() bool {
 	return true
 }
 
-// AdvertisesToASubject reports whether the engine reads the message as
-// marketing to a recipient it identified. One body reaches every recipient, so
-// it then owes the advertising duties. An address no record answers for is
-// refused for want of a subject, never advertised to.
-func (s DecisionSet) AdvertisesToASubject() bool {
+// OwesAdvertisingDuties reports whether the one body sent to every recipient
+// must carry the advertising duties. It must when the engine reads the message
+// as marketing to a recipient it identified. An address no record answers for
+// is refused for want of a subject, never advertised to.
+//
+// A recipient whose refusal binds gets the message only through a send anyway.
+// That send goes out as the claimed kind, so such a recipient counts only under
+// a marketing claim or none. A refusal that does not bind may still send.
+func (s DecisionSet) OwesAdvertisingDuties(claimed Category) bool {
+	asClaimed := claimed != "" && claimed != CategoryMarketing
 	for _, d := range s.Decisions {
-		if d.SubjectKind != "" && d.Resolved == CategoryMarketing {
-			return true
+		if d.SubjectKind == "" || d.Resolved != CategoryMarketing {
+			continue
 		}
+		if asClaimed && d.WouldRefuse(d.Mode) {
+			continue
+		}
+		return true
 	}
 	return false
 }

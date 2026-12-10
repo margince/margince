@@ -83,55 +83,43 @@ describe("logging an activity", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the verb on the page but refuses it without the create grant", async () => {
-    // The store refuses a save without `activity.create`, so the button must
-    // not open a form it cannot complete. It stays visible: a reader who cannot
-    // tell "not mine to do" from "no such button" learns nothing from an absence.
+  // The store refuses a save without `activity.create`, so no verb offers a
+  // form it cannot complete, and no sentence explains a verb that is not there.
+  it("leaves Log and Email out without the create grant", async () => {
     mount("overview", view, [], {}, { contact: ["read", "update"] });
 
     const header = await recordHeader();
-    const button = within(header).getByRole("button", {
-      name: /Log activity/,
-    });
-    expect(button).toHaveProperty("disabled", true);
-    // The sentence is the left card's footnote, and the verb points at it.
-    const reason = document.getElementById(
-      button.getAttribute("aria-describedby") ?? "",
+    await waitFor(() =>
+      expect(
+        within(header).queryByRole("button", {
+          name: new RegExp(en["shell.shortcuts.logActivity"]),
+        }),
+      ).toBeNull(),
     );
-    expect(reason?.textContent).toBe(en["record.actionRefused"]);
-    expect(reason?.closest(".record-aside")).not.toBeNull();
-  });
-
-  it("refuses Email without the create grant, over the same sentence as Log", async () => {
-    mount("overview", view, [], {}, { contact: ["read", "update"] });
-
-    const header = await recordHeader();
-    const log = within(header).getByRole("button", { name: /Log activity/ });
-    const email = within(header).getByRole("button", { name: /Email|Write/ });
-    expect(email).toHaveProperty("disabled", true);
-    expect(email.getAttribute("aria-describedby")).toBe(
-      log.getAttribute("aria-describedby"),
-    );
+    expect(
+      within(header).queryByRole("button", { name: /Email|Write/ }),
+    ).toBeNull();
+    expect(screen.queryByText(en["record.actionRefused"])).toBeNull();
   });
 
   // "Add task" issues the same POST /activities as "Log activity", so the
-  // same grant refuses it. The two share the one sentence instead of
-  // printing it twice.
-  it("also refuses Add task without the create grant, over the same sentence", async () => {
+  // same grant leaves it out of the menu.
+  it("also leaves Add task out without the create grant", async () => {
+    const user = userEvent.setup();
     mount("overview", view, [], {}, { contact: ["read", "update"] });
 
     const header = await recordHeader();
-    // Stated once on the page; the open menu then repeats it beside its
-    // refused rows, which is the menu's own rule.
-    expect(screen.getAllByText(en["record.actionRefused"])).toHaveLength(1);
-    const addTask = await addTaskRow(header);
-    const logActivity = within(header).getByRole("button", {
-      name: /Log activity/,
-    });
-    expect(addTask).toHaveProperty("disabled", true);
-    expect(addTask.getAttribute("aria-describedby")).toBe(
-      logActivity.getAttribute("aria-describedby"),
+    await waitFor(() =>
+      expect(
+        within(header).queryByRole("button", {
+          name: new RegExp(en["shell.shortcuts.logActivity"]),
+        }),
+      ).toBeNull(),
     );
+    await user.click(
+      within(header).getByRole("button", { name: en["record.moreActions"] }),
+    );
+    expect(screen.queryByRole("button", { name: "Add task" })).toBeNull();
   });
 
   // A guard that has not answered yet refuses nothing. While /me is in
@@ -146,7 +134,7 @@ describe("logging an activity", () => {
     const header = await recordHeader();
     const addTask = await addTaskRow(header);
     const logActivity = within(header).getByRole("button", {
-      name: /Log activity/,
+      name: new RegExp(en["shell.shortcuts.logActivity"]),
     });
     expect(addTask).toHaveProperty("disabled", true);
     expect(logActivity).toHaveProperty("disabled", true);
@@ -183,7 +171,7 @@ describe("logging an activity", () => {
     });
   });
 
-  // A quiet rung already says so in How it stands, so the moment's own
+  // A quiet rung already says so in the Focus card's status, so the moment's own
   // sentence under it would be the same news twice. Neither an agent byline nor a
   // verb a reader can press belongs on a record where nothing is asked.
   it("prints no suggestion card, byline, readiness word, or coverage sentence for a quiet record", async () => {
@@ -199,16 +187,16 @@ describe("logging an activity", () => {
   });
 
   // This contrast shows the rule above is not a blanket deletion: a rung
-  // that asks for something draws its verb in the Next bar. The
-  // ladder is a rule, so the bar wears no agent byline.
-  it("puts the verb of a rung that does ask for something in the Next bar", async () => {
+  // that asks for something draws its verb in the Focus card's step. The
+  // ladder is a rule, so the step wears no agent byline.
+  it("puts the verb of a rung that does ask for something in the Focus card's step", async () => {
     mount("overview", { ...view, moment: quietMoment });
 
     const move = (await screen.findByText("Dana has gone quiet")).closest(
-      ".next-bar-row",
+      ".focus-card-move-body",
     );
     if (!(move instanceof HTMLElement)) {
-      throw new Error("the moment is not drawn as the Next bar");
+      throw new Error("the moment is not drawn as the Focus card's step");
     }
     expect(
       within(move).getByRole("button", { name: /Draft a follow-up/ }),
@@ -228,7 +216,7 @@ describe("logging an activity", () => {
 
     await user.click(
       within(await recordHeader()).getByRole("button", {
-        name: /Log activity/,
+        name: new RegExp(en["shell.shortcuts.logActivity"]),
       }),
     );
     const dialog = await screen.findByRole("dialog", { name: en["log.title"] });
@@ -297,6 +285,20 @@ describe("logging an activity", () => {
   });
 });
 
+// Whether the page let a press on a tel: link dial. The dial is then stopped,
+// so the test window keeps an address the next mount can read.
+function pressDial(link: HTMLElement): boolean {
+  let dialed = false;
+  const stop = (event: Event) => {
+    dialed = !event.defaultPrevented;
+    event.preventDefault();
+  };
+  window.addEventListener("click", stop);
+  fireEvent.click(link);
+  window.removeEventListener("click", stop);
+  return dialed;
+}
+
 // Every number on the page dials and opens the page's own Log activity drawer
 // on Call. The shell's host is mounted too, so a second form would show.
 describe("logging a call started on the page", () => {
@@ -344,7 +346,7 @@ describe("logging a call started on the page", () => {
     await waitFor(async () =>
       expect(
         within(await recordHeader()).getByRole("button", {
-          name: /Log activity/,
+          name: new RegExp(en["shell.shortcuts.logActivity"]),
         }),
       ).toHaveProperty("disabled", false),
     );
@@ -356,7 +358,7 @@ describe("logging a call started on the page", () => {
     await readyToLog();
 
     const [number] = await screen.findAllByRole("link", { name: NUMBER });
-    expect(fireEvent.click(number)).toBe(true);
+    expect(pressDial(number)).toBe(true);
     const dialog = screen.getByRole("dialog", { name: en["log.title"] });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(
@@ -384,10 +386,17 @@ describe("logging a call started on the page", () => {
       { contact: ["read", "update"] },
       inShell,
     );
-    await screen.findByText(en["record.actionRefused"]);
+    const header = await recordHeader();
+    await waitFor(() =>
+      expect(
+        within(header).queryByRole("button", {
+          name: new RegExp(en["shell.shortcuts.logActivity"]),
+        }),
+      ).toBeNull(),
+    );
 
     const [number] = await screen.findAllByRole("link", { name: NUMBER });
-    expect(fireEvent.click(number)).toBe(true);
+    expect(pressDial(number)).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

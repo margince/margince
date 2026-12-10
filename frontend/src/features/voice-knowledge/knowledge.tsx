@@ -239,9 +239,13 @@ function DocumentSets({
       // A shipped set is filed again by the next update, so archiving it undoes nothing.
       render: (set) => (
         <span className="cell-actions">
-          <OverflowMenu label={t("table.rowActions", { name: set.name })}>
+          <OverflowMenu
+            label={t("table.rowActions", { name: set.name })}
+            glyphs="action"
+          >
             {set.archived_at ? (
               <Button
+                action="restore"
                 disabled={restore.isPending}
                 onClick={() => restore.mutate({ id: set.id })}
               >
@@ -249,11 +253,16 @@ function DocumentSets({
               </Button>
             ) : (
               <>
-                <Button aria-haspopup="dialog" onClick={() => setEditing(set)}>
+                <Button
+                  action="edit"
+                  aria-haspopup="dialog"
+                  onClick={() => setEditing(set)}
+                >
                   {t("knowledge.edit")}
                 </Button>
                 {set.shipped ? null : (
                   <Button
+                    action="archive"
                     aria-haspopup="dialog"
                     onClick={() => {
                       archive.reset();

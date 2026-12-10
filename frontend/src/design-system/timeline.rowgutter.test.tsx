@@ -30,8 +30,8 @@ function single(entry: TimelineEntry): TimelineGroup {
   return { id: entry.id, kind: "single", entries: [entry], partial: false };
 }
 
-// The day each row's gutter shows on screen; a hidden day reads as "".
-function shownDays(container: HTMLElement): string[] {
+// What each row's gutter shows on screen, past the day kept for a screen reader.
+function shownTimes(container: HTMLElement): string[] {
   return [...container.querySelectorAll(".tl-when")].map((when) =>
     [...when.childNodes]
       .filter((node) => node.nodeType === Node.TEXT_NODE)
@@ -40,8 +40,15 @@ function shownDays(container: HTMLElement): string[] {
   );
 }
 
+// The list's items in order: a day's heading by its words, a row as "row".
+function itemsInOrder(container: HTMLElement): string[] {
+  return [...container.querySelectorAll(".timeline > li")].map((item) =>
+    item.classList.contains("tl-day") ? (item.textContent ?? "") : "row",
+  );
+}
+
 describe("the date gutter", () => {
-  it("prints a day once, on the first of its rows", () => {
+  it("prints a day once, as the heading over the first of its rows", () => {
     const { container } = render(
       <TimelineList
         zone={browserZone()}
@@ -52,14 +59,20 @@ describe("the date gutter", () => {
         ]}
       />,
     );
-    const [first, second, third] = shownDays(container);
-    expect(first).not.toBe("");
-    expect(second).toBe("");
-    expect(third).not.toBe("");
-    expect(third).not.toBe(first);
+    const [firstDay, , , secondDay] = itemsInOrder(container);
+    expect(itemsInOrder(container)).toEqual([
+      firstDay,
+      "row",
+      "row",
+      secondDay,
+      "row",
+    ]);
+    expect(firstDay).not.toBe("");
+    expect(secondDay).not.toBe(firstDay);
+    expect(shownTimes(container).every((time) => time !== "")).toBe(true);
   });
 
-  it("keeps the repeated day for a screen reader", () => {
+  it("keeps the day on every row for a screen reader, and hides the heading from it", () => {
     const { container } = render(
       <GroupedTimelineList
         zone={browserZone()}
@@ -69,10 +82,16 @@ describe("the date gutter", () => {
         ]}
       />,
     );
-    const whens = container.querySelectorAll(".tl-when");
-    expect(whens[1]?.querySelector(".sr-only")?.textContent).toBe(
-      shownDays(container)[0],
+    const spoken = [...container.querySelectorAll(".tl-when .sr-only")].map(
+      (day) => day.textContent,
     );
+    expect(spoken).toHaveLength(2);
+    expect(spoken[0]).not.toBe("");
+    expect(spoken[1]).toBe(spoken[0]);
+    expect(container.querySelectorAll(".tl-day")).toHaveLength(1);
+    expect(
+      container.querySelector(".tl-day")?.getAttribute("aria-hidden"),
+    ).toBe("true");
   });
 });
 
@@ -109,6 +128,9 @@ describe("an email row", () => {
     expect(screen.getAllByText("Needs reply")).toHaveLength(1);
     expect(screen.getByText("Needs reply").closest(".badge")).not.toBeNull();
     expect(container.querySelector(".emailentry__when")).toBeNull();
-    expect(container.querySelectorAll(".tl-when-time")).toHaveLength(1);
+    const [time] = shownTimes(container);
+    expect(shownTimes(container)).toHaveLength(1);
+    expect(time).not.toBe("");
+    expect(container.textContent?.split(time ?? "").length).toBe(2);
   });
 });
