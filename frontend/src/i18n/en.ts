@@ -14428,7 +14428,7 @@ export const en = {
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.statusPaused": "Bot stopped",
   "connectors.tgbiz.botStopped":
-    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs. Check setup shows when the bot last read messages.",
+    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs. Check setup shows when Margince last asked Telegram for new messages.",
   "connectors.tgbiz.botTokenRefused":
     "Telegram refused the bot’s token, so nothing arrives from this account. Create a new one in BotFather with /token, then choose Replace token on the bot above.",
   "connectors.tgbiz.botRival":

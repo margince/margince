@@ -14152,7 +14152,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.statusPaused": "Bot đã dừng",
   "connectors.tgbiz.botStopped":
-    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động. Kiểm tra thiết lập cho biết lần cuối bot đọc tin nhắn.",
+    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động. Kiểm tra thiết lập cho biết lần cuối Margince hỏi Telegram về tin nhắn mới.",
   "connectors.tgbiz.botTokenRefused":
     "Telegram đã từ chối token của bot, nên không có gì đến từ tài khoản này. Tạo token mới trong BotFather bằng /token, rồi chọn Thay token ở bot phía trên.",
   "connectors.tgbiz.botRival":
