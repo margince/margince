@@ -44703,6 +44703,27 @@ components:
           description: |-
             What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
             The codes are those of `EmailDelivery.reason_code`.
+        delivery_attempts:
+          type: integer
+          description: |-
+            How many delivery attempts have started, present once the message fired. While
+            `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+            them reached the provider.
+        delivery_max_attempts:
+          type: integer
+          description: |-
+            The most attempts the delivery makes before it gives up. Present with `delivery_attempts`.
+        delivery_handover_started:
+          type: boolean
+          description: |-
+            True once an attempt began handing the message to the provider, so it may already be on
+            its way. While it is false and `delivery_status` is `in_progress`, the message has not
+            left and `cancelScheduledSendDelivery` can still stop it.
+        delivery_last_fault:
+          type: [string, 'null']
+          description: |-
+            The sentence the delivery recorded for its latest failed attempt, present only while
+            `delivery_status` is `in_progress`.
         can_send_again:
           type: boolean
           description: |-

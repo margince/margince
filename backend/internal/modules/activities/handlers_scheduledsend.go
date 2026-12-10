@@ -39,6 +39,13 @@ func (h Handlers) WithReviewLookup(lookup ReviewLookup) Handlers {
 	return h
 }
 
+// WithDeliveryLadder returns handlers whose scheduled rows report how many
+// attempts a delivery gets.
+func (h Handlers) WithDeliveryLadder(maxAttempts int) Handlers {
+	h.store = h.store.WithDeliveryLadder(maxAttempts)
+	return h
+}
+
 // WithHeldNotifier returns handlers whose store raises the inbox card when a
 // message is stopped. The notifier lives on the STORE because that is where a
 // hold is written, and the handlers carry their own store instance.
@@ -227,6 +234,17 @@ func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	}
 	out.SentAt = row.SentAt
 	out.CanSendAgain = &row.CanSendAgain
+	if !row.DeliveryHasState {
+		return
+	}
+	out.DeliveryAttempts = &row.DeliveryAttempts
+	out.DeliveryHandoverStarted = &row.DeliveryHandoverStarted
+	if row.DeliveryMaxAttempts > 0 {
+		out.DeliveryMaxAttempts = &row.DeliveryMaxAttempts
+	}
+	if row.DeliveryStatus == "in_progress" {
+		out.DeliveryLastFault = ptrOrNil(row.DeliveryLastFault)
+	}
 }
 
 func withScheduledFiles(out *crmcontracts.ScheduledSend, files resolvedFiles) {
