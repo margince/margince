@@ -6,6 +6,8 @@ package graph
 import (
 	"context"
 	"errors"
+	"fmt"
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -164,5 +166,49 @@ func TestListBackfillFoldersSurfacesProviderAndCredentialFailures(t *testing.T) 
 	c := pinnedConn(&fakeAPI{}).WithHistoryFolders([]string{FolderPickable})
 	if _, _, err := c.ListBackfillFolders(context.Background(), connector.Auth("not json")); err == nil {
 		t.Error("an unreadable credential must fail the listing")
+	}
+}
+
+// A folder moved deeper than the walk lists still counts as excluded when its
+// chain never reaches a root, so the check fails closed.
+func TestUnderExcludedTreatsAChainPastTheCapAsExcluded(t *testing.T) {
+	parents := map[string]string{}
+	for i := range folderChainCap + 2 {
+		parents[fmt.Sprintf("d%d", i)] = fmt.Sprintf("d%d", i+1)
+	}
+	c := pinnedConn(&fakeAPI{parentOf: parents})
+	moved, err := c.underExcluded(context.Background(), "access-1", "d0")
+	if err != nil || !moved {
+		t.Errorf("underExcluded = %v, %v; want true for a chain past the cap", moved, err)
+	}
+}
+
+func TestUnderExcludedFindsAnExcludedAncestorBeyondTheWalkDepth(t *testing.T) {
+	parents := map[string]string{"d0": "d1"}
+	for i := 1; i < folderDepthLimit+10; i++ {
+		parents[fmt.Sprintf("d%d", i)] = fmt.Sprintf("d%d", i+1)
+	}
+	parents[fmt.Sprintf("d%d", folderDepthLimit+10)] = junkFolderID
+	c := pinnedConn(&fakeAPI{parentOf: parents})
+	moved, err := c.underExcluded(context.Background(), "access-1", "d0")
+	if err != nil || !moved {
+		t.Errorf("underExcluded = %v, %v; want true for Junk Email nested deeper than the walk", moved, err)
+	}
+}
+
+// The discovery cache keeps picked folders for minutes, so each page drops one
+// moved under an excluded folder since, and keeps the rest.
+func TestWithoutMovedPicksDropsOnlyPicksNowUnderAnExcludedFolder(t *testing.T) {
+	c := pinnedConn(&fakeAPI{parentOf: map[string]string{"f-acme": junkFolderID}})
+	cached := map[string]string{
+		"f-acme": pickedLabel + "Customers/Acme", "f-ok": pickedLabel + "Other", inboxFolderID: folderInbox,
+	}
+	got, err := c.withoutMovedPicks(context.Background(), "access-1", cached)
+	want := map[string]string{"f-ok": pickedLabel + "Other", inboxFolderID: folderInbox}
+	if err != nil || !maps.Equal(got, want) {
+		t.Errorf("withoutMovedPicks = %v, %v; want %v", got, err, want)
+	}
+	if len(cached) != 3 {
+		t.Errorf("the cached map was changed: %v", cached)
 	}
 }

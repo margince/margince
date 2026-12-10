@@ -882,7 +882,7 @@ func TestFolderIDMarksAMissingFolderAbsentAndKeepsItsClass(t *testing.T) {
 func TestFolderParentReadsTheParentFolderIDOfOneFolder(t *testing.T) {
 	var path, selected string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		path, selected = r.URL.Path, r.URL.Query().Get("$select")
+		path, selected = r.URL.EscapedPath(), r.URL.Query().Get("$select")
 		writeJSON(w, map[string]any{"parentFolderId": "parent-1"})
 	}))
 	t.Cleanup(srv.Close)
@@ -890,7 +890,7 @@ func TestFolderParentReadsTheParentFolderIDOfOneFolder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FolderParent: %v", err)
 	}
-	if got != "parent-1" || selected != "parentFolderId" || !strings.HasSuffix(path, "/mailFolders/folder/1") {
+	if got != "parent-1" || selected != "parentFolderId" || !strings.HasSuffix(path, "/mailFolders/folder%2F1") {
 		t.Errorf("FolderParent = %q, select %q, path %q; want parent-1, parentFolderId and the folder's own path", got, selected, path)
 	}
 }

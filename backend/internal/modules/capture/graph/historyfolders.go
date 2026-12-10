@@ -9,6 +9,9 @@ package graph
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"maps"
+	"strings"
 
 	"github.com/margince/margince/backend/internal/modules/capture/graphconn"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
@@ -68,16 +71,21 @@ func (c *Connector) offeredFolders(ctx context.Context, access string) ([]connec
 	return out, partial, nil
 }
 
+// folderChainCap stops a climb that never reaches a root, such as a parent
+// loop. A chain this deep is treated as excluded, so the check fails closed.
+const folderChainCap = 64
+
 // underExcluded says whether the folder, or an ancestor, is one an import never
 // reads. The walk lists by id, which survives a move. Without this check, a
 // picked folder moved under Deleted Items or Drafts would still be read. The
-// climb is bounded by the depth the walk itself lists.
+// climb runs to the root, because a move can nest a folder deeper than the
+// walk lists; a chain past folderChainCap counts as excluded.
 func (c *Connector) underExcluded(ctx context.Context, access, id string) (bool, error) {
 	dropped, err := c.folderIDsOf(ctx, access, neverOffered[:])
 	if err != nil {
 		return false, err
 	}
-	for range folderDepthLimit + 2 {
+	for range folderChainCap {
 		if dropped[id] {
 			return true, nil
 		}
@@ -90,7 +98,34 @@ func (c *Connector) underExcluded(ctx context.Context, access, id string) (bool,
 		}
 		id = parent
 	}
-	return false, nil
+	return true, nil
+}
+
+// withoutMovedPicks drops each picked folder that now sits under an excluded
+// folder. The discovery cache outlives a move, so every page checks again.
+func (c *Connector) withoutMovedPicks(ctx context.Context, access string, folders map[string]string) (map[string]string, error) {
+	var out map[string]string
+	for id, name := range folders {
+		if !strings.HasPrefix(name, pickedLabel) {
+			continue
+		}
+		moved, err := c.underExcluded(ctx, access, id)
+		if err != nil {
+			return nil, err
+		}
+		if !moved {
+			continue
+		}
+		if out == nil {
+			out = maps.Clone(folders)
+		}
+		delete(out, id)
+		slog.WarnContext(ctx, "graph: a picked history folder now sits under an excluded folder", "folder", name)
+	}
+	if out == nil {
+		return folders, nil
+	}
+	return out, nil
 }
 
 // folderIDsOf resolves well-known folder names to ids; a folder the mailbox

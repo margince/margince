@@ -155,6 +155,9 @@ func (c *Connector) backfillPageWith(
 	if err != nil {
 		return connector.BackfillPageResult{}, err
 	}
+	if folders, err = c.withoutMovedPicks(ctx, access, folders); err != nil {
+		return connector.BackfillPageResult{}, err
+	}
 	pageSize, walk := c.walk()
 	skipIDs := connector.BackfillSkipFrom(ctx)
 	walk.Halts = func(err error) bool { return !errors.Is(err, connector.ErrSkip) && !stalledFault(err, skipIDs) }
