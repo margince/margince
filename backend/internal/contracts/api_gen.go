@@ -61223,6 +61223,10 @@ type MailDraft struct {
 	// EditorState The author's drafting purpose and presentation state, restored with the words. These client-supplied values grant no send permission and do not attest model execution.
 	EditorState *MailDraftEditorState `json:"editor_state,omitempty"`
 
+	// FromConnectionId The mailbox the author chose to send from. Absent for the automatic choice, and when the
+	// author can no longer send from the mailbox they chose.
+	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
+
 	// Grounding The records this draft was written from, which an agent draft records and a human draft leaves empty. The composer files a sent draft under these, so a draft grounded in a deal reaches that deal's timeline even when it is opened from the contact page.
 	Grounding *[]MailDraftGround `json:"grounding,omitempty"`
 	HtmlBody  *string            `json:"html_body,omitempty"`
@@ -61312,6 +61316,11 @@ type MailDraftInput struct {
 
 	// EditorState The author's drafting purpose and presentation state, restored with the words. These client-supplied values grant no send permission and do not attest model execution.
 	EditorState *MailDraftEditorState `json:"editor_state,omitempty"`
+
+	// FromConnectionId The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+	// Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+	// than refused, so the draft still saves and the answer comes back without it.
+	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
 
 	// HtmlBody The editor's markup beside the plain body, so reopening restores the formatting.
 	HtmlBody *string `json:"html_body,omitempty"`
@@ -70053,6 +70062,15 @@ type ScheduledSend struct {
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
 
+	// CanCancelDelivery `can_retry_delivery` holds and no attempt began the handover
+	// (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+	CanCancelDelivery *bool `json:"can_cancel_delivery,omitempty"`
+
+	// CanRetryDelivery The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+	// on it, also after the handover started. False for a message an agent wrote, a channel
+	// reply, and any message that is not waiting.
+	CanRetryDelivery *bool `json:"can_retry_delivery,omitempty"`
+
 	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
 	// was sent again, for a message an agent wrote, and for any caller but its human sender.
 	CanSendAgain *bool                  `json:"can_send_again,omitempty"`
@@ -70071,6 +70089,25 @@ type ScheduledSend struct {
 	// not pass it would answer a different question than the send.
 	ConsentPurpose *string   `json:"consent_purpose,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
+
+	// DeliveryAttempts How many delivery attempts have started, present once the message fired. While
+	// `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+	// them reached the provider.
+	DeliveryAttempts *int `json:"delivery_attempts,omitempty"`
+
+	// DeliveryHandoverStarted True once an attempt began handing the message to the provider, so it may already be on
+	// its way. It stays true after a failure that does not prove the message stayed behind;
+	// `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+	// `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
+	DeliveryHandoverStarted *bool `json:"delivery_handover_started,omitempty"`
+
+	// DeliveryLastFault The latest sentence the delivery recorded, present only while `delivery_status` is
+	// `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+	// such as a sending pace that holds it back for now.
+	DeliveryLastFault *string `json:"delivery_last_fault,omitempty"`
+
+	// DeliveryMaxAttempts The most attempts the delivery makes before it gives up. Present with `delivery_attempts`.
+	DeliveryMaxAttempts *int `json:"delivery_max_attempts,omitempty"`
 
 	// DeliveryOutcome The delivery's own reason, present only when `delivery_status` is `parked`.
 	DeliveryOutcome *string `json:"delivery_outcome,omitempty"`
@@ -70166,8 +70203,14 @@ type ScheduledSend struct {
 	// `cancelled`: withdrawn before it fired; nothing was transmitted.
 	// `held`: a gate refused at fire, or the window was missed. It will not send itself;
 	// a human reschedules or cancels it.
-	Status    ScheduledSendStatus   `json:"status"`
-	Subject   string                `json:"subject"`
+	Status  ScheduledSendStatus `json:"status"`
+	Subject string              `json:"subject"`
+
+	// Timed Someone gave this message a send time. False for a refused message that was held so
+	// "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+	// screen lists timed messages. Of the untimed ones it lists only those still held and those
+	// whose delivery gave up, both under Needs attention.
+	Timed     *bool                 `json:"timed,omitempty"`
 	To        []openapi_types.Email `json:"to"`
 	UpdatedAt time.Time             `json:"updated_at"`
 	Version   int64                 `json:"version"`
@@ -108926,6 +108969,12 @@ type ServerInterface interface {
 	// Delete a scheduled message before it fires.
 	// (POST /scheduled-sends/{id}/cancel)
 	CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id)
+	// Stop a fired message whose delivery has not reached the provider.
+	// (POST /scheduled-sends/{id}/cancel-delivery)
+	CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id)
+	// Try the delivery of a fired message again now.
+	// (POST /scheduled-sends/{id}/retry-delivery)
+	RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id)
 	// Send a scheduled message again after the send checks parked its delivery.
 	// (POST /scheduled-sends/{id}/send-again)
 	SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id)
@@ -115820,6 +115869,18 @@ func (_ Unimplemented) RescheduleScheduledSend(w http.ResponseWriter, r *http.Re
 // Delete a scheduled message before it fires.
 // (POST /scheduled-sends/{id}/cancel)
 func (_ Unimplemented) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Stop a fired message whose delivery has not reached the provider.
+// (POST /scheduled-sends/{id}/cancel-delivery)
+func (_ Unimplemented) CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Try the delivery of a fired message again now.
+// (POST /scheduled-sends/{id}/retry-delivery)
+func (_ Unimplemented) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -163722,6 +163783,70 @@ func (siw *ServerInterfaceWrapper) CancelScheduledSend(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// CancelScheduledSendDelivery operation middleware
+func (siw *ServerInterfaceWrapper) CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelScheduledSendDelivery(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryScheduledSendDelivery operation middleware
+func (siw *ServerInterfaceWrapper) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryScheduledSendDelivery(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SendScheduledSendAgain operation middleware
 func (siw *ServerInterfaceWrapper) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request) {
 
@@ -174320,6 +174445,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel", wrapper.CancelScheduledSend)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel-delivery", wrapper.CancelScheduledSendDelivery)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/retry-delivery", wrapper.RetryScheduledSendDelivery)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/send-again", wrapper.SendScheduledSendAgain)

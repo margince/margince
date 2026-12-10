@@ -43,17 +43,11 @@ import (
 )
 
 // ungatedEntryPoints are the ratified auth-free store/service methods.
-// This list is not bookkeeping. It is the enumeration of every place a read or
-// a write reaches the database without an authorization gate, and there is
-// NOTHING BENEATH IT: `platform/auth` is the only thing deciding who may see
-// what (ADR-0091 §3). Several of the rationales below used to lean on
-// row-level security as a tenant backstop — not all of them did, since some
-// name tables that never carried it — and every one that did has been re-read
-// and now states what actually bounds the call: a CAS on an id the admitted
-// job carries, a predicate written in the SQL, an aggregate that returns no
-// row, or authentication itself.
-// So an entry here is a security decision. "No row leaves this call" is a
-// reason; "a sweep runs it" is not.
+// Each is a place a read or write reaches the database without an authorization
+// gate, and `platform/auth` alone decides who may see what (ADR-0091). Each
+// rationale states what bounds the call: a CAS on a job's id, an SQL
+// predicate, an empty aggregate, or authentication. "No row leaves
+// this call" is a reason; "a sweep runs it" is not.
 var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	"internal/modules/consent:BookingPrivacyInformation":  "returns only the controller privacy page or privacy contact intentionally published on anonymous booking forms; it returns no contact, consent, or private installation settings",
 	"internal/modules/activities:DefaultMeetingSubject":   "reads only the installation language to render the built-in booking caption, which anonymous booking pages already publish; it reads and returns no activity or account data",
@@ -78,8 +72,7 @@ var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	"internal/modules/capture:ReaderAddressesTx":          "answers one seat's OWN email addresses \u2014 their login, what they declared about themselves, and the labels of the mailboxes they connected. It takes no object grant because there is no object: these are private aliases rather than a record, and the RBAC vocabulary has no verb for them. What bounds it is selfOnly, in the function: a human principal may ask only about themselves, and a system principal is admitted because the overnight assembly reads for a named seat with no acting human to compare against \u2014 bounded there by the caller, which resolves the id from the reader it is assembling for and never from a request. A read for another seat is refused with ErrPermissionDenied",
 	"internal/modules/contacts:AnchorProfileStanding":     "answers whether this installation has described ITSELF yet, and whether the description carries the minimum a reader may rely on \u2014 two booleans about us, and no field of the profile. The administered read beside it (GetAnchorCompany) is where the legal name, the website and every typed field live, and that one is an administrator's. This one is not, and the growth fit is the case that decides it: GrowthFitService.Get is a reading aid any human seat opens on any account, and it caps the band it reports when this installation has not said what it offers \u2014 so a seat that could not resolve this would either be refused a page they may read or be handed a stronger band than the evidence supports. The onboarding conversation asks the same question to decide whether it is speaking about a company that exists. Widening it to return the company would make it the administered read under another name, which is the borrowing #470 exists to undo",
 	"internal/modules/contacts:DecidableForMerge":         "answers WHICH of the given rows this caller could merge — a permission map, not data. It deliberately requires no object grant, because a reader whose role lacks the update verb is a legitimate caller whose answer is \"no verb for you\", and refusing the read would cost them the merge card they are entitled to see. WritableSubset omits every row they cannot see, so the map never names a record the caller could not have listed",
-
-	"internal/modules/consent:Disclosures": "the same answer as DisclosuresFor below, for a caller that holds no transaction \u2014 the send path composes a body outside one, so this opens its own and delegates. Ungated for exactly the reason that one is: the disclosures a message carries must apply to whoever composes it, and a rep holds contact grants and no settings grant, so a gate here would REFUSE the send outright for a rep who may write to the contact perfectly well, turning an operator permission into a precondition for correspondence. It reads nothing about any subject, taking only a category, and answers the installation's own public identity \u2014 the words it prints at the bottom of its mail, which any recipient already has in their inbox",
+	"internal/modules/consent:Disclosures":                "the same answer as DisclosuresFor below, for a caller that holds no transaction \u2014 the send path composes a body outside one, so this opens its own and delegates. Ungated for exactly the reason that one is: the disclosures a message carries must apply to whoever composes it, and a rep holds contact grants and no settings grant, so a gate here would REFUSE the send outright for a rep who may write to the contact perfectly well, turning an operator permission into a precondition for correspondence. It reads nothing about any subject, taking only a category, and answers the installation's own public identity \u2014 the words it prints at the bottom of its mail, which any recipient already has in their inbox",
 
 	"internal/modules/consent:DisclosuresFor": "answers which legally required disclosures a message must carry and what words meet them \u2014 the controller's own name, address, privacy contact and objection route. It is ungated because it must apply to WHOEVER composes the message: a rep writing a reply, a worker dispatching a scheduled send under the system principal, and the controller lane mailing a privacy notice all need it, and a gate here would mean a message went out WITHOUT its legally required disclosure because the sender lacked an operator permission. There is nothing to withhold: the value is the installation's own public identity, the words it prints at the bottom of its mail, so any recipient already has them in their inbox \u2014 and it reads nothing about any subject, taking only a category. WRITING the particulars stays gated on installation_settings at update, through the settings store that owns the table, which is where the trust actually sits",
 
@@ -430,6 +423,8 @@ var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	// fails closed when none resolves to an app_user. The other methods are the
 	// dispatcher's state-machine steps, run by the worker under the system
 	// principal; they write transport diagnosis, not tenant data.
+	"internal/modules/comms:StopBySenderTx":               "the SQL admits only a delivery whose own user_id is the signed-in sender and whose sender_kind is user, so another caller's id matches no row. The consent_transmit lease and the human-sender check in the activities path run before it",
+	"internal/modules/comms:StillPending":                 "answers a boolean for one delivery id the dispatcher already holds under its lease: whether it is still pending. It returns no record and discloses nothing",
 	"internal/modules/comms:StageTx":                      "derives user_id from the authenticated principal (storekit.Actor) and fails closed with no caller-suppliable override; the activity:create check on the shared transaction admits the send action itself, but the sending IDENTITY is enforced here, in the store, not inherited from that check",
 	"internal/modules/comms:StageChannelTx":               "the channel-shaped twin of StageTx and the same posture: it derives user_id from the authenticated principal (stagingUser, shared with StageTx so neither can grow a caller-suppliable override) and runs inside the caller's already-gated activity transaction",
 	"internal/modules/comms:StageControllerTx":            "the INSTALLATION sending in its own name, so there is no human identity to derive and no seat to check: the caller is a compose seam acting for the system principal, and what constrains the write instead is the registered template — an unregistered key, a placeholder that disagrees with the material, and an absent registry are all refused before any row is written. Admission for the underlying act happened where the timeline activity was logged, on the same transaction",
@@ -470,6 +465,8 @@ var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	"internal/modules/comms:RecordDeferral":               "worker-loop pacing transition, system principal, same posture as Load: it notes which rule is holding a delivery back and gives back the attempt that dispatch counted, because a deferral reached no provider. It discloses nothing and can only ever leave a pending delivery pending",
 	"internal/modules/comms:MarkInFlight":                 "worker-loop at-most-once transition, system principal, same posture as Load: it stamps one timestamp on a pending delivery before the provider call so a crashed attempt is visible to the next one. It reads nothing back and discloses nothing",
 	"internal/modules/comms:ClearInFlight":                "the retraction half of MarkInFlight, same posture: it nulls that timestamp once the provider gave a definite answer. Both are timestamps about this system's own transport attempt, not tenant data",
+	"internal/modules/comms:MarkHandover":                 "worker-loop transition, same posture as MarkInFlight: it stamps one timestamp on a pending delivery before the provider call so a sender's cancel is refused from then on. It reads nothing back and discloses nothing",
+	"internal/modules/comms:ClearHandover":                "the retraction half of MarkHandover, same posture: it nulls that timestamp once the provider's answer proves the message did not leave",
 })
 
 // storeEntryPointScope proves the gate's roots: every file that declares an
