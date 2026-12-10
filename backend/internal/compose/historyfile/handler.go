@@ -29,6 +29,7 @@ import (
 type Handler struct {
 	Registry *capture.Registry
 	Blob     blobstore.Store
+	Ledger   Ledger
 	Log      *slog.Logger
 
 	Wired    func(w http.ResponseWriter, r *http.Request, op string) bool
@@ -183,7 +184,7 @@ func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provi
 		h.fail(w, r, err)
 		return
 	}
-	out, err := Store(ctx, h.Blob, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)))
+	out, err := Store(ctx, h.Blob, h.Ledger, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)))
 	if err != nil {
 		WriteError(w, r, h.Log, err)
 		return

@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -72,9 +73,16 @@ func Prefix(ws ids.UUID, user ids.UserID) string {
 	return blobstore.WorkspaceKey(ids.From[ids.WorkspaceKind](ws), kind, user.String()) + "/"
 }
 
+// Ledger declares a key provisional before its bytes are put, so the reaper
+// can remove a file no run ever started over.
+type Ledger interface {
+	Record(ctx context.Context, kind storedobjects.Kind, key string) error
+}
+
 // Store reads the file, refuses it before anything is stored, and
-// then replaces the member's previous file with it.
-func Store(ctx context.Context, blob blobstore.Store, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string) (crmcontracts.HistoryFilePreview, error) {
+// then replaces the member's previous file with it. A nil ledger records
+// nothing, which only a test without a database relies on.
+func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string) (crmcontracts.HistoryFilePreview, error) {
 	if size > pstimport.MaxFileBytes {
 		return crmcontracts.HistoryFilePreview{}, httperr.BodyTooLargeRefusal(
 			"The file exceeds the " + strconv.FormatInt(pstimport.MaxFileBytes>>20, 10) + " MiB limit. Export part of the mailbox and import it in pieces.")
@@ -92,6 +100,14 @@ func Store(ctx context.Context, blob blobstore.Store, userID ids.UserID, seat ca
 		return crmcontracts.HistoryFilePreview{}, err
 	}
 	prefix, ref := Prefix(seat.Workspace, userID), ids.NewV7().String()
+	for _, key := range []string{prefix + ref + ".pst", prefix + ref + ".json"} {
+		if ledger == nil {
+			break
+		}
+		if err := ledger.Record(ctx, storedobjects.KindHistoryFile, key); err != nil {
+			return crmcontracts.HistoryFilePreview{}, fmt.Errorf("declaring the data file: %w", err)
+		}
+	}
 	if _, err := blob.DeletePrefix(ctx, prefix); err != nil {
 		return crmcontracts.HistoryFilePreview{}, fmt.Errorf("clearing the previous data file: %w", err)
 	}
