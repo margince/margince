@@ -39,6 +39,10 @@ type Handler struct {
 	// Seat decides whether the member may import a file now. Left nil it is
 	// the registry's check, which needs the database, so a test replaces it.
 	Seat func(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID) (capture.FileSeat, error)
+	// SharedProvider and SharedSeat do the same for an admin importing into a
+	// shared mailbox: its provider, then the seat.
+	SharedProvider func(ctx context.Context, id ids.UUID) (string, error)
+	SharedSeat     func(ctx context.Context, id ids.UUID, admin ids.UserID) (capture.FileSeat, error)
 }
 
 // seatFunc decides whether the caller may import a file now, for one mailbox.
@@ -60,15 +64,26 @@ func (h Handler) memberSeat(mailbox capture.Mailbox) seatFunc {
 // Outlook, and a refusal of a non-admin keeps its own answer.
 func (h Handler) sharedSeat(id ids.UUID) seatFunc {
 	return func(ctx context.Context, userID ids.UserID) (capture.FileSeat, error) {
-		box, err := h.Registry.SharedMailbox(ctx, id)
+		provider, err := h.sharedProvider(ctx, id)
 		if err != nil {
 			return capture.FileSeat{}, err
 		}
-		if box.Provider != Mailbox {
+		if provider != Mailbox {
 			return capture.FileSeat{}, errNotOutlook
+		}
+		if h.SharedSeat != nil {
+			return h.SharedSeat(ctx, id, userID)
 		}
 		return h.Registry.SeatForSharedFileImport(ctx, id, userID)
 	}
+}
+
+func (h Handler) sharedProvider(ctx context.Context, id ids.UUID) (string, error) {
+	if h.SharedProvider != nil {
+		return h.SharedProvider(ctx, id)
+	}
+	box, err := h.Registry.SharedMailbox(ctx, id)
+	return box.Provider, err
 }
 
 var errNotOutlook = &httperr.DetailedError{
