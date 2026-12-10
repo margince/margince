@@ -796,3 +796,11 @@
 .hz-more {
   margin-block-start: var(--space-4);
 }
+
+/* The count is a link drawn as text, so a thumb still gets the floor every
+   Button gets from base.css under a coarse pointer. */
+@media (pointer: coarse) {
+  .hz-side .btn.btn-link.hz-figure {
+    min-block-size: max(var(--controlHeight), 44px);
+  }
+}
