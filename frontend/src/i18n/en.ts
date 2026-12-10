@@ -21695,6 +21695,7 @@ export const en = {
   "contact.deals.untitled": "Untitled deal",
   "contact.deals.noStage": "No stage yet",
   "contact.deals.seatEnded": "No longer on this deal",
+  "contact.deals.editSeat": "Edit role on {deal}",
   "contact.meetings.upcoming": "Upcoming",
   "contact.meetings.past": "Held",
   "contact.meetings.noneBooked": "No upcoming meetings.",
