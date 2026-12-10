@@ -183,7 +183,7 @@ func TestAKeyEnteredInTheReadOnlyPeriodUnlocksAtOnce(t *testing.T) {
 		compose.WithLicensePosture(posture),
 		compose.WithInstallationTrial(runtimeenv.Development, posture, func() time.Time { return now }))
 	e.BootstrapWorkspace(t)
-	contact := AnyMap{"source": "manual", "full_name": "After The New Key"}
+	contact := AnyMap{"linkedin_url": apptest.ContactProfile(), "source": "manual", "full_name": "After The New Key"}
 	if status := e.Call(t, "POST", "/v1/contacts", contact, nil, nil); status != http.StatusForbidden {
 		t.Fatalf("create a contact in the read-only period → %d, want 403", status)
 	}
