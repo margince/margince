@@ -8,7 +8,6 @@ import { writeMessage } from "../../design-system/richtext-testing";
 import { pickOption } from "../../design-system/select-testing";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en as englishCopy } from "../../i18n/en";
-import { isPreviewDoor } from "../../testing/sendpermission.testkit";
 import {
   activity202,
   installComposeClock,
@@ -20,7 +19,8 @@ import {
   stubRoutes,
   WHY_ASK,
   WHY_LABEL,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { isPreviewDoor } from "../../testing/sendpermission.testkit";
 import { ComposeWindow } from "./composewindow";
 
 // A recipient's chip offers the country their marketing rules follow: what the

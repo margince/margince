@@ -13,6 +13,7 @@ import { ListChecks } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { MeetingBriefDrawer } from "../../components/meetingbrief";
 import { useTaskUpdate } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -22,7 +23,6 @@ import { refreshSuggestedMoves, useCurrentMove } from "../../lib/currentmove";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ContactMeetingBrief } from "../brief/meetingbrief";
 import { ComposeModal } from "../mail/compose";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { TaskDetailModal } from "../worklist/taskdetailmodal";
@@ -95,6 +95,12 @@ export function hasMoveControl(move: PerformableMove): boolean {
     default:
       return false;
   }
+}
+
+/** Whether the move only opens something: it writes nothing, so a reader who
+ *  may change nothing may still take it. */
+export function moveOnlyOpens(move: PerformableMove): boolean {
+  return move.action === "open_task" || move.action === "open_meeting_brief";
 }
 
 export function MoveButton({
@@ -258,7 +264,7 @@ export function MoveButton({
             {t("deal360.openBrief")}
           </Button>
           <ErrorLine error={openBrief.error} />
-          <ContactMeetingBrief
+          <MeetingBriefDrawer
             activityId={briefId ?? activityId}
             open={briefId !== null}
             onClose={() => setBriefId(null)}

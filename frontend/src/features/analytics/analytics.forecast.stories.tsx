@@ -84,10 +84,18 @@ function readings(over: Partial<Readings> = {}): Readings {
   };
 }
 
+const readyPreview: Readonly<Record<string, unknown>> = {
+  readiness: "ready",
+  sources: [],
+};
+
 // The section's own two reads, plus the session probe every screen makes. The
 // assurance read answers 204. "Nothing has looked yet" is that endpoint's
 // answer rather than its failure, and it is the ordinary state of a story.
-function routes(data: Readings): RouteMap {
+function routes(
+  data: Readings,
+  preview: Readonly<Record<string, unknown>> = readyPreview,
+): RouteMap {
   return {
     ...reportingStoryRoutes(forecastEvaluation),
     "GET /me": meRoute({ report_definition: ["read"] }),
@@ -106,8 +114,7 @@ function routes(data: Readings): RouteMap {
         started: false,
         eligible_deals: data.eligible_count,
         findings: [],
-        readiness: "ready",
-        sources: [],
+        ...preview,
       }),
   };
 }
@@ -139,6 +146,24 @@ export const SomeDealsUnpriced: Story = {
   render: () => {
     installFetchStub(
       routes(readings({ eligible_count: 52, priced_count: 41 })),
+    );
+    return (
+      <StoryProviders>
+        <ForecastView selection={SELECTION} canSubmit={false} />
+      </StoryProviders>
+    );
+  },
+};
+
+// The first check could not read the mail. The scope sentence gives way to
+// what went unread, folded under the check so the panel stays one line tall.
+export const FirstCheckCouldNotRead: Story = {
+  render: () => {
+    installFetchStub(
+      routes(readings(), {
+        readiness: "checks_incomplete",
+        sources: [{ source: "mail", state: "unavailable" }],
+      }),
     );
     return (
       <StoryProviders>

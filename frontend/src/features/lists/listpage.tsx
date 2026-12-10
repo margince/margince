@@ -196,7 +196,10 @@ function ListHeadActions({
       )}
       <EditFilterAction list={list} />
       {changeable && (
-        <OverflowMenu label={t("filters.library.rowMore", { name: list.name })}>
+        <OverflowMenu
+          label={t("filters.library.rowMore", { name: list.name })}
+          glyphs="action"
+        >
           <ListSettingsAction list={list} />
           <ArchiveListAction list={list} />
         </OverflowMenu>

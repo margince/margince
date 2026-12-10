@@ -129,6 +129,10 @@ type facts struct {
 	lang string
 	// say words the Next box's fixed sentences for the reader; empty means lang.
 	say string
+
+	// coverageRisks are the coverage findings read with the seats; empty when
+	// the reader may not read the stakeholder edge, as seats are.
+	coverageRisks []CoverageRisk
 }
 
 // Get returns the deal's status card, writing it when no current one is
@@ -386,11 +390,11 @@ func (s *Service) gatherSnapshot(ctx context.Context, dealID ids.DealID) (facts,
 		return facts{}, err
 	}
 	if s.seatsOf != nil {
-		seats, err := s.seatsOf(ctx, dealID, f.now)
+		committee, err := s.seatsOf(ctx, dealID, f.now)
 		if err != nil {
 			return facts{}, fmt.Errorf("deal status: reading who is on the deal: %w", err)
 		}
-		f.seats = seats
+		f.seats, f.coverageRisks = committee.Seats, committee.Risks
 	}
 	if err = s.gatherInstallation(ctx, &f); err != nil {
 		return facts{}, err

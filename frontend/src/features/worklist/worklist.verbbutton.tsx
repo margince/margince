@@ -5,10 +5,12 @@
 // build knows, their swipe sides, one verb as a button, and its write state.
 // The band that places them is worklist.dispositions.tsx.
 
+import type { ActionKey } from "../../design-system/actionicons";
 import { Button } from "../../design-system/atoms";
 import { useTooltip } from "../../design-system/tooltip";
 import type { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { valueFor } from "../../lib/labelfor";
 import type { SnoozeEvent, SnoozeSpan } from "./worklist.dispositions";
 import type { WorklistDisposition } from "./worklist.queries";
 
@@ -62,11 +64,24 @@ const SOURCE_VERBS: Partial<
     handled: {
       label: "worklist.disposition.verb.notNow",
       hint: "worklist.disposition.hint.notNow",
+      action: "later",
     },
   },
 };
 
-type VerbCopy = Readonly<{ label: MessageKey; hint?: MessageKey }>;
+// The glyph each judgement leads with as a line of the row's menu.
+const DISPOSITION_ACTIONS = {
+  handled: "done",
+  snooze: "snooze",
+  not_mine: "notMine",
+  not_sales: "notCustomer",
+} as const satisfies Record<WorklistDisposition, ActionKey>;
+
+type VerbCopy = Readonly<{
+  label: MessageKey;
+  hint?: MessageKey;
+  action?: ActionKey;
+}>;
 
 export function verbCopy(
   disposition: WorklistDisposition,
@@ -76,6 +91,7 @@ export function verbCopy(
     SOURCE_VERBS[source]?.[disposition] ?? {
       label: `worklist.disposition.verb.${disposition}`,
       hint: VERB_HINTS[disposition],
+      action: valueFor(DISPOSITION_ACTIONS, disposition, undefined),
     }
   );
 }
@@ -94,12 +110,13 @@ export function DispositionButton({
   onPress: () => void;
   t: ReturnType<typeof useT>;
 }>) {
-  const { label, hint } = verbCopy(disposition, source);
+  const { label, hint, action } = verbCopy(disposition, source);
   const { ref, trigger, tip } = useTooltip<HTMLButtonElement>(
     hint ? t(hint) : "",
   );
   return (
     <Button
+      action={action}
       variant="ghost"
       {...writeState(writing, { disposition })}
       {...(hint ? { ref, ...trigger } : {})}

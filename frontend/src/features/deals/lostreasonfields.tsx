@@ -47,7 +47,6 @@ export function LostReasonFields({
           {(control) => (
             <Textarea
               {...control}
-              grow
               value={note ?? ""}
               onChange={(event) => onNote(event.target.value)}
             />

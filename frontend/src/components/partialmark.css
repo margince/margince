@@ -2,3 +2,7 @@
 .partial-mark {
   color: var(--textSecondary);
 }
+/* The star sits small on the figure's cap height, against it. */
+.partial-star {
+  font: var(--fontBodySmall);
+}

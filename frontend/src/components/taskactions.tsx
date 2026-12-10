@@ -18,6 +18,7 @@ import {
 import { focusableWithin } from "../design-system/dialogfocus";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
+import { MenuGroup } from "../design-system/overflowmenu";
 import { WriteRefused } from "../design-system/querystates";
 import { SourceEvidence } from "../design-system/sourceevidence";
 import { formatActivityWhen } from "../format/activitywhen";
@@ -33,7 +34,7 @@ import { CallStartProvider } from "../lib/callstart";
 import type { SourceOpenerFor } from "../lib/opensource";
 import { taskContactId, useTaskContact } from "../lib/taskcontact";
 import { useViewerZone } from "../lib/viewerzone";
-import { meetingBriefHref } from "../lib/worklistcopy";
+import { type BriefedRecord, meetingBriefHref } from "../lib/worklistcopy";
 import { CallLogInline, useCallLogFor } from "./calllog.host";
 import { useCompleteTask } from "./taskcomplete";
 import { TaskDetailMeta } from "./taskdetailmeta";
@@ -286,9 +287,18 @@ function TaskDetailVerbs({
         text={t("tasks.more")}
         face="button"
         icon={<ChevronDown aria-hidden="true" />}
+        glyphs="action"
       >
-        {canAct && <Button onClick={onLog}>{t("tasks.log.action")}</Button>}
-        {next.others}
+        {/* The task's own record first, then the other ways to reach its
+            contact. */}
+        <MenuGroup>
+          {canAct && (
+            <Button action="logActivity" onClick={onLog}>
+              {t("tasks.log.action")}
+            </Button>
+          )}
+        </MenuGroup>
+        <MenuGroup>{next.others}</MenuGroup>
       </OverflowMenu>
     </div>
   );
@@ -324,18 +334,28 @@ function TaskDetailContext({
 /** A first meeting's preparation task opens that meeting's brief. */
 function MeetingBriefLink({ task }: Readonly<{ task: Activity }>) {
   const t = useT();
-  const contact = taskContactId(task);
+  const record = briefedRecord(task);
   const meeting = task.source_activity_id;
-  if (task.source_system !== FIRST_MEETING_PREP || !contact || !meeting) {
+  if (task.source_system !== FIRST_MEETING_PREP || !record || !meeting) {
     return null;
   }
   return (
     <p className="t-body">
-      <AppLink href={meetingBriefHref(contact, meeting)}>
+      <AppLink href={meetingBriefHref(record, meeting)}>
         {t("deal360.openBrief")}
       </AppLink>
     </p>
   );
+}
+
+/** The guest a preparation task is filed under: their contact, else their lead. */
+function briefedRecord(task: Activity): BriefedRecord | undefined {
+  const contact = taskContactId(task);
+  if (contact) {
+    return { kind: "contact", id: contact };
+  }
+  const lead = task.links?.find((link) => link.entity_type === "lead");
+  return lead ? { kind: "lead", id: lead.entity_id } : undefined;
 }
 
 /** When the task was logged and who holds it, as the pane's last line. */

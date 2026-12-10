@@ -14,6 +14,7 @@ import {
 } from "../../lib/backfill-run";
 import { useDrawsImportRun } from "../../lib/import-onscreen";
 import { problemMessageOf } from "../../lib/problem";
+import { perThousand } from "../../mail-history/estimate-lines";
 import { ImportWindowPicker } from "../../mail-history/window-picker";
 import "../../components/backfill.css";
 import "./onboarding-backread.css";
@@ -95,7 +96,7 @@ export function BackreadPanel({
   // Start does not wait on it. The window is the consent and the estimate only
   // describes it. A verb held shut while a large mailbox is counted reads as a
   // broken button.
-  const previewForSelection = preview.variables === selected;
+  const previewForSelection = preview.variables?.window === selected;
   const previewSettled = previewForSelection && !preview.isPending;
 
   if (status.data === undefined) {
@@ -210,6 +211,17 @@ function BackreadScope({
           preview.currency ?? FALLBACK_CURRENCY,
           locale,
         );
+  const rate =
+    preview?.estimated_cost_minor !== undefined &&
+    preview.estimated_messages > 0
+      ? perThousand(
+          preview.estimated_cost_minor,
+          preview.estimated_messages,
+          preview.currency ?? FALLBACK_CURRENCY,
+          locale,
+          t,
+        )
+      : null;
 
   return (
     <div className="backfill-estimate ob-backread-scope" aria-live="polite">
@@ -234,6 +246,7 @@ function BackreadScope({
           {t("ob.backread.estimateCost", { cost })}
         </p>
       )}
+      {rate && <p className="t-caption">{rate}</p>}
       {preview?.estimate_is_floor && cost !== null && (
         <p className="t-caption">{t("backfill.costFloorNote")}</p>
       )}

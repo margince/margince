@@ -85,7 +85,7 @@ type (
 	// YieldReader is capture.Registry.BackfillYields — the previewing
 	// connection's representative completed run (zero-value ⇒ floor).
 	YieldReader interface {
-		BackfillYields(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID) (capture.BackfillYields, error)
+		BackfillYields(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, windowMonths int) (capture.BackfillYields, error)
 	}
 )
 
@@ -124,7 +124,7 @@ const (
 
 // EstimateBackfill prices the projected spend of backfilling scannedMessages for
 // the given connection. Every port read propagates its error (never swallowed).
-func (e *Estimator) EstimateBackfill(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, scannedMessages int64) (BackfillCost, error) {
+func (e *Estimator) EstimateBackfill(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, scannedMessages int64, windowMonths int) (BackfillCost, error) {
 	today := e.clock.Now()
 	since := today.Add(-estimateWindow)
 
@@ -141,23 +141,18 @@ func (e *Estimator) EstimateBackfill(ctx context.Context, mailbox capture.Mailbo
 	if err != nil {
 		return BackfillCost{}, err
 	}
-	yields, err := e.yields.BackfillYields(ctx, mailbox, userID)
+	yields, err := e.yields.BackfillYields(ctx, mailbox, userID, windowMonths)
 	if err != nil {
 		return BackfillCost{}, err
 	}
 
-	// A completed run's captured messages are stored. A re-import or a wider
-	// window replays them with no AI work, so only the rest is priced. Skipped
+	// Messages already stored in this window are replayed with no AI work by a
+	// re-import or a wider window, so only the rest is priced. They are counted
+	// per message for the previewed window, not taken from a past run. Skipped
 	// and failed messages are not stored and stay priced.
-	remaining := max(scannedMessages-yields.Captured, 0)
+	scannedMessages = max(scannedMessages-yields.Stored, 0)
 
 	quality := QualityObserved
-	// The deduction is the last run's total, not a lookup per message. A window
-	// it empties may still hold unstored mail, so its $0 is a guess.
-	if remaining == 0 && scannedMessages > 0 {
-		quality = QualityHeuristic
-	}
-	scannedMessages = remaining
 	hasCost := false
 	var costMicro, inputTokens int64
 

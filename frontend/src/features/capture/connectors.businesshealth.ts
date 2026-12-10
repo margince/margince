@@ -4,6 +4,8 @@
 import type { ProviderRowTone } from "../../design-system/providerrow";
 import type { PluralTranslator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { valueFor } from "../../lib/labelfor";
+import type { ZaloHealth } from "./connectors.businessapi";
 
 type BusinessHealth = Readonly<{
   status: string;
@@ -13,6 +15,8 @@ type BusinessHealth = Readonly<{
   lastErrorClass?: string | null;
   refusedDeliveries?: number;
   refusedSince?: string | null;
+  failedMediaDownloads?: number;
+  failedMediaSince?: string | null;
   canAskColleagues?: boolean | null;
   readerTeamId?: string | null;
   linkChangedAt?: string | null;
@@ -24,10 +28,22 @@ type BusinessHealth = Readonly<{
 export type BusinessHealthContext = Readonly<{
   now?: number;
   botStopped?: boolean;
+  /** Why the bot stopped, when its own row knows, in place of the plain wait. */
+  botCause?: MessageKey;
+  /** The account's credentials are the bot's, so a failure points at the bot
+   *  row: a Telegram Business row has no Replace credentials of its own. */
+  credentialsOnBot?: boolean;
   /** The sentence `refusalReason` wrote, which leads the row's reason. */
   refusal?: string | null;
   /** The sentence `reapprovalReason` wrote, which replaces the undated one. */
   reapproval?: string | null;
+  /** The provider's own sentence on why its credentials were refused, such as
+   *  `renewalRefusalReason`'s, which replaces the plain advice to renew access. */
+  renewal?: string | null;
+  /** Sentences after the explanation, such as a Zalo OA's colleague batches. */
+  after?: readonly string[];
+  /** Times after the receipt times, such as a Zalo OA's token renewal. */
+  times?: readonly string[];
 }>;
 
 // The worker files a message within seconds. Two minutes leaves room for a
@@ -141,6 +157,30 @@ export function refusalReason(
   });
 }
 
+/** The sentence that counts the files the account's messages lost because
+ *  their download failed, or null when none did. A message whose files were
+ *  all kept sets the server's count back to zero. */
+export function mediaFailureReason(
+  account: BusinessHealth,
+  plural: PluralTranslator,
+  formatCount: (count: number) => string,
+  date: (instant: string) => string,
+): string | null {
+  const count = account.failedMediaDownloads ?? 0;
+  if (count === 0 || !account.failedMediaSince) return null;
+  return plural("connectors.business.mediaFailed", count, {
+    count: formatCount(count),
+    date: date(account.failedMediaSince),
+  });
+}
+
+/** Whether Retry failed events has work to replay. The server reports an error
+ *  class whenever retained work waits, so an account without one has none. A
+ *  paused account replays nothing. */
+export function retainsFailedWork(account: BusinessHealth): boolean {
+  return account.captureEnabled !== false && Boolean(account.lastErrorClass);
+}
+
 export function businessAccountState(
   account: BusinessHealth,
   context: BusinessHealthContext = {},
@@ -152,6 +192,10 @@ export function businessAccountState(
     return { tone: "warning", label: "connectors.tgbiz.statusPending" };
   if (account.status === "disconnected")
     return { tone: "default", label: "connectors.business.disconnected" };
+  // The words of a Telegram bot whose token was refused, so one problem reads
+  // the same on every row.
+  if (account.status === "reauth_required")
+    return { tone: "warning", label: "connectors.statusReauth" };
   if (
     account.status !== "connected" ||
     account.lastErrorClass ||
@@ -174,6 +218,25 @@ export function businessAccountState(
   };
 }
 
+// Each sentence names a fix the row offers. A Telegram Business row's
+// credentials are the bot's, so its token problems point at the bot row.
+// Retry replays only work failed since capture last resumed. It is offered
+// only while capture is on, so a paused row cannot send its reader there.
+function errorExplanation(
+  account: BusinessHealth,
+  paused: boolean,
+  context: BusinessHealthContext,
+): MessageKey {
+  if (context.credentialsOnBot && account.lastErrorClass === "auth")
+    return "connectors.tgbiz.botTokenRefused";
+  if (!context.credentialsOnBot && account.lastErrorClass === "forbidden")
+    return "connectors.business.permissionHelp";
+  if (paused) return "connectors.business.processingErrorPaused";
+  return context.credentialsOnBot
+    ? "connectors.tgbiz.processingError"
+    : "connectors.business.processingError";
+}
+
 // The one sentence that says what holds the account up, most urgent first.
 function progressExplanation(
   account: BusinessHealth,
@@ -187,12 +250,11 @@ function progressExplanation(
       ? "connectors.tgbiz.approveAgain"
       : "connectors.tgbiz.approveBeforeTest";
   if (account.status === "reauth_required")
-    return "connectors.business.reauthHelp";
-  if (account.lastErrorClass === "forbidden")
-    return "connectors.business.permissionHelp";
-  if (account.lastErrorClass) return "connectors.business.processingError";
+    return context.renewal ? undefined : "connectors.business.reauthHelp";
+  if (account.lastErrorClass) return errorExplanation(account, paused, context);
   if (deliveriesRefused(account)) return undefined;
-  if (!paused && context.botStopped) return "connectors.tgbiz.botStopped";
+  if (!paused && context.botStopped)
+    return context.botCause ?? "connectors.tgbiz.botStopped";
   if (paused) return undefined;
   if (filingDelayed(account, context.now))
     return "connectors.business.delayedHelp";
@@ -207,7 +269,19 @@ export function businessAccountProgress(
   date: (instant: string) => string,
   context: BusinessHealthContext = {},
 ): string {
-  if (account.status === "disconnected") return t("connectors.tgbiz.offReason");
+  return businessAccountProgressLines(account, t, date, context).join(" ");
+}
+
+/** businessAccountProgress as two lines: why the row needs someone, then its
+ *  times. Either may be missing. */
+export function businessAccountProgressLines(
+  account: BusinessHealth,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+  context: BusinessHealthContext = {},
+): string[] {
+  if (account.status === "disconnected")
+    return [t("connectors.tgbiz.offReason")];
   const paused = account.captureEnabled === false;
   const explanation = progressExplanation(account, paused, context);
   const reapproval =
@@ -220,8 +294,10 @@ export function businessAccountProgress(
   const sentences = [
     paused ? t("connectors.business.captureOffReason") : null,
     context.refusal ?? null,
+    context.renewal ?? null,
     explanation && !replaced ? t(explanation) : null,
     reapproval,
+    ...(context.after ?? []),
   ];
   // The filed time differs from the received one only while filing lags.
   const times = [
@@ -235,8 +311,95 @@ export function businessAccountProgress(
           date: date(account.lastProcessedAt),
         })
       : null,
+    ...(context.times ?? []),
   ];
-  return [...sentences, times.filter(Boolean).join(" · ")]
-    .filter(Boolean)
-    .join(" ");
+  return [
+    sentences.filter(Boolean).join(" "),
+    times.filter(Boolean).join(" · "),
+  ].filter(Boolean);
+}
+
+// Each renewal refusal names what the admin does next. The contract's closed
+// list keys the map, so a class without a sentence fails the type check.
+const RENEWAL_REFUSAL: Readonly<
+  Record<NonNullable<ZaloHealth["tokenRenewalRefusal"]>, MessageKey>
+> = {
+  grant_refused: "connectors.zalo.renewal.grantRefused",
+  renewal_lost: "connectors.zalo.renewal.renewalLost",
+  unreachable: "connectors.zalo.renewal.unreachable",
+  rate_limited: "connectors.zalo.renewal.rateLimited",
+  renewal_failed: "connectors.zalo.renewal.renewalFailed",
+};
+
+/** Why the last renewal of a Zalo OA's tokens failed, or null after one that
+ *  kept a pair. A class a newer server sends leaves the plain advice. */
+export function renewalRefusalReason(
+  account: Partial<ZaloHealth>,
+  t: ReturnType<typeof useT>,
+): string | null {
+  if (!account.tokenRenewalRefusal) return null;
+  const key = valueFor(RENEWAL_REFUSAL, account.tokenRenewalRefusal, null);
+  return key ? t(key) : null;
+}
+
+/** Why the provider refused the account's credentials, in its own words: a
+ *  Zalo renewal refusal, or the provider's `reauthCopy` once access needs
+ *  renewing. */
+export function credentialRefusal(
+  account: Partial<ZaloHealth> & Readonly<{ status: string }>,
+  t: ReturnType<typeof useT>,
+  reauthCopy: MessageKey | undefined,
+): string | null {
+  const renewal = renewalRefusalReason(account, t);
+  if (renewal || account.status !== "reauth_required" || !reauthCopy)
+    return renewal;
+  return t(reauthCopy);
+}
+
+/** The sentences that count a Zalo OA's colleague batches, waiting first. */
+export function colleagueBatchReasons(
+  account: Partial<ZaloHealth>,
+  plural: PluralTranslator,
+  formatCount: (count: number) => string,
+): string[] {
+  const held = account.heldColleagueBatches ?? 0;
+  const expired = account.expiredColleagueBatches ?? 0;
+  return [
+    held > 0
+      ? plural("connectors.zalo.heldBatches", held, {
+          count: formatCount(held),
+        })
+      : null,
+    expired > 0
+      ? plural("connectors.zalo.expiredBatches", expired, {
+          count: formatCount(expired),
+        })
+      : null,
+  ].filter((sentence) => sentence !== null);
+}
+
+/** When a connected Zalo OA's token renews and when it was last renewed. A
+ *  renewal past due waits for the next pass, so it reads as due, not as late. */
+export function tokenRenewalTimes(
+  account: Partial<ZaloHealth> & Readonly<{ status: string }>,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+  relative: (instant: string) => string,
+  now: number,
+): string[] {
+  const times: string[] = [];
+  const renewsAt = account.tokenRenewsAt;
+  if (account.status === "connected" && renewsAt) {
+    times.push(
+      Date.parse(renewsAt) > now
+        ? t("connectors.zalo.renewsIn", { when: relative(renewsAt) })
+        : t("connectors.zalo.renewalDue"),
+    );
+  }
+  if (account.lastRenewedAt) {
+    times.push(
+      t("connectors.zalo.lastRenewed", { date: date(account.lastRenewedAt) }),
+    );
+  }
+  return times;
 }

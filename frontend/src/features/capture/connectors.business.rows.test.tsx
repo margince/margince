@@ -38,6 +38,19 @@ async function rowReason() {
   return row.querySelector(".provider-row-reason")?.textContent ?? "";
 }
 
+// The reason's lines: why the row needs someone, then its times.
+async function rowReasonLines() {
+  const name = await screen.findByRole("heading", {
+    name: number.displayPhoneNumber,
+  });
+  const reason = name
+    .closest(".provider-row")
+    ?.querySelector(".provider-row-reason");
+  return Array.from(reason?.childNodes ?? [])
+    .filter((node) => node.nodeName !== "BR")
+    .map((node) => node.textContent ?? "");
+}
+
 function badge(label: string) {
   return screen.getByText(label).closest(".badge");
 }
@@ -79,19 +92,16 @@ describe("an account's reason line and status", () => {
     );
   });
 
-  it("adds the filed time while filing lags, after the explanation and a space", async () => {
+  it("adds the filed time while filing lags, on a line under the explanation", async () => {
     mount("whatsapp", {
       accounts: [
         { ...number, lastReceivedAt: RECEIVED, lastProcessedAt: FILED_BEFORE },
       ],
     });
-    const [explanation, times] = splitAfter(
-      await rowReason(),
-      en["connectors.business.delayedHelp"],
-    );
+    const [explanation, times] = await rowReasonLines();
     expect(explanation).toBe(en["connectors.business.delayedHelp"]);
     const [received, filed] = times.split(" · ");
-    expect(received.startsWith(` ${dated("lastReceived")} `)).toBe(true);
+    expect(received.startsWith(`${dated("lastReceived")} `)).toBe(true);
     expect(filed.startsWith(`${dated("lastProcessed")} `)).toBe(true);
   });
 
@@ -104,19 +114,56 @@ describe("an account's reason line and status", () => {
     expect(
       await screen.findByText(en["connectors.business.captureOff"]),
     ).toBeVisible();
-    const [explanation, times] = splitAfter(
-      await rowReason(),
-      en["connectors.business.captureOffReason"],
-    );
+    const [explanation, times] = await rowReasonLines();
     expect(explanation).toBe(en["connectors.business.captureOffReason"]);
-    expect(times.startsWith(` ${dated("lastReceived")} `)).toBe(true);
+    expect(times.startsWith(`${dated("lastReceived")} `)).toBe(true);
   });
 });
 
-// The reason line cut where its leading sentence should end.
-function splitAfter(line: string, lead: string): [string, string] {
-  return [line.slice(0, lead.length), line.slice(lead.length)];
-}
+describe("an account whose files failed to download", () => {
+  const CONTACT = "018f3a1b-0000-7000-8000-0000000000c1";
+  const lost = {
+    ...number,
+    failedMediaDownloads: 2,
+    failedMediaSince: RECEIVED,
+    lastFailedMediaActivityId: "018f3a1b-0000-7000-8000-0000000000a1",
+  };
+  function note() {
+    return screen.findByText(/2 files in messages could not be downloaded/);
+  }
+
+  it("counts the lost files under the row and links the latest message's record", async () => {
+    mount("whatsapp", {
+      accounts: [lost],
+      message: { links: [{ entity_type: "contact", entity_id: CONTACT }] },
+    });
+    const sentence = await note();
+    const record = await within(sentence).findByRole("link", {
+      name: /Linh Tran/,
+    });
+    expect(record).toHaveAttribute("href", expect.stringContaining(CONTACT));
+    expect(sentence).toHaveTextContent(
+      en["connectors.business.mediaFailedLatest"],
+    );
+  });
+
+  it("shows the count without a link when the reader may not read the message", async () => {
+    mount("whatsapp", { accounts: [lost] });
+    const sentence = await note();
+    await waitFor(() =>
+      expect(within(sentence).queryByRole("link")).toBeNull(),
+    );
+    expect(sentence).not.toHaveTextContent(
+      en["connectors.business.mediaFailedLatest"],
+    );
+  });
+
+  it("says nothing once every file was kept", async () => {
+    mount("whatsapp", { accounts: [{ ...number, failedMediaDownloads: 0 }] });
+    await screen.findByRole("heading", { name: number.displayPhoneNumber });
+    expect(screen.queryByText(/could not be downloaded/)).toBeNull();
+  });
+});
 
 describe("an account's verbs", () => {
   it("puts Replace credentials on the row once access expired", async () => {
@@ -190,14 +237,20 @@ describe("an account's verbs", () => {
     );
   });
 
-  // No field says whether work is retained, so a capturing account always
-  // offers the retry; a paused one has nothing it would run.
-  it("offers retry on a capturing account and not on a paused one", async () => {
+  // The server reports an error class whenever retained work waits, so only
+  // a capturing account with one has something to retry.
+  it("offers retry only on a capturing account that reports failed work", async () => {
+    const failed = { ...number, lastErrorClass: "retained_events" };
     mount("whatsapp", {
       accounts: [
-        number,
+        failed,
         {
           ...number,
+          id: "wa-clean",
+          displayPhoneNumber: "+49 170 1111111",
+        },
+        {
+          ...failed,
           id: "wa-off",
           displayPhoneNumber: "+49 170 7654321",
           captureEnabled: false,
@@ -207,11 +260,11 @@ describe("an account's verbs", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: actions }));
     expect(menuVerbs()).toContain(en["connectors.business.retryEvents"]);
-    await user.keyboard("{Escape}");
-    await user.click(
-      screen.getByRole("button", { name: rowActions("+49 170 7654321") }),
-    );
-    expect(menuVerbs()).not.toContain(en["connectors.business.retryEvents"]);
+    for (const phone of ["+49 170 1111111", "+49 170 7654321"]) {
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: rowActions(phone) }));
+      expect(menuVerbs()).not.toContain(en["connectors.business.retryEvents"]);
+    }
   });
 
   it("orders the menu with Disconnect last", async () => {

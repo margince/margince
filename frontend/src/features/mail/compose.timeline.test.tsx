@@ -8,8 +8,6 @@ import {
   writeMessage,
 } from "../../design-system/richtext-testing";
 import { en as englishCopy } from "../../i18n/en";
-import { TimelineActions } from "../records/timelineactions";
-import { ChannelReplyAction } from "./compose.reply";
 import {
   type Activity,
   activity202,
@@ -22,7 +20,9 @@ import {
   stubRoutes,
   WHY_ASK,
   WHY_LABEL,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { TimelineActions } from "../records/timelineactions";
+import { ChannelReplyAction } from "./compose.reply";
 import { ComposeWindow } from "./composewindow";
 
 beforeEach(installComposeClock);
@@ -196,7 +196,7 @@ describe("ComposeWindow — channel reply", () => {
   });
 });
 
-// Files, Relink, Remove from project and Change visibility sit in the row's
+// Files, File under, Remove from project and Change visibility sit in the row's
 // "More actions" menu, which mounts them on its first open.
 async function openRowMenu(user: UserEvent) {
   await user.click(
@@ -204,12 +204,14 @@ async function openRowMenu(user: UserEvent) {
   );
 }
 
-// Relink is disabled until /me answers. Once it is enabled the grants have
+// File under is disabled until /me answers. Once it is enabled the grants have
 // settled, so an absent control is a decision and not a pending read.
 async function relinkSettled() {
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Relink" }).hasAttribute("disabled"),
+      screen
+        .getByRole("button", { name: englishCopy["email.fileUnder"] })
+        .hasAttribute("disabled"),
     ).toBe(false),
   );
 }
@@ -229,7 +231,7 @@ describe("TimelineActions", () => {
     email_target: { entity_type: "contact", entity_id: "p-1" },
   };
 
-  it("withholds Relink and the audience control on an activity the server says is not the reader's to change", async () => {
+  it("withholds File under and the audience control on an activity the server says is not the reader's to change", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     stubRoutes();
     render(
@@ -242,7 +244,9 @@ describe("TimelineActions", () => {
     await openRowMenu(user);
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Relink" }).hasAttribute("disabled"),
+        screen
+          .getByRole("button", { name: englishCopy["email.fileUnder"] })
+          .hasAttribute("disabled"),
       ).toBe(true),
     );
     expect(
@@ -250,7 +254,7 @@ describe("TimelineActions", () => {
     ).toBeNull();
   });
 
-  it("offers Reply on an email row and Relink alongside it", async () => {
+  it("offers Reply on an email row and File under alongside it", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     stubRoutes();
     render(
@@ -258,7 +262,9 @@ describe("TimelineActions", () => {
     );
     await openRowMenu(user);
     expect(screen.getByRole("button", { name: "Reply" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Relink" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
+    ).toBeTruthy();
   });
 
   it("offers Write email on a non-email row too, as the send path allows", async () => {
@@ -274,8 +280,10 @@ describe("TimelineActions", () => {
       await screen.findByRole("button", { name: "Write email" }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
-    // Relink is always available: the row is already linked to this timeline's entity.
-    expect(screen.getByRole("button", { name: "Relink" })).toBeTruthy();
+    // File under is always available: the row is already linked to this timeline's entity.
+    expect(
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
+    ).toBeTruthy();
   });
 
   it("opens the composer anchored to a note row", async () => {
@@ -371,10 +379,14 @@ describe("TimelineActions", () => {
     );
     await openRowMenu(user);
 
-    // Relink renders at once, since it never waits on reachability. That
+    // File under renders at once, since it never waits on reachability. That
     // proves the component mounted, and that the missing Reply button is the
     // gate, not an unrendered tree.
-    expect(await screen.findByRole("button", { name: "Relink" })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", {
+        name: englishCopy["email.fileUnder"],
+      }),
+    ).toBeTruthy();
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "Reply" })).toBeNull(),
     );
@@ -459,9 +471,11 @@ describe("TimelineActions", () => {
     expect(
       screen.queryByRole("button", { name: englishCopy["compose.audience"] }),
     ).toBeNull();
-    // Relink still draws, so the two absences above are the gate rather than a
+    // File under still draws, so the two absences above are the gate rather than a
     // component that never mounted at all.
-    expect(screen.getByRole("button", { name: "Relink" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
+    ).toBeTruthy();
     unmount();
 
     const handTyped: Activity = {
@@ -477,7 +491,9 @@ describe("TimelineActions", () => {
     expect(
       screen.queryByRole("button", { name: englishCopy["compose.audience"] }),
     ).toBeNull();
-    expect(screen.getByRole("button", { name: "Relink" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
+    ).toBeTruthy();
   });
 
   // A connector-captured conversation derives its audience from what each
@@ -508,7 +524,9 @@ describe("TimelineActions", () => {
       screen.queryByRole("button", { name: englishCopy["compose.audience"] }),
     ).toBeNull();
     // The row is still actionable: this withholds one control, not the row.
-    expect(screen.getByRole("button", { name: "Relink" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
+    ).toBeTruthy();
   });
 
   // A successfully-linked connector message is born `workspace` with no
@@ -536,8 +554,14 @@ describe("TimelineActions", () => {
       />,
     );
     await openRowMenu(user);
-    expect(screen.queryByRole("button", { name: "Visibility" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Relink" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["compose.threadAudience"],
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
+    ).toBeTruthy();
   });
 
   // `manual` is a HUMAN's own answer, not the system's, so it stays theirs to
@@ -778,6 +802,8 @@ describe("TimelineActions", () => {
     expect(
       screen.queryByRole("button", { name: englishCopy["compose.audience"] }),
     ).toBeNull();
-    expect(screen.getByRole("button", { name: "Relink" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
+    ).toBeTruthy();
   });
 });

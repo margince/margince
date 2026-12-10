@@ -23,7 +23,7 @@ func WithChannelSurface() Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		db := InstallationDB(pool)
 		s.channelHandlers = capture.NewChannelHandlers(channelstore.New(db, nil, s.log, installedRbacObjects())).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL)).
-			WithConversationHandling(NewChatConversationSettings(db)).WithSetupChecks(s.setupMarks.Checks(s.log))
+			WithConversationHandling(NewChatConversationSettings(db)).WithSetupChecks(s.setupMarks.Checks(s.log)).WithZaloDomainSettings(capture.ZaloDomainSettings{Config: StoredConfig(pool), Locks: loadedLocks})
 	}
 }
 

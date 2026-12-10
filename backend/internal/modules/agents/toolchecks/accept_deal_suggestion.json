@@ -2,10 +2,12 @@
   "verb": "accept_deal_suggestion",
   "checks": [
     "company.read",
+    "contact.read",
     "deal.create",
     "deal.read",
     "pipeline.read",
-    "project.read"
+    "project.read",
+    "relationship.read"
   ],
   "takes": [
     "deal_suggestion"

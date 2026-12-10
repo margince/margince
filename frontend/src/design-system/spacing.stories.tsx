@@ -291,7 +291,7 @@ const SIZING: readonly Measure[] = [
   {
     token: "--inputHeight",
     usage:
-      "A text input, and the select's trigger. A floor: the parts inside it sum to less, on purpose.",
+      "A text input, and the select's trigger: the control height, under the field's own name.",
   },
   { token: "--inputPaddingX", usage: "Inline inset inside a text input." },
   { token: "--inputPaddingY", usage: "Block inset inside a text input." },

@@ -95,9 +95,11 @@ export function runReading(run: BackfillStatus) {
   };
 }
 
-/** A run that stopped on an error and kept its place, so it can continue. */
+/** A run that stopped on an error and kept its place, so it can continue. A
+ *  file run is not: continuing it names the stored file, which only the dialog
+ *  that uploaded it holds, so it is started again from a new pick. */
 export function canResume(run: BackfillStatus): boolean {
-  return run.state === "error" && run.resumable === true;
+  return run.state === "error" && run.resumable === true && !run.file_name;
 }
 
 export function RunView({
@@ -165,6 +167,11 @@ export function RunView({
             />
           ))}
         </StatStrip>
+        {run.file_name && (
+          <p className="t-caption">
+            {t("backfill.runFile", { file: run.file_name })}
+          </p>
+        )}
         <RunProgress
           scanned={scanned}
           fraction={fraction}

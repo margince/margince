@@ -90,6 +90,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `frontendattentionsources_test.go` | H1 | Every source the Worklist can carry has a row in the frontend's kind table, or the client shows a reader the source's own identifier. |
 | `frontendaudiencereasons_test.go` | H3 | A held message says why it was held, or the reader cannot argue with the verdict. |
 | `frontendauditkinds_test.go` | H2 | Every record type an audit row names has words in the audit log, and the log's own map words no type that nothing writes. |
+| `frontendbusinessreplyrefusals_test.go` | H3 | A refused business reply is one word in five places. |
 | `frontendcacheplace_test.go` | H2 | The frontend cache's writer and its readers all run in a container, or all on the runner. |
 | `frontendcatalogwords_test.go` | H2 | The automation library reads in the reader's language. |
 | `frontendcollapsespace_test.go` | H3 | The viewer and the server must fold whitespace by the same set, or a citation opens a document with nothing marked. |

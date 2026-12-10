@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // vcardSourceNarrowed is what a card gets when its message may no longer be
@@ -64,4 +65,22 @@ func sourceLendsItsCard(ctx context.Context, tx pgx.Tx, source ids.UUID) (bool, 
 		return false, fmt.Errorf("contacts: reading the message a card arrived on: %w", err)
 	}
 	return open, nil
+}
+
+// senderIsContact answers whether the message came from an address the contact
+// holds, with the sender's domain vouching for the From. A mailed card names
+// whoever its author chose, so only the contact's own mail speaks for the
+// contact. Any other card is a proposal a human decides, as for a near match.
+func senderIsContact(ctx context.Context, tx pgx.Tx, source ids.UUID, contactID ids.ContactID) (bool, error) {
+	var bound bool
+	err := tx.QueryRow(ctx, `
+		SELECT EXISTS (
+		  SELECT 1 FROM activity a
+		   WHERE a.id = $1 AND a.restricted_at IS NULL AND a.archived_at IS NULL
+		     AND a.inbound_sender_authenticated AND `+relstrength.TheyWroteSQL("$2::uuid", "a")+`)`,
+		source, contactID).Scan(&bound)
+	if err != nil {
+		return false, fmt.Errorf("contacts: reading whether a card's sender is the contact it names: %w", err)
+	}
+	return bound, nil
 }

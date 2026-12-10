@@ -118,6 +118,29 @@ export function claimStandsAlone(
   return !listed.has(claim.task_activity_id) && claim.task_open === true;
 }
 
+/**
+ * Whether the Commitments card gives a claim a row of its own. A finding
+ * awaiting review gets none. An open claim whose task next_steps lists is that
+ * task's row. A kept, taken-over or auto-kept claim keeps its row.
+ */
+export function claimHasRow(
+  claim: ConversationClaim,
+  listed: ReadonlySet<string>,
+): boolean {
+  if (claim.status === "dismissed" || claim.needs_review) {
+    return false;
+  }
+  if (claim.status === "open" && listed.has(claim.task_activity_id ?? "")) {
+    return false;
+  }
+  return Boolean(
+    claimStandsAlone(claim, listed) ||
+      claim.taken_at ||
+      claim.auto_kept ||
+      (claim.status === "done" && !listed.has(claim.task_activity_id ?? "")),
+  );
+}
+
 /** The address of a commitment's row on the overview: a task's or a claim's id. */
 export function commitmentAnchor(key: string): string {
   return `commitment-${key}`;
@@ -128,4 +151,22 @@ export function showCommitment(key: string): void {
   const row = document.getElementById(commitmentAnchor(key));
   row?.scrollIntoView({ block: "center", behavior: "smooth" });
   row?.focus({ preventScroll: true });
+}
+
+/**
+ * Leads the reader to the open work on the Commitments card, where each row
+ * names who holds it. That is the first open task, else our first promise.
+ */
+export function showOpenWork(view: Contact360): void {
+  const listed = listedTaskIds(view);
+  const promise = (view.claims ?? []).find(
+    (claim) =>
+      claim.kind === "commitment_ours" &&
+      claim.status === "open" &&
+      claimHasRow(claim, listed),
+  );
+  const key = owedTasks(view)[0]?.id ?? promise?.id;
+  if (key) {
+    showCommitment(key);
+  }
 }

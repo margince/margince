@@ -122,7 +122,7 @@
 .fieldgrid-handle > .callaction-number {
   min-inline-size: fit-content;
 }
-/* The chat glyph ends the line, after the number's kind. */
+/* The chat marks end the line, after the number's kind. */
 .fieldgrid-handle > .callaction-chats {
   order: 1;
   flex: none;

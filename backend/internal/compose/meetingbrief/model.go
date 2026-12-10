@@ -34,6 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/promptvoice"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -50,7 +51,7 @@ type Completer interface {
 // one idea per sentence, and never performs enthusiasm. The banned openers are
 // the ones that make a brief read as generated.
 const briefSystem = `You write a pre-meeting brief for a salesperson, from a JSON summary of one meeting in their CRM.
-Return ONLY a JSON object: {"sections":[{"kind":"header|goal|what_changed|attendees|commitments|deal_state|talking_points|company_context","sentences":[{"text":"...","nature":"fact|assessment|recommendation","evidence":[{"entity_type":"activity|deal|contact","entity_id":"<the record's ref, such as a1>"}]}]}]}.
+Return ONLY a JSON object: {"sections":[{"kind":"header|goal|what_changed|attendees|commitments|deal_state|talking_points|company_context","sentences":[{"text":"...","nature":"fact|assessment|recommendation","evidence":[{"entity_type":"activity|deal|contact|lead","entity_id":"<the record's ref, such as a1>"}]}]}]}.
 Write every sentence from the summary and from nothing else. Never invent a fact, a name, a date or a number. If the summary does not say it, do not write it.
 Label every sentence. A FACT restates what the summary says. An ASSESSMENT is a reading you draw from it — allowed only in deal_state. A RECOMMENDATION is one concrete move — allowed only in goal and talking_points, at most three in the whole brief.
 ` + speakerRule + `
@@ -341,7 +342,7 @@ func knownRecords(in Input) map[Evidence]string {
 		known[Evidence{EntityType: citeDeal, EntityID: in.Deal.ID}] = claims.Source(in.Deal)
 	}
 	for _, attendee := range in.Attendees {
-		known[Evidence{EntityType: citeContact, EntityID: attendee.ContactID}] = claims.Source(attendee)
+		known[attendee.cite()] = claims.Source(attendee)
 	}
 	for _, claim := range in.Commitments {
 		known[Evidence{EntityType: citeActivity, EntityID: claim.SourceID}] += claims.Source(claim)
@@ -407,7 +408,14 @@ func meetingItself(in Input) string {
 // or builds the account arc from.
 func (in Input) subjects() *model.Subjects {
 	contacts := make([]string, 0, len(in.Attendees))
+	var leads []ids.UUID
 	for _, a := range in.Attendees {
+		if a.LeadID != "" {
+			if id, err := ids.Parse(a.LeadID); err == nil {
+				leads = append(leads, id)
+			}
+			continue
+		}
 		contacts = append(contacts, a.ContactID)
 	}
 	activities := []string{in.ActivityID}
@@ -429,5 +437,7 @@ func (in Input) subjects() *model.Subjects {
 	for _, kept := range in.LooksKept {
 		activities = append(activities, kept.SourceID)
 	}
-	return model.SubjectsOf(contacts, activities)
+	subjects := model.SubjectsOf(contacts, activities)
+	subjects.Leads = leads
+	return subjects
 }

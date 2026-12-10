@@ -2,10 +2,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { useEmployerSummary } from "../../components/contactemployersummary";
 import {
   LatestInboundLine,
   useLatestInbound,
 } from "../../components/latestinbound";
+import { MeetingBriefDrawer } from "../../components/meetingbrief";
 import { ViewOnly } from "../../components/viewonly";
 import { QueryGate } from "../../design-system/querystates";
 import { RecordTabs } from "../../design-system/recordtabs";
@@ -15,16 +17,20 @@ import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { leadIdentityName } from "../../lib/leadname";
 import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
+import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { leadBand } from "./leadband";
+import { LeadCompanyOffer } from "./leadcompany";
 import { LeadDetails } from "./leaddetails";
 import { useLeadRenameSave } from "./leadedit";
 import { LeadPulse, LeadSubtitle } from "./leadheader";
 import { LeadHistoryTab, LeadLatestInbound } from "./leadhistory";
 import { LeadDealsTab } from "./leadraillinks";
+import { LeadStageChip } from "./leadstagechip";
+import { LeadHistoryTimeline } from "./leadtimeline";
 import "./leads.css";
 
 import { LeadActions, LeadDialogs } from "./leads.actions";
@@ -125,6 +131,7 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
   // hidden emails would be false.
   const threadQuery = useRecordTimeline("lead", id);
   const [openEmail, setOpenEmail] = useOpenEmail();
+  const [briefedMeeting, openBrief] = useBriefedMeeting();
   // A link from a surface that met this lead while creating a contact opens
   // the Qualify dialog, so the reader converts in one step.
   const [params] = useUrlParams();
@@ -163,17 +170,14 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
   const [composing, setComposing] = useState(false);
   const latest = useLatestInbound("lead", lead.id);
   const rename = useLeadRenameSave(lead);
+  const company = useEmployerSummary(lead.company_id).data;
 
   return (
     <RecordView
-      aside={
-        <LeadDetails
-          lead={lead}
-          writer={writer}
-          terminalReasonId={terminalReasonId}
-        />
-      }
+      avatarKind="lead"
+      aside={<LeadDetails lead={lead} writer={writer} />}
       name={leadIdentityName(lead) || t("lead.unnamed")}
+      avatarBadge={company?.archived_at ? null : company?.logo_url}
       rename={{
         label: t("create.fullName"),
         value: lead.full_name ?? "",
@@ -183,11 +187,24 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
       }}
       identity={lead.id}
       nameBadge={<LeadSubtitle lead={lead} />}
+      meta={<LeadCompanyOffer lead={lead} />}
       // A reader has to know this is a prospect and not a contact before they
       // read anything else about them.
       pulse={
         <>
-          <LeadPulse lead={lead} />
+          <LeadPulse
+            lead={lead}
+            stage={
+              <LeadStageChip
+                lead={lead}
+                writer={writer}
+                terminalReasonId={terminalReasonId}
+                asOf={asOf}
+                onQualify={() => setPressed("qualify")}
+                onDisqualify={() => setPressed("disqualify")}
+              />
+            }
+          />
           <ViewOnly
             kind="lead"
             record={lead}
@@ -258,8 +275,7 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
             thread={threadQuery}
             asOf={asOf}
             onOpenEmail={setOpenEmail}
-            onQualify={() => setPressed("qualify")}
-            onDisqualify={() => setPressed("disqualify")}
+            onLogged={refreshAfterTouch}
           />
         </LeadLatestInbound>
       )}
@@ -281,7 +297,10 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
         }}
       />
       {tab === "history" && (
-        <LeadHistoryTab lead={lead} onOpenEmail={setOpenEmail} />
+        <>
+          <LeadHistoryTimeline lead={lead} thread={threadQuery} asOf={asOf} />
+          <LeadHistoryTab lead={lead} onOpenEmail={setOpenEmail} />
+        </>
       )}
       {/* One drawer over the lead, whichever tab is open: the Overview
           call's own thread and the History tab's rows both open into it. */}
@@ -289,6 +308,13 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
         activityId={openEmail}
         zone={readerZone}
         onClose={() => setOpenEmail(null)}
+      />
+      {/* The contact page's meeting brief, opened by the same address. */}
+      <MeetingBriefDrawer
+        activityId={briefedMeeting}
+        open={briefedMeeting !== null}
+        onClose={() => openBrief(null)}
+        onOpenEmail={setOpenEmail}
       />
     </RecordView>
   );

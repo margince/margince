@@ -174,9 +174,18 @@
   background: var(--bgHover);
 }
 
+/* The .textarea atom's bounds on these fields' own insets. */
 .ob-conv-confirm-missing-row textarea {
-  min-height: 5rem;
+  min-block-size: 100px;
+  max-block-size: calc(15lh + 2 * var(--space-2) + 2px);
   resize: vertical;
+}
+@supports (field-sizing: content) {
+  .ob-conv-confirm-missing-row textarea {
+    field-sizing: content;
+    min-block-size: calc(3lh + 2 * var(--space-2) + 2px);
+    resize: none;
+  }
 }
 
 .ob-conv-confirm-missing-row input:focus,
@@ -780,7 +789,16 @@
   background: var(--bgField);
   color: var(--textPrimary);
   font-family: var(--fontFamilyBody);
+  min-block-size: 100px;
+  max-block-size: calc(15lh + 2 * var(--space-3) + 2px);
   resize: vertical;
+}
+@supports (field-sizing: content) {
+  .ob-voice-paste-area {
+    field-sizing: content;
+    min-block-size: calc(3lh + 2 * var(--space-3) + 2px);
+    resize: none;
+  }
 }
 /* Keyboard focus has to be visible on this field as on every other one. The
    ring is the AI pair rather than --accent because this surface is the

@@ -495,9 +495,8 @@ describe("KnowledgeCard documents", () => {
       await screen.findByRole("button", { name: "Documents in How-to" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Actions for operating.md" }),
+      await screen.findByRole("button", { name: "Delete, operating.md" }),
     );
-    await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText("Delete operating.md?")).toBeTruthy();
     expect(backend.deletes).toHaveLength(0);
@@ -556,7 +555,7 @@ describe("KnowledgeCard documents", () => {
     // An upload has no title: its file is its name, once.
     expect(within(uploaded).getAllByText("pricing.md")).toHaveLength(1);
     expect(
-      within(uploaded).getByRole("button", { name: "Actions for pricing.md" }),
+      within(uploaded).getByRole("button", { name: "Delete, pricing.md" }),
     ).toBeInTheDocument();
   });
 
@@ -719,9 +718,8 @@ describe("KnowledgeCard documents", () => {
       await screen.findByRole("button", { name: "Documents in How-to" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Actions for operating.md" }),
+      await screen.findByRole("button", { name: "Delete, operating.md" }),
     );
-    await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = within(screen.getByRole("dialog"));
     await user.click(dialog.getByRole("button", { name: "Delete" }));
     expect(

@@ -1,7 +1,5 @@
-import type { LucideIcon } from "lucide-react";
-import { Mail, MessageSquare, Send } from "lucide-react";
-
 import type { components } from "../api/schema";
+import type { ActionKey } from "../design-system/actionicons";
 import { useT } from "../i18n";
 import { useProviderLabel } from "./channelproviders";
 
@@ -17,8 +15,12 @@ import { useProviderLabel } from "./channelproviders";
 
 type Activity = components["schemas"]["Activity"];
 
-// The wire has no send affordance, so this mirrors connector.IsCaptureOnlyThread.
+// A business chat takes a reply only where the server offers one
+// (`business_reply`); any other thread mirrors connector.IsCaptureOnlyThread.
 function captureOnly(activity: Activity): boolean {
+  if (activity.business_reply) {
+    return activity.business_reply.refusal !== undefined;
+  }
   const provider = activity.channel_provider;
   const thread = activity.thread_key ?? "";
   if (!provider) return false;
@@ -170,7 +172,7 @@ export function useTransports(view: TransportSource): Transport[] {
 export type TransportAction = {
   label: string;
   word: string;
-  icon: LucideIcon;
+  action: ActionKey;
 };
 
 // The lead verb for a record whose transport is chosen adaptively.
@@ -194,18 +196,18 @@ export function primaryTransportAction(
   const [only] = transports;
   if (transports.length !== 1 || only === undefined) {
     const write = t("contact.action.write");
-    return { label: write, word: write, icon: Send };
+    return { label: write, word: write, action: "send" };
   }
   if (only.id === "email") {
     return {
       label: t("contact.action.email"),
       word: t("record.verb.email"),
-      icon: Mail,
+      action: "writeEmail",
     };
   }
   return {
     label: t("contact.action.messageOn", { transport: only.label }),
     word: t("record.verb.message"),
-    icon: MessageSquare,
+    action: "message",
   };
 }

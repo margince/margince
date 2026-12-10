@@ -342,9 +342,9 @@ function addressChanged(): void {
 }
 
 // Both events, because neither covers every move. `hashchange` fires only when
-// two entries differ in the fragment alone. A record's entry sits under
-// `/r/<type>/<id>` (lib/recordaddress.ts), so Back from a record to the list at
-// `/` changes the path, and the browser fires `popstate` and no `hashchange`.
+// two entries differ in the fragment alone. A booking page's entry sits under
+// `/book/<slug>` (lib/recordaddress.ts), so Back from it to a screen at `/`
+// changes the path, and the browser fires `popstate` and no `hashchange`.
 // `popstate` is the one that fires on every Back and Forward, but not on an
 // assignment to `location.hash` everywhere.
 function subscribe(onChange: () => void): () => void {

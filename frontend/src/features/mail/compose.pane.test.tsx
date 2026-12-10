@@ -5,8 +5,6 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeMessage } from "../../design-system/richtext-testing";
 import { en } from "../../i18n/en";
-import { pressDraft } from "../../testing/composedraft.testkit";
-import { steppedClock } from "../../testing/steppedclock";
 import {
   type Activity,
   activity202,
@@ -19,7 +17,9 @@ import {
   stubRoutes,
   WHY_ASK,
   WHY_LABEL,
-} from "./compose.testkit";
+} from "../../testing/compose.testkit";
+import { pressDraft } from "../../testing/composedraft.testkit";
+import { steppedClock } from "../../testing/steppedclock";
 import { ComposeWindow } from "./composewindow";
 
 beforeEach(installComposeClock);
@@ -269,9 +269,14 @@ describe("the composer's conversation pane", () => {
         onClose={vi.fn()}
       />,
     );
-    await user.click(
-      await screen.findByRole("button", { name: en["compose.selectedShow"] }),
-    );
+    const showOriginal = await screen.findByText(en["compose.selectedShow"]);
+    expect(showOriginal.getAttribute("aria-expanded")).toBe("false");
+    await user.click(showOriginal);
+    expect(
+      screen
+        .getByText(en["compose.selectedHide"])
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
     const quote = document.querySelector<HTMLElement>(".compose-earlier");
     if (!quote) throw new Error("reply quote is absent");
     expect(

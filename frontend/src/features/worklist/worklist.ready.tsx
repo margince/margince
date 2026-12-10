@@ -88,6 +88,7 @@ export function MeetingReadyVerb({ item }: Readonly<{ item: WorklistItem }>) {
   };
   return (
     <Button
+      action="ready"
       pending={ready.isPending}
       onClick={() =>
         ready.mutate(sent, {

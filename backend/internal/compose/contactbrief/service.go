@@ -135,13 +135,13 @@ func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) 
 	if err != nil {
 		return crmcontracts.ContactBrief{}, err
 	}
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
+	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
 	if err != nil {
 		return crmcontracts.ContactBrief{}, err
 	}
 
-	cached, found, err := s.cached(ctx, userID, contactID)
+	cached, found, err := s.cached(ctx, userID, contactID, fingerprint)
 	if err != nil {
 		return crmcontracts.ContactBrief{}, err
 	}
@@ -222,11 +222,12 @@ func wireSentences(in []Sentence) []crmcontracts.CompanyBriefSentence {
 	return out
 }
 
-// cached reads this user's brief for this contact. The store keys the row on
-// the reader, without which one rep would read a brief written from records
-// they may not share.
-func (s *Service) cached(ctx context.Context, userID ids.UserID, contactID ids.ContactID) (stored, bool, error) {
-	row, found, err := generatedsummary.Read(ctx, s.pool, userID, generatedsummary.ContactBrief(contactID))
+// cached reads this user's brief for this contact, or one another reader wrote
+// from the same input. Never one written from records this reader may not see.
+func (s *Service) cached(
+	ctx context.Context, userID ids.UserID, contactID ids.ContactID, fingerprint string,
+) (stored, bool, error) {
+	row, found, err := generatedsummary.Read(ctx, s.pool, userID, generatedsummary.ContactBrief(contactID), fingerprint)
 	if err != nil || !found {
 		return stored{}, false, err
 	}

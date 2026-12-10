@@ -1,3 +1,4 @@
+import { ClipboardCheck, Handshake, Lightbulb } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { DismissClaimButton } from "../../components/claimdismiss";
@@ -29,6 +30,7 @@ import {
   commitmentRows,
   type OverviewRow as Row,
   relatedDealsCard,
+  understandingCaptured,
   understandingRows,
 } from "./contactoverview.rows";
 import {
@@ -78,6 +80,7 @@ export function ContactCommitmentsCard({
         }
         // A card with nothing promised on a record whose mail holds no promise
         // is correct, not a gap.
+        glyph={ClipboardCheck}
         empty={
           claimsWithheld && tasksWithheld
             ? t("state.withheld")
@@ -230,7 +233,11 @@ export function ContactRelatedDealsCard({
   }
   if (card.state === "withheld") {
     return (
-      <OverviewCard title={title} empty={t("contact.commercial.withheld")} />
+      <OverviewCard
+        title={title}
+        glyph={Handshake}
+        empty={t("contact.commercial.withheld")}
+      />
     );
   }
   // A deal on the employer alone is not this contact's, so the card names
@@ -242,6 +249,7 @@ export function ContactRelatedDealsCard({
       action={
         <CardLink onPress={onOpenDeals}>{t("contact.card.deals")}</CardLink>
       }
+      glyph={Handshake}
       empty={t("contact.commercial.noDeal")}
       emptyAction={
         employer && (
@@ -290,6 +298,8 @@ export function ContactUnderstandingCard({
 }: Readonly<{ view: Contact360; firstName: string; onCorrect: () => void }>) {
   const t = useT();
   const rows = understandingRows(view, t);
+  // Three "nothing captured yet" rows say one thing, so the card says it once.
+  const captured = understandingCaptured(view);
   return (
     <OverviewCard
       title={t("contact.card.understandingTitle", { name: firstName })}
@@ -298,9 +308,10 @@ export function ContactUnderstandingCard({
           <CardLink onPress={onCorrect}>{t("contact.card.correct")}</CardLink>
         )
       }
-      empty={t("state.withheld")}
+      glyph={Lightbulb}
+      empty={rows ? t("contact.card.understandingEmpty") : t("state.withheld")}
     >
-      {rows && (
+      {rows && captured && (
         <OverviewList>
           {rows.map((row) => (
             <OverviewRow key={row.key} title={row.title} sub={row.sub} />

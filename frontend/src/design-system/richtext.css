@@ -96,6 +96,25 @@
   block-size: 14px;
 }
 
+/* Under a thumb a mark keeps its drawn size and takes the 44px target from a
+   layer; the marks space out so no two layers overlap. */
+@media (pointer: coarse) {
+  .richtext-bar {
+    gap: calc(44px - var(--controlHeight));
+  }
+  .richtext-foot > .richtext-btn {
+    margin-inline-start: calc(44px - var(--controlHeight));
+  }
+  .richtext-btn {
+    position: relative;
+  }
+  .richtext-btn::before {
+    content: "";
+    position: absolute;
+    inset: calc((100% - 44px) / 2);
+  }
+}
+
 .richtext-btn:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
@@ -115,26 +134,15 @@
   box-shadow: var(--focus-glow);
 }
 
-/* The writing surface. It is `rows` lines TALL and scrolls inside itself, the
- * way the `rows` on the plain `<textarea>` beside it already works — the
- * height arrives from the component, and this is the half of the pair that
- * makes a box of a fixed number of lines hold a message of any length.
- *
- * A floor rather than a height is what it used to be, and a floor is the one
- * thing this surface must not carry: the frame around it clips (`overflow:
- * clip` above, which is what keeps the focus ring's corners), and a host with
- * a height to give it — the reply drawer's fields column, which hands the
- * surface whatever the fields above it leave — then shrank the frame while the
- * surface underneath refused to follow. What that cut off was the end of the
- * message being written and the toolbar under it, with nothing left anywhere to
- * scroll to them. A height shrinks; that is the difference. */
-/* Type and ink are the reader's own, exactly as in the plain `.textarea` this
- * replaces on the same forms, and the inset is the field's. */
+/* The plain `.textarea`'s type, inset and bounds: three full lines empty, fifteen
+ * before it scrolls. The edge is the frame's, so the bounds count padding only. */
 .richtext-input {
   position: relative;
   font: inherit;
   color: inherit;
   padding: var(--inputPaddingY) var(--inputPaddingX);
+  min-block-size: calc(3lh + 2 * var(--inputPaddingY));
+  max-block-size: calc(15lh + 2 * var(--inputPaddingY));
   overflow-y: auto;
 }
 /* The frame's `:focus-within` draws the ring for the whole control. */
@@ -211,9 +219,6 @@
   border-color: var(--borderStrong);
 }
 
-/* A growing surface: `rows` is its floor, and it takes whatever height its
-   host's column hands the frame, then grows past it with the text. The host
-   scrolls, so nothing here clips. */
 /* A model is writing into an empty surface: its speck rows take the
    placeholder's place. The editor stays live under them, so whatever a reader
    types hides them through :empty, with no state of its own. */
@@ -234,17 +239,20 @@
   display: none;
 }
 
-.richtext.is-growing {
+/* A filling surface takes the height its host hands the frame and grows past it
+   with the text; the host scrolls, so nothing here clips or caps. */
+.richtext.is-filling {
   display: flex;
   flex-direction: column;
 }
-.richtext.is-growing > .richtext-input {
+.richtext.is-filling > .richtext-input {
   flex: 1 0 auto;
+  max-block-size: none;
   overflow-y: visible;
 }
 /* The host scrolls, so the toolbar sticks to the bottom of the visible part of
    the field; a selection near the top of a long text stays in its reach. */
-.richtext.is-growing > .richtext-foot {
+.richtext.is-filling > .richtext-foot {
   position: sticky;
   bottom: 0;
 }

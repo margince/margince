@@ -237,7 +237,7 @@ export function InquiryTakeButton({ item }: Readonly<{ item: WorklistItem }>) {
   const [reviewing, setReviewing] = useState(false);
   return (
     <>
-      <Button onClick={() => setReviewing(true)}>
+      <Button action="take" onClick={() => setReviewing(true)}>
         {t("inquiry.assignment.take")}
       </Button>
       {reviewing && (

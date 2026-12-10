@@ -88,7 +88,7 @@ func (h Handlers) CompleteMfaChallenge(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, ratelimit.Refused(h.mfaAttempts))
 		return
 	}
-	id, token, err := h.svc.CompleteMFAChallenge(httpserver.WithRequestOrigin(r.Context(), r), userID, challenge, req.Code)
+	id, session, err := h.svc.CompleteMFAChallenge(httpserver.WithRequestOrigin(r.Context(), r), userID, challenge, req.Code, presentedDeviceProof(r))
 	if err != nil {
 		if errors.Is(err, errBadMFACode) || errors.Is(err, errMFANotEnrolled) || errors.Is(err, errAccountLocked) {
 			httperr.Unauthorized(w, r, "the code, or the challenge, is not valid")
@@ -97,7 +97,8 @@ func (h Handlers) CompleteMfaChallenge(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
-	setSessionCookie(w, token, h.svc.sessionLifetimes().Absolute)
+	setSessionCookie(w, session.Token, h.svc.sessionLifetimes().Absolute)
+	setDeviceCookie(w, session.DeviceProof)
 	// The same response builder /me and /auth/login use.
 	httperr.WriteJSON(w, http.StatusOK, h.meResponse(r.Context(), id))
 }

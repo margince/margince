@@ -483,6 +483,13 @@ export const TaskStates: Story = {
         isDone: false,
         terms: "Lena Fischer · Due 6 Dec 2026",
       }),
+      entry("task-late", "2026-08-13T15:00:00Z", {
+        kind: "task",
+        title: "Call back about the delivery date",
+        isDone: false,
+        overdue: true,
+        terms: "Lena Fischer · Due 1 Aug 2026",
+      }),
       entry("task-done", "2026-08-13T09:00:00Z", {
         kind: "task",
         title: "Confirm the meeting",
@@ -631,7 +638,9 @@ export const NotesAnAgentLogged: Story = {
   ),
 };
 
-export const ThreadSplitIntoParts: Story = {
+// A thread is one row at its newest message, whatever was logged between its
+// messages; the earlier one waits behind the row's expander.
+export const ThreadFoldsWhole: Story = {
   render: () => (
     <GroupedTimelineList
       zone={ZONE}
@@ -658,7 +667,107 @@ export const ThreadSplitIntoParts: Story = {
   ),
 };
 
-export const ThreadSplitIntoPartsDark: Story = {
-  ...ThreadSplitIntoParts,
+export const ThreadFoldsWholeDark: Story = {
+  ...ThreadFoldsWhole,
   globals: { theme: "dark" },
+};
+
+const LONG_MAIL =
+  "Could we review the implementation scope together? The team needs to confirm the rollout sequence, the acceptance criteria and the support window before we agree on the next step. Please send the revised scope so we can discuss it. ".repeat(
+    3,
+  );
+
+export const ExpandMailOnTheRail: Story = {
+  render: () => (
+    <TimelineList
+      zone={ZONE}
+      entries={[
+        entry("expand-rail", "2026-08-14T15:20:00Z", {
+          emailSummary: {
+            ...summaryOf("expand-rail", 0),
+            subject: "Scope review",
+            preview: LONG_MAIL,
+          },
+          onOpenEmail: () => {},
+        }),
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout
+    const row = canvasElement.querySelector(".emailentry");
+    const body = canvasElement.querySelector(".tl-body");
+    if (!(row instanceof HTMLElement) || !(body instanceof HTMLElement))
+      throw new Error("Mail row missing");
+    const rowBox = row.getBoundingClientRect();
+    const bodyBox = body.getBoundingClientRect();
+    if (
+      Math.abs(rowBox.left - bodyBox.left) > 1 ||
+      getComputedStyle(row).paddingTop !== "0px"
+    )
+      throw new Error("Mail no longer aligns with its rail");
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Show more" }),
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Show less" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
+let threadOpenCount = 0;
+export const ExpandMailInsideAThread: Story = {
+  render: () => {
+    threadOpenCount = 0;
+    return (
+      <ul className="timeline">
+        <ThreadRow
+          zone={ZONE}
+          group={{
+            id: "expand-thread",
+            kind: "thread",
+            partial: false,
+            entries: [
+              entry("expand-thread-mail", "2026-08-14T15:20:00Z", {
+                direction: "inbound",
+                counterparts: "Dana Buyer",
+                emailSummary: {
+                  ...summaryOf("expand-thread-mail", 0),
+                  preview: LONG_MAIL,
+                },
+                onOpenEmail: () => {
+                  threadOpenCount++;
+                },
+              }),
+            ],
+          }}
+        />
+      </ul>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout
+    const canvas = within(canvasElement);
+    const toggle = await canvas.findByRole("button", { name: "Show more" });
+    toggle.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(
+      canvas.getByRole("button", { name: "Show less" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await expect(threadOpenCount).toBe(0);
+    await userEvent.click(canvas.getByRole("button", { name: "Show less" }));
+    await expect(threadOpenCount).toBe(0);
+    const words = canvasElement.querySelector(".emailentry__words");
+    if (!(words instanceof HTMLElement)) throw new Error("Mail words missing");
+    const box = words.getBoundingClientRect();
+    const opener = canvasElement.querySelector(".tl-msg-opener");
+    if (
+      !(opener instanceof HTMLElement) ||
+      document.elementFromPoint(box.left + 2, box.top + 2) !== opener
+    )
+      throw new Error("Words no longer open the reader");
+    await userEvent.click(opener);
+    await expect(threadOpenCount).toBe(1);
+  },
 };

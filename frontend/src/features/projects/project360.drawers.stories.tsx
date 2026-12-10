@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen } from "storybook/test";
+import { en } from "../../i18n/en";
 import { project, project360 } from "../../testing/projects.fixtures";
 import {
   emptyPage,
@@ -73,6 +74,15 @@ export const AllTasks: Story = {
   play: async () => {
     // state: the drawer draws its rows only after its reads answer.
     await screen.findByRole("dialog", { name: "All tasks" });
+  },
+};
+
+/** The full history opens on the project's dated line, then the list. */
+export const History: Story = {
+  render: drawer("history"),
+  play: async () => {
+    // state: the drawer draws its rows only after its reads answer.
+    await screen.findByRole("dialog", { name: en["record.fullHistory"] });
   },
 };
 

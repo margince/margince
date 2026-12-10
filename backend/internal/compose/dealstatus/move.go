@@ -24,7 +24,6 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
-	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/nextstep"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -88,7 +87,7 @@ func nextMove(f facts) crmcontracts.DealStatusCardMove {
 			subject = said.Say(statusWords.Meeting)
 		}
 		return ruleMove(rulePrepareMeeting,
-			fmt.Sprintf(said.Say(statusWords.Prepare), said.until(f.now, meetingDay(meeting, f.loc), f.loc)),
+			fmt.Sprintf(said.Say(statusWords.Prepare), said.until(daysToMeeting(meeting, f.now, f.loc))),
 			map[string]any{argActivityID: activityID},
 			untimed(&activityID, fmt.Sprintf(said.Say(statusWords.Booked), subject)))
 	}
@@ -162,7 +161,7 @@ func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
 	}
 	activityID := openapi_types.UUID(meeting.ID)
 	return ruleMove(ruleFarMeeting,
-		fmt.Sprintf(said.Say(statusWords.FarMeeting), said.until(f.now, meetingDay(meeting, f.loc), f.loc)),
+		fmt.Sprintf(said.Say(statusWords.FarMeeting), said.until(daysToMeeting(meeting, f.now, f.loc))),
 		map[string]any{argActivityID: activityID},
 		untimed(&activityID, fmt.Sprintf(said.Say(statusWords.Booked), subject)))
 }
@@ -465,17 +464,7 @@ func (said statusCopy) since(now time.Time, then occurredday.Moment, loc *time.L
 	return said.spell(occurredday.DaysSince(then, now, loc))
 }
 
-// meetingDay is when the booked meeting falls for a day count. A day meeting
-// counts by its own date, not by where its stored noon falls in loc.
-func meetingDay(meeting activities.BookedMeeting, loc *time.Location) time.Time {
-	if !occurredday.IsDay(meeting.Precision) {
-		return meeting.StartsAt
-	}
-	return occurredday.Begins(meeting.StartsAt, loc)
-}
-
-func (said statusCopy) until(now, then time.Time, loc *time.Location) string {
-	days := elapsed.Days(now, then, loc)
+func (said statusCopy) until(days int) string {
 	switch days {
 	case 0:
 		return said.Say(statusWords.Today)

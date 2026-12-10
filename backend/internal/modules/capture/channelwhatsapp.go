@@ -124,7 +124,11 @@ func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppR
 }
 
 func readWhatsApp(ctx context.Context, tx pgx.Tx, id ids.UUID) (WhatsAppConnection, error) {
-	return scanWhatsAppConnection(tx.QueryRow(ctx, `SELECT `+whatsappColumns+` FROM channel_connection WHERE id = $1`, id))
+	c, err := scanWhatsAppConnection(tx.QueryRow(ctx, `SELECT `+whatsappColumns+` FROM channel_connection WHERE id = $1`, id))
+	if err != nil {
+		return c, err
+	}
+	return c, hideUnseenFailedMedia(ctx, tx, &c.ChatHealth)
 }
 
 func newVerifyToken() (string, error) {

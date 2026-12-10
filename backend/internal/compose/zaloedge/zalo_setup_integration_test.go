@@ -197,6 +197,8 @@ type hookVault struct {
 	keyvault.Vault
 	beforePut, beforeDelete func()
 	deleteErr               error
+	// putErr, while set, is what every Put answers.
+	putErr error
 }
 
 func (h *hookVault) Delete(ctx context.Context, ws ids.WorkspaceID, ref keyvault.Ref) error {
@@ -214,6 +216,9 @@ func (h *hookVault) Put(ctx context.Context, ws ids.WorkspaceID, secret []byte) 
 	if hook := h.beforePut; hook != nil {
 		h.beforePut = nil
 		hook()
+	}
+	if h.putErr != nil {
+		return "", h.putErr
 	}
 	return h.Vault.Put(ctx, ws, secret)
 }

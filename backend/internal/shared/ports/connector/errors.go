@@ -71,6 +71,11 @@ var ErrClarificationRecipient = errors.New("a company account asks only a verifi
 // bounded re-list; the registry records the class, nothing more.
 var ErrCursorGone = errors.New("connector: sync cursor no longer valid")
 
+// ErrSourceRefused marks a source that cannot be read at all, such as a damaged
+// file. Another attempt reads the same bytes and fails the same way, so the
+// run ends instead of retrying.
+var ErrSourceRefused = errors.New("connector: the source cannot be read")
+
 // ErrRateLimited is the errors.Is target for RateLimitedError.
 var ErrRateLimited = errors.New("connector: provider rate limit")
 

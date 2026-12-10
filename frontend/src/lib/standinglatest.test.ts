@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
 import { UTC_ZONE } from "../format/timezone";
 import { en } from "../i18n/en";
-import { latestWord } from "./standinglatest";
+import { heardRows, latestEvidence, latestWord } from "./standinglatest";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -162,5 +162,46 @@ describe("latestWord", () => {
       body: "> said as it was",
     });
     expect(latestWord([transcript], words)?.text).toBe("> said as it was");
+  });
+});
+
+describe("heardRows", () => {
+  const unattributed = row({
+    id: "chat",
+    kind: "message",
+    occurred_at: "2026-08-12T10:00:00Z",
+    direction: "inbound",
+    body: "Can you quote for 40 vans?",
+  });
+
+  it("leaves out a message from them later than the served last-from-them", () => {
+    expect(
+      heardRows(
+        [theirMail, unattributed, margincesNote],
+        theirMail.occurred_at,
+      ),
+    ).toEqual([theirMail, margincesNote]);
+  });
+
+  it("keeps every row of ours, and none of theirs when none was counted", () => {
+    expect(heardRows([theirMail, margincesNote], null)).toEqual([
+      margincesNote,
+    ]);
+  });
+});
+
+describe("latestEvidence", () => {
+  it("heads the quote with what said it and when", () => {
+    expect(latestEvidence(latestWord([theirMail], words))).toEqual({
+      head: "Email · From Dana Reyes · 5 Aug",
+      quote: "We would like to start with parts 1 and 2a.",
+      byMargince: false,
+      activityId: "mail",
+      onOpen: undefined,
+    });
+  });
+
+  it("has no evidence when nothing was said", () => {
+    expect(latestEvidence(undefined)).toBeUndefined();
   });
 });

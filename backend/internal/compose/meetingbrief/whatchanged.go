@@ -36,7 +36,7 @@ import (
 // does not reset the baseline.
 func (s *Service) readLastSpoke(ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time) (Occurred, bool, error) {
 	actor, ok := principal.Actor(ctx)
-	if !ok || actor.UserID == (ids.UUID{}) || len(room.Room) == 0 {
+	if !ok || actor.UserID == (ids.UUID{}) || len(room.Room) == 0 && len(room.Leads) == 0 {
 		// An agent on a passport reads as the human behind it; a principal with
 		// no user has never spoken to anyone.
 		return Occurred{}, false, nil
@@ -50,6 +50,7 @@ func (s *Service) readLastSpoke(ctx context.Context, tx pgx.Tx, room meeting, pr
 	opensPos := arg(room.Opens)
 	happened := relstrength.InteractionCountsAtSQL("a", fmt.Sprintf("$%d", arg(now)))
 	contactsPos := arg(room.Room)
+	leadsPos := arg(room.Leads)
 	scope, err := auth.ActivityDiscoverClause(ctx, "a", arg)
 	if err != nil {
 		return Occurred{}, false, err
@@ -79,11 +80,12 @@ func (s *Service) readLastSpoke(ctx context.Context, tx pgx.Tx, room meeting, pr
 		 WHERE a.id <> $%d AND a.archived_at IS NULL
 		   AND %s
 		   AND %s
-		   AND EXISTS (SELECT 1 FROM activity_link l
+		   AND (EXISTS (SELECT 1 FROM activity_link l
 		                WHERE l.activity_id = a.id AND l.entity_type = 'contact' AND l.contact_id = ANY($%d))
+		        OR %s)
 		   AND %s AND %s
 		 ORDER BY a.occurred_at DESC, a.id DESC
-		 LIMIT 1`, mePos, roomPos, occurredday.BeforeSQL("a", fmt.Sprintf("$%d", opensPos)), happened, contactsPos, scope, within), args...).Scan(&last.At, &last.DateOnly)
+		 LIMIT 1`, mePos, roomPos, occurredday.BeforeSQL("a", fmt.Sprintf("$%d", opensPos)), happened, contactsPos, leadLinkedSQL("a", leadsPos), scope, within), args...).Scan(&last.At, &last.DateOnly)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Occurred{}, false, nil
 	}

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useRef, useState } from "react";
+import { useActionGlyph } from "../design-system/button";
 import {
   type ListOpener,
   ListPopover,
@@ -33,8 +34,6 @@ type OwnerPickProps = Readonly<{
   /** The list and record reads the write makes stale, as `useUpdateRecord` names them. */
   invalidate: string;
   recordKey: string;
-  /** The trigger's face and the list's name. */
-  label?: string;
   /** Another write on the record is out: every row refuses a pick until it lands. */
   pending?: boolean;
   /** Runs once the write has landed and the list has closed. */
@@ -64,7 +63,6 @@ export function OwnerPick({
   unassign,
   invalidate,
   recordKey,
-  label,
   reasonId,
   pending = false,
   onAssigned,
@@ -72,6 +70,7 @@ export function OwnerPick({
   onClose,
 }: OwnerPickProps) {
   const t = useT();
+  const glyph = useActionGlyph("changeOwner");
   const [ownOpen, setOwnOpen] = useState(false);
   const open = callerOpen ?? ownOpen;
   const [opened, setOpened] = useState(record);
@@ -143,7 +142,7 @@ export function OwnerPick({
       ? [{ id: UNASSIGNED, name: t("lead.unassigned") }, ...colleagues]
       : colleagues;
   const current = record.owner_id ?? (unassign ? UNASSIGNED : undefined);
-  const title = label ?? t("ownerPick.change");
+  const title = t("ownerPick.change");
 
   const change = (next: boolean) => {
     // Held open while the write is out, so its refusal has somewhere to land.
@@ -158,7 +157,17 @@ export function OwnerPick({
   };
   const opening: ListOpener =
     onClose === undefined
-      ? { label: title, reasonId, open, onOpenChange: change }
+      ? {
+          label: (
+            <>
+              {glyph}
+              {title}
+            </>
+          ),
+          reasonId,
+          open,
+          onOpenChange: change,
+        }
       : { opener: "caller", open, onClose: () => change(false) };
 
   return (

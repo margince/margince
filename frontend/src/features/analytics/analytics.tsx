@@ -5,6 +5,7 @@ import { PageHeadAction } from "../../components/pageheadaction";
 import { Button, PendingBody } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FilterBar } from "../../design-system/filterbar";
+import { FlatPanelHeads } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { type Locale, useLocale, useT } from "../../i18n";
@@ -153,36 +154,39 @@ export function AnalyticsScreen({
         />
         <AnalyticsViewsSlot.Provider value={viewsSlot}>
           <div className="analytics-body page-pane">
-            <ReviewActionsContext
-              value={reviewActions ?? inheritedReviewActions}
-            >
-              {holding ? (
-                <PendingBody label={t("analytics.sections")} />
-              ) : refusedScope && context.data ? (
-                <ScopeRefused
-                  fallback={context.data.default_scope}
-                  allowed={context.data.allowed_scopes}
-                />
-              ) : (
-                <Suspense
-                  fallback={<PendingBody label={t("analytics.sections")} />}
-                >
-                  <SectionBody
-                    section={section}
-                    locale={locale}
-                    context={context.data}
-                    contextQuery={context}
-                    selection={selection}
-                    onSelectScope={selectScope}
-                    scopeControl={scopeControl}
-                    stages={stagesOfEveryPipeline(
-                      pipelinesQuery.data ?? [],
-                      (name) => t("analytics.retiredPipeline", { name }),
-                    )}
+            {/* One sheet of sections: every panel head is flat, one title size. */}
+            <FlatPanelHeads value>
+              <ReviewActionsContext
+                value={reviewActions ?? inheritedReviewActions}
+              >
+                {holding ? (
+                  <PendingBody label={t("analytics.sections")} />
+                ) : refusedScope && context.data ? (
+                  <ScopeRefused
+                    fallback={context.data.default_scope}
+                    allowed={context.data.allowed_scopes}
                   />
-                </Suspense>
-              )}
-            </ReviewActionsContext>
+                ) : (
+                  <Suspense
+                    fallback={<PendingBody label={t("analytics.sections")} />}
+                  >
+                    <SectionBody
+                      section={section}
+                      locale={locale}
+                      context={context.data}
+                      contextQuery={context}
+                      selection={selection}
+                      onSelectScope={selectScope}
+                      scopeControl={scopeControl}
+                      stages={stagesOfEveryPipeline(
+                        pipelinesQuery.data ?? [],
+                        (name) => t("analytics.retiredPipeline", { name }),
+                      )}
+                    />
+                  </Suspense>
+                )}
+              </ReviewActionsContext>
+            </FlatPanelHeads>
           </div>
         </AnalyticsViewsSlot.Provider>
       </OverviewNavigation>
@@ -337,16 +341,16 @@ function SectionBody({
       );
     default:
       return (
-        <>
-          {section === "delivery" && (
-            <p className="sub">{t("analytics.deliveryCoversAll")}</p>
-          )}
-          <ReportBoard
-            reports={SECTION_REPORTS[section]}
-            stages={stages}
-            locale={locale}
-          />
-        </>
+        <ReportBoard
+          reports={SECTION_REPORTS[section]}
+          stages={stages}
+          locale={locale}
+          note={
+            section === "delivery"
+              ? t("analytics.deliveryCoversAll")
+              : undefined
+          }
+        />
       );
   }
 }

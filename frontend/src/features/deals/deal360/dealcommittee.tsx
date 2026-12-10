@@ -1,26 +1,27 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The buying committee as two named sides. Our team lists who works the deal
-// and their jobs. Their team lists each seat with its role, engagement and last
-// message, then each seat the coverage rules find missing. A mark leads
-// every row, and the legend names every mark the card draws.
+// The buying committee as one list, our team and then their team. A row is a
+// face, a name and one line of facts. A seat Margince added carries its mark.
+// A row's verbs show while the row is hovered or holds focus.
 
+import { Plus, Sparkles } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../../api/schema";
-import { Badge } from "../../../design-system/atoms";
-import { Eyebrow } from "../../../design-system/eyebrow";
+import { Avatar } from "../../../design-system/avatar";
+import { Heading } from "../../../design-system/heading";
 import {
   SurfaceState,
   sectionState,
 } from "../../../design-system/surfacestate";
+import { useDetailTooltip } from "../../../design-system/tooltip";
 import { formatNumber } from "../../../format/format";
 import { type Locale, type Translator, useT } from "../../../i18n";
-import type { MessageKey } from "../../../i18n/en";
 import { navigate } from "../../../lib/router";
 import type { CommitteeColleague } from "./dealcommitteeteam";
 import {
   type CommitteeGapRow,
+  type CommitteeSeatRow,
   committeeRows,
   type SeatWroteOn,
 } from "./dealoverviewrows";
@@ -65,24 +66,24 @@ export function committeeContacts(
   return [...contacts.values()];
 }
 
-type Mark = "ours" | "engaged" | "quiet" | "gap";
-
-// The legend's order, which is the order the marks first appear on the card.
-const MARKS: readonly Mark[] = ["ours", "engaged", "quiet", "gap"];
-
-const MARK_WORDS: Record<Mark, MessageKey> = {
-  ours: "deal.committee.ourTeam",
-  engaged: "deal.committee.legendEngaged",
-  quiet: "deal.committee.legendQuiet",
-  gap: "deal.committee.legendGap",
-};
+/** What the card knows of one seat beyond the coverage read. */
+export type SeatExtras = Readonly<{
+  // Margince seated this contact itself, from what the deal's records name.
+  added: boolean;
+  // The seat's Edit and Remove, for a reader who may change it.
+  verbs?: ReactNode;
+}>;
 
 /** Seats a stakeholder for one gap; `describedBy` names the gap's words. */
-export type AddSeat = (gap: CommitteeGapRow, describedBy: string) => ReactNode;
+export type AddSeat = (
+  gap?: CommitteeGapRow,
+  describedBy?: string,
+) => ReactNode;
 
 /**
- * CommitteeReading draws both sides of the deal with the legend under them.
- * `addSeat` is absent for a reader who may not add a stakeholder.
+ * CommitteeReading draws our team, then their team, as one list. `addSeat` is
+ * absent for a reader who may not add a stakeholder; `seatExtras` and
+ * `colleagueVerbs` say what the card knows beyond the coverage read.
  */
 export function CommitteeReading({
   coverage,
@@ -94,6 +95,9 @@ export function CommitteeReading({
   roleLabel,
   wroteOn,
   addSeat,
+  seatExtras,
+  colleagueVerbs,
+  addColleague,
 }: Readonly<{
   coverage?: DealCoverage;
   withheld: boolean;
@@ -105,6 +109,11 @@ export function CommitteeReading({
   roleLabel: (role: string) => string;
   wroteOn?: SeatWroteOn;
   addSeat?: AddSeat;
+  seatExtras?: (contactId: string, name: string) => SeatExtras;
+  // The verb that names a colleague on the deal; absent for a reader who may
+  // not.
+  addColleague?: ReactNode;
+  colleagueVerbs?: (colleague: CommitteeColleague) => ReactNode;
 }>) {
   const t = useT();
   const oursId = useId();
@@ -123,91 +132,72 @@ export function CommitteeReading({
     seats.length + gaps.length,
     pending,
   );
-  const shown: Record<Mark, boolean> = {
-    ours: team.length > 0,
-    engaged: seats.some((seat) => seat.engaged),
-    quiet: seats.some((seat) => !seat.engaged),
-    gap: gaps.length > 0,
-  };
-  const drawn = MARKS.filter((mark) => shown[mark]);
   return (
     <div className="dc-committee">
-      <div className="dc-sides">
-        <section className="dc-side" aria-labelledby={oursId}>
-          <Eyebrow as="h3" size="xxsmall" id={oursId}>
-            {t("deal.committee.ourTeam")}
-          </Eyebrow>
-          <ul className="dc-rows">
-            {team.map((colleague) => (
-              <li key={colleague.key} className="dc-row">
-                <MarkDot mark="ours" />
+      <section className="dc-side" aria-labelledby={oursId}>
+        <Heading size="xxsmall" as="h3" className="dc-side-title" id={oursId}>
+          {t("deal.committee.ourTeam")}
+        </Heading>
+        <ul className="dc-rows">
+          {team.map((colleague) => (
+            <li key={colleague.key} className="dc-row">
+              <span className="dc-seat">
+                <Face name={colleague.name} identity={colleague.key} />
                 <span className="dc-row-text">
-                  <span className="dc-row-name">{colleague.name}</span>
-                  {colleague.jobs && (
-                    <span className="dc-row-sub">{colleague.jobs}</span>
-                  )}
-                  {colleague.carries && (
-                    <Badge tone="warning" wrap>
-                      {t("deal.committee.carriesContact")}
-                    </Badge>
+                  <ColleagueName
+                    name={colleague.name}
+                    added={colleague.added}
+                  />
+                  {(colleague.jobs || colleague.carries) && (
+                    <span className="dc-row-sub">
+                      {colleague.jobs}
+                      {colleague.jobs && colleague.carries && " · "}
+                      {colleague.carries && (
+                        <span className="dc-row-warn">
+                          {t("deal.committee.carriesContact")}
+                        </span>
+                      )}
+                    </span>
                   )}
                 </span>
-              </li>
-            ))}
-          </ul>
-          {teamUnread && (
-            <p className="t-caption">{t("deal.committee.teamUnread")}</p>
-          )}
-          {!teamUnread && !teamPending && team.length === 0 && (
-            <p className="t-caption">{t("assignments.empty")}</p>
-          )}
-        </section>
-        <section className="dc-side" aria-labelledby={theirsId}>
-          <Eyebrow as="h3" size="xxsmall" id={theirsId}>
-            {t("deal.committee.theirTeam")}
-          </Eyebrow>
-          <SurfaceState
-            loadingLabel={t("deal.committee.title")}
-            state={state}
-            emptyLabel={t("deal.standing.committee.none")}
-          >
-            <ul className="dc-rows">
-              {seats.map((seat) => (
-                <li key={seat.key} className="dc-row">
-                  <button
-                    type="button"
-                    className="dc-seat-open"
-                    onClick={() =>
-                      navigate({ screen: "contacts", id: seat.key })
-                    }
-                  >
-                    <MarkDot mark={seat.engaged ? "engaged" : "quiet"} />
-                    <span className="dc-row-text">
-                      <span className="dc-row-name">
-                        {seat.name ?? t("coverage.seatWithheld")}
-                      </span>
-                      <span className="dc-row-sub">{seat.sub}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {gaps.map((gap) => (
-                <GapRow key={gap.key} gap={gap} addSeat={addSeat} />
-              ))}
-            </ul>
-          </SurfaceState>
-        </section>
-      </div>
-      {drawn.length > 0 && (
-        <ul className="dc-legend" aria-label={t("deal.committee.legend")}>
-          {drawn.map((mark) => (
-            <li key={mark}>
-              <MarkDot mark={mark} />
-              {t(MARK_WORDS[mark])}
+              </span>
+              <RowVerbs>{colleagueVerbs?.(colleague)}</RowVerbs>
             </li>
           ))}
+          {addColleague && <AddRow>{addColleague}</AddRow>}
         </ul>
-      )}
+        {teamUnread && (
+          <p className="t-caption">{t("deal.committee.teamUnread")}</p>
+        )}
+        {!teamUnread && !teamPending && team.length === 0 && (
+          <p className="t-caption">{t("assignments.empty")}</p>
+        )}
+      </section>
+      <section className="dc-side" aria-labelledby={theirsId}>
+        <Heading size="xxsmall" as="h3" className="dc-side-title" id={theirsId}>
+          {t("deal.committee.theirTeam")}
+        </Heading>
+        <SurfaceState
+          loadingLabel={t("deal.committee.title")}
+          state={state}
+          emptyLabel={t("deal.standing.committee.none")}
+        >
+          <ul className="dc-rows">
+            {seats.map((seat) => (
+              <ContactRow key={seat.key} seat={seat} seatExtras={seatExtras} />
+            ))}
+            {gaps.map((gap) => (
+              <GapRow key={gap.key} gap={gap} addSeat={addSeat} />
+            ))}
+            {addSeat && gaps.length === 0 && <AddRow>{addSeat()}</AddRow>}
+          </ul>
+        </SurfaceState>
+        {state === "empty" && addSeat && (
+          <ul className="dc-rows">
+            <AddRow>{addSeat()}</AddRow>
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
@@ -219,21 +209,136 @@ function GapRow({
   const titleId = useId();
   return (
     <li className="dc-row dc-row-gap">
-      <MarkDot mark="gap" />
-      <span className="dc-row-text">
-        <span className="dc-row-name" id={titleId}>
-          {gap.title}
+      <span className="dc-seat">
+        <span className="dc-face dc-face-open" aria-hidden="true">
+          <Plus />
         </span>
-        {addSeat?.(gap, titleId)}
+        <span className="dc-row-text">
+          <span className="dc-row-name" id={titleId}>
+            {gap.title}
+          </span>
+          {addSeat?.(gap, titleId)}
+        </span>
       </span>
     </li>
   );
 }
 
-// The mark is the picture. The words beside it and the legend say what it
-// means, so a reader of the text alone loses nothing.
-function MarkDot({ mark }: Readonly<{ mark: Mark }>) {
-  return <span className={`dc-dot dc-dot-${mark}`} aria-hidden="true" />;
+// Each team ends on the same row that adds to it: an open face, then the verb
+// where a name would stand. A missing seat is that row with the gap named.
+function AddRow({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <li className="dc-row">
+      <span className="dc-seat">
+        <span className="dc-face dc-face-open" aria-hidden="true">
+          <Plus />
+        </span>
+        <span className="dc-row-text">{children}</span>
+      </span>
+    </li>
+  );
+}
+
+// The face is the seat's picture. Engagement is in the words under the
+// name, so the dot on the face only repeats it for the eye.
+function Face({
+  name,
+  identity,
+  engaged,
+}: Readonly<{ name: string; identity: string; engaged?: boolean }>) {
+  return (
+    <span className="dc-face" aria-hidden="true">
+      <Avatar name={name} identity={identity} />
+      {engaged && <span className="dc-face-engaged" />}
+    </span>
+  );
+}
+
+// A contact's row is one button, so the button raises the mark's tip on
+// focus. A second tab stop inside it would nest one control in another.
+function ContactRow({
+  seat,
+  seatExtras,
+}: Readonly<{
+  seat: CommitteeSeatRow;
+  seatExtras?: (contactId: string, name: string) => SeatExtras;
+}>) {
+  const t = useT();
+  const name = seat.name ?? t("coverage.seatWithheld");
+  const extras = seatExtras?.(seat.key, name);
+  const added = extras?.added ?? false;
+  const { ref, trigger, tip } = useDetailTooltip<HTMLButtonElement>(
+    t("deal.committee.added"),
+    false,
+  );
+  return (
+    <li className="dc-row">
+      <button
+        type="button"
+        className="dc-seat dc-seat-open"
+        onClick={() => navigate({ screen: "contacts", id: seat.key })}
+        {...(added ? { ref, ...trigger } : {})}
+      >
+        <Face name={name} identity={seat.key} engaged={seat.engaged} />
+        <span className="dc-row-text">
+          <span className="dc-row-name">
+            {name}
+            {added && (
+              <>
+                {" "}
+                <AddedMark />
+              </>
+            )}
+          </span>
+          <span className="dc-row-sub">{seat.sub}</span>
+        </span>
+      </button>
+      {added && tip}
+      <RowVerbs>{extras?.verbs}</RowVerbs>
+    </li>
+  );
+}
+
+// The indigo mark says an agent of ours chose this seat. The hidden words say
+// so for a reader who cannot see the glyph.
+function AddedMark() {
+  const t = useT();
+  return (
+    <span className="dc-added">
+      <Sparkles aria-hidden="true" />
+      <span className="sr-only">{t("deal.committee.added")}</span>
+    </span>
+  );
+}
+
+// A colleague's row is no control, so the mark takes its own tab stop.
+function ColleagueName({
+  name,
+  added,
+}: Readonly<{ name: string; added: boolean }>) {
+  const t = useT();
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
+    t("deal.committee.added"),
+  );
+  return (
+    <span className="dc-row-name">
+      {name}
+      {added && (
+        <>
+          {" "}
+          <span ref={ref} className="dc-added" {...trigger}>
+            <Sparkles aria-hidden="true" />
+            <span className="sr-only">{t("deal.committee.added")}</span>
+          </span>
+          {tip}
+        </>
+      )}
+    </span>
+  );
+}
+
+function RowVerbs({ children }: Readonly<{ children?: ReactNode }>) {
+  return children ? <span className="dc-row-verbs">{children}</span> : null;
 }
 
 /**

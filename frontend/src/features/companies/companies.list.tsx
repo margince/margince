@@ -66,9 +66,9 @@ import type { Company } from "./companies";
 import { DORMANCY_LABELS, DORMANCY_RUNGS } from "./companyactivity";
 import { offerDomainContacts } from "./companycontacts/domaincontacts";
 import { announceCompanyDuplicates } from "./companyduplicates";
-import { displayHost } from "./companyheader";
 import { partnerMarkText } from "./companymarks";
 import { companyTypeLabel, useCompanyTypeDirectory } from "./companytypes";
+import { displayHost } from "./companywebsite";
 
 // The stages of an account we deliver for, in funnel order. The Customers tab and
 // the Lifecycle option that names them hold the same value, so the two agree.
@@ -227,7 +227,10 @@ export function CompaniesScreen({
         refusal={refusal}
         action={
           <>
-            <Button onClick={() => navigate({ screen: "partners" })}>
+            <Button
+              action="open"
+              onClick={() => navigate({ screen: "partners" })}
+            >
               {t("nav.partners")}
             </Button>
             <CreateAction
@@ -262,6 +265,7 @@ export function CompaniesScreen({
               <span className="avatar-row">
                 <Avatar
                   identity={company.id}
+                  kind="company"
                   name={company.display_name}
                   src={company.logo_url}
                 />

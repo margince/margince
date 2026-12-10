@@ -3,7 +3,6 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
-  fireEvent,
   render as rtlRender,
   screen,
   waitFor,
@@ -13,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { carryCard } from "../../testing/boardcarry";
 import { showLayout } from "../../testing/listquery.testkit";
 import { openViewStep } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
@@ -455,21 +455,8 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
     render(<LeadsScreen />);
 
     await showLayout(userEvent.setup(), "Board");
-    const card = await screen.findByText("Jonas Petersen");
-    const workingColumn = screen.getByRole("region", { name: "Contacted" });
-
-    // jsdom ships no DataTransfer, so the drag carries the same two methods
-    // the handlers actually use — setData on the way out, getData on the way
-    // in. Anything richer would be a mock of a thing this code never touches.
-    const carried = new Map<string, string>();
-    const data = {
-      setData: (key: string, value: string) => carried.set(key, value),
-      getData: (key: string) => carried.get(key) ?? "",
-    };
-    fireEvent.dragStart(card.closest("button") as HTMLElement, {
-      dataTransfer: data,
-    });
-    fireEvent.drop(workingColumn, { dataTransfer: data });
+    await screen.findByText("Jonas Petersen");
+    carryCard("l-1", "contacted");
 
     await waitFor(() => expect(patched.length).toBe(1));
     expect(patched[0].body).toMatchObject({ status: "contacted" });
@@ -558,7 +545,7 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
   // `writable` is what the server's write gate would answer on a mutation.
   // Holding lead.update on the object must not offer Edit, Promote or field
   // edits on a colleague's lead.
-  it("refuses every write on a live lead this caller may not change, from the one sentence it prints", async () => {
+  it("offers no write on a live lead this caller may not change, and says why once", async () => {
     stubFetch(async () =>
       jsonResponse({ ...lead, owner_id: "u-other", writable: false }),
     );
@@ -566,20 +553,13 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
 
     const sentence =
       "You cannot change this lead. Ask its owner to share it, or an administrator for edit access.";
-    // The band says it once for the page.
     expect((await screen.findAllByText(sentence)).length).toBeGreaterThan(0);
-    // Each verb is refused in place, and the id it describes itself by
-    // resolves to that one sentence — a disabled button whose reason is
-    // nowhere on the page is a dead button.
+    // A verb this reader cannot use is left out, so no dead button stands
+    // where the sentence already says why.
     await openLeadActions();
-    for (const testId of ["lead-qualify", "lead-disqualify"]) {
-      const control = await screen.findByTestId(testId);
-      expect(control.hasAttribute("disabled")).toBe(true);
-      expect(
-        document.getElementById(control.getAttribute("aria-describedby") ?? "")
-          ?.textContent,
-      ).toBe(sentence);
-    }
+    await screen.findByRole("button", { name: en["record.copyLink"] });
+    expect(screen.queryByTestId("lead-qualify")).toBeNull();
+    expect(screen.queryByTestId("lead-disqualify")).toBeNull();
     // The rows read as text with no Edit, the same shape a closed lead takes.
     expect(screen.queryByRole("button", { name: "Edit About" })).toBeNull();
   });

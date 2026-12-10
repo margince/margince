@@ -346,10 +346,14 @@ test.describe("calling a contact", () => {
         await page.keyboard.press("Tab");
       }
       await expect(number).toBeFocused();
-      await page.keyboard.press("Tab");
-      await expect(
-        dialog.getByRole("button", { name: de["callAction.chats"] }),
-      ).toBeFocused();
+      for (const app of ["WhatsApp", "Telegram", "Zalo"]) {
+        await page.keyboard.press("Tab");
+        await expect(
+          dialog.getByRole("link", {
+            name: de["callAction.openChat"].replace("{app}", app),
+          }),
+        ).toBeFocused();
+      }
       await page.keyboard.press("Tab");
       await expect(copy).toBeFocused();
       await page.keyboard.press("Tab");

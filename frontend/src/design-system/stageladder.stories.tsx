@@ -355,7 +355,7 @@ function nineBars() {
 }
 
 /**
- * The bars shape with nine long stage names, at the width How it stands gives
+ * The bars shape with nine long stage names, at the width the Focus card gave
  * the ladder on a deal page in a 1280px window. A bar never cuts its name, so
  * the run scrolls under a fade and a button at each clipped end.
  */
@@ -372,7 +372,7 @@ export const BarsNineStagesAt1280: Story = {
   },
 };
 
-/** The same bars at the width How it stands has in a 1500px window. */
+/** The same bars at the width the Focus card has in a 1500px window. */
 export const BarsNineStagesAt1500: Story = {
   render: () => (
     <div style={{ inlineSize: 729 }}>
@@ -420,7 +420,7 @@ export const BarsTwelveStagesPhone: Story = {
 };
 
 /**
- * The bars shape inside How it stands: a deal drifting at its third of seven
+ * The bars shape in a stage chip's popover: a deal drifting at its third of seven
  * stages, each stage with the days it held. The current bar takes the
  * verdict's warning tone, and "Move to" names the stage after it.
  */

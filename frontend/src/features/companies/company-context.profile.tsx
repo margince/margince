@@ -281,7 +281,6 @@ function CompanyFieldInput({
           <Textarea
             {...control}
             ref={asked}
-            rows={3}
             value={value}
             onChange={(event) => change(event.target.value)}
           />

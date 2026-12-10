@@ -5,8 +5,10 @@ import {
   awaitingFirstPoll,
   businessAccountProgress,
   businessAccountState,
+  credentialRefusal,
   deliveriesRefused,
   filingDelayed,
+  mediaFailureReason,
   notPolledReason,
   polledRecently,
   pollStopped,
@@ -31,8 +33,17 @@ describe("business connection evidence", () => {
     ).toEqual({ tone: "success", label: "connectors.business.receiving" });
   });
 
+  it("names refused credentials as a Telegram bot does, whatever came in", () => {
+    expect(
+      businessAccountState({
+        status: "reauth_required",
+        lastReceivedAt: "2026-11-01T10:00:00Z",
+        lastErrorClass: "auth",
+      }),
+    ).toEqual({ tone: "warning", label: "connectors.statusReauth" });
+  });
+
   it.each([
-    { status: "reauth_required" },
     { status: "connected", lastErrorClass: "auth" },
     { status: "connected", lastErrorClass: "retained_events" },
     { status: "connected", lastErrorClass: "forbidden" },
@@ -75,13 +86,33 @@ it("explains missing messaging permission without asking for new credentials", (
   ).toBe(en["connectors.business.permissionHelp"]);
 });
 
+it("says why the provider refused the credentials, in the provider's words", () => {
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const meta = "connectors.whatsapp.tokenRefused" as const;
+  expect(credentialRefusal({ status: "reauth_required" }, say, meta)).toBe(
+    en[meta],
+  );
+  expect(credentialRefusal({ status: "connected" }, say, meta)).toBeNull();
+  expect(
+    credentialRefusal({ status: "reauth_required" }, say, undefined),
+  ).toBeNull();
+  expect(
+    credentialRefusal(
+      { status: "reauth_required", tokenRenewalRefusal: "grant_refused" },
+      say,
+      meta,
+    ),
+  ).toBe(en["connectors.zalo.renewal.grantRefused"]);
+});
+
 it("keeps credential guidance visible while capture is off", () => {
   const paused = { status: "reauth_required", captureEnabled: false };
   const say: ReturnType<typeof useT> = (key, params) =>
     translate("en", key, params);
   expect(businessAccountState(paused)).toEqual({
     tone: "warning",
-    label: "connectors.business.attention",
+    label: "connectors.statusReauth",
   });
   expect(businessAccountProgress(paused, say, () => "unused")).toContain(
     en["connectors.business.reauthHelp"],
@@ -185,6 +216,21 @@ describe("a business account whose bot stopped", () => {
     });
     expect(progress).toContain(en["connectors.business.permissionHelp"]);
     expect(progress).not.toContain(en["connectors.tgbiz.botStopped"]);
+  });
+
+  it("sends a paused row to Retry only after Resume capture", () => {
+    const account = {
+      status: "connected",
+      captureEnabled: false,
+      lastReceivedAt: ago(5),
+      lastErrorClass: "processing",
+    };
+    const progress = businessAccountProgress(account, say, () => "at");
+    expect(progress).toContain(en["connectors.business.processingErrorPaused"]);
+    expect(progress.indexOf(en["connectors.capture.resume"])).toBeLessThan(
+      progress.indexOf(en["connectors.business.retryEvents"]),
+    );
+    expect(progress).not.toContain(en["connectors.business.processingError"]);
   });
 
   it("still waits for approval first", () => {
@@ -474,5 +520,40 @@ describe("an account approved before that waits for approval again", () => {
         { reapproval: "stale" },
       ),
     ).not.toContain("stale");
+  });
+});
+
+describe("an account whose messages lost files to failed downloads", () => {
+  const plural = (
+    base: Parameters<typeof translatePlural>[1],
+    count: number,
+    params?: Record<string, string>,
+  ) => translatePlural("en", base, count, params);
+  const lost = {
+    status: "connected",
+    lastReceivedAt: "2026-11-01T10:00:00Z",
+    failedMediaDownloads: 3,
+    failedMediaSince: "2026-11-02T09:00:00Z",
+  };
+  const reason = (account: Parameters<typeof mediaFailureReason>[0]) =>
+    mediaFailureReason(account, plural, String, (instant) => instant);
+
+  it("counts the lost files since when, and says their messages were filed", () => {
+    expect(reason(lost)).toBe(
+      "Since 2026-11-02T09:00:00Z, 3 files in messages could not be downloaded. Their messages were filed without them.",
+    );
+    expect(reason({ ...lost, failedMediaDownloads: 1 })).toBe(
+      "Since 2026-11-02T09:00:00Z, 1 file in messages could not be downloaded. Its message was filed without it.",
+    );
+  });
+
+  it("is quiet once a kept file set the count back to zero, and keeps the row's state", () => {
+    expect(
+      reason({ ...lost, failedMediaDownloads: 0, failedMediaSince: null }),
+    ).toBeNull();
+    expect(reason({ ...lost, failedMediaSince: null })).toBeNull();
+    expect(businessAccountState(lost).label).toBe(
+      "connectors.business.receiving",
+    );
   });
 });

@@ -74,10 +74,8 @@ function DealCardCompany({
   onOpen,
 }: Readonly<{
   deal: BoardDeal;
-  // The same press hook the deal's own link takes, for the same reason: a
-  // click that ends a drag is not a click on the company either, and a card
-  // that suppressed one link and not the other would open the account a rep
-  // was only moving.
+  // The same press hook the deal's own link takes, so a press the caller
+  // refuses opens neither the deal nor its company.
   onOpen?: (deal: BoardDeal, event: React.MouseEvent) => void;
 }>) {
   const t = useT();
@@ -273,6 +271,7 @@ function DealCardTitle({
         <Avatar
           name={deal.company}
           identity={deal.companyId}
+          kind="company"
           src={deal.companyLogoUrl}
         />
       )}
@@ -360,7 +359,6 @@ export function DealCard({
   onOpen,
   mailAside,
   actions,
-  dragHandlers,
   standing,
   closed,
 }: Readonly<{
@@ -370,10 +368,8 @@ export function DealCard({
   /** A link preserves new-tab and copy actions; this tier receives its route. */
   href: string;
   /**
-   * What a press does BESIDE following the link, and the reason the event
-   * comes with it: the board's card is draggable, and the click that ends a
-   * drag must not also navigate. A caller that needs to refuse the press calls
-   * `preventDefault` on the event it is handed.
+   * What a press does BESIDE following the link. A caller that needs to
+   * refuse the press calls `preventDefault` on the event it is handed.
    */
   onOpen?: (deal: BoardDeal, event: React.MouseEvent) => void;
   /**
@@ -384,10 +380,6 @@ export function DealCard({
   mailAside?: (deal: BoardDeal) => ReactNode;
   /** The card's verbs. See `DealCardActions`. */
   actions?: DealCardActions;
-  dragHandlers?: {
-    draggable: true;
-    onDragStart: (event: React.DragEvent) => void;
-  };
   /** Stage and seat, for a card off the board; a board column says the stage. */
   standing?: ReactNode;
   /** A closed deal's day, worded; null when no day was recorded. */
@@ -411,7 +403,7 @@ export function DealCard({
     // A div with a STRETCHED anchor inside it, not one anchor around
     // everything. The card also carries the company's link, and an anchor
     // inside an anchor is invalid markup the browser silently unnests.
-    <div className={classes} data-deal={deal.id} {...dragHandlers}>
+    <div className={classes} data-deal={deal.id}>
       {/* Staged and archived are about the CARD rather than the deal's
           health, so they alone lead it. */}
       {(deal.staged || deal.archived) && (
@@ -433,6 +425,7 @@ export function DealCard({
             <OverflowMenu
               inline
               label={t("record.moreActionsFor", { subject: deal.name })}
+              glyphs="action"
             >
               {menu}
             </OverflowMenu>

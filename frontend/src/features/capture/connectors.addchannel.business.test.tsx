@@ -43,7 +43,7 @@ async function connectWhatsApp(server: ReturnType<typeof fakeServer>) {
     WHATSAPP_FIELDS,
     "connectors.whatsapp.verifyAndConnect",
   );
-  await screen.findByText(en["connectors.whatsapp.checkAgain"]);
+  await screen.findByText(en["connectors.check.again"]);
   return mounted;
 }
 
@@ -137,9 +137,10 @@ describe("connecting a WhatsApp number", () => {
       ),
       expect.stringContaining(en["connectors.whatsapp.subscribedNow"]),
       expect.stringContaining(en["connectors.whatsapp.pairMatched"]),
+      expect.stringContaining(en["connectors.whatsapp.platformCloudApi"]),
     ]);
     expect(nextButton()).toBeEnabled();
-    await user.click(button("connectors.whatsapp.checkAgain"));
+    await user.click(button("connectors.check.again"));
     await waitFor(() =>
       expect(server.writes).toContain(
         "POST /channel-connections/whatsapp/wa-new/setup",
@@ -157,7 +158,7 @@ describe("connecting a WhatsApp number", () => {
     const server = fakeServer({ whatsappSetup: 502 });
     const { user } = await connectWhatsApp(server);
     expect(nextButton()).toBeEnabled();
-    await user.click(button("connectors.whatsapp.checkAgain"));
+    await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
@@ -243,6 +244,8 @@ describe("connecting a Zalo OA", () => {
     ).toHaveTextContent(/^crm\.example$/);
     await user.click(button("addChannel.zalo.copyDomain"));
     expect(clipboard.written).toEqual(["crm.example"]);
+    // Zalo's file goes in under the domain, before Zalo takes the webhook URL.
+    expect(await findButton("addChannel.zalo.verifierEnter")).toBeVisible();
 
     await user.click(nextButton());
     expect(screen.getByText(en["addChannel.zalo.secretKeyHelp"])).toBeVisible();
@@ -311,6 +314,11 @@ describe("connecting a Zalo OA", () => {
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: en["addChannel.zalo.copyDomain"] }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: en["addChannel.zalo.verifierEnter"],
+      }),
     ).not.toBeInTheDocument();
   });
 

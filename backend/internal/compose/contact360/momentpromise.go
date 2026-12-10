@@ -51,7 +51,7 @@ const (
 // here was how a contact owing nothing but an extracted commitment showed
 // "nothing needed" while the commitments card beneath said otherwise.
 func (said momentCopy) openPromiseMoment(ctx context.Context, now time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
-	next, ok := owedwork.Soonest(owedPromises(page, said.zone), now)
+	next, ok := owedwork.Soonest(said.ownPromises(page), now)
 	if !ok {
 		return crmcontracts.ContactMoment{}, false
 	}
@@ -201,7 +201,7 @@ func (said momentCopy) openPromiseWhyNow(now time.Time, task crmcontracts.Activi
 // and every other surface answering "what do we owe them?" name the same one.
 // That package states why the latest slip wins and why a tie goes to the claim.
 func (said momentCopy) overduePromiseMoment(ctx context.Context, now time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
-	slipped, ok := owedwork.MostRecentlySlipped(owedPromises(page, said.zone), now)
+	slipped, ok := owedwork.MostRecentlySlipped(said.ownPromises(page), now)
 	if !ok {
 		return crmcontracts.ContactMoment{}, false
 	}
@@ -253,6 +253,7 @@ func owedPromises(page *crmcontracts.Contact360, zone *time.Location) []owedwork
 				Ref: task, Source: owedwork.FromTask,
 				DueAt:   deadline.TaskDueOn(task.DueAt, task.DueHasTime != nil && *task.DueHasTime, storekit.WallClock(task.DueIntent), zone),
 				FiledAt: task.OccurredAt,
+				Holder:  holder(task.AssigneeId),
 			})
 		}
 	}
@@ -265,10 +266,34 @@ func owedPromises(page *crmcontracts.Contact360, zone *time.Location) []owedwork
 			items = append(items, owedwork.Item{
 				Ref: claim, Source: owedwork.FromClaim,
 				DueAt: claim.DueAt, FiledAt: claimFiledAt(claim),
+				Holder: claimHolder(claim),
 			})
 		}
 	}
 	return items
+}
+
+// ownPromises is the page's open promises that fall to the reader. The
+// promise rungs rank only these, so a colleague's task never headlines the card.
+func (said momentCopy) ownPromises(page *crmcontracts.Contact360) []owedwork.Item {
+	mine, _ := said.whose.Split(owedPromises(page, said.zone))
+	return mine
+}
+
+// claimHolder is who keeps a claim: its task's assignee, else the colleague who
+// took it over. A claim with a task stands alone only past the next_steps cap.
+func claimHolder(claim crmcontracts.ConversationClaim) ids.UUID {
+	if claim.TaskActivityId != nil {
+		return holder(claim.TaskAssigneeId)
+	}
+	return holder(claim.TakenByUserId)
+}
+
+func holder(user *openapi_types.UUID) ids.UUID {
+	if user == nil {
+		return ids.UUID{}
+	}
+	return ids.UUID(*user)
 }
 
 // claimStandsAlone reports whether a claim is owed in its own name. It names

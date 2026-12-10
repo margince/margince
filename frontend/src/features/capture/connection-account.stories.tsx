@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
@@ -10,6 +10,7 @@ import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { accountsOf } from "../../format/connectorprovider";
 import { en as englishCopy } from "../../i18n/en";
 import type { ImportWindow } from "../../lib/connect-account";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -283,17 +284,22 @@ export const ImapMailbox: Story = {
   render: accountStory([imap]),
 };
 
+// What the account does, then Disconnect alone below a separator.
 export const MenuOpen: Story = {
   render: accountStory([gmail, gcal]),
   play: async ({ canvasElement }) => {
-    // state: the menu opens only on a press
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "More actions for Google" }),
+    // browser: css-visibility, Disconnect stands in a group of its own
+    const lines = await openedMenuLines(
+      await within(canvasElement).findByRole("button", {
+        name: "More actions for Google",
+      }),
     );
-    await within(canvasElement.ownerDocument.body).findByRole("button", {
-      name: englishCopy["connectors.menu.bringsIn"],
-    });
+    await expect(lines[0]).toBe(englishCopy["connectors.menu.bringsIn"]);
+    await expect(lines.slice(-2)).toEqual([
+      "|",
+      englishCopy["connectors.disconnect"],
+    ]);
+    await expect(lines.filter((line) => line === "|")).toHaveLength(1);
   },
 };
 

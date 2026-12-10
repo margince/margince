@@ -565,6 +565,33 @@ func (e ActivityAuthorKind) Valid() bool {
 	}
 }
 
+// Defines values for ActivityBusinessReplyRefusal.
+const (
+	ActivityBusinessReplyRefusalAccountOffline ActivityBusinessReplyRefusal = "account_offline"
+	ActivityBusinessReplyRefusalNeedsHuman     ActivityBusinessReplyRefusal = "needs_human"
+	ActivityBusinessReplyRefusalNoReplyRight   ActivityBusinessReplyRefusal = "no_reply_right"
+	ActivityBusinessReplyRefusalNotReader      ActivityBusinessReplyRefusal = "not_reader"
+	ActivityBusinessReplyRefusalWindowClosed   ActivityBusinessReplyRefusal = "window_closed"
+)
+
+// Valid indicates whether the value is a known member of the ActivityBusinessReplyRefusal enum.
+func (e ActivityBusinessReplyRefusal) Valid() bool {
+	switch e {
+	case ActivityBusinessReplyRefusalAccountOffline:
+		return true
+	case ActivityBusinessReplyRefusalNeedsHuman:
+		return true
+	case ActivityBusinessReplyRefusalNoReplyRight:
+		return true
+	case ActivityBusinessReplyRefusalNotReader:
+		return true
+	case ActivityBusinessReplyRefusalWindowClosed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityDealFilingRecordType.
 const (
 	ActivityDealFilingRecordTypeCompany ActivityDealFilingRecordType = "company"
@@ -9422,6 +9449,7 @@ const (
 	ContactMomentDestinationSurfaceRecord        ContactMomentDestinationSurface = "record"
 	ContactMomentDestinationSurfaceResearch      ContactMomentDestinationSurface = "research"
 	ContactMomentDestinationSurfaceTask          ContactMomentDestinationSurface = "task"
+	ContactMomentDestinationSurfaceTaskList      ContactMomentDestinationSurface = "task_list"
 )
 
 // Valid indicates whether the value is a known member of the ContactMomentDestinationSurface enum.
@@ -9442,6 +9470,8 @@ func (e ContactMomentDestinationSurface) Valid() bool {
 	case ContactMomentDestinationSurfaceResearch:
 		return true
 	case ContactMomentDestinationSurfaceTask:
+		return true
+	case ContactMomentDestinationSurfaceTaskList:
 		return true
 	default:
 		return false
@@ -12610,6 +12640,63 @@ func (e DealSuggestionEvidenceKind) Valid() bool {
 	}
 }
 
+// Defines values for DealVerdictDriverKind.
+const (
+	DealVerdictDriverKindChampionLeft         DealVerdictDriverKind = "champion_left"
+	DealVerdictDriverKindClosePassed          DealVerdictDriverKind = "close_passed"
+	DealVerdictDriverKindCoverageGap          DealVerdictDriverKind = "coverage_gap"
+	DealVerdictDriverKindGoingCold            DealVerdictDriverKind = "going_cold"
+	DealVerdictDriverKindHealth               DealVerdictDriverKind = "health"
+	DealVerdictDriverKindMeetingBooked        DealVerdictDriverKind = "meeting_booked"
+	DealVerdictDriverKindNextStepOpen         DealVerdictDriverKind = "next_step_open"
+	DealVerdictDriverKindNoActivity           DealVerdictDriverKind = "no_activity"
+	DealVerdictDriverKindNoNextStep           DealVerdictDriverKind = "no_next_step"
+	DealVerdictDriverKindOverdueTask          DealVerdictDriverKind = "overdue_task"
+	DealVerdictDriverKindReplyOwed            DealVerdictDriverKind = "reply_owed"
+	DealVerdictDriverKindSingleThreadedOurs   DealVerdictDriverKind = "single_threaded_ours"
+	DealVerdictDriverKindSingleThreadedTheirs DealVerdictDriverKind = "single_threaded_theirs"
+	DealVerdictDriverKindStakeholderLeft      DealVerdictDriverKind = "stakeholder_left"
+	DealVerdictDriverKindStalled              DealVerdictDriverKind = "stalled"
+)
+
+// Valid indicates whether the value is a known member of the DealVerdictDriverKind enum.
+func (e DealVerdictDriverKind) Valid() bool {
+	switch e {
+	case DealVerdictDriverKindChampionLeft:
+		return true
+	case DealVerdictDriverKindClosePassed:
+		return true
+	case DealVerdictDriverKindCoverageGap:
+		return true
+	case DealVerdictDriverKindGoingCold:
+		return true
+	case DealVerdictDriverKindHealth:
+		return true
+	case DealVerdictDriverKindMeetingBooked:
+		return true
+	case DealVerdictDriverKindNextStepOpen:
+		return true
+	case DealVerdictDriverKindNoActivity:
+		return true
+	case DealVerdictDriverKindNoNextStep:
+		return true
+	case DealVerdictDriverKindOverdueTask:
+		return true
+	case DealVerdictDriverKindReplyOwed:
+		return true
+	case DealVerdictDriverKindSingleThreadedOurs:
+		return true
+	case DealVerdictDriverKindSingleThreadedTheirs:
+		return true
+	case DealVerdictDriverKindStakeholderLeft:
+		return true
+	case DealVerdictDriverKindStalled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DealViabilityDisposition.
 const (
 	DealViabilityDispositionNone        DealViabilityDisposition = "none"
@@ -13047,6 +13134,7 @@ const (
 	DormancyRungActive  DormancyRung = "active"
 	DormancyRungCooling DormancyRung = "cooling"
 	DormancyRungDormant DormancyRung = "dormant"
+	DormancyRungNew     DormancyRung = "new"
 	DormancyRungStale   DormancyRung = "stale"
 )
 
@@ -13058,6 +13146,8 @@ func (e DormancyRung) Valid() bool {
 	case DormancyRungCooling:
 		return true
 	case DormancyRungDormant:
+		return true
+	case DormancyRungNew:
 		return true
 	case DormancyRungStale:
 		return true
@@ -29550,8 +29640,9 @@ func (e WhatsAppConnectionMailVisibility) Valid() bool {
 
 // Defines values for WhatsAppConnectionStatus.
 const (
-	WhatsAppConnectionStatusConnected    WhatsAppConnectionStatus = "connected"
-	WhatsAppConnectionStatusDisconnected WhatsAppConnectionStatus = "disconnected"
+	WhatsAppConnectionStatusConnected      WhatsAppConnectionStatus = "connected"
+	WhatsAppConnectionStatusDisconnected   WhatsAppConnectionStatus = "disconnected"
+	WhatsAppConnectionStatusReauthRequired WhatsAppConnectionStatus = "reauth_required"
 )
 
 // Valid indicates whether the value is a known member of the WhatsAppConnectionStatus enum.
@@ -29560,6 +29651,29 @@ func (e WhatsAppConnectionStatus) Valid() bool {
 	case WhatsAppConnectionStatusConnected:
 		return true
 	case WhatsAppConnectionStatusDisconnected:
+		return true
+	case WhatsAppConnectionStatusReauthRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WhatsAppSetupResultPlatform.
+const (
+	WhatsAppSetupResultPlatformCloudApi    WhatsAppSetupResultPlatform = "cloud_api"
+	WhatsAppSetupResultPlatformCoexistence WhatsAppSetupResultPlatform = "coexistence"
+	WhatsAppSetupResultPlatformNeither     WhatsAppSetupResultPlatform = "neither"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppSetupResultPlatform enum.
+func (e WhatsAppSetupResultPlatform) Valid() bool {
+	switch e {
+	case WhatsAppSetupResultPlatformCloudApi:
+		return true
+	case WhatsAppSetupResultPlatformCoexistence:
+		return true
+	case WhatsAppSetupResultPlatformNeither:
 		return true
 	default:
 		return false
@@ -30838,6 +30952,33 @@ func (e ZaloOAConnectionStatus) Valid() bool {
 	case ZaloOAConnectionStatusDisconnected:
 		return true
 	case ZaloOAConnectionStatusReauthRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ZaloOAConnectionTokenRenewalRefusal.
+const (
+	ZaloOAConnectionTokenRenewalRefusalGrantRefused  ZaloOAConnectionTokenRenewalRefusal = "grant_refused"
+	ZaloOAConnectionTokenRenewalRefusalRateLimited   ZaloOAConnectionTokenRenewalRefusal = "rate_limited"
+	ZaloOAConnectionTokenRenewalRefusalRenewalFailed ZaloOAConnectionTokenRenewalRefusal = "renewal_failed"
+	ZaloOAConnectionTokenRenewalRefusalRenewalLost   ZaloOAConnectionTokenRenewalRefusal = "renewal_lost"
+	ZaloOAConnectionTokenRenewalRefusalUnreachable   ZaloOAConnectionTokenRenewalRefusal = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the ZaloOAConnectionTokenRenewalRefusal enum.
+func (e ZaloOAConnectionTokenRenewalRefusal) Valid() bool {
+	switch e {
+	case ZaloOAConnectionTokenRenewalRefusalGrantRefused:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalRateLimited:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalRenewalFailed:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalRenewalLost:
+		return true
+	case ZaloOAConnectionTokenRenewalRefusalUnreachable:
 		return true
 	default:
 		return false
@@ -34981,6 +35122,9 @@ type Activity struct {
 	// BulkMailAttested This message carried an RFC 2369 List-Unsubscribe header, so the SENDER declared it bulk. Per message, never per sender: the same address sends a newsletter and a reply, and treating the sender as bulk would bury the reply.
 	BulkMailAttested *bool `json:"bulk_mail_attested,omitempty"`
 
+	// BusinessReply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+	BusinessReply *ActivityBusinessReply `json:"business_reply,omitempty"`
+
 	// CalendarManaged Whether a live calendar invitation holds this meeting. Then a write through this activity that sets `subject`, `body`, `occurred_at`, `occurred_precision` or a `meeting_status` other than `held` or `no_show` is refused with `calendar_managed`; that change goes through the invitation (`PATCH /scheduling/invitations/{id}`). Archiving or restoring the activity is refused with `calendar_managed` too, and the undo of its creation is refused. Every read that carries `writable` carries this. Absent means false.
 	CalendarManaged *bool `json:"calendar_managed,omitempty"`
 
@@ -35228,6 +35372,21 @@ type ActivityAuthor struct {
 
 // ActivityAuthorKind `colleague` is a seat in your company, recorded as such by capture or by the seat that logged it. `machine` is a sending system rather than a human (`automatic_kind` sending_system). `contact_record` is a contact this caller may see. `unresolved` is an address, or an imported author's name, that resolved to neither.
 type ActivityAuthorKind string
+
+// ActivityBusinessReply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+type ActivityBusinessReply struct {
+	// AnchorId The message a reply sent from this row answers, which `send-message` takes as its `{id}`.
+	AnchorId openapi_types.UUID `json:"anchor_id"`
+
+	// Refusal Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+	Refusal *ActivityBusinessReplyRefusal `json:"refusal,omitempty"`
+
+	// WindowClosesAt When the network stops taking a reply to the customer's last message; absent when the customer never wrote.
+	WindowClosesAt *time.Time `json:"window_closes_at,omitempty"`
+}
+
+// ActivityBusinessReplyRefusal Why this reader cannot reply now: `not_reader` for a reader outside the account's reader team, `needs_human` for an assistant, `no_reply_right` for a link the account owner gave no right to reply, `window_closed` once the network no longer takes a reply to the customer's last message, and `account_offline` for a link that is not connected.
+type ActivityBusinessReplyRefusal string
 
 // ActivityDealDecline defines model for ActivityDealDecline.
 type ActivityDealDecline struct {
@@ -40704,12 +40863,29 @@ type AvailableModelList struct {
 // AvailableModelListUnavailable Why the list is empty, when it is. Absent means the vendor answered. `no_key`: the vendor takes a credential and holds none. `profile_forbids`: the deployment profile does not permit reaching this vendor, so asking would be the egress the profile exists to prevent. `not_published`: this adapter, or the decision endpoint's host, publishes no list. `unreachable`: the vendor was asked and did not answer. `no_endpoint`: the provider has no host set, so there is no address to ask; or, for a `model` probe, the location does not serve that model.
 type AvailableModelListUnavailable string
 
+// BackfillFolder defines model for BackfillFolder.
+type BackfillFolder struct {
+	// Id The provider's own folder id, valid for this mailbox only.
+	Id string `json:"id"`
+
+	// MessageCount Messages the folder holds in all, whatever the window. The preview counts the chosen window.
+	MessageCount int `json:"message_count" minimum:"0"`
+
+	// Path Display path from the mailbox root, for example `Customers/Acme`.
+	Path string `json:"path"`
+}
+
 // BackfillFolderCount defines model for BackfillFolderCount.
 type BackfillFolderCount struct {
 	Count int `json:"count"`
 
 	// Name The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.
 	Name string `json:"name"`
+}
+
+// BackfillFolderList defines model for BackfillFolderList.
+type BackfillFolderList struct {
+	Folders []BackfillFolder `json:"folders"`
 }
 
 // BackfillPreview The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.
@@ -40752,6 +40928,9 @@ type BackfillPreviewWindow string
 
 // BackfillPreviewRequest defines model for BackfillPreviewRequest.
 type BackfillPreviewRequest struct {
+	// FolderIds Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
+
 	// Window Bounded mail-history window, up to ten years. The default UI selection is six months.
 	Window BackfillPreviewRequestWindow `json:"window"`
 }
@@ -40779,6 +40958,9 @@ type BackfillStatus struct {
 
 	// EstimatedMessages The previewed count the user consented to: the progress fraction's denominator.
 	EstimatedMessages *int `json:"estimated_messages,omitempty"`
+
+	// FileName Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.
+	FileName *string `json:"file_name,omitempty"`
 
 	// LastErrorClass Error class only; detail lives in system_log (0078 rationale).
 	LastErrorClass *string `json:"last_error_class,omitempty"`
@@ -41490,6 +41672,9 @@ type BusinessReplyWork struct {
 	// states the invariant; `GET /v1/channel-providers` resolves the live set.
 	Provider   ProviderRef `json:"provider"`
 	ReceivedAt time.Time   `json:"received_at"`
+
+	// Reply A reply into this linked business account's conversation, as the reader may send it. Present on a message of a conversation Margince answers as the account, and on its reply task, and absent everywhere else. A client offers Reply when this is present without `refusal`, and shows Reply disabled with the reason otherwise. Consent is still asked when the reply is sent.
+	Reply *ActivityBusinessReply `json:"reply,omitempty"`
 
 	// ThreadKey The contact History conversation key.
 	ThreadKey string `json:"thread_key"`
@@ -43623,7 +43808,7 @@ type Company360 struct {
 	// be a claim about the account rather than about what was readable.
 	Health *Company360Health `json:"health,omitempty"`
 
-	// LastContact The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
+	// LastContact The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact, and an inbound row counts only when one of the account's contacts wrote it, as on the contact page's `last_contact_at`. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
 	LastContact *Company360LastContact `json:"last_contact,omitempty"`
 
 	// LastInboundAt When one of the account's current contacts last wrote to your company: the newest of their own last_inbound_at, over the activities the timeline walks. Mail a colleague sent, and activity filed on the account alone, does not move it. Null means none of them ever wrote, which is a fact about the account, not a missing field. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
@@ -44171,7 +44356,7 @@ type Company360StateStrip struct {
 		TotalBasisValueMinorBase *int `json:"total_basis_value_minor_base,omitempty"`
 	} `json:"contracts,omitempty"`
 
-	// Dormancy How cold the account has gone, read from its stored `last_activity_at`.
+	// Dormancy How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open.
 	Dormancy *DormancyReading `json:"dormancy,omitempty"`
 
 	// Engagement Null when the caller has no activity grant: not assessed, as distinct from never contacted.
@@ -48203,14 +48388,14 @@ type ContactMomentDestination struct {
 	// Prefill What the surface opens with: a draft intent, a subject, a task title. Strings only: a prefill is what a human is about to edit, never a structure the client must interpret.
 	Prefill *map[string]string `json:"prefill,omitempty"`
 
-	// Surface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly.
+	// Surface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
 	Surface ContactMomentDestinationSurface `json:"surface"`
 }
 
 // ContactMomentDestinationEntityType defines model for ContactMomentDestination.EntityType.
 type ContactMomentDestinationEntityType string
 
-// ContactMomentDestinationSurface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly.
+// ContactMomentDestinationSurface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
 type ContactMomentDestinationSurface string
 
 // ContactMomentDone Present on an `awaiting_reply` or `gone_quiet` moment when a Done would change something
@@ -49037,6 +49222,9 @@ type ConversationClaim struct {
 
 	// TaskActivityId The task an extracted `commitment_ours` created, so completing either side completes both. Null for every other kind: a reminder about THEIR commitment is a rep action, not an auto-task.
 	TaskActivityId *openapi_types.UUID `json:"task_activity_id,omitempty"`
+
+	// TaskAssigneeId Who the open task `task_activity_id` names is assigned to. A promise whose task is past the `next_steps` cap is held by them. Set only by the contact 360 read, and only when `task_open` is true and the task has an assignee.
+	TaskAssigneeId *openapi_types.UUID `json:"task_assignee_id,omitempty"`
 
 	// TaskOpen True when the task `task_activity_id` names is open and this reader may see it. Set only by the contact 360 read; absent elsewhere and when the claim names no task. `next_steps` is capped, so a claim whose task is past the cap still counts as owed, and one whose task is done or hidden does not.
 	TaskOpen *bool `json:"task_open,omitempty"`
@@ -52429,6 +52617,13 @@ type DealStatusCardVerdict struct {
 	// Because What the call rests on, cited like every other sentence.
 	Because DealStatusCardSection `json:"because"`
 
+	// Driver The one fact the call rests on, read from the records, so a client can print it next to
+	// the word ("Slipping · no meeting booked"). The records decide `live` only when no risk
+	// the deal page reports is open and a next step is agreed. A risk always outranks a
+	// written `live`, so this never names a risk beside `live`. Absent when the call rests on
+	// no fact the records hold, such as a written `drifting` on a deal with no open risk.
+	Driver *DealVerdictDriver `json:"driver,omitempty"`
+
 	// Standing `live`: moving, with a next step both sides expect.
 	// `drifting`: nothing wrong, nothing happening; it dies of neglect if
 	// nobody acts.
@@ -52517,6 +52712,39 @@ type DealSuggestionListResponse struct {
 	Data []DealSuggestion `json:"data"`
 	Page PageInfo         `json:"page"`
 }
+
+// DealVerdictDriver The fact behind a deal's call, as a code with the numbers a sentence needs.
+type DealVerdictDriver struct {
+	// Count How many overdue tasks for `overdue_task`. Absent for the other kinds.
+	Count *int `json:"count,omitempty" minimum:"1"`
+
+	// Days Calendar days in the installation zone. Since the buyer's request for `reply_owed`,
+	// since the expected close date for `close_passed`, since the last activity for
+	// `stalled`, since the last captured touch for `going_cold`, since the last recorded
+	// exchange for `no_next_step` (absent when none is recorded), and until the meeting for
+	// `meeting_booked`. Absent for the other kinds.
+	Days *int `json:"days,omitempty" minimum:"0"`
+
+	// Kind Which fact drives the call. The risks are listed in the order the records rank them when
+	// several are open: a buyer waiting for a reply, an overdue task, nothing filed
+	// (`no_activity`), the stall window passed (`stalled`), the champion gone
+	// (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+	// meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+	// coverage findings, and last a health score at risk with no other named reason (`health`).
+	// The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+	// `meeting_booked` or `next_step_open`.
+	Kind DealVerdictDriverKind `json:"kind"`
+}
+
+// DealVerdictDriverKind Which fact drives the call. The risks are listed in the order the records rank them when
+// several are open: a buyer waiting for a reply, an overdue task, nothing filed
+// (`no_activity`), the stall window passed (`stalled`), the champion gone
+// (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+// meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+// coverage findings, and last a health score at risk with no other named reason (`health`).
+// The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+// `meeting_booked` or `next_step_open`.
+type DealVerdictDriverKind string
 
 // DealViability defines model for DealViability.
 type DealViability struct {
@@ -53135,20 +53363,22 @@ type DormancyReading struct {
 	// LadderDays The silent days on which `cooling`, `dormant` and `stale` begin, each from 1 to 3650 and in rising order, so a reader can see the rule.
 	LadderDays []int `json:"ladder_days"`
 
-	// LastActivityAt The account's stored last activity the rung is counted from. Null when it has none.
+	// LastActivityAt The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
 
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null.
 	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
-	// NoActivity True when the account has no activity recorded at all, which is why it reads as `stale`.
+	// NoActivity True when the account has no activity recorded at all, which is why it reads as `new` or `stale`.
 	NoActivity bool `json:"no_activity"`
 
 	// Rung How cold an account has gone, counted in calendar days of the installation zone since its
-	// stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+	// stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+	// message its reader may open. `active` before the first day of the ladder, `cooling` from it,
 	// `dormant` from the second and `stale` from the third. The days are the installation's
 	// `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-	// all is `stale`.
+	// all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+	// then on.
 	Rung DormancyRung `json:"rung"`
 
 	// SilentDays Calendar days from `last_activity_at` to today in the installation zone. 0 when there is no activity.
@@ -53156,10 +53386,12 @@ type DormancyReading struct {
 }
 
 // DormancyRung How cold an account has gone, counted in calendar days of the installation zone since its
-// stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+// stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+// message its reader may open. `active` before the first day of the ladder, `cooling` from it,
 // `dormant` from the second and `stale` from the third. The days are the installation's
 // `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-// all is `stale`.
+// all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+// then on.
 type DormancyRung string
 
 // DraftContentFinding defines model for DraftContentFinding.
@@ -53445,6 +53677,16 @@ type EmailDelivery struct {
 	// because a rep is the one who has to act on it. Null unless the state is `parked`
 	// or `bounced`.
 	Reason *string `json:"reason,omitempty"`
+
+	// ReasonCode What stopped it, as a code a client turns into a sentence in the reader's language.
+	// `bounced` for a bounce. For a parked message a consent refusal carries the consent
+	// engine's reason code, such as `footer_incomplete`. Otherwise one of
+	// `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
+	// `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
+	// `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
+	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
+	ReasonCode *string `json:"reason_code,omitempty"`
 
 	// State What became of the message. `pending` is staged and not yet attempted: a real
 	// state a reader may see, and not the same as parked.
@@ -56201,6 +56443,36 @@ type HistoryEdge struct {
 
 // HistoryEdgeOtherEntityType defines model for HistoryEdge.OtherEntityType.
 type HistoryEdgeOtherEntityType string
+
+// HistoryFileFolder defines model for HistoryFileFolder.
+type HistoryFileFolder struct {
+	// Id The folder id as a decimal string, to send back in `folder_ids`.
+	Id       string `json:"id"`
+	Messages int    `json:"messages"`
+
+	// Path The folder path inside the file, with `/` between levels.
+	Path string `json:"path"`
+
+	// Selected Read by default. Deleted Items, Junk Email and empty folders are not.
+	Selected bool `json:"selected"`
+}
+
+// HistoryFilePreview What an uploaded Outlook data file holds, and what a default import would read.
+type HistoryFilePreview struct {
+	// FileName The uploaded name, for display.
+	FileName string `json:"file_name"`
+
+	// FileRef Names the stored file in `startConnectorHistoryFile`.
+	FileRef string              `json:"file_ref"`
+	Folders []HistoryFileFolder `json:"folders"`
+
+	// SelectedMessages Messages in the folders selected by default: the progress denominator of a default import.
+	SelectedMessages int   `json:"selected_messages"`
+	SizeBytes        int64 `json:"size_bytes"`
+
+	// TotalMessages Messages in every folder.
+	TotalMessages int `json:"total_messages"`
+}
 
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
@@ -69777,7 +70049,11 @@ type ScheduledSend struct {
 	// message's blind-copy list is not company-readable the way a sent activity is.
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
-	Cc   *[]openapi_types.Email `json:"cc,omitempty"`
+
+	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
+	// was sent again, for a message an agent wrote, and for any caller but its human sender.
+	CanSendAgain *bool                  `json:"can_send_again,omitempty"`
+	Cc           *[]openapi_types.Email `json:"cc,omitempty"`
 
 	// ChannelProvider Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is canceled.
 	ChannelProvider *string `json:"channel_provider,omitempty"`
@@ -69796,9 +70072,14 @@ type ScheduledSend struct {
 	// DeliveryOutcome The delivery's own reason, present only when `delivery_status` is `parked`.
 	DeliveryOutcome *string `json:"delivery_outcome,omitempty"`
 
+	// DeliveryReasonCode What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
+	// The codes are those of `EmailDelivery.reason_code`.
+	DeliveryReasonCode *string `json:"delivery_reason_code,omitempty"`
+
 	// DeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
 	// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
 	// `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+	// After `sendScheduledSendAgain` it is the state of the repeat.
 	DeliveryStatus *ScheduledSendDeliveryStatus `json:"delivery_status,omitempty"`
 
 	// DraftRef The voice-draft reference the send carries, frozen with it. Absent when none was given.
@@ -69892,6 +70173,7 @@ type ScheduledSend struct {
 // ScheduledSendDeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
 // delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
 // `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+// After `sendScheduledSendAgain` it is the state of the repeat.
 type ScheduledSendDeliveryStatus string
 
 // ScheduledSendHeldReason Why a human has to look at it. `consent_withdrawn`: a recipient withdrew consent
@@ -72603,6 +72885,9 @@ type StandingOverridesPage struct {
 
 // StartBackfillRequest defines model for StartBackfillRequest.
 type StartBackfillRequest struct {
+	// FolderIds Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
+
 	// InternalMailPreviewToken Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.
 	InternalMailPreviewToken *string `json:"internal_mail_preview_token,omitempty"`
 
@@ -72620,6 +72905,15 @@ type StartBackfillRequestWindow string
 type StartCompanySiteReadRequest struct {
 	// Url Public company website to read.
 	Url string `json:"url"`
+}
+
+// StartHistoryFileRequest defines model for StartHistoryFileRequest.
+type StartHistoryFileRequest struct {
+	// FileRef From `uploadConnectorHistoryFile`.
+	FileRef string `json:"file_ref"`
+
+	// FolderIds The folders to read, as the preview lists them. Absent or empty reads the default selection.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
 }
 
 // StartWhatsAppSignupRequest defines model for StartWhatsAppSignupRequest.
@@ -75531,6 +75825,12 @@ type UpdateWhatsAppCredentialsRequest struct {
 	AppSecret   string `json:"appSecret"`
 }
 
+// UpdateZaloDomainVerificationRequest defines model for UpdateZaloDomainVerificationRequest.
+type UpdateZaloDomainVerificationRequest struct {
+	// Value The file's name, its address, the code in its name or Zalo's meta tag. Empty stops serving the file.
+	Value string `json:"value"`
+}
+
 // UpdateZaloOACredentialsRequest defines model for UpdateZaloOACredentialsRequest.
 type UpdateZaloOACredentialsRequest struct {
 	AccessToken  string `json:"accessToken"`
@@ -77438,14 +77738,23 @@ type WhatsAppConnection struct {
 	ConnectedAt    time.Time `json:"connectedAt"`
 
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
-	DisplayPhoneNumber string             `json:"displayPhoneNumber"`
-	Id                 openapi_types.UUID `json:"id"`
+	DisplayPhoneNumber string `json:"displayPhoneNumber"`
+
+	// FailedMediaDownloads Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
+	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
+
+	// FailedMediaSince First failed download counted in `failedMediaDownloads`.
+	FailedMediaSince *time.Time         `json:"failedMediaSince,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
 
 	// LastEchoAt When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
+	LastFailedMediaActivityId *openapi_types.UUID `json:"lastFailedMediaActivityId,omitempty"`
 
 	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
 	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
@@ -77472,7 +77781,9 @@ type WhatsAppConnection struct {
 	RefusedSince *time.Time `json:"refusedSince,omitempty"`
 
 	// SeatId The seat the number's messages file through.
-	SeatId *openapi_types.UUID      `json:"seatId,omitempty"`
+	SeatId *openapi_types.UUID `json:"seatId,omitempty"`
+
+	// Status `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 	Status WhatsAppConnectionStatus `json:"status"`
 
 	// WabaId The WhatsApp Business Account id.
@@ -77488,7 +77799,7 @@ type WhatsAppConnection struct {
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
 type WhatsAppConnectionMailVisibility string
 
-// WhatsAppConnectionStatus defines model for WhatsAppConnection.Status.
+// WhatsAppConnectionStatus `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 type WhatsAppConnectionStatus string
 
 // WhatsAppConnectionCreated defines model for WhatsAppConnectionCreated.
@@ -77517,6 +77828,9 @@ type WhatsAppPhoneNumber struct {
 	// Id The phone number id.
 	Id string `json:"id"`
 
+	// IsOnBizApp Meta's `is_on_biz_app`. True means the number is also in use in the WhatsApp Business app (Coexistence).
+	IsOnBizApp *bool `json:"isOnBizApp,omitempty"`
+
 	// PlatformType Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API.
 	PlatformType *string `json:"platformType,omitempty"`
 
@@ -77537,9 +77851,15 @@ type WhatsAppSetupResult struct {
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
 
+	// Platform Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+	Platform WhatsAppSetupResultPlatform `json:"platform"`
+
 	// SubscribedNow This check made the subscription. False when it was already in place, as for a second number of the same account.
 	SubscribedNow bool `json:"subscribedNow"`
 }
+
+// WhatsAppSetupResultPlatform Where Meta lists the number. `cloud_api`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is false. `coexistence`: `platform_type` is `CLOUD_API` and `is_on_biz_app` is true, so the number stays in use in the WhatsApp Business app. `neither`: `platform_type` is not `CLOUD_API`, so no message of the number reaches this installation until it is registered for the Cloud API or onboarded with Coexistence. A signup that registered the number answers `cloud_api`, as Meta lists it before the registration.
+type WhatsAppSetupResultPlatform string
 
 // WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
 type WhatsAppSignupNumber struct {
@@ -79559,22 +79879,50 @@ type WorkspaceQueryResult struct {
 // deciding how much to trust a sentence needs to know which wrote it.
 type WrittenBy string
 
+// ZaloDomainVerification defines model for ZaloDomainVerification.
+type ZaloDomainVerification struct {
+	// FileName The name of the file served, `zalo_verifier<code>.html`. Absent while no file is served.
+	FileName *string `json:"fileName,omitempty"`
+
+	// FileUrl Where Zalo fetches the file: the root of the host of `<api_base_url>`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while no file is served or neither is set.
+	FileUrl *string `json:"fileUrl,omitempty"`
+
+	// Locks The settings in this response that a boot source sets, each with its source. A client
+	// shows each as read-only. Empty when nothing is locked. A write ignores it.
+	Locks *SettingLocks `json:"locks,omitempty"`
+}
+
 // ZaloOAConnection One Zalo Official Account connected to your company. No secret is part of it.
 type ZaloOAConnection struct {
 	// AppId The Zalo app that serves the Official Account.
 	AppId string `json:"appId"`
 
 	// CaptureEnabled Whether this account captures new messages.
-	CaptureEnabled *bool              `json:"captureEnabled,omitempty"`
-	ConnectedAt    time.Time          `json:"connectedAt"`
-	DisplayName    string             `json:"displayName"`
-	Id             openapi_types.UUID `json:"id"`
+	CaptureEnabled *bool     `json:"captureEnabled,omitempty"`
+	ConnectedAt    time.Time `json:"connectedAt"`
+	DisplayName    string    `json:"displayName"`
+
+	// ExpiredColleagueBatches Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.
+	ExpiredColleagueBatches *int `json:"expiredColleagueBatches,omitempty" minimum:"0"`
+
+	// FailedMediaDownloads Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
+	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
+
+	// FailedMediaSince First failed download counted in `failedMediaDownloads`.
+	FailedMediaSince *time.Time `json:"failedMediaSince,omitempty"`
+
+	// HeldColleagueBatches Batches of colleague forwards through this Official Account that wait for the colleague to name the customer, and that the account asked about (a question whose delivery is unknown counts as asked) or can still ask about. A forward a colleague sent that names no author is held for that colleague; forwards of one colleague a short time apart form one batch, and the account asks about each batch once. Only the count is given, never who forwarded what.
+	HeldColleagueBatches *int               `json:"heldColleagueBatches,omitempty" minimum:"0"`
+	Id                   openapi_types.UUID `json:"id"`
 
 	// LastEchoAt When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
 	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
+
+	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
+	LastFailedMediaActivityId *openapi_types.UUID `json:"lastFailedMediaActivityId,omitempty"`
 
 	// LastProcessedAt Most recent event processed successfully. This does not attest a complete capture interval.
 	LastProcessedAt *time.Time `json:"lastProcessedAt,omitempty"`
@@ -79584,6 +79932,9 @@ type ZaloOAConnection struct {
 
 	// LastRefusedAt Most recent recorded refusal naming this Official Account.
 	LastRefusedAt *time.Time `json:"lastRefusedAt,omitempty"`
+
+	// LastRenewedAt When Margince last renewed the token pair and kept the new one: at the connect, a replacement of the credentials, **Check setup** or a renewal pass. Absent until the first renewal of an account connected before this field existed.
+	LastRenewedAt *time.Time `json:"lastRenewedAt,omitempty"`
 
 	// MailVisibility What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
 	MailVisibility *ZaloOAConnectionMailVisibility `json:"mailVisibility,omitempty"`
@@ -79609,6 +79960,15 @@ type ZaloOAConnection struct {
 	// Status `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
 	Status ZaloOAConnectionStatus `json:"status"`
 
+	// TokenExpiresAt When the access token Margince holds stops working. Margince renews it on its own before then. Absent until the first renewal of an account connected before this field existed.
+	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
+
+	// TokenRenewalRefusal Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal away for another reason, or Margince failed before it asked Zalo. After the last three the account keeps its pair and the next pass tries again. No token value is part of it.
+	TokenRenewalRefusal *ZaloOAConnectionTokenRenewalRefusal `json:"tokenRenewalRefusal,omitempty"`
+
+	// TokenRenewsAt When the renewal of the access token becomes due: 6 hours before `tokenExpiresAt`. The renewal pass runs every half hour, so it renews the token within that time after this moment. Absent with `tokenExpiresAt`.
+	TokenRenewsAt *time.Time `json:"tokenRenewsAt,omitempty"`
+
 	// WebhookUrl Configured public webhook URL. Absent until the operator configures a public API origin.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
 }
@@ -79618,6 +79978,9 @@ type ZaloOAConnectionMailVisibility string
 
 // ZaloOAConnectionStatus `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
 type ZaloOAConnectionStatus string
+
+// ZaloOAConnectionTokenRenewalRefusal Why the last renewal of the token pair failed, cleared by the next one that succeeds. `grant_refused`: Zalo refused the refresh token, so the account needs a new token pair (`status` is `reauth_required`). `renewal_lost`: Zalo renewed the pair but Margince could not keep the new one, and the old one no longer works, so the account needs a new token pair. `unreachable`: Zalo did not answer. `rate_limited`: Zalo asked Margince to wait. `renewal_failed`: Zalo turned the renewal away for another reason, or Margince failed before it asked Zalo. After the last three the account keeps its pair and the next pass tries again. No token value is part of it.
+type ZaloOAConnectionTokenRenewalRefusal string
 
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
 type ZaloOAConnectionListResponse struct {
@@ -79631,6 +79994,21 @@ type ZaloOAConnectionListResponse struct {
 
 	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
+}
+
+// ZaloOASetupResult What Zalo confirmed when the setup was checked: Zalo accepted the token pair, and its access token opens this Official Account. A check that cannot confirm both answers an error instead. No token value is part of it.
+type ZaloOASetupResult struct {
+	// OaId Zalo's id of the Official Account the access token opens.
+	OaId string `json:"oaId"`
+
+	// OaName The name Zalo shows for that Official Account. Absent when Zalo answered none.
+	OaName *string `json:"oaName,omitempty"`
+
+	// Renewed True when this check renewed the pair. False when the pair was renewed minutes before, so the check read the Official Account with it instead of spending its refresh token.
+	Renewed bool `json:"renewed"`
+
+	// TokenExpiresAt When the access token stops working.
+	TokenExpiresAt time.Time `json:"tokenExpiresAt"`
 }
 
 // ZaloWebhookEvent One event from Zalo, as the signature covers it. The route reads the raw body and the server decodes it, so only the fields every event carries are named here.
@@ -82055,7 +82433,7 @@ type ListCompaniesParams struct {
 
 	// Dormancy Companies on this rung of the dormancy ladder today, read from the stored
 	// `last_activity_at` by the same rule the company page's `state_strip.dormancy` uses.
-	// `stale` includes companies with no activity at all.
+	// `new` and `stale` split the companies with no activity at all by when they were created.
 	Dormancy *DormancyRung `form:"dormancy,omitempty" json:"dormancy,omitempty"`
 
 	// SourceSystem Companies that came from this outside system, matched exactly. Send `source_id`
@@ -83025,6 +83403,39 @@ type GetConnectorBackfillStatusParams struct {
 
 // StartConnectorBackfillParams defines parameters for StartConnectorBackfill.
 type StartConnectorBackfillParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
+// UploadConnectorHistoryFileMultipartBody defines parameters for UploadConnectorHistoryFile.
+type UploadConnectorHistoryFileMultipartBody struct {
+	// File The .pst file.
+	File openapi_types.File `json:"file"`
+}
+
+// UploadConnectorHistoryFileParams defines parameters for UploadConnectorHistoryFile.
+type UploadConnectorHistoryFileParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
+// StartConnectorHistoryFileParams defines parameters for StartConnectorHistoryFile.
+type StartConnectorHistoryFileParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
+// ListConnectorBackfillFoldersParams defines parameters for ListConnectorBackfillFolders.
+type ListConnectorBackfillFoldersParams struct {
 	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
 	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
 	// the caller holds one mailbox of the provider; with several, a call without it answers 422
@@ -88473,6 +88884,12 @@ type AskSearchDataJSONBody struct {
 	Question string `json:"question"`
 }
 
+// UploadSharedMailboxHistoryFileMultipartBody defines parameters for UploadSharedMailboxHistoryFile.
+type UploadSharedMailboxHistoryFileMultipartBody struct {
+	// File The .pst file.
+	File openapi_types.File `json:"file"`
+}
+
 // ListSignalsParams defines parameters for ListSignals.
 type ListSignalsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
@@ -90159,6 +90576,9 @@ type UpdateWhatsAppConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessC
 // CreateZaloOAConnectionJSONRequestBody defines body for CreateZaloOAConnection for application/json ContentType.
 type CreateZaloOAConnectionJSONRequestBody = CreateZaloOAConnectionRequest
 
+// UpdateZaloDomainVerificationJSONRequestBody defines body for UpdateZaloDomainVerification for application/json ContentType.
+type UpdateZaloDomainVerificationJSONRequestBody = UpdateZaloDomainVerificationRequest
+
 // UpdateZaloOAConnectionCredentialsJSONRequestBody defines body for UpdateZaloOAConnectionCredentials for application/json ContentType.
 type UpdateZaloOAConnectionCredentialsJSONRequestBody = UpdateZaloOACredentialsRequest
 
@@ -90317,6 +90737,12 @@ type ResolveConfirmSubmissionJSONRequestBody ResolveConfirmSubmissionJSONBody
 
 // StartConnectorBackfillJSONRequestBody defines body for StartConnectorBackfill for application/json ContentType.
 type StartConnectorBackfillJSONRequestBody = StartBackfillRequest
+
+// UploadConnectorHistoryFileMultipartRequestBody defines body for UploadConnectorHistoryFile for multipart/form-data ContentType.
+type UploadConnectorHistoryFileMultipartRequestBody UploadConnectorHistoryFileMultipartBody
+
+// StartConnectorHistoryFileJSONRequestBody defines body for StartConnectorHistoryFile for application/json ContentType.
+type StartConnectorHistoryFileJSONRequestBody = StartHistoryFileRequest
 
 // PreviewConnectorBackfillJSONRequestBody defines body for PreviewConnectorBackfill for application/json ContentType.
 type PreviewConnectorBackfillJSONRequestBody = BackfillPreviewRequest
@@ -91131,6 +91557,12 @@ type ConnectSharedMailboxJSONRequestBody = ConnectSharedMailboxRequest
 // UpdateSharedMailboxJSONRequestBody defines body for UpdateSharedMailbox for application/json ContentType.
 type UpdateSharedMailboxJSONRequestBody = UpdateSharedMailboxRequest
 
+// UploadSharedMailboxHistoryFileMultipartRequestBody defines body for UploadSharedMailboxHistoryFile for multipart/form-data ContentType.
+type UploadSharedMailboxHistoryFileMultipartRequestBody UploadSharedMailboxHistoryFileMultipartBody
+
+// StartSharedMailboxHistoryFileJSONRequestBody defines body for StartSharedMailboxHistoryFile for application/json ContentType.
+type StartSharedMailboxHistoryFileJSONRequestBody = StartHistoryFileRequest
+
 // StartSharedMailboxHistoryImportJSONRequestBody defines body for StartSharedMailboxHistoryImport for application/json ContentType.
 type StartSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
 
@@ -91435,6 +91867,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'bulk_mail_attested': %w", err)
 		}
 		delete(object, "bulk_mail_attested")
+	}
+
+	if raw, found := object["business_reply"]; found {
+		err = json.Unmarshal(raw, &a.BusinessReply)
+		if err != nil {
+			return fmt.Errorf("error reading 'business_reply': %w", err)
+		}
+		delete(object, "business_reply")
 	}
 
 	if raw, found := object["calendar_managed"]; found {
@@ -92040,6 +92480,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["bulk_mail_attested"], err = json.Marshal(a.BulkMailAttested)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'bulk_mail_attested': %w", err)
+		}
+	}
+
+	if a.BusinessReply != nil {
+		object["business_reply"], err = json.Marshal(a.BusinessReply)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'business_reply': %w", err)
 		}
 	}
 
@@ -106202,12 +106649,21 @@ type ServerInterface interface {
 	// Connect a Zalo Official Account to your company.
 	// (POST /channel-connections/zalo-oa)
 	CreateZaloOAConnection(w http.ResponseWriter, r *http.Request)
+	// The Zalo domain verification file this installation serves.
+	// (GET /channel-connections/zalo-oa/domain-verification)
+	GetZaloDomainVerification(w http.ResponseWriter, r *http.Request)
+	// Set the Zalo domain verification file this installation serves.
+	// (PUT /channel-connections/zalo-oa/domain-verification)
+	UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request)
 	// Disconnect a Zalo Official Account from your company.
 	// (DELETE /channel-connections/zalo-oa/{id})
 	DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id Id)
 	// Replace the account credentials without disconnecting capture.
 	// (PATCH /channel-connections/zalo-oa/{id}/credentials)
 	UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id)
+	// Check a connected Official Account with Zalo by renewing its tokens now.
+	// (POST /channel-connections/zalo-oa/{id}/setup)
+	CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request, id Id)
 	// Change who may read a Zalo Official Account's messages.
 	// (PATCH /channel-connections/zalo-oa/{id}/visibility)
 	UpdateZaloOAConnectionVisibility(w http.ResponseWriter, r *http.Request, id Id)
@@ -106595,6 +107051,15 @@ type ServerInterface interface {
 	// Start the bounded connect-time backfill.
 	// (POST /connectors/{provider}/backfill)
 	StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorBackfillParams)
+	// Upload an Outlook data file (.pst) and preview the mail it holds.
+	// (POST /connectors/{provider}/backfill/file)
+	UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params UploadConnectorHistoryFileParams)
+	// Start importing an uploaded .pst file as the mailbox's past email.
+	// (POST /connectors/{provider}/backfill/file/start)
+	StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorHistoryFileParams)
+	// List the mailbox folders a history import may read besides the standing ones.
+	// (GET /connectors/{provider}/backfill/folders)
+	ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params ListConnectorBackfillFoldersParams)
 	// Preview a backfill window: the scope before the spend.
 	// (POST /connectors/{provider}/backfill/preview)
 	PreviewConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params PreviewConnectorBackfillParams)
@@ -108458,6 +108923,9 @@ type ServerInterface interface {
 	// Delete a scheduled message before it fires.
 	// (POST /scheduled-sends/{id}/cancel)
 	CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id)
+	// Send a scheduled message again after the send checks parked its delivery.
+	// (POST /scheduled-sends/{id}/send-again)
+	SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id)
 	// List the current host's connected calendars for scheduling settings.
 	// (GET /scheduling/calendars)
 	GetSchedulingCalendars(w http.ResponseWriter, r *http.Request, params GetSchedulingCalendarsParams)
@@ -108539,6 +109007,12 @@ type ServerInterface interface {
 	// Change who reads a shared mailbox, or its mail visibility.
 	// (PATCH /shared-mailboxes/{id})
 	UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id Id)
+	// Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+	// (POST /shared-mailboxes/{id}/backfill/file)
+	UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id)
+	// Start importing an uploaded .pst file as a shared mailbox's past email.
+	// (POST /shared-mailboxes/{id}/backfill/file/start)
+	StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id)
 	// Stop capturing a shared mailbox.
 	// (POST /shared-mailboxes/{id}/disconnect)
 	DisconnectSharedMailbox(w http.ResponseWriter, r *http.Request, id Id)
@@ -110798,6 +111272,18 @@ func (_ Unimplemented) CreateZaloOAConnection(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// The Zalo domain verification file this installation serves.
+// (GET /channel-connections/zalo-oa/domain-verification)
+func (_ Unimplemented) GetZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Set the Zalo domain verification file this installation serves.
+// (PUT /channel-connections/zalo-oa/domain-verification)
+func (_ Unimplemented) UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Disconnect a Zalo Official Account from your company.
 // (DELETE /channel-connections/zalo-oa/{id})
 func (_ Unimplemented) DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id Id) {
@@ -110807,6 +111293,12 @@ func (_ Unimplemented) DisconnectZaloOAConnection(w http.ResponseWriter, r *http
 // Replace the account credentials without disconnecting capture.
 // (PATCH /channel-connections/zalo-oa/{id}/credentials)
 func (_ Unimplemented) UpdateZaloOAConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check a connected Official Account with Zalo by renewing its tokens now.
+// (POST /channel-connections/zalo-oa/{id}/setup)
+func (_ Unimplemented) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -111581,6 +112073,24 @@ func (_ Unimplemented) GetConnectorBackfillStatus(w http.ResponseWriter, r *http
 // Start the bounded connect-time backfill.
 // (POST /connectors/{provider}/backfill)
 func (_ Unimplemented) StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorBackfillParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Upload an Outlook data file (.pst) and preview the mail it holds.
+// (POST /connectors/{provider}/backfill/file)
+func (_ Unimplemented) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params UploadConnectorHistoryFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start importing an uploaded .pst file as the mailbox's past email.
+// (POST /connectors/{provider}/backfill/file/start)
+func (_ Unimplemented) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorHistoryFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// List the mailbox folders a history import may read besides the standing ones.
+// (GET /connectors/{provider}/backfill/folders)
+func (_ Unimplemented) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params ListConnectorBackfillFoldersParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -115310,6 +115820,12 @@ func (_ Unimplemented) CancelScheduledSend(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Send a scheduled message again after the send checks parked its delivery.
+// (POST /scheduled-sends/{id}/send-again)
+func (_ Unimplemented) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // List the current host's connected calendars for scheduling settings.
 // (GET /scheduling/calendars)
 func (_ Unimplemented) GetSchedulingCalendars(w http.ResponseWriter, r *http.Request, params GetSchedulingCalendarsParams) {
@@ -115469,6 +115985,18 @@ func (_ Unimplemented) ListReplyableSharedMailboxes(w http.ResponseWriter, r *ht
 // Change who reads a shared mailbox, or its mail visibility.
 // (PATCH /shared-mailboxes/{id})
 func (_ Unimplemented) UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+// (POST /shared-mailboxes/{id}/backfill/file)
+func (_ Unimplemented) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start importing an uploaded .pst file as a shared mailbox's past email.
+// (POST /shared-mailboxes/{id}/backfill/file/start)
+func (_ Unimplemented) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129608,6 +130136,46 @@ func (siw *ServerInterfaceWrapper) CreateZaloOAConnection(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// GetZaloDomainVerification operation middleware
+func (siw *ServerInterfaceWrapper) GetZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetZaloDomainVerification(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateZaloDomainVerification operation middleware
+func (siw *ServerInterfaceWrapper) UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateZaloDomainVerification(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DisconnectZaloOAConnection operation middleware
 func (siw *ServerInterfaceWrapper) DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request) {
 
@@ -129663,6 +130231,38 @@ func (siw *ServerInterfaceWrapper) UpdateZaloOAConnectionCredentials(w http.Resp
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateZaloOAConnectionCredentials(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckZaloOAConnectionSetup operation middleware
+func (siw *ServerInterfaceWrapper) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckZaloOAConnectionSetup(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -135725,6 +136325,150 @@ func (siw *ServerInterfaceWrapper) StartConnectorBackfill(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartConnectorBackfill(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadConnectorHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadConnectorHistoryFileParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadConnectorHistoryFile(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartConnectorHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartConnectorHistoryFileParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartConnectorHistoryFile(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListConnectorBackfillFolders operation middleware
+func (siw *ServerInterfaceWrapper) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListConnectorBackfillFoldersParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListConnectorBackfillFolders(w, r, provider, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -162975,6 +163719,38 @@ func (siw *ServerInterfaceWrapper) CancelScheduledSend(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// SendScheduledSendAgain operation middleware
+func (siw *ServerInterfaceWrapper) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendScheduledSendAgain(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSchedulingCalendars operation middleware
 func (siw *ServerInterfaceWrapper) GetSchedulingCalendars(w http.ResponseWriter, r *http.Request) {
 
@@ -163912,6 +164688,70 @@ func (siw *ServerInterfaceWrapper) UpdateSharedMailbox(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateSharedMailbox(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadSharedMailboxHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadSharedMailboxHistoryFile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartSharedMailboxHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartSharedMailboxHistoryFile(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171205,10 +172045,19 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/channel-connections/zalo-oa", wrapper.CreateZaloOAConnection)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/zalo-oa/domain-verification", wrapper.GetZaloDomainVerification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channel-connections/zalo-oa/domain-verification", wrapper.UpdateZaloDomainVerification)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/channel-connections/zalo-oa/{id}", wrapper.DisconnectZaloOAConnection)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/zalo-oa/{id}/credentials", wrapper.UpdateZaloOAConnectionCredentials)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/zalo-oa/{id}/setup", wrapper.CheckZaloOAConnectionSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/zalo-oa/{id}/visibility", wrapper.UpdateZaloOAConnectionVisibility)
@@ -171596,6 +172445,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill", wrapper.StartConnectorBackfill)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/connectors/{provider}/backfill/file", wrapper.UploadConnectorHistoryFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/connectors/{provider}/backfill/file/start", wrapper.StartConnectorHistoryFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/connectors/{provider}/backfill/folders", wrapper.ListConnectorBackfillFolders)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill/preview", wrapper.PreviewConnectorBackfill)
@@ -173461,6 +174319,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel", wrapper.CancelScheduledSend)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/send-again", wrapper.SendScheduledSendAgain)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scheduling/calendars", wrapper.GetSchedulingCalendars)
 	})
 	r.Group(func(r chi.Router) {
@@ -173540,6 +174401,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/shared-mailboxes/{id}", wrapper.UpdateSharedMailbox)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/backfill/file", wrapper.UploadSharedMailboxHistoryFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/backfill/file/start", wrapper.StartSharedMailboxHistoryFile)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/shared-mailboxes/{id}/disconnect", wrapper.DisconnectSharedMailbox)

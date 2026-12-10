@@ -62,30 +62,56 @@ func TestOnlyOurReplyOnThePromiseThreadToItsRecipientAsksDone(t *testing.T) {
 	}
 }
 
+// replyReader may read and complete the contact's activity, and no more.
+var replyReader = principal.Permissions{
+	RoleKeys: []string{"rep"},
+	Objects: map[string]principal.ObjectGrant{
+		"contact":  {Read: true, Update: true},
+		"activity": {Create: true, Read: true, Update: true},
+	},
+	RowScope: principal.RowScopeAll,
+}
+
+// The author owns the contact, so the promise is theirs to be asked about.
 func TestDoneIsNotAskedOverAReplyTheReaderMayNotOpen(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	perms := principal.Permissions{
-		RoleKeys: []string{"rep"},
-		Objects: map[string]principal.ObjectGrant{
-			"contact":  {Read: true, Update: true},
-			"activity": {Create: true, Read: true, Update: true},
-		},
-		RowScope: principal.RowScopeAll,
-	}
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, perms)
+	author := e.As(e.AdminUser, nil, replyReader)
 	p := e.SeedPromiseThread(t)
 	reply := e.LogThreadMail(author, t, p.Contact, "thread-listing", p.Address, "outbound", p.SentAt.AddDate(0, 0, 2))
 	if _, err := e.Activities.SetAudience(author, ids.From[ids.ActivityKind](reply), activities.SetAudienceInput{Audience: "participants"}); err != nil {
 		t.Fatalf("limiting the reply to its participants: %v", err)
 	}
-	svc := pageAsOf(e, p.SentAt.AddDate(0, 0, 3))
-	if got := momentOf(author, t, svc, p.Contact); got.MayBeDone == nil {
+	if got := momentOf(author, t, pageAsOf(e, p.SentAt.AddDate(0, 0, 3)), p.Contact); got.MayBeDone == nil {
 		t.Fatalf("the reply's author was not asked: %+v", got)
 	}
-	if got := momentOf(colleague, t, svc, p.Contact); got.MayBeDone != nil {
-		t.Fatalf("a colleague was shown a reply they may not open: %+v", got.MayBeDone)
+}
+
+// A colleague who took the promise over holds it. They are asked about our
+// reply while they may open it, and not once it is limited to its participants.
+func TestDoneIsNotAskedOfTheHolderOverAReplyTheyMayNotOpen(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	author, holder := e.As(e.AdminUser, nil, replyReader), e.As(e.Rep3, []ids.UUID{e.Team2}, replyReader)
+	p := e.SeedPromiseThread(t)
+	// Take-over reads the promise's thread through the extractor's rule, which
+	// reads only mailbox-captured mail on a thread that reaches one account.
+	promise := ids.UUID(p.Claim.SourceActivityId)
+	e.WsExec(t, `UPDATE activity SET captured_by = 'connector:gmail' WHERE id = $1`, promise)
+	integration.LinkActivity(t, integration.OwnerConn(t), promise, "company", e.SeedCompany(t, "Kunde GmbH", &e.AdminUser))
+	if _, err := newPromiseTakeOverHandlers(e.Pool).TakeOver(e.As(e.Rep3, []ids.UUID{e.Team2}, integration.AdminPerms), ids.UUID(p.Claim.Id)); err != nil {
+		t.Fatalf("taking the promise over: %v", err)
+	}
+	reply := e.LogThreadMail(author, t, p.Contact, "thread-listing", p.Address, "outbound", p.SentAt.AddDate(0, 0, 2))
+	svc := pageAsOf(e, p.SentAt.AddDate(0, 0, 3))
+	if got := momentOf(holder, t, svc, p.Contact); got.Rule != crmcontracts.ContactMomentRuleOpenPromise || got.MayBeDone == nil {
+		t.Fatalf("the holder's card is %s asking %+v, want the promise card asking Done", got.Rule, got.MayBeDone)
+	}
+	if _, err := e.Activities.SetAudience(author, ids.From[ids.ActivityKind](reply), activities.SetAudienceInput{Audience: "participants"}); err != nil {
+		t.Fatalf("limiting the reply to its participants: %v", err)
+	}
+	if got := momentOf(holder, t, svc, p.Contact); got.Rule != crmcontracts.ContactMomentRuleOpenPromise || got.MayBeDone != nil {
+		t.Fatalf("the holder's card is %s asking %+v, want the promise card asking nothing", got.Rule, got.MayBeDone)
 	}
 }
 

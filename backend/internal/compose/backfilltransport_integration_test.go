@@ -254,7 +254,7 @@ func (backfillFixedClock) Now() time.Time { return time.Date(2026, 7, 21, 12, 0,
 // without a broken database.
 type faultyEstimator struct{ err error }
 
-func (f faultyEstimator) EstimateBackfill(context.Context, capture.Mailbox, ids.UserID, int64) (costestimate.BackfillCost, error) {
+func (f faultyEstimator) EstimateBackfill(context.Context, capture.Mailbox, ids.UserID, int64, int) (costestimate.BackfillCost, error) {
 	return costestimate.BackfillCost{}, f.err
 }
 

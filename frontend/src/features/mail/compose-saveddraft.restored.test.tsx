@@ -6,7 +6,7 @@ import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
-import { installComposeClock, pressSend } from "./compose.testkit";
+import { installComposeClock, pressSend } from "../../testing/compose.testkit";
 import {
   composer,
   jsonResponse,
@@ -112,7 +112,7 @@ it("puts back the deal a draft was about, and leaves the engine to answer at Sen
   await pressSend(user);
   expect(
     await screen.findByText(
-      /No reason to contact buyer@acme.test is on record/,
+      /Nothing shows buyer@acme.test asked about this deal\./,
     ),
   ).toBeTruthy();
 });

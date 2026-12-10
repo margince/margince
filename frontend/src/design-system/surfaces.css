@@ -12,16 +12,13 @@
   --groundSeam: var(--borderSubtle);
 }
 :where(
-  .panel:not(.analytics-sheet .panel),
   .panel-plate,
   .card,
   .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
   .record-card,
-  .recorddetails-note,
   .company-card,
   .deal-card,
   .board-col,
-  .tl-note .tl-text,
   .lt:not(.panel > .lt),
   .filter-bar,
   .stat-strip[data-density="plate"],
@@ -88,10 +85,9 @@
   .compose-reasons-card,
   .page-pane,
   .analytics-sheet,
-  .reachcard,
   .palette-tile,
   .palette-foot,
-  .recorddetails-group
+  .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
 ) {
   --ground: var(--ladder1Solid);
   --groundEdge: var(--ladder1Edge);
@@ -109,16 +105,13 @@
   background-color: var(--ladder1);
 }
 :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -185,22 +178,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -267,10 +256,9 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -288,16 +276,13 @@
   background-color: var(--ladder2);
 }
 :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -364,22 +349,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -446,22 +427,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -528,10 +505,9 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -549,16 +525,13 @@
   background-color: var(--ladder3);
 }
 :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -625,22 +598,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -707,22 +676,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -789,22 +754,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -871,10 +832,9 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -951,16 +911,13 @@
     .trajectory-chart-readout
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -1027,10 +984,9 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -1070,16 +1026,13 @@
     .trajectory-chart-readout
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -1146,22 +1099,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -1228,10 +1177,9 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -1271,16 +1219,13 @@
     .trajectory-chart-readout
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -1347,22 +1292,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -1429,22 +1370,18 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -1511,10 +1448,9 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -1571,11 +1507,14 @@
     .analytics-body .meterbar-flat span,
     .analytics-body .stat-card-meter-fill,
     .arphead,
-    .avatar-mesh,
+    .avatar[data-shape="hexagon"],
+    .avatar[data-shape="plus"],
     .brief-triage-frame,
     .core-glass,
     .core-glow,
     .core-rim,
+    .focus-card[data-reveal]:not([data-light="neutral"])
+      > .focus-card-pane:not(.focus-card-ghost),
     .meterbar span,
     .ob-build,
     .ob-page,
@@ -1586,8 +1525,9 @@
     .report-chart-bullet-fill,
     .report-chart-column-fill,
     .report-chart-range-band,
-    .standing-sheet > .standing-sheet-pane,
+    .standing-timeline-key-item[data-side="axis"] .standing-timeline-key-chip,
     .stat-strip[data-density="tray"] .stat-card-open[aria-pressed="true"],
+    .timeline .tl-body > .tl-actions,
     .voiceprint-bars span,
     .waterfall-anchor .waterfall-fill,
     .waterfall-down .waterfall-fill,
@@ -1596,16 +1536,13 @@
     [data-ai-reveal="run"]
   )
   :where(
-    .panel:not(.analytics-sheet .panel),
     .panel-plate,
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
-    .tl-note .tl-text,
     .lt:not(.panel > .lt),
     .filter-bar,
     .stat-strip[data-density="plate"],
@@ -1672,10 +1609,9 @@
     .compose-reasons-card,
     .page-pane,
     .analytics-sheet,
-    .reachcard,
     .palette-tile,
     .palette-foot,
-    .recorddetails-group
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
   ) {
   background-color: var(--ground);
 }

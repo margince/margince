@@ -50,53 +50,42 @@
 }
 
 /* The visibility pill under the name: a badge that opens the share screen. */
+/* The button draws nothing of its own: the access mark inside is the face, and
+   it draws the hover edge and the focus ring (visibility.css). */
 .lead-share-pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
   padding: 0;
   border: 0;
   background: none;
-  color: var(--textSecondary);
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
-
-.lead-share-pill > svg {
-  inline-size: 12px;
-  block-size: 12px;
-}
-
-.lead-share-pill:hover:where(:not(:disabled, [aria-disabled="true"])) {
-  color: var(--textPrimary);
-}
-
-/* The email row: the address and its copy glyph side by side, the address
-   wrapping or cut in the room the glyph leaves it. */
-.lead-row-email {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-.lead-row-link {
-  display: block;
-  min-inline-size: 0;
-  padding-inline: 0;
-  max-inline-size: 100%;
-  text-align: start;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lead-company-guidance {
-  display: block;
+.lead-share-pill:focus-visible {
+  outline: none;
 }
 
 .lead-company-offer.btn {
-  padding-inline: 0;
+  padding: 0;
+}
+
+/* The offer to link a matched company is the head's meta line: the verb in the
+   body's type, the reason it was matched as quiet meta. */
+.lead-company-offer-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1);
+  font: var(--fontBody);
+  color: var(--textSecondary);
+}
+.lead-company-offer-line > .btn.lead-company-offer {
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+.lead-company-offer-line > :not(.btn) {
+  font: var(--fontBodySmall);
 }
 
 @media (max-width: 720px) {
@@ -143,7 +132,7 @@
   gap: var(--space-3);
 }
 
-/* The overview's cards under How it stands: two stacks side by side, the
+/* The overview's cards under the Focus card: two stacks side by side, the
    score and what you know on the left, what they asked and the qualify
    preview on the right. One stack once the feed is too narrow for two. */
 .lead-cards {

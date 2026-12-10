@@ -4,18 +4,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import { expectNextBarHoldsItsText } from "../../testing/nextbarchecks";
+import { expectFocusStepHoldsItsText } from "../../testing/focusstepchecks";
 import {
   installFetchStub,
+  jsonResponse,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
 import { expectTextFits, UNBROKEN_SUBJECT } from "../../testing/unbrokentext";
-import { CompanyNextBar } from "./companynextbar";
+import { CompanyFocusCard } from "./companyfocus";
 
-// The account's next bar when its moment is a promise we made. A later mail
-// of ours to the same contact on the same thread turns the verb into the
-// "Done?" question; without that mail the bar keeps the moment's own verb.
+// The step slot of the account's Focus card when its moment is a promise we
+// made. A later mail of ours to the same contact on the same thread turns the
+// verb into the "Done?" question; without that mail the step keeps the
+// moment's own verb.
 
 type Company360 = components["schemas"]["Company360"];
 type Moment = NonNullable<Company360["moment"]>;
@@ -67,14 +69,20 @@ function view(moment: Moment): Company360 {
   };
 }
 
-function Bar({ data }: Readonly<{ data: Company360 }>) {
+function Bar({
+  data,
+  locale,
+}: Readonly<{ data: Company360; locale?: "en" | "de" }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read"], contact: ["read", "update"] }),
+    [`GET /companies/${company.id}/finance-summary`]: () =>
+      jsonResponse({ company_id: company.id, state: "no_connection" }),
   });
   return (
-    <StoryProviders>
-      <CompanyNextBar
+    <StoryProviders locale={locale}>
+      <CompanyFocusCard
         view={data}
+        onOpenTab={() => {}}
         onOpenTasks={() => {}}
         onOpenRecord={() => {}}
       />
@@ -83,20 +91,20 @@ function Bar({ data }: Readonly<{ data: Company360 }>) {
 }
 
 const meta: Meta = {
-  title: "Records/Company 360/Next bar",
+  title: "Records/Company 360/Focus step",
   parameters: { layout: "padded" },
 };
 export default meta;
 
 type Story = StoryObj;
 
-// We wrote to them on the promise's thread after it was made: the bar asks
+// We wrote to them on the promise's thread after it was made: the step asks
 // whether that kept it, with Done and Not yet.
 export const AsksWhetherAPromiseWasKept: Story = {
   render: () => <Bar data={view(promise)} />,
 };
 
-// The same promise with no later mail of ours: the bar offers the moment's
+// The same promise with no later mail of ours: the step offers the moment's
 // own verb and asks nothing.
 export const APromiseWithNoLaterMail: Story = {
   render: () => (
@@ -110,7 +118,7 @@ export const APromiseWithNoLaterMail: Story = {
   ),
 };
 
-// A promise named by a subject with no space in it wraps inside the bar,
+// A promise named by a subject with no space in it wraps inside the step,
 // clear of its verbs.
 const unbroken: Story = {
   render: () => (
@@ -123,8 +131,8 @@ const unbroken: Story = {
     />
   ),
   play: ({ canvasElement }) => {
-    // browser: layout, a subject with no space wraps inside the bar and clear of its verbs
-    return expectNextBarHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
+    // browser: layout, a subject with no space wraps inside the step and clear of its verbs
+    return expectFocusStepHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
   },
 };
 export const UnbrokenSubjectPhone: Story = {
@@ -135,7 +143,7 @@ export const UnbrokenSubjectPhone: Story = {
 export const UnbrokenSubjectWide: Story = { ...unbroken, tags: ["uat-wide"] };
 
 // The server names the verb, and a label with no space in it wraps inside the
-// button and the bar.
+// button and the step.
 export const UnbrokenVerbLabelPhone: Story = {
   render: () => (
     <Bar
@@ -158,12 +166,103 @@ export const UnbrokenVerbLabelPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
-    // browser: layout, a verb label with no space wraps inside the button and the bar
+    // browser: layout, a verb label with no space wraps inside the button and the step
     const verb = await within(canvasElement).findByRole("button", {
       name: UNBROKEN_SUBJECT,
     });
-    const bar = verb.closest(".next-bar-row");
+    const bar = verb.closest(".focus-card-move-body");
     await expect(bar).not.toBeNull();
     if (bar) await expectTextFits(verb, bar.getBoundingClientRect());
   },
+};
+
+const companyTasks: Moment["recommended_action"]["destination"] = {
+  surface: "task_list",
+  entity_type: "company",
+  entity_id: company.id,
+};
+
+// The reader owes nothing on the account and a colleague does. The step names
+// the colleague and the count in the server's line, and opens where the
+// server's action leads. The colleague's late task is no headline.
+// The server writes the line in the reader's language, so each language has its own story.
+function colleagueWork(
+  headline: string,
+  whyNow: string,
+  label: string,
+  destination: Moment["recommended_action"]["destination"] = companyTasks,
+) {
+  return {
+    ...view({
+      claim_key: "moment:nothing_needed",
+      evidence_fingerprint: "quiet",
+      rule: "nothing_needed",
+      headline,
+      why_now: whyNow,
+      confidence: "observed_fact",
+      evidence: [],
+      recommended_action: {
+        kind: "open_record",
+        label,
+        state: "available",
+        destination,
+      },
+    }),
+    next_steps: {
+      data: [
+        {
+          activity_id: "t-1",
+          subject: "Send the revised quote",
+          due_at: "2026-09-14T17:00:00Z",
+          overdue: true,
+          assignee_id: "u-priya",
+          assignee_name: "Priya Raman",
+        },
+      ],
+      page,
+    },
+  };
+}
+
+export const ColleaguesOpenWork: Story = {
+  render: () => (
+    <Bar
+      data={colleagueWork(
+        "Priya Raman has 1 open task here",
+        "Colleagues hold this open work.",
+        "Open the tasks",
+      )}
+    />
+  ),
+};
+
+// The colleague's open work is one commitment and no task. The Tasks tab
+// would not list it, so the button opens the contact it came from.
+export const ColleaguesOpenCommitment: Story = {
+  render: () => (
+    <Bar
+      data={{
+        ...colleagueWork(
+          "Priya Raman has 1 open task here",
+          "Colleagues hold this open work.",
+          "Open the contact",
+          { surface: "record", entity_type: "contact", entity_id: "c-greta" },
+        ),
+        next_steps: { data: [], page },
+      }}
+    />
+  ),
+};
+
+export const ColleaguesOpenWorkGerman: Story = {
+  render: () => (
+    <Bar
+      locale="de"
+      data={colleagueWork(
+        "Priya Raman hat hier 1 offene Aufgabe",
+        "Diese offene Arbeit liegt bei Teammitgliedern.",
+        "Aufgaben öffnen",
+      )}
+    />
+  ),
 };

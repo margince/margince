@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useEffectEvent, useId } from "react";
+import { useId } from "react";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { ArchiveAction } from "../../components/archive";
+import { CopyRecordLink } from "../../components/copyrecordlink";
 import { OwnerPick } from "../../components/ownerpick";
 import { useRailText } from "../../components/railfield";
-import { Button } from "../../design-system/button";
-import { useClipboardCopy } from "../../design-system/clipboardcopy";
+import { Button, useActionGlyph } from "../../design-system/button";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
 import type { DealCardActions } from "../../design-system/dealcard";
 import {
@@ -15,12 +15,13 @@ import {
   useFieldEditor,
 } from "../../design-system/fieldeditdialog";
 import { ListPopover } from "../../design-system/listpopover";
-import { useCloseOverflowMenu } from "../../design-system/overflowmenu";
-import { type useOwnToast, useToast } from "../../design-system/toast";
+import {
+  MenuGroup,
+  useCloseOverflowMenu,
+} from "../../design-system/overflowmenu";
+import type { useOwnToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
-import { appHref } from "../../lib/recordaddress";
-import { routeHash } from "../../lib/router";
 import { useArchiveRefusal } from "../../lib/writerefusal";
 import type { Deal, Stage } from "./deals";
 import { dealCloseDate, dealCloseDateField } from "./deals.fields";
@@ -51,32 +52,44 @@ export function DealCardMenu({
   // that may not change this deal is offered none of its writes, as its page.
   const live = !deal.archived_at;
   const canWrite = useCanWriteRecord("deal", deal);
+  const writes = live && canWrite;
   return (
     <>
-      {live && canWrite && (
-        <>
+      <MenuGroup>
+        {writes && (
           <DealMoves deal={deal} stages={stages} onAdvance={onAdvance} />
-          {/* A closed deal's page shows the day it closed and offers no close date to change. */}
-          {deal.status === "open" && <DealCloseDate deal={deal} />}
-          <DealOwnerPick deal={deal} />
-        </>
-      )}
-      {verbs.onSummary && (
-        <Button onClick={verbs.onSummary}>{t("deal.card.summaryItem")}</Button>
-      )}
-      {verbs.onEmail && (
-        <Button onClick={verbs.onEmail}>{t("compose.writeEmail")}</Button>
-      )}
-      {verbs.onAddTask && (
-        <Button onClick={verbs.onAddTask}>{t("log.addTask")}</Button>
-      )}
-      <CopyDealLink dealId={deal.id} refusal={copyRefusal} />
-      {live && (
-        <>
-          <AddToShortlistAction entityType="deal" entityId={deal.id} />
-          {canWrite && <ArchiveDeal deal={deal} />}
-        </>
-      )}
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        {/* A closed deal's page shows the day it closed and offers no close date to change. */}
+        {writes && deal.status === "open" && <DealCloseDate deal={deal} />}
+        {writes && <DealOwnerPick deal={deal} />}
+      </MenuGroup>
+      <MenuGroup>
+        {verbs.onSummary && (
+          <Button action="viewDetails" onClick={verbs.onSummary}>
+            {t("deal.card.summaryItem")}
+          </Button>
+        )}
+        {verbs.onEmail && (
+          <Button action="writeEmail" onClick={verbs.onEmail}>
+            {t("compose.writeEmail")}
+          </Button>
+        )}
+        {verbs.onAddTask && (
+          <Button action="addTask" onClick={verbs.onAddTask}>
+            {t("log.addTask")}
+          </Button>
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        <CopyRecordLink
+          route={{ screen: "deals", id: deal.id }}
+          refusal={copyRefusal}
+        />
+        {live && <AddToShortlistAction entityType="deal" entityId={deal.id} />}
+      </MenuGroup>
+      <MenuGroup>{writes && <ArchiveDeal deal={deal} />}</MenuGroup>
     </>
   );
 }
@@ -94,6 +107,7 @@ function DealMoves({
   const t = useT();
   const reasonId = useId();
   const closeMenu = useCloseOverflowMenu();
+  const stageGlyph = useActionGlyph("moveStage");
   const refused = deal.status === "open" ? undefined : reasonId;
   // A pipeline with two won stages has no one stage "won" means.
   const closers = (["won", "lost"] as const).flatMap((semantic) => {
@@ -115,12 +129,21 @@ function DealMoves({
         </p>
       )}
       {next && (
-        <Button reasonId={refused} onClick={() => move(next.id)}>
+        <Button
+          action="moveNext"
+          reasonId={refused}
+          onClick={() => move(next.id)}
+        >
           {t("deal.card.moveTo", { stage: next.name })}
         </Button>
       )}
       <ListPopover
-        label={t("deals.bulkStage")}
+        label={
+          <>
+            {stageGlyph}
+            {t("deals.bulkStage")}
+          </>
+        }
         title={t("deals.bulkStage")}
         searchLabel={t("deals.bulkStagePick")}
         reasonId={refused}
@@ -137,6 +160,7 @@ function DealMoves({
       {closers.map(({ semantic, stage }) => (
         <Button
           key={semantic}
+          action={semantic === "won" ? "markWon" : "markLost"}
           reasonId={refused}
           onClick={() => move(stage.id)}
         >
@@ -169,7 +193,11 @@ function DealCloseDate({ deal }: Readonly<{ deal: Deal }>) {
   );
   return (
     <>
-      <Button pending={!write.canEdit} onClick={() => editing(true)}>
+      <Button
+        action="changeCloseDate"
+        pending={!write.canEdit}
+        onClick={() => editing(true)}
+      >
         {t("deal.card.changeCloseDate")}
       </Button>
       <FieldEditDialog
@@ -211,45 +239,6 @@ function DealOwnerPick({ deal }: Readonly<{ deal: Deal }>) {
       recordKey="deal"
       onAssigned={closeMenu}
     />
-  );
-}
-
-// The menu closes on the press, so both answers go to a toast, and a refusal
-// stays until it is read. One refusal at a time: a new press withdraws it.
-function CopyDealLink({
-  dealId,
-  refusal,
-}: Readonly<{ dealId: string; refusal: RefusalSlot }>) {
-  const t = useT();
-  const toast = useToast();
-  const link = `${globalThis.location.origin}${appHref(routeHash({ screen: "deals", id: dealId }))}`;
-  const clipboard = useClipboardCopy(
-    link,
-    {
-      copy: t("deal.card.copyLink"),
-      copied: t("deal.card.linkCopied"),
-      remedy: t("deal.card.copyFailed"),
-    },
-    () => toast.show(t("deal.card.linkCopied")),
-  );
-  const failed = clipboard.notice !== null;
-  const refuse = useEffectEvent(() =>
-    refusal.show(t("deal.card.copyFailed"), { tone: "danger", sticky: true }),
-  );
-  useEffect(() => {
-    if (failed) {
-      refuse();
-    }
-  }, [failed]);
-  return (
-    <Button
-      onClick={() => {
-        refusal.withdraw();
-        clipboard.copy();
-      }}
-    >
-      {t("deal.card.copyLink")}
-    </Button>
   );
 }
 

@@ -26,13 +26,13 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/backfillwire"
 	"github.com/margince/margince/backend/internal/compose/costestimate"
+	"github.com/margince/margince/backend/internal/compose/historyfile"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -47,7 +47,7 @@ const codeWindowInvalid = "window_invalid"
 // still answers 200 with the message count when the cost read fails. The
 // concrete estimator satisfies it.
 type backfillEstimator interface {
-	EstimateBackfill(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, scannedMessages int64) (costestimate.BackfillCost, error)
+	EstimateBackfill(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, scannedMessages int64, windowMonths int) (costestimate.BackfillCost, error)
 }
 
 type backfillHandlers struct {
@@ -56,6 +56,7 @@ type backfillHandlers struct {
 	estimator       backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
 	sharedEstimator backfillEstimator // as estimator, reading a shared mailbox's yields; nil ⇒ shared preview is message-count-only
 	log             *slog.Logger
+	historyfile.Handler
 }
 
 // WithCaptureBackfill wires the backfill ops over the connect registry and
@@ -68,11 +69,12 @@ func WithCaptureBackfill(inserter *jobs.Runner) Option {
 		if s.connectorHandlers.registry == nil || inserter == nil || s.backfillHandlers.registry != nil {
 			return
 		}
-		s.backfillHandlers = backfillHandlers{
-			registry: s.connectorHandlers.registry,
-			inserter: inserter,
-			log:      s.log,
+		h := backfillHandlers{registry: s.connectorHandlers.registry, inserter: inserter, log: s.log}
+		h.Handler = historyfile.Handler{
+			Registry: h.registry, Blob: s.blob, Log: h.log,
+			Wired: h.backfillWired, Caller: h.caller, Schedule: h.scheduled, Fail: h.writeBackfillError, Status: h.statusPayload,
 		}
+		s.backfillHandlers = h
 		s.importer = s.importOnConnect()
 	}
 }
@@ -224,7 +226,12 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		})
 		return
 	}
-	estimate, err := h.registry.EstimateBackfill(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, months)
+	ctx, err := h.registry.WithPickedBackfillFolders(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, derefStrings(req.FolderIds))
+	if err != nil {
+		h.writeBackfillError(w, r, err)
+		return
+	}
+	estimate, err := h.registry.EstimateBackfill(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, months)
 	if err != nil {
 		h.writeBackfillError(w, r, err)
 		return
@@ -256,7 +263,7 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		// prices low, which is the honest direction for a figure the mailbox owner
 		// is told is advisory: the alternative is inventing a multiplier for
 		// messages nobody counted.
-		cost, err := h.estimator.EstimateBackfill(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, int64(estimate.Messages))
+		cost, err := h.estimator.EstimateBackfill(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, int64(estimate.Messages), months)
 		if err != nil {
 			h.log.ErrorContext(r.Context(), "backfill preview cost estimate", "err", err)
 		} else {
@@ -303,7 +310,12 @@ func (h backfillHandlers) StartConnectorBackfill(w http.ResponseWriter, r *http.
 	// client that skipped the preview starts with none (the bar shows counts
 	// only — honest, just less shaped).
 	var estimate connector.BackfillEstimate
-	previewed, err := h.registry.EstimateBackfill(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, months)
+	ctx, err := h.registry.WithPickedBackfillFolders(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, derefStrings(req.FolderIds))
+	if err != nil {
+		h.writeBackfillError(w, r, err)
+		return
+	}
+	previewed, err := h.registry.EstimateBackfill(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, months)
 	if _, refused := errors.AsType[*capture.RoleCannotCaptureError](err); refused {
 		httperr.Write(w, r, err)
 		return
@@ -314,9 +326,9 @@ func (h backfillHandlers) StartConnectorBackfill(w http.ResponseWriter, r *http.
 	startOver := req.StartOver != nil && *req.StartOver
 	var run capture.BackfillRun
 	if req.InternalMailPreviewToken != nil {
-		run, err = h.beginInternalHistory(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, months, estimate, *req.InternalMailPreviewToken)
+		run, err = h.beginInternalHistory(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, months, estimate, *req.InternalMailPreviewToken)
 	} else {
-		run, err = h.begin(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, months, estimate, startOver)
+		run, err = h.begin(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, months, estimate, startOver)
 	}
 	if errors.Is(err, errBackfillEnqueue) {
 		h.log.ErrorContext(r.Context(), "backfill: enqueue", "err", err)
@@ -384,37 +396,7 @@ func backfillStatusPayload(run *capture.BackfillRun) crmcontracts.BackfillStatus
 	if run == nil {
 		return crmcontracts.BackfillStatus{State: crmcontracts.BackfillStatusStateNone}
 	}
-	id := openapi_types.UUID(run.ID)
-	window := crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths))
-	st := crmcontracts.BackfillStatus{
-		State:       crmcontracts.BackfillStatusState(run.Status),
-		BackfillId:  &id,
-		Window:      &window,
-		StartedAt:   run.StartedAt,
-		CompletedAt: run.CompletedAt,
-		UpdatedAt:   &run.UpdatedAt,
-	}
-	if run.Estimate != nil {
-		st.EstimatedMessages = run.Estimate
-		if run.EstimateIsFloor {
-			floor := true
-			st.EstimateIsFloor = &floor
-		}
-	}
-	st.Counts = &struct {
-		Captured         *int `json:"captured,omitempty"`
-		CompaniesCreated *int `json:"companies_created,omitempty"`
-		ContactsCreated  *int `json:"contacts_created,omitempty"`
-		Failed           *int `json:"failed,omitempty"`
-		MessagesScanned  *int `json:"messages_scanned,omitempty"`
-		Skipped          *int `json:"skipped,omitempty"`
-	}{
-		MessagesScanned: &run.Scanned, Captured: &run.Captured, Skipped: &run.Skipped, Failed: &run.Failed,
-		ContactsCreated: &run.Contacts, CompaniesCreated: &run.Companies,
-	}
-	st.LastErrorClass = run.ErrorClass
-	backfillwire.Course(&st, run)
-	return st
+	return backfillwire.Status(run, crmcontracts.BackfillStatusWindow(monthsWindow(run.WindowMonths)))
 }
 
 func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Request, err error) {
@@ -422,47 +404,50 @@ func (h backfillHandlers) writeBackfillError(w http.ResponseWriter, r *http.Requ
 		httperr.Write(w, r, err)
 		return
 	}
-	switch {
-	case errors.Is(err, apperrors.ErrNotFound):
+	if errors.Is(err, errBackfillEnqueue) {
+		h.log.ErrorContext(r.Context(), "backfill: enqueue", "err", err)
 		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusNotFound, Code: "connection_not_found",
-			Detail: "No connected mailbox for this provider — connect it first.",
+			Status: http.StatusInternalServerError, Code: "backfill_enqueue_failed",
+			Detail: "The import could not be scheduled, so nothing was started. Try again.",
 		})
-	case errors.Is(err, capture.ErrWindowInvalid):
-		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusUnprocessableEntity, Code: codeWindowInvalid,
-			Detail: "The window must be one of " + windowOffer + ".",
-		})
-	case errors.Is(err, capture.ErrBackfillRunning):
-		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusConflict, Code: "backfill_running",
-			Detail: "A backfill is already running for this mailbox.",
-		})
-	case errors.Is(err, capture.ErrWindowNarrowing):
-		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusConflict, Code: "window_narrowing",
-			Detail: "A wider window already ran; the window can only widen.",
-		})
-	case errors.Is(err, capture.ErrBackfillUnsupported):
-		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusUnprocessableEntity, Code: codeConnectorUnsupported,
-			Detail: "This provider cannot enumerate a mailbox backward from a date.",
-		})
-	case errors.Is(err, capture.ErrInternalMailHistoryPreviewChanged):
-		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusConflict, Code: "internal_mail_preview_changed",
-			Detail: "Preview the internal-mail scope again. If it remains unavailable, ask an administrator to review the source.",
-		})
-	case errors.Is(err, apperrors.ErrConflict):
-		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusConflict, Code: "not_running",
-			Detail: "There is no running backfill to cancel.",
-		})
-	default:
-		h.log.ErrorContext(r.Context(), "backfill", "err", err)
-		httperr.Write(w, r, &httperr.DetailedError{
-			Status: http.StatusBadGateway, Code: "provider_unreachable",
-			Detail: "The provider could not be reached for this operation.",
-		})
+		return
 	}
+	if refusal, ok := backfillwire.Refusal(err, windowOffer); ok {
+		httperr.Write(w, r, refusal)
+		return
+	}
+	h.log.ErrorContext(r.Context(), "backfill", "err", err)
+	httperr.Write(w, r, &httperr.DetailedError{
+		Status: http.StatusBadGateway, Code: "provider_unreachable",
+		Detail: "The provider could not be reached for this operation.",
+	})
+}
+
+// ListConnectorBackfillFolders offers what a mailbox owner may pick for a history import.
+func (h backfillHandlers) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.ListConnectorBackfillFoldersParams) {
+	if !h.servable(w, r, "ListConnectorBackfillFolders", provider) {
+		return
+	}
+	userID, ok := h.caller(w, r)
+	if !ok {
+		return
+	}
+	offered, err := h.registry.BackfillFolders(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID)
+	if err != nil {
+		h.writeBackfillError(w, r, err)
+		return
+	}
+	list := crmcontracts.BackfillFolderList{Folders: make([]crmcontracts.BackfillFolder, len(offered))}
+	for i, f := range offered {
+		list.Folders[i] = crmcontracts.BackfillFolder{Id: f.ID, Path: f.Path, MessageCount: f.Messages}
+	}
+	httperr.WriteJSON(w, http.StatusOK, list)
+}
+
+// derefStrings reads an optional request list; absent is empty.
+func derefStrings(p *[]string) []string {
+	if p == nil {
+		return nil
+	}
+	return *p
 }

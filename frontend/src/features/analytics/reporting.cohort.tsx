@@ -1,5 +1,6 @@
 import { Button, EmptyState } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
+import { Disclosure } from "../../design-system/disclosure";
 import {
   formatAnalyticsNumber,
   formatAnalyticsPercent,
@@ -145,23 +146,29 @@ export function CohortTable({
           },
         ]}
       />
-      {Object.entries(NOTE_OF_OUTCOME).map(
-        ([key, note]) =>
-          !sources &&
-          (key === "unresolved" || shown(key)) && (
-            <p key={key} className="sub">
-              {t(note)}
-            </p>
-          ),
-      )}
       {!sources && (
-        <p className="sub">
-          {t(
-            stages
-              ? "reporting.cohortStageDaysNote"
-              : "reporting.cohortLeadDaysNote",
+        // How to read the counts, one press away: under the table they read
+        // as loose text the same weight as the figures.
+        <Disclosure
+          className="report-chart-data"
+          summary={t("reporting.cohortNotes")}
+        >
+          {Object.entries(NOTE_OF_OUTCOME).map(
+            ([key, note]) =>
+              (key === "unresolved" || shown(key)) && (
+                <p key={key} className="sub">
+                  {t(note)}
+                </p>
+              ),
           )}
-        </p>
+          <p className="sub">
+            {t(
+              stages
+                ? "reporting.cohortStageDaysNote"
+                : "reporting.cohortLeadDaysNote",
+            )}
+          </p>
+        </Disclosure>
       )}
     </>
   );
