@@ -228,7 +228,6 @@ export function IntroRequestModal({
               {(control) => (
                 <Textarea
                   {...control}
-                  rows={10}
                   value={body}
                   onChange={(event) =>
                     setEdited({ subject, body: event.target.value })

@@ -118,6 +118,23 @@ test.describe("the licence advisory", () => {
     });
   }
 
+  // Chrome over the content card, and as wide as it: neither edge steps in
+  // from the card's, whatever the scrollbars reserve.
+  test("spans the content card under it at desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, ROUTE, { license: "rejected" });
+
+    const notice = await page.locator(`${BANNER} > *`).first().boundingBox();
+    const card = await page.locator(".main > .scroll").boundingBox();
+    expect(notice).not.toBeNull();
+    expect(card).not.toBeNull();
+    if (!notice || !card) {
+      return;
+    }
+    expect(notice.x).toBeCloseTo(card.x, 0);
+    expect(notice.x + notice.width).toBeCloseTo(card.x + card.width, 0);
+  });
+
   for (const width of WIDTHS) {
     test(`meets the same accessibility bar as the page it stands over at ${width.name}`, async ({
       page,

@@ -3,8 +3,10 @@
 
 import { type MouseEvent, type ReactNode, useId } from "react";
 import { foldForMatch } from "../format/collate";
+import { ActionGlyph, type ActionKey } from "./actionicons";
 import { AppLink } from "./applink";
 import { Button } from "./atoms";
+import { OffsiteLink } from "./offsitelink";
 import { useTooltip } from "./tooltip";
 import "./iconaction.css";
 
@@ -29,8 +31,6 @@ type IconActionFace = {
    * control is exactly what it was.
    */
   hint?: string;
-  /** The glyph, `aria-hidden` — the label is what names this control. */
-  icon: ReactNode;
   variant?: "primary" | "ghost" | "danger";
   /** A glyph inside a line of text: the square keeps its target and takes one line box. */
   inline?: boolean;
@@ -85,10 +85,22 @@ type IconActionPress = {
   onClick?: () => void;
 };
 
+// A verb in `ACTION_ICONS` names its key, so it draws the glyph its menu row
+// draws. `icon` is for a glyph that is no verb of the table.
+type IconActionGlyph =
+  | {
+      /** The glyph, `aria-hidden`: the label is what names this control. */
+      icon: ReactNode;
+      action?: undefined;
+    }
+  | { action: ActionKey; icon?: undefined };
+
 // A refused link is no link, so a refusal is drawn by the press form instead.
 type IconActionLink = {
   /** Where the glyph goes (a `tel:`), drawn as a link with the same square. */
   href: string;
+  /** Another site (a messenger's chat), opened in a new tab by `OffsiteLink`. */
+  offsite?: boolean;
   /** Runs beside the navigation, never instead of it. */
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 } & { [Key in Exclude<keyof IconActionPress, "href" | "onClick">]?: never };
@@ -98,17 +110,25 @@ type IconActionLink = {
  * The handlers sit on a wrapping span, so a caller's ref and pointer events stay out of `Button`'s props.
  */
 export function IconAction(
-  props: Readonly<IconActionFace & (IconActionPress | IconActionLink)>,
+  props: Readonly<
+    IconActionFace & IconActionGlyph & (IconActionPress | IconActionLink)
+  >,
 ) {
-  const { label, hint, icon, inline, word } = props;
+  const { label, hint, inline, word } = props;
   const hintId = useId();
   const why = props.reasonId === undefined ? props.reason : props.reasonTip;
   const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(
     tipText(label, why ?? hint),
   );
+  // Not through a local: the dialog census follows `props.icon` to where it
+  // renders, and loses a prop handed on through a computed local.
   const face = (
     <>
-      {icon}
+      {props.action === undefined ? (
+        props.icon
+      ) : (
+        <ActionGlyph action={props.action} />
+      )}
       {word && (
         <span className="verb-word" aria-hidden="true">
           {word}
@@ -143,6 +163,17 @@ export function IconAction(
         >
           {face}
         </Button>
+      ) : props.offsite ? (
+        <OffsiteLink
+          className={`btn btn-${props.variant ?? "ghost"} btn-icon`}
+          href={props.href}
+          onClick={props.onClick}
+          label={verbName(word, label)}
+          aria-describedby={describedBy}
+          data-testid={props.testId}
+        >
+          {face}
+        </OffsiteLink>
       ) : (
         <AppLink
           className={`btn btn-${props.variant ?? "ghost"} btn-icon`}

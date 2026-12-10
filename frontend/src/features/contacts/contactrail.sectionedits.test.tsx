@@ -3,8 +3,9 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { en } from "../../i18n/en";
 import { view } from "../../testing/contactpage.testkit";
 import { listsMe } from "../../testing/lists.fixtures";
 import {
@@ -21,11 +22,17 @@ const editable = {
   contact: { ...view.contact, owner_id: "u-1", writable: true },
 };
 
-// Lists are on, so the rail's Lists region is drawn only once /me has been
-// read: waiting for it is waiting for the grants.
+// An Edit is offered only once /me has been read, so an absence counts after it.
+let meRead = false;
+
 function show(seat: NonNullable<Parameters<typeof listsMe>[2]>) {
+  meRead = false;
+  const me = listsMe(true, [], seat);
   installFetchStub({
-    "GET /me": listsMe(true, [], seat),
+    "GET /me": () => {
+      meRead = true;
+      return me();
+    },
     [`GET /records/contact/${view.contact.id}/lists`]: () =>
       jsonResponse({ data: [] }),
   });
@@ -37,7 +44,6 @@ function show(seat: NonNullable<Parameters<typeof listsMe>[2]>) {
           guard: undefined,
           loading: false,
           failed: false,
-          onRetry: () => undefined,
         }}
         writeRefusalId="write-refused"
       />
@@ -45,19 +51,22 @@ function show(seat: NonNullable<Parameters<typeof listsMe>[2]>) {
   );
 }
 
-it("ends the consent section in Edit for a reader who may change the contact", async () => {
+it("ends the reach section in Edit for a reader who may change the contact", async () => {
   show({ allow: { contact: ["read", "update"], list: ["read"] } });
 
   expect(
-    await screen.findByRole("button", { name: "Edit Consent and channels" }),
+    await screen.findByRole("button", {
+      name: `Edit ${en["record.reach.label"]}`,
+    }),
   ).toBeVisible();
 });
 
-it("offers a reader who may only read the contact no Edit on consent", async () => {
+it("offers a reader who may only read the contact no Edit on reach", async () => {
   show({ allow: { contact: ["read"], list: ["read"] } });
 
-  await screen.findByRole("region", { name: "Lists" });
+  await waitFor(() => expect(meRead).toBe(true));
+  await screen.findByRole("heading", { name: en["record.reach.label"] });
   expect(
-    screen.queryByRole("button", { name: "Edit Consent and channels" }),
+    screen.queryByRole("button", { name: `Edit ${en["record.reach.label"]}` }),
   ).toBeNull();
 });

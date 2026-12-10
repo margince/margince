@@ -5,6 +5,7 @@ import { CalendarPlus, ClipboardCheck } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../api/schema";
 import { Skeleton } from "../design-system/atoms";
+import { useActionGlyph } from "../design-system/button";
 import { CallAction, linkVerb } from "../design-system/callaction";
 import { CopyAction } from "../design-system/clipboardcopy";
 import { primaryPhone } from "../format/contacturi";
@@ -292,6 +293,7 @@ function OtherWays({
   open: Contact | undefined;
 }>) {
   const t = useT();
+  const openGlyph = useActionGlyph("open");
   const target = task.email_target;
   const intent = intentAbout(t("task.next.draftIntent"), task.subject);
   const number = phone && primaryPhone(phone.phones)?.phone;
@@ -323,7 +325,7 @@ function OtherWays({
       {open &&
         linkVerb(
           routeHash(ENTITY.contact.route(open.id)),
-          null,
+          openGlyph,
           t("task.next.openContact"),
         )}
     </>

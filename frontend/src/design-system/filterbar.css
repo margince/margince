@@ -76,6 +76,12 @@
     border-color var(--dur-state) var(--ease-out),
     box-shadow var(--dur-state) var(--ease-out);
 }
+/* Under a thumb the chip takes the field's 44px floor, as a bare field does. */
+@media (pointer: coarse) {
+  .filter-bar[data-labels="inside"] .field {
+    min-block-size: max(var(--inputHeight), 44px);
+  }
+}
 .filter-bar[data-labels="inside"] .field:hover {
   box-shadow: none;
 }
@@ -94,13 +100,16 @@
 .filter-bar[data-labels="inside"] .field .input {
   padding-block: 0;
 }
-.filter-bar[data-labels="inside"] .field > .input {
-  inline-size: auto;
+.filter-bar[data-labels="inside"] .field > .input,
+.filter-bar[data-labels="inside"] .field .input-icon > .input {
   min-block-size: 0;
-  padding-inline-start: 0;
   border: 0;
   background: none;
   box-shadow: none;
+}
+.filter-bar[data-labels="inside"] .field > .input {
+  inline-size: auto;
+  padding-inline-start: 0;
 }
 /* A shelled date or a search field gives its frame to the chip, so the chip
    draws one box. A refused value still marks the chip's boundary. */
@@ -115,12 +124,6 @@
    edges, so a date chip stays the height of every other chip. */
 .filter-bar[data-labels="inside"] .field .date-input > .icon-action {
   margin-block: -1px;
-}
-.filter-bar[data-labels="inside"] .field .input-icon > .input {
-  min-block-size: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
 }
 /* A disabled chip stays dim even when its value was refused. */
 .filter-bar[data-labels="inside"]

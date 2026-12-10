@@ -163,7 +163,10 @@ export function OfferTemplatesAdmin() {
     verbs: "menu",
     cell: (tpl: OfferTemplate) => (
       <span className="cell-actions">
-        <OverflowMenu label={t("table.rowActions", { name: tpl.name })}>
+        <OverflowMenu
+          label={t("table.rowActions", { name: tpl.name })}
+          glyphs="action"
+        >
           {canUpdate && (
             <EditAction
               labelled

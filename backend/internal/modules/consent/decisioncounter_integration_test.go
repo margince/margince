@@ -6,6 +6,7 @@
 package consent
 
 // The counter counts transmit decisions the transaction COMMITTED, once each.
+// Its process-wide totals need serial tests so other transmits cannot move a sample.
 //
 // Two things can go wrong and neither is visible from the counter itself. The
 // insert takes ON CONFLICT DO NOTHING on
@@ -44,8 +45,8 @@ var allowedRecordConfirmation = DecisionCount{
 	Mode:     commsauthz.ModeEnforce,
 }
 
+//testdb:serial the transmit decision counter is a process-wide total that another test could move
 func TestATransmitDecisionIsCountedOnce(t *testing.T) {
-	t.Parallel()
 	e := setupResolve(t)
 	delivery := e.plantDelivery(t)
 	before := countedNow(t, allowedRecordConfirmation)
@@ -65,8 +66,9 @@ func TestATransmitDecisionIsCountedOnce(t *testing.T) {
 
 // One address reached twice in a single decision set is one row, and must be
 // one count. This is the case the ON CONFLICT exists for.
+//
+//testdb:serial the transmit decision counter is a process-wide total that another test could move
 func TestARecipientNamedTwiceIsCountedOnce(t *testing.T) {
-	t.Parallel()
 	e := setupResolve(t)
 	delivery := e.plantDelivery(t)
 	before := countedNow(t, allowedRecordConfirmation)
@@ -88,8 +90,9 @@ func TestARecipientNamedTwiceIsCountedOnce(t *testing.T) {
 // transaction fails once AuthorizeTransmit has committed nothing yet. Without
 // the after-commit counting this test reports one, and the refusal rate an
 // operator alerts on climbs on rows that do not exist.
+//
+//testdb:serial the transmit decision counter is a process-wide total that another test could move
 func TestARolledBackTransmitCountsNothing(t *testing.T) {
-	t.Parallel()
 	e := setupResolve(t)
 	delivery := e.plantDelivery(t)
 	before := countedNow(t, allowedRecordConfirmation)

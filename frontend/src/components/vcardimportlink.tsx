@@ -3,6 +3,7 @@
 
 import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
+import { useActionGlyph } from "../design-system/button";
 import { useT } from "../i18n";
 import { IMPORT_ID } from "../lib/importpage";
 import { routeHash } from "../lib/router";
@@ -45,9 +46,14 @@ export function VCardImportAction({
   const t = useT();
   // The list's dials ride along, so the list behind the drawer stays as narrowed.
   const [dials] = useUrlParams();
+  const menuGlyph = useActionGlyph("importContacts");
   if (refusalId !== undefined) {
     return (
-      <Button reasonId={refusalId} data-testid="vcard-import">
+      <Button
+        action="importContacts"
+        reasonId={refusalId}
+        data-testid="vcard-import"
+      >
         {t("vcardImport.action")}
       </Button>
     );
@@ -58,6 +64,7 @@ export function VCardImportAction({
       data-testid="vcard-import"
       href={hashWithParams(VCARD_IMPORT_HREF, dials)}
     >
+      {menuGlyph}
       {t("vcardImport.action")}
     </AppLink>
   );

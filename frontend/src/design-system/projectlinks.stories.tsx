@@ -167,21 +167,21 @@ export const Attaching: Story = {
   },
 };
 
-/** A row's overflow menu open, holding Remove. It stays in view at rest. */
+/** A row's one verb, Remove, asking first. It stays in view at rest. */
 export const RemoveMenuOpen: Story = {
   render: () => <Live />,
   play: async ({ canvasElement }) => {
-    // state: the menu opens only on the press of its trigger
+    // state: the question opens only on the press of Remove
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions for Warehouse rollout",
+        name: "Remove, Warehouse rollout",
       }),
     );
-    await screen.findByRole("button", { name: "Remove" });
+    await screen.findByRole("dialog");
   },
 };
 
-/** The same row at phone width, where the menu still sits at the row's end. */
+/** The same row at phone width, where Remove still sits at the row's end. */
 export const RemoveMenuPhone: Story = {
   tags: ["uat-phone"],
   render: () => <Live />,
@@ -191,8 +191,12 @@ export const RemoveMenuPhone: Story = {
 export const RemoveMenuWithOtherVerbs: Story = {
   render: () => (
     <RemoveLinkMenu name="Brandt Automotive GmbH" onRemove={() => {}}>
-      <Button onClick={() => {}}>Edit employment</Button>
-      <Button onClick={() => {}}>Mark as ended</Button>
+      <Button action="edit" onClick={() => {}}>
+        Edit employment
+      </Button>
+      <Button action="setEndDate" onClick={() => {}}>
+        Mark as ended
+      </Button>
     </RemoveLinkMenu>
   ),
   play: async ({ canvasElement }) => {

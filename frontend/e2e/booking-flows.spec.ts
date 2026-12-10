@@ -33,7 +33,9 @@ test("Meetings opens a booking for the contact", async ({ page, context }) => {
     }),
   );
   await page.goto("/#/contacts/p-anna/meetings");
+  // The head's verb row carries the same verb as a glyph; this is the tab's own.
   await page
+    .locator(".record-split-sheet")
     .getByRole("button", { name: de["scheduling.bookContact"] })
     .click();
   await expect(page).toHaveURL(/#\/book\/contact-p-anna$/);

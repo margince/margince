@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/schema"
@@ -28,7 +29,7 @@ import (
 const replyDraftSystem = `Draft a professional email reply, for the sender to send under their own name.
 Return ONLY a JSON object: {"subject":"...","body":"..."}.
 - The selected activity and stated intent are the authoritative reason for this reply. Answer that exact message.
-- No other thread message is supplied. Use the selected subject and body, steered by intent and rewrite_of. A selected message written by our side calls for a follow-up to its recipient, not an answer to ourselves.
+- Earlier messages are newest first and are context only; the selected message remains the one to answer. A subject names a topic, not an event that happened. Facts about the past come only from the messages and their dates. Use the selected subject and body, steered by intent and rewrite_of. A selected message written by our side calls for a follow-up to its recipient, not an answer to ourselves.
 - Where the message raises several distinct points, answer at least two by name, a clause each, before the ask; an introduction or referral the message mentions is never one of them. An answer says only what the data supplies about a point: name what it says, never with a promise to act on it.
 - Use only facts present in the supplied data. Never invent customers, outcomes, prices, commitments, or capabilities.
 - Do not claim a personal writing style or voice unless a separate voice profile is supplied.
@@ -105,7 +106,7 @@ func replyDraftRequest(activity replyActivityData, teamRules string, voiceBlock 
 		MaxTokens:      ai.ReasoningOutputMaxTokens,
 		ResponseSchema: replyDraftSchema,
 		SecretStripper: ai.NewSecretStripper(),
-		Subjects:       model.AboutActivities(activity.Anchor),
+		Subjects:       model.AboutActivities(append([]ids.UUID{activity.Anchor}, activity.ContextActivities...)...),
 	}, nil
 }
 

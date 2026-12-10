@@ -14,7 +14,7 @@ import {
 import { deliveringProject360 } from "./projectstanding.fixtures";
 import { projectMoments } from "./projectstanding.timeline";
 
-// What How it stands reads off a Project360, pinned to the payload's own
+// What the Focus card reads off a Project360, pinned to the payload's own
 // `as_of` so no assertion depends on the day the suite runs.
 
 const AS_OF = "2026-08-13T10:00:00Z";

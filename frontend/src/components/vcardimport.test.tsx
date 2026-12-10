@@ -18,7 +18,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { de } from "../i18n/de";
-import { en, type MessageKey } from "../i18n/en";
+import { en } from "../i18n/en";
 import type { Locale } from "../i18n/locale";
 import { ACCEPTED_ATTACHMENT_EXTENSIONS } from "../lib/attachmentupload";
 import { meFixture, seedWriter } from "../testing/mefixture";
@@ -293,12 +293,12 @@ describe("the vCard import drawer", () => {
     ).toBeInTheDocument();
   });
 
-  it.each<[string, MessageKey]>([
-    ["unsupported_type", "vcardImport.photoRefused.unsupportedType"],
-    ["too_large", "vcardImport.photoRefused.tooLarge"],
-    ["not_readable", "vcardImport.photoRefused.notReadable"],
-    ["no_cards", "vcardImport.photoRefused.noCards"],
-  ])("words a photo's %s refusal in the catalog", async (code, key) => {
+  it.each([
+    ["unsupported_type", en["vcardImport.photoRefused.unsupportedType"]],
+    ["too_large", en["vcardImport.photoRefused.tooLarge"]],
+    ["not_readable", en["vcardImport.photoRefused.notReadable"]],
+    ["no_cards", en["vcardImport.photoRefused.noCards"]],
+  ])("words a photo's %s refusal in the catalog", async (code, words) => {
     const user = userEvent.setup();
     answering(photoFault(code), 422);
     render(drawer());
@@ -306,7 +306,7 @@ describe("the vCard import drawer", () => {
     await user.upload(fileInput(), DESK_PHOTO);
 
     expect(await screen.findByTestId("vcard-import-error")).toHaveTextContent(
-      en[key],
+      words,
     );
   });
 

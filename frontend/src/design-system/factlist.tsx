@@ -25,11 +25,9 @@ export type Fact = Readonly<{
   value: ReactNode;
   note?: ReactNode;
   /** Draws the term over the value instead of beside it, for a value that is
-   *  a card rather than a line. Only `flat` lists take it. */
+   *  a card rather than a line. Only `flat` and `grid` lists take it; in a
+   *  `grid` the row takes the whole line. */
   block?: boolean;
-  /** The value names itself (a card of glyph-led lines), so the term is
-   *  read out but not drawn. */
-  termHidden?: boolean;
 }>;
 
 /**
@@ -46,24 +44,27 @@ export type Fact = Readonly<{
  *
  * `flat` is the list inside a record's details card: a fixed term column so
  * every value starts at one edge, and no rule between rows. A value wraps
- * instead of being cut.
+ * instead of being cut. `grid` sets the facts two to a line, each term over
+ * its value, for the key facts at the top of a record's details.
  */
 export function FactList({
   facts,
   numeric,
   flat,
+  grid,
   className,
 }: Readonly<{
   facts: readonly Fact[];
   numeric?: boolean;
   flat?: boolean;
+  grid?: boolean;
   className?: string;
 }>) {
   return (
     <dl
       className={`factlist${numeric ? " factlist-numeric" : ""}${
         flat ? " factlist-flat" : ""
-      }${className ? ` ${className}` : ""}`}
+      }${grid ? " factlist-grid" : ""}${className ? ` ${className}` : ""}`}
     >
       {facts.map((fact) => (
         <div
@@ -72,13 +73,7 @@ export function FactList({
           }
           key={fact.key}
         >
-          <dt
-            className={
-              fact.termHidden ? "factlist-term sr-only" : "factlist-term"
-            }
-          >
-            {fact.term}
-          </dt>
+          <dt className="factlist-term">{fact.term}</dt>
           <dd className="factlist-value">
             {fact.value}
             {fact.note !== undefined && (

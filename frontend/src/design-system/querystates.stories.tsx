@@ -15,13 +15,19 @@ import {
 import { Button, Field, Modal, TextInput } from "./atoms";
 import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
 import { Heading } from "./heading";
-import { QueryGate, QueryStates, WriteRefused } from "./querystates";
+import {
+  LoadMoreButton,
+  QueryGate,
+  QueryStates,
+  WriteRefused,
+} from "./querystates";
 
 // The two surfaces `querystates.tsx` renders for every screen. QueryGate is the
 // shared loading/error/empty/loaded ladder a detail read goes through.
 // Each state gets one story, driven by a small demo query against the shared
 // fetch stub. React-query's result shape isn't meant to be built by hand.
 // WriteRefused is the other half: what a screen says when the server refused the write.
+// LoadMoreButton is the one "Load more" a paged list ends with.
 const meta: Meta = {
   title: "Patterns/Screen plumbing",
   parameters: { layout: "padded" },
@@ -110,6 +116,21 @@ export const Loaded: Story = {
   },
 };
 
+/** The next page of a list, offered. */
+export const LoadMore: Story = {
+  render: () => (
+    <StoryProviders>
+      <LoadMoreButton
+        query={{
+          hasNextPage: true,
+          isFetchingNextPage: false,
+          fetchNextPage: () => undefined,
+        }}
+      />
+    </StoryProviders>
+  ),
+};
+
 /** `keep`: a read that answered once and then failed to refresh. The failure
  *  is a line over the rows it already drew, so nothing the reader holds closes. */
 export const KeptThroughAFailedRefresh: Story = {
@@ -131,6 +152,22 @@ export const KeptThroughAFailedRefresh: Story = {
       >
         <p>Anna Weber</p>
       </QueryStates>
+    </StoryProviders>
+  ),
+};
+
+/** The same button while that page reads: pending, so it keeps focus, takes
+ *  no second press and shows the turning mark. */
+export const LoadMoreFetchingNextPage: Story = {
+  render: () => (
+    <StoryProviders>
+      <LoadMoreButton
+        query={{
+          hasNextPage: true,
+          isFetchingNextPage: true,
+          fetchNextPage: () => undefined,
+        }}
+      />
     </StoryProviders>
   ),
 };

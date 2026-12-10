@@ -58,11 +58,9 @@ src/design-system/emaildetail.tsx 2
 src/design-system/emailentry.tsx 2
 src/design-system/evidencereceipt.tsx 1
 src/design-system/factlist.stories.tsx 3
-src/design-system/howitstands.tsx 3
 src/design-system/listgrid.stories.tsx 1
 src/design-system/listtable.stories.tsx 4
 src/design-system/meetingchange.tsx 1
-src/design-system/nextbar.tsx 1
 src/design-system/noticepill.tsx 1
 src/design-system/overviewcard.stories.tsx 3
 src/design-system/panel.stories.tsx 6
@@ -75,7 +73,7 @@ src/design-system/providerrow.tsx 1
 src/design-system/rbac.tsx 1
 src/design-system/readings.stories.tsx 2
 src/design-system/recordcard.stories.tsx 3
-src/design-system/recorddetails.stories.tsx 3
+src/design-system/recorddetails.stories.tsx 2
 src/design-system/recordview.stories.tsx 2
 src/design-system/servicerow.tsx 1
 src/design-system/stageladder.bars.tsx 1
@@ -120,9 +118,8 @@ src/features/automations/agent-client-methods.tsx 1
 src/features/automations/agent-clients.tsx 3
 src/features/automations/agentallowances.roles.tsx 1
 src/features/automations/agentusage.tsx 1
-src/features/automations/automations.instances.tsx 2
+src/features/automations/automations.instances.tsx 1
 src/features/automations/automations.lists.tsx 1
-src/features/automations/automations.runrow.tsx 1
 src/features/automations/automations.setup.tsx 1
 src/features/automations/automations.status.tsx 1
 src/features/automations/connected-agents.tsx 2
@@ -165,7 +162,6 @@ src/features/companies/companyfactrow.tsx 1
 src/features/companies/companygrowthfit.tsx 2
 src/features/companies/companygrowthfitinputs.tsx 1
 src/features/companies/companymarks.tsx 3
-src/features/companies/companyoverviewlatest.tsx 1
 src/features/companies/companyrail.tsx 1
 src/features/companies/companytaskrows.tsx 1
 src/features/companies/companytechnical.tsx 1
@@ -177,16 +173,13 @@ src/features/companies/financeoverdue.tsx 2
 src/features/contacts/contactarchived.tsx 1
 src/features/contacts/contactbillingroles.tsx 1
 src/features/contacts/contactcards.tsx 1
-src/features/contacts/contactconsentpanel.tsx 1
 src/features/contacts/contactcorrections.tsx 2
 src/features/contacts/contactdeals.tsx 4
-src/features/contacts/contactdetails.tsx 2
 src/features/contacts/contactdrawers.tsx 2
 src/features/contacts/contactmeetings.waiting.tsx 2
 src/features/contacts/contactnetwork/edgedetail.tsx 1
 src/features/contacts/contactnetwork/leadpanel.tsx 2
 src/features/contacts/contactnetwork/moments.tsx 1
-src/features/contacts/contactpage.marks.tsx 1
 src/features/contacts/contactprovider.tsx 1
 src/features/contacts/contactrail.tsx 1
 src/features/contacts/contactroutes.tsx 2
@@ -199,7 +192,6 @@ src/features/deals/deal360/dealbrief.tsx 1
 src/features/deals/deal360/dealcommitments.tsx 2
 src/features/deals/deal360/dealproducts.tsx 1
 src/features/deals/deal360/dealroombrief.tsx 1
-src/features/deals/dealaccount.tsx 2
 src/features/deals/dealfiles.tsx 1
 src/features/deals/dealroomaccess.tsx 5
 src/features/deals/dealroomconversation.tsx 1
@@ -221,7 +213,6 @@ src/features/import/import.template.tsx 1
 src/features/import/import.tsx 1
 src/features/import/importmapping.tsx 2
 src/features/leads/leaddetails.tsx 1
-src/features/leads/leadheader.tsx 3
 src/features/leads/leadpresentation.board.tsx 4
 src/features/leads/leads.columns.tsx 2
 src/features/leads/leads.score.tsx 1
@@ -245,10 +236,8 @@ src/features/privacy/privacy.purposes.tsx 1
 src/features/privacy/retention.tsx 2
 src/features/projects/billingcontacts.tsx 1
 src/features/projects/partnercommissions.tsx 2
-src/features/projects/project360.tsx 1
-src/features/projects/projectarchived.tsx 2
+src/features/projects/projectarchived.tsx 1
 src/features/projects/projectcompanies.tsx 1
-src/features/projects/projectdetails.tsx 3
 src/features/projects/projectphasehistory.tsx 1
 src/features/projects/projects.tsx 2
 src/features/projects/projectsections.tsx 2

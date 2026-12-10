@@ -1,5 +1,4 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { de } from "../src/i18n/de";
 import { mockApi } from "./seed";
 
 // jsdom lays nothing out, so only a browser shows the page pane holding the
@@ -121,10 +120,7 @@ test.describe("a tab switch on a phone", () => {
     ).toBeVisible();
     // The Overview's body has loaded: its skeleton holds a fixed height, so an
     // unchanged page height alone cannot tell a placeholder from the body.
-    const standing = de["standing.title"].split(" ·")[0];
-    await expect(
-      page.getByRole("heading", { name: new RegExp(`^${standing}`) }),
-    ).toBeVisible();
+    await expect(page.locator(".focus-card")).toBeVisible();
     await expect(page.locator(".main > .scroll .skeleton")).toHaveCount(0);
   });
 
@@ -164,6 +160,14 @@ test.describe("a tab switch on a phone", () => {
   }) => {
     const pane = page.locator(".main > .scroll");
     const contacts = page.locator('.recordtabs-tab[data-tab="contacts"]');
+    // A short overview cannot scroll its strip 300px off the screen, so the
+    // pane gets a tail to scroll into.
+    await pane.evaluate((element) => {
+      const tail = document.createElement("div");
+      tail.style.blockSize = "1000px";
+      tail.style.flex = "none";
+      element.append(tail);
+    });
     const offset = await placeStrip(pane, -300);
     expect(await stripBelowVisibleTop(pane)).toBeLessThan(-250);
 

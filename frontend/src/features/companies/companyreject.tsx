@@ -119,6 +119,7 @@ export function CompanyRejectAction({
   return (
     <>
       <Button
+        action="notACompany"
         variant="danger"
         reasonId={disabledReasonId}
         onClick={open}
@@ -161,7 +162,6 @@ export function CompanyRejectAction({
           {(control) => (
             <Textarea
               {...control}
-              rows={3}
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);

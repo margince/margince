@@ -6,6 +6,7 @@ import {
   useContext,
   useId,
 } from "react";
+import { ActionGlyph, type ActionKey } from "./actionicons";
 import { describedByIds } from "./describedby";
 import { swallowWhileBusy, useSinglePress } from "./presslatch";
 import { atRegionVolume, useQuietVerbs } from "./verbvolume";
@@ -76,6 +77,7 @@ type ButtonShape =
       variant: "ai" | "aiQuiet";
       iconOnly?: false;
       align?: "center" | "start";
+      action?: never;
     }
   | {
       variant?: Exclude<ButtonVariant, "ai" | "aiQuiet">;
@@ -112,6 +114,7 @@ export function Button({
   waiting,
   busyLabel,
   disabled,
+  action,
   ...rest
   // `ComponentPropsWithRef`, not the bare attribute set, for the same reason
   // `TextInput` takes it. A caller that has to move focus to this control
@@ -119,6 +122,11 @@ export function Button({
   // mutation removed the opener of. React 19 passes `ref` as an ordinary prop
   // to a function component, so this costs nothing but the type.
 }: ButtonBase & {
+  /**
+   * The verb's key in `ACTION_ICONS`. Its glyph leads the label only as a row
+   * of a `glyphs="action"` menu; anywhere else the button keeps its face.
+   */
+  action?: ActionKey;
   /**
    * Why this action is unavailable. Passing it disables the button and points
    * the control at the explanation with `aria-describedby`. No screen reader
@@ -255,6 +263,7 @@ export function Button({
     children,
     ...attrs
   } = rest;
+  const glyph = useActionMark(action, iconOnly === true, busy);
   const describedBy = describedByFor({
     callerDescribedBy,
     reason,
@@ -276,6 +285,7 @@ export function Button({
     >
       {busy && <BusyMark />}
       <LeadingMark refused={refused} marked={marked} />
+      {glyph}
       {/* The children stay, always. An icon-only control has no room for two
           16px marks side by side, so the glyph is hidden, but in CSS, by the
           `.btn-icon` rule for a busy button. Dropping the children here would also
@@ -314,14 +324,62 @@ function heldBy(
   return waiting === true ? "waiting" : undefined;
 }
 
-// A menu's rows are words only, and the menu prints why its rows are refused.
-const RefusalAsLine = createContext(false);
+/** Whether a menu's rows lead with their `action` glyph: all of them, or none. */
+export type MenuGlyphs = "action" | "none";
 
-/** Marks a region whose refused controls keep a plain face and a reason line. */
-export function RefusalLines({ children }: Readonly<{ children: ReactNode }>) {
+// Null outside a menu. Inside one, the menu decides the glyphs for every row,
+// so no row can draw one while its neighbours do not.
+const MenuRowsGlyphs = createContext<MenuGlyphs | null>(null);
+
+/** Marks an `OverflowMenu`'s rows: a refused row keeps its face and prints its reason as a line. */
+export function MenuRows({
+  glyphs,
+  children,
+}: Readonly<{ glyphs: MenuGlyphs; children: ReactNode }>) {
   return (
-    <RefusalAsLine.Provider value={true}>{children}</RefusalAsLine.Provider>
+    <MenuRowsGlyphs.Provider value={glyphs}>{children}</MenuRowsGlyphs.Provider>
   );
+}
+
+/**
+ * Ends a menu's rows for what an item opened. A dialog's buttons are buttons
+ * again, with their lock and their own glyphs. React's context still runs on
+ * through the portal.
+ */
+export function OutsideMenu({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <MenuRowsGlyphs.Provider value={null}>{children}</MenuRowsGlyphs.Provider>
+  );
+}
+
+/**
+ * The glyph a row leads with when it is no `Button action`, such as a link or
+ * a component's own face. Same rule: only inside a menu that draws glyphs.
+ */
+export function useActionGlyph(action: ActionKey): ReactNode {
+  return useContext(MenuRowsGlyphs) === "action" ? (
+    <ActionGlyph action={action} />
+  ) : null;
+}
+
+function useActionMark(
+  action: ActionKey | undefined,
+  iconOnly: boolean,
+  busy: boolean,
+): ReactNode {
+  const glyphs = useContext(MenuRowsGlyphs);
+  // A glyph leads only the rows of a menu of glyphs, where every row has one.
+  // Inline, a verb among worded verbs would be the one line with a picture.
+  if (action === undefined || glyphs !== "action") {
+    return null;
+  }
+  // A glyph button's glyph is its label, so it stays under the turning mark.
+  // A worded row gives its lead to the mark; refused, it keeps its glyph,
+  // since the reason line says why.
+  if (!iconOnly && busy) {
+    return null;
+  }
+  return <ActionGlyph action={action} />;
 }
 
 // The mark before the label. A refused control gets a lock, which base.css
@@ -330,7 +388,7 @@ function LeadingMark({
   refused,
   marked,
 }: Readonly<{ refused: boolean; marked: boolean }>) {
-  const asLine = useContext(RefusalAsLine);
+  const asLine = useContext(MenuRowsGlyphs) !== null;
   if (refused) {
     return asLine ? null : <Lock aria-hidden="true" className="btn-lock" />;
   }
@@ -398,7 +456,7 @@ function ButtonSentences({
   busy: boolean;
   children: ReactNode;
 }>) {
-  const asLine = useContext(RefusalAsLine);
+  const asLine = useContext(MenuRowsGlyphs) !== null;
   if (reason === undefined && busyLabel === undefined) {
     return children;
   }

@@ -525,16 +525,18 @@ describe("The signature’s company in the rail’s About section", () => {
     expect(sent[1]).toMatchObject({ body: { verdict: "confirmed" } });
   });
 
-  it("folds the empty employer row when no company was read", async () => {
+  it("draws no employer row when no company was read", async () => {
     stubApi();
     mount(contactView({ profile_fields: [] }), "rail");
 
-    expect(await screen.findByText(/^Show \d+ empty fields?$/)).toBeVisible();
+    await screen.findByText(englishCopy["record.details.more"], {
+      selector: ".disclosure-label",
+    });
     expect(screen.queryByText("Employer")).toBeNull();
     expect(screen.queryByText(PROPOSAL)).toBeNull();
   });
 
-  it("folds it once somebody ruled on the company", async () => {
+  it("draws none once somebody ruled on the company", async () => {
     stubApi();
     mount(
       contactView({
@@ -543,7 +545,10 @@ describe("The signature’s company in the rail’s About section", () => {
       "rail",
     );
 
-    expect(await screen.findByText(/^Show \d+ empty fields?$/)).toBeVisible();
+    await screen.findByText(englishCopy["record.details.more"], {
+      selector: ".disclosure-label",
+    });
+    expect(screen.queryByText("Employer")).toBeNull();
     expect(screen.queryByText(PROPOSAL)).toBeNull();
   });
 });

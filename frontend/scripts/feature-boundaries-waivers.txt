@@ -216,7 +216,6 @@ reach features/leads/leads.tsx features/records/recordtab.ts
 reach features/leads/leadvocab.rows.tsx features/settings/settingsnav.tsx
 reach features/lists/filterslibrary.tsx features/voice-knowledge/library.css
 reach features/lists/listlibrary.tsx features/voice-knowledge/library.css
-reach features/lists/tagspanel.test.tsx features/companies/companyrailtags.tsx
 reach features/mail/compose.head.tsx features/projects/projectrecord.ts
 reach features/mail/compose.timeline.test.tsx features/records/timelineactions.tsx
 reach features/mail/composeanchor.ts features/companies/company360.tsx

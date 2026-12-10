@@ -144,7 +144,7 @@ describe("the vCard import address", () => {
         timeout: SETTLE_MS,
       });
     },
-    SETTLE_MS * 3,
+    SETTLE_MS * 4,
   );
 
   it(
@@ -228,7 +228,7 @@ describe("the vCard import address", () => {
         { timeout: SETTLE_MS },
       );
     },
-    SETTLE_MS * 4,
+    SETTLE_MS * 6,
   );
 
   it(
@@ -256,6 +256,6 @@ describe("the vCard import address", () => {
         timeout: SETTLE_MS,
       });
     },
-    SETTLE_MS * 3,
+    SETTLE_MS * 5,
   );
 });

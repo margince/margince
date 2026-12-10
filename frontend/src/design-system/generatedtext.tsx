@@ -14,9 +14,12 @@ import {
   renderingOptions,
 } from "../lib/reader-rendering-query";
 import { useMe } from "../lib/session";
-import { Button } from "./button";
 import { ProvenanceTag } from "./provenance";
-import { readerRenderingRefusal } from "./readerrendering";
+import {
+  readerRenderingRefusal,
+  type TranslatePress,
+  TranslateToggle,
+} from "./readerrendering";
 
 type Display = components["schemas"]["SystemDisplay"];
 
@@ -101,49 +104,66 @@ function GeneratedPart({
     rendering?.target_language === locale &&
     rendering.source_version === version &&
     translated;
-  const refusal = readerRenderingRefusal(result.error);
   const Block = renderText && !inline ? "div" : "span";
+  // A title has no room for a press; its rendering carries the AI tag instead.
+  const press = inline
+    ? null
+    : generatedPress(result, original, () => setOriginal(!original));
   return (
     <Block
       ref={(node) => {
         element.current = node;
       }}
+      className={press && Block === "div" ? "readerrendering__flow" : undefined}
       title={inline && typeof children === "string" ? children : undefined}
     >
-      {showing ? generatedContent(translated, renderText) : children}{" "}
-      {showing && !rendering?.unchanged && (
-        <ProvenanceTag provenance={{ kind: "agent" }} />
+      {showing ? generatedContent(translated, renderText) : children}
+      {inline && showing && !rendering?.unchanged && (
+        <>
+          {" "}
+          <ProvenanceTag provenance={{ kind: "agent" }} />
+        </>
       )}
-      {!inline && result.data && !rendering?.unchanged && (
-        <Button variant="ghost" onClick={() => setOriginal(!original)}>
-          {t(
-            original ? "readerRendering.show" : "readerRendering.showOriginal",
-          )}
-        </Button>
+      {inline && result.isFetching && (
+        <span className="t-caption"> {t("readerRendering.pending")}</span>
       )}
-      {!inline &&
-        session.data &&
-        session.data.reader_rendering_available !== true && (
-          <span className="t-caption">{t("readerRendering.noModel")}</span>
-        )}
-      {result.isFetching && (
-        <span className="t-caption">{t("readerRendering.pending")}</span>
-      )}
-      {!inline && result.isError && (
-        <span className="t-caption">
-          {t(refusal ?? "readerRendering.showOriginal")}{" "}
-          <Button
-            variant="ghost"
-            onClick={() => {
-              void result.refetch();
-            }}
-          >
-            {t("readerRendering.show")}
-          </Button>
-        </span>
-      )}
+      {press && <TranslateToggle {...press} />}
+      {!inline && <PressCaption error={result.isError ? result.error : null} />}
     </Block>
   );
+}
+
+type RenderingQuery = Readonly<{
+  isFetching: boolean;
+  isError: boolean;
+  data?: Readonly<{ rendering?: Readonly<{ unchanged?: boolean }> }>;
+  refetch: () => unknown;
+}>;
+
+function generatedPress(
+  result: RenderingQuery,
+  original: boolean,
+  toggle: () => void,
+): TranslatePress | null {
+  if (result.isFetching) return { state: "pending", onPress: () => undefined };
+  if (result.isError)
+    return { state: "offered", onPress: () => result.refetch() };
+  if (!result.data || result.data.rendering?.unchanged) return null;
+  return { state: original ? "offered" : "shown", onPress: toggle };
+}
+
+/** Why a press gave no rendering, as one quiet line under the text. */
+function PressCaption({ error }: Readonly<{ error: unknown }>) {
+  const t = useT();
+  const session = useMe();
+  const noModel =
+    session.data !== undefined &&
+    session.data.reader_rendering_available !== true;
+  const refusal = error ? readerRenderingRefusal(error) : null;
+  const sentence = noModel ? "readerRendering.noModel" : refusal;
+  return sentence ? (
+    <span className="t-caption readerrendering__caption">{t(sentence)}</span>
+  ) : null;
 }
 
 function generatedContent(

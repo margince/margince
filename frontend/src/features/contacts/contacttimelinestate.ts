@@ -40,8 +40,12 @@ export function timelineState(
         loading,
       );
   // A capped list that says nothing reads as the whole history. A reader at the
-  // oldest of 25 rows would take it for the day the relationship began.
-  return base === "ready" && chronology.truncated ? "partial" : base;
+  // oldest of 25 rows would take it for the day the relationship began. A list
+  // whose next page loads as the reader scrolls says so at its foot instead.
+  const loadsMore = chronology.activities?.hasNextPage === true;
+  return base === "ready" && chronology.truncated && !loadsMore
+    ? "partial"
+    : base;
 }
 
 function narrowedState(timeline: RecordTimeline): SectionState {

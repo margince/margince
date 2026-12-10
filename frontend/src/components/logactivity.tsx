@@ -24,22 +24,11 @@ import {
 } from "../lib/activitybody";
 import type { EntityKind } from "../lib/entity";
 import { unwrap } from "../lib/problem";
+import { useViewerZone } from "../lib/viewerzone";
 import { ActivityBodyField } from "./activitybodyfield";
 import { useActivityGate } from "./activitygate";
 import { TaskAssigneeField } from "./assigneepicker";
 import { LogActivityEntries } from "./extensionentries";
-import { dueBoundsOf, earliestDayOf, latestDayOf } from "./logactivity.days";
-import { ActivityKindField } from "./logactivity.kindfield";
-import {
-  completeLoggedTask,
-  LogErrorLine,
-  TaskCompletionChoice,
-  TaskLeftOpenError,
-} from "./logactivity.taskcompletion";
-import { assignedRecord } from "./recordassignments.queries";
-import { TaskTypeField } from "./tasktype";
-import "./logactivity.css";
-import { useViewerZone } from "../lib/viewerzone";
 import {
   dueDayChange,
   FollowUpTaskFields,
@@ -48,8 +37,10 @@ import {
 import { CallOutcomeField } from "./logactivity.calloutcome";
 import { MessageChannelField, useMessageChannel } from "./logactivity.channel";
 import { useActivityCustomFields } from "./logactivity.custom";
+import { dueBoundsOf, earliestDayOf, latestDayOf } from "./logactivity.days";
 import { useLogDealFiling } from "./logactivity.dealfiling";
 import { activityLogKeys, failedLogKeys } from "./logactivity.keys";
+import { ActivityKindField } from "./logactivity.kindfield";
 import {
   type MeetingRecord,
   recordOnMeeting,
@@ -59,6 +50,12 @@ import {
 import { PolishWording } from "./logactivity.polish";
 import { useCreateOncePerKey } from "./logactivity.retry";
 import {
+  completeLoggedTask,
+  LogErrorLine,
+  TaskCompletionChoice,
+  TaskLeftOpenError,
+} from "./logactivity.taskcompletion";
+import {
   attachLoggedFiles,
   LogActivityFilesField,
   type PickedFile,
@@ -66,6 +63,8 @@ import {
   useReportUnattached,
 } from "./logactivityfiles";
 import { MeetingAttendeeFields } from "./meetingattendees";
+import { assignedRecord } from "./recordassignments.queries";
+import { TaskTypeField } from "./tasktype";
 import { useTaskUpdate } from "./taskwrite";
 import { useUnsavedGuard } from "./unsaved";
 
@@ -132,7 +131,6 @@ export function LogActivityForm({
   const needsAttendee = entityType === "company" && asksAttendees;
   // The same test activityRequestBody sends source_system on.
   const transcript = canHaveTranscript(draft.kind) && draft.asTranscript;
-  const banded = frame !== undefined;
   const recordOf = useRecordOfMeeting(
     entityType,
     entityId,
@@ -145,7 +143,6 @@ export function LogActivityForm({
     entityId,
     asksAttendees && !recordOf.recordingFiledMeeting && !taskToComplete,
   );
-  const bodyRows = transcript ? 10 : banded ? 8 : 3;
 
   const { key: idempotencyKey, renew: renewKey } = useIdempotencyKey();
   const createOnce = useCreateOncePerKey();
@@ -381,15 +378,10 @@ export function LogActivityForm({
           onChange={(event) => setField({ asTranscript: event.target.checked })}
         />
       )}
-      {/* In the drawer the body is the form's subject, so it takes the room
-        left under the fields; the standing card keeps it compact. */}
       <ActivityBodyField
         label={transcript ? t("log.transcriptLabel") : t("log.body")}
         hint={transcript ? t("log.transcriptHint") : undefined}
         transcript={transcript}
-        rows={bodyRows}
-        grow={banded}
-        className="logactivity-body-field"
         value={draft.body}
         onChange={(body) => setField({ body })}
       />

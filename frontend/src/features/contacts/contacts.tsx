@@ -259,6 +259,7 @@ function ContactsList({
                 <span className="avatar-row">
                   <Avatar
                     identity={contact.employer.company_id}
+                    kind="company"
                     name={contact.employer.company_name}
                     src={contact.employer.logo_url}
                   />

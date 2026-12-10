@@ -119,8 +119,8 @@ describe("companyTimeline", () => {
     const { events } = companyTimeline(view, WORDS);
     expect(events.map((event) => [event.title, event.sub, event.kind])).toEqual(
       [
-        ["Renewal paperwork", "25 Jul · Overdue", "late"],
-        ["Walkthrough", "20 Aug · Meeting", "ahead"],
+        ["Renewal paperwork", "Due 25 Jul", "late"],
+        ["Walkthrough", "20 Aug, 10:00", "ahead"],
       ],
     );
   });
@@ -152,7 +152,10 @@ describe("companyTimeline", () => {
           .events[0],
     );
     expect(seen[0]?.at).toBe(seen[1]?.at);
-    expect(seen.map((event) => event?.sub)).toEqual(["16 Nov", "16 Nov"]);
+    expect(seen.map((event) => event?.sub)).toEqual([
+      "Due 16 Nov",
+      "Due 16 Nov",
+    ]);
   });
 
   it("counts the wait from our last message when they owe the reply", () => {

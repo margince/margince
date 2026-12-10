@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { undoAction, useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -42,7 +43,7 @@ function MergeRefused({ member }: Readonly<{ member: User }>) {
   }
   return (
     <>
-      <Button disabled aria-describedby={why}>
+      <Button action="merge" disabled aria-describedby={why}>
         {t("users.merge")}
       </Button>
       <p id={why}>
@@ -94,7 +95,11 @@ function ResendInvite({
     return null;
   }
   return (
-    <Button disabled={pending} onClick={() => resend.mutate(member.id)}>
+    <Button
+      action="send"
+      disabled={pending}
+      onClick={() => resend.mutate(member.id)}
+    >
       {t("users.resendInvite")}
     </Button>
   );
@@ -212,52 +217,90 @@ export function MemberVerbs({
     <>
       <OverflowMenu
         label={t("table.rowActions", { name: member.display_name })}
+        glyphs="action"
       >
-        {canEdit && (
-          <Button disabled={pending} onClick={() => setEditOpen(true)}>
-            {t("users.edit")}
-          </Button>
-        )}
-        {canMerge && (
-          <Button disabled={pending} onClick={() => setRetirement("merge")}>
-            {t("users.merge")}
-          </Button>
-        )}
-        <MergeRefused member={member} />
-        {canRemove && (
-          <Button disabled={pending} onClick={() => setRetirement("remove")}>
-            {t("users.remove")}
-          </Button>
-        )}
-        <ResendInvite member={member} pending={pending} />
-        {canMintLink && (
-          <Button disabled={pending} onClick={openLink}>
-            {t("users.link.action")}
-          </Button>
-        )}
-        {canRemoveFactor && (
-          <Button disabled={pending} onClick={() => setConfirmFactor(true)}>
-            {t("users.removeMfa")}
-          </Button>
-        )}
-        {canHandOver && (
-          <Button disabled={pending} onClick={() => setHandoverOpen(true)}>
-            {t("users.handover.action")}
-          </Button>
-        )}
-        {canDeactivate && (
-          <Button disabled={pending} onClick={() => setConfirmOff(true)}>
-            {t("users.deactivate")}
-          </Button>
-        )}
-        {canReactivate && (
-          <Button
-            disabled={pending}
-            onClick={() => reactivate.mutate(member.id)}
-          >
-            {t("users.reactivate")}
-          </Button>
-        )}
+        <MenuGroup>
+          {canEdit && (
+            <Button
+              action="edit"
+              disabled={pending}
+              onClick={() => setEditOpen(true)}
+            >
+              {t("users.edit")}
+            </Button>
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          <ResendInvite member={member} pending={pending} />
+          {canMintLink && (
+            <Button
+              action="setPasswordLink"
+              disabled={pending}
+              onClick={openLink}
+            >
+              {t("users.link.action")}
+            </Button>
+          )}
+          {canRemoveFactor && (
+            <Button
+              action="removeMfa"
+              disabled={pending}
+              onClick={() => setConfirmFactor(true)}
+            >
+              {t("users.removeMfa")}
+            </Button>
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          {canHandOver && (
+            <Button
+              action="handOver"
+              disabled={pending}
+              onClick={() => setHandoverOpen(true)}
+            >
+              {t("users.handover.action")}
+            </Button>
+          )}
+          {canMerge && (
+            <Button
+              action="merge"
+              disabled={pending}
+              onClick={() => setRetirement("merge")}
+            >
+              {t("users.merge")}
+            </Button>
+          )}
+          <MergeRefused member={member} />
+        </MenuGroup>
+        <MenuGroup>
+          {canReactivate && (
+            <Button
+              action="reactivate"
+              disabled={pending}
+              onClick={() => reactivate.mutate(member.id)}
+            >
+              {t("users.reactivate")}
+            </Button>
+          )}
+          {canDeactivate && (
+            <Button
+              action="deactivate"
+              disabled={pending}
+              onClick={() => setConfirmOff(true)}
+            >
+              {t("users.deactivate")}
+            </Button>
+          )}
+          {canRemove && (
+            <Button
+              action="removeMember"
+              disabled={pending}
+              onClick={() => setRetirement("remove")}
+            >
+              {t("users.remove")}
+            </Button>
+          )}
+        </MenuGroup>
       </OverflowMenu>
       <AccountDialogs
         member={member}

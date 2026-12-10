@@ -104,6 +104,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A human being on the committee, or who owns or sets something, not the record type.
     "contact.card.committee_one",
     "contact.card.committee_other",
+    "record.details.team",
   ],
   de: [
     "webForms.field.notifyOwnerHint",
@@ -279,12 +280,10 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "sendPermission.reason.dealNotRequested",
     "sendPermission.reason.unconfirmed",
     // A human being on the committee, or who owns or sets something, not the record type.
-    "co.aside.visibleOnlyOwner",
     "filters.pickOwner",
-    "co.aside.visibleTheOwnerAndShared_one",
-    "co.aside.visibleTheOwnerAndShared_other",
     "contact.card.committee_one",
     "contact.card.committee_other",
+    "record.details.team",
     // The person who runs the server restores the backup.
     "health.setup.recovery.todo",
     // The data subject who asked for the erasure: the privacy term itself.
@@ -295,10 +294,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
   vi: [
     // A provider's account holder or sender is distinct from the contact record.
     "connectors.business.metaTestHelp",
-    "contact.channel.telegramId",
-    "contact.channel.telegramUsername",
-    "contact.channel.whatsappScopedId",
-    "contact.channel.zaloId",
     "deliveryReason.bounced",
     "deliveryReason.label",
     "deliveryReason.legal",
@@ -317,6 +312,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // "Người phụ trách" is the person responsible for a record, and "mọi
     // người" is everyone: both are human beings.
     "approvalPreferences.explain",
+    "record.team.empty",
     "reporting.owner",
     "contact.attachRefused",
     "record.attachRefused",
@@ -562,6 +558,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "history.subject.unrecordedAuthority",
     "blockedDomains.reasonHint",
     "cf.col.addedBy",
+    "trust.addedBy",
     "common.permissionDenied",
     "deepread.sub",
     "extUnits.workspace.sub",
@@ -716,6 +713,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "pipeline.reason.transactional_infra",
     "pipeline.reason.transactional_prefix",
     "trust.typedByBuyer",
+    "trust.addedByBuyer",
     "verdictPass.subject.senders",
     "voice.insights.disclosure",
     // A human being in a sentence about contacts rather than about the record.
@@ -857,10 +855,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "ownerPick.change",
     // A human being on the committee, or who owns or sets something, not the record type.
     "co.overview.noEconomicBuyer",
-    "co.aside.visibleOnlyOwner",
-    "co.aside.wayIn",
-    "co.aside.visibleTheOwnerAndShared_one",
-    "co.aside.visibleTheOwnerAndShared_other",
+    "record.details.team",
     "deal.committee.missing.champion",
     "deal.committee.foot",
     "contact.card.noEconomicBuyer",

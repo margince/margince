@@ -98,7 +98,7 @@
   opacity: 0.5;
 }
 
-/* An empty logo slot is the company's mesh edge to edge, as a picture would be. */
+/* An empty logo slot is the company's tone edge to edge, as a picture would be. */
 .image-slot:not(.image-slot-round) .image-slot-mark > .avatar {
   width: 100%;
   aspect-ratio: auto;

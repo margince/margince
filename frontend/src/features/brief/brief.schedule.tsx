@@ -368,6 +368,7 @@ function MeetingWho({
         <RecordMarkChip
           id={company.company_id}
           name={company.company_name}
+          kind="company"
           href={routeHash(ENTITY.company.route(company.company_id))}
         />
       )}

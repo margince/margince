@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { Briefcase, Handshake } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
+import { Button, EmptyState } from "../../design-system/atoms";
 import {
   ListPopover,
   type ListPopoverOption,
@@ -64,30 +65,37 @@ function DealRecordCard({
   );
 }
 
-// The card, or the one sentence an unqualified lead gets instead.
-function LeadDealBody({ lead }: Readonly<{ lead: Lead }>) {
+// The card, or the empty line an unqualified lead gets instead. Its verb is
+// `lead.promote`, the header's own key: qualifying is one action wherever it
+// is reached from, so it carries one word everywhere. It is offered while there
+// is still a deal to earn.
+function LeadDealBody({
+  lead,
+  onQualify,
+  reasonId,
+}: Readonly<{ lead: Lead; onQualify: () => void; reasonId?: string }>) {
   const t = useT();
   const { dealId, name, isEmpty } = useLeadDealLink(lead.qualified_deal_id);
   if (dealId && name) {
     return <DealRecordCard dealId={dealId} name={name} />;
   }
-  return isEmpty ? <p>{t("lead.rail.deal.empty")}</p> : null;
-}
-
-// The verb the deal panel offers while there is still a deal to earn.
-// `lead.promote`, the header's own key: qualifying is one action wherever it
-// is reached from, so it carries one word everywhere.
-function LeadQualifyButton({
-  onQualify,
-  reasonId,
-}: Readonly<{ onQualify: () => void; reasonId?: string }>) {
-  const t = useT();
+  if (!isEmpty) {
+    return null;
+  }
+  const earnable = !lead.qualified_deal_id && !lead.archived_at;
   return (
-    <div className="card-actions">
-      <Button variant="ghost" reasonId={reasonId} onClick={onQualify}>
-        {t("lead.promote")}
-      </Button>
-    </div>
+    <EmptyState
+      glyph={Handshake}
+      action={
+        earnable && (
+          <Button variant="link" reasonId={reasonId} onClick={onQualify}>
+            {t("lead.promote")}
+          </Button>
+        )
+      }
+    >
+      {t("lead.rail.deal.empty")}
+    </EmptyState>
   );
 }
 
@@ -120,14 +128,40 @@ function ProjectRecordCard({ project }: Readonly<{ project: Project }>) {
   );
 }
 
-// The card, or the sentence a lead with no project gets instead.
-function LeadProjectBody({ lead }: Readonly<{ lead: Lead }>) {
+// The card with its Change verb under it, or the empty line a lead with no
+// project gets instead, with Attach as its verb.
+function LeadProjectBody({
+  lead,
+  writer,
+  reasonId,
+}: Readonly<{ lead: Lead; writer: LeadWriter; reasonId?: string }>) {
   const t = useT();
   const { project, isEmpty } = useLeadProjectLink(lead.project_id);
-  if (project) {
-    return <ProjectRecordCard project={project} />;
+  if (isEmpty) {
+    return (
+      <EmptyState
+        glyph={Briefcase}
+        action={
+          <LeadProjectPick
+            lead={lead}
+            writer={writer}
+            reasonId={reasonId}
+            variant="link"
+          />
+        }
+      >
+        {t("lead.rail.project.empty")}
+      </EmptyState>
+    );
   }
-  return isEmpty ? <p>{t("lead.rail.project.empty")}</p> : null;
+  return (
+    <>
+      {project && <ProjectRecordCard project={project} />}
+      <div className="card-actions">
+        <LeadProjectPick lead={lead} writer={writer} reasonId={reasonId} />
+      </div>
+    </>
+  );
 }
 
 // One writer with the details' Project flow, so both send one If-Match.
@@ -160,27 +194,32 @@ function useProjectPick(lead: Lead, writer: LeadWriter) {
   };
 }
 
-export function LeadProjectAttachButton({
+function LeadProjectPick({
   lead,
   writer,
   reasonId,
-}: Readonly<{ lead: Lead; writer: LeadWriter; reasonId?: string }>) {
+  variant,
+}: Readonly<{
+  lead: Lead;
+  writer: LeadWriter;
+  reasonId?: string;
+  variant?: "link";
+}>) {
   const [open, setOpen] = useState(false);
   const pick = useProjectPick(lead, writer);
   return (
-    <div className="card-actions">
-      <ListPopover
-        {...pick}
-        label={pick.title}
-        reasonId={reasonId}
-        open={open}
-        onOpenChange={(next) => {
-          if (next || !writer.patch.isPending) {
-            setOpen(next);
-          }
-        }}
-      />
-    </div>
+    <ListPopover
+      {...pick}
+      label={pick.title}
+      reasonId={reasonId}
+      variant={variant}
+      open={open}
+      onOpenChange={(next) => {
+        if (next || !writer.patch.isPending) {
+          setOpen(next);
+        }
+      }}
+    />
   );
 }
 
@@ -233,20 +272,12 @@ export function LeadDealsTab({
     <div className="record-stack">
       <Panel title={t("tab.deals")}>
         <PanelBody>
-          <LeadDealBody lead={lead} />
-          {!lead.qualified_deal_id && !lead.archived_at && (
-            <LeadQualifyButton onQualify={onQualify} reasonId={reasonId} />
-          )}
+          <LeadDealBody lead={lead} onQualify={onQualify} reasonId={reasonId} />
         </PanelBody>
       </Panel>
       <Panel title={t("lead.rail.project.title")}>
         <PanelBody>
-          <LeadProjectBody lead={lead} />
-          <LeadProjectAttachButton
-            lead={lead}
-            writer={writer}
-            reasonId={reasonId}
-          />
+          <LeadProjectBody lead={lead} writer={writer} reasonId={reasonId} />
         </PanelBody>
       </Panel>
     </div>

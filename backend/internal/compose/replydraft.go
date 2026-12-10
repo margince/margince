@@ -37,16 +37,12 @@ const replyActivityMaxRunes = 12_000
 // replyActivityData is the whole user turn of a reply draft: the activity being
 // answered, and the correspondence envelope it is answered inside.
 //
-// Every field is a flat string, and that is a constraint rather than a style.
-// refuseUnsendableActivity round-trips this struct through map[string]string to
-// bound each field the prompt carries, so a nested value here refuses every
-// draft_reply certification case at Prepare. The embedded envelope obeys the
-// same rule (draftfloor.Envelope), which is also what ai-operational-spec.md
-// §2.4 pins.
+// Prompt fields stay flat so certification can bound each field.
 type replyActivityData struct {
 	// Anchor is the activity replied to, for a restriction of processing; the
 	// prompt never shows it.
-	Anchor ids.UUID `json:"-"`
+	Anchor            ids.UUID   `json:"-"`
+	ContextActivities []ids.UUID `json:"-"`
 	// The envelope is embedded rather than nested so its fields sit flat
 	// beside the activity's, which is the shape the bound check reads.
 	draftfloor.Envelope
@@ -66,8 +62,9 @@ type replyActivityData struct {
 	// rule sends to the familiar greeting rather than to a guess.
 	RecipientLastName string `json:"recipient_last_name,omitempty"`
 
-	Subject string `json:"subject,omitempty"`
-	Body    string `json:"body,omitempty"`
+	EarlierMessages string `json:"earlier_messages,omitempty"`
+	Subject         string `json:"subject,omitempty"`
+	Body            string `json:"body,omitempty"`
 	// OccurredAt is the anchor's own date, RFC 3339. The band alone spans 8 to
 	// 90 days, and a model given only its name wrote "a few weeks" for ten.
 	OccurredAt string `json:"occurred_at,omitempty"`
@@ -144,7 +141,7 @@ func (d replyDrafter) DraftEmail(ctx context.Context, anchor ids.UUID, intent st
 // profile exists, with the deterministic anti-AI floor on top; without one,
 // the plain model draft is unchanged (clean fallback per drafting.md).
 func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.UUID, steering draftfloor.Steering) (activities.DraftResult, error) {
-	activity, written, err := d.languageInputs(ctx, anchor, steering)
+	activity, written, thread, err := d.replyInputs(ctx, anchor, steering)
 	if err != nil {
 		return activities.DraftResult{}, err
 	}
@@ -152,8 +149,9 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 	topic, body := stringValue(activity.Subject), stringValue(activities.MeetingRecordBody(activity))
 	threaded := activity.Kind == crmcontracts.ActivityKindEmail && draftcore.FromThem(activity)
 	state := d.conversationState(ctx, activity)
-	envelope := d.envelope.Resolve(ctx, written, state)
 	recipient, surname := addressee.GreetingNames()
+	written.Recipient.Name = strings.TrimSpace(recipient + " " + surname)
+	envelope := d.envelope.Resolve(ctx, written, state)
 
 	fallbackSubject, fallbackBody := activities.DeterministicEmailDraft(activities.DraftContext{
 		Topic: topic,
@@ -167,7 +165,9 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 		LastName:   surname,
 		Formal:     envelope.Formal(),
 		Salutation: envelope.Salutation,
+		Greeting:   envelope.LearnedGreeting,
 	})
+	earlier, contextActivities := thread.context()
 	data := replyActivityData{
 		// Already bounded: NewEnvelope caps the two identity fields, which are
 		// the only ones that come from a text column rather than being
@@ -177,6 +177,8 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 		Thread:            threadFlag(threaded),
 		Recipient:         textcut.Runes(recipient, recipientMaxRunes),
 		RecipientLastName: textcut.Runes(surname, recipientMaxRunes),
+		EarlierMessages:   earlier,
+		ContextActivities: contextActivities,
 		Subject:           textcut.Runes(topic, replyActivityMaxRunes),
 		Body:              textcut.Runes(body, replyActivityMaxRunes),
 		OccurredAt:        activitywhen.Text(activity),
@@ -341,18 +343,19 @@ func (d replyDrafter) deliveredTo(ctx context.Context, anchor ids.ActivityID) ac
 	return to
 }
 
-func (d replyDrafter) languageInputs(ctx context.Context, anchor ids.UUID, steering draftfloor.Steering) (activity crmcontracts.Activity, written draftfloor.Written, err error) {
+func (d replyDrafter) replyInputs(ctx context.Context, anchor ids.UUID, steering draftfloor.Steering) (activity crmcontracts.Activity, written draftfloor.Written, thread replyThread, err error) {
 	activity, err = d.store.GetActivityContent(ctx, ids.From[ids.ActivityKind](anchor), storekit.LiveOnly)
 	if err != nil {
-		return activity, written, err
+		return activity, written, thread, err
 	}
 	delivery := d.deliveredTo(ctx, ids.From[ids.ActivityKind](anchor))
-	thread, err := d.replyConversation(ctx, activity, delivery)
+	thread, err = d.replyConversation(ctx, activity, delivery)
 	if err != nil {
-		return activity, written, err
+		return activity, written, thread, err
 	}
 	return activity, draftfloor.Written{
-		Chosen: steering.Language,
+		Recipient: replyGreetingRecipient(delivery),
+		Chosen:    steering.Language,
 		// The contact the mail is delivered to, so a CC or an internal sender
 		// never lends the draft its register.
 		Greeting:     delivery.GreetingRegister,
@@ -365,7 +368,7 @@ func (d replyDrafter) languageInputs(ctx context.Context, anchor ids.UUID, steer
 		Rewrite:      steering.RewriteOf,
 		Purpose:      steering.Intent,
 		DraftSubject: repliedSubject(activity, steering.Subject),
-	}, nil
+	}, thread, nil
 }
 
 // repliedSubject is the subject the rep wrote for the reply, or "" when it is

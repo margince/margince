@@ -8,7 +8,7 @@ import { en } from "../../i18n/en";
 import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
-import { ContactToday } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
 
 type Contact360 = components["schemas"]["Contact360"];
 type ContactMoment = components["schemas"]["ContactMoment"];
@@ -87,9 +87,9 @@ function show(moment: ContactMoment) {
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
         <ViewerZoneProvider zone="Europe/Berlin">
-          <ContactToday
-            view={VIEW}
-            moment={moment}
+          <ContactFocusCard
+            view={{ ...VIEW, moment }}
+            onOpenTab={() => {}}
             onAction={() => {}}
             onOpenTasks={() => {}}
           />
@@ -101,7 +101,7 @@ function show(moment: ContactMoment) {
 
 const badge = en["co.next.daysLate_other"].replace("{days}", "2");
 
-describe("a late promise on the contact's Next bar", () => {
+describe("a late promise on the contact's Focus card", () => {
   it("counts a task's days the same in its badge and its sentence", () => {
     show(owed([{ type: "task", id: "a-1", label: "Send the contract" }]));
     expect(screen.getByText(badge)).toBeTruthy();
@@ -166,8 +166,9 @@ describe("the contact's Next bar for a task with only a date", () => {
         <LocaleProvider initial="en">
           <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
             <CompanyZoneProvider zone="Europe/Berlin">
-              <ContactToday
+              <ContactFocusCard
                 view={dueThirdInBerlin}
+                onOpenTab={() => {}}
                 onAction={() => {}}
                 onOpenTasks={() => {}}
               />
