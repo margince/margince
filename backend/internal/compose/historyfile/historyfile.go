@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -72,9 +73,16 @@ func Prefix(ws ids.UUID, user ids.UserID) string {
 	return blobstore.WorkspaceKey(ids.From[ids.WorkspaceKind](ws), kind, user.String()) + "/"
 }
 
+// Declarer records a key as provisional before its bytes are put.
+// The intent ledger is the real one; a test stands in for it.
+type Declarer interface {
+	Record(ctx context.Context, kind storedobjects.Kind, key string) error
+}
+
 // Store reads the file, refuses it before anything is stored, and
-// then replaces the member's previous file with it.
-func Store(ctx context.Context, blob blobstore.Store, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string) (crmcontracts.HistoryFilePreview, error) {
+// then replaces the member's previous file with it. Both stored keys are
+// declared provisional first, and the start that owns them clears them.
+func Store(ctx context.Context, blob blobstore.Store, ledger Declarer, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string) (crmcontracts.HistoryFilePreview, error) {
 	if size > pstimport.MaxFileBytes {
 		return crmcontracts.HistoryFilePreview{}, httperr.BodyTooLargeRefusal(
 			"The file exceeds the " + strconv.FormatInt(pstimport.MaxFileBytes>>20, 10) + " MiB limit. Export part of the mailbox and import it in pieces.")
@@ -94,6 +102,11 @@ func Store(ctx context.Context, blob blobstore.Store, userID ids.UserID, seat ca
 	prefix, ref := Prefix(seat.Workspace, userID), ids.NewV7().String()
 	if _, err := blob.DeletePrefix(ctx, prefix); err != nil {
 		return crmcontracts.HistoryFilePreview{}, fmt.Errorf("clearing the previous data file: %w", err)
+	}
+	for _, ext := range []string{".pst", ".json"} {
+		if err := ledger.Record(ctx, storedobjects.KindHistoryFile, prefix+ref+ext); err != nil {
+			return crmcontracts.HistoryFilePreview{}, fmt.Errorf("declaring the data file: %w", err)
+		}
 	}
 	if err := blob.Put(ctx, prefix+ref+".pst", io.NewSectionReader(file, 0, size), size, "application/vnd.ms-outlook"); err != nil {
 		return crmcontracts.HistoryFilePreview{}, fmt.Errorf("storing the data file: %w", err)

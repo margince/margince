@@ -22,10 +22,25 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/pstfile"
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
+
+// recorder stands in for the intent ledger, keeping the keys it was asked to declare.
+type recorder struct {
+	keys []string
+	err  error
+}
+
+func (r *recorder) Record(_ context.Context, kind storedobjects.Kind, key string) error {
+	if kind != storedobjects.KindHistoryFile {
+		return errors.New("declared under the wrong kind")
+	}
+	r.keys = append(r.keys, key)
+	return r.err
+}
 
 func quietLog() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
@@ -59,7 +74,7 @@ func TestAWiredRefusalIsTheCallersAnswer(t *testing.T) {
 }
 
 func TestOnlyAnOutlookMailboxTakesAFile(t *testing.T) {
-	got := bothOperations(Handler{Log: quietLog(), Wired: allow, Blob: blobstore.NewMemory()}, "gmail")
+	got := bothOperations(Handler{Log: quietLog(), Wired: allow, Blob: blobstore.NewMemory(), Ledger: &recorder{}}, "gmail")
 	eq(t, map[string]int{"upload": http.StatusUnprocessableEntity, "start": http.StatusUnprocessableEntity}, got)
 }
 
@@ -71,7 +86,7 @@ func TestAnInstallationWithoutAStoreCannotKeepAFile(t *testing.T) {
 func TestACallerThatIsNotKnownEndsTheRequestBeforeAnythingIsRead(t *testing.T) {
 	asked := 0
 	h := Handler{
-		Log: quietLog(), Wired: allow, Blob: blobstore.NewMemory(),
+		Log: quietLog(), Wired: allow, Blob: blobstore.NewMemory(), Ledger: &recorder{},
 		Caller: func(w http.ResponseWriter, _ *http.Request) (ids.UserID, bool) {
 			asked++
 			w.WriteHeader(http.StatusUnauthorized)
@@ -131,7 +146,7 @@ type seamed struct {
 func newSeamed() *seamed {
 	s := &seamed{blob: blobstore.NewMemory(), user: ids.From[ids.UserKind](ids.NewV7()), seat: capture.FileSeat{Workspace: ids.NewV7()}, seatErr: errors.New("a run is live")}
 	s.Handler = Handler{
-		Blob: s.blob, Log: quietLog(), Wired: allow,
+		Blob: s.blob, Ledger: &recorder{}, Log: quietLog(), Wired: allow,
 		Caller: func(http.ResponseWriter, *http.Request) (ids.UserID, bool) { return s.user, true },
 		Seat: func(context.Context, capture.Mailbox, ids.UserID) (capture.FileSeat, error) {
 			s.seats++
@@ -291,7 +306,7 @@ func TestSharedMailboxOperationsShareTheEntryChecks(t *testing.T) {
 		return ids.UserID{}, false
 	}
 	eq(t, map[string]int{"upload": http.StatusUnauthorized, "start": http.StatusUnauthorized},
-		run(Handler{Log: quietLog(), Wired: allow, Blob: blobstore.NewMemory(), Caller: unknown}))
+		run(Handler{Log: quietLog(), Wired: allow, Blob: blobstore.NewMemory(), Ledger: &recorder{}, Caller: unknown}))
 }
 
 func TestARefusalThatIsAnAnswerKeepsItsStatus(t *testing.T) {
