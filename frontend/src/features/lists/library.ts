@@ -331,7 +331,7 @@ export type CutShortRead = "views" | "lists";
 
 /** Each cut-short read is said once: the saved views under the first group
  * drawn, where they file, and the lists under the last. With no group drawn,
- * both belong to `null`, the page's no-hits line. */
+ * both belong to `null`, said on the page itself. */
 export function cutShortNotes(
   groups: readonly LibraryGroup[],
   cutShort: Readonly<Record<CutShortRead, boolean>>,

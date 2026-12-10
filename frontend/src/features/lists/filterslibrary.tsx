@@ -77,11 +77,11 @@ export function FiltersLibrary({
         (reads.searchPending ? (
           <PendingBody label={t("filters.searching")} visible />
         ) : (
-          <>
-            <NoHits cut={cut} onUndone={focus.toSearch} />
-            <CutShortNotes notes={notesOf(null)} reads={reads} />
-          </>
+          <NoHits cut={cut} onUndone={focus.toSearch} />
         ))}
+      {!firstRun && !reads.searchPending && (
+        <CutShortNotes notes={notesOf(null)} reads={reads} />
+      )}
       {/* The first-run state takes the saved-views group's place, so the group
           a deleted last view handed focus to stays mounted and keeps it. */}
       {(firstRun ? (["mine"] as const) : groups).map((group) => (

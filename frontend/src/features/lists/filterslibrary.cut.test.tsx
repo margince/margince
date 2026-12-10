@@ -4,9 +4,17 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
 import { en } from "../../i18n/en";
 import type { List } from "../../lib/lists.queries";
 import {
@@ -22,6 +30,7 @@ import { filterView, mountFilters } from "./filters.testkit";
 // counts, the result a screen reader hears, where a read stopped, and why.
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.unstubAllGlobals();
   window.location.hash = "";
@@ -52,6 +61,15 @@ const pill = (name: string) =>
 
 const announced = () =>
   screen.getAllByRole("status").map((node) => node.textContent);
+
+/** The pause the result line waits for before it speaks, on a fake clock.
+ * Not userEvent: Testing Library drains each event on a timer the fake clock holds. */
+function settlePause() {
+  act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
+}
+
+const search = (text: string) =>
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
 
 describe("the type pills", () => {
   it("count what the search leaves, so a pill says 0 before it is pressed", async () => {
@@ -84,26 +102,27 @@ describe("the result a screen reader hears", () => {
 
   it("says how many rows a search leaves, then that nothing matched", async () => {
     const { wrapper } = mountFilters({ views: [BERLIN, FLEET] });
-    const user = userEvent.setup();
     render(<FiltersScreen />, { wrapper });
     await screen.findByText(BERLIN.name);
-    await user.type(screen.getByRole("searchbox"), "berlin");
+    vi.useFakeTimers();
+    search("berlin");
+    settlePause();
     const one = en["filters.library.viewsCount_one"].replace("{count}", "1");
-    await vi.waitFor(() => expect(announced()).toContain(one));
-    await user.type(screen.getByRole("searchbox"), "zzz");
+    expect(announced()).toContain(one);
+    search("berlinzzz");
+    settlePause();
     const none = en["filters.library.noHits"].replace("{q}", "berlinzzz");
-    await vi.waitFor(() => expect(announced()).toContain(none));
+    expect(announced()).toContain(none);
   });
 
   it("says a pressed type that holds nothing in that type's words", async () => {
     const { wrapper } = mountFilters({ views: [BERLIN] });
-    const user = userEvent.setup();
     render(<FiltersScreen />, { wrapper });
     await screen.findByText(BERLIN.name);
-    await user.click(pill(en["filters.tab.companies"]));
-    await vi.waitFor(() =>
-      expect(announced()).toContain(en["filters.library.noTypeHits.companies"]),
-    );
+    vi.useFakeTimers();
+    fireEvent.click(pill(en["filters.tab.companies"]));
+    settlePause();
+    expect(announced()).toContain(en["filters.library.noTypeHits.companies"]);
   });
 });
 
@@ -170,6 +189,36 @@ describe("the archived switch's note", () => {
     ).toBeInTheDocument();
   });
 
+  it("says nothing when the server stopped at its cap on lists no screen here draws", async () => {
+    window.location.hash = "#/filters?archived=1";
+    const { wrapper } = mountFilters({ listsOn: true, views: [BERLIN] });
+    const served = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (new URL(url, "https://x.local").pathname.endsWith("/lists")) {
+          const vessels = { ...DINNER, entity_type: "ext:fleet:vessel" };
+          return new Response(
+            JSON.stringify({
+              data: [vessels],
+              page: { next_cursor: "more", has_more: true },
+            }),
+            { headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return served(input, init);
+      },
+    );
+    render(<FiltersScreen />, { wrapper });
+    expect(
+      await screen.findByText(
+        en["filters.library.truncatedLists_one"].replace("{count}", "1"),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(en["filters.library.noneArchived"])).toBeNull();
+  });
+
   it("says nothing when the lists read stopped at its cap, since one may be past it", async () => {
     window.location.hash = "#/filters?archived=1";
     const { wrapper } = mountFilters({
@@ -180,6 +229,30 @@ describe("the archived switch's note", () => {
     render(<FiltersScreen />, { wrapper });
     await screen.findByText(DINNER.name);
     expect(screen.queryByText(en["filters.library.noneArchived"])).toBeNull();
+  });
+});
+
+describe("a read the server cut short, where no group is drawn", () => {
+  it("is still said when a failed read hides every group", async () => {
+    window.location.hash = "#/filters?type=deals";
+    const { wrapper } = mountFilters({
+      listsOn: true,
+      listsFail: true,
+      views: [BERLIN, FLEET],
+      truncated: true,
+    });
+    render(<FiltersScreen />, { wrapper });
+    expect(
+      await screen.findByText(en["filters.library.listsFailed"]),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        en["filters.library.truncatedViews_other"].replace("{count}", "2"),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(en["filters.library.noTypeHits.deals"]),
+    ).toBeNull();
   });
 });
 

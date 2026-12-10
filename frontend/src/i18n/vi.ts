@@ -22269,7 +22269,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.records.project_other": "{count} dự án",
   "filters.library.recordsSeen": "{records} bạn xem được",
   "filters.library.mineEmpty":
-    "Lưu bộ lọc thành chế độ xem, hoặc tạo danh sách tự chọn.",
+    "Lưu bộ lọc thành chế độ xem, hoặc tạo danh sách chọn tay.",
   "filters.library.sharedEmpty":
     "Danh sách được chia sẻ với bạn sẽ hiện ở đây.",
   "filters.library.noHits":
@@ -22279,7 +22279,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.showArchivedLists": "Xem danh sách trong kho lưu trữ",
   "filters.library.clearSearchAndType": "Xóa tìm kiếm và loại",
   "filters.library.explainView": "mở lại bộ lọc, chỉ dành cho bạn",
-  "filters.library.explainLive": "tự cập nhật, và đồng nghiệp tìm thấy được",
+  "filters.library.explainLive": "tự cập nhật, và có thể chia sẻ",
   "filters.library.explainShortlist": "chứa các hồ sơ bạn tự tay chọn",
   "filters.library.itemsCount_one": "{count} chế độ xem hoặc danh sách",
   "filters.library.itemsCount_other": "{count} chế độ xem hoặc danh sách",
@@ -22301,16 +22301,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa có chế độ xem hay danh sách lead nào.",
   "filters.library.noTypeHits.projects": "Chưa có danh sách dự án nào.",
   "filters.library.truncatedViews_one":
-    "Đang hiển thị {count} chế độ xem đã lưu đầu tiên. Tìm kiếm để thấy phần còn lại.",
+    "Chỉ {count} chế độ xem đã lưu đầu tiên được tải.",
   "filters.library.truncatedViews_other":
-    "Đang hiển thị {count} chế độ xem đã lưu đầu tiên. Tìm kiếm để thấy phần còn lại.",
+    "Chỉ {count} chế độ xem đã lưu đầu tiên được tải.",
   "filters.library.truncatedLists_one":
-    "Đang hiển thị {count} danh sách đầu tiên. Tìm kiếm để thấy phần còn lại.",
+    "Chỉ {count} danh sách đầu tiên được tải. Tìm kiếm để thấy phần còn lại.",
   "filters.library.truncatedLists_other":
-    "Đang hiển thị {count} danh sách đầu tiên. Tìm kiếm để thấy phần còn lại.",
+    "Chỉ {count} danh sách đầu tiên được tải. Tìm kiếm để thấy phần còn lại.",
   "filters.library.readsFailed": "Không thể tải chế độ xem đã lưu và danh sách",
   "filters.library.readFailedCause":
-    "Máy chủ không thể phản hồi. Hãy thử lại sau giây lát, và liên hệ quản trị viên nếu lỗi vẫn tiếp diễn.",
+    "Hãy thử lại sau giây lát, và liên hệ quản trị viên nếu lỗi vẫn tiếp diễn.",
   "filters.library.listsFailed": "Không thể tải danh sách",
   "filters.library.viewsFailed": "Không thể tải chế độ xem đã lưu",
   "filters.library.firstRunTitle":

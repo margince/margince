@@ -216,6 +216,33 @@ describe("a row", () => {
     expect(said("Launch deck")).toContain(en["lists.sharing.workspace"]);
   });
 
+  it("marks a team list its owner in no team alone can find with the private mark, as its words say", async () => {
+    const { wrapper } = mountFilters({
+      listsOn: true,
+      lists: [{ ...liveList, id: "lone", name: "Lone accounts" }],
+    });
+    render(<FiltersScreen />, { wrapper });
+    const row = (await screen.findByText("Lone accounts")).closest("tr");
+    const mark = row?.querySelector(".visibility");
+    expect(mark?.textContent).toBe(en["lists.sharing.private"]);
+    expect(mark).toHaveClass("visibility-limited");
+  });
+
+  it("says a builder view's record type to a screen reader, since its caption is its filter", async () => {
+    const { wrapper } = mountFilters({
+      views: [
+        filterView("v1", "Active", "contacts", {
+          and: [{ field: "city", op: "eq", value: "Berlin" }],
+        }),
+      ],
+    });
+    render(<FiltersScreen />, { wrapper });
+    const row = (await screen.findByText("Active")).closest("tr");
+    expect(row?.querySelector(".sr-only")?.textContent).toBe(
+      en["filters.tab.contacts"],
+    );
+  });
+
   it("draws the same columns in both groups, a saved view's row and a type pill included", async () => {
     window.location.hash = "#/filters?type=companies";
     const { wrapper } = mountFilters({

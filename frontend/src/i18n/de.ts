@@ -22660,7 +22660,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lists.health.invalid": "Filter funktioniert nicht mehr",
   "lists.health.retiredField": "Nutzt ein stillgelegtes Feld",
   "lists.col.name": "Name",
-  "lists.col.kind": "Art",
+  "lists.col.kind": "Typ",
   "lists.col.recordType": "Datens\u00e4tze",
   "lists.noSteward": "Niemand",
   "lists.newShortlist": "Neue Shortlist",
@@ -22885,7 +22885,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.records.project_other": "{count} Projekte",
   "filters.library.recordsSeen": "{records}, die du sehen kannst",
   "filters.library.mineEmpty":
-    "Speichere einen Filter als Ansicht oder lege eine Shortlist an.",
+    "Speichere einen Filter als Ansicht oder erstelle eine Shortlist.",
   "filters.library.sharedEmpty":
     "Listen, die andere mit dir teilen, stehen hier.",
   "filters.library.noHits": "Keine Ansicht und keine Liste passt zu „{q}“.",
@@ -22895,7 +22895,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.clearSearchAndType": "Suche und Typ leeren",
   "filters.library.explainView": "öffnet ihren Filter wieder, nur für dich",
   "filters.library.explainLive":
-    "hält sich selbst aktuell, und andere können sie finden",
+    "hält sich selbst aktuell und lässt sich teilen",
   "filters.library.explainShortlist":
     "enthält die Datensätze, die du von Hand wählst",
   "filters.library.itemsCount_one": "{count} Ansicht oder Liste",
@@ -22916,17 +22916,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.noTypeHits.leads": "Keine Ansichten oder Listen für Leads.",
   "filters.library.noTypeHits.projects": "Keine Listen für Projekte.",
   "filters.library.truncatedViews_one":
-    "Nur {count} gespeicherte Ansicht wird angezeigt. Suche, um den Rest zu finden.",
+    "Nur {count} gespeicherte Ansicht wurde geladen.",
   "filters.library.truncatedViews_other":
-    "Nur die ersten {count} gespeicherten Ansichten werden angezeigt. Suche, um den Rest zu finden.",
+    "Nur die ersten {count} gespeicherten Ansichten wurden geladen.",
   "filters.library.truncatedLists_one":
-    "Nur {count} Liste wird angezeigt. Suche, um den Rest zu finden.",
+    "Nur {count} Liste wurde geladen. Suche, um den Rest zu finden.",
   "filters.library.truncatedLists_other":
-    "Nur die ersten {count} Listen werden angezeigt. Suche, um den Rest zu finden.",
+    "Nur die ersten {count} Listen wurden geladen. Suche, um den Rest zu finden.",
   "filters.library.readsFailed":
     "Die gespeicherten Ansichten und Listen konnten nicht geladen werden",
   "filters.library.readFailedCause":
-    "Der Server konnte nicht antworten. Versuche es gleich noch einmal und frage deinen Admin, wenn es weiter fehlschlägt.",
+    "Versuche es gleich noch einmal und frage deinen Admin, wenn es weiter fehlschlägt.",
   "filters.library.listsFailed": "Die Listen konnten nicht geladen werden",
   "filters.library.viewsFailed":
     "Die gespeicherten Ansichten konnten nicht geladen werden",

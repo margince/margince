@@ -20,7 +20,11 @@ import {
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { RECORDS_COUNT_LABEL, viewOf } from "../../lib/filtersaddress";
+import {
+  RECORDS_COUNT_LABEL,
+  useTabWords,
+  viewOf,
+} from "../../lib/filtersaddress";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import { leadsOpeningFilters } from "../../lib/leads.address";
 import type { List, ListRecordType } from "../../lib/lists.queries";
@@ -36,7 +40,7 @@ import {
   typeOf,
 } from "./library";
 import { TypeGlyph } from "./librarykinds";
-import { useListAudienceLabel } from "./listsharing";
+import { useListAudience } from "./listsharing";
 import { DeleteViewAction, RenameViewAction } from "./viewactions";
 import "./library.css";
 
@@ -206,6 +210,7 @@ function LibraryName({
   caption: string;
 }>) {
   const t = useT();
+  const wordsOf = useTabWords();
   const name = nameOf(item);
   const {
     ref: nameRef,
@@ -220,6 +225,10 @@ function LibraryName({
   return (
     <span className="library-name-cell">
       <TypeGlyph type={typeOf(item)} />
+      {/* A builder view's caption is its filter, so its record type is said here. */}
+      {item.kind === "view" && (
+        <span className="sr-only">{wordsOf(item.tab).tab}</span>
+      )}
       <span className="library-name-line">
         <span className="library-name-clip" ref={nameRef} {...nameTrigger}>
           {href ? (
@@ -268,16 +277,17 @@ const AUDIENCE_MARK: Record<List["sharing"], Visibility> = {
 /** Who finds a row: a saved view is the reader's alone; a list says its audience. */
 function LibraryAudience({ item }: Readonly<{ item: LibraryItem }>) {
   const t = useT();
-  const audienceOf = useListAudienceLabel();
+  const audienceOf = useListAudience();
   if (item.kind !== "list") {
     return (
       <VisibilityBadge state="private" label={t("lists.sharing.private")} />
     );
   }
+  const audience = audienceOf(item.list);
   return (
     <VisibilityBadge
-      state={valueFor(AUDIENCE_MARK, item.list.sharing, "selected")}
-      label={audienceOf(item.list)}
+      state={valueFor(AUDIENCE_MARK, audience.reach, "selected")}
+      label={audience.label}
     />
   );
 }

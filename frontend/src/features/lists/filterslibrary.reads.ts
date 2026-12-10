@@ -113,11 +113,12 @@ export function useLibraryReads(
   const listsFailed = listsOn && listRead.isError;
   // Taken from the uncut reads: a search the server answered in full still
   // leaves the library itself past its cap, and a count over it would be short.
-  const viewsCut = views.data?.truncated ? (viewRows?.length ?? 0) : 0;
-  const listsCut = listsTruncated ? (cappedRows?.length ?? 0) : 0;
+  const viewsTruncated = views.data?.truncated === true;
+  const viewsCut = viewsTruncated ? (viewRows?.length ?? 0) : 0;
+  const listsCut = listsTruncated ? (lists.data?.sent ?? 0) : 0;
   const settled = !viewsPending && !listsPending;
   const failed = viewsFailed || listsFailed;
-  const truncated = viewsCut > 0 || listsCut > 0;
+  const truncated = viewsTruncated || listsTruncated;
   return {
     items,
     settled,
@@ -138,8 +139,8 @@ export function useLibraryReads(
       return listsFailed || (withViews && viewsFailed) ? "failed" : "answered";
     },
     truncated,
-    viewsTruncated: viewsCut > 0,
-    listsTruncated: listsCut > 0,
+    viewsTruncated,
+    listsTruncated,
     countable: settled && !failed && !truncated && !listsHeld,
     viewsLimit: viewsCut,
     listsLimit: listsCut,

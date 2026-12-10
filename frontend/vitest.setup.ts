@@ -160,16 +160,21 @@ if (typeof window !== "undefined") {
   popoverShown.textContent = "[popover]{display:block !important}";
   document.head.append(popoverShown);
 
+  // user-event wraps focus and blur once per window. Wrapped here first, its
+  // wrappers are part of the shape every file must leave as it found it.
+  const { patchFocus } = await import(
+    "@testing-library/user-event/dist/esm/document/patchFocus.js"
+  );
+  patchFocus(window.HTMLElement);
+
   // CI's vm pool shares one DOM between a worker's files, so a prototype patch
   // a file leaves shadows the spies of every file after it.
   const prototypes = domPrototypes();
-  const pristine = new Map(
-    prototypes.map((proto) => [proto, Object.getOwnPropertyDescriptors(proto)]),
-  );
+  const pristine = new Map(prototypes.map((proto) => [proto, shapeOf(proto)]));
   afterAll(() => {
     vi.restoreAllMocks();
     const leaks = prototypes.flatMap((proto) =>
-      restorePrototype(proto, pristine.get(proto) ?? {}),
+      restorePrototype(proto, pristine.get(proto) ?? new Map()),
     );
     if (leaks.length > 0) {
       throw new Error(
@@ -398,21 +403,32 @@ function domPrototypes(): object[] {
   return [...found];
 }
 
+type Shape = ReadonlyMap<PropertyKey, PropertyDescriptor>;
+
+/** Every own key of a prototype, symbols included, with its descriptor. */
+function shapeOf(proto: object): Shape {
+  return new Map(
+    Reflect.ownKeys(proto).flatMap(
+      (key): [PropertyKey, PropertyDescriptor][] => {
+        const descriptor = Reflect.getOwnPropertyDescriptor(proto, key);
+        return descriptor ? [[key, descriptor]] : [];
+      },
+    ),
+  );
+}
+
 /** Puts back each key a file added or replaced, and names it. */
-function restorePrototype(
-  proto: object,
-  before: Record<string, PropertyDescriptor>,
-): string[] {
+function restorePrototype(proto: object, before: Shape): string[] {
   const made: unknown = Reflect.get(proto, "constructor");
   const owner = typeof made === "function" ? made.name : "a DOM class";
   const leaks: string[] = [];
-  const now = Object.getOwnPropertyDescriptors(proto);
-  const keep = userEventFocusPatch(proto);
-  for (const key of new Set([...Object.keys(before), ...Object.keys(now)])) {
-    const was = before[key];
-    const is = now[key];
-    if ((was && is && sameDescriptor(was, is)) || keep.has(key)) continue;
-    leaks.push(`${owner}.prototype.${key}`);
+  const now = shapeOf(proto);
+  for (const key of new Set([...before.keys(), ...now.keys()])) {
+    const was = before.get(key);
+    const is = now.get(key);
+    if (was && is && sameDescriptor(was, is)) continue;
+    const named = typeof key === "symbol" ? `[${String(key)}]` : `.${key}`;
+    leaks.push(`${owner}.prototype${named}`);
     if (was) {
       Object.defineProperty(proto, key, was);
     } else {
@@ -420,15 +436,6 @@ function restorePrototype(
     }
   }
   return leaks;
-}
-
-/** user-event patches focus and blur once per window, behind its own marker;
- * undone without the marker, no later file's user-event would patch them. */
-function userEventFocusPatch(proto: object): ReadonlySet<string> {
-  const marked = Object.getOwnPropertySymbols(proto).some(
-    (key) => key.description === "patched focus/blur methods",
-  );
-  return new Set(marked ? ["focus", "blur"] : []);
 }
 
 function sameDescriptor(a: PropertyDescriptor, b: PropertyDescriptor): boolean {

@@ -22596,7 +22596,7 @@ export const en = {
   "filters.library.showArchivedLists": "Show archived lists",
   "filters.library.clearSearchAndType": "Clear search and type",
   "filters.library.explainView": "opens its filter again, for you alone",
-  "filters.library.explainLive": "keeps itself current, and others can find it",
+  "filters.library.explainLive": "keeps itself current, and can be shared",
   "filters.library.explainShortlist": "holds the records you pick by hand",
   "filters.library.itemsCount_one": "{count} view or list",
   "filters.library.itemsCount_other": "{count} views and lists",
@@ -22612,16 +22612,16 @@ export const en = {
   "filters.library.noTypeHits.leads": "No lead views or lists.",
   "filters.library.noTypeHits.projects": "No project lists.",
   "filters.library.truncatedViews_one":
-    "Showing the first {count} saved view. Search to find the rest.",
+    "Only the first {count} saved view was loaded.",
   "filters.library.truncatedViews_other":
-    "Showing the first {count} saved views. Search to find the rest.",
+    "Only the first {count} saved views were loaded.",
   "filters.library.truncatedLists_one":
-    "Showing the first {count} list. Search to find the rest.",
+    "Only the first {count} list was loaded. Search to find the rest.",
   "filters.library.truncatedLists_other":
-    "Showing the first {count} lists. Search to find the rest.",
+    "Only the first {count} lists were loaded. Search to find the rest.",
   "filters.library.readsFailed": "Saved views and lists did not load",
   "filters.library.readFailedCause":
-    "The server could not answer. Retry in a moment, and ask your admin if it keeps failing.",
+    "Retry in a moment, and ask your admin if it keeps failing.",
   "filters.library.listsFailed": "Lists did not load",
   "filters.library.viewsFailed": "Saved views did not load",
   "filters.library.firstRunTitle": "No saved views or lists yet",
