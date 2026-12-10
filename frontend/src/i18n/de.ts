@@ -18727,9 +18727,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "license.readOnly.body":
     "Margince ist schreibgeschützt: Du kannst Datensätze öffnen und Daten exportieren, aber nichts ändern. Am {date} wird Margince gesperrt.",
   "license.readOnly.admin":
-    "Erneuere die Lizenz beim Margince-Team, hinterlege dann den neuen Schlüssel und prüfe ihn unter {tab}. Danach funktioniert alles sofort wieder.",
+    "Erneuere die Lizenz beim Margince-Team, hinterlege dann den neuen Schlüssel und prüfe ihn unter {tab}. Nach der Prüfung ist Margince entsperrt, Hintergrundaufgaben laufen nach etwa 15 Minuten wieder.",
   "license.readOnly.member":
-    "Wende dich an deinen Admin, damit die Lizenz erneuert wird. Danach funktioniert alles sofort wieder.",
+    "Wende dich an deinen Admin, damit die Lizenz erneuert wird.",
   "license.readOnly.refused":
     "Margince ist schreibgeschützt, weil die Lizenz abgelaufen ist. Eine erneuerte Lizenz hebt das auf.",
   "license.locked.graceUntil":

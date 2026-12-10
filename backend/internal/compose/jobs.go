@@ -93,7 +93,7 @@ type JobRunnerConfig struct {
 	// trial has ended does no background work. Nil never pauses.
 	Paused func(context.Context) bool
 	// CapturePaused takes Paused's place for a kind api/jobs.yaml declares
-	// inbound_capture. Nil never pauses.
+	// inbound_capture. Nil falls back to Paused.
 	CapturePaused func(context.Context) bool
 	ModelBound    func() bool // unbound: gated model jobs no-op; nil is always bound
 	// SendBlob is the object store the send lane AND the document reading read

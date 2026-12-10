@@ -101,6 +101,24 @@ it("names a refused licence and links to the seats settings", async () => {
   expect(link.getAttribute("href")).toBe("/#/settings/seats");
 });
 
+it("tells a seat that may check the licence to set the new key, and a reader alone to ask", async () => {
+  mount(
+    { license: ["read"], installation_settings: ["update"] },
+    "valid",
+    READ_ONLY,
+  );
+  await screen.findByText(en["license.readOnly.title"]);
+  expect(document.querySelector(".appbanner")?.textContent).toContain(
+    en["license.readOnly.admin"].replace("{tab}", en["settings.tab.seats"]),
+  );
+  cleanup();
+  mount(LICENSE_READER, "valid", READ_ONLY);
+  await screen.findByText(en["license.readOnly.title"]);
+  expect(document.querySelector(".appbanner")?.textContent).toContain(
+    en["license.readOnly.member"],
+  );
+});
+
 it("offers no way to dismiss a refused licence", async () => {
   mount(LICENSE_READER, "rejected");
   await screen.findByText(en["shell.license.refused"]);

@@ -22,6 +22,7 @@ func TestTheReadOnlyPeriodRunsCaptureAndHoldsEverythingThatSends(t *testing.T) {
 		"gmail_sync":                   false,
 		"capture_sync":                 false,
 		"graph_watch_renew_connection": false,
+		"capture_trace_sweep":          false,
 		"comms_send_email":             true,
 		"comms_scheduled_send":         true,
 		"notification_email":           true,

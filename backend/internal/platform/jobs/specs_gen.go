@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "eda2f88682bfa2cbad5de27d33625d1c6f450ddd05a9a5628852b23b8548253e"
+const JobContractHash = "4e23872ed10d83251c30c8443d793b7d9760e2c0cb9cb29c830731df10d035e1"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -288,14 +288,15 @@ var specs = map[string]Spec{
 		Args:           []ArgField{{Name: "ConnectionID"}, {Name: "Provider", Scalar: true, Reason: "the connector family the connection belongs to (gmail, gcal). It selects the sync path before any row is read, so the job cannot resolve it from the connection it names without first knowing which connector owns that row. A member of a fixed set this build compiles, and a fact about a code path rather than about anyone."}},
 	},
 	"capture_trace_sweep": {
-		Kind:      "capture_trace_sweep",
-		GoType:    "CaptureTraceSweepArgs",
-		Role:      Worker,
-		Fleet:     true,
-		Queue:     "default",
-		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
-		OptsOwner: OptsCaller,
-		Cadence:   Cadence{Fixed: 1 * time.Hour},
+		Kind:           "capture_trace_sweep",
+		GoType:         "CaptureTraceSweepArgs",
+		Role:           Worker,
+		Fleet:          true,
+		InboundCapture: true,
+		Queue:          "default",
+		Timeout:        TimeoutPolicy{Fixed: 5 * time.Minute},
+		OptsOwner:      OptsCaller,
+		Cadence:        Cadence{Fixed: 1 * time.Hour},
 	},
 	"captured_deal_refile": {
 		Kind:        "captured_deal_refile",

@@ -76060,7 +76060,9 @@ components:
             Present while a license past its expiry leaves the installation read-only: for 10
             days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is
             the first instant the installation locks fully. Until then every seat reads records
-            and makes data exports, and every other change is refused with `license_lapsed`.
+            and makes data exports. Every other change is refused with `license_lapsed`, except
+            the routes the lock always admits: the license routes, data-subject requests and a
+            recipient's own preferences.
             Agent tools that only read answer, and every other tool call is refused with
             `license_lapsed`. Mail and calendar capture keep running; every other background
             job waits, so nothing sends mail or changes data outside Margince. A refused

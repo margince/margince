@@ -63,7 +63,8 @@ Mail and calendar capture keep running, so records keep what arrives in those da
 no mail and writes nothing back to other systems. An agent you connected can still read, but every change it asks for is refused.
 
 To renew, a member who may read the licence follows the link in the notice to **Settings → Seats
-and license**. The new licence goes in as described above, and everything works again at once.
+and license**. The new licence goes in as described above. Margince opens again once the new licence is read, and
+background work starts again within about 15 minutes.
 
 After the 10 days, Margince locks in the same way as when the trial ends. A licence whose key is not
 valid locks Margince at once.

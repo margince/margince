@@ -340,8 +340,8 @@ const (
 	// read, which drives the unexported take-over handler and refusal.
 	// Real reader-cache and greeting cases exercise the private composition.
 	// Saved greeting choices are checked against the sender’s own private mail.
-	// Raised by 54 for the job registry cases of the read-only period.
-	composeRootTestLines = 370_318
+	// Raised by 55 for the job registry cases of the read-only period.
+	composeRootTestLines = 370_319
 )
 
 // A read under these floors stopped early or read the wrong place, and would

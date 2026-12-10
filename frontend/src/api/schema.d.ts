@@ -55101,7 +55101,7 @@ export interface components {
             license_lapsed?: boolean;
             /**
              * Format: date-time
-             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports, and every other change is refused with `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
              */
             license_read_only_until?: string;
             /** @description Whether this human caller may use the configured activity reader-rendering lane. Absent or false keeps generated text original until an explicit request. */

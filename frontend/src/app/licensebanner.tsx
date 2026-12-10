@@ -9,12 +9,13 @@ import { calendarDay } from "../format/calendarday";
 import { formatDate } from "../format/format";
 import { useNow } from "../format/now";
 import { useLocale, useT } from "../i18n";
-import { useCan } from "../lib/capability";
+import { useCan, useCanWriteWhileLocked } from "../lib/capability";
 import {
   type LicensePosture,
   type TrialStanding,
   useLicenseEntitlement,
   useLicensePosture,
+  useRefreshAtReadOnlyEnd,
   useTrialStanding,
   useTrialStandingAt,
 } from "../lib/license-posture";
@@ -49,7 +50,9 @@ function ReadOnlyNotice({ until }: Readonly<{ until: string }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const mayRenew = useCan("license", "read");
+  const mayReadLicense = useCan("license", "read");
+  const mayCheck = useCanWriteWhileLocked("installation_settings", "update");
+  useRefreshAtReadOnlyEnd(until);
   const tab = t("settings.tab.seats");
   return (
     <div className="appbanner">
@@ -58,7 +61,7 @@ function ReadOnlyNotice({ until }: Readonly<{ until: string }>) {
         kind="standing"
         title={t("license.readOnly.title")}
         actions={
-          mayRenew ? (
+          mayReadLicense ? (
             <AppLink href={routeHash(settingsHref("seats"))}>
               {t("licensebanner.link", { tab })}
             </AppLink>
@@ -68,7 +71,7 @@ function ReadOnlyNotice({ until }: Readonly<{ until: string }>) {
         {t("license.readOnly.body", {
           date: formatDate(until, locale, zone),
         })}{" "}
-        {mayRenew
+        {mayCheck
           ? t("license.readOnly.admin", { tab })
           : t("license.readOnly.member")}
       </Callout>

@@ -42,9 +42,10 @@
 #                                     of the rescuer on purpose
 #
 # inbound_capture: true marks a kind that brings mail and calendar events in:
-# the sync, its dispatcher, the push watches and the history backfill. Such a
-# kind keeps running in a lapsed license's 10-day read-only period, so records
-# keep what arrives in it. Every other kind waits, so nothing sends mail or
+# the sync, its dispatcher, the push watches and the history backfill. The sweep
+# that deletes capture traces past their 24 hours runs with them. Such a kind
+# keeps running in a lapsed license's 10-day read-only period, so records keep
+# what arrives in it. Every other kind waits, so nothing sends mail or
 # changes data outside Margince. Omitted is the strict posture: the kind waits.
 # A dispatcher and the kind it fans out to declare the same value.
 #
@@ -502,6 +503,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
+    inbound_capture: true
     reason: >-
       Hourly, because the window is 24h and an hour of overshoot costs nothing a
       tighter cadence would buy back — while a slower one would leave message
