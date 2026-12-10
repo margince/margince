@@ -3472,8 +3472,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "common.valueNotInteger": "Gib eine ganze Zahl ein.",
   "common.fieldNotNumber": "Gib für {field} eine Zahl ein.",
   "common.valueNotNumber": "Gib eine Zahl ein.",
-  "common.fieldNotEmail": "Gib für {field} eine E-Mail-Adresse ein.",
-  "common.valueNotEmail": "Gib eine E-Mail-Adresse ein.",
+  "common.fieldNotEmail":
+    "Gib für {field} eine vollständige Adresse ein, etwa name@firma.de.",
+  "common.valueNotEmail":
+    "Gib eine vollständige Adresse ein, etwa name@firma.de.",
   "common.fieldNotDate": "Gib für {field} ein gültiges Datum ein.",
   "common.valueNotDate": "Gib ein gültiges Datum ein.",
   "common.fieldNotDateTime":
@@ -8313,6 +8315,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine aus einem Foto gelesene Karte wartet auf deine Freigabe und wird keinem Unternehmen zugeordnet. Wähle hier eine .vcf-Datei oder importiere das Foto aus der Kontaktliste.",
   "create.quickCapture": "Schnellerfassung",
   "create.quickCaptureSaved": "{name} gespeichert",
+  "create.saveContact": "Kontakt erstellen",
+  "create.saveAnother": "Erstellen und weiteren hinzufügen",
+  "create.reachBy": "Erreichbar über",
+  "create.reachByHint": "Eine Angabe genügt.",
+  "create.moreDetails": "Weitere Angaben",
+  "create.moreDetailsHint":
+    "Namensteile, Anrede, weitere E-Mails und Telefonnummern, Quelle",
+  "create.moreEmails": "Weitere E-Mail-Adressen",
+  "create.morePhones": "Weitere Telefonnummern",
+  "create.contactAt": "Neuer Kontakt bei {company}",
+  "create.identityPlaceholder": "Neuer Kontakt",
+  "contact.duplicate.named": "{name} hat diese Adresse bereits.",
+  "contact.duplicate.open": "{name} öffnen",
+  "create.failedKept":
+    "Nicht gespeichert. Deine Eingaben bleiben erhalten. Versuche es erneut.",
   "create.company": "Neues Unternehmen",
   "create.lead": "Neuer Lead",
   "create.deal": "Neuer Deal",
@@ -10480,6 +10497,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "unsaved.saveBody":
     "Auf dieser Seite gibt es Änderungen, die noch nicht gespeichert sind.",
   "unsaved.stay": "Bleiben",
+  "unsaved.keepEditing": "Weiter bearbeiten",
   "unsaved.saveRefused":
     "Nicht gespeichert. Bleibe auf der Seite, um den Grund zu sehen.",
   "settings.addedItem": "„{name}“ hinzugefügt",
