@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { HUMAN_SENSE_KEYS } from "../testing/record-noun.fixtures";
 import { visibleWords } from "../testing/record-noun.testkit";
 import { de } from "./de";
 import { en } from "./en";
-import { HUMAN_SENSE_KEYS } from "./record-noun.fixtures";
 import { vi } from "./vi";
 
 // The contact record is NAMED a contact, and this holds that name across the
@@ -16,11 +16,12 @@ import { vi } from "./vi";
 // list is free to drift to a second word, so add it.
 //
 // The other way: no value in any catalog says people / person / Person /
-// người. The exception is a key that record-noun.fixtures.ts lists, where the
-// word means a HUMAN BEING rather than the record. Those keys are grouped by
-// the reason the word stays. The lists are exhaustive per locale and are held
-// from both sides. An entry whose value no longer carries the word is stale
-// and must go, so no exception outlives the sentence that earned it.
+// người. The exception is a key that testing/record-noun.fixtures.ts lists,
+// where the word means a HUMAN BEING rather than the record. Those keys are
+// grouped by the reason the word stays. The lists are exhaustive per locale
+// and are held from both sides. An entry whose value no longer carries the
+// word is stale and must go, so no exception outlives the sentence that
+// earned it.
 //
 // Half a rename is what puts two names for one record on one screen, and each
 // half looks correct on its own.
