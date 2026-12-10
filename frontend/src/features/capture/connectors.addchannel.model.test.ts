@@ -136,7 +136,7 @@ describe("the reply from the provider's app", () => {
 
   it("is filed when the reply's own receipt was read as the test message", () => {
     // The tab was in the background, so the first read after the reply took
-    // its receipt for the test message's; the echo is the provider's earlier
+    // its receipt for the test message's. The echo is the provider's earlier
     // send time.
     const replyReceipt = { receivedAt: LATER, echoAt: EARLIER };
     expect(replyEcho({ lastEchoAt: AFTER }, replyReceipt, 0)).toEqual({

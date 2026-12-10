@@ -152,7 +152,7 @@ export type EchoStart = Readonly<{ receivedAt: string; echoAt: string | null }>;
 /**
  * The account's app reply since `from`. Any echo newer than the one the
  * account had when the step began is the reply. It is not compared with the
- * test message's receipt: a reply that lands in the same poll, or while the
+ * test message's receipt. A reply that lands in the same poll, or while the
  * tab is in the background, can be read as that receipt. Only `waitedMs`,
  * measured on the browser's own clock from when the line showed, ends the
  * wait.
