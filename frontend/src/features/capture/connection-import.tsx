@@ -7,8 +7,8 @@ import { Button } from "../../design-system/atoms";
 import { useT } from "../../i18n";
 import { isLiveRun } from "../../lib/backfill-run";
 
-// The account's import verbs: the dialog's open state and the menu items that
-// open it, one for the window pick and one for the Outlook data file.
+// The account's import verbs live here. The hook holds the dialog's open state.
+// The menu items open it, one on the window pick and one on the file step.
 
 type CaptureConnection = components["schemas"]["CaptureConnection"];
 
