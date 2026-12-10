@@ -57,7 +57,7 @@ Choose **Inquiry handling** in the form's **⋯** menu. Choose one colleague, sh
 
 Choose **Review handling** to check the plan. **Authorized by** names the colleague whose rights let the rule act. The colleague who checks questions and the selected colleagues get the work. Saving this plan replaces the old lead handling for this form.
 
-**Save paused** keeps the plan off and stops automatic tasks for new posts. Choose **Turn on this handling** to create tasks for future accepted posts. Turning it on leaves past questions as they are.
+While the plan is off, **Save paused** keeps it off and stops automatic tasks for new posts. Choose **Turn on this handling** to create tasks for future accepted posts. Turning it on leaves past questions as they are. While it is on, **Save** keeps it on and **Pause this handling** turns it off.
 
 An existing owner keeps the lead or contact. A new or unowned lead follows the plan. The colleague who checks questions gets a task when the plan leaves the lead unassigned. A new post gets its own task. A retry with the same key keeps the old task. The deadline ends on the chosen local day, in the chosen time zone.
 
