@@ -23103,6 +23103,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
   "deliveryReason.cannotSend":
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
+  "deliveryReason.replyWindowClosed":
+    "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":

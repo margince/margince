@@ -5052,6 +5052,7 @@
   "deliveryReason.connectionRejectedChannel": "Der Anbieter akzeptiert die Zugangsdaten dieses Kanals nicht mehr. Ein Admin ersetzt sie bei diesem Kanal unter Einstellungen → Anbindungen.",
   "deliveryReason.noMailbox": "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
   "deliveryReason.cannotSend": "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
+  "deliveryReason.replyWindowClosed": "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
   "deliveryReason.sharedMailbox": "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive": "Das Nutzerkonto, das sendet, darf keine E-Mails mehr senden. Ein Admin kann es wiederherstellen.",
   "deliveryReason.fileGone": "Eine angehängte Datei ist nicht mehr verfügbar. Schreibe die Nachricht mit der Datei neu.",

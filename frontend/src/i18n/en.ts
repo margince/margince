@@ -22810,6 +22810,8 @@ export const en = {
     "No mailbox is connected to send from. Connect your mailbox in your settings.",
   "deliveryReason.cannotSend":
     "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
+  "deliveryReason.replyWindowClosed":
+    "The customer’s reply window closed before this reply went out. Reply again once the customer writes.",
   "deliveryReason.sharedMailbox":
     "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
   "deliveryReason.senderInactive":

@@ -326,7 +326,7 @@ func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, 
 	}
 	// A reply that waited in the queue past the window parks; Zalo would take it at a charge.
 	if !connector.BusinessReplyWindowOpen(network, lastInbound, r.now()) {
-		return nil, nil, fmt.Errorf("capture: the customer's reply window closed before the reply went out: %w", ErrConnectorCannotSend)
+		return nil, nil, ErrBusinessReplyWindowClosed
 	}
 	return r.ChatSenders().For(ctx, linkProvider, link)
 }

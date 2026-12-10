@@ -200,6 +200,10 @@ var ErrNotMailboxReader = errors.New("comms: the sender may no longer reply as t
 // sender, so this parks too.
 var ErrCannotSend = errors.New("comms: this connector cannot transmit messages")
 
+// ErrReplyWindowClosed marks a business account reply whose network reply window
+// closed while it waited. It parks: only a new customer message reopens it.
+var ErrReplyWindowClosed = errors.New("comms: the customer's reply window closed before the reply went out")
+
 // ErrProviderNotConfigured marks a provider this installation has no
 // integration for: the delivery names it, the deployment configured no
 // connector to reach it through, and nothing in the process will grow one.
