@@ -14697,6 +14697,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Prüfung mit dem Verify token dieser Nummer hat Margince am {time} erreicht",
   "addChannel.whatsapp.verifiedHelp":
     "Margince hat die Prüfung beantwortet. Meta sendet eine, wenn die Callback-URL gespeichert wird, und Nachrichten erst, wenn das Feld messages abonniert ist.",
+  "addChannel.whatsapp.webhookAgain": "Webhook erneut in Meta eintragen",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
@@ -20780,7 +20781,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.review": "Bearbeitung prüfen",
   "inquiry.stillNeeded": "Erforderlich: {fields}",
   "inquiry.pausedConversionWarning":
-    "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Mit „Pausiert speichern“ bleibt der Plan aus: Neue Anfragen erhalten erst nach dem Einschalten automatisch eine Aufgabe.",
+    "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Solange der Plan pausiert ist, erhalten neue Anfragen keine automatische Aufgabe.",
   "inquiry.save": "Speichern",
   "inquiry.pause": "Diese Bearbeitung pausieren",
   "inquiry.savePaused": "Pausiert speichern",
@@ -20799,10 +20800,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Neue Gespräche gehen der Reihe nach an {count} Teammitglied",
   "chatplan.factRotate_other":
     "Neue Gespräche wechseln zwischen {count} Teammitgliedern",
-  "chatplan.factCoordinator": "{name} prüft neue Gespräche zuerst",
+  "chatplan.factCoordinator": "Neue Gespräche prüft zuerst {name}",
+  "chatplan.factUnavailable":
+    "Die Gesprächsbearbeitung nennt ein Teammitglied, das nicht mehr verfügbar ist",
   "chatplan.factPaused": "Gesprächsbearbeitung pausiert",
   "chatplan.factNone": "Keine Gesprächsbearbeitung",
-  "chatplan.someone": "ein Teammitglied",
   "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":

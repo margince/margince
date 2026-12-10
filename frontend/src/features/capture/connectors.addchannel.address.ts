@@ -174,6 +174,7 @@ function onChannel(
   next.delete(FLOW_DIALS.via);
   next.delete(FLOW_DIALS.pick);
   next.delete(FLOW_DIALS.since);
+  next.delete(FLOW_DIALS.guide);
   if (channel) {
     next.set(FLOW_DIALS.channel, channel);
     next.set(FLOW_DIALS.step, CHANNEL_STEPS[channel][0] ?? "connect");
@@ -210,6 +211,8 @@ export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
   const next = withoutSignup(params);
   next.delete(FLOW_DIALS.pick);
   next.delete(FLOW_DIALS.since);
+  // Back on the choice, the admin has left the account's guide.
+  if ("choose" in move) next.delete(FLOW_DIALS.guide);
   if ("choose" in move && move.choose) return onChannel(next, move.choose);
   if ("choose" in move) {
     next.delete(FLOW_DIALS.step);

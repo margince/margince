@@ -106,6 +106,16 @@ describe("a flow the address names", () => {
     expect(
       screen.queryByText(en["addChannel.whatsapp.waitVerify"]),
     ).not.toBeInTheDocument();
+    // A checked webhook asks nothing more; the steps fold until asked for.
+    expect(
+      screen.getByText(en["addChannel.whatsapp.webhookAgain"]),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("textbox", {
+        name: en["connectors.business.callbackUrl"],
+        hidden: true,
+      }),
+    ).not.toBeVisible();
   });
 
   it("keeps its place on a close, so opening it again resumes the number", async () => {

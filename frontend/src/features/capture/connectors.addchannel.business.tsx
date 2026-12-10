@@ -202,8 +202,6 @@ export function ZaloFlow({
   );
 }
 
-/** What the connect proved with Zalo: the tokens renew, and the Official
- *  Account they open, so an admin of several sees which one was pasted. */
 /** The OA's values: entered here, what the connect just proved, or the
  *  account asked again when the flow reopened it. */
 function ZaloConnectStep({
@@ -249,6 +247,8 @@ function ZaloConnectStep({
   );
 }
 
+/** What the connect proved with Zalo: the tokens renew, and the Official
+ *  Account they open, so an admin of several sees which one was pasted. */
 export function ZaloValuesChecked({
   officialAccount,
 }: Readonly<{ officialAccount?: string }>) {

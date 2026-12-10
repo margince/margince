@@ -159,10 +159,8 @@ function BusinessAccountsBody({
     void qc.invalidateQueries({ queryKey });
   };
   const card = PROVIDER_CARD[provider];
-  // The guided steps check the account again; a reader who may not connect
-  // gets the static guide with the values to copy.
-  // The guided steps take an account's saved credentials as checked, so an
-  // account whose credentials were refused gets the plain guide.
+  // The guided steps ask the network again. A reader who may not connect, or
+  // an account whose credentials were refused, gets the static guide to copy.
   const openSetup = (account: BusinessAccount) => {
     if (!canConnect || !canChange || account.status === "reauth_required") {
       setSettingUp(account);

@@ -66,6 +66,14 @@ function planKey(account: string) {
   return ["conversation-handling", account];
 }
 
+async function readPlan(account: string) {
+  return unwrap(
+    await api.GET("/channel-connections/{id}/conversation-handling", {
+      params: { path: { id: account } },
+    }),
+  );
+}
+
 /** Conversation handling of one business messaging account: who answers a new
  *  conversation, and by when. Admin only; the server refuses anyone else. */
 export function ConversationHandlingDialog({
@@ -76,12 +84,7 @@ export function ConversationHandlingDialog({
   const plan = useQuery({
     queryKey: planKey(account.id),
     gcTime: 0,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/channel-connections/{id}/conversation-handling", {
-          params: { path: { id: account.id } },
-        }),
-      ),
+    queryFn: () => readPlan(account.id),
   });
   if (plan.data) {
     return (
@@ -122,35 +125,32 @@ export function useHandlingFact(
   const plan = useQuery({
     queryKey: [...planKey(account), "fact"],
     enabled,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/channel-connections/{id}/conversation-handling", {
-          params: { path: { id: account } },
-        }),
-      ),
+    queryFn: () => readPlan(account),
   });
   const automation = plan.data?.automation;
   const policy = savedPolicy(account, automation);
-  const first =
+  const owners =
     policy.mode === "coordinator"
-      ? policy.coordinator_id
-      : (policy.routing.owners?.[0] ?? "");
-  const named = useNamedOwnerOptions(
-    [first],
-    enabled && automation?.status === "enabled",
-  );
+      ? [policy.coordinator_id]
+      : (policy.routing.owners ?? []);
+  const live = automation?.status === "enabled";
+  const named = useNamedOwnerOptions(owners, enabled && live);
   if (!plan.data) return undefined;
   if (!automation) return t("chatplan.factNone");
-  if (automation.status !== "enabled") return t("chatplan.factPaused");
-  const name =
-    named.options.find((option) => option.value === first)?.label ??
-    t("chatplan.someone");
+  if (!live) return t("chatplan.factPaused");
+  if (!named.roster.data) return undefined;
+  const names = owners.map(
+    (id) => named.options.find((option) => option.value === id)?.label,
+  );
+  const [name] = names;
+  // The editor marks one who left as unavailable; the row must not read healthy.
+  if (name === undefined || names.includes(undefined))
+    return t("chatplan.factUnavailable");
   if (policy.mode === "coordinator")
     return t("chatplan.factCoordinator", { name });
-  if (policy.mode === "rotate") {
-    const count = policy.routing.owners?.length ?? 0;
-    return plural("chatplan.factRotate", count, {
-      count: formatNumber(count, locale),
+  if (owners.length > 1) {
+    return plural("chatplan.factRotate", owners.length, {
+      count: formatNumber(owners.length, locale),
     });
   }
   return t("chatplan.factOne", { name });
@@ -334,6 +334,7 @@ function ConversationPlanEditor({
           <HandlingSaveButtons
             on={enabled}
             pending={save.isPending}
+            form={id}
             onSave={submit}
           />
         </>

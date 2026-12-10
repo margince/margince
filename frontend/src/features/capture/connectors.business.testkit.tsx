@@ -49,6 +49,8 @@ type ServerOptions = {
   message?: { links: { entity_type: "contact"; entity_id: string }[] };
   /** Every account's conversation handling; none when unset. */
   handling?: { automation?: unknown; reader_ids: string[] };
+  /** The roster a handling's colleagues are named from; empty when unset. */
+  members?: { id: string; display_name: string }[];
 };
 
 function json(body: unknown, status = 200) {
@@ -97,6 +99,16 @@ function fixedAnswer(path: string, options: ServerOptions) {
     );
   if (path.endsWith("/teams"))
     return json({ data: options.teams ?? [team], page: {} });
+  if (path.endsWith("/users"))
+    return json({
+      data: (options.members ?? []).map((member) => ({
+        ...member,
+        status: "active",
+        is_agent: false,
+        can_own_records: true,
+      })),
+      page: { has_more: false },
+    });
   if (path.endsWith("/conversation-handling"))
     return json(options.handling ?? { reader_ids: [] });
   if (path.endsWith("/verification"))

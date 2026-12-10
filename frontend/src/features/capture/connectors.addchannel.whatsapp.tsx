@@ -280,16 +280,31 @@ function WhatsAppWebhook({
   verifyToken?: string;
   verifiedAt?: string | null;
 }>) {
+  const t = useT();
   const reveal = useVerifyTokenReveal(id);
+  // The token is the number's own, so any check on record is this setup's.
+  const check = <WebhookCheckStep at={verifiedAt} copy={WHATSAPP_CHECK} />;
+  const steps = (
+    <WhatsAppWebhookSteps
+      webhookUrl={webhookUrl}
+      verifyToken={verifyToken ?? reveal.verifyToken}
+      revealToken={reveal.revealToken}
+      last={verifiedAt ? undefined : check}
+    />
+  );
   return (
     <>
-      {/* The token is the number's own, so any check on record is this setup's. */}
-      <WhatsAppWebhookSteps
-        webhookUrl={webhookUrl}
-        verifyToken={verifyToken ?? reveal.verifyToken}
-        revealToken={reveal.revealToken}
-        last={<WebhookCheckStep at={verifiedAt} copy={WHATSAPP_CHECK} />}
-      />
+      {/* A number Meta connected, or one checked before, needs nothing pasted. */}
+      {verifiedAt ? (
+        <>
+          <Checklist>{check}</Checklist>
+          <Disclosure summary={t("addChannel.whatsapp.webhookAgain")}>
+            {steps}
+          </Disclosure>
+        </>
+      ) : (
+        steps
+      )}
       {reveal.error && <ErrorLine>{reveal.error}</ErrorLine>}
     </>
   );

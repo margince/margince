@@ -14579,6 +14579,7 @@ export const en = {
     "A check with this number’s verify token reached Margince on {time}",
   "addChannel.whatsapp.verifiedHelp":
     "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.webhookAgain": "Enter the webhook in Meta again",
   "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
@@ -20525,7 +20526,7 @@ export const en = {
   "inquiry.review": "Review handling",
   "inquiry.stillNeeded": "Required: {fields}",
   "inquiry.pausedConversionWarning":
-    "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
+    "Saving this plan replaces the old lead handling for this form. While the plan is paused, new submissions get no automatic task.",
   "inquiry.save": "Save",
   "inquiry.pause": "Pause this handling",
   "inquiry.savePaused": "Save paused",
@@ -20544,10 +20545,11 @@ export const en = {
     "New conversations go to {count} colleague in turn",
   "chatplan.factRotate_other":
     "New conversations rotate between {count} colleagues",
-  "chatplan.factCoordinator": "{name} reviews new conversations first",
+  "chatplan.factCoordinator": "New conversations are reviewed first by {name}",
+  "chatplan.factUnavailable":
+    "Conversation handling names a colleague who is no longer available",
   "chatplan.factPaused": "Conversation handling paused",
   "chatplan.factNone": "No conversation handling",
-  "chatplan.someone": "a colleague",
   "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":

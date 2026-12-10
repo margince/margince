@@ -300,6 +300,24 @@ describe("closing the flow", () => {
     expect(readPlace(openedAt(closed, "button"))).toEqual({ from: "button" });
   });
 
+  it("ends the guide once the admin goes back to the choice, so a new connect resumes after a close", () => {
+    const guide = guidedAt(
+      openedAt(address({ tab: "channels" }), "whatsapp", "whatsapp"),
+      { step: "connect", account: "wa-1" },
+    );
+    const back = movedTo(guide, { choose: null });
+    expect(back.has(FLOW_DIALS.guide)).toBe(false);
+    const zalo = movedTo(movedTo(back, { choose: "zalo" }), {
+      step: "webhook",
+      account: "oa-1",
+    });
+    expect(readPlace(zalo)).not.toHaveProperty("guide");
+    expect(dialsOf(closedAt(zalo, false))).toMatchObject({
+      add_channel: "zalo",
+      add_account: "oa-1",
+    });
+  });
+
   it("is a plain open again once a later open names no account", () => {
     const guide = guidedAt(openedAt(NO_URL_PARAMS, "zalo-oa", "zalo"), {
       step: "webhook",

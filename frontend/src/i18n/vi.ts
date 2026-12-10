@@ -14300,6 +14300,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một lượt kiểm tra với mã xác minh của số này đã đến Margince lúc {time}",
   "addChannel.whatsapp.verifiedHelp":
     "Margince đã trả lời lượt kiểm tra. Meta gửi một lượt khi lưu Callback URL, và chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
+  "addChannel.whatsapp.webhookAgain": "Nhập lại webhook trong Meta",
   "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
@@ -20210,7 +20211,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.review": "Xem lại cách xử lý",
   "inquiry.stillNeeded": "Bắt buộc: {fields}",
   "inquiry.pausedConversionWarning":
-    "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Nếu lưu ở trạng thái tạm dừng, yêu cầu mới sẽ chưa có việc tự động cho đến khi bạn bật kế hoạch.",
+    "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Khi kế hoạch đang tạm dừng, yêu cầu mới sẽ không có việc tự động.",
   "inquiry.save": "Lưu",
   "inquiry.pause": "Tạm dừng cách xử lý này",
   "inquiry.savePaused": "Lưu và tạm dừng",
@@ -20228,10 +20229,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cuộc trò chuyện mới luân phiên giữa {count} đồng nghiệp",
   "chatplan.factRotate_other":
     "Cuộc trò chuyện mới luân phiên giữa {count} đồng nghiệp",
-  "chatplan.factCoordinator": "{name} xem cuộc trò chuyện mới trước",
+  "chatplan.factCoordinator": "Cuộc trò chuyện mới do {name} xem trước",
+  "chatplan.factUnavailable":
+    "Cách xử lý cuộc trò chuyện có đồng nghiệp không còn khả dụng",
   "chatplan.factPaused": "Cách xử lý cuộc trò chuyện đang tạm dừng",
   "chatplan.factNone": "Chưa có cách xử lý cuộc trò chuyện",
-  "chatplan.someone": "một đồng nghiệp",
   "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":

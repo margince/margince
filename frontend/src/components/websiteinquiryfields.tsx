@@ -315,11 +315,14 @@ export function HandlingSaveButtons({
   on,
   pending,
   disabled = false,
+  form,
   onSave,
 }: Readonly<{
   on: boolean;
   pending: boolean;
   disabled?: boolean;
+  /** The form whose Enter saves the plan on, as the primary button does. */
+  form?: string;
   onSave: (enabled: boolean) => void;
 }>) {
   const t = useT();
@@ -332,7 +335,9 @@ export function HandlingSaveButtons({
         variant="primary"
         pending={pending}
         disabled={disabled}
-        onClick={() => onSave(true)}
+        {...(form
+          ? { type: "submit" as const, form }
+          : { onClick: () => onSave(true) })}
       >
         {t(on ? "inquiry.save" : "inquiry.enable")}
       </Button>

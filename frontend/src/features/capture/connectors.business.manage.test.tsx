@@ -188,9 +188,37 @@ describe("the row's conversation handling line", () => {
     mount("whatsapp", {
       accounts: [liveNumber],
       handling: handlingOf("enabled", "rotate", ["u-1", "u-2"]),
+      members: [
+        { id: "u-1", display_name: "Rita Reader" },
+        { id: "u-2", display_name: "Max Muster" },
+      ],
     });
     expect(
       await screen.findByText(/New conversations rotate between 2 colleagues/),
+    ).toBeVisible();
+  });
+
+  it("warns when the handling names a colleague who left", async () => {
+    mount("whatsapp", {
+      accounts: [liveNumber],
+      handling: handlingOf("enabled", "rotate", ["u-1", "u-gone"]),
+      members: [{ id: "u-1", display_name: "Rita Reader" }],
+    });
+    expect(
+      await screen.findByText(new RegExp(en["chatplan.factUnavailable"])),
+    ).toBeVisible();
+  });
+
+  it("names the coordinator who reviews new conversations first", async () => {
+    mount("whatsapp", {
+      accounts: [liveNumber],
+      handling: handlingOf("enabled", "coordinator", ["u-1"]),
+      members: [{ id: "c-1", display_name: "Rita Reader" }],
+    });
+    expect(
+      await screen.findByText(
+        /New conversations are reviewed first by Rita Reader/,
+      ),
     ).toBeVisible();
   });
 
