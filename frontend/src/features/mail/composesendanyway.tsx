@@ -49,7 +49,7 @@ const FINDING_KEYS: Readonly<Record<string, MessageKey>> = {
   processing_restricted: "compose.sendAnyway.finding.restricted",
   opted_out_after_request: "compose.sendAnyway.finding.optedOut",
   no_compatible_evidence: "compose.sendAnyway.finding.noReason",
-  deal_not_requested: "compose.sendAnyway.finding.noReason",
+  deal_not_requested: "compose.sendAnyway.finding.dealNotRequested",
   no_marketing_consent: "compose.sendAnyway.finding.noPermission",
   marketing_permission_required: "compose.sendAnyway.finding.noPermission",
   marketing_consent_required: "compose.sendAnyway.finding.noPermission",

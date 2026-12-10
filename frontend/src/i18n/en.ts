@@ -9431,6 +9431,8 @@ export const en = {
     "{address} opted out after asking for this quote.",
   "compose.sendAnyway.finding.noReason":
     "No reason to contact {address} is on record.",
+  "compose.sendAnyway.finding.dealNotRequested":
+    "Nothing shows {address} asked about this deal.",
   "compose.sendAnyway.finding.noPermission":
     "No marketing permission is on record for {address}.",
   "compose.sendAnyway.finding.footer":

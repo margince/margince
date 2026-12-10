@@ -108,10 +108,8 @@ func qualifyingRecordsSQL(alias, visible string, args *[]any) string {
 	sort.Strings(manualKinds)
 	kinds := bind(manualKinds)
 	actors := bind([]string{sourceKindHuman, sourceKindAgent})
-	captured, inquiry := bind(sourceKindCaptured), bind(KindInquiry)
 	return `((` + alias + `.kind=ANY(` + kinds + `) AND ` + alias + `.source=ANY(` + actors + `))
- OR (` + alias + `.source=` + captured + ` AND ` + alias + `.kind=` + inquiry + `
- AND ` + alias + `.source_entity_type='activity' AND EXISTS (
+ OR (` + bookingInquirySQL(alias) + ` AND EXISTS (
  SELECT 1 FROM activity a WHERE a.id=` + alias + `.source_entity_id
  AND ` + availableQualifyingActivitySQL + ` AND (` + visible + `))))`
 }

@@ -109,7 +109,8 @@ type RecordQualifyingEventInput struct {
 	AboutDeal ids.UUID
 }
 
-// RecordInquiry records that this contact asked for a meeting themselves.
+// RecordInquiry records that this contact asked for a meeting themselves, from
+// address.
 //
 // No principal gate, and that is the point of it: the caller is the PUBLIC
 // booking door, which has no session at all. What bounds it is the fact it
@@ -122,7 +123,7 @@ type RecordQualifyingEventInput struct {
 // user's assertion with no other evidence, made by them or the agent on their
 // passport. They keep their RequireHumanOrItsAgent.
 func (s *Store) RecordInquiry(
-	ctx context.Context, contactID ids.ContactID, activityID ids.UUID,
+	ctx context.Context, contactID ids.ContactID, activityID ids.UUID, address string,
 ) error {
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
@@ -149,7 +150,7 @@ func (s *Store) RecordInquiry(
 			OccurredAt:       s.now(),
 			SourceEntityType: entityActivity,
 			SourceEntityID:   activityID.String(),
-		}, by); err != nil {
+		}, address, by); err != nil {
 			return err
 		}
 		rows, err := tx.Query(ctx, `SELECT id FROM contact_acquisition_evidence WHERE contact_id = $1 ORDER BY id FOR UPDATE`, holder)
