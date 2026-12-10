@@ -22,24 +22,3 @@
 .newcontact-identity-name[data-placeholder] {
   color: var(--textSecondary);
 }
-
-/* LinkedIn's mark as a line glyph in the ink of the Email and Phone glyphs: the
-   badge an outline at their stroke and inset, the letters filled. */
-.newcontact-ink-mark {
-  display: inline-flex;
-}
-.newcontact-ink-mark > .provider-mark > rect {
-  fill: none;
-  stroke: currentColor;
-  /* Two units once the badge is scaled to the 20 units a lucide frame takes. */
-  stroke-width: 2.4;
-  transform: scale(0.8333);
-  transform-box: view-box;
-  transform-origin: center;
-}
-.newcontact-ink-mark > .provider-mark > path {
-  fill: currentColor;
-  transform: scale(0.75);
-  transform-box: view-box;
-  transform-origin: center;
-}

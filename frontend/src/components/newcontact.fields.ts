@@ -22,15 +22,10 @@ import {
 } from "./contactformfields";
 import type { CreateField, FormRows, FormSection } from "./create";
 
-// A field's glyph is typed as a lucide icon. LinkedIn's is the app's own mark,
-// drawn in the ink of the Email and Phone glyphs beside it.
+// A field's glyph is typed as a lucide icon, so LinkedIn's own mark takes that shape.
 const LinkedInGlyph = forwardRef<SVGSVGElement, LucideProps>(
   function LinkedInGlyph() {
-    return createElement(
-      "span",
-      { className: "newcontact-ink-mark" },
-      createElement(ProviderMark, { providerKey: "linkedin" }),
-    );
+    return createElement(ProviderMark, { providerKey: "linkedin", ink: true });
   },
 );
 
