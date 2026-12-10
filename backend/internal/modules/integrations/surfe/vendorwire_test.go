@@ -20,9 +20,9 @@ package surfe
 //
 // What this still cannot see: a vendor that changes its API without this file
 // being re-recorded. Nothing offline can. The recording carries the date it
-// was read and the pages it came from, so the answer to a suspected drift is
-// to read them again — and the live contract check that would close the gap
-// needs a key and a budget, which is a decision this package does not own.
+// was read and the pages it came from. A suspected drift is answered by
+// reading them again. Nothing reads Surfe's live API, so a change there shows
+// only when a customer's enrichment fails. That gap is accepted.
 
 import (
 	"context"
