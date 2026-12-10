@@ -35,10 +35,6 @@
   margin-inline-start: auto;
 }
 
-.library-archived > .lt-vtoggle {
-  inline-size: auto;
-}
-
 .library-types {
   display: flex;
   flex-direction: column;
@@ -256,4 +252,15 @@ a.library-name:focus-visible::after {
   position: relative;
   z-index: 1;
   display: inline-flex;
+}
+
+.empty-body > .library-firstrun-foot {
+  margin-block: var(--space-4) 0;
+}
+
+/* Folded, the facts line starts where the name does, past the type glyph. */
+@container table-fold (width < 36rem) {
+  .library-pane tbody td:nth-child(2):not(:last-child) {
+    margin-inline-start: calc(var(--space-4) + var(--space-3));
+  }
 }

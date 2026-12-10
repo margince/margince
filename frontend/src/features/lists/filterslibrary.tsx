@@ -68,7 +68,7 @@ import {
   visibleGroups,
 } from "./library";
 import { KeptAsLines, TypeGlyph } from "./librarykinds";
-import { NewShortlistAction } from "./listlibrary";
+import { NewShortlistAction } from "./newshortlist";
 import "./library.css";
 
 export function FiltersLibrary({
@@ -156,7 +156,7 @@ export function FiltersLibrary({
           tabIndex={-1}
         >
           {firstRun ? (
-            <FirstRun listsOn={listsOn} />
+            <FirstRun listsOn={listsOn} archivedAsked={cut.archived} />
           ) : (
             <LibraryGroupPanel
               group={listsOn ? group : "views"}
@@ -207,8 +207,8 @@ function LibraryVerbs({
   );
 }
 
-/** A first run keeps the archived toggle: the live read cannot say whether
- * archived lists exist, and they would have no other way in. */
+/** The search and types draw from the first paint, the archived toggle once
+ * the lists answer. A first run draws none: its note holds the way in. */
 function LibraryToolbar({
   cut,
   reads,
@@ -224,7 +224,7 @@ function LibraryToolbar({
   const listsAnswered = !reads.listsPending && !reads.listsFailed;
   // Kept while archived lists are asked for, so a failed read of them can
   // still be turned back off.
-  const archivedShown = listsOn && (cut.archived || listsAnswered);
+  const archivedShown = listsOn && (cut.archived || (finders && listsAnswered));
   const noneArchived =
     cut.archived &&
     listsAnswered &&
@@ -378,8 +378,14 @@ function ReadFailed({
   );
 }
 
-/** Nothing saved yet: what a filter is kept as, and where one starts. */
-function FirstRun({ listsOn }: Readonly<{ listsOn: boolean }>) {
+/**
+ * Nothing saved yet: what a filter is kept as, and where one starts. The live
+ * read cannot say whether archived lists exist, so their way in stays here.
+ */
+function FirstRun({
+  listsOn,
+  archivedAsked,
+}: Readonly<{ listsOn: boolean; archivedAsked: boolean }>) {
   const t = useT();
   return (
     <EmptyState
@@ -397,6 +403,16 @@ function FirstRun({ listsOn }: Readonly<{ listsOn: boolean }>) {
         )}
       </p>
       <KeptAsLines listsOn={listsOn} />
+      {listsOn && !archivedAsked && (
+        <p className="library-firstrun-foot">
+          <Button
+            variant="link"
+            onClick={() => replaceDial(ARCHIVED_PARAM, "1")}
+          >
+            {t("filters.library.showArchivedLists")}
+          </Button>
+        </p>
+      )}
     </EmptyState>
   );
 }

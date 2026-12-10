@@ -22624,6 +22624,7 @@ export const en = {
   "filters.library.noHits": "No views or lists match “{q}”.",
   "filters.library.clearSearch": "Clear search",
   "filters.library.noneArchived": "No archived lists",
+  "filters.library.showArchivedLists": "Show archived lists",
   "filters.library.clearSearchAndType": "Clear search and type",
   "filters.library.explainView": "opens its filter again, for you alone",
   "filters.library.explainLive": "keeps itself current, and others can find it",
@@ -22647,10 +22648,10 @@ export const en = {
   "filters.library.viewsFailed": "Saved views did not load",
   "filters.library.firstRunTitle": "No saved views or lists yet",
   "filters.library.firstRunBody":
-    "New filter starts a filter, which finds records by their fields. Three kinds keep records at hand.",
+    "Start with New filter to find records by their fields. Keep what it finds in one of three ways:",
   "filters.library.viewsEmptyTitle": "No saved views yet",
   "filters.library.viewsEmptyBody":
-    "New filter starts a filter, which finds records by their fields. A saved view keeps it at hand.",
+    "Start with New filter to find records by their fields. Keep what it finds as a saved view:",
   "filters.objectLabel": "Record type",
   "filters.tab.contacts": "Contacts",
   "filters.tab.companies": "Companies",

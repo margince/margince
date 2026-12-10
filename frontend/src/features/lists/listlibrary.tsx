@@ -6,20 +6,9 @@
 // that this reader can see. Every saved view and list shares one table, so a
 // view and a list read alike wherever they sit.
 
-import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import {
-  Badge,
-  Button,
-  Field,
-  OverflowMenu,
-  Textarea,
-  TextInput,
-} from "../../design-system/atoms";
-import { ConfirmModal } from "../../design-system/confirmmodal";
+import { Badge, OverflowMenu } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
-import { useFieldFaults } from "../../design-system/savepage";
-import { Select } from "../../design-system/select";
 import {
   useTruncationTooltip,
   useTruncationTooltipAround,
@@ -33,8 +22,6 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { RECORDS_COUNT_LABEL, viewOf } from "../../lib/filtersaddress";
 import { leadsOpeningFilters } from "../../lib/leads.address";
-import { fromHere } from "../../lib/navigatefrom";
-import { blankRequired, refusalSentences } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { EditFilterAction, mayEditFilter } from "./filterlistedit";
 import {
@@ -48,29 +35,13 @@ import {
 } from "./library";
 import "./library.css";
 import { labelFor, valueFor } from "../../lib/labelfor";
-import {
-  type List,
-  type ListRecordType,
-  useCreateList,
-} from "../../lib/lists.queries";
+import type { List, ListRecordType } from "../../lib/lists.queries";
 import { TypeGlyph } from "./librarykinds";
-import {
-  type ListAudience,
-  ListAudienceFields,
-  useDefaultAudience,
-  useListAudienceLabel,
-} from "./listsharing";
+import { useListAudienceLabel } from "./listsharing";
 import { DeleteViewAction, RenameViewAction } from "./viewactions";
 
-/** The record types a list is made for on this screen, and their words. */
-export const LIST_RECORD_TYPES = [
-  "contact",
-  "company",
-  "deal",
-  "lead",
-] as const satisfies readonly ListRecordType[];
-
-const RECORD_TYPE_LABEL: Record<ListRecordType, MessageKey> = {
+/** A list's record type, in the reader's words. */
+export const RECORD_TYPE_LABEL: Record<ListRecordType, MessageKey> = {
   contact: "lists.type.contact",
   company: "lists.type.company",
   deal: "lists.type.deal",
@@ -397,122 +368,5 @@ export function ListPulseBadge({
       <span aria-hidden="true">{t("lists.pulse.chip", counts)}</span>
       <span className="sr-only">{t("lists.pulse.label", counts)}</span>
     </Badge>
-  );
-}
-
-/**
- * "New Shortlist": an empty list of chosen records, named and typed here and
- * filled from a selection or a record page. A Live List is made from the
- * builder instead, where its filter is previewed before it is saved.
- */
-export function NewShortlistAction() {
-  const t = useT();
-  const { locale } = useLocale();
-  const defaultAudience = useDefaultAudience();
-  const create = useCreateList();
-  const [open, setOpen] = useState(false);
-  const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
-  const nameLabel = t("lists.name");
-  const purposeLabel = t("lists.purpose");
-  const labels = { name: nameLabel, purpose: purposeLabel };
-  const [name, setName] = useState("");
-  const [purpose, setPurpose] = useState("");
-  const [entityType, setEntityType] = useState<ListRecordType>("contact");
-  const [audience, setAudience] = useState<ListAudience>(defaultAudience);
-  return (
-    <>
-      <Button
-        onClick={() => {
-          // Every opening starts from nothing typed before: a kept draft under
-          // a reset audience would be shared wider than the reader chose.
-          setName("");
-          setPurpose("");
-          setEntityType("contact");
-          setAudience(defaultAudience);
-          create.reset();
-          faults.show(new Map());
-          setOpen(true);
-        }}
-      >
-        {t("lists.newShortlist")}
-      </Button>
-      <ConfirmModal
-        open={open}
-        onClose={() => setOpen(false)}
-        intent="form"
-        title={t("lists.newShortlistTitle")}
-        confirmLabel={t("lists.create")}
-        bodyRef={faultsRoot}
-        pending={create.isPending}
-        error={refusalSentences(create.error, t, labels).rest}
-        onConfirm={() => {
-          if (faults.show(blankRequired(locale, { name: [nameLabel, name] }))) {
-            return;
-          }
-          const from = fromHere();
-          create.mutate(
-            {
-              name: name.trim(),
-              purpose: purpose.trim(),
-              entityType,
-              listType: "static",
-              sharing: audience.sharing,
-              teamId: audience.sharing === "team" ? audience.teamId : null,
-            },
-            {
-              onSuccess: (list) => {
-                setOpen(false);
-                from.navigate({ screen: "lists", id: list.id });
-              },
-              onError: (error) =>
-                faults.show(refusalSentences(error, t, labels).byField),
-            },
-          );
-        }}
-      >
-        <Field label={nameLabel} required error={faults.of("name")}>
-          {(control) => (
-            <TextInput
-              {...control}
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                faults.edited("name");
-              }}
-            />
-          )}
-        </Field>
-        <Field label={t("lists.recordTypeLabel")}>
-          {(control) => (
-            <Select
-              {...control}
-              value={entityType}
-              onChange={(next) => setEntityType(next as ListRecordType)}
-              options={LIST_RECORD_TYPES.map((type) => ({
-                value: type,
-                label: t(labelFor(RECORD_TYPE_LABEL, type)),
-              }))}
-            />
-          )}
-        </Field>
-        <Field label={purposeLabel} error={faults.of("purpose")}>
-          {(control) => (
-            <Textarea
-              {...control}
-              value={purpose}
-              onChange={(event) => {
-                setPurpose(event.target.value);
-                faults.edited("purpose");
-              }}
-            />
-          )}
-        </Field>
-        <ListAudienceFields
-          value={audience}
-          onChange={setAudience}
-          ownerIsReader
-        />
-      </ConfirmModal>
-    </>
   );
 }

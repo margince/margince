@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
 import type { SavedView } from "../../lib/savedviews.queries";
@@ -21,7 +20,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { type LibraryItem, libraryItems } from "./library";
-import { LibraryTable, NewShortlistAction } from "./listlibrary";
+import { LibraryTable } from "./listlibrary";
 
 // The table every library group draws: a quiet kind badge, a count only on a
 // list, and who can find each row. A narrow table folds these under the name.
@@ -199,28 +198,4 @@ export const UncountedLiveList: Story = {
       ),
       "shared",
     ),
-};
-
-/** New Shortlist pressed: its name, what it is for, its record type and audience. */
-export const StartingAShortlist: Story = {
-  render: () => {
-    installFetchStub({
-      "GET /me": listsMe(true, [TEAM_ID]),
-      "GET /teams": () => jsonResponse(teamsPage),
-    });
-    return (
-      <StoryProviders>
-        <NewShortlistAction />
-      </StoryProviders>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    // state: the dialog opens only on a press of New Shortlist.
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: englishCopy["lists.newShortlist"],
-      }),
-    );
-    await within(document.body).findByRole("dialog");
-  },
 };

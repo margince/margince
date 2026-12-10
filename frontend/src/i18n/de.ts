@@ -22924,6 +22924,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.noHits": "Keine Ansicht und keine Liste passt zu „{q}“.",
   "filters.library.clearSearch": "Suche leeren",
   "filters.library.noneArchived": "Keine archivierten Listen",
+  "filters.library.showArchivedLists": "Archivierte Listen anzeigen",
   "filters.library.clearSearchAndType": "Suche und Typ leeren",
   "filters.library.explainView": "öffnet ihren Filter wieder, nur für dich",
   "filters.library.explainLive":
@@ -22955,10 +22956,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.firstRunTitle":
     "Noch keine gespeicherten Ansichten oder Listen",
   "filters.library.firstRunBody":
-    "Neuer Filter beginnt einen Filter, der Datensätze über ihre Felder findet. Drei Arten halten Datensätze griffbereit.",
+    "Mit Neuer Filter findest du Datensätze über ihre Felder. Behalte, was er findet, auf eine von drei Arten:",
   "filters.library.viewsEmptyTitle": "Noch keine gespeicherten Ansichten",
   "filters.library.viewsEmptyBody":
-    "Neuer Filter beginnt einen Filter, der Datensätze über ihre Felder findet. Eine gespeicherte Ansicht hält ihn griffbereit.",
+    "Mit Neuer Filter findest du Datensätze über ihre Felder. Behalte, was er findet, als gespeicherte Ansicht:",
   "filters.objectLabel": "Datensatztyp",
   "filters.tab.contacts": "Kontakte",
   "filters.tab.companies": "Unternehmen",

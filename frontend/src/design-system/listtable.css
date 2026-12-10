@@ -318,6 +318,11 @@
 .lt-vcheck-off {
   visibility: hidden;
 }
+/* Alone, it is as wide as its words; it draws no check, so they end at the
+   toolbar's edge and stay put when pressed. */
+.lt-vtoggle-alone {
+  inline-size: auto;
+}
 /* A dial's name, then what it holds, which is the part that gives way. */
 .lt-vrow {
   gap: var(--space-3);

@@ -22308,6 +22308,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không có chế độ xem hay danh sách nào khớp với “{q}”.",
   "filters.library.clearSearch": "Xóa tìm kiếm",
   "filters.library.noneArchived": "Không có danh sách nào trong kho lưu trữ",
+  "filters.library.showArchivedLists": "Xem danh sách trong kho lưu trữ",
   "filters.library.clearSearchAndType": "Xóa tìm kiếm và loại",
   "filters.library.explainView": "mở lại bộ lọc, chỉ dành cho bạn",
   "filters.library.explainLive": "tự cập nhật, và đồng nghiệp tìm thấy được",
@@ -22338,10 +22339,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.firstRunTitle":
     "Chưa có chế độ xem hay danh sách nào được lưu",
   "filters.library.firstRunBody":
-    "Bộ lọc mới bắt đầu một bộ lọc, tìm hồ sơ theo các trường. Có ba cách giữ hồ sơ trong tầm tay.",
+    "Bắt đầu với Bộ lọc mới để tìm hồ sơ theo các trường. Giữ kết quả theo một trong ba cách:",
   "filters.library.viewsEmptyTitle": "Chưa có chế độ xem đã lưu",
   "filters.library.viewsEmptyBody":
-    "Bộ lọc mới bắt đầu một bộ lọc, tìm hồ sơ theo các trường. Chế độ xem đã lưu giữ bộ lọc trong tầm tay.",
+    "Bắt đầu với Bộ lọc mới để tìm hồ sơ theo các trường. Giữ kết quả thành chế độ xem đã lưu:",
   "filters.objectLabel": "Loại hồ sơ",
   "filters.tab.contacts": "Liên hệ",
   "filters.tab.companies": "C\u00f4ng ty",

@@ -234,6 +234,12 @@ describe("with lists on", () => {
     expect(
       screen.queryByRole("group", { name: en["filters.objectLabel"] }),
     ).toBeNull();
+    expect(screen.queryByRole("button", SHOW_ARCHIVED)).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: en["filters.library.showArchivedLists"],
+      }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: en["lists.newShortlist"] }),
     ).toBeInTheDocument();
@@ -723,7 +729,12 @@ describe("archived lists", () => {
     expect(
       await screen.findByText(en["filters.library.firstRunTitle"]),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", SHOW_ARCHIVED));
+    expect(screen.queryByRole("button", SHOW_ARCHIVED)).toBeNull();
+    await user.click(
+      screen.getByRole("button", {
+        name: en["filters.library.showArchivedLists"],
+      }),
+    );
     expect(
       await screen.findAllByText(en["filters.library.loading"]),
     ).not.toHaveLength(0);
