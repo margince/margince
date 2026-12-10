@@ -7,9 +7,7 @@ import {
   formatDateTime,
   formatNumber,
   formatTimeOfDay,
-  isRenderableZone,
 } from "../../format/format";
-import { zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
@@ -18,14 +16,13 @@ import {
 } from "../../lib/deliveryreason";
 import { valueFor } from "../../lib/labelfor";
 import { useOpenSource } from "../../lib/opensource";
-import { logUnexpectedError } from "../../lib/problem";
 import { useSendPermission } from "../../lib/usesendpermission";
 import { useViewerZone } from "../../lib/viewerzone";
 import { DirectSendAction } from "./directsendaction";
 import { directSendOutcomeKey } from "./directsendmodal";
 import { ReviewRefusals, useHeldReview } from "./reviewrefusals";
 import { dropsOperatorReason, isEditable } from "./schedulededit";
-import { messageZone } from "./scheduledmoment";
+import { messageZone, ZoneAside } from "./scheduledmoment";
 import type { ScheduledSend, Status } from "./scheduledqueue";
 import { isParkedRelease, ParkedVerbs } from "./scheduledsends.parked";
 import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
@@ -68,41 +65,8 @@ const STILL_MOVABLE: ReadonlySet<Status> = new Set<Status>([
 ]);
 
 /**
- * The zone a send's moment is rendered in.
- *
- * The wire carries the IANA zone the human picked the moment in, kept so it
- * re-renders as meant. `formatDateTime` throws on anything that is not an IANA
- * name, a fixed offset included. An offset freezes the DST rules of the day it
- * was picked. On this page that throw would take the whole list down over one row.
- *
- * So a zone this runtime cannot resolve falls back to the reader's own and is
- * logged. That is a claim about the server, not the reader: a conforming one
- * cannot produce it. Without the log, a fork's malformed zone would go
- * unnoticed while every moment on the page shifted.
- *
- * The question is asked with `isRenderableZone`, the formatter's own predicate,
- * and not by probing Intl here. Probing Intl asks whether the name resolves,
- * which every fixed offset does. So `Etc/GMT-1`, `GMT` and `+01:00` would pass
- * that probe and then throw inside `formatDateTime`, in the case the fallback
- * exists for.
- */
-function renderZone(wireZone: string, readerZone: string): string {
-  if (isRenderableZone(wireZone)) {
-    return wireZone;
-  }
-  logUnexpectedError(
-    new Error(`scheduled_tz is not a renderable IANA zone: "${wireZone}"`),
-  );
-  return readerZone;
-}
-
-/**
- * One row's moment, in the zone it was chosen in, naming that zone when it is
- * not the reader's own.
- *
- * A rep schedules 09:00 from Berlin and reads the page from Hanoi. Told 14:00
- * with no explanation, they read a bug. Told 09:00 with no zone, they read a
- * message that will land at the wrong end of the recipient's morning.
+ * One row's moment, in the reader's zone. A message scheduled in another zone
+ * also shows its time there, so a rep in Hanoi sees what Berlin was promised.
  *
  * `timeOnly` is for a row under a day heading, where the date is already said.
  */
@@ -120,21 +84,13 @@ function Moment({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = renderZone(send.scheduled_tz, readerZone);
-  const when =
-    timeOnly && zone === readerZone
-      ? formatTimeOfDay(send.scheduled_at, locale, zone)
-      : formatDateTime(send.scheduled_at, locale, zone);
+  const when = timeOnly
+    ? formatTimeOfDay(send.scheduled_at, locale, readerZone)
+    : formatDateTime(send.scheduled_at, locale, readerZone);
   return (
     <span className="scheduledsends-moment">
       {labelled ? t("sched.scheduledFor", { when }) : when}
-      {zone !== readerZone && (
-        <span className="t-caption">
-          {t("sched.inZone", {
-            zone: zoneNameAndOffset(locale, new Date(send.scheduled_at), zone),
-          })}
-        </span>
-      )}
+      <ZoneAside send={send} readerZone={readerZone} />
     </span>
   );
 }
@@ -273,14 +229,13 @@ export function DeliveryLine({
   const t = useT();
   const { locale } = useLocale();
   const openSource = useOpenSource();
-  const zone = renderZone(send.scheduled_tz, readerZone);
   const copyId = send.activity_id;
   return (
     <>
       {send.sent_at && (
         <p className="t-caption">
           {t("sched.sentAt", {
-            when: formatDateTime(send.sent_at, locale, zone),
+            when: formatDateTime(send.sent_at, locale, readerZone),
           })}
         </p>
       )}

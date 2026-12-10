@@ -5051,6 +5051,7 @@
   "filters.matchDeals_other": "{count} deal khớp",
   "nav.scheduled": "Tin nhắn hẹn giờ gửi",
   "sched.sub": "Chỉ bạn thấy được các tin nhắn này.",
+  "sched.alsoInZone": "({time} theo giờ {zone})",
   "sched.notSentYet": "Chưa gửi được. Margince đang thử lại (lần {attempt}/{max}).",
   "sched.notSentYetFirst": "Chưa gửi. Margince sắp thử gửi.",
   "sched.retryNow": "Thử lại ngay",

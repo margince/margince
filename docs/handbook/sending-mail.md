@@ -267,8 +267,8 @@ The **Scheduled messages** page lists the messages you set for later. Only you c
 It has no sidebar row. With none and a mailbox connected, **Write a message** opens Contacts.
 The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
 
-Three tabs split the page. The number on each tab is the number of rows under it.
-- **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery.
+Three tabs split the page. The number on each tab is the number of rows under it. Times show in the time zone of your profile. A message set in another zone also shows its time there, in brackets.
+- **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery. A message you sent with **Send anyway** is not listed; if its delivery fails, it shows under **Needs attention**.
 - **Needs attention** holds held messages and failed deliveries. A failed delivery says what stopped it and who can fix it. Once that is fixed, press **Send again** to send the same message now, through the same checks. **Send again** works once. To give up on the message, press **Discard**. It moves to **History** as **Not sent**.
 - **History** holds sent and deleted messages, and those marked **Not sent**, the newest first. A row shows **Scheduled for**, the time you chose. A sent row also shows **Sent**, the real time, and **Open sent copy**. A deleted row shows neither. The sent email names the scheduled entry it came from.
 

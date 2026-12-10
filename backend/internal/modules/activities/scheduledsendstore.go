@@ -55,7 +55,7 @@ func scheduledSendColumns(sendAgain string) string {
 	` + scheduledSendStatusExpr + ` AS status,
 	` + scheduleInstantSQL + ` AS scheduled_at, scheduled_tz, scheduled_wall, origin_kind,
 	anchor_activity_id, payload, scheduled_by, ` + deliveryActivityExpr + `,
-	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind,
+	held_reason, version, created_at, updated_at, origin_links, also_links, payload_version, principal_kind, born_held,
 	` + deliveryStateExpr + `,
 	` + deliveryOutcomeExpr + `,
 	` + deliverySentAtExpr + `,
@@ -306,7 +306,7 @@ func (s *Store) RescheduleInTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sche
 			       payload = CASE WHEN held_reason = @replied
 			         THEN jsonb_set(payload, '{replies_reviewed_at}', to_jsonb(@reviewed::timestamptz))
 			         ELSE payload END,
-			       status = 'scheduled', held_reason = NULL,
+			       status = 'scheduled', held_reason = NULL, born_held = false,
 			       version = version + 1, updated_at = now()
 			 WHERE id = @id AND status IN ('scheduled','held') AND version = @version
  RETURNING scheduled_wall,scheduled_at`, pgx.NamedArgs{
@@ -422,7 +422,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 	if err := rows.Scan(
 		&row.ID, &row.Status, &row.ScheduledAt, &row.ScheduledTZ, &row.ScheduledWall, &row.OriginKind,
 		&anchor, &payloadRaw, &row.ScheduledBy, &activityID,
-		&heldReason, &row.Version, &row.CreatedAt, &row.UpdatedAt, &originLinks, &additionalLinks, &row.PayloadVersion, &row.PrincipalKind,
+		&heldReason, &row.Version, &row.CreatedAt, &row.UpdatedAt, &originLinks, &additionalLinks, &row.PayloadVersion, &row.PrincipalKind, &row.BornHeld,
 		&delivery, &outcome, &sentAt, &row.CanSendAgain, &deliveryID, &attempts, &handover, &fault, &current,
 	); err != nil {
 		return ScheduledSend{}, fmt.Errorf("scheduled send: reading a row: %w", err)

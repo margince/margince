@@ -70053,8 +70053,13 @@ type ScheduledSend struct {
 	// `cancelled`: withdrawn before it fired; nothing was transmitted.
 	// `held`: a gate refused at fire, or the window was missed. It will not send itself;
 	// a human reschedules or cancels it.
-	Status    ScheduledSendStatus   `json:"status"`
-	Subject   string                `json:"subject"`
+	Status  ScheduledSendStatus `json:"status"`
+	Subject string              `json:"subject"`
+
+	// Timed Someone gave this message a send time. False for a refused message that was held so
+	// "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+	// screen lists only timed messages, plus any message whose delivery gave up.
+	Timed     *bool                 `json:"timed,omitempty"`
 	To        []openapi_types.Email `json:"to"`
 	UpdatedAt time.Time             `json:"updated_at"`
 	Version   int64                 `json:"version"`
