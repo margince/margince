@@ -570,7 +570,23 @@ function workingMorning(meetings: WorklistItem[]) {
         revenue_currency: "EUR",
       },
       [...workingMorningRows, ...meetings],
-      [],
+      // The Worklist holds more than Home draws, as a working day does.
+      [
+        {
+          category: "tasks",
+          considered: 11,
+          shown: 6,
+          more_available: false,
+          total: 11,
+        },
+        {
+          category: "customer_waiting",
+          considered: 1,
+          shown: 1,
+          more_available: false,
+          total: 1,
+        },
+      ],
       {
         urgent: 7,
         due: 6,
@@ -593,6 +609,25 @@ function workingMorning(meetings: WorklistItem[]) {
           }),
         [`GET /deals/${dealID}`]: () =>
           jsonResponse({ id: dealID, name: "PIM Rollout phase 2" }),
+        // The model's reason for the task in hand, from its own records.
+        "GET /activities/task-0/task-explanation": () =>
+          jsonResponse({
+            task_id: "task-0",
+            generated_at: "2026-09-13T05:30:00Z",
+            generated_by: "model",
+            sentences: [
+              {
+                text: "Ines Nordwind asked for both demos side by side before her board meets on Thursday.",
+                nature: "fact",
+                evidence: [{ entity_type: "activity", entity_id: "task-0" }],
+              },
+              {
+                text: "Without it, the €62,000 rollout waits another month.",
+                nature: "assessment",
+                evidence: [{ entity_type: "deal", entity_id: dealID }],
+              },
+            ],
+          }),
         "GET /activities/task-1": () =>
           jsonResponse({
             id: "task-1",

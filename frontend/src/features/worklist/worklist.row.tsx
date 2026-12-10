@@ -134,6 +134,7 @@ export function WorklistRow({
   titleEnd,
   underTitle,
   titleMarks = true,
+  reason,
 }: Readonly<{
   item: WorklistItem;
   /** The row's selection checkbox, drawn beside its rank where the list
@@ -157,6 +158,8 @@ export function WorklistRow({
   /** Whether the title line carries its marks; a title set as a headline
    *  leaves them to the chips under it. */
   titleMarks?: boolean;
+  /** A framed card's written reason, drawn in place of the stock line. */
+  reason?: ReactNode;
   /** A CARD around this row says whose it is, why it is here and where it
    *  stands, so the row withholds those captions and the verb that only
    *  reaches its record. The Brief's card is the only frame there is. */
@@ -351,7 +354,7 @@ export function WorklistRow({
           )}
           <BusinessReplyLine item={item} href={href} density={density} />
           <PromiseEmailLine item={item} onOpen={onOpenEmail} />
-          <RowAsk item={item} framed={framed} />
+          <RowAsk item={item} framed={framed} reason={reason} />
           <PreparationNote item={item} />
           {responsibility && <p className="t-caption">{responsibility}</p>}
           <DepartedOwnerCaption owner={item.owner} />
@@ -469,7 +472,8 @@ function framedName(
 function RowAsk({
   item,
   framed,
-}: Readonly<{ item: WorklistItem; framed: boolean }>) {
+  reason,
+}: Readonly<{ item: WorklistItem; framed: boolean; reason?: ReactNode }>) {
   const t = useT();
   const clock = useHappenedClock();
   if (!framed) return null;
@@ -480,7 +484,7 @@ function RowAsk({
   const line = event ?? ask;
   return (
     <>
-      {line && <p className="t-body worklist-row-ask">{line}</p>}
+      {reason ?? (line && <p className="t-body worklist-row-ask">{line}</p>)}
       <RowProposal item={item} />
     </>
   );
