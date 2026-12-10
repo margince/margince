@@ -52,8 +52,7 @@ func (s *Store) draftMailbox(ctx context.Context, from ids.UUID) (ids.UUID, erro
 		return ids.UUID{}, nil
 	}
 	_, chosen, err := s.sendAuthority.SendableMailbox(ctx, from, ids.ActivityID{})
-	var unconnected *MailboxNotConnectedError
-	if errors.As(err, &unconnected) {
+	if _, unconnected := errors.AsType[*MailboxNotConnectedError](err); unconnected {
 		return ids.UUID{}, nil
 	}
 	if err != nil {
