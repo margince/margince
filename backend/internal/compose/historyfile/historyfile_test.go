@@ -124,7 +124,7 @@ func TestAFileOverTheCapIsRefusedWith413BeforeItIsRead(t *testing.T) {
 
 func TestEveryRefusalSaysWhatToDo(t *testing.T) {
 	for err, code := range map[error]string{
-		pstimport.ErrNotPST: "pst_not_a_pst", pstimport.ErrANSI: "pst_ansi", pstimport.ErrFourK: "pst_4k_pages", pstimport.ErrEncrypted: "pst_encrypted",
+		pstimport.ErrNotPST: "pst_not_a_pst", pstimport.ErrANSI: "pst_ansi", pstimport.ErrFourK: "pst_four_k_pages", pstimport.ErrEncrypted: "pst_encrypted",
 		pstimport.ErrDamaged: "pst_damaged", pstimport.ErrTooLarge: "pst_too_many_items",
 	} {
 		got, ok := errors.AsType[*httperr.DetailedError](Problem(fmt.Errorf("opening: %w", err)))

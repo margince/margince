@@ -87,7 +87,7 @@ func pageFolder(ctx context.Context, r Reader, f Folder, at Token, mb Mailbox, s
 		if m.Damaged != nil {
 			res.Failed++
 			progress.Observed(ctx, res.Scanned, res.Captured, res.Skipped)
-			return nil
+			return nil //nolint:nilerr // a damaged message is counted as failed so the rest can still be read
 		}
 		captured, err := capture(ctx, m, mb, sink)
 		switch {

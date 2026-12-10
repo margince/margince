@@ -415,7 +415,7 @@ func exercise(t *testing.T, data []byte, pos int) {
 	check(r.Walk(context.Background(), nil, func(m Message) error {
 		if m.Damaged != nil {
 			check(m.Damaged)
-			return nil
+			return nil //nolint:nilerr // a damaged message is checked above and the walk goes on
 		}
 		_, err := mail.ReadMessage(bytes.NewReader(m.MIME))
 		return err
