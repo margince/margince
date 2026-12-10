@@ -34323,6 +34323,8 @@ export interface components {
         };
         BackfillFolderList: {
             folders: components["schemas"]["BackfillFolder"][];
+            /** @description True when the provider walk stopped at its request or depth budget, so folders it never reached are not listed. A folder missing from a partial list is not proven absent. */
+            partial: boolean;
         };
         /** @description A separate internal-mail import is allowed only within this administrator-authorized scope and only after the mailbox owner explicitly selects it when starting. */
         InternalMailHistoryPreview: {

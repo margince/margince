@@ -8117,7 +8117,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.firstDay.turnOn": "Vorbereitung über Nacht einschalten",
   "brief.firstDay.briefLater":
     "Dein Morgenbericht erscheint auf Home, sobald einer für dich vorbereitet wurde.",
-  "brief.firstDay.setup": "Als Nächstes einrichten",
   "brief.rail.numbers": "Kennzahlen",
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
@@ -13598,6 +13597,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.foldersTitle": "Weitere Ordner",
   "backfill.foldersNote":
     "Posteingang und Gesendete Elemente werden immer gelesen. Wähle weitere Ordner aus. Ohne Auswahl liest der Import die Ordner, die deine Administration festgelegt hat. Eine Auswahl ersetzt sie. Die Anzahl unten richtet sich nach deiner Auswahl.",
+  "backfill.foldersPartial":
+    "Diese Liste ist unvollständig: Das Postfach hat mehr Ordner, als gelesen werden konnten. Ein gesuchter Ordner kann fehlen.",
   "backfill.folderOption": "{path} ({size} insgesamt)",
   "backfill.costFloorNote": "Bei mehr E-Mails können die Kosten höher sein.",
   "backfill.window3m": "3 Monate",
@@ -15993,6 +15994,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.docs.downloadShort": "Herunterladen",
   "buyer.poweredBy": "Betrieben mit",
   "buyer.poweredByMargince": "Betrieben mit Margince",
+  "roomtab.noneReadOnly":
+    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
   "roomtab.documents": "Dokumente",
   "roomtab.welcomeEmpty":
     "Noch keine Begrüßung. Mit ihr beginnt, was die Käuferseite liest.",
@@ -19511,8 +19514,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.reminder.title": "Einrichtung abschließen",
   "setup.reminder.hide": "Bis zur nächsten Anmeldung ausblenden",
   "setup.step.mail": "E-Mail verbinden",
+  "setup.step.connect": "E-Mail und Kalender verbinden",
+  "setup.step.region": "Sprache und Zeitzone wählen",
+  "setup.caption.region": "Bildschirme, Zeiten und Buchungen folgen ihnen.",
+  "setup.action.region": "Wählen",
+  "setup.step.regionDone": "Deine Sprache und Zeitzone sind gespeichert.",
+  "setup.later": "Wenn du Zeit hast",
   "setup.step.connectedAs": "{address}, {provider}",
-  "setup.step.calendar": "Kalender verbinden",
   "setup.step.voiceDone": "Entwürfe klingen jetzt nach dir.",
   "setup.step.booking": "Buchungslink einschalten",
   "setup.step.bookingDone": "Kunden können Zeit bei dir buchen.",
@@ -19520,22 +19528,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.action.calendar": "Kalender verbinden",
   "setup.action.voice": "Beispiele hinzufügen",
   "setup.action.booking": "Einschalten",
-  "setup.step.timezone": "Wähle, wo du arbeitest",
-  "setup.caption.timezone":
-    "Legt deine Zeitzone fest. Zeiten, Buchungen und E-Mails richten sich danach.",
-  "setup.action.timezone": "Ort wählen",
-  "setup.step.timezoneDone": "Zeiten folgen {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Deine Zeitzone ist gewählt.",
-  "setup.step.language": "Wähle deine Sprache",
-  "setup.caption.language":
-    "Margince zeigt seine Bildschirme in dieser Sprache.",
-  "setup.action.language": "Sprache wählen",
-  "setup.step.languageDone": "Deine Sprache ist gespeichert.",
-  "setup.step.permissions": "Sieh, was Margince darf",
-  "setup.caption.permissions":
-    "Was es liest, was es schreibt und wie du es rückgängig machst.",
-  "setup.action.permissions": "Ansehen",
-  "setup.step.permissionsDone": "Du hast gelesen, was Margince darf.",
   "account.keepChoice": "{value} behalten",
   "setup.permissions.title": "Was Margince liest und schreibt",
   "setup.permissions.reads":
@@ -19545,7 +19537,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.permissions.undo":
     "Was es ändert, steht in der Worklist unter Für dich erledigt. Die meisten Änderungen machst du dort rückgängig.",
   "setup.permissions.confirm": "Verstanden",
-  "setup.permissions.later": "Später",
   "settings.home.setup.title": "Deine Einrichtung",
   "connectors.tile.notSetUp": "Nicht eingerichtet",
   "connectors.tile.askAdmin": "Ein Admin schaltet {vendor} unter {page} frei.",

@@ -110,6 +110,8 @@ type fakeAPI struct {
 	estimateByFolder map[string]int    // per-folder counts, keyed by folder id
 	subfolderIDs     map[string]bool   // listed ids Graph filed under a subfolder of Archive
 	historyTree      []FolderNode      // the mailbox's folders, parents before children
+	historyCut       bool              // the folder walk stopped at its budget
+	parentOf         map[string]string // folder id to its parent's id, for FolderParent
 	knownFolders     map[string]bool   // opaque folder ids FolderID resolves to themselves
 	folderOf         map[string]string // listed id to the opaque folder Graph filed it under
 	noArchive        bool              // the mailbox never created an Archive folder
@@ -389,8 +391,12 @@ func (f *fakeAPI) ListFolders(context.Context, string) ([]connector.NamedContain
 	return f.folders, f.foldersCut, f.foldersErr
 }
 
-func (f *fakeAPI) ListHistoryFolders(context.Context, string) ([]FolderNode, error) {
-	return f.historyTree, nil
+func (f *fakeAPI) ListHistoryFolders(context.Context, string) ([]FolderNode, bool, error) {
+	return f.historyTree, f.historyCut, nil
+}
+
+func (f *fakeAPI) FolderParent(_ context.Context, _, id string) (string, error) {
+	return f.parentOf[id], nil
 }
 
 func (f *fakeAPI) ListChildFolders(_ context.Context, _, parentID string) ([]connector.NamedContainer, bool, error) {
