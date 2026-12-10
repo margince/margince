@@ -9,6 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIdempotencyKey } from "../api/idempotencykey";
 import { awaitArrival } from "../design-system/arrivalfocus";
 import { Button } from "../design-system/atoms";
+import { useActionGlyph } from "../design-system/button";
 import { useT } from "../i18n";
 import type { RequiredGrant } from "../lib/capability";
 import { binding, shortcutTip } from "../lib/keymap";
@@ -363,6 +364,8 @@ export function NewRecordButton({
 }>) {
   const createKey = useShortcutAria("create");
   const t = useT();
+  // Folded into a list head's menu, the menu's glyph stands in for the plus.
+  const menuGlyph = useActionGlyph("create");
   const keyShortcut = opensOnCreateKey ? createKey : undefined;
   return (
     <Button
@@ -383,7 +386,7 @@ export function NewRecordButton({
         label
       ) : (
         <>
-          <Plus aria-hidden /> {label}
+          {menuGlyph ?? <Plus aria-hidden />} {label}
         </>
       )}
     </Button>

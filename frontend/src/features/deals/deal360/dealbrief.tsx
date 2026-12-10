@@ -1,3 +1,4 @@
+import { ScrollText } from "lucide-react";
 import { useState } from "react";
 import type { CreateField } from "../../../components/create";
 import { type RailEdit, useRailText } from "../../../components/railfield";
@@ -19,7 +20,7 @@ const COLLAPSED_LINES = 6;
 
 /**
  * What this deal is, in the words a colleague typed. Nothing generated
- * overwrites it, which is why it stands apart from How it stands above it.
+ * overwrites it, which is why it stands apart from the Focus card above it.
  * An unbriefed deal keeps the card and says the brief is empty: a card that
  * vanished would read as a product with no such field.
  */
@@ -56,6 +57,7 @@ export function DealBrief({
           />
         )
       }
+      glyph={ScrollText}
       empty={text ? undefined : t("deal.briefEmpty")}
     >
       {text ? (

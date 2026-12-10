@@ -173,14 +173,16 @@ export const Lists: Story = {
   },
 };
 
-/** Ownership's one change is the owner, so its Edit opens the owner list at once: the pick is the save. */
+/** The team's one change is the owner, so its Edit opens the owner list at once: the pick is the save. */
 export const OwnerList: Story = {
   render: page({ ...base, owner_id: "u-2" }),
   play: async () => {
     // state: the owner list opens on a press once the roster arrives
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", {
+        name: `Edit ${englishCopy["record.details.team"]}`,
+      }),
     );
     const list = within(await screen.findByRole("dialog"));
     await list.findByRole("option", { name: "Dana Fischer" });
@@ -210,15 +212,13 @@ export const AboutEditDark: Story = {
 
 export const AboutEditPhone: Story = { ...AboutEdit, tags: ["uat-phone"] };
 
-/** Email and phone holds the address, the number and the profile; the profile shows locked, with its reason. */
+/** Reach holds the address, the number and the profile; the profile shows locked, with its reason. */
 export const ReachEdit: Story = {
   render: page({ ...base, phone: "+49301234567" }),
   play: async () => {
     // state: the dialog opens on a press and its fields fade in
     const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Edit Email and phone" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Edit Reach" }));
     const reach = within(
       await screen.findByRole("dialog", {
         name: englishCopy["record.reach.label"],
@@ -270,12 +270,14 @@ export const TagsWithheld: Story = {
   ),
   play: async () => {
     // state: the page fades in as it arrives, so the note is visible once that ends
-    const registration = within(
-      await screen.findByRole("region", {
-        name: englishCopy["record.registration"],
-      }),
-    );
-    const note = await registration.findByText(englishCopy["state.withheld"]);
+    const more = (
+      await screen.findByText(englishCopy["record.details.more"])
+    ).closest("summary");
+    if (!more) throw new Error("More details lost its summary");
+    if (more.getAttribute("aria-expanded") !== "true") {
+      await userEvent.click(more);
+    }
+    const note = await screen.findByText(englishCopy["state.withheld"]);
     await waitFor(() => expect(note).toBeVisible());
   },
 };

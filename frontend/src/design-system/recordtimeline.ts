@@ -256,7 +256,9 @@ export function useRecordTimeline(
     hasNextPage,
     isFetchingNextPage: query.isFetching,
     fetchNextPage: () => (on ? query.fetchNextPage() : undefined),
-    isPending: seed ? false : query.isPending,
+    // A read switched off never runs, so it is not pending: react-query keeps
+    // a disabled query pending for ever.
+    isPending: on && !seed && query.isPending,
     isSuccess: seed ? true : query.isSuccess,
     isError: query.isError,
     refetch: () => (on ? query.refetch() : undefined),

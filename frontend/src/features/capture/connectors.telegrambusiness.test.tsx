@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import {
+  bot,
   live,
   menuItem,
   off,
@@ -66,13 +67,20 @@ describe("the Telegram Business accounts", () => {
     ).toBeNull();
     await openActions(user, "Jonas Weiss");
     for (const key of [
+      "connectors.telegramSetup.check",
+      "connectors.business.setup",
       "connectors.tgbiz.changeReaders",
       "connectors.capture.pause",
-      "connectors.business.retryEvents",
       "connectors.disconnect",
     ] as const) {
       expect(await menuItem(key)).toBeVisible();
     }
+    // Nothing failed, so there is nothing to retry.
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    ).toBeNull();
 
     expect(
       within(rows[2]).getByText(
@@ -87,7 +95,43 @@ describe("the Telegram Business accounts", () => {
     ).toBeNull();
   });
 
-  it("offers a switched-off account only Disconnect", async () => {
+  it("checks the bot and reopens the guided steps from an account row", async () => {
+    stubApi({ accounts: [live] });
+    const user = userEvent.setup();
+    render();
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.telegramSetup.check"));
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.business.setup"));
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(globalThis.location.hash).toContain("add_channel=account");
+    globalThis.history.replaceState(null, "", "/");
+  });
+
+  it("shows the owner's steps to a reader who may not start the guided setup", async () => {
+    stubApi({
+      accounts: [live],
+      me: meFixture({ allow: { channel_connection: ["read", "update"] } }),
+    });
+    const user = userEvent.setup();
+    render();
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.business.setup"));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(englishCopy["connectors.tgbiz.stepsTitle"]),
+    ).toBeVisible();
+    expect(within(dialog).getByRole("textbox")).toHaveTextContent(
+      `@${bot.channelLabel}`,
+    );
+    expect(globalThis.location.hash).not.toContain("add_channel");
+  });
+
+  it("offers a switched-off account no capture verbs", async () => {
     stubApi({ accounts: [off] });
     const user = userEvent.setup();
     render();

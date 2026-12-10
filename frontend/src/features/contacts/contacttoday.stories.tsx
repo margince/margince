@@ -8,7 +8,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { expectTextFits, UNBROKEN_SUBJECT } from "../../testing/unbrokentext";
-import { ContactToday } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
 
 const view: components["schemas"]["Contact360"] = {
   as_of: "2026-08-13T09:00:00Z",
@@ -30,9 +30,17 @@ const view: components["schemas"]["Contact360"] = {
     },
   ],
 };
-const meta: Meta<typeof ContactToday> = {
+type Moment = components["schemas"]["ContactMoment"];
+
+// The step slot of the contact's Focus card, as the moment the server picked
+// fills it.
+function withMoment(moment?: Moment, base = view) {
+  return { ...base, moment };
+}
+
+const meta: Meta<typeof ContactFocusCard> = {
   title: "Records/Contact 360/Next privacy duty",
-  component: ContactToday,
+  component: ContactFocusCard,
   decorators: [
     (Story) => {
       installFetchStub({
@@ -45,13 +53,13 @@ const meta: Meta<typeof ContactToday> = {
       );
     },
   ],
-  args: { view, onAction: () => undefined },
+  args: { view, onAction: () => undefined, onOpenTab: () => undefined },
 };
 export default meta;
-type Story = StoryObj<typeof ContactToday>;
+type Story = StoryObj<typeof ContactFocusCard>;
 export const PrivacyDuty: Story = {
   args: {
-    moment: {
+    view: withMoment({
       rule: "privacy_notice_due",
       claim_key: "moment:privacy_notice:case-1",
       evidence_fingerprint: "case-1",
@@ -65,16 +73,16 @@ export const PrivacyDuty: Story = {
         state: "available",
         destination: { surface: "privacy_notice", entity_id: "case-1" },
       },
-    },
+    }),
   },
 };
-export const Quiet: Story = { args: { moment: undefined } };
+export const Quiet: Story = { args: { view: withMoment(undefined) } };
 
 // The server names the verb, and a label with no space in it wraps inside the
 // button and the bar.
 export const UnbrokenVerbLabelPhone: Story = {
   args: {
-    moment: {
+    view: withMoment({
       rule: "privacy_notice_due",
       claim_key: "moment:privacy_notice:case-1",
       evidence_fingerprint: "case-1",
@@ -88,7 +96,7 @@ export const UnbrokenVerbLabelPhone: Story = {
         state: "available",
         destination: { surface: "privacy_notice", entity_id: "case-1" },
       },
-    },
+    }),
   },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
@@ -97,13 +105,13 @@ export const UnbrokenVerbLabelPhone: Story = {
     const verb = await within(canvasElement).findByRole("button", {
       name: UNBROKEN_SUBJECT,
     });
-    const bar = verb.closest(".next-bar-row");
+    const bar = verb.closest(".focus-card-move-body");
     await expect(bar).not.toBeNull();
     if (bar) await expectTextFits(verb, bar.getBoundingClientRect());
   },
 };
 
-// A seat without activity.create: the Next bar keeps its words and draws no
+// A seat without activity.create: the step keeps its words and draws no
 // verb that would draft a mail the server refuses.
 export const DraftNotOfferedWithoutGrant: Story = {
   decorators: [
@@ -113,7 +121,7 @@ export const DraftNotOfferedWithoutGrant: Story = {
     },
   ],
   args: {
-    moment: {
+    view: withMoment({
       rule: "gone_quiet",
       claim_key: "moment:gone_quiet",
       evidence_fingerprint: "quiet-1",
@@ -127,7 +135,7 @@ export const DraftNotOfferedWithoutGrant: Story = {
         state: "available",
         destination: { surface: "composer", prefill: { intent: "follow_up" } },
       },
-    },
+    }),
   },
 };
 
@@ -135,22 +143,27 @@ export const DraftNotOfferedWithoutGrant: Story = {
 // drawn refused with the reason.
 export const DraftRefusedOnReadShareContact: Story = {
   args: {
-    view: { ...view, contact: { ...view.contact, attachable: false } },
-    moment: {
-      rule: "gone_quiet",
-      claim_key: "moment:gone_quiet",
-      evidence_fingerprint: "quiet-1",
-      headline: "No reply recorded for 233 days",
-      why_now: "The last message went out and nothing came back.",
-      confidence: "observed_fact",
-      evidence: [],
-      recommended_action: {
-        kind: "draft_reply",
-        label: "Draft a follow-up",
-        state: "available",
-        destination: { surface: "composer", prefill: { intent: "follow_up" } },
+    view: withMoment(
+      {
+        rule: "gone_quiet",
+        claim_key: "moment:gone_quiet",
+        evidence_fingerprint: "quiet-1",
+        headline: "No reply recorded for 233 days",
+        why_now: "The last message went out and nothing came back.",
+        confidence: "observed_fact",
+        evidence: [],
+        recommended_action: {
+          kind: "draft_reply",
+          label: "Draft a follow-up",
+          state: "available",
+          destination: {
+            surface: "composer",
+            prefill: { intent: "follow_up" },
+          },
+        },
       },
-    },
+      { ...view, contact: { ...view.contact, attachable: false } },
+    ),
   },
   play: async ({ canvasElement }) => {
     // browser: layout, the refusal sentence wraps at a readable width and keeps clear of Snooze

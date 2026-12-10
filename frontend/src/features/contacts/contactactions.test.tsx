@@ -25,7 +25,7 @@ import {
 import { ContactActions } from "./contactactions";
 
 // The verb shows "Meet", so its name starts with the word a speech user says.
-const MEET_NAME = `${en["record.verb.meet"]}, ${en["contact.action.meetings"]}`;
+const MEET_NAME = `${en["record.verb.meet"]}, ${en["scheduling.bookContact"]}`;
 
 afterEach(cleanup);
 
@@ -102,10 +102,10 @@ describe("the contact header", () => {
     ).toBeNull();
   });
 
-  it("keeps meetings, Log activity and the menu, with Add task inside it", () => {
+  it("keeps Meet, Log activity and the menu, with Add task inside it", () => {
     mountHeader();
     expect(
-      screen.queryByRole("button", { name: en["contact.action.addTask"] }),
+      screen.queryByRole("button", { name: en["log.addTask"] }),
     ).toBeNull();
     for (const verb of [MEET_NAME, en["log.title"], en["record.moreActions"]]) {
       expect(screen.getByRole("button", { name: verb })).toBeTruthy();
@@ -114,40 +114,36 @@ describe("the contact header", () => {
 });
 
 it.each([false, undefined])(
-  "refuses booking and logging without an attach right: %s",
+  "leaves booking and logging out without an attach right: %s",
   async (attachable) => {
     const user = userEvent.setup();
     mountHeader({ ...reachable.contact, attachable });
-    const reason = await screen.findByText(en["contact.attachRefused"]);
-    const log = screen.getByRole("button", { name: en["log.title"] });
-    expect(log).toHaveProperty("disabled", true);
-    expect(log.getAttribute("aria-describedby")).toBe(reason.id);
+    expect(screen.queryByRole("button", { name: en["log.title"] })).toBeNull();
+    expect(screen.queryByRole("button", { name: MEET_NAME })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en["contact.action.email"] }),
+    ).toBeNull();
     await user.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    const book = screen.getByRole("button", { name: en["scheduling.new"] });
-    expect(book).toHaveProperty("disabled", true);
-    expect(book.getAttribute("aria-describedby")).toBe(reason.id);
     expect(
-      screen.getByRole("button", { name: en["contact.action.addTask"] }),
-    ).toHaveProperty("disabled", true);
+      screen.queryByRole("button", { name: en["log.addTask"] }),
+    ).toBeNull();
+    expect(screen.queryByText(en["contact.attachRefused"])).toBeNull();
   },
 );
 
 it("allows attaching to a readable contact even when its row cannot be edited", async () => {
-  const user = userEvent.setup();
   mountHeader({ ...reachable.contact, writable: false, attachable: true });
   await waitFor(() =>
     expect(
       screen.getByRole("button", { name: en["log.title"] }),
     ).toHaveProperty("disabled", false),
   );
-  await user.click(
-    screen.getByRole("button", { name: en["record.moreActions"] }),
+  expect(screen.getByRole("button", { name: MEET_NAME })).toHaveProperty(
+    "disabled",
+    false,
   );
-  expect(
-    screen.getByRole("button", { name: en["scheduling.new"] }),
-  ).toHaveProperty("disabled", false);
 });
 
 describe("the record keys", () => {
@@ -184,7 +180,7 @@ describe("the record keys", () => {
     renderHook(() => useShortcutDispatcher());
     const verbs = spies();
     mountHeader({ ...reachable.contact, attachable: false }, verbs);
-    await screen.findByText(en["contact.attachRefused"]);
+    expect(screen.queryByRole("button", { name: en["log.title"] })).toBeNull();
 
     await user.keyboard("ntm");
     expect(verbs.onLogActivity).not.toHaveBeenCalled();
@@ -230,15 +226,5 @@ describe("a refused verb on a contact with nowhere to write to", () => {
       `${en["contact.action.write"]}. ${WHY}`,
     );
     expect(write.getAttribute("aria-describedby")).toBe("write-refused");
-  });
-
-  it("names the log refusal in Log's tip, outside its description", async () => {
-    mountHeader({ ...reachable.contact, attachable: false });
-    const reason = await screen.findByText(en["contact.attachRefused"]);
-    const log = screen.getByRole("button", { name: en["log.title"] });
-    expect(log.getAttribute("title")).toBe(
-      `${en["log.title"]}. ${en["contact.attachRefused"]}`,
-    );
-    expect(log.getAttribute("aria-describedby")).toBe(reason.id);
   });
 });

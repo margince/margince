@@ -118,10 +118,10 @@ describe("CompanyScreen — edit domains round-trip (B7)", () => {
     render(<CompanyScreen id="o-1" />);
 
     const user = userEvent.setup();
-    const about = await openSection(user, "About");
-    await user.click(within(about).getByRole("button", { name: "Add domain" }));
-    await user.type(within(about).getByLabelText("Domain *"), "brandt.example");
-    await user.click(within(about).getByRole("button", { name: "Save" }));
+    const reach = await openSection(user, "Reach");
+    await user.click(within(reach).getByRole("button", { name: "Add domain" }));
+    await user.type(within(reach).getByLabelText("Domain *"), "brandt.example");
+    await user.click(within(reach).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(patchBody).toBeTruthy());
     expect(patchBody).toMatchObject({
@@ -159,15 +159,15 @@ describe("CompanyScreen — a refused domain in the reader's words", () => {
     render(<CompanyScreen id="o-1" />);
 
     const user = userEvent.setup();
-    const about = await openSection(user, "About");
-    await user.click(within(about).getByRole("button", { name: "Add domain" }));
-    await user.type(within(about).getByLabelText("Domain *"), "not a domain");
-    await user.click(within(about).getByRole("button", { name: "Save" }));
+    const reach = await openSection(user, "Reach");
+    await user.click(within(reach).getByRole("button", { name: "Add domain" }));
+    await user.type(within(reach).getByLabelText("Domain *"), "not a domain");
+    await user.click(within(reach).getByRole("button", { name: "Save" }));
 
     expect(
-      await within(about).findByText(englishCopy["create.domainMalformed"]),
+      await within(reach).findByText(englishCopy["create.domainMalformed"]),
     ).toBeTruthy();
-    expect(within(about).queryByText(apiText)).toBeNull();
+    expect(within(reach).queryByText(apiText)).toBeNull();
   });
 });
 

@@ -112,7 +112,7 @@ export function MoreRows({
     <PanelRow>
       <Button
         onClick={() => void rows.fetchNextPage()}
-        disabled={rows.isFetchingNextPage}
+        pending={rows.isFetchingNextPage}
       >
         {t("analytics.sdrShowMore")}
       </Button>

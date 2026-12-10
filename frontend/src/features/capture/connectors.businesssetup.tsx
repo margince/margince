@@ -376,6 +376,26 @@ export function BusinessSetupGuide({
   );
 }
 
+/** The owner's steps on their own, for a reader who may not start the guided
+ *  setup, which also adds channels. */
+export function TelegramOwnerGuide({
+  username,
+  onClose,
+}: Readonly<{ username: string; onClose: () => void }>) {
+  const t = useT();
+  const titleId = useId();
+  return (
+    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
+      <Heading size="large" className="t-h2 modal-title" id={titleId}>
+        {t("connectors.business.setup")}
+      </Heading>
+      <div className="form-stack">
+        <TelegramOwnerSteps username={username} />
+      </div>
+    </Modal>
+  );
+}
+
 /** A number's verify token, read on the admin's press, never on render: the
  *  read is an admin's reveal of a secret. A reveal for another number, from
  *  before the step changed numbers, is not shown. */

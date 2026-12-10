@@ -1,8 +1,7 @@
 /* RecordView: two columns in a row, drawn as cards on a phone. The details
-   column is a fixed 340px and scrolls with the page; the sheet takes the
-   rest and may shrink to nothing, so the row never scrolls
-   sideways. Under 900px of row the details card takes the full width above
-   the sheet. */
+   column is a fixed 340px; the sheet takes the rest and may shrink to nothing,
+   so the row never scrolls sideways. Under 900px of row the details card takes
+   the full width above the sheet. */
 
 .record-split {
   container-type: inline-size;
@@ -26,6 +25,19 @@
   flex: 1 1 0;
   overflow: hidden;
 }
+/* Beside the feed the details hold still while a tab scrolls; a column taller
+   than the scroller's view (--scrollerH) holds by its bottom edge instead. */
+@container (min-width: 901px) {
+  .record-split-details {
+    --detailsRoom: calc(
+      var(--scrollerH, 100dvh) -
+      var(--scrollPadTop) -
+      var(--space-5)
+    );
+    position: sticky;
+    inset-block-start: min(0px, var(--detailsRoom) - var(--detailsH, 0px));
+  }
+}
 
 /* Above a phone the record lies open on the content card. Its panes rest on no
    shadow, and only a level-2 pane, whose ground the ladder names, keeps its edge. */
@@ -37,61 +49,45 @@
       .lt,
       .stat-strip,
       .stat-card,
-      .recorddetails-group,
-      .recorddetails-note,
       .record-card,
-      .company-card,
-      .reachcard
+      .company-card
     ) {
     box-shadow: none;
   }
   .record-split
-    :is(
-      .panel,
-      .card,
-      .lt,
-      .stat-strip[data-density="plate"],
-      .recorddetails-group
-    )
-    :is(
-      .panel,
-      .card,
-      .lt,
-      .stat-card,
-      .record-card,
-      .company-card,
-      .reachcard
-    ) {
+    :is(.panel, .card, .lt, .stat-strip[data-density="plate"])
+    :is(.panel, .card, .lt, .stat-card, .record-card, .company-card) {
     border-color: transparent;
   }
   /* Room for a focus ring on content that stands on the sheet's edge, and for
-     the tab strip that reaches past it (recordtabs.css). */
+     the first tab's box, which reaches one tab pad past it (recordtabs.css). */
   .record-split-sheet {
     overflow: clip;
-    overflow-clip-margin: var(--space-2);
+    overflow-clip-margin: var(--space-3);
   }
   .record-split-feed {
     --sectionRuleInset: var(--padPanel);
   }
 }
 
-/* The head: mark and name, one fact per line, the pills, the verbs, with a
-   rule under it from edge to edge of the column. */
-.record-split-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: 0 0 var(--padPane);
-  border-block-end: 1px solid var(--borderSubtle);
+/* The head: the record's profile, centred on a panel like the details under it.
+   Each part carries its own top margin, so an absent part leaves no gap. */
+.record-split-head.panel {
+  --headVerb: calc(var(--controlHeight) + var(--space-1));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  padding: var(--space-6) var(--padPanel) var(--padPanel);
+  /* Nothing here bleeds to the edge, and a focus ring must not be cut. */
+  overflow: visible;
 }
-.record-split-identity {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.record-split-head > :is(.record-split-name, .record-split-rename) {
+  margin-block-start: var(--space-3);
 }
 .record-split-name {
-  flex: 1;
   min-inline-size: 0;
+  max-inline-size: 100%;
   color: var(--textPrimary);
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -104,8 +100,8 @@
 /* The name as its own edit pill, in the heading's type. The text inside the
    pill holds the clamp, so the h1 clips nothing and the focus ring shows whole. */
 .record-split-rename {
-  flex: 1;
   min-inline-size: 0;
+  max-inline-size: 100%;
 }
 .record-split-rename .record-split-name {
   display: block;
@@ -116,6 +112,7 @@
 .record-split-rename .editable-value {
   font: inherit;
   color: inherit;
+  text-align: inherit;
 }
 /* The pill is one box on the h1's one line, so the text inside it holds the
    three-line clamp; the face's padding stays outside the clip. */
@@ -126,158 +123,273 @@
   line-clamp: 3;
   overflow: hidden;
 }
-.record-split-lines:empty {
-  display: none;
+/* Where a pointer can hover, the pencil overlays the name's corner instead of
+   holding a column beside it, so an editor's name sits where a reader's does. */
+@media (hover: hover) {
+  .record-split-rename .editable-value-press {
+    position: relative;
+  }
+  .record-split-rename .editable-value-bubble {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    inline-size: 1lh;
+    block-size: 1lh;
+    border-radius: var(--r-sm);
+    background: var(--editableFill);
+  }
 }
+/* Under a thumb the pencil trails the name; the same room before it keeps the
+   name centred. */
+@media (hover: none) {
+  .record-split-rename .editable-value {
+    padding-inline-start: calc(1lh + 3 * var(--space-1));
+  }
+}
+/* Who the record is, as one line: each fact a part, a dot between two parts
+   that a screen reader does not read. */
 .record-split-lines {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  margin-block-start: var(--space-1);
   min-inline-size: 0;
+  max-inline-size: 100%;
   overflow-wrap: anywhere;
   color: var(--textSecondary);
+}
+.record-split-lines > * {
+  display: inline;
+}
+/* A link alone on the line is no run of prose, so it owes a 24px target. The
+   padding grows its box down, clear of the name's press above, and leaves the
+   line box as it was. */
+.record-split-lines :any-link {
+  padding-block: 0 var(--space-2);
+}
+.record-split-lines > :not(:empty) ~ :not(:empty)::before {
+  content: "·" / "";
+  margin-inline: var(--space-1);
+}
+.record-split-head
+  > :is(.record-split-lines, .record-split-meta, .record-split-latest):empty {
+  display: none;
 }
 .record-split-pills {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: var(--space-2);
+  margin-block-start: var(--space-3);
 }
-/* The verbs as one row of tiles, glyph over word, sharing the width, with no
-   box of their own. A glyph-only verb shows its accessible name as the word, so
-   the tile and the screen reader say one thing. The one filled verb runs full
-   width above the tiles; a refusal sentence the verbs point at drops under. */
+/* Every pill in the row at the badge's type and 20px box, so a stage chip
+   reads as one more status beside the badges and the visibility mark. */
+.record-split-pills .chip {
+  block-size: 20px;
+  min-block-size: 20px;
+  font: var(--fontBodySmall);
+}
+.record-split-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  margin-block-start: var(--space-3);
+  overflow-wrap: anywhere;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.record-split-latest {
+  justify-self: stretch;
+  margin-block-start: var(--space-3);
+}
+.record-split-foot {
+  justify-self: stretch;
+  margin-block-start: var(--space-4);
+  text-align: start;
+}
+/* The verbs as round icon buttons under a hairline, named by label and tooltip.
+   The one filled verb runs the full width under them, a refusal under that. */
 .record-split-verbs {
+  justify-self: stretch;
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0;
-}
-/* A one-pixel basis keeps every tile on one row in equal widths, however
-   narrow the sheet; a wider one wrapped a verb or two onto a ragged second
-   row. Not zero, so the full-width filled verb still breaks a row of its own. */
-.record-split-verbs > * {
-  flex: 1 1 1px;
-  display: flex;
-  min-inline-size: 0;
-}
-.record-split-verbs > * > .btn,
-.record-split-verbs > * > .btn-with-reason,
-.record-split-verbs .btn-with-reason > .btn {
-  flex: 1 1 0;
-  display: flex;
-  min-inline-size: 0;
-}
-.record-split-verbs .btn:not(.btn-primary) {
-  flex-direction: column;
   justify-content: center;
-  gap: var(--space-1);
-  inline-size: auto;
-  /* Overrides the 6rem floor every .btn carries, which otherwise held Log and
-     Task wider than their neighbours whenever base.css loaded last. */
-  min-inline-size: 0;
-  min-block-size: var(--space-12);
-  block-size: 100%;
-  padding: var(--space-2) 0;
-  overflow: hidden;
-  border-color: transparent;
-  border-inline-width: 0;
-  box-shadow: none;
-  --btnFill: var(--ground);
-  --btnInk: var(--textSecondary);
-  font: var(--fontBodySmall);
-  text-align: center;
-  white-space: nowrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--groundSeam);
 }
-/* The tile's paint skips a waiting tile, whose fade in base.css ties this
-   specificity and would otherwise win or lose on sheet order. */
-.record-split-verbs
-  .btn:not(.btn-primary):where(
-    :not([aria-disabled="true"]:not([aria-busy="true"]))
-  ) {
-  background: var(--btnFill);
-  color: var(--btnInk);
+/* A verb's wrapper (a tooltip anchor, a menu, a refusal) lays out as its button. */
+.record-split-verbs > * {
+  display: flex;
 }
-/* A hairline between neighbouring tiles carries the grouping, so the tiles
-   themselves stay flat. */
-.record-split-verbs
-  > :not(.btn-primary, .btn-with-reason:has(> .btn-primary), p) {
-  position: relative;
+/* A worded verb with a glyph shows the glyph alone, its words kept for a screen
+   reader; one with no glyph keeps its words rather than an empty circle. */
+.record-split-verbs .btn:not(.btn-primary):has(svg) {
+  inline-size: var(--headVerb);
+  min-inline-size: var(--headVerb);
+  block-size: var(--headVerb);
+  padding-inline: 0;
+  justify-content: center;
+  border-radius: var(--r-full);
 }
-.record-split-verbs
-  > :not(.btn-primary, .btn-with-reason:has(> .btn-primary), p)
-  ~ :not(.btn-primary, .btn-with-reason:has(> .btn-primary), p)::before {
-  content: "";
+@media (pointer: coarse) {
+  .record-split-verbs .btn:not(.btn-primary):has(svg) {
+    inline-size: max(var(--headVerb), 44px);
+    min-inline-size: max(var(--headVerb), 44px);
+  }
+}
+/* An extension's entry shows its own label elsewhere; here its glyph is the face. */
+.record-split-verbs .btn:has(svg) .verb-label {
   position: absolute;
-  inset-inline-start: 0;
-  inset-block: var(--space-3);
   inline-size: 1px;
-  background: var(--borderSubtle);
-}
-.record-split-verbs
-  .btn:not(.btn-primary):hover:where(:not(:disabled, [aria-disabled="true"])) {
-  background: var(--groundHover);
-  color: var(--textPrimary);
-}
-/* One short word under the glyph, on one line in every language; the full
-   verb is the control's name and its tip. A verb that shows its own label
-   (`.verb-label`, an extension's entry) is cut at its end the same way. */
-.record-split-verbs :is(.verb-word, .verb-label) {
-  display: block;
-  max-inline-size: 100%;
+  block-size: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-.record-split-verbs .btn-icon:not(.btn-primary):not(:has(.verb-word))::after {
-  content: attr(aria-label);
-  max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* A tile names its verb in words, so a refused one swaps its glyph for the
-   lock, as a labelled button does, instead of a corner lock. */
-.record-split-verbs .btn > .btn-lock {
-  position: static;
-  inline-size: var(--controlIcon);
-  block-size: var(--controlIcon);
-  padding: 0;
-  background: none;
-  color: inherit;
-}
-.record-split-verbs .btn > .btn-lock + svg {
-  display: none;
-}
-/* The filled verb sits inset in the bar, with the same room to the bar's edge
-   as to the tiles under it, so it never presses against the border. */
-.record-split-verbs:has(> .btn-primary, > .btn-with-reason > .btn-primary) {
-  padding-block-start: var(--space-2);
-  padding-inline: var(--space-2);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .record-split-verbs > .btn-primary,
 .record-split-verbs > .btn-with-reason:has(> .btn-primary) {
   flex-basis: 100%;
-  order: -1;
+  order: 1;
   justify-content: center;
-  margin-block-end: var(--space-2);
 }
 .record-split-verbs > .btn-with-reason:has(> .btn-primary) {
   flex-direction: column;
   gap: var(--space-1);
-  padding-block-end: var(--space-1);
 }
 .record-split-verbs > .btn-with-reason > .btn-primary {
   flex: none;
   align-self: stretch;
   justify-content: center;
 }
+/* The bar opts out of the touch floor every control takes: under a thumb its
+   filled verb keeps its drawn height, and a layer takes the press. */
+@media (pointer: coarse) {
+  .record-split-verbs .btn-primary {
+    position: relative;
+    min-block-size: var(--controlHeight);
+  }
+  .record-split-verbs .btn-primary::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+    inset-inline: 0;
+  }
+}
 .record-split-verbs > p {
   flex-basis: 100%;
-  order: 1;
-  padding: var(--space-1) var(--space-2);
+  order: 2;
+}
+/* A refusal's tip spans the verb row under it, so a verb at the row's end
+   cannot carry it past the page and let the record pan sideways. */
+.record-split-verbs {
+  position: relative;
+}
+.record-split-verbs .btn-with-reason:not(.modal .btn-with-reason) {
+  position: static;
+}
+.record-split-verbs
+  .btn-with-reason:not(.modal .btn-with-reason)
+  > .btn-reason {
+  inset-inline: 0;
+  inline-size: auto;
+  max-inline-size: none;
+}
+/* A full-width column (a row under 900px) is too wide for a centred stack, so
+   the profile lies as a row: the mark, the lines beside it, the verbs at the end. */
+@container (min-width: 600px) and (max-width: 900px) {
+  .record-split-head.panel {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "mark name verbs"
+      "mark lines verbs"
+      "mark pills verbs"
+      "mark meta verbs"
+      "mark latest verbs"
+      "foot foot foot";
+    column-gap: var(--space-5);
+    justify-items: start;
+    text-align: start;
+    padding: var(--padPanel);
+  }
+  .record-split-head > .avatar {
+    grid-area: mark;
+  }
+  .record-split-head > :is(.record-split-name, .record-split-rename) {
+    grid-area: name;
+    margin-block-start: 0;
+  }
+  .record-split-head > .record-split-lines {
+    grid-area: lines;
+  }
+  .record-split-head > .record-split-pills {
+    grid-area: pills;
+    justify-content: start;
+  }
+  .record-split-head > .record-split-meta {
+    grid-area: meta;
+    align-items: start;
+  }
+  .record-split-head > .record-split-latest {
+    grid-area: latest;
+  }
+  .record-split-head > .record-split-foot {
+    grid-area: foot;
+  }
+  .record-split-head > .record-split-verbs {
+    grid-area: verbs;
+    align-self: center;
+    justify-self: end;
+    justify-content: end;
+    max-inline-size: calc(6 * var(--headVerb) + 5 * var(--space-3));
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .record-split-rename .editable-value {
+    padding-inline-start: 0;
+  }
 }
 
+/* The strip heads the sheet: one hairline across the column, on the panes'
+   edges, and the open tab's rule sits on it. */
 .record-split-tabs {
   padding: 0;
+  box-shadow: inset 0 -1px var(--borderSubtle);
+}
+/* On a long tab the strip stays at the top of the work area on the card's
+   ground, which also covers the scroller's top padding so nothing shows above it. */
+@media (width > 700px) {
+  .record-split-tabs {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--pageCard);
+  }
+  .record-split-tabs::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    block-size: var(--scrollPadTop);
+    background-color: var(--pageCard);
+  }
+  /* A control the keyboard reaches scrolls clear of the strip: its tab face
+     and the band under it that holds the open tab's rule (recordtabs.css). */
+  .scroll:has(.record-split-tabs) {
+    scroll-padding-block-start: calc(
+      var(--controlHeight) +
+      var(--space-1) +
+      2px
+    );
+  }
+}
+@media (width > 700px) and (pointer: coarse) {
+  .scroll:has(.record-split-tabs) {
+    scroll-padding-block-start: 44px;
+  }
 }
 /* The strip is as wide as the sheet it sits in. The page's breakout (a strip
    as wide as the work column) would run it past the sheet's edge, where the
@@ -291,41 +403,9 @@
 .record-split-tabs .recordtabs-row {
   padding-inline: 0;
 }
-/* Words spaced by the strip's gap rather than each tab's padding, and a count
-   as a quiet figure after its label, so a record's tabs fit the sheet. */
-.record-split-tabs .recordtabs-strip {
-  gap: var(--space-5);
-}
+/* A count closes up on its label, so a record's tabs fit the sheet. */
 .record-split-tabs .recordtabs-tab {
-  --recordtabs-pad-start: 0px;
-  --recordtabs-pad-end: 0px;
   gap: var(--space-1);
-  color: var(--textSecondary);
-}
-.record-split-tabs .recordtabs-tab[aria-pressed="true"],
-.record-split-tabs .recordtabs-tab[aria-current="page"] {
-  color: var(--textPrimary);
-}
-.record-split-tabs .recordtabs-tab .optioncount {
-  display: inline-block;
-  align-self: center;
-  min-inline-size: 0;
-  padding: 0 var(--space-1);
-  border-radius: var(--r-full);
-  background: var(--bgInset);
-  color: var(--textSecondary);
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-  transition:
-    background-color var(--dur-state) var(--ease-out),
-    color var(--dur-state) var(--ease-out);
-}
-/* The open tab's count takes the ink of its underline, so the pill reads as
-   part of where the reader stands. */
-.record-split-tabs .recordtabs-tab[aria-pressed="true"] .optioncount,
-.record-split-tabs .recordtabs-tab[aria-current="page"] .optioncount {
-  background: var(--textPrimary);
-  color: var(--bgPage);
 }
 /* On a laptop the sheet is too narrow for eight tabs and their counts, and a
    strip that scrolls hides its last tabs. The details card gives up 40px, the
@@ -336,10 +416,7 @@
     flex-basis: 316px;
   }
   .record-split-tabs .recordtabs-strip {
-    gap: var(--space-3);
-  }
-  .record-split-tabs .recordtabs-tab {
-    position: relative;
+    --recordtabs-pad: var(--space-2);
   }
   .record-split-tabs .recordtabs-tab .optioncount {
     position: absolute;
@@ -374,20 +451,15 @@
     flex-basis: auto;
     max-inline-size: none;
   }
-  /* The details sit in columns when they have the sheet's width, so they do
-     not push the sheet a screen down the page. */
-  .record-split-details .recorddetails {
+  /* The detail panels sit in columns when they have the sheet's width, so they
+     do not push the sheet a screen down the page. */
+  .record-split-details .record-aside {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     align-items: start;
-    gap: var(--space-3);
   }
-  .record-split-details .recorddetails > .recorddetails-foot,
-  .record-split-details .recorddetails > .recorddetails-note {
-    grid-column: 1 / -1;
-  }
-  .record-split-details .recorddetails > .recorddetails-foot {
-    justify-self: start;
+  .record-split-details .record-aside .recorddetails {
+    display: contents;
   }
 }
 /* Only on a phone are the two columns cards, so only there does content stand
@@ -399,8 +471,9 @@
     border-radius: var(--r-lg);
     box-shadow: var(--shadow-rest);
   }
-  .record-split-head {
-    padding: var(--padPane);
+  /* The profile stands in from the card's edge as the detail panels do. */
+  .record-split-head.panel {
+    margin: var(--space-3) var(--space-3) 0;
   }
   .record-split-tabs {
     padding: var(--space-3) var(--padPane) 0;
@@ -423,48 +496,6 @@
   }
   .record-split-feed .record-timeline:not(:first-child) {
     margin-block-start: 0;
-  }
-}
-/* On a phone the head is one centred block: mark, name and facts close as one
-   identity, then the pills and the verbs one step further each. */
-@media (max-width: 700px) {
-  .record-split-head {
-    align-items: center;
-    gap: 0;
-    text-align: center;
-  }
-  .record-split-head > * + * {
-    margin-block-start: var(--space-3);
-  }
-  .record-split-head > .record-split-identity + .record-split-lines {
-    margin-block-start: var(--space-2);
-  }
-  .record-split-head > .record-split-lines + .record-split-lines {
-    margin-block-start: var(--space-1);
-  }
-  .record-split-head > .record-split-verbs {
-    align-self: stretch;
-  }
-  .record-split-identity {
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-  .record-split-identity > :is(.record-split-name, .record-split-rename) {
-    flex: none;
-    max-inline-size: 100%;
-  }
-  .record-split-lines {
-    align-items: center;
-  }
-  .record-split-pills {
-    justify-content: center;
-  }
-  /* The pencil and its gap trail the name; the same room before it centres the name. */
-  .record-split-rename .editable-value {
-    max-inline-size: 100%;
-    margin-inline-start: 0;
-    padding-inline-start: calc(1lh + 3 * var(--space-1));
-    text-align: center;
   }
 }
 /* The visibility mark's 44px touch box spills into the space around its row,

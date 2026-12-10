@@ -116,8 +116,7 @@ describe("History authorship", () => {
         ]}
       />,
     );
-    expect(
-      screen.getByText("3 messages · 1 from them, 2 from your team"),
-    ).toBeTruthy();
+    const sides = screen.getByText("1 from them, 2 from your team");
+    expect(sides.closest(".tl-head")?.textContent).toContain("3 messages");
   });
 });

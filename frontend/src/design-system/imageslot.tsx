@@ -106,12 +106,19 @@ export function ImageSlot({
           within={card}
           icon={<Pencil aria-hidden="true" />}
           pending={busy}
+          glyphs="action"
         >
-          <Button onClick={choose} aria-describedby={refusalId} disabled={busy}>
+          <Button
+            action="upload"
+            onClick={choose}
+            aria-describedby={refusalId}
+            disabled={busy}
+          >
             {verbs.upload}
           </Button>
           {filled && (
             <Button
+              action="remove"
               onClick={onRemove}
               aria-describedby={refusalId}
               disabled={busy}

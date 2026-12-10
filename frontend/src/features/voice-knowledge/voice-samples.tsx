@@ -5,10 +5,11 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
+import { Badge } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
+import { IconAction } from "../../design-system/iconaction";
 import { PanelBody } from "../../design-system/panel";
 import { useLastSubject } from "../../design-system/presence";
 import { QueryGate } from "../../design-system/querystates";
@@ -303,13 +304,15 @@ function sampleColumns({
       fold: "end",
       render: (source) => (
         <span className="cell-actions">
-          <OverflowMenu
-            label={t("table.rowActions", { name: source.source_label })}
-          >
-            <Button aria-haspopup="dialog" onClick={() => onRemove(source)}>
-              {t("settings.voice.removeSource")}
-            </Button>
-          </OverflowMenu>
+          <IconAction
+            action="remove"
+            label={t("table.rowVerb", {
+              verb: t("settings.voice.removeSource"),
+              name: source.source_label,
+            })}
+            opensDialog
+            onClick={() => onRemove(source)}
+          />
         </span>
       ),
     },

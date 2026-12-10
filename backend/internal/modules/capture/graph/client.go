@@ -181,9 +181,10 @@ type API interface {
 	// FolderID returns the opaque id of one well-known folder, against which a
 	// listed message's ParentFolderID says where Graph filed it.
 	FolderID(ctx context.Context, accessToken, wellKnown string) (string, error)
-	// ListFolders returns the mailbox's folders — what an owner may pick from
-	// to keep one out of capture.
+	// ListFolders returns the mailbox's folders, for the exclusion picker.
 	ListFolders(ctx context.Context, accessToken string) ([]connector.NamedContainer, bool, error)
+	// ListHistoryFolders returns the tree with parents and sizes, for the history picker.
+	ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, error)
 	// ListChildFolders returns the folders below one folder, named by their
 	// path under it. Its bool says the listing stopped short.
 	ListChildFolders(ctx context.Context, accessToken, parentID string) ([]connector.NamedContainer, bool, error)

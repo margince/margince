@@ -1,0 +1,469 @@
+/* The card's state is light on the page's own pane, never paint. Healthy and
+   won light in the brand accent, so the card never shows two greens. */
+.focus-card {
+  container-type: inline-size;
+  --focus-glow: 14%;
+}
+.focus-card[data-light="success"] {
+  --focus-hue: var(--accent);
+}
+.focus-card[data-light="warning"] {
+  --focus-hue: var(--warning);
+}
+.focus-card[data-light="danger"] {
+  --focus-hue: var(--danger);
+}
+.focus-card > .focus-card-pane {
+  --focus-inset: var(--space-6);
+  --focus-gap: var(--space-4);
+  --focus-glow-top: calc(var(--focus-glow) * var(--focusGlowScale));
+  display: flex;
+  flex-direction: column;
+  gap: var(--focus-gap);
+  padding: var(--space-5) var(--focus-inset);
+}
+/* The light eases out rather than stopping at a line: three stops along an
+   ease-out curve, clear by a third of the card's height. */
+.focus-card:not([data-light="neutral"]) > .focus-card-pane {
+  --focus-glow-layer: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--focus-hue) var(--focus-glow-top), transparent),
+    color-mix(
+        in oklab,
+        var(--focus-hue) calc(var(--focus-glow-top) * 0.45),
+        transparent
+      )
+      14%,
+    color-mix(
+        in oklab,
+        var(--focus-hue) calc(var(--focus-glow-top) * 0.12),
+        transparent
+      )
+      24%,
+    transparent 33%
+  );
+  border-block-start: 2px solid var(--focus-hue);
+  background-image: var(--focus-glow-layer);
+  background-repeat: no-repeat;
+}
+/* The signals and the timeline run to the card's foot, so their hover and
+   hairline meet its edge. */
+.focus-card > .focus-card-pane:has(> .stat-strip-wrap, > .focus-card-timeline) {
+  padding-block-end: 0;
+}
+@container (max-width: 520px) {
+  .focus-card > .focus-card-pane {
+    --focus-inset: var(--padPane);
+    --focus-gap: var(--space-3);
+    padding-block-start: var(--space-4);
+  }
+}
+
+.focus-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+/* The status, its driver and the rows the driver rests on run as one line of
+   text, so a receipt is a quiet link after the driver and no row of its own. */
+.focus-card-line {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  color: var(--textSecondary);
+  overflow-wrap: anywhere;
+}
+/* Scoped under the line so it outranks the heading's own size rule. */
+.focus-card-line > .focus-card-status {
+  display: inline;
+  margin: 0;
+  font: var(--fontBody);
+  color: inherit;
+}
+.focus-card-receipts {
+  margin-inline-start: var(--space-2);
+  font: var(--fontBodySmall);
+}
+.focus-card .focus-card-receipts > * {
+  display: inline;
+  margin: 0;
+}
+.focus-card .focus-card-receipts > * > * + * {
+  margin-inline-start: var(--space-1);
+}
+/* On a narrow card the word keeps the first line beside the Breakdown, and
+   the driver takes the full width under it from the same edge. */
+@container (max-width: 520px) {
+  .focus-card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .focus-card-head > * {
+    grid-column: 1 / -1;
+  }
+  .focus-card-head > .focus-card-line {
+    grid-row: 1;
+  }
+  .focus-card-head > .focus-card-measures-toggle {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+  .focus-card-status > .focus-card-sep {
+    display: none;
+  }
+  .focus-card-status > .focus-card-driver::before {
+    content: "\A";
+    white-space: pre;
+  }
+}
+.focus-card-word {
+  font-weight: var(--fontWeightBold);
+  color: var(--focus-ink);
+}
+.focus-card-sep {
+  margin-inline: var(--space-2);
+}
+.focus-card-updated {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+/* The two quiet toggles: the Breakdown at the head's end, "+N more" under the
+   step. */
+.focus-card-measures-toggle,
+.focus-card-more-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+  white-space: nowrap;
+}
+.link-button:is(.focus-card-measures-toggle, .focus-card-more-toggle) {
+  min-block-size: var(--space-6);
+}
+.focus-card-measures-toggle {
+  margin-inline-start: auto;
+}
+.focus-card-more-toggle {
+  align-self: flex-start;
+  gap: var(--space-1);
+}
+.focus-card-measures-toggle > .expander-chevron,
+.focus-card-more-toggle > .expander-chevron {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+/* The step: its title, then everything about it close under it. */
+.focus-card-step {
+  --focus-step-gap: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--focus-step-gap);
+}
+/* The verbs stand level with the move's words, one line or several. */
+.focus-card-move-body,
+.focus-card-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.focus-card-move-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 22rem;
+  min-inline-size: 0;
+}
+.focus-card-move,
+.focus-card-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--textPrimary);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.focus-card-move {
+  font: var(--fontHeadingMedium);
+  text-wrap: balance;
+}
+.focus-card-row-title {
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+/* The day in "Overdue 3 Dec", lighter than the word, as the timeline sets it. */
+.focus-card-late-on {
+  font-weight: var(--fontWeightRegular);
+}
+/* The task's own words, cut at one line; the title attribute keeps the rest. */
+.focus-card-detail {
+  font: var(--fontBody);
+  color: var(--textPrimary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus-card-sub,
+.focus-card-none,
+.focus-card-statement {
+  margin: 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
+  overflow-wrap: anywhere;
+}
+.focus-card-none {
+  font: var(--fontHeadingSmall);
+  color: var(--textPrimary);
+}
+.focus-card-none-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+/* Sized to its verbs, so the cap is what lets it wrap on a narrow card. */
+.focus-card-verbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  max-inline-size: 100%;
+}
+/* Why the reader takes no verb is a line of its own; the verbs they keep
+   follow it in one row, never split around it. */
+.focus-card-verbs > .focus-card-statement {
+  flex-basis: 100%;
+}
+/* The other steps, opened in place: compact rows parted by hairlines. */
+.focus-card-more-list {
+  margin: 0;
+  padding: var(--focus-step-gap) 0 0;
+  list-style: none;
+}
+/* One child of the step's stack, so the gap above the rows travels inside the
+   fold: a shut box takes no room and nothing snaps when it leaves the page. */
+.focus-card-others {
+  display: flex;
+  flex-direction: column;
+}
+.focus-card-more-list > li {
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--borderSubtle);
+}
+.focus-card-row .focus-card-detail,
+.focus-card-row .focus-card-sub {
+  font: var(--fontBodySmall);
+}
+/* The link to what the step was read from is a phrase of the sentence: no box
+   of its own, the sentence's line height, a glyph one letter high. */
+.focus-card-insight :is(.source-link, .today-evidence, .today-evidence > li) {
+  display: inline;
+}
+/* A narrow card gives the link a line of its own, so the label never strands
+   at the end of the sentence's last line. */
+@container (max-width: 520px) {
+  .focus-card-insight {
+    display: block;
+  }
+  .focus-card-insight > .focus-card-sep {
+    display: none;
+  }
+}
+.focus-card-insight .btn.btn-link.source-link {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: 0;
+  font: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+.focus-card-insight .btn.source-link > svg,
+.focus-card-insight .source-link > svg {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  margin: 0 var(--space-1) 0 0;
+  vertical-align: -0.15em;
+}
+.focus-card-insight .today-evidence > li + li {
+  margin-inline-start: var(--space-3);
+}
+
+/* One quoted message: a rule down its start marks the byline and the words
+   as the record's, not the card's own. With no words, the byline stands alone. */
+.focus-card-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-inline-size: 72ch;
+}
+/* The rule takes a little of the card's light, so it sits in the same wash;
+   with no light the mix is the plain rule. */
+.focus-card-evidence[data-quoted] {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid
+    color-mix(
+      in oklab,
+      var(--focus-hue, var(--borderSubtle)) 35%,
+      var(--borderSubtle)
+    );
+}
+.focus-card-evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+/* The byline is quiet until pointed at; the arrow alone says it opens. */
+.focus-card-evidence-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.focus-card-evidence-open > svg {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--accentText);
+}
+.focus-card-evidence-open:hover:where(:not(:disabled, [aria-disabled="true"])) {
+  color: var(--textPrimary);
+  text-decoration: underline;
+}
+.focus-card-evidence-open:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.focus-card-quote {
+  font: var(--fontBody);
+  color: var(--textPrimary);
+}
+
+/* ClampedText: two lines until Show more. */
+.clamped-text {
+  --clamp-lines: 2;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.clamped-text[data-clamped] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--clamp-lines);
+  line-clamp: var(--clamp-lines);
+  overflow: hidden;
+}
+.clamped-text-toggle {
+  align-self: flex-start;
+  margin-inline-start: -4px;
+  font: var(--fontBodySmall);
+}
+
+/* The signals stand on the card's own ground under one hairline, parted by
+   hairlines, each a door that runs to the card's edges. */
+.focus-card-pane > .stat-strip-wrap {
+  margin-inline: calc(-1 * var(--focus-inset));
+}
+.focus-card .focus-card-pane .stat-strip[data-density="plate"] {
+  background: none;
+  border-block-start: 1px solid var(--borderSubtle);
+}
+.focus-card
+  .stat-strip[data-density="plate"]
+  > .focus-card-signal
+  > .stat-card {
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--focus-inset);
+  border-inline-end-color: var(--borderSubtle);
+}
+.focus-card
+  .stat-strip[data-density="plate"]
+  > .focus-card-signal
+  > .stat-card:has(.stat-card-open):hover {
+  background-color: var(--groundHover);
+}
+/* The signal the status rests on is the one tile in the state's hue: the
+   cause, read before its figure. */
+.focus-card
+  .stat-strip[data-density="plate"]
+  > .focus-card-signal[data-driving] {
+  background: color-mix(
+    in oklab,
+    var(--focus-hue, transparent) var(--focusCauseTint),
+    transparent
+  );
+}
+/* Every figure on the card, signal or behind Details, in the one plate face. A
+   word set there breaks only at its spaces; a name with none ends in dots. */
+.focus-card .stat-strip[data-density="plate"] .stat-card .stat-card-value {
+  font: var(--fontPlateFigure);
+  font-variant-numeric: tabular-nums;
+  hyphens: manual;
+}
+/* Every value untoned is in the primary ink, a word too, save one that says
+   nothing: that one keeps the stat card's stepped-back word ink. */
+.focus-card
+  .stat-strip[data-density="plate"]
+  .focus-card-signal:not([data-absent]) {
+  --stat-card-word-ink: var(--textPrimary);
+}
+@container (max-width: 520px) {
+  .focus-card .focus-card-pane .stat-strip[data-density="plate"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .focus-card
+    .stat-strip[data-density="plate"]
+    > .focus-card-signal:nth-child(2n)
+    > .stat-card {
+    border-inline-end: 0;
+  }
+  .focus-card
+    .stat-strip[data-density="plate"]
+    > .focus-card-signal:nth-child(n + 3)
+    > .stat-card {
+    border-block-start: 1px solid var(--borderSubtle);
+  }
+}
+
+/* The timeline runs across the card's foot under one hairline, straight
+   after the signals' own row. */
+.focus-card-timeline {
+  margin-inline: calc(-1 * var(--focus-inset));
+  padding: var(--space-4) var(--focus-inset) var(--space-3);
+  border-block-start: 1px solid var(--borderSubtle);
+  overflow: clip;
+}
+.stat-strip-wrap + .focus-card-timeline {
+  margin-block-start: calc(-1 * var(--focus-gap));
+}
+
+/* The Breakdown's panel: the measures as rows, a peek on each that counts. */
+.focus-card-measures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.focus-card-measures .standing-dims {
+  min-inline-size: 18rem;
+}

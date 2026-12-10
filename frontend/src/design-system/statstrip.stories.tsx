@@ -403,7 +403,7 @@ export const CompactLongNamesPhone: Story = {
   },
 };
 
-// The plate at the foot of How it stands: one ground, hairlines between the
+// The plate on a Focus card: one ground, hairlines between the
 // cells, a smaller figure. Each cell opens where its figure was read from.
 export const Plate: Story = {
   render: () => (

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Package standingline writes the one sentence How it stands shows about a
+// Package standingline writes the one sentence a Focus card shows about a
 // contact, company or project: where things stand after its latest activity.
 //
 // It is written in the background when an activity lands, kept until the

@@ -3815,7 +3815,7 @@ paths:
           description: |
             Companies on this rung of the dormancy ladder today, read from the stored
             `last_activity_at` by the same rule the company page's `state_strip.dormancy` uses.
-            `stale` includes companies with no activity at all.
+            `new` and `stale` split the companies with no activity at all by when they were created.
         - name: source_system
           in: query
           schema: { type: string, maxLength: 128 }
@@ -19083,9 +19083,13 @@ paths:
       description: |
         Reads the number from `GET /{waba-id}/phone_numbers` and the subscription from
         `GET /{waba-id}/subscribed_apps` with the connection's sealed token. When the token's app is
-        not subscribed it subscribes it with `POST` and reads the subscription again. The
-        connection is not changed, whatever Meta answers, so a failed check never takes a working
-        number offline; run it again after fixing the cause. Admin only, in a signed-in session.
+        not subscribed it subscribes it with `POST` and reads the subscription again. Only Meta's
+        verdict on the token changes the connection: a refused token (`whatsapp_token_rejected`)
+        moves a `connected` number to `reauth_required`, and a later check Meta accepts moves it
+        back. Any other failure leaves it as it was, so run the check again after fixing the cause.
+        Both moves apply only when the connection did not change while Meta checked, as a credential
+        replacement or a capture pause does. Otherwise the status stays as it was, so run the check
+        again. Admin only, in a signed-in session.
         A refusal answers `422` or `502` with a `code`: those of the number lookup,
         `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
         `override_callback_uri` names another address, another installation's later signup took the
@@ -19100,7 +19104,7 @@ paths:
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: 'Another installation now receives the account''s events (`code: whatsapp_account_taken_over`).'
+          description: 'Another installation now receives the account''s events (`code: whatsapp_account_taken_over`), or another check of this number is still running; retry once it ends.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -24965,6 +24969,82 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /shared-mailboxes/{id}/backfill/file:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Connectors]
+      operationId: uploadSharedMailboxHistoryFile
+      summary: Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+      description: |
+        The first half of importing a `.pst` file as a connected shared mailbox's past email, as
+        `uploadConnectorHistoryFile` does for a member's own mailbox: the same reader, the same
+        refusals and the same preview. The stored file is the admin's, one at a time, and a new
+        upload replaces the last. `409 backfill_running` means a history import is live on the
+        mailbox, or a file import on any mailbox of that admin. `422` with `connector_unsupported`
+        means the mailbox is not an Outlook one.
+
+        Admin only, in a signed-in session.
+      x-agent-access: human-only
+      x-human-only-reason: security
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .pst file." }
+      responses:
+        '200':
+          description: The file's folders and what a default import would read.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HistoryFilePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /shared-mailboxes/{id}/backfill/file/start:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Connectors]
+      operationId: startSharedMailboxHistoryFile
+      summary: Start importing an uploaded .pst file as a shared mailbox's past email.
+      description: |
+        Creates a history run for the shared mailbox that reads the stored file, as
+        `startConnectorHistoryFile` does for a member's own mailbox. Every message goes through the
+        same capture path as any history import. Progress and cancel are the shared mailbox's
+        history run. `422` with `folder_unknown` or `file_missing` and `409 backfill_running` read
+        as on the member's start.
+
+        Admin only, in a signed-in session.
+      x-agent-access: human-only
+      x-human-only-reason: security
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartHistoryFileRequest' }
+      responses:
+        '202':
+          description: The file import is queued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackfillStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /shared-mailboxes/{id}/history-import/preview:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -25294,6 +25374,40 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
           description: 'Provider unreachable: the estimate needs the provider (`code: provider_unreachable`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /connectors/{provider}/backfill/folders:
+    parameters:
+      - $ref: '#/components/parameters/CaptureProvider'
+      - $ref: '#/components/parameters/CaptureConnectionId'
+    get:
+      tags: [Capture]
+      operationId: listConnectorBackfillFolders
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: List the mailbox folders a history import may read besides the standing ones.
+      description: |
+        The optional discovery step before a history import: the folders of the connected mailbox that
+        the installation allows to be picked, with their paths and message counts. Inbox and Sent Items
+        are always read and never listed; Junk Email, Deleted Items and Drafts are never offered. An
+        empty list means nothing is offered, so the import reads what it always did. Folder ids are the
+        provider's own and differ for every mailbox, so a client passes them back as `folder_ids` to the
+        preview and the start. Asks the provider to list the folders, so an outage surfaces as 502.
+      responses:
+        '200':
+          description: The folders offered for this mailbox.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackfillFolderList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/RoleCannotCapture' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502':
+          description: 'Provider unreachable: the listing needs the provider (`code: provider_unreachable`).'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -50363,6 +50477,27 @@ components:
       required: [window]
       properties:
         window: { type: string, enum: [none, 3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: 'Bounded mail-history window, up to ten years. The default UI selection is six months.' }
+        folder_ids:
+          type: array
+          maxItems: 200
+          items: { type: string, minLength: 1 }
+          description: Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.
+    BackfillFolder:
+      type: object
+      readOnly: true
+      required: [id, path, message_count]
+      properties:
+        id: { type: string, description: 'The provider''s own folder id, valid for this mailbox only.' }
+        path: { type: string, description: 'Display path from the mailbox root, for example `Customers/Acme`.' }
+        message_count: { type: integer, minimum: 0, description: 'Messages the folder holds in all, whatever the window. The preview counts the chosen window.' }
+    BackfillFolderList:
+      type: object
+      readOnly: true
+      required: [folders]
+      properties:
+        folders:
+          type: array
+          items: { $ref: '#/components/schemas/BackfillFolder' }
     InternalMailHistoryPreview:
       type: object
       readOnly: true
@@ -50424,6 +50559,11 @@ components:
           description: Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.
 
         window: { type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: '`none` is expressed by never calling this op. Widen-only versus a prior run.' }
+        folder_ids:
+          type: array
+          maxItems: 200
+          items: { type: string, minLength: 1 }
+          description: Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run.
         start_over: { type: boolean, description: 'Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one.' }
     HistoryFilePreview:
       type: object
@@ -52145,7 +52285,8 @@ components:
         displayPhoneNumber: { type: string, description: The number in the form WhatsApp shows it. Display only. }
         status:
           type: string
-          enum: [connected, disconnected]
+          description: '`reauth_required` when Meta refused the number''s access token. Replace credentials with a working token.'
+          enum: [connected, reauth_required, disconnected]
           x-extensible-enum: true
         connectedAt: { type: string, format: date-time }
         seatId: { type: [string, 'null'], format: uuid, description: The seat the number's messages file through. }
@@ -57478,14 +57619,16 @@ components:
 
     DormancyRung:
       type: string
-      enum: [active, cooling, dormant, stale]
+      enum: [new, active, cooling, dormant, stale]
       x-extensible-enum: true
       description: |
         How cold an account has gone, counted in calendar days of the installation zone since its
-        stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+        stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+        message its reader may open. `active` before the first day of the ladder, `cooling` from it,
         `dormant` from the second and `stale` from the third. The days are the installation's
         `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-        all is `stale`.
+        all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+        then on.
     DormancyReading:
       type: object
       description: Where one account stands on the dormancy ladder, with the facts that put it there.
@@ -57495,7 +57638,7 @@ components:
         last_activity_at:
           type: [string, 'null']
           format: date-time
-          description: The account's stored last activity the rung is counted from. Null when it has none.
+          description: The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
         last_activity_precision:
           allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
           readOnly: true
@@ -57506,7 +57649,7 @@ components:
           description: Calendar days from `last_activity_at` to today in the installation zone. 0 when there is no activity.
         no_activity:
           type: boolean
-          description: True when the account has no activity recorded at all, which is why it reads as `stale`.
+          description: True when the account has no activity recorded at all, which is why it reads as `new` or `stale`.
         ladder_days:
           type: array
           minItems: 3
@@ -57535,7 +57678,7 @@ components:
               items: { type: string, enum: [customer, partner, supplier, investor, portfolio_company, competitor, other], x-extensible-enum: true }
         dormancy:
           allOf: [{ $ref: '#/components/schemas/DormancyReading' }]
-          description: How cold the account has gone, read from its stored `last_activity_at`.
+          description: How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open.
         engagement:
           type: [object, 'null']
           description: 'Null when the caller has no activity grant: not assessed, as distinct from never contacted.'
@@ -58330,8 +58473,9 @@ components:
           description: >-
             The newest exchange with the account in either direction, over the same walk: an
             email, a call that reached somebody, a chat message, or a meeting whose time has
-            passed and that was neither canceled nor a no-show. A note is not contact.
-            Absent when there was none, or when the caller has no activity grant (then
+            passed and that was neither canceled nor a no-show. A note is not contact, and an
+            inbound row counts only when one of the account's contacts wrote it, as on the
+            contact page's `last_contact_at`. Absent when there was none, or when the caller has no activity grant (then
             `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the
             timeline applies the same rule to the rows it draws.
           allOf: [{ $ref: '#/components/schemas/Company360LastContact' }]
@@ -61023,7 +61167,65 @@ components:
         because:
           allOf: [{ $ref: '#/components/schemas/DealStatusCardSection' }]
           description: What the call rests on, cited like every other sentence.
+        driver:
+          allOf: [{ $ref: '#/components/schemas/DealVerdictDriver' }]
+          description: |
+            The one fact the call rests on, read from the records, so a client can print it next to
+            the word ("Slipping · no meeting booked"). The records decide `live` only when no risk
+            the deal page reports is open and a next step is agreed. A risk always outranks a
+            written `live`, so this never names a risk beside `live`. Absent when the call rests on
+            no fact the records hold, such as a written `drifting` on a deal with no open risk.
       additionalProperties: false
+
+    DealVerdictDriver:
+      type: object
+      description: The fact behind a deal's call, as a code with the numbers a sentence needs.
+      required: [kind]
+      properties:
+        kind: { $ref: '#/components/schemas/DealVerdictDriverKind' }
+        days:
+          type: integer
+          minimum: 0
+          description: |
+            Calendar days in the installation zone. Since the buyer's request for `reply_owed`,
+            since the expected close date for `close_passed`, since the last activity for
+            `stalled`, since the last captured touch for `going_cold`, since the last recorded
+            exchange for `no_next_step` (absent when none is recorded), and until the meeting for
+            `meeting_booked`. Absent for the other kinds.
+        count:
+          type: integer
+          minimum: 1
+          description: How many overdue tasks for `overdue_task`. Absent for the other kinds.
+      additionalProperties: false
+
+    DealVerdictDriverKind:
+      type: string
+      x-extensible-enum: true
+      enum:
+        - reply_owed
+        - overdue_task
+        - no_activity
+        - stalled
+        - champion_left
+        - close_passed
+        - no_next_step
+        - coverage_gap
+        - single_threaded_theirs
+        - stakeholder_left
+        - going_cold
+        - single_threaded_ours
+        - health
+        - meeting_booked
+        - next_step_open
+      description: |
+        Which fact drives the call. The risks are listed in the order the records rank them when
+        several are open: a buyer waiting for a reply, an overdue task, nothing filed
+        (`no_activity`), the stall window passed (`stalled`), the champion gone
+        (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+        meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+        coverage findings, and last a health score at risk with no other named reason (`health`).
+        The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+        `meeting_booked` or `next_step_open`.
 
     DealStatusCardSection:
       type: object

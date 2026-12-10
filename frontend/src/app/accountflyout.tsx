@@ -3,6 +3,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import { ActionGlyph, type ActionKey } from "../design-system/actionicons";
 import type { RowSeat } from "./accountseats";
 import { usePopoverDismiss } from "./popover";
 
@@ -39,12 +40,15 @@ type Flyout = ReturnType<typeof useFlyout>;
  */
 export function FlyoutRow({
   label,
+  action,
   seat,
   flyout,
   popup,
   children,
 }: Readonly<{
   label: string;
+  /** The row's glyph: every row of the account menu leads with one. */
+  action: ActionKey;
   seat: RowSeat;
   flyout: Flyout;
   /** What the flyout is, when it is a widget `aria-haspopup` can name. */
@@ -74,6 +78,7 @@ export function FlyoutRow({
           event.stopPropagation();
         }}
       >
+        <ActionGlyph action={action} />
         <span className="acctrowlabel">{label}</span>
         <ChevronRight size={14} className="acctmore" aria-hidden />
       </button>

@@ -3,6 +3,8 @@
 
 package storekit
 
+import "github.com/margince/margince/backend/internal/shared/kernel/ids"
+
 // CitedActivityID keeps citation joins on the UUID primary key rather than a text scan.
 func CitedActivityID(item string) string {
 	return CitedEntityID(item, "source_id")
@@ -10,7 +12,5 @@ func CitedActivityID(item string) string {
 
 // CitedEntityID parses a canonical UUID from a trusted JSON field name.
 func CitedEntityID(item, field string) string {
-	return "(CASE WHEN (" + item + "->>'" + field + "') ~ " +
-		"'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' " +
-		"THEN (" + item + "->>'" + field + "')::uuid END)"
+	return ids.ParsedUUIDSQL(item + "->>'" + field + "'")
 }

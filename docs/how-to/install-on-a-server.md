@@ -156,6 +156,9 @@ sudo nginx -t && sudo systemctl reload nginx
 Then add the certificate, for example with `sudo certbot --nginx -d <your host>`. Set
 `MARGINCE_PUBLIC_BASE_URL` to the `https` address, and restart the api and the worker.
 
+`nginx.conf` lets one route take an upload of just over 2 GiB: the Outlook data file at
+`/v1/connectors/{provider}/backfill/file`. If you write your own proxy rules, allow the same size there.
+
 ## Check it
 
 ```sh

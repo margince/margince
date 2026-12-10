@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { Button } from "./atoms";
 import { IconAction } from "./iconaction";
+import { ProviderMark } from "./provider-mark";
 
 // The verb whose glyph is its whole label, and the row it belongs to. Hover or
 // focus one and its name appears — the same string `aria-label` carries, so a
@@ -70,6 +71,16 @@ export const Link: Story = {
     label: "Call",
     icon: <Phone size={15} aria-hidden="true" />,
     href: "tel:+493012345678",
+  },
+};
+
+// A glyph to another site (a messenger's chat), opened in a new tab.
+export const OffsiteLink: Story = {
+  args: {
+    label: "Open chat in WhatsApp",
+    icon: <ProviderMark providerKey="whatsapp" />,
+    href: "https://wa.me/493012345678",
+    offsite: true,
   },
 };
 

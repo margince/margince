@@ -148,7 +148,6 @@ export function ProductTranslationsDialog({
             {(control) => (
               <Textarea
                 {...control}
-                rows={3}
                 maxLength={TEXT_LIMITS.document}
                 value={draft.description}
                 onChange={(event) => set("description")(event.target.value)}

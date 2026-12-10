@@ -322,14 +322,15 @@ export function EmptyState({
   title,
   action,
   plate,
+  glyph,
   children,
 }: Readonly<{
   // The instructional variant's heading. Present, the children render as the
   // explanatory paragraph under it rather than as the whole plate.
   title?: string;
   // The one verb that ends the empty state — a create button. Rendered only
-  // with `title`: a bare one-liner that offered a verb would be a filtered
-  // list inviting the reader to create what the filter hid.
+  // with `title` or `glyph`: a bare one-liner that offered a verb would be a
+  // filtered list inviting the reader to create what the filter hid.
   action?: ReactNode;
   // An empty GROUP inside a pane, as a dashed plate rather than a sentence:
   // the title says there is none of this kind of thing, the children say what
@@ -339,8 +340,25 @@ export function EmptyState({
   // it, so a reader who has just pressed one finds the next where the last
   // one was. Needs `title`.
   plate?: boolean;
+  // An empty zone as one quiet line: the subject's glyph in a soft round chip,
+  // then the sentence. `action` follows when the zone has a verb.
+  glyph?: LucideIcon;
   children: ReactNode;
 }>) {
+  if (glyph) {
+    const Glyph = glyph;
+    return (
+      <div className="empty empty-line">
+        <span className="empty-line-glyph" aria-hidden="true">
+          <Glyph />
+        </span>
+        <span className="empty-line-text">
+          <span className="empty-line-words">{children}</span>
+          {action}
+        </span>
+      </div>
+    );
+  }
   if (plate && title !== undefined) {
     return (
       <div className="empty empty-plate">

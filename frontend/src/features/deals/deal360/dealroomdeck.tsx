@@ -48,7 +48,7 @@ export function RoomBand({
           <Eyebrow>{t("room.card.title")}</Eyebrow>
           <RoomStateBadge state={room.state} />
         </span>
-        <Heading size="large" id={headingId} className="roomtab-band-title">
+        <Heading size="small" id={headingId} className="roomtab-band-title">
           {room.title}
         </Heading>
         {room.welcome_message ? (

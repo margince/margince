@@ -140,7 +140,7 @@ function LineRecordsList({
       </ul>
       {read.hasNextPage && (
         <Button
-          disabled={read.isFetchingNextPage}
+          pending={read.isFetchingNextPage}
           onClick={() => void read.fetchNextPage()}
         >
           {t("magic.records.more")}

@@ -5,7 +5,7 @@
 import { ViewerZoneProvider } from "../../../lib/viewerzone";
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
@@ -17,8 +17,8 @@ import {
   translatePlural,
 } from "../../../i18n";
 import { en } from "../../../i18n/en";
-import { deal, offer, stages } from "../deals.testkit";
-import { DealFigures, DealTimeline, timelineEvents } from "./dealfigures";
+import { deal, stages } from "../deals.testkit";
+import { DealTimeline, timelineEvents } from "./dealfigures";
 import type { DealStandingInputs } from "./dealstanding";
 
 afterEach(() => {
@@ -33,7 +33,7 @@ const ENGLISH: Locale = "en";
 
 const VIEWER = "u-reader";
 
-function show(over: Partial<DealStandingInputs>, withTimeline = false) {
+function show(over: Partial<DealStandingInputs>) {
   const inputs: DealStandingInputs = {
     deal: deal({ stage_id: "s2" }),
     stages,
@@ -50,213 +50,25 @@ function show(over: Partial<DealStandingInputs>, withTimeline = false) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ViewerZoneProvider zone={UTC_ZONE}>
-          <DealFigures inputs={inputs} />
-          {withTimeline && <DealTimeline inputs={inputs} />}
+          <DealTimeline inputs={inputs} />
         </ViewerZoneProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );
 }
 
-function stageCell(): HTMLElement {
-  const label = screen.getByText(en["deal.standing.figure.daysInStage"]);
-  const cell = label.closest("section");
-  if (!(cell instanceof HTMLElement)) {
-    throw new Error("the Days in stage figure has no cell");
-  }
-  return cell;
-}
-
-function stubHistory(entries: unknown[], hasMore = false) {
+function stubHistory(entries: unknown[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn(
       async () =>
         new Response(
-          JSON.stringify({ data: entries, page: { has_more: hasMore } }),
+          JSON.stringify({ data: entries, page: { has_more: false } }),
           { status: 200, headers: { "content-type": "application/json" } },
         ),
     ),
   );
 }
-
-function arrival(stageId: string, at: string) {
-  return {
-    id: `h-${stageId}`,
-    entity_type: "deal",
-    entity_id: "d1",
-    field: "stage_id",
-    new_value: stageId,
-    changed_at: at,
-    actor_type: "human",
-    actor_id: "u1",
-  };
-}
-
-describe("the offer under the deal's value", () => {
-  it("names the accepted offer the value came from", () => {
-    show({
-      offers: [
-        offer({
-          id: "draft",
-          offer_number: "A-1002",
-          created_at: "2026-06-05T00:00:00Z",
-        }),
-        offer({
-          id: "won",
-          offer_number: "A-1001",
-          status: "accepted",
-          accepted_at: "2026-06-03T00:00:00Z",
-        }),
-      ],
-    });
-    expect(screen.getByText("Offer A-1001 · version 1")).toBeInTheDocument();
-  });
-
-  it("says when the offer it names is still in progress", () => {
-    show({ offers: [offer({ offer_number: "A-1028" })] });
-    expect(
-      screen.getByText("Offer A-1028 · version 1 · Draft"),
-    ).toBeInTheDocument();
-  });
-});
-
-describe("Days in stage", () => {
-  it("counts the days since the deal arrived in its stage, and names the stage", async () => {
-    stubHistory([arrival("s2", "2026-05-20T09:00:00Z")]);
-    show({});
-    expect(await within(stageCell()).findByText("10 days")).toBeInTheDocument();
-    expect(
-      within(stageCell()).getByText(
-        stages.find((stage) => stage.id === "s2")?.name ?? "",
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it("says not shown, never zero, when the history names no arrival", async () => {
-    // A complete empty history dates the stage from the deal's creation; an
-    // unfinished one names no arrival at all.
-    stubHistory([], true);
-    show({});
-    expect(
-      await within(stageCell()).findByText(en["record.notShown"]),
-    ).toBeInTheDocument();
-    expect(within(stageCell()).queryByText(/day/)).toBeNull();
-  });
-});
-
-describe("an open deal's probability", () => {
-  it("reads the stage's probability and says it comes from the stage", () => {
-    show({
-      deal: deal({
-        stage_id: "s2",
-        win_probability: 40,
-        win_probability_source: "stage",
-        stage_win_probability: 40,
-      }),
-    });
-    expect(screen.getByText("40%")).toBeInTheDocument();
-    expect(
-      screen.getByText(en["deal.winProbability.source.stage"]),
-    ).toBeInTheDocument();
-  });
-
-  it("shows a probability set by hand beside the stage's own", () => {
-    show({
-      deal: deal({
-        stage_id: "s2",
-        win_probability: 75,
-        win_probability_source: "human",
-        stage_win_probability: 40,
-      }),
-    });
-    expect(screen.getByText("75%")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        `${en["deal.winProbability.source.human"]} · ${translate(
-          ENGLISH,
-          "deal.winProbability.stageValue",
-          { percent: "40%" },
-        )}`,
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it.each([
-    ["the reader", VIEWER, "Kim Reader", en["deal.winProbability.source.you"]],
-    [
-      "a colleague",
-      "u-colleague",
-      "Kim Colleague",
-      translate(ENGLISH, "deal.winProbability.source.colleague", {
-        name: "Kim Colleague",
-      }),
-    ],
-    [
-      "nobody the deal names",
-      undefined,
-      undefined,
-      en["deal.winProbability.source.human"],
-    ],
-  ])("says who set it when %s did", (_, setterId, setterName, label) => {
-    show({
-      deal: deal({
-        stage_id: "s2",
-        win_probability: 75,
-        win_probability_source: "human",
-        win_probability_set_by_user_id: setterId,
-        win_probability_set_by_name: setterName,
-        stage_win_probability: 40,
-      }),
-    });
-    expect(screen.getByText(new RegExp(`^${label} · `))).toBeInTheDocument();
-  });
-
-  it("names Margince when it lowered the probability", () => {
-    show({
-      deal: deal({
-        win_probability: 10,
-        win_probability_source: "margince",
-        stage_win_probability: 40,
-      }),
-    });
-    expect(screen.getByText("10%")).toBeInTheDocument();
-    expect(
-      screen.getByText(new RegExp(en["deal.winProbability.source.margince"])),
-    ).toBeInTheDocument();
-  });
-});
-
-describe("a closed deal's figures", () => {
-  it("states the outcome's certainty instead of the stage default", () => {
-    show({ deal: deal({ status: "won", closed_at: "2026-05-20T12:00:00Z" }) });
-    expect(screen.getByText("100%")).toBeInTheDocument();
-    expect(
-      screen.getByText(en["deal.standing.figure.final"]),
-    ).toBeInTheDocument();
-    cleanup();
-    show({ deal: deal({ status: "lost", closed_at: "2026-05-20T12:00:00Z" }) });
-    expect(screen.getByText("0%")).toBeInTheDocument();
-  });
-
-  it("counts the days from opened to closed in place of days in stage", () => {
-    show({ deal: deal({ status: "won", closed_at: "2026-06-11T12:00:00Z" }) });
-    expect(
-      screen.queryByText(en["deal.standing.figure.daysInStage"]),
-    ).toBeNull();
-    expect(
-      screen.getByText(en["deal.standing.figure.daysToClose"]),
-    ).toBeInTheDocument();
-    expect(screen.getByText("10 days")).toBeInTheDocument();
-    expect(screen.getByText("opened 1 Jun")).toBeInTheDocument();
-  });
-
-  it("counts no span when the close day falls before the deal was opened", () => {
-    show({ deal: deal({ status: "won", closed_at: "2026-05-20T12:00:00Z" }) });
-    expect(screen.getByText(en["field.unset"])).toBeInTheDocument();
-    expect(screen.queryByText(/-\d+ days?/)).toBeNull();
-  });
-});
 
 describe("what the axis marks", () => {
   const words = {
@@ -445,35 +257,7 @@ describe("what the axis marks", () => {
   });
 });
 
-describe("an amount Margince read from the customer's mail", () => {
-  it.each([
-    [["amount_minor"], "deal.standing.figure.amountByModel"],
-    [["amount_minor", "currency"], "deal.standing.figure.currencyGuessed"],
-  ] as const)("says so under the value (%s)", (fields, key) => {
-    stubHistory([]);
-    show({
-      deal: deal({
-        stage_id: "s2",
-        amount_minor: 1_000_000,
-        currency: "EUR",
-        ai_written_fields: [...fields],
-      }),
-    });
-    expect(screen.getByText(en[key])).toBeInTheDocument();
-  });
-
-  it("says nothing once a rep edited it", () => {
-    stubHistory([]);
-    show({
-      deal: deal({ stage_id: "s2", amount_minor: 1_000_000, currency: "EUR" }),
-    });
-    expect(
-      screen.queryByText(en["deal.standing.figure.amountByModel"]),
-    ).toBeNull();
-  });
-});
-
-describe("a booking or a visit logged by its day alone", () => {
+describe("a visit logged by its day alone", () => {
   const dayOnly = (over: Partial<Activity>): Activity => ({
     occurred_precision: "day",
     offers_email: false,
@@ -488,29 +272,14 @@ describe("a booking or a visit logged by its day alone", () => {
     ...over,
   });
 
-  it("stays the next step all day, and a visit is named by its day with no clock", async () => {
+  it("puts a visit on the line by its day, with no clock", async () => {
     stubHistory([]);
-    show(
-      {
-        asOf: "2026-08-13T15:00:00Z",
-        activities: [
-          dayOnly({
-            id: "a-walk",
-            kind: "meeting",
-            meeting_status: "booked",
-            subject: "Walkthrough",
-          }),
-          dayOnly({ id: "a-visit", subject: "Site visit", is_done: true }),
-        ],
-      },
-      true,
-    );
-
-    const next = screen
-      .getByText(en["deal.standing.figure.next"])
-      .closest("section");
-    expect(next?.textContent).toMatch(/Walkthrough/);
-    expect(next?.textContent).not.toContain(en["standing.noneYet"]);
+    show({
+      asOf: "2026-08-13T15:00:00Z",
+      activities: [
+        dayOnly({ id: "a-visit", subject: "Site visit", is_done: true }),
+      ],
+    });
 
     expect(screen.queryByText("Site visit")).toBeNull();
     await userEvent.click(

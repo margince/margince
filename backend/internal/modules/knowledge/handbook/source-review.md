@@ -6,7 +6,7 @@
 To confirm a contact's source in Margince, open the contact and choose **Review source**. Answer **How did you receive their contact details?**, for example **Met face to face**. Check **Before you confirm**, then choose **Confirm source**. **Leave unconfirmed** saves nothing.
 Also called: acquisition source, where this contact came from, GDPR source.
 
-A contact you create by hand asks for this review only when you answered **Other** or nothing under **Where this contact came from**. **Entered by** on the contact names who entered the record, not where the details came from.
+A contact you create by hand asks for this review only when you answered **Other** or nothing under **Where this contact came from**. **Added by** on the contact names who added the record and how, not where the details came from.
 
 Choose **Review source** on the contact or in the privacy queue. The panel shows the original record and the emails and meetings you may read, with their dates. Select a record and choose **View record** to read it, or describe other evidence. A record with no recorded source cannot prove where the details came from.
 
