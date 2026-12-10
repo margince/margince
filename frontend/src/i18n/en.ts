@@ -8927,8 +8927,8 @@ export const en = {
   "compose.writeEmail": "Write email",
   "compose.relink": "Relink",
   "compose.previewEmail": "Preview",
-  "compose.selectedShow": "Show selected message",
-  "compose.selectedHide": "Hide selected message",
+  "compose.selectedShow": "Show original email",
+  "compose.selectedHide": "Hide original email",
   "compose.quotedHeader": "On {when}, {who} wrote:",
   "compose.quotedTeam": "Your team",
   "compose.quotedYou": "you",
@@ -9431,6 +9431,8 @@ export const en = {
     "{address} opted out after asking for this quote.",
   "compose.sendAnyway.finding.noReason":
     "No reason to contact {address} is on record.",
+  "compose.sendAnyway.finding.dealNotRequested":
+    "Nothing shows {address} asked about this deal.",
   "compose.sendAnyway.finding.noPermission":
     "No marketing permission is on record for {address}.",
   "compose.sendAnyway.finding.footer":
@@ -25659,6 +25661,8 @@ export const en = {
   "deal.verdict.youRepliedAsked": "You replied on {date}. Still asked: {ask}",
   "deal.verdict.teamRepliedAsked":
     "Your team replied on {date}. Still asked: {ask}",
+  "deal.verdict.clockScope":
+    "Private messages also count as activity, even when you cannot open them.",
   "deal.verdict.goneQuiet": "Gone quiet",
   "deal.verdict.goneQuietSince":
     "Nothing has happened since {date}, so the deal counts as stalled.",

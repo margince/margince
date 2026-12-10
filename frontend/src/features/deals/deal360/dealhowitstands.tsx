@@ -92,7 +92,10 @@ export function DealHowItStands({
   const verdict = closedVerdict(deal, { t, locale, zone }, reasons) ?? open;
   // A closed deal, or a fact that replaced the card's call, is read off the
   // record now, not off the card's last read.
-  const fromRecords = closed || open !== head.verdict;
+  const fromRecords =
+    closed ||
+    open.word !== head.verdict.word ||
+    open.sentence !== head.verdict.sentence;
   const readAt = fromRecords ? inputs.asOf : (head.readAt ?? inputs.asOf);
   return (
     <HowItStands

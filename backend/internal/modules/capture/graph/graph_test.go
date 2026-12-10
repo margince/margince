@@ -114,6 +114,8 @@ type fakeAPI struct {
 	noArchive        bool              // the mailbox never created an Archive folder
 	skipIDs          map[string]bool   // ids GetMIME refuses as a per-message drop
 	sentFolderErr    error
+	archiveInitIDs   []string // what Archive's anchor round lists
+	archiveInitCalls int
 
 	// The subscription half's state: what a round was asked for, and what
 	// Microsoft answered.
@@ -183,6 +185,10 @@ func (f *fakeAPI) DeltaInit(ctx context.Context, _, folder string, after time.Ti
 		f.sentInitCalls++
 		f.sentInitAfter = after
 		return f.sentInitDelta, visit(ctx, DeltaPage{Messages: f.messageRefs(f.sentInitIDs)})
+	}
+	if folder == FolderArchive {
+		f.archiveInitCalls++
+		return "https://graph/delta?token=archive-1", visit(ctx, DeltaPage{Messages: f.messageRefs(f.archiveInitIDs)})
 	}
 	f.initCalls++
 	f.initAfter = after
