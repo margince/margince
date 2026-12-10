@@ -281,9 +281,9 @@ describe("a create the server failed without words for the reader", () => {
     mount({
       create: () =>
         throwProblem({
-          status: 504,
+          status: 503,
           code: "request_timed_out",
-          title: "Gateway Timeout",
+          title: "Service Unavailable",
         }),
     });
     await openWithName(user);
@@ -334,7 +334,7 @@ describe("a conflict placed on its field", () => {
     { field: "name", sentence: "A contact already has this name." },
     {
       field: "email",
-      code: "contact_email_collision",
+      code: "duplicate_email",
       sentence: (error) => problemMessageOf(error, (key) => en[key]),
     },
   ];
@@ -347,8 +347,8 @@ describe("a conflict placed on its field", () => {
       create: () =>
         throwProblem({
           status: 409,
-          code: "contact_email_collision",
-          detail: "Someone already has this email.",
+          code: "duplicate_email",
+          detail: "a live record with this key already exists",
           request_id: "req-7",
           details: { existing_id: "c9" },
         }),
@@ -359,7 +359,7 @@ describe("a conflict placed on its field", () => {
     await waitFor(() =>
       expect(emailBox).toHaveAttribute("aria-invalid", "true"),
     );
-    expect(screen.getByText("Someone already has this email.")).toBeTruthy();
+    expect(screen.getByText(en["common.duplicate.email"])).toBeTruthy();
     expect(screen.queryByText(/req-7/)).toBeNull();
     const link = screen.getByText("Open c9");
     expect(

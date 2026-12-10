@@ -192,20 +192,18 @@ export function refusedOnForm(
 ): unknown {
   if (!(error instanceof ProblemError)) return error;
   const { problem } = error;
-  const details = problemDetails(problem);
-  if (
-    !isRecord(problem) ||
-    !Array.isArray(details?.errors) ||
-    problemFieldErrors(problem).length === 0
-  ) {
-    return error;
+  if (problemFieldErrors(problem).length === 0) return error;
+  // A copy, so the error the caller caught keeps the server's own field names.
+  const placed = structuredClone(problem);
+  const errors = problemDetails(placed)?.errors;
+  for (const entry of Array.isArray(errors) ? errors : []) {
+    if (
+      isRecord(entry) &&
+      typeof entry.field === "string" &&
+      typeof entry.code === "string"
+    ) {
+      entry.field = boxOf(entry.field, entry.code, sent);
+    }
   }
-  const errors = details.errors.map((entry: unknown) =>
-    isRecord(entry) &&
-    typeof entry.field === "string" &&
-    typeof entry.code === "string"
-      ? { ...entry, field: boxOf(entry.field, entry.code, sent) }
-      : entry,
-  );
-  return new ProblemError({ ...problem, details: { ...details, errors } }, t);
+  return new ProblemError(placed, t);
 }
