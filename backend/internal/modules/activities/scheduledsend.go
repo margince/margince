@@ -179,9 +179,10 @@ type ScheduledSend struct {
 	DeliveryStatus  string
 	DeliveryOutcome string
 	SentAt          *time.Time
-	// How far the delivery got: attempts started, the ladder's length, whether
-	// an attempt began the handover to the provider, and the sentence the latest
-	// failed attempt recorded. DeliveryHasState is false before the fire.
+	// How far the delivery got. It holds the attempts started, the ladder's
+	// length, whether an attempt began the handover to the provider, and the
+	// sentence the latest failed attempt recorded. DeliveryHasState is false
+	// before the fire.
 	DeliveryHasState        bool
 	DeliveryAttempts        int
 	DeliveryMaxAttempts     int

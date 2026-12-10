@@ -179,7 +179,8 @@ func (s *Store) WithHeldNotifier(notifier HeldNotifier) *Store {
 }
 
 // WithDeliveryLadder returns a store that reports how many attempts a delivery
-// gets, so a row that has not reached the provider can say which attempt is next.
+// gets. A row that has not reached the provider can then say which attempt
+// is next.
 func (s *Store) WithDeliveryLadder(maxAttempts int) *Store {
 	clone := *s
 	clone.deliveryMaxAttempts = maxAttempts

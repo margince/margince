@@ -3,10 +3,10 @@
 
 // Package unsend is "Try again now" and "Cancel sending" on a fired message
 // whose delivery has not reached the provider. The message belongs to
-// activities, the delivery to comms, the lease that keeps a cancel from racing
-// an attempt to consent, and the queued attempt to the job runner. None of
-// them may import another, so the one transaction that touches all four is
-// assembled here.
+// activities and the delivery to comms. The lease that keeps a cancel from
+// racing an attempt belongs to consent, and the queued attempt to the job
+// runner. None of them may import another, so compose assembles the one
+// transaction that touches all four.
 package unsend
 
 import (

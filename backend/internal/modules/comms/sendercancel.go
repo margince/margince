@@ -23,9 +23,8 @@ const SenderStoppedReason = "the sender stopped this message before it left"
 // sender's failure queue and "Send again" must not offer it. A delivery whose
 // handover started, or one already closed, answers ErrTerminal.
 //
-// The caller holds the consent_transmit lease for this delivery and has
-// cancelled the queued job. Without the lease an attempt could be between
-// its load and its handover.
+// The caller holds the consent_transmit lease for this delivery. Without it
+// an attempt could sit between its load and its handover.
 func (s *Store) StopBySenderTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (ids.ActivityID, error) {
 	sender, err := stagingUser(ctx)
 	if err != nil {

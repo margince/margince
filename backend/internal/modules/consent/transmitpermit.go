@@ -168,7 +168,7 @@ const transmitLeaseKind = "consent_transmit"
 
 // TryHoldTransmitLease takes the lease a provider handover holds for one
 // delivery. It returns held false when an attempt holds it or the session
-// budget is busy, and the caller then treats the delivery as on its way.
+// budget is busy. The caller then treats the delivery as on its way.
 // The caller releases the lease with release once its own write has committed.
 func (g *Gate) TryHoldTransmitLease(ctx context.Context, deliveryID ids.UUID) (release func(context.Context), held bool, err error) {
 	lease, held, err := g.store.db.TryWorkLease(ctx, transmitLeaseKind, deliveryID, slog.Default())

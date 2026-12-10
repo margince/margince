@@ -16178,6 +16178,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "audit.kind.chat_member_room": "Liên kết trò chuyện riêng",
   "audit.kind.chat_post_item": "Cập nhật kênh",
   "audit.kind.chat_root": "Cuộc trò chuyện kênh",
+  "audit.kind.comms_outbound": "Gửi email đi",
   "audit.kind.chat_send_attempt": "Lần gửi tin nhắn",
   "audit.kind.chat_team_installation": "Ứng dụng Teams",
   "audit.kind.chat_team_thread": "Tham chiếu trò chuyện Teams",

@@ -16643,6 +16643,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "audit.kind.chat_member_room": "Private Unterhaltung",
   "audit.kind.chat_post_item": "Kanalaktualisierung",
   "audit.kind.chat_root": "Kanalunterhaltung",
+  "audit.kind.comms_outbound": "E-Mail-Versand",
   "audit.kind.chat_send_attempt": "Nachrichtenversand",
   "audit.kind.chat_team_installation": "Teams-Installation",
   "audit.kind.chat_team_thread": "Teams-Unterhaltung",

@@ -59,8 +59,8 @@ const unsentCopyReason = "sender_stopped_delivery"
 type DeliveryStop func(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error
 
 // WithdrawUndeliveredTx takes a fired message back before it reached the
-// provider: it stops the delivery through stop, ends the scheduled row as
-// cancelled, archives the email written at release, and returns the frozen
+// provider. It stops the delivery through stop and ends the scheduled row as
+// cancelled. It archives the email written at release and returns the frozen
 // message to its sender's drafts. Only the human sender reaches it.
 //
 // A message whose handover has started is refused, because the provider may
@@ -113,7 +113,7 @@ func waitingRefusal(row ScheduledSend) error {
 }
 
 // lockWaitingDeliveryTx locks a fired message the caller sent and returns it
-// with its current delivery, or refuses when that delivery is not waiting for
+// with its current delivery. It refuses when that delivery is not waiting for
 // another attempt. A message that is not the caller's answers 404.
 func lockWaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (ScheduledSend, ids.UUID, error) {
 	if _, err := readScheduledSendTx(ctx, tx, id); err != nil {

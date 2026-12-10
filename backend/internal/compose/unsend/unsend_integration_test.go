@@ -7,7 +7,7 @@ package unsend_test
 
 // "Try again now" and "Cancel sending" on a fired message whose delivery has
 // not reached the provider. The message is scheduled, fired and staged by the
-// writers production runs, so the delivery row, its queued job and the saved
+// writers production runs. So the delivery row, its queued job and the saved
 // copy are the ones a sender's message leaves.
 
 import (

@@ -16515,6 +16515,7 @@ export const en = {
   "audit.kind.chat_member_room": "Private conversation binding",
   "audit.kind.chat_post_item": "Channel update",
   "audit.kind.chat_root": "Channel thread",
+  "audit.kind.comms_outbound": "Outgoing email delivery",
   "audit.kind.chat_send_attempt": "Message delivery attempt",
   "audit.kind.chat_team_installation": "Teams installation",
   "audit.kind.chat_team_thread": "Teams conversation reference",

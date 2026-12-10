@@ -11893,7 +11893,7 @@ paths:
         no second attempt, and the attempt passes the same send checks as any other. Only the human
         sender may ask.
 
-        It answers 409 when no attempt is queued: the delivery is sent, parked, cancelled or being
+        It answers 409 when no attempt is queued: the delivery is sent, parked, canceled or being
         attempted right now. Another user's message answers 404.
       responses:
         '200':
@@ -11931,7 +11931,7 @@ paths:
         when the delivery is sent or parked. Another user's message answers 404.
       responses:
         '200':
-          description: The cancelled scheduled message.
+          description: The canceled scheduled message.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ScheduledSend' }
