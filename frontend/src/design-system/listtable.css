@@ -310,10 +310,6 @@
 .lt-vtoggle[aria-pressed="true"] .lt-vrow-value {
   color: var(--textPrimary);
 }
-/* Standing alone on a bare list's toolbar, it is as wide as its words. */
-.lt-tools > .lt-vtoggle {
-  inline-size: auto;
-}
 /* Off keeps the check's column, so On and Off rows line up. */
 .lt-vcheck-off {
   visibility: hidden;

@@ -31,7 +31,7 @@ import {
 } from "./library";
 
 /** Drawn from the first paint, so nothing moves when the reads answer. A first
- * run draws none of it: its note holds the way in. */
+ * run draws only the archived switch, once asked for: its note holds the rest. */
 export function LibraryToolbar({
   cut,
   reads,
@@ -61,6 +61,7 @@ export function LibraryToolbar({
     cut.archived &&
     listsAnswered &&
     !reads.listsHeld &&
+    !reads.listsTruncated &&
     !reads.items.some(isArchived);
   if (!finders && !archivedShown) {
     return null;

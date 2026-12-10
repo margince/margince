@@ -38,8 +38,6 @@ export function LibraryGroupPanel({
   returnFocusTo: () => HTMLElement | null;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const title = t(GROUP_TITLE[group]);
   const listsHere = group !== "views";
   const read = reads.readOf(group === "shared" ? "shared" : "mine");
@@ -62,21 +60,7 @@ export function LibraryGroupPanel({
         )
       }
       footer={
-        cutShort.length > 0 && (
-          <div className="library-notes">
-            {cutShort.map((read) => {
-              const limit =
-                read === "views" ? reads.viewsLimit : reads.listsLimit;
-              return (
-                <p key={read} className="t-caption">
-                  {plural(CUT_SHORT_NOTE[read], limit, {
-                    count: formatNumber(limit, locale),
-                  })}
-                </p>
-              );
-            })}
-          </div>
-        )
+        cutShort.length > 0 && <CutShortNotes notes={cutShort} reads={reads} />
       }
     >
       {rows.length > 0 && (
@@ -103,6 +87,32 @@ export function LibraryGroupPanel({
         </PanelBody>
       )}
     </Panel>
+  );
+}
+
+/** Says where each read the server cut short stopped. */
+export function CutShortNotes({
+  notes,
+  reads,
+}: Readonly<{ notes: readonly CutShortRead[]; reads: LibraryReads }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  if (notes.length === 0) {
+    return null;
+  }
+  return (
+    <div className="library-notes">
+      {notes.map((read) => {
+        const limit = read === "views" ? reads.viewsLimit : reads.listsLimit;
+        return (
+          <p key={read} className="t-caption">
+            {plural(CUT_SHORT_NOTE[read], limit, {
+              count: formatNumber(limit, locale),
+            })}
+          </p>
+        );
+      })}
+    </div>
   );
 }
 

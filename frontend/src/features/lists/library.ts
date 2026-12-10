@@ -330,14 +330,15 @@ export function hiddenBy(cut: LibraryCut): "search" | "type" | "both" | null {
 export type CutShortRead = "views" | "lists";
 
 /** Each cut-short read is said once: the saved views under the first group
- * drawn, where they file, and the lists under the last. */
+ * drawn, where they file, and the lists under the last. With no group drawn,
+ * both belong to `null`, the page's no-hits line. */
 export function cutShortNotes(
   groups: readonly LibraryGroup[],
   cutShort: Readonly<Record<CutShortRead, boolean>>,
-): (group: LibraryGroup) => CutShortRead[] {
-  const home: Record<CutShortRead, LibraryGroup | undefined> = {
-    views: groups.at(0),
-    lists: groups.at(-1),
+): (group: LibraryGroup | null) => CutShortRead[] {
+  const home: Record<CutShortRead, LibraryGroup | null> = {
+    views: groups.at(0) ?? null,
+    lists: groups.at(-1) ?? null,
   };
   return (group) =>
     (["views", "lists"] as const).filter(

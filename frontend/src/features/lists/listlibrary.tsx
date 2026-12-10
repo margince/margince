@@ -21,7 +21,9 @@ import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { RECORDS_COUNT_LABEL, viewOf } from "../../lib/filtersaddress";
+import { labelFor, valueFor } from "../../lib/labelfor";
 import { leadsOpeningFilters } from "../../lib/leads.address";
+import type { List, ListRecordType } from "../../lib/lists.queries";
 import { useMe } from "../../lib/session";
 import { EditFilterAction, mayEditFilter } from "./filterlistedit";
 import {
@@ -33,12 +35,10 @@ import {
   nameOf,
   typeOf,
 } from "./library";
-import "./library.css";
-import { labelFor, valueFor } from "../../lib/labelfor";
-import type { List, ListRecordType } from "../../lib/lists.queries";
 import { TypeGlyph } from "./librarykinds";
 import { useListAudienceLabel } from "./listsharing";
 import { DeleteViewAction, RenameViewAction } from "./viewactions";
+import "./library.css";
 
 /** A list's record type, in the reader's words. */
 export const RECORD_TYPE_LABEL: Record<ListRecordType, MessageKey> = {
@@ -142,7 +142,11 @@ export function LibraryTable({
     {
       key: "kind",
       header: t("lists.col.kind"),
-      render: (item) => <LibraryKind item={item} />,
+      render: (item) => (
+        <span className="library-kind-cell">
+          <LibraryKind item={item} />
+        </span>
+      ),
     },
     {
       key: "records",

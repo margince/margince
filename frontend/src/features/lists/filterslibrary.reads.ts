@@ -17,7 +17,11 @@ import type { UrlParams } from "../../lib/urlstate";
 import { filterSentence, useSentenceWords } from "./filtersentence";
 import { mergeReferencedIds, referencedIdsOf } from "./filtersentence.names";
 import {
+  type CutShortRead,
+  cutShortNotes,
   type GroupRead,
+  isCut,
+  isFirstRun,
   type LibraryCut,
   type LibraryGroup,
   type LibraryItem,
@@ -25,6 +29,7 @@ import {
   resourceOf,
   sortForReader,
   treeOf,
+  visibleGroups,
   withFound,
 } from "./library";
 
@@ -163,6 +168,52 @@ function useServerSearch(cut: LibraryCut, capped: boolean) {
       asked &&
       (q !== typed || searched.isPending || searched.isPlaceholderData),
   };
+}
+
+export type LibraryLayout = Readonly<{
+  firstRun: boolean;
+  narrowed: boolean;
+  groups: readonly LibraryGroup[];
+  /** The cut left no row, and every read that could hold one has answered. */
+  cutEmpty: boolean;
+  notesOf: (group: LibraryGroup | null) => CutShortRead[];
+}>;
+
+/** Which groups the page draws for the rows the cut leaves, and where each
+ * cut-short read is said. */
+export function libraryLayout(
+  cut: LibraryCut,
+  reads: LibraryReads,
+  shown: readonly LibraryItem[],
+  readerId: string | undefined,
+  listsOn: boolean,
+): LibraryLayout {
+  const hasItems =
+    !isFirstRun(reads.items) || (cut.archived && reads.items.length > 0);
+  const firstRun = reads.settled && !reads.failed && !hasItems;
+  const narrowed = isCut(cut);
+  const groups = firstRun
+    ? []
+    : visibleGroups(
+        listsOn ? ["mine", "shared"] : ["mine"],
+        shown,
+        readerId,
+        narrowed,
+        reads.readOf,
+      );
+  // Nothing matched only once every read, a capped library's server search
+  // included, has answered: until then the match may be out or refused.
+  const cutEmpty =
+    reads.settled &&
+    !reads.failed &&
+    narrowed &&
+    hasItems &&
+    shown.length === 0;
+  const notesOf = cutShortNotes(groups, {
+    views: reads.viewsTruncated,
+    lists: reads.listsTruncated,
+  });
+  return { firstRun, narrowed, groups, cutEmpty, notesOf };
 }
 
 /** `value` once it has held still as long as the list search waits. */

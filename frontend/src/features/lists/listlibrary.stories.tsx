@@ -158,7 +158,7 @@ export const SharedRowsDark: Story = {
 };
 
 // Folded by the table's own width, the kind, the count and who can find it
-// move under the name, and ⋯ stays at the row's end.
+// move under the name. A list's pencil, where it has one, stays at the end.
 export const FoldedAtPhoneWidth: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],

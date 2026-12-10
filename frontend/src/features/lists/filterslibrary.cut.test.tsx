@@ -135,6 +135,52 @@ describe("a read the server cut short", () => {
     expect(within(shared).getByText(lists)).toBeInTheDocument();
     expect(within(shared).queryByText(views)).toBeNull();
   });
+
+  it("is said under the no-hits line when the cut leaves no group, since the match may be past the cap", async () => {
+    window.location.hash = "#/filters?type=deals";
+    const { wrapper } = mountFilters({
+      listsOn: true,
+      views: [BERLIN, FLEET],
+      lists: [DINNER, THEIRS],
+      truncated: true,
+    });
+    render(<FiltersScreen />, { wrapper });
+    expect(
+      await screen.findByText(en["filters.library.noTypeHits.deals"]),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region")).toBeNull();
+    for (const note of [
+      en["filters.library.truncatedViews_other"],
+      en["filters.library.truncatedLists_other"],
+    ]) {
+      expect(
+        screen.getByText(note.replace("{count}", "2")),
+      ).toBeInTheDocument();
+    }
+  });
+});
+
+describe("the archived switch's note", () => {
+  it("says no list is archived when the whole lists read holds none", async () => {
+    window.location.hash = "#/filters?archived=1";
+    const { wrapper } = mountFilters({ listsOn: true, lists: [DINNER] });
+    render(<FiltersScreen />, { wrapper });
+    expect(
+      await screen.findByText(en["filters.library.noneArchived"]),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing when the lists read stopped at its cap, since one may be past it", async () => {
+    window.location.hash = "#/filters?archived=1";
+    const { wrapper } = mountFilters({
+      listsOn: true,
+      lists: [DINNER],
+      truncated: true,
+    });
+    render(<FiltersScreen />, { wrapper });
+    await screen.findByText(DINNER.name);
+    expect(screen.queryByText(en["filters.library.noneArchived"])).toBeNull();
+  });
 });
 
 describe("a failed read's cause", () => {

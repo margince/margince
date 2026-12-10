@@ -14,19 +14,20 @@ import { useListsAvailable } from "../../lib/lists.queries";
 import { useMe } from "../../lib/session";
 import { useUrlParams } from "../../lib/urlstate";
 import { useFoldedViewport } from "../../lib/viewport";
-import { LibraryGroupPanel } from "./filterslibrary.group";
-import { cutOf, useCaptions, useLibraryReads } from "./filterslibrary.reads";
+import { CutShortNotes, LibraryGroupPanel } from "./filterslibrary.group";
+import {
+  cutOf,
+  libraryLayout,
+  useCaptions,
+  useLibraryReads,
+} from "./filterslibrary.reads";
 import { FirstRun, NoHits, ReadsFailed } from "./filterslibrary.states";
 import { LibraryToolbar } from "./filterslibrary.toolbar";
 import {
   cutLibrary,
-  cutShortNotes,
   groupOf,
-  isCut,
-  isFirstRun,
   type LibraryGroup,
   listsLanding,
-  visibleGroups,
 } from "./library";
 import { NewFilterAction } from "./newfilter";
 import { NewShortlistAction } from "./newshortlist";
@@ -45,36 +46,18 @@ export function FiltersLibrary({
   const reads = useLibraryReads(cut, listsOn);
   const captionOf = useCaptions(reads.items);
   const shown = cutLibrary(reads.items, cut, captionOf);
-  const hasItems =
-    !isFirstRun(reads.items) || (cut.archived && reads.items.length > 0);
-  const firstRun = reads.settled && !reads.failed && !hasItems;
-  const narrowed = isCut(cut);
-  const groups = firstRun
-    ? []
-    : visibleGroups(
-        listsOn ? ["mine", "shared"] : ["mine"],
-        shown,
-        readerId,
-        narrowed,
-        reads.readOf,
-      );
+  const { firstRun, narrowed, groups, cutEmpty, notesOf } = libraryLayout(
+    cut,
+    reads,
+    shown,
+    readerId,
+    listsOn,
+  );
   const anchors = useAnchorFocus(
     anchor,
     anchor === "lists" && listsOn ? listsLanding(shown, readerId) : "mine",
     reads.settled,
   );
-  // Nothing matched only once every read, a capped library's server search
-  // included, has answered: until then the match may be out or refused.
-  const cutEmpty =
-    reads.settled &&
-    !reads.failed &&
-    narrowed &&
-    hasItems &&
-    shown.length === 0;
-  const notesOf = cutShortNotes(groups, {
-    views: reads.viewsTruncated,
-    lists: reads.listsTruncated,
-  });
   const focus = useFocusTargets();
   return (
     <div className="wrap library-page page-pane">
@@ -94,7 +77,10 @@ export function FiltersLibrary({
         (reads.searchPending ? (
           <PendingBody label={t("filters.searching")} visible />
         ) : (
-          <NoHits cut={cut} onUndone={focus.toSearch} />
+          <>
+            <NoHits cut={cut} onUndone={focus.toSearch} />
+            <CutShortNotes notes={notesOf(null)} reads={reads} />
+          </>
         ))}
       {/* The first-run state takes the saved-views group's place, so the group
           a deleted last view handed focus to stays mounted and keeps it. */}
