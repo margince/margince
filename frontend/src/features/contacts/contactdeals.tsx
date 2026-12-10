@@ -26,7 +26,7 @@ import { openValue } from "../../lib/openvalue";
 import { dealRoleLabel } from "../../lib/recordlabels";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ContactDealRooms } from "./contactdealrooms";
-import { useSeatEdit } from "./contactdealseat";
+import { SeatEdit } from "./contactdealseat";
 import "./contacttabs.css";
 
 type Contact360 = components["schemas"]["Contact360"];
@@ -371,7 +371,6 @@ export function ContactDealsTab({
     loading,
   );
   const committee = view?.commercial?.committee ?? [];
-  const editSeat = useSeatEdit(view?.contact.id, cards.length > 0);
   return (
     <div className="record-stack">
       <Panel
@@ -410,7 +409,11 @@ export function ContactDealsTab({
                 <DealTile
                   key={role.relationship_id}
                   role={role}
-                  edit={editSeat(role)}
+                  edit={
+                    view?.contact.id ? (
+                      <SeatEdit contactId={view.contact.id} role={role} />
+                    ) : undefined
+                  }
                 />
               ))}
             </ul>

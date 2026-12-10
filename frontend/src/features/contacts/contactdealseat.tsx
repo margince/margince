@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import type { Relationship } from "../../components/relationships";
@@ -16,39 +15,39 @@ type DealRole = NonNullable<
   components["schemas"]["Contact360"]["deal_roles"]
 >["data"][number];
 
-// Each seat's Edit, for a reader who may change one. The deal's Committee card
-// lists only current seats, so an ended seat's dates are corrected here.
-export function useSeatEdit(
-  contactId: string | undefined,
-  anySeat: boolean,
-): (role: DealRole) => ReactNode {
+/**
+ * SeatEdit is one seat's Edit, for a reader who may change it. The deal's
+ * Committee card lists only current seats, so an ended seat's dates are
+ * corrected here. Every card shares one read of the contact's seat edges.
+ */
+export function SeatEdit({
+  contactId,
+  role,
+}: Readonly<{ contactId: string; role: DealRole }>) {
   const t = useT();
   const canUpdate = useCanWrite("relationship", "update");
-  const scope = { contact_id: contactId ?? "" };
+  const scope = { contact_id: contactId };
   const edges = useQuery({
     queryKey: [...scopeQueryKey(scope), "deal_stakeholder", "every-page"],
     queryFn: () => fetchEverySeat(scope),
-    enabled: canUpdate && anySeat && contactId != null,
+    enabled: canUpdate,
   });
-  const byId = new Map((edges.data ?? []).map((edge) => [edge.id, edge]));
-  return (role) => {
-    const edge = byId.get(role.relationship_id);
-    // A grant withdrawn after the read keeps the cached edges, not the verb.
-    if (!canUpdate || !edge) {
-      return null;
-    }
-    return (
-      <span className="ct-seat-edit">
-        <EditRelationshipAction
-          rel={edge}
-          scope={scope}
-          label={t("contact.deals.editSeat", {
-            deal: role.deal_title ?? t("contact.deals.untitled"),
-          })}
-        />
-      </span>
-    );
-  };
+  const edge = edges.data?.find((seat) => seat.id === role.relationship_id);
+  // A grant withdrawn after the read keeps the cached edges, not the verb.
+  if (!canUpdate || !edge) {
+    return null;
+  }
+  return (
+    <span className="ct-seat-edit">
+      <EditRelationshipAction
+        rel={edge}
+        scope={scope}
+        label={t("contact.deals.editSeat", {
+          deal: role.deal_title ?? t("contact.deals.untitled"),
+        })}
+      />
+    </span>
+  );
 }
 
 // Every seat edge of the contact, page by page. A seat whose edge sits past
