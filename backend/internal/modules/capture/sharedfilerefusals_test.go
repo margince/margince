@@ -14,8 +14,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// A shared mailbox has no seat behind it, so the file import's admin check is
-// the only gate before any database work.
+// A shared mailbox has no seat behind it, so the file import's admin check
+// runs before any database work.
 func TestOnlyASignedInAdminImportsAFileIntoASharedMailbox(t *testing.T) {
 	callers := map[string]context.Context{
 		"no caller": context.Background(),
