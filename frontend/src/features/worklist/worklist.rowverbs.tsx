@@ -5,7 +5,7 @@
 // Less common actions stay in the menu.
 
 import { Sparkles } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { faceClass } from "../../design-system/button";
@@ -41,6 +41,10 @@ import { replyIsTheMove } from "./worklist.reply";
 import { TakeVerb } from "./worklist.take";
 
 /** Every verb a row carries: Done, the lane's answer, then the row's menu. */
+/** A surface that draws rows as calm cards keeps one line of verbs on each,
+ *  as a framed card does: the lane's equal verbs fold into the menu. */
+export const FoldsEqualVerbs = createContext(false);
+
 export function RowActs({
   item,
   title,
@@ -117,7 +121,8 @@ export function RowActs({
   );
   // A card keeps one line of verbs: its answer, Done and the way on. The
   // lane's equal verbs and the take are folded into the menu there.
-  const folds = foldsEquals(item, equals, framed);
+  const calmCards = useContext(FoldsEqualVerbs);
+  const folds = foldsEquals(item, equals, framed || calmCards);
   const equalVerbs = (
     <>
       {equals}

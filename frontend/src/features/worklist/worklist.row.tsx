@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { MayBeDone } from "../../components/maybedone";
 import { subjectChipped } from "../../components/taskmeta";
 import { TaskNextStepsPending } from "../../components/tasknextsteps";
@@ -56,7 +56,7 @@ import {
   useListed,
 } from "./worklist.row.captions";
 import { CompactRowLine, type RowReadings } from "./worklist.row.compact";
-import { RowActs } from "./worklist.rowverbs";
+import { FoldsEqualVerbs, RowActs } from "./worklist.rowverbs";
 import "./worklist.row.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import { PreparationNote } from "./worklist.ready";
@@ -198,6 +198,7 @@ export function WorklistRow({
   // The due day is the server's bucket, counted on the company's clock (B1),
   // so the day comparison and the due-day text read that clock.
   const companyZone = useCompanyZone();
+  const marks = useTitleMarks(item, titleMarks);
   // Inside the drawer a row's record links carry the way back to it.
   const listed = useListed();
   const target = rowHref(item);
@@ -349,7 +350,7 @@ export function WorklistRow({
               titleEnd={titleEnd}
               underTitle={underTitle}
               chipped={chipped}
-              marks={titleMarks}
+              marks={marks}
             />
           )}
           <BusinessReplyLine item={item} href={href} density={density} />
@@ -444,6 +445,13 @@ function joinedMenu(surface: ReactNode, lane: ReactNode): ReactNode {
       {lane}
     </>
   );
+}
+
+// On calm cards a task's due day is its one state: the chip line says it with
+// the date, so the title does not say it again.
+function useTitleMarks(item: WorklistItem, titleMarks: boolean): boolean {
+  const calmCards = useContext(FoldsEqualVerbs);
+  return titleMarks && !(calmCards && item.source === "task" && item.due_at);
 }
 
 function framedName(

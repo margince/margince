@@ -159,3 +159,32 @@
   position: relative;
   z-index: 1;
 }
+
+/* A card reads as Home's design draws it: the title, then one quiet line of
+   what it is and whom it concerns. Its chips give up their pills for text. */
+.worklist-embedded .worklist-list > li > .worklist-row {
+  padding-inline: var(--space-4);
+  box-shadow: none;
+}
+.worklist-embedded .worklist-list .task-meta {
+  column-gap: var(--space-1);
+  row-gap: 0;
+}
+.worklist-embedded .worklist-list .task-meta > .chip {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.worklist-embedded .worklist-list .task-meta > .chip > svg {
+  display: none;
+}
+.worklist-embedded .worklist-list .task-meta > .chip + .chip::before {
+  content: "·";
+  color: var(--textSecondary);
+}
+.worklist-embedded .worklist-list .task-meta > .chip-link:hover {
+  color: var(--textPrimary);
+  text-decoration: underline;
+}

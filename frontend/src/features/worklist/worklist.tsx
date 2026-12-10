@@ -16,6 +16,7 @@ import {
 } from "./worklist.queries";
 import "./worklist.css";
 import "./worklist.embedded.css";
+import { FoldsEqualVerbs } from "./worklist.rowverbs";
 
 // The Worklist: one ranked list, not fourteen lanes.
 //
@@ -106,75 +107,77 @@ export function WorklistScreen({
   const queue = day.data ? loadedQueue(day.data.pages) : [];
   useWarmMeetingBriefs(queue, scope, owner);
   return (
-    <div className={shellClass(embedded)}>
-      {/* No label: the shell already heads this page, and a second "Worklist"
+    <FoldsEqualVerbs.Provider value={embedded}>
+      <div className={shellClass(embedded)}>
+        {/* No label: the shell already heads this page, and a second "Worklist"
           would be announced twice and nest an h3 above the queue's own h2. */}
-      {/* The way BACK, drawn OUTSIDE the surface state.
+        {/* The way BACK, drawn OUTSIDE the surface state.
           A named owner this reader may not open answers 403, so the day fails
           to load and the body — the owner picker with it — never renders.
           Without this the reader is stranded on a page whose only control is
           gone, and reloading is the way out. */}
-      {owner !== "" && (state === "failed" || state === "withheld") && (
-        <Button onClick={() => setOwner("")}>
-          {t("worklist.owner.backToMine")}
-        </Button>
-      )}
-      <SurfaceState
-        state={state}
-        emptyLabel={t("worklist.clear")}
-        loadingLabel={t("worklist.loading")}
-        detail={
-          refused
-            ? { withheldReason: t("worklist.owner.refused") }
-            : { onRetry: () => void day.refetch() }
-        }
-      >
-        {loadedDay && (
-          <WorklistBody
-            embedded={embedded}
-            day={loadedDay}
-            walk={walk}
-            // Refreshing starts a NEW walk, which is what brings in the work
-            // that arrived behind the reader — and a refetch is NOT that: it
-            // re-runs every loaded page with its own cursor, so a reader who
-            // had paged once resumed the walk they were asking to leave.
-            onRefresh={refreshWalk}
-            queue={queue}
-            scope={scope}
-            view={view}
-            filter={filter}
-            owner={owner}
-            selectedId={selectedId}
-            onScope={setScope}
-            onView={setView}
-            onFilter={setFilter}
-            onOwner={setOwner}
-            onSelect={setSelectedId}
-            onOpenEmail={setOpenEmail}
-            cursor={day.data?.pages.at(-1)?.next_cursor ?? undefined}
-            complete={listIsComplete(day.data?.pages.at(-1))}
-            loadingMore={day.isFetchingNextPage}
-            moreFailed={day.isFetchNextPageError}
-            onMore={() => void day.fetchNextPage()}
-          />
+        {owner !== "" && (state === "failed" || state === "withheld") && (
+          <Button onClick={() => setOwner("")}>
+            {t("worklist.owner.backToMine")}
+          </Button>
         )}
-      </SurfaceState>
-      {/* One drawer over the whole queue, at page level rather than inside a
+        <SurfaceState
+          state={state}
+          emptyLabel={t("worklist.clear")}
+          loadingLabel={t("worklist.loading")}
+          detail={
+            refused
+              ? { withheldReason: t("worklist.owner.refused") }
+              : { onRetry: () => void day.refetch() }
+          }
+        >
+          {loadedDay && (
+            <WorklistBody
+              embedded={embedded}
+              day={loadedDay}
+              walk={walk}
+              // Refreshing starts a NEW walk, which is what brings in the work
+              // that arrived behind the reader — and a refetch is NOT that: it
+              // re-runs every loaded page with its own cursor, so a reader who
+              // had paged once resumed the walk they were asking to leave.
+              onRefresh={refreshWalk}
+              queue={queue}
+              scope={scope}
+              view={view}
+              filter={filter}
+              owner={owner}
+              selectedId={selectedId}
+              onScope={setScope}
+              onView={setView}
+              onFilter={setFilter}
+              onOwner={setOwner}
+              onSelect={setSelectedId}
+              onOpenEmail={setOpenEmail}
+              cursor={day.data?.pages.at(-1)?.next_cursor ?? undefined}
+              complete={listIsComplete(day.data?.pages.at(-1))}
+              loadingMore={day.isFetchingNextPage}
+              moreFailed={day.isFetchNextPageError}
+              onMore={() => void day.fetchNextPage()}
+            />
+          )}
+        </SurfaceState>
+        {/* One drawer over the whole queue, at page level rather than inside a
           row: two mounted dialogs would be two `aria-modal` elements, and the
           day stays legible behind the message being read. */}
-      {/* A reply sent from the drawer refreshes the queue, exactly as the
+        {/* A reply sent from the drawer refreshes the queue, exactly as the
           row's own Reply does. Without it the message a rep just answered
           keeps its place in the waiting lane and keeps offering to answer it,
           which is the one thing this lane exists to stop saying. Invalidated
           rather than reset: the walk stays where the reader had paged it. */}
-      <OpenEmailDrawer
-        activityId={openEmail}
-        zone={readerZone}
-        onClose={() => setOpenEmail(null)}
-        onReplySent={() =>
-          void queryClient.invalidateQueries({ queryKey: worklistKey })
-        }
-      />
-    </div>
+        <OpenEmailDrawer
+          activityId={openEmail}
+          zone={readerZone}
+          onClose={() => setOpenEmail(null)}
+          onReplySent={() =>
+            void queryClient.invalidateQueries({ queryKey: worklistKey })
+          }
+        />
+      </div>
+    </FoldsEqualVerbs.Provider>
   );
 }
