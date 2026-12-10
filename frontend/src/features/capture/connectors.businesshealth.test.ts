@@ -5,6 +5,7 @@ import {
   awaitingFirstPoll,
   businessAccountProgress,
   businessAccountState,
+  credentialRefusal,
   deliveriesRefused,
   filingDelayed,
   mediaFailureReason,
@@ -83,6 +84,26 @@ it("explains missing messaging permission without asking for new credentials", (
       () => "unused",
     ),
   ).toBe(en["connectors.business.permissionHelp"]);
+});
+
+it("says why the provider refused the credentials, in the provider's words", () => {
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const meta = "connectors.whatsapp.tokenRefused" as const;
+  expect(credentialRefusal({ status: "reauth_required" }, say, meta)).toBe(
+    en[meta],
+  );
+  expect(credentialRefusal({ status: "connected" }, say, meta)).toBeNull();
+  expect(
+    credentialRefusal({ status: "reauth_required" }, say, undefined),
+  ).toBeNull();
+  expect(
+    credentialRefusal(
+      { status: "reauth_required", tokenRenewalRefusal: "grant_refused" },
+      say,
+      meta,
+    ),
+  ).toBe(en["connectors.zalo.renewal.grantRefused"]);
 });
 
 it("keeps credential guidance visible while capture is off", () => {

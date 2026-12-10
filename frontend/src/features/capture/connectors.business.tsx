@@ -46,10 +46,10 @@ import {
   businessAccountProgressLines,
   businessAccountState,
   colleagueBatchReasons,
+  credentialRefusal,
   deliveriesRefused,
   mediaFailureReason,
   refusalReason,
-  renewalRefusalReason,
   retainsFailedWork,
   tokenRenewalTimes,
 } from "./connectors.businesshealth";
@@ -478,18 +478,6 @@ function BusinessAccountRow({
       </ProviderRow>
     </div>
   );
-}
-
-/** Why the provider refused the account's credentials, in its own words. */
-function credentialRefusal(
-  account: BusinessAccount,
-  t: ReturnType<typeof useT>,
-  reauthCopy: MessageKey | undefined,
-): string | null {
-  const renewal = renewalRefusalReason(account, t);
-  if (renewal || account.status !== "reauth_required" || !reauthCopy)
-    return renewal;
-  return t(reauthCopy);
 }
 
 /** The row's reason, with its times on a line of their own under it. */

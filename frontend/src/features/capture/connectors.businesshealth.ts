@@ -338,6 +338,20 @@ export function renewalRefusalReason(
   return key ? t(key) : null;
 }
 
+/** Why the provider refused the account's credentials, in its own words: a
+ *  Zalo renewal refusal, or the provider's `reauthCopy` once access needs
+ *  renewing. */
+export function credentialRefusal(
+  account: Partial<ZaloHealth> & Readonly<{ status: string }>,
+  t: ReturnType<typeof useT>,
+  reauthCopy: MessageKey | undefined,
+): string | null {
+  const renewal = renewalRefusalReason(account, t);
+  if (renewal || account.status !== "reauth_required" || !reauthCopy)
+    return renewal;
+  return t(reauthCopy);
+}
+
 /** The sentences that count a Zalo OA's colleague batches, waiting first. */
 export function colleagueBatchReasons(
   account: Partial<ZaloHealth>,
