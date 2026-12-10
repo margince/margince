@@ -72,8 +72,8 @@ func TestAnInstallationThatSendsAsNoAccountParksTheReply(t *testing.T) {
 	}
 }
 
-// The reader team can change between the resolve and the wire. The last check
-// before the wire asks again, and parks a reply its sender may no longer send.
+// The reader team or the account can change between the resolve and the wire.
+// The last check before the wire asks again, and parks a reply that may not go.
 func TestAReaderRemovedBeforeTheWireParksTheReply(t *testing.T) {
 	seat, reply := ids.NewV7(), ids.New[ids.ActivityKind]()
 	user := "6601"
@@ -85,6 +85,7 @@ func TestAReaderRemovedBeforeTheWireParksTheReply(t *testing.T) {
 		"still a reader":    {nil, outcomeUndecided},
 		"left the team":     {ErrNotMailboxReader, OutcomeParked},
 		"window closed":     {ErrReplyWindowClosed, OutcomeParked},
+		"disconnected":      {ErrNoMailbox, OutcomeParked},
 		"a transient fault": {errors.New("db timed out"), OutcomeRetry},
 	} {
 		t.Run(name, func(t *testing.T) {
