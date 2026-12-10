@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { components } from "../../../api/schema";
-import type { StandingVerdict } from "../../../design-system/howitstands";
 import { UTC_ZONE } from "../../../format/timezone";
 import { translate } from "../../../i18n";
+import type { StandingVerdict } from "../../../lib/standingverdict";
 import { deal, stages } from "../deals.testkit";
 import type { DealStandingInputs } from "./dealstanding";
 import { openDealVerdict } from "./dealverdict";
@@ -193,12 +193,8 @@ describe("an open deal's verdict", () => {
     });
   });
 
-  it("calls a deal with nothing filed not started", () => {
-    expect(verdictFor({ last_activity_at: null })).toEqual({
-      word: t("deal.verdict.notStarted"),
-      sentence: t("deal.verdict.nothingFiled"),
-      tone: "neutral",
-    });
+  it("leaves a deal with nothing filed to the card, whose driver says so", () => {
+    expect(verdictFor({ last_activity_at: null })).toBe(written);
   });
 
   it("keeps a named blocker over every recorded fact", () => {

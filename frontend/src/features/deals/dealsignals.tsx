@@ -37,7 +37,7 @@ const RISK_TONE: Record<DealCoverageRisk["kind"], SignalTone> = {
   coverage_gap: "warning",
 };
 
-const RISK_LABELS: Record<DealCoverageRisk["kind"], MessageKey> = {
+export const RISK_LABELS: Record<DealCoverageRisk["kind"], MessageKey> = {
   champion_left: "coverage.risk.champion_left",
   stakeholder_left: "coverage.risk.stakeholder_left",
   going_cold: "coverage.risk.going_cold",

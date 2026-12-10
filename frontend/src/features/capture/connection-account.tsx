@@ -8,6 +8,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderRow } from "../../design-system/providerrow";
 import { Chip } from "../../design-system/readings";
@@ -341,7 +342,7 @@ function AccountDialogs({
   );
 }
 
-/** The verbs about the account as a whole, in words. */
+/** The verbs about the account as a whole. */
 function AccountMenu({
   account,
   name,
@@ -369,24 +370,37 @@ function AccountMenu({
   const vendor = vendorOfAccount(account);
   const mail = account.mail;
   return (
-    <OverflowMenu label={t("connectors.account.menu", { account: name })}>
-      {canConnect && vendor && (
-        <Button onClick={onBringsIn}>{t("connectors.menu.bringsIn")}</Button>
-      )}
-      {canConnect && vendor && mail && !isLiveRun(mail.backfill?.state) && (
-        <Button onClick={onImport}>{t("connectors.menu.importOlder")}</Button>
-      )}
-      {canConnect && account.key !== "test_mailbox" && reconnectInMenu && (
-        <Button onClick={onReconnect}>{t("connectors.reconnect")}</Button>
-      )}
-      {onUseForNewMail && (
-        <Button onClick={onUseForNewMail}>
-          {t("connectors.menu.useForNewMail")}
+    <OverflowMenu
+      label={t("connectors.account.menu", { account: name })}
+      glyphs="action"
+    >
+      <MenuGroup>
+        {canConnect && vendor && (
+          <Button action="changeAreas" onClick={onBringsIn}>
+            {t("connectors.menu.bringsIn")}
+          </Button>
+        )}
+        {canConnect && vendor && mail && !isLiveRun(mail.backfill?.state) && (
+          <Button action="importActivities" onClick={onImport}>
+            {t("connectors.menu.importOlder")}
+          </Button>
+        )}
+        {canConnect && account.key !== "test_mailbox" && reconnectInMenu && (
+          <Button action="reconnect" onClick={onReconnect}>
+            {t("connectors.reconnect")}
+          </Button>
+        )}
+        {onUseForNewMail && (
+          <Button action="send" onClick={onUseForNewMail}>
+            {t("connectors.menu.useForNewMail")}
+          </Button>
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        <Button action="disconnect" variant="danger" onClick={onDisconnect}>
+          {t("connectors.disconnect")}
         </Button>
-      )}
-      <Button variant="danger" onClick={onDisconnect}>
-        {t("connectors.disconnect")}
-      </Button>
+      </MenuGroup>
     </OverflowMenu>
   );
 }

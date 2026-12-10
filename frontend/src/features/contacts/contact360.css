@@ -333,21 +333,7 @@
   }
 }
 
-/* The strength ring with the newest change of band under it. */
-.pe-standing-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  max-inline-size: 140px;
-}
-.pe-standing-caption {
-  margin: 0;
-  text-align: center;
-  color: var(--textSecondary);
-}
-
-/* The Overview's cards under How it stands: two columns while each keeps
+/* The Overview's cards under the Focus card: two columns while each keeps
    300px, one below that. */
 .pe-overview-grid {
   display: grid;
@@ -383,7 +369,6 @@
 .pe-card-link.btn.btn-link {
   min-block-size: 0;
   padding: 0;
-  font: var(--fontBodySmall);
 }
 .pe-card-open.btn.btn-link {
   min-block-size: 0;

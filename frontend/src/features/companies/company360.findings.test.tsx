@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TaskQuickActions, useTaskUpdate } from "../../components/taskactions";
 import { en as englishCopy } from "../../i18n/en";
 import { taskWriteKeys } from "../../lib/activitykeys";
+import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import { SentenceList } from "../records/record360";
 import { CompanyScreen } from "./companies";
 import {
@@ -517,6 +518,26 @@ describe("company view — the account's own tabs", () => {
 describe("company view — the account's primary actions", () => {
   it("offers logging what happened and setting what happens next, as separate verbs", async () => {
     stub(view());
+    // A seat that may log: a verb this reader may not use is left out.
+    const served = globalThis.fetch;
+    vi.stubGlobal("fetch", (request: Request) =>
+      new URL(request.url).pathname.endsWith("/v1/me")
+        ? Promise.resolve(
+            new Response(
+              JSON.stringify(
+                meFixture({
+                  allow: {
+                    ...READS_RECORDS,
+                    company: ["read", "update"],
+                    activity: ["read", "create"],
+                  },
+                }),
+              ),
+              { headers: { "content-type": "application/json" } },
+            ),
+          )
+        : served(request),
+    );
     renderCompany();
     await screen.findByRole("complementary", { name: "Context" });
 
@@ -532,8 +553,13 @@ describe("company view — the account's primary actions", () => {
         name: englishCopy["record.moreActions"],
       }),
     );
+    await screen.findByTestId("company-full-history");
+    const menu = document.querySelector(".overflow-menu-items");
+    if (!(menu instanceof HTMLElement)) {
+      throw new Error("the menu drew no panel");
+    }
     expect(
-      await screen.findByRole("button", { name: "Add task" }),
+      within(menu).getByRole("button", { name: englishCopy["log.addTask"] }),
     ).toBeTruthy();
   });
 

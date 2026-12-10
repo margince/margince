@@ -2,16 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowLeft } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
 import { AppLink } from "./applink";
 import { useAwaitedArrivalFocus } from "./arrivalfocus";
 import { Avatar } from "./atoms";
+import type { AvatarKind } from "./avatarfallback";
 import { EditableValue } from "./editablevalue";
 import { useFieldEditor } from "./fieldeditdialog";
 import { Heading } from "./heading";
 import { NameDialog } from "./namedialog";
+import { FlatPanelHeads } from "./panel";
 import { RecordStory } from "./recordstory";
 import type { TimelineEntry, TimelineGroup } from "./timelineentry";
 import "./pagepane.css";
@@ -53,12 +55,18 @@ export type RecordViewProps = Readonly<{
   // absent draws the deterministic monogram, which is the floor for every
   // record type that has no image at all.
   avatarSrc?: string | null;
-  // One line under the name that is the record's standing (the company's
-  // editable lifecycle badge), where a reader looks for it first.
+  // The linked company's logo, laid on the mark of a contact, lead or deal.
+  avatarBadge?: string | null;
+  // What the record is, drawn as the mark's silhouette when it has no image.
+  avatarKind?: AvatarKind;
+  // Who the record is, one fact per element: a contact's role and employer, a
+  // deal's account and value. The head joins them on one line under the name.
   nameBadge?: ReactNode;
-  // One line of joined facts, or a node for a record that needs structure
-  // under its name.
+  // More facts for the same line, after `nameBadge`.
   subtitle?: ReactNode;
+  // One quiet line under the pills for what is not identity. It holds the best
+  // way in, an offer to link a match, or the project a deal delivers into.
+  meta?: ReactNode;
   // A closing strip in the head (the contact's facts).
   badges?: ReactNode;
   // The record's state as pills: warmth, last touch, owner.
@@ -69,7 +77,7 @@ export type RecordViewProps = Readonly<{
   // The record's verbs, in the head under the pills.
   actions?: ReactNode;
   // The record's own id, which keys its mark. Every list row and card drawing
-  // this record passes the same key, so the head wears the same mesh.
+  // this record passes the same key, so the head wears the same tone.
   identity: string;
   // Full-width content over the feed that describes the whole record: its
   // readings, its stepper, the sentence that refuses an edit.
@@ -102,13 +110,8 @@ export type RecordViewProps = Readonly<{
 }>;
 
 /**
- * The record as two cards. On the left, who the record is (its mark, name,
- * lines, pills and verbs) over its details. On the right, the tabs over the
- * open tab's feed. The DOM runs in the order the cards are drawn, so the
- * page's one `h1` is read before the feed.
- *
- * The details sit beside the feed and scroll with the page, and fold above it
- * once the row has no room for both cards.
+ * The record as two cards, its details beside the tabs' feed. The DOM runs in
+ * the order they are drawn, so the page's one `h1` is read before the feed.
  */
 export function RecordView({
   aside,
@@ -126,10 +129,11 @@ export function RecordView({
   ...head
 }: RecordViewProps) {
   const t = useT();
+  const details = usePublishedColumnHeight();
   return (
     <div className="record-split">
       <div className="record-split-row">
-        <div className="page-pane record-split-details">
+        <div className="page-pane record-split-details" ref={details}>
           <RecordHead {...head} />
           {aside && (
             <aside className="record-aside" aria-label={t("record.context")}>
@@ -145,7 +149,9 @@ export function RecordView({
           )}
           <div className="record-split-feed arrive-stack">
             {band && <div className="record-band">{band}</div>}
-            {children}
+            {/* Every pane in the feed is a section of one sheet, so each title
+                stands at one size beside its verbs. */}
+            <FlatPanelHeads value>{children}</FlatPanelHeads>
             {timeline && (
               <RecordStory
                 timeline={timeline}
@@ -165,12 +171,34 @@ export function RecordView({
   );
 }
 
+// The details column's height as `--detailsH`, which its sticky offset reads
+// to hold a column taller than the scroller by its bottom edge (recordview.css).
+function usePublishedColumnHeight() {
+  const column = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = column.current;
+    if (element === null || typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const publish = () =>
+      element.style.setProperty("--detailsH", `${element.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return column;
+}
+
 function RecordHead({
   name,
   rename,
   avatarSrc,
+  avatarBadge,
+  avatarKind,
   nameBadge,
   subtitle,
+  meta,
   pulse,
   latest,
   badges,
@@ -181,8 +209,11 @@ function RecordHead({
   | "name"
   | "rename"
   | "avatarSrc"
+  | "avatarBadge"
+  | "avatarKind"
   | "nameBadge"
   | "subtitle"
+  | "meta"
   | "pulse"
   | "latest"
   | "badges"
@@ -190,21 +221,31 @@ function RecordHead({
   | "identity"
 >) {
   return (
-    <header className="record-split-head">
-      <div className="record-split-identity">
-        <Avatar name={name} identity={identity} src={avatarSrc} size="md" />
-        {rename ? (
-          <RecordName name={name} rename={rename} />
-        ) : (
-          <RecordTitle name={name}>{name}</RecordTitle>
-        )}
-      </div>
-      {nameBadge && <div className="record-split-lines">{nameBadge}</div>}
-      {subtitle && <div className="record-split-lines">{subtitle}</div>}
+    <header className="panel record-split-head">
+      <Avatar
+        name={name}
+        identity={identity}
+        src={avatarSrc}
+        badge={avatarBadge}
+        kind={avatarKind}
+        size="xl"
+      />
+      {rename ? (
+        <RecordName name={name} rename={rename} />
+      ) : (
+        <RecordTitle name={name}>{name}</RecordTitle>
+      )}
+      {(nameBadge || subtitle) && (
+        <div className="record-split-lines">
+          {nameBadge}
+          {subtitle}
+        </div>
+      )}
       {pulse && <div className="record-split-pills">{pulse}</div>}
-      {latest}
+      {meta && <div className="record-split-meta">{meta}</div>}
+      {latest && <div className="record-split-latest">{latest}</div>}
       {actions && <div className="record-split-verbs">{actions}</div>}
-      {badges}
+      {badges && <div className="record-split-foot">{badges}</div>}
     </header>
   );
 }

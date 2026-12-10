@@ -103,14 +103,17 @@ type fakeAPI struct {
 	estimate         int
 	estimateAfter    time.Time
 	listIDs          []string
-	sentIDs          map[string]bool // listed ids Graph filed under Sent Items
-	junkIDs          map[string]bool // listed ids Graph filed under Junk Email
-	archiveIDs       map[string]bool // listed ids Graph filed under Archive
-	estimateFolders  []string        // the folder ids the estimates were asked to count
-	estimateByFolder map[string]int  // per-folder counts, keyed by folder id
-	subfolderIDs     map[string]bool // listed ids Graph filed under a subfolder of Archive
-	noArchive        bool            // the mailbox never created an Archive folder
-	skipIDs          map[string]bool // ids GetMIME refuses as a per-message drop
+	sentIDs          map[string]bool   // listed ids Graph filed under Sent Items
+	junkIDs          map[string]bool   // listed ids Graph filed under Junk Email
+	archiveIDs       map[string]bool   // listed ids Graph filed under Archive
+	estimateFolders  []string          // the folder ids the estimates were asked to count
+	estimateByFolder map[string]int    // per-folder counts, keyed by folder id
+	subfolderIDs     map[string]bool   // listed ids Graph filed under a subfolder of Archive
+	historyTree      []FolderNode      // the mailbox's folders, parents before children
+	knownFolders     map[string]bool   // opaque folder ids FolderID resolves to themselves
+	folderOf         map[string]string // listed id to the opaque folder Graph filed it under
+	noArchive        bool              // the mailbox never created an Archive folder
+	skipIDs          map[string]bool   // ids GetMIME refuses as a per-message drop
 	sentFolderErr    error
 	archiveInitIDs   []string // what Archive's anchor round lists
 	archiveInitCalls int
@@ -354,6 +357,8 @@ func (f *fakeAPI) ListAfter(_ context.Context, _ string, after time.Time, pageTo
 	for _, id := range f.listIDs {
 		folder := inboxFolderID
 		switch {
+		case f.folderOf[id] != "":
+			folder = f.folderOf[id]
 		case f.sentIDs[id]:
 			folder = sentFolderID
 		case f.junkIDs[id]:
@@ -384,6 +389,10 @@ func (f *fakeAPI) ListFolders(context.Context, string) ([]connector.NamedContain
 	return f.folders, f.foldersCut, f.foldersErr
 }
 
+func (f *fakeAPI) ListHistoryFolders(context.Context, string) ([]FolderNode, error) {
+	return f.historyTree, nil
+}
+
 func (f *fakeAPI) ListChildFolders(_ context.Context, _, parentID string) ([]connector.NamedContainer, bool, error) {
 	if parentID != archiveFolderID {
 		return nil, false, nil
@@ -393,7 +402,14 @@ func (f *fakeAPI) ListChildFolders(_ context.Context, _, parentID string) ([]con
 }
 
 func (f *fakeAPI) FolderID(_ context.Context, _, wellKnown string) (string, error) {
+	if f.knownFolders[wellKnown] {
+		return wellKnown, nil
+	}
 	switch wellKnown {
+	case "junkemail":
+		return junkFolderID, nil
+	case "deleteditems", "drafts":
+		return "", errFolderAbsent
 	case folderInbox:
 		return inboxFolderID, nil
 	case folderDeletions:

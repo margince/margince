@@ -17,6 +17,7 @@ import { Fragment, type ReactNode } from "react";
 
 import type { components } from "../api/schema";
 import { Avatar } from "../design-system/avatar";
+import { type AvatarKind, avatarKindOf } from "../design-system/avatarfallback";
 import { Chip } from "../design-system/readings";
 import { recordEnabled, useHiddenCoreFeatures } from "../lib/corefeatures";
 import { ENTITY } from "../lib/entity";
@@ -125,16 +126,21 @@ export function RecordMarkChip({
   id,
   name,
   icon,
+  kind,
   href,
   children = name,
 }: Readonly<{
   id: string;
   name: string;
   icon?: LucideIcon;
+  // The face's silhouette when no icon stands for the record; a human if unsaid.
+  kind?: AvatarKind;
   href?: string;
   children?: ReactNode;
 }>) {
-  const mark = icon ? { icon } : { lead: <Avatar name={name} identity={id} /> };
+  const mark = icon
+    ? { icon }
+    : { lead: <Avatar name={name} identity={id} kind={kind} /> };
   return (
     <Chip dense wrap appHref={href} {...mark}>
       {children}
@@ -154,10 +160,16 @@ function RecordLinkChip({ link }: Readonly<{ link: ActivityLink }>) {
       id={id}
       name={name}
       icon={icon}
+      kind={avatarKindOf(kind)}
       href={routeHash(entity.route(id))}
     />
   ) : (
-    <RecordMarkChip id={id} name={name ?? id} icon={icon}>
+    <RecordMarkChip
+      id={id}
+      name={name ?? id}
+      icon={icon}
+      kind={avatarKindOf(kind)}
+    >
       <EntityRef kind={kind} id={id} asText />
     </RecordMarkChip>
   );

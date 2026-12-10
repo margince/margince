@@ -58,7 +58,7 @@ export const Closed: Story = {
   ),
 };
 
-/** The shape inside How it stands: one bar per phase with the days spent in
+/** The shape in the stage chip's popover: one bar per phase with the days spent in
  *  it, the current bar in green, and the way out as the verb Close project.
  *  A phase not reached carries no line. */
 export const Bars: Story = {

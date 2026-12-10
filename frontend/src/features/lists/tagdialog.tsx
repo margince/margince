@@ -252,7 +252,6 @@ function SuggestionFields({
           <Textarea
             {...control}
             value={description}
-            rows={3}
             onChange={(event) => onDescription(event.target.value)}
           />
         )}

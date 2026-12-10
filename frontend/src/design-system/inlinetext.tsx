@@ -68,7 +68,6 @@ export function InlineTextControl({
     return (
       <Textarea
         {...control}
-        rows={4}
         value={draft}
         maxLength={maxLength}
         placeholder={suggested}

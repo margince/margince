@@ -282,6 +282,7 @@ function OpenedView({
           <div inert={saveQuery.isPending}>
             <OverflowMenu
               label={t("filters.library.rowMore", { name: pin.view.name })}
+              glyphs="action"
             >
               <RenameViewAction
                 view={pin.view}
@@ -299,6 +300,7 @@ function OpenedView({
               />
               {listsOn && complete && (
                 <Button
+                  action="saveAsList"
                   onClick={() => setSaving({ keep: "list", tree: draft.tree })}
                 >
                   {t("filters.view.saveAsList")}

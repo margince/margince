@@ -12264,9 +12264,13 @@ export interface paths {
          * Check a connected number with Meta, and subscribe the app when it is missing.
          * @description Reads the number from `GET /{waba-id}/phone_numbers` and the subscription from
          *     `GET /{waba-id}/subscribed_apps` with the connection's sealed token. When the token's app is
-         *     not subscribed it subscribes it with `POST` and reads the subscription again. The
-         *     connection is not changed, whatever Meta answers, so a failed check never takes a working
-         *     number offline; run it again after fixing the cause. Admin only, in a signed-in session.
+         *     not subscribed it subscribes it with `POST` and reads the subscription again. Only Meta's
+         *     verdict on the token changes the connection: a refused token (`whatsapp_token_rejected`)
+         *     moves a `connected` number to `reauth_required`, and a later check Meta accepts moves it
+         *     back. Any other failure leaves it as it was, so run the check again after fixing the cause.
+         *     Both moves apply only when the connection did not change while Meta checked, as a credential
+         *     replacement or a capture pause does. Otherwise the status stays as it was, so run the check
+         *     again. Admin only, in a signed-in session.
          *     A refusal answers `422` or `502` with a `code`: those of the number lookup,
          *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
          *     `override_callback_uri` names another address, another installation's later signup took the
@@ -16561,6 +16565,55 @@ export interface paths {
          *     surfaces honestly as 502.
          */
         post: operations["previewConnectorBackfill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connectors/{provider}/backfill/folders": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the mailbox folders a history import may read besides the standing ones.
+         * @description The optional discovery step before a history import: the folders of the connected mailbox that
+         *     the installation allows to be picked, with their paths and message counts. Inbox and Sent Items
+         *     are always read and never listed; Junk Email, Deleted Items and Drafts are never offered. An
+         *     empty list means nothing is offered, so the import reads what it always did. Folder ids are the
+         *     provider's own and differ for every mailbox, so a client passes them back as `folder_ids` to the
+         *     preview and the start. Asks the provider to list the folders, so an outage surfaces as 502.
+         */
+        get: operations["listConnectorBackfillFolders"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -34257,6 +34310,19 @@ export interface components {
              * @enum {string}
              */
             window: "none" | "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m";
+            /** @description Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read. */
+            folder_ids?: string[];
+        };
+        BackfillFolder: {
+            /** @description The provider's own folder id, valid for this mailbox only. */
+            id: string;
+            /** @description Display path from the mailbox root, for example `Customers/Acme`. */
+            path: string;
+            /** @description Messages the folder holds in all, whatever the window. The preview counts the chosen window. */
+            message_count: number;
+        };
+        BackfillFolderList: {
+            folders: components["schemas"]["BackfillFolder"][];
         };
         /** @description A separate internal-mail import is allowed only within this administrator-authorized scope and only after the mailbox owner explicitly selects it when starting. */
         InternalMailHistoryPreview: {
@@ -34309,6 +34375,8 @@ export interface components {
              * @enum {string}
              */
             window: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m";
+            /** @description Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run. */
+            folder_ids?: string[];
             /** @description Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one. */
             start_over?: boolean;
         };
@@ -36198,8 +36266,11 @@ export interface components {
             phoneNumberId: string;
             /** @description The number in the form WhatsApp shows it. Display only. */
             displayPhoneNumber: string;
-            /** @enum {string} */
-            status: "connected" | "disconnected";
+            /**
+             * @description `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
+             * @enum {string}
+             */
+            status: "connected" | "reauth_required" | "disconnected";
             /** Format: date-time */
             connectedAt: string;
             /**
@@ -40269,26 +40340,28 @@ export interface components {
         };
         /**
          * @description How cold an account has gone, counted in calendar days of the installation zone since its
-         *     stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+         *     stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+         *     message its reader may open. `active` before the first day of the ladder, `cooling` from it,
          *     `dormant` from the second and `stale` from the third. The days are the installation's
          *     `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-         *     all is `stale`.
+         *     all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+         *     then on.
          * @enum {string}
          */
-        DormancyRung: "active" | "cooling" | "dormant" | "stale";
+        DormancyRung: "new" | "active" | "cooling" | "dormant" | "stale";
         /** @description Where one account stands on the dormancy ladder, with the facts that put it there. */
         DormancyReading: {
             rung: components["schemas"]["DormancyRung"];
             /**
              * Format: date-time
-             * @description The account's stored last activity the rung is counted from. Null when it has none.
+             * @description The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
              */
             last_activity_at?: string | null;
             /** @description How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null. */
             readonly last_activity_precision?: components["schemas"]["OccurredPrecision"];
             /** @description Calendar days from `last_activity_at` to today in the installation zone. 0 when there is no activity. */
             silent_days: number;
-            /** @description True when the account has no activity recorded at all, which is why it reads as `stale`. */
+            /** @description True when the account has no activity recorded at all, which is why it reads as `new` or `stale`. */
             no_activity: boolean;
             /** @description The silent days on which `cooling`, `dormant` and `stale` begin, each from 1 to 3650 and in rising order, so a reader can see the rule. */
             ladder_days: number[];
@@ -40305,7 +40378,7 @@ export interface components {
                 status: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
                 relationship_types: ("customer" | "partner" | "supplier" | "investor" | "portfolio_company" | "competitor" | "other")[];
             };
-            /** @description How cold the account has gone, read from its stored `last_activity_at`. */
+            /** @description How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open. */
             dormancy?: components["schemas"]["DormancyReading"];
             /** @description Null when the caller has no activity grant: not assessed, as distinct from never contacted. */
             engagement?: {
@@ -40912,7 +40985,7 @@ export interface components {
             last_outbound_precision?: components["schemas"]["OccurredPrecision"];
             /** @description Which sides have written, rolled up from the account's current contacts. Absent together with last_inbound_at, named in `sections_omitted` as `last_touch`. */
             relationship_direction?: components["schemas"]["RelationshipDirection"];
-            /** @description The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws. */
+            /** @description The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact, and an inbound row counts only when one of the account's contacts wrote it, as on the contact page's `last_contact_at`. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws. */
             last_contact?: components["schemas"]["Company360LastContact"];
             state_strip?: components["schemas"]["Company360StateStrip"];
             next_meeting?: components["schemas"]["Company360NextMeeting"];
@@ -42851,7 +42924,41 @@ export interface components {
             standing: string;
             /** @description What the call rests on, cited like every other sentence. */
             because: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description The one fact the call rests on, read from the records, so a client can print it next to
+             *     the word ("Slipping · no meeting booked"). The records decide `live` only when no risk
+             *     the deal page reports is open and a next step is agreed. A risk always outranks a
+             *     written `live`, so this never names a risk beside `live`. Absent when the call rests on
+             *     no fact the records hold, such as a written `drifting` on a deal with no open risk.
+             */
+            driver?: components["schemas"]["DealVerdictDriver"];
         };
+        /** @description The fact behind a deal's call, as a code with the numbers a sentence needs. */
+        DealVerdictDriver: {
+            kind: components["schemas"]["DealVerdictDriverKind"];
+            /**
+             * @description Calendar days in the installation zone. Since the buyer's request for `reply_owed`,
+             *     since the expected close date for `close_passed`, since the last activity for
+             *     `stalled`, since the last captured touch for `going_cold`, since the last recorded
+             *     exchange for `no_next_step` (absent when none is recorded), and until the meeting for
+             *     `meeting_booked`. Absent for the other kinds.
+             */
+            days?: number;
+            /** @description How many overdue tasks for `overdue_task`. Absent for the other kinds. */
+            count?: number;
+        };
+        /**
+         * @description Which fact drives the call. The risks are listed in the order the records rank them when
+         *     several are open: a buyer waiting for a reply, an overdue task, nothing filed
+         *     (`no_activity`), the stall window passed (`stalled`), the champion gone
+         *     (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+         *     meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+         *     coverage findings, and last a health score at risk with no other named reason (`health`).
+         *     The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+         *     `meeting_booked` or `next_step_open`.
+         * @enum {string}
+         */
+        DealVerdictDriverKind: "reply_owed" | "overdue_task" | "no_activity" | "stalled" | "champion_left" | "close_passed" | "no_next_step" | "coverage_gap" | "single_threaded_theirs" | "stakeholder_left" | "going_cold" | "single_threaded_ours" | "health" | "meeting_booked" | "next_step_open";
         DealStatusCardSection: {
             /**
              * @description Each sentence cites the record it rests on. A sentence whose citations do
@@ -73232,7 +73339,7 @@ export interface operations {
                 /**
                  * @description Companies on this rung of the dormancy ladder today, read from the stored
                  *     `last_activity_at` by the same rule the company page's `state_strip.dormancy` uses.
-                 *     `stale` includes companies with no activity at all.
+                 *     `new` and `stale` split the companies with no activity at all by when they were created.
                  */
                 dormancy?: components["schemas"]["DormancyRung"];
                 /**
@@ -90532,7 +90639,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
-            /** @description Another installation now receives the account's events (`code: whatsapp_account_taken_over`). */
+            /** @description Another installation now receives the account's events (`code: whatsapp_account_taken_over`), or another check of this number is still running; retry once it ends. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -97137,6 +97244,63 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             /** @description Provider unreachable: the estimate needs the provider (`code: provider_unreachable`). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listConnectorBackfillFolders: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The folders offered for this mailbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillFolderList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["RoleCannotCapture"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Provider unreachable: the listing needs the provider (`code: provider_unreachable`). */
             502: {
                 headers: {
                     [name: string]: unknown;

@@ -93,8 +93,8 @@ var (
 		Doc: "Microsoft client secret of the Outlook and Microsoft 365 capture connector.",
 	})
 	GraphHistoryFolders = config.Define(config.Spec[[]string]{
-		Key: "graph_history_folders", Env: "MARGINCE_GRAPH_HISTORY_FOLDERS", Flag: "graph-history-folders", Type: config.List(config.Enum(graph.FolderArchive)), Roles: both,
-		Doc: "Extra Microsoft folders that Import older email counts and reads, and that the mail sync keeps reading, besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. A folder added later anchors once within the first-sync window. Unset keeps Inbox and Sent Items.",
+		Key: "graph_history_folders", Env: "MARGINCE_GRAPH_HISTORY_FOLDERS", Flag: "graph-history-folders", Type: config.List(config.Enum(graph.FolderArchive, graph.FolderPickable)), Roles: both,
+		Doc: "Extra Microsoft folders that Import older email may read besides Inbox and Sent Items, and that the mail sync keeps reading. archive adds the Archive folder to every import. `pickable` lets the mailbox owner choose from the mailbox's own folders (never Deleted Items or Drafts), and a choice replaces the extras for that import. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. A folder added later anchors once within the first-sync window. Unset keeps Inbox and Sent Items.",
 	})
 	GraphTenant = config.Define(config.Spec[string]{
 		Key: "graph_tenant", Env: "MARGINCE_GRAPH_TENANT", Flag: "graph-tenant", Type: config.String, Roles: both,

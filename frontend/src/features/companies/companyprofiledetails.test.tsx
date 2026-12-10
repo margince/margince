@@ -58,7 +58,7 @@ describe("CompanyProfileDetails", () => {
     );
   });
 
-  it("draws the seven fields the details column leaves out, set or not", async () => {
+  it("draws the five fields the details column leaves out, set or not", async () => {
     stub();
     render(
       <CompanyProfileDetails
@@ -66,8 +66,6 @@ describe("CompanyProfileDetails", () => {
           ...company,
           linkedin_url: null,
           legal_name: null,
-          phone: null,
-          email: null,
         }}
         edit={EDITABLE}
         {...NO_FIELDS}
@@ -83,8 +81,6 @@ describe("CompanyProfileDetails", () => {
       en["company.relationshipTypes"],
       en["history.field.parent_company_id"],
       en["create.linkedinUrl"],
-      en["create.phone"],
-      en["create.email"],
       en["co.profileField.registered_address"],
     ]) {
       expect(panel && within(panel).getByText(label)).toBeVisible();
@@ -166,72 +162,6 @@ describe("CompanyProfileDetails", () => {
         name: en["history.field.parent_company_id"],
       }),
     ).toBeVisible();
-  });
-
-  it("saves the company's general address as its email", async () => {
-    let patchBody: unknown;
-    stub({
-      "/me": writableSeat,
-      "/companies/o-1": async (request) => {
-        if (request.method === "PATCH") {
-          patchBody = await request.json();
-          return jsonResponse({ ...company, version: 2 });
-        }
-        return jsonResponse(company);
-      },
-    });
-    render(
-      <CompanyProfileDetails
-        company={{ ...company, email: null }}
-        edit={EDITABLE}
-        {...NO_FIELDS}
-      />,
-    );
-
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: new RegExp(`^Change ${en["create.email"]}`),
-      }),
-    );
-    await userEvent.type(
-      screen.getByRole("textbox", { name: en["create.email"] }),
-      "info@brandt.example{Enter}",
-    );
-    await waitFor(() =>
-      expect(patchBody).toMatchObject({ email: "info@brandt.example" }),
-    );
-  });
-
-  it("refuses an address with no @ in the app's words and sends nothing", async () => {
-    const methods: string[] = [];
-    stub({
-      "/me": writableSeat,
-      "/companies/o-1": (request) => {
-        methods.push(request.method);
-        return jsonResponse(company);
-      },
-    });
-    render(
-      <CompanyProfileDetails
-        company={{ ...company, email: null }}
-        edit={EDITABLE}
-        {...NO_FIELDS}
-      />,
-    );
-
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: new RegExp(`^Change ${en["create.email"]}`),
-      }),
-    );
-    const box = screen.getByRole("textbox", { name: en["create.email"] });
-    await userEvent.type(box, "keine-mail{Enter}");
-
-    expect(
-      await screen.findByText("Enter an email address for Email."),
-    ).toBeInTheDocument();
-    expect(box).toHaveAttribute("aria-invalid", "true");
-    expect(methods).not.toContain("PATCH");
   });
 
   // No register answers for a postal address, so the VAT verdict mark belongs

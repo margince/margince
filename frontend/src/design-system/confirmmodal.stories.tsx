@@ -86,7 +86,7 @@ function ConfirmFormDemo({
         {(control) => <TextInput {...control} defaultValue="Northwind" />}
       </Field>
       <Field label="Note" hint="Read by whoever picks the account up next.">
-        {(control) => <Textarea {...control} rows={3} />}
+        {(control) => <Textarea {...control} />}
       </Field>
     </ConfirmModal>
   );

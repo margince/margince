@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { meshOf, meshStyle, monogramOf } from "./avatarmesh";
+import {
+  type AvatarKind,
+  avatarShapeOf,
+  monogramOf,
+  toneOf,
+} from "./avatarfallback";
 import "./avatar.css";
 
 export function Avatar({
@@ -8,6 +13,8 @@ export function Avatar({
   src,
   photo,
   size = "sm",
+  badge,
+  kind = "human",
 }: Readonly<{
   name: string;
   /**
@@ -32,6 +39,12 @@ export function Avatar({
    * brings its chips down from its own sheet, density being its decision.
    */
   size?: "sm" | "md" | "lg" | "xl";
+  /** The linked company's logo, as a small mark at the bottom end of the chip.
+   *  The company is named beside the chip, so the mark is not read out. */
+  badge?: string | null;
+  /** What the record is, which picks the chip's outline for its tone, logo
+   *  and photo alike. A contact and a seat are both a human. */
+  kind?: AvatarKind;
 }>) {
   const picture = photo || src;
   // An image that fails to load falls back to the monogram for the rest of
@@ -51,22 +64,22 @@ export function Avatar({
   // empty.
   const painted = Boolean(picture) && paintedSrc === picture && !broken;
   const initials = monogramOf(name);
-  // A chip with a live logo draws no mesh at any moment. The initials wait on
-  // a neutral ground, and only a logo that failed falls back to the mesh.
+  // A chip with a live logo draws no tone at any moment. The initials wait on
+  // a neutral ground, and only a logo that failed falls back to the tone.
   const logo = Boolean(picture) && !broken;
-  // A seat waits for its picture on the mesh a contact without one shows.
-  const meshed = !logo || (Boolean(photo) && !painted);
-  const classes = [
-    "avatar",
-    logo ? "avatar-has-logo" : "",
-    meshed ? "avatar-mesh" : "",
-    logo && photo ? "avatar-photo" : "",
-    `avatar-${size}`,
-  ].filter(Boolean);
+  // A seat waits for its picture on the tone a contact without one shows.
+  const fallback = !logo || (Boolean(photo) && !painted);
+  const classes = chipClasses(size, {
+    "avatar-badged": Boolean(badge),
+    "avatar-has-logo": logo,
+    "avatar-fallback": fallback,
+    "avatar-photo": logo && Boolean(photo),
+  });
   return (
     <span
-      className={classes.join(" ")}
-      style={meshed ? meshStyle(meshOf(identity || name)) : undefined}
+      className={classes}
+      data-tone={fallback ? toneOf(identity || name) : undefined}
+      data-shape={avatarShapeOf(kind)}
     >
       {logo ? (
         // The monogram stays underneath: it is what the chip shows until the
@@ -81,6 +94,35 @@ export function Avatar({
         />
       ) : null}
       {!painted && initials}
+      {badge && <AvatarBadge src={badge} />}
+    </span>
+  );
+}
+
+function chipClasses(
+  size: string,
+  states: Readonly<Record<string, boolean>>,
+): string {
+  const on = Object.entries(states).flatMap(([name, held]) =>
+    held ? [name] : [],
+  );
+  return ["avatar", ...on, `avatar-${size}`].join(" ");
+}
+
+function AvatarBadge({ src }: Readonly<{ src: string }>) {
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  if (brokenSrc === src) {
+    return null;
+  }
+  return (
+    <span className="avatar-badge" aria-hidden="true">
+      <img
+        className="avatar-badge-img"
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={() => setBrokenSrc(src)}
+      />
     </span>
   );
 }

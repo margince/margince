@@ -5,10 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "../api/schema";
-import { RecordDetails } from "../design-system/recorddetails";
 import { ToastProvider } from "../design-system/toast";
 import { en } from "../i18n/en";
-import { useViewOnlyAccess, ViewOnly } from "./viewonly";
+import { ViewOnly } from "./viewonly";
 
 type Contact = components["schemas"]["Contact"];
 
@@ -71,22 +70,6 @@ function draw(node: React.ReactNode) {
     <QueryClientProvider client={client}>
       <ToastProvider>{node}</ToastProvider>
     </QueryClientProvider>,
-  );
-}
-
-function Ownership({ contact }: Readonly<{ contact: Contact }>) {
-  const access = useViewOnlyAccess("contact", contact);
-  return (
-    <RecordDetails
-      sections={[
-        {
-          key: "ownership",
-          label: "Ownership",
-          rows: [{ key: "owner", term: "Owner", value: "Mira Voss" }],
-        },
-      ]}
-      access={access}
-    />
   );
 }
 
@@ -159,35 +142,42 @@ describe("ViewOnly — the head's pill", () => {
           name="Dana Buyer"
           reasonId="why"
         />
-        <Ownership contact={{ ...colleagues, ...row }} />
+        <ViewOnly
+          kind="contact"
+          record={colleagues}
+          name="Dana Buyer"
+          reasonId="other"
+        />
       </>,
     );
-    await screen.findByText("Mira Voss");
+    // The locked record's pill shows once the reads land; the other has none.
+    await screen.findByRole("button", {
+      name: new RegExp(en["viewOnly.label"]),
+    });
     expect(
-      screen.queryByRole("button", { name: new RegExp(en["viewOnly.label"]) }),
-    ).toBeNull();
-    expect(screen.queryByText(en["record.details.access"])).toBeNull();
+      screen.getAllByRole("button", { name: new RegExp(en["viewOnly.label"]) }),
+    ).toHaveLength(1);
   });
 });
 
-describe("ViewOnly — the Ownership row", () => {
-  it("adds Access: View only to Ownership, with the ask as a ghost", async () => {
-    serve();
-    draw(<Ownership contact={colleagues} />);
-    const group = screen.getByRole("region", { name: "Ownership" });
-    expect(
-      await within(group).findByText(en["record.details.access"]),
-    ).toBeTruthy();
-    expect(within(group).getByText(en["viewOnly.pill"])).toBeTruthy();
-    const ask = await within(group).findByRole("button", { name: ASK });
-    expect(ask.className).toContain("btn-ghost");
-  });
-
-  it("says View only to a read seat, with no owner to ask", async () => {
+describe("ViewOnly — a read seat", () => {
+  it("says View only with no owner to ask", async () => {
+    const user = userEvent.setup();
     serve("read");
-    draw(<Ownership contact={{ ...colleagues, owner_id: "u1" }} />);
-    const group = screen.getByRole("region", { name: "Ownership" });
-    expect(await within(group).findByText(en["viewOnly.pill"])).toBeTruthy();
-    expect(within(group).queryByRole("button", { name: ASK })).toBeNull();
+    draw(
+      <ViewOnly
+        kind="contact"
+        record={{ ...colleagues, owner_id: "u1" }}
+        name="Dana Buyer"
+        reasonId="why"
+      />,
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: new RegExp(en["viewOnly.label"]),
+      }),
+    );
+    const panel = await screen.findByRole("dialog");
+    expect(within(panel).queryByRole("button", { name: ASK })).toBeNull();
   });
 });

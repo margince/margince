@@ -10,7 +10,6 @@ import { en } from "./en";
 const COMPANY_SENSE_ACCOUNT_KEYS = [
   "analytics.sectionAccounts",
   "analytics.accounts.",
-  "deal.aside.account",
   "dealSuggestion.accountOwner",
   "linkedinReach.account",
   "co.contacts.map.account",

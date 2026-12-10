@@ -189,7 +189,7 @@ function SubscriptionRow({
                 buttons on one line at equal weight, two of them red, and the
                 row did not even wrap. */}
               {(canEdit || canArchive) && (
-                <OverflowMenu label={t("record.moreActions")}>
+                <OverflowMenu label={t("record.moreActions")} glyphs="action">
                   {canEdit && (
                     <RotateSecretAction
                       subscription={subscription}

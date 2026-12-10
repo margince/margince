@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
@@ -116,19 +116,15 @@ export const Populated: Story = {
   render: story([BY_VERDICT, BY_HEURISTIC, BY_HUMAN, BY_COLLEAGUE], 4, OPS),
 };
 
-// The row's verbs sit behind one menu at a fixed place; an open question
-// offers only a re-ask.
-export const RowMenu: Story = {
+// A row has one verb, shown in words: a decided domain offers its opposite,
+// an open question only a re-ask.
+export const RowVerb: Story = {
   render: story([UNEVIDENCED, BY_HUMAN], 2, OPS),
   play: async ({ canvasElement }) => {
-    // state: the row menu opens only on a press
+    // state: the rows have loaded
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Actions for pwc.example" }),
-    );
-    await within(canvasElement.ownerDocument.body).findByRole("button", {
-      name: "Ask again",
-    });
+    await canvas.findByRole("button", { name: "Ask again, pwc.example" });
+    await canvas.findByRole("button", { name: "Allow, mckinsey.example" });
   },
 };
 

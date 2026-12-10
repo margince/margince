@@ -27,6 +27,10 @@ const ID_FIELD_KINDS = new Map<
 >([
   ["owner_id", "member"],
   ["assignee_id", "member"],
+  // A share names who granted it and the seat it went to. A team share keeps
+  // its id: the member reader cannot name a team.
+  ["granted_by", "member"],
+  ["subject_id", "member"],
   ["stage_id", "stage"],
   ["company_id", "company"],
   ["parent_company_id", "company"],

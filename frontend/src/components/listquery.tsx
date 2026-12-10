@@ -364,6 +364,7 @@ export function useListQuery<Row>({
     paramScope,
     hasMore: infinite.hasNextPage,
     loadMore: () => infinite.fetchNextPage(),
+    loadingMore: infinite.isFetchingNextPage,
     jumped: list.jumped,
     held: list.held,
     total: list.total,
@@ -394,6 +395,8 @@ export type ListState<Row> = Readonly<{
   refetch: () => void;
   hasMore: boolean;
   loadMore: () => void;
+  /** The page `loadMore` asked for is still being read. */
+  loadingMore: boolean;
   /** Rows read at an offset for a page past `rows`; see `JumpedRows`. */
   jumped?: JumpedRows<Row>;
   /** `rows` and the jumped page's, each record once: what a selection can hold. */
