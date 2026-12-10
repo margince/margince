@@ -5798,8 +5798,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "email.sending": "Wird gesendet",
   "email.notSentTo": "Nicht an {who} gesendet",
   "email.notSent": "Nicht gesendet",
-  "email.bouncedFrom": "Hat {who} nicht erreicht",
-  "email.bounced": "Nicht angekommen",
+  "email.unconfirmedTo": "Unbestätigt an {who}",
+  "email.unconfirmed": "Unbestätigt",
+  "email.notDelivered": "Nicht zugestellt",
+  "email.deliveryUnconfirmed": "Zustellung nicht bestätigt",
+  "email.sentBack": "Von einem Mailserver zurückgeschickt",
+  "email.bouncedFrom":
+    "Gesendet an {who}, von einem Mailserver zurückgeschickt",
+  "email.bounced": "Gesendet, von einem Mailserver zurückgeschickt",
   "email.access.sentence.workspace": "Alle im Unternehmen können das lesen.",
   "email.access.sentence.team":
     "Alle, die die zugeordneten Datensätze öffnen können, können das lesen.",
@@ -7315,6 +7321,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "recordRoles.builtin.project_manager": "Projektleitung",
   "recordRoles.builtin.technical_contact": "Technische Ansprechperson",
   "recordRoles.builtin.executive_sponsor": "Patenschaft der Geschäftsleitung",
+  "recordRoles.builtin.deal_team": "Am Deal beteiligt",
   "recordRoles.builtin.support_team": "Support-Team",
   "recordRoles.loading": "Rollen werden geladen…",
   "recordRoles.addOpen": "Rolle hinzuf\u00fcgen",
@@ -13650,6 +13657,43 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} E-Mail ließ sich nicht hinzufügen und wurde ausgelassen.",
   "backfill.failedNote_other":
     "{count} E-Mails ließen sich nicht hinzufügen und wurden ausgelassen.",
+  "backfill.pstCta": "PST-Datei importieren",
+  "backfill.pstBack": "Zurück",
+  "backfill.pstIntro":
+    "Wähle eine Outlook-Datendatei (.pst). Erst mit „Import starten“ wird etwas importiert.",
+  "backfill.pstFileLabel": "Outlook-Datendatei",
+  "backfill.pstDrop": "Eine .pst-Datei wählen oder hierher ziehen",
+  "backfill.pstUploadProgress": "Fortschritt des Hochladens",
+  "backfill.pstUploading": "{file} wird hochgeladen…",
+  "backfill.pstSize": "Dateigröße: {size}.",
+  "backfill.pstTotal_one": "{count} E-Mail in der Datei.",
+  "backfill.pstTotal_other": "{count} E-Mails in der Datei.",
+  "backfill.pstFolders": "Zu importierende Ordner",
+  "backfill.pstSelected_one": "{count} E-Mail in den angehakten Ordnern.",
+  "backfill.pstSelected_other": "{count} E-Mails in den angehakten Ordnern.",
+  "backfill.pstStartCta": "Import starten",
+  "backfill.runFile": "Aus der Datei {file}.",
+  "backfill.pstError.notPst":
+    "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
+  "backfill.pstError.ansi":
+    "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
+  "backfill.pstError.encrypted":
+    "Die Datei ist passwortgeschützt oder verschlüsselt. Entferne den Schutz in Outlook und exportiere sie erneut.",
+  "backfill.pstError.damaged":
+    "Die Datei ist beschädigt. Repariere sie mit dem Posteingangs-Reparaturprogramm von Outlook und lade sie erneut hoch.",
+  "backfill.pstError.tooMany":
+    "Die Datei enthält mehr Ordner oder E-Mails, als ein Import liest. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
+  "backfill.pstError.tooLarge":
+    "Die Datei ist größer, als diese Installation annimmt. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
+  "backfill.pstError.unsupported":
+    "Nur ein Outlook-Postfach kann eine Datendatei importieren.",
+  "backfill.pstError.running":
+    "Für dieses Postfach läuft bereits ein Import. Warte, bis er endet, und lade die Datei dann erneut hoch.",
+  "backfill.pstError.missing":
+    "Die hochgeladene Datei ist nicht mehr gespeichert. Lade sie erneut hoch.",
+  "backfill.pstError.folderUnknown":
+    "Ein gewählter Ordner ist nicht in der Datei. Lade die Datei erneut hoch.",
+  "connectors.svc.pastEmailFile": "Frühere E-Mails, {file}",
 
   // Connected inboxes (Einstellungen → Verbindungen).
   // Die Einheiten dieser Installation, auf der Einstellungsseite, die bereits
@@ -14651,13 +14695,35 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
   "addChannel.zalo.consoleCreateHelp":
-    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel.",
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jedes Kontakts lesen.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
-    "Öffne in der App Domain verification und füge diese Domain hinzu. Schicke den DNS-Eintrag, die Datei oder das Meta-Tag von Zalo an die Systemadministration von Margince und wähle dann Verify.",
+    "Öffne in der App Domain verification, füge diese Domain hinzu und wähle die HTML-Datei. Gib die Datei von Zalo unten ein und wähle dann Verify.",
   "addChannel.zalo.domain": "Domain",
   "addChannel.zalo.copyDomain": "Domain kopieren",
+  "addChannel.zalo.verifierEnter": "Datei von Zalo eingeben",
+  "addChannel.zalo.verifierChange": "Datei von Zalo ändern",
+  "addChannel.zalo.verifierTitle": "Prüfdatei von Zalo",
+  "addChannel.zalo.verifierLabel": "Dateiname oder Meta-Tag",
+  "addChannel.zalo.verifierHint":
+    "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html. Das Meta-Tag von Zalo geht auch.",
+  "addChannel.zalo.verifierReplaces":
+    "Margince stellt nur eine Datei bereit. Speicherst du eine andere, ersetzt sie {file}, und Zalo kann eine Domain nicht mehr mit {file} prüfen.",
+  "addChannel.zalo.verifierNeeded": "Füge zuerst den Dateinamen von Zalo ein.",
+  "addChannel.zalo.verifierStop": "Datei nicht mehr bereitstellen",
+  "addChannel.zalo.verifierStopTitle":
+    "Datei von Zalo nicht mehr bereitstellen?",
+  "addChannel.zalo.verifierStopBody":
+    "Margince stellt {file} nicht mehr bereit. Zalo kann diese Domain dann nicht mehr damit prüfen.",
+  "addChannel.zalo.verifierKeep": "Weiter bereitstellen",
+  "addChannel.zalo.verifierSave": "Datei speichern",
+  "addChannel.zalo.verifierFile": "Datei, die Zalo prüft",
+  "addChannel.zalo.copyVerifierFile": "Adresse der Datei kopieren",
+  "addChannel.zalo.verifierServed":
+    "Margince stellt diese Datei jetzt bereit. Wähle in Zalo Verify.",
+  "addChannel.zalo.verifierUnreadable":
+    "Füge den Namen der HTML-Datei von Zalo ein, etwa zalo_verifier…html, oder ihr Meta-Tag.",
   "addChannel.zalo.secretKey": "Geheimen Schlüssel des OA kopieren",
   "addChannel.zalo.secretKeyHelp":
     "Zalo zeigt ihn auf der Webhook-Seite, sobald die URL gespeichert ist. Gib ihn im nächsten Schritt mit den Tokens ein.",
@@ -22901,6 +22967,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.status.sent": "Gesendet",
   "sched.status.cancelled": "Gelöscht",
   "sched.status.parked": "Nicht zugestellt",
+  "sched.status.unconfirmed": "Nicht bestätigt",
   "sched.status.held": "Zurückgehalten",
   "sched.held.consentWithdrawn":
     "Jemand unter den Empfangenden hat die Einwilligung widerrufen, nachdem du diese Nachricht geplant hast. Die Nachricht wird erst gesendet, wenn du an diese Adresse unter einem Zweck schreibst, für den ihre Einwilligung vorliegt.",
@@ -22975,12 +23042,86 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.openSent": "Gesendete Kopie öffnen",
   "sched.sending":
     "An den Versand übergeben. Der Anbieter hat es noch nicht bestätigt.",
-  "sched.parked": "Zustellung fehlgeschlagen: {outcome}",
-  "sched.parkedNoReason":
-    "Zustellung fehlgeschlagen. Die Nachricht ist nicht rausgegangen.",
+  "sched.parked": "Nicht gesendet. {outcome}",
+  "sched.unconfirmed": "Nicht bestätigt. {outcome}",
+  "sched.status.notSent": "Nicht gesendet",
+  "sched.sendAgain": "Erneut senden",
+  "sched.sendAgainFor": "Erneut senden: {subject}",
+  "sched.sentAgain":
+    "Erneut an den Versand übergeben. Die Zeile zeigt, wie es weitergeht.",
+  "sched.noSendAgain":
+    "Diese Nachricht kann nicht erneut gesendet werden. Verwirf sie oder schreibe sie neu.",
+  "sched.discard": "Verwerfen",
+  "sched.discardFor": "Verwerfen: {subject}",
+  "sched.discardTitle": "Diese E-Mail verwerfen?",
+  "sched.discardBody":
+    "Die E-Mail kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
+  "sched.discardBodyUnconfirmed":
+    "Die Nachricht kommt als nicht bestätigt in den Verlauf. Margince sendet sie nicht erneut.",
+  "sched.discardConfirm": "E-Mail verwerfen",
+  "deliveryReason.footer":
+    "In der E-Mail-Fußzeile deines Unternehmens fehlt eine Pflichtangabe. Ein Admin ergänzt sie in den Unternehmensdaten.",
+  "deliveryReason.legal":
+    "Der Nachricht fehlen Angaben, die das Land einer Empfangsadresse verlangt. Ein Admin ergänzt sie in den Unternehmensdaten.",
+  "deliveryReason.objected":
+    "Unter den Empfangenden will jemand diese Art Nachricht nicht erhalten. Nur diese Seite kann das ändern.",
+  "deliveryReason.restricted":
+    "Die Nutzung der Daten zu einer Empfangsadresse ist eingeschränkt. Dein Datenschutzteam entscheidet, wann das endet.",
+  "deliveryReason.noPermission":
+    "Für eine Empfangsadresse ist keine Werbeerlaubnis erfasst. Erfasse sie beim Kontakt und sende dann erneut.",
+  "deliveryReason.unconfirmed":
+    "Für eine Empfangsadresse liegt keine Bestätigung vor, dass Nachrichten erwünscht sind. Nur die Empfangenden selbst können das bestätigen.",
+  "deliveryReason.noReason":
+    "Nichts Erfasstes begründet diese Nachricht an eine Empfangsadresse. Erfasse den Grund beim Kontakt und sende dann erneut.",
+  "deliveryReason.tooMany":
+    "Eine Empfangsadresse hat vorerst so viele Werbenachrichten erhalten wie erlaubt. Sende sie später erneut.",
+  "deliveryReason.noSingleContact":
+    "Eine Empfangsadresse passt zu keinem einzelnen Kontakt. Korrigiere die Adresse beim Kontakt und sende dann erneut.",
+  "deliveryReason.label":
+    "Dem Betreff fehlt die Werbekennzeichnung, die das Land einer Empfangsadresse verlangt. Schreibe die Nachricht mit Kennzeichnung neu.",
+  "deliveryReason.bounced":
+    "Der Mailserver der Empfangsadresse hat die Nachricht zurückgeschickt. Prüfe die Adresse beim Kontakt.",
+  "deliveryReason.bouncedBefore":
+    "Eine frühere Nachricht an eine Empfangsadresse kam zurück, daher wurde diese nicht gesendet. Prüfe die Adresse beim Kontakt.",
+  "deliveryReason.sendScope":
+    "Deine Postfachverbindung darf keine E-Mails senden. Verbinde dein Postfach in den Einstellungen neu.",
+  "deliveryReason.connectionRejected":
+    "Der Anbieter akzeptiert die Postfachverbindung nicht mehr, über die diese Nachricht rausgeht. Verbinde dieses Postfach in den Einstellungen neu.",
+  "deliveryReason.connectionRejectedBot":
+    "Telegram akzeptiert das Bot-Token nicht mehr. Ein Admin wählt beim Telegram-Bot unter Einstellungen → Anbindungen „Token ersetzen“.",
+  "deliveryReason.connectionRejectedChannel":
+    "Der Anbieter akzeptiert die Zugangsdaten dieses Kanals nicht mehr. Ein Admin ersetzt sie bei diesem Kanal unter Einstellungen → Anbindungen.",
+  "deliveryReason.noMailbox":
+    "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
+  "deliveryReason.cannotSend":
+    "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
+  "deliveryReason.sharedMailbox":
+    "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
+  "deliveryReason.senderInactive":
+    "Das Nutzerkonto, das sendet, darf keine E-Mails mehr senden. Ein Admin kann es wiederherstellen.",
+  "deliveryReason.fileGone":
+    "Eine angehängte Datei ist nicht mehr verfügbar. Schreibe die Nachricht mit der Datei neu.",
+  "deliveryReason.filesNotCarried":
+    "Dieser Kanal kann die angehängten Dateien nicht übertragen. Sende die Dateien auf anderem Weg.",
+  "deliveryReason.captionTooLong":
+    "Dieser Kanal erlaubt mit Dateien nur einen kurzen Text, und dieser Text ist länger. Schreibe die Nachricht mit kürzerem Text neu.",
+  "deliveryReason.retries":
+    "Der Mailserver hat die Nachricht nach mehreren Versuchen nicht angenommen.",
+  "deliveryReason.outcomeUnknown":
+    "Der Anbieter hat nie bestätigt, ob die Nachricht angekommen ist. Prüfe die Unterhaltung, bevor du die Nachricht erneut sendest, damit sie nicht doppelt ankommt.",
+  "deliveryReason.waitedTooLong":
+    "Die Nachricht hat zu lange auf den Versand gewartet.",
+  "deliveryReason.setup":
+    "Die E-Mail-Einrichtung ist unvollständig. Ein Admin vervollständigt sie.",
+  "deliveryReason.refused":
+    "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
+  "deliveryReason.other":
+    "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
   "sched.retryNote":
     "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
+  "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
+  "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",
   "sched.openQueue": "Geplante Nachrichten öffnen",
   "sched.willSend": "Versand: {when}",
   "outbox.name": "Geplante Nachrichten",
@@ -23196,7 +23337,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.committee.owner": "Verantwortlich",
   "deal.committee.ourTeam": "Dein Team",
   "deal.committee.theirTeam": "Kundenseite",
-  "deal.committee.legend": "Was die Zeichen bedeuten",
   "deal.committee.noRole": "Keine Rolle gesetzt",
   "deal.committee.seatWrote":
     "{role} · {engagement} · zuletzt geschrieben am {date}",
@@ -23239,7 +23379,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.meetCompanyWithheld":
     "Das Unternehmen dieses Deals ist nicht mit dir geteilt, daher kann hier kein Termin gebucht werden.",
   "deal.committee.card": "Gremium",
-  "deal.committee.change": "Stakeholder ändern oder entfernen",
+  "deal.committee.added":
+    "Von Margince hinzugefügt, weil sie an den Einträgen dieses Deals beteiligt sind oder darin genannt werden",
+  "deal.committee.addColleague": "Teammitglied hinzufügen",
+  "deal.committee.takeOff": "{name} vom Deal nehmen",
+  "deal.committee.editRole": "Rolle bearbeiten: {role}",
+  "deal.committee.removeRole": "{name} als {role} vom Deal nehmen",
   "deal.links.card": "Verknüpfungen",
   "deal.links.add": "Verknüpfung hinzufügen",
   "deal.links.none": "Dieser Deal ist mit keinem anderen Datensatz verknüpft.",

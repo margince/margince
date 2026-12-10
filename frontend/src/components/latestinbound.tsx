@@ -164,20 +164,20 @@ export function useJustInStep(
 
 /**
  * The step when the reader owes nothing on a record and colleagues do. It shows
- * the server's line and opens the record's task list. No colleague's task is
- * drawn as the reader's next step.
+ * the server's line and opens where the server's action leads. No colleague's
+ * task is drawn as the reader's next step.
  */
 export function colleagueWorkStep(
   moment: components["schemas"]["ContactMoment"],
-  onOpenTasks?: () => void,
+  onOpen?: () => void,
 ): FocusStep {
   return {
     key: `moment-${moment.rule}-colleagues`,
     kind: "task",
     title: moment.headline,
     sub: moment.why_now,
-    open: onOpenTasks && (
-      <Button variant="ghost" onClick={onOpenTasks}>
+    open: onOpen && (
+      <Button variant="ghost" onClick={onOpen}>
         {moment.recommended_action.label}
       </Button>
     ),

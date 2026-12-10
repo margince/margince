@@ -52,6 +52,7 @@ var dealSeatParam = regexp.MustCompile(`kind\s*=\s*\$\d+`)
 // exists. A key is file, declaration and how many such statements it holds, so
 // a second statement in a ratified declaration is judged on its own.
 var dealSeatDateBlind = gatekit.Waive(map[string]string{
+	"internal/compose/dealseats/write.go:seat#1":                                     "any stakeholder edge the contact ever had on the deal, ended or archived, means somebody already decided; Margince never seats them again",
 	"internal/compose/company360/roleproposalwrite.go:seatedNow#1":                   "a seat somebody ended is an answer too, and a model reading must not seat that contact on the deal again",
 	"internal/compose/contact360/sections.go:dealRolesSection#1":                     "the contact page lists past seats as well and marks each one current or not through dealseat.CurrentSQL",
 	"internal/compose/csvdealupdate.go:stakeholderToSeat#1":                          "the write slot under uq_rel_deal_contact_role, which holds an ended row too, so a date test would insert a duplicate",

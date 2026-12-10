@@ -36,6 +36,7 @@ Settings in Margince, by page:
 - How do I get the leads from my website's contact form into Margince? → [Connecting your website](connect-your-website.md)
 - How do I post to a chat channel when a deal is won? → [Sending events to other tools](sending-events-to-other-tools.md)
 - How do I book a meeting with a contact, move or cancel it, or fix an invitation that needs attention? → [Meetings and booking](meetings-and-booking.md)
+- How do I import an Outlook data file (`.pst`) as past email? → [Importing an Outlook data file](importing-a-pst-file.md)
 - My mailbox stopped syncing, or emails stopped coming in: what do I do? → [Connecting your mailbox and calendar](connecting-mail-and-calendars.md)
 - How do I invite a colleague or change a role? → [Seats, roles and who can see what](seats-roles-and-access.md)
 - How do I make a new role, or change what a role can do? → [Roles and permissions](roles-and-permissions.md)
@@ -112,6 +113,8 @@ Records, deals and mail in Margince, by page:
   connecting Gmail, Outlook, an IMAP mailbox or a calendar. What to do when a
   mailbox stops syncing, and reconnecting and disconnecting. Importing your
   older mail.
+- [Importing an Outlook data file](importing-a-pst-file.md): past email from a `.pst` file.
+  Which folders are read, and why a file is refused.
 - [Connecting your website](connect-your-website.md): putting a contact form on
   your website, or keeping your own, so each question lands as a lead. WordPress,
   Webflow, Typeform, Tally, Payload and your own server, plus spam and consent.

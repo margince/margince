@@ -10,9 +10,10 @@
 # The ratchet mirrors check-go-file-length.sh: scripts/test-budget-waivers.txt
 # gives each pre-existing slow package its own ceiling. Once a waived package
 # finishes inside the default budget with the margin below to spare, its entry
-# must be REMOVED so the budget re-arms. A waived package missing from the log
-# fails too, because a renamed package would otherwise keep a ceiling nobody
-# checks.
+# must be REMOVED so the budget re-arms. An entry marked `covered` had its
+# ceiling set under coverage, so only a run with a coverage tail calls it stale.
+# A waived package missing from the log fails too, because a renamed package
+# would otherwise keep a ceiling nobody checks.
 #
 # Usage: check-test-budget.sh <go-test-log>...
 set -euo pipefail
@@ -39,6 +40,7 @@ BEGIN {
     if (line ~ /^[[:space:]]*#/ || line ~ /^[[:space:]]*$/) continue
     split(line, a, " ")
     waived[a[2]] = a[1] + 0
+    if (a[3] == "covered") covered[a[2]] = 1
   }
   close(waivers)
 }
@@ -50,6 +52,7 @@ $1 == "FAIL" && NF >= 3 { failed[$2] = 1 }
 $1 == "ok" && $3 ~ /^[0-9.]+s$/ {
   secs = substr($3, 1, length($3) - 1) + 0
   if (!($2 in took) || secs > took[$2]) took[$2] = secs
+  if ($4 == "coverage:" && (!($2 in tookCovered) || secs > tookCovered[$2])) tookCovered[$2] = secs
 }
 END {
   for (pkg in took) {
@@ -59,8 +62,10 @@ END {
       if (secs > waived[pkg]) {
         printf "FAIL: %s took %.1fs (its ceiling is %ds) — make it faster, never raise the ceiling\n", pkg, secs, waived[pkg]
         fail = 1
-      } else if (secs * margin <= budget) {
-        printf "FAIL: %s is down to %.1fs (<= %ds with %.1fx to spare) — remove its stale entry from %s so the budget re-arms\n", pkg, secs, budget, margin, waivers
+      } else if (!(pkg in covered) || (pkg in tookCovered)) {
+        stale = (pkg in covered) ? tookCovered[pkg] : secs
+        if (stale * margin > budget) continue
+        printf "FAIL: %s is down to %.1fs (<= %ds with %.1fx to spare) — remove its stale entry from %s so the budget re-arms\n", pkg, stale, budget, margin, waivers
         fail = 1
       }
     } else if (secs > budget) {

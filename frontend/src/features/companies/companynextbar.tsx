@@ -97,6 +97,23 @@ export function otherTasks(
   return steps.data.length - (shown ? 1 : 0);
 }
 
+/**
+ * Where the colleague line leads. Commitments alone are not on the Tasks tab,
+ * so the server names the contact they came from instead.
+ */
+function colleagueTarget(
+  moment: NonNullable<Company360["moment"]>,
+  onOpenTasks: () => void,
+  onOpenRecord?: (entityType: string, entityId: string) => void,
+): (() => void) | undefined {
+  const to = moment.recommended_action.destination;
+  if (to?.surface !== "record") {
+    return onOpenTasks;
+  }
+  const { entity_type: type, entity_id: id } = to;
+  return type && id && onOpenRecord ? () => onOpenRecord(type, id) : undefined;
+}
+
 /** The account's candidate for the Focus card's step slot, and the tasks
  *  behind it. `about` is what the moment cites. */
 export type CompanyNext = Readonly<{
@@ -187,7 +204,12 @@ export function useCompanyNext({
   const colleagues = colleagueWork(view.moment);
   if (colleagues) {
     return {
-      steps: [colleagueWorkStep(colleagues, onOpenTasks)],
+      steps: [
+        colleagueWorkStep(
+          colleagues,
+          colleagueTarget(colleagues, onOpenTasks, onOpenRecord),
+        ),
+      ],
       about: [],
       more,
       failure,

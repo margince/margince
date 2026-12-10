@@ -20,14 +20,14 @@ import (
 )
 
 var colleagueWords = struct {
-	NamedOne, NamedMany, UnnamedOne, UnnamedMany, Several, NoneYours, OpenTasks langcopy.Phrase
+	NamedOne, NamedMany, UnnamedOne, UnnamedMany, Several, TheirsNow, OpenTasks langcopy.Phrase
 }{
 	NamedOne:    langcopy.Phrase{En: "%s has 1 open task here", De: "%s hat hier 1 offene Aufgabe", Vi: "%s có 1 việc đang mở ở đây"},
 	NamedMany:   langcopy.Phrase{En: "%s has %d open tasks here", De: "%s hat hier %d offene Aufgaben", Vi: "%s có %d việc đang mở ở đây"},
 	UnnamedOne:  langcopy.Phrase{En: "A colleague has 1 open task here", De: "Ein Teammitglied hat hier 1 offene Aufgabe", Vi: "Một đồng nghiệp có 1 việc đang mở ở đây"},
 	UnnamedMany: langcopy.Phrase{En: "A colleague has %d open tasks here", De: "Ein Teammitglied hat hier %d offene Aufgaben", Vi: "Một đồng nghiệp có %d việc đang mở ở đây"},
 	Several:     langcopy.Phrase{En: "%d colleagues have %d open tasks here", De: "%d Teammitglieder haben hier %d offene Aufgaben", Vi: "%d đồng nghiệp có %d việc đang mở ở đây"},
-	NoneYours:   langcopy.Phrase{En: "None of the open work here is yours.", De: "Keine der offenen Aufgaben hier ist Ihnen zugewiesen.", Vi: "Không có việc đang mở nào ở đây được giao cho bạn."},
+	TheirsNow:   langcopy.Phrase{En: "Colleagues hold this open work.", De: "Diese offene Arbeit liegt bei Teammitgliedern.", Vi: "Các đồng nghiệp đang giữ việc đang mở này."},
 	OpenTasks:   langcopy.Phrase{En: "Open the tasks", De: "Aufgaben öffnen", Vi: "Mở danh sách việc"},
 }
 
@@ -53,7 +53,7 @@ func ColleagueWork(
 	record crmcontracts.ContactMomentDestinationEntityType, recordID openapi_types.UUID,
 	moment *crmcontracts.ContactMoment,
 ) error {
-	if theirs.Open == 0 {
+	if len(theirs.Work) == 0 {
 		return nil
 	}
 	headline, err := colleagueHeadline(ctx, tx, said, theirs)
@@ -61,7 +61,7 @@ func ColleagueWork(
 		return err
 	}
 	moment.Headline = headline
-	moment.WhyNow = said.Say(colleagueWords.NoneYours)
+	moment.WhyNow = said.Say(colleagueWords.TheirsNow)
 	moment.RecommendedAction = crmcontracts.ContactMomentAction{
 		Kind:  crmcontracts.ContactMomentActionKindOpenRecord,
 		Label: said.Say(colleagueWords.OpenTasks),
@@ -77,21 +77,21 @@ func ColleagueWork(
 
 func colleagueHeadline(ctx context.Context, tx pgx.Tx, said langcopy.Spoken, theirs owedwork.Colleagues) (string, error) {
 	if theirs.Holders > 1 {
-		return fmt.Sprintf(said.Say(colleagueWords.Several), theirs.Holders, theirs.Open), nil
+		return fmt.Sprintf(said.Say(colleagueWords.Several), theirs.Holders, len(theirs.Work)), nil
 	}
 	name, err := liveMemberName(ctx, tx, theirs.Only)
 	if err != nil {
 		return "", err
 	}
 	switch {
-	case name == "" && theirs.Open == 1:
+	case name == "" && len(theirs.Work) == 1:
 		return said.Say(colleagueWords.UnnamedOne), nil
 	case name == "":
-		return fmt.Sprintf(said.Say(colleagueWords.UnnamedMany), theirs.Open), nil
-	case theirs.Open == 1:
+		return fmt.Sprintf(said.Say(colleagueWords.UnnamedMany), len(theirs.Work)), nil
+	case len(theirs.Work) == 1:
 		return fmt.Sprintf(said.Say(colleagueWords.NamedOne), name), nil
 	default:
-		return fmt.Sprintf(said.Say(colleagueWords.NamedMany), name, theirs.Open), nil
+		return fmt.Sprintf(said.Say(colleagueWords.NamedMany), name, len(theirs.Work)), nil
 	}
 }
 

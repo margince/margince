@@ -40936,6 +40936,9 @@ type BackfillStatus struct {
 	// EstimatedMessages The previewed count the user consented to: the progress fraction's denominator.
 	EstimatedMessages *int `json:"estimated_messages,omitempty"`
 
+	// FileName Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.
+	FileName *string `json:"file_name,omitempty"`
+
 	// LastErrorClass Error class only; detail lives in system_log (0078 rationale).
 	LastErrorClass *string `json:"last_error_class,omitempty"`
 
@@ -53652,6 +53655,16 @@ type EmailDelivery struct {
 	// or `bounced`.
 	Reason *string `json:"reason,omitempty"`
 
+	// ReasonCode What stopped it, as a code a client turns into a sentence in the reader's language.
+	// `bounced` for a bounce. For a parked message a consent refusal carries the consent
+	// engine's reason code, such as `footer_incomplete`. Otherwise one of
+	// `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
+	// `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
+	// `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
+	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
+	ReasonCode *string `json:"reason_code,omitempty"`
+
 	// State What became of the message. `pending` is staged and not yet attempted: a real
 	// state a reader may see, and not the same as parked.
 	//
@@ -56407,6 +56420,36 @@ type HistoryEdge struct {
 
 // HistoryEdgeOtherEntityType defines model for HistoryEdge.OtherEntityType.
 type HistoryEdgeOtherEntityType string
+
+// HistoryFileFolder defines model for HistoryFileFolder.
+type HistoryFileFolder struct {
+	// Id The folder id as a decimal string, to send back in `folder_ids`.
+	Id       string `json:"id"`
+	Messages int    `json:"messages"`
+
+	// Path The folder path inside the file, with `/` between levels.
+	Path string `json:"path"`
+
+	// Selected Read by default. Deleted Items, Junk Email and empty folders are not.
+	Selected bool `json:"selected"`
+}
+
+// HistoryFilePreview What an uploaded Outlook data file holds, and what a default import would read.
+type HistoryFilePreview struct {
+	// FileName The uploaded name, for display.
+	FileName string `json:"file_name"`
+
+	// FileRef Names the stored file in `startConnectorHistoryFile`.
+	FileRef string              `json:"file_ref"`
+	Folders []HistoryFileFolder `json:"folders"`
+
+	// SelectedMessages Messages in the folders selected by default: the progress denominator of a default import.
+	SelectedMessages int   `json:"selected_messages"`
+	SizeBytes        int64 `json:"size_bytes"`
+
+	// TotalMessages Messages in every folder.
+	TotalMessages int `json:"total_messages"`
+}
 
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
@@ -69983,7 +70026,11 @@ type ScheduledSend struct {
 	// message's blind-copy list is not company-readable the way a sent activity is.
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
-	Cc   *[]openapi_types.Email `json:"cc,omitempty"`
+
+	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
+	// was sent again, for a message an agent wrote, and for any caller but its human sender.
+	CanSendAgain *bool                  `json:"can_send_again,omitempty"`
+	Cc           *[]openapi_types.Email `json:"cc,omitempty"`
 
 	// ChannelProvider Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is canceled.
 	ChannelProvider *string `json:"channel_provider,omitempty"`
@@ -70002,9 +70049,14 @@ type ScheduledSend struct {
 	// DeliveryOutcome The delivery's own reason, present only when `delivery_status` is `parked`.
 	DeliveryOutcome *string `json:"delivery_outcome,omitempty"`
 
+	// DeliveryReasonCode What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
+	// The codes are those of `EmailDelivery.reason_code`.
+	DeliveryReasonCode *string `json:"delivery_reason_code,omitempty"`
+
 	// DeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
 	// delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
 	// `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+	// After `sendScheduledSendAgain` it is the state of the repeat.
 	DeliveryStatus *ScheduledSendDeliveryStatus `json:"delivery_status,omitempty"`
 
 	// DraftRef The voice-draft reference the send carries, frozen with it. Absent when none was given.
@@ -70098,6 +70150,7 @@ type ScheduledSend struct {
 // ScheduledSendDeliveryStatus Where the delivery stands once the message fired, null before. `in_progress`: handed to the
 // delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
 // `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
+// After `sendScheduledSendAgain` it is the state of the repeat.
 type ScheduledSendDeliveryStatus string
 
 // ScheduledSendHeldReason Why a human has to look at it. `consent_withdrawn`: a recipient withdrew consent
@@ -72826,6 +72879,15 @@ type StartBackfillRequestWindow string
 type StartCompanySiteReadRequest struct {
 	// Url Public company website to read.
 	Url string `json:"url"`
+}
+
+// StartHistoryFileRequest defines model for StartHistoryFileRequest.
+type StartHistoryFileRequest struct {
+	// FileRef From `uploadConnectorHistoryFile`.
+	FileRef string `json:"file_ref"`
+
+	// FolderIds The folders to read, as the preview lists them. Absent or empty reads the default selection.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
 }
 
 // StartWhatsAppSignupRequest defines model for StartWhatsAppSignupRequest.
@@ -75735,6 +75797,12 @@ type UpdateWebhookSubscriptionRequestState string
 type UpdateWhatsAppCredentialsRequest struct {
 	AccessToken string `json:"accessToken"`
 	AppSecret   string `json:"appSecret"`
+}
+
+// UpdateZaloDomainVerificationRequest defines model for UpdateZaloDomainVerificationRequest.
+type UpdateZaloDomainVerificationRequest struct {
+	// Value The file's name, its address, the code in its name or Zalo's meta tag. Empty stops serving the file.
+	Value string `json:"value"`
 }
 
 // UpdateZaloOACredentialsRequest defines model for UpdateZaloOACredentialsRequest.
@@ -79783,6 +79851,19 @@ type WorkspaceQueryResult struct {
 // deciding how much to trust a sentence needs to know which wrote it.
 type WrittenBy string
 
+// ZaloDomainVerification defines model for ZaloDomainVerification.
+type ZaloDomainVerification struct {
+	// FileName The name of the file served, `zalo_verifier<code>.html`. Absent while no file is served.
+	FileName *string `json:"fileName,omitempty"`
+
+	// FileUrl Where Zalo fetches the file: the root of the host of `<api_base_url>`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while no file is served or neither is set.
+	FileUrl *string `json:"fileUrl,omitempty"`
+
+	// Locks The settings in this response that a boot source sets, each with its source. A client
+	// shows each as read-only. Empty when nothing is locked. A write ignores it.
+	Locks *SettingLocks `json:"locks,omitempty"`
+}
+
 // ZaloOAConnection One Zalo Official Account connected to your company. No secret is part of it.
 type ZaloOAConnection struct {
 	// AppId The Zalo app that serves the Official Account.
@@ -83294,6 +83375,30 @@ type GetConnectorBackfillStatusParams struct {
 
 // StartConnectorBackfillParams defines parameters for StartConnectorBackfill.
 type StartConnectorBackfillParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
+// UploadConnectorHistoryFileMultipartBody defines parameters for UploadConnectorHistoryFile.
+type UploadConnectorHistoryFileMultipartBody struct {
+	// File The .pst file.
+	File openapi_types.File `json:"file"`
+}
+
+// UploadConnectorHistoryFileParams defines parameters for UploadConnectorHistoryFile.
+type UploadConnectorHistoryFileParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
+// StartConnectorHistoryFileParams defines parameters for StartConnectorHistoryFile.
+type StartConnectorHistoryFileParams struct {
 	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
 	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
 	// the caller holds one mailbox of the provider; with several, a call without it answers 422
@@ -90428,6 +90533,9 @@ type UpdateWhatsAppConnectionVisibilityJSONRequestBody = UpdateTelegramBusinessC
 // CreateZaloOAConnectionJSONRequestBody defines body for CreateZaloOAConnection for application/json ContentType.
 type CreateZaloOAConnectionJSONRequestBody = CreateZaloOAConnectionRequest
 
+// UpdateZaloDomainVerificationJSONRequestBody defines body for UpdateZaloDomainVerification for application/json ContentType.
+type UpdateZaloDomainVerificationJSONRequestBody = UpdateZaloDomainVerificationRequest
+
 // UpdateZaloOAConnectionCredentialsJSONRequestBody defines body for UpdateZaloOAConnectionCredentials for application/json ContentType.
 type UpdateZaloOAConnectionCredentialsJSONRequestBody = UpdateZaloOACredentialsRequest
 
@@ -90586,6 +90694,12 @@ type ResolveConfirmSubmissionJSONRequestBody ResolveConfirmSubmissionJSONBody
 
 // StartConnectorBackfillJSONRequestBody defines body for StartConnectorBackfill for application/json ContentType.
 type StartConnectorBackfillJSONRequestBody = StartBackfillRequest
+
+// UploadConnectorHistoryFileMultipartRequestBody defines body for UploadConnectorHistoryFile for multipart/form-data ContentType.
+type UploadConnectorHistoryFileMultipartRequestBody UploadConnectorHistoryFileMultipartBody
+
+// StartConnectorHistoryFileJSONRequestBody defines body for StartConnectorHistoryFile for application/json ContentType.
+type StartConnectorHistoryFileJSONRequestBody = StartHistoryFileRequest
 
 // PreviewConnectorBackfillJSONRequestBody defines body for PreviewConnectorBackfill for application/json ContentType.
 type PreviewConnectorBackfillJSONRequestBody = BackfillPreviewRequest
@@ -106486,6 +106600,12 @@ type ServerInterface interface {
 	// Connect a Zalo Official Account to your company.
 	// (POST /channel-connections/zalo-oa)
 	CreateZaloOAConnection(w http.ResponseWriter, r *http.Request)
+	// The Zalo domain verification file this installation serves.
+	// (GET /channel-connections/zalo-oa/domain-verification)
+	GetZaloDomainVerification(w http.ResponseWriter, r *http.Request)
+	// Set the Zalo domain verification file this installation serves.
+	// (PUT /channel-connections/zalo-oa/domain-verification)
+	UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request)
 	// Disconnect a Zalo Official Account from your company.
 	// (DELETE /channel-connections/zalo-oa/{id})
 	DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id Id)
@@ -106882,6 +107002,12 @@ type ServerInterface interface {
 	// Start the bounded connect-time backfill.
 	// (POST /connectors/{provider}/backfill)
 	StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorBackfillParams)
+	// Upload an Outlook data file (.pst) and preview the mail it holds.
+	// (POST /connectors/{provider}/backfill/file)
+	UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params UploadConnectorHistoryFileParams)
+	// Start importing an uploaded .pst file as the mailbox's past email.
+	// (POST /connectors/{provider}/backfill/file/start)
+	StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorHistoryFileParams)
 	// Preview a backfill window: the scope before the spend.
 	// (POST /connectors/{provider}/backfill/preview)
 	PreviewConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params PreviewConnectorBackfillParams)
@@ -108745,6 +108871,9 @@ type ServerInterface interface {
 	// Delete a scheduled message before it fires.
 	// (POST /scheduled-sends/{id}/cancel)
 	CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id)
+	// Send a scheduled message again after the send checks parked its delivery.
+	// (POST /scheduled-sends/{id}/send-again)
+	SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id)
 	// List the current host's connected calendars for scheduling settings.
 	// (GET /scheduling/calendars)
 	GetSchedulingCalendars(w http.ResponseWriter, r *http.Request, params GetSchedulingCalendarsParams)
@@ -111085,6 +111214,18 @@ func (_ Unimplemented) CreateZaloOAConnection(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// The Zalo domain verification file this installation serves.
+// (GET /channel-connections/zalo-oa/domain-verification)
+func (_ Unimplemented) GetZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Set the Zalo domain verification file this installation serves.
+// (PUT /channel-connections/zalo-oa/domain-verification)
+func (_ Unimplemented) UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Disconnect a Zalo Official Account from your company.
 // (DELETE /channel-connections/zalo-oa/{id})
 func (_ Unimplemented) DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request, id Id) {
@@ -111874,6 +112015,18 @@ func (_ Unimplemented) GetConnectorBackfillStatus(w http.ResponseWriter, r *http
 // Start the bounded connect-time backfill.
 // (POST /connectors/{provider}/backfill)
 func (_ Unimplemented) StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorBackfillParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Upload an Outlook data file (.pst) and preview the mail it holds.
+// (POST /connectors/{provider}/backfill/file)
+func (_ Unimplemented) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params UploadConnectorHistoryFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start importing an uploaded .pst file as the mailbox's past email.
+// (POST /connectors/{provider}/backfill/file/start)
+func (_ Unimplemented) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorHistoryFileParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -115600,6 +115753,12 @@ func (_ Unimplemented) RescheduleScheduledSend(w http.ResponseWriter, r *http.Re
 // Delete a scheduled message before it fires.
 // (POST /scheduled-sends/{id}/cancel)
 func (_ Unimplemented) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Send a scheduled message again after the send checks parked its delivery.
+// (POST /scheduled-sends/{id}/send-again)
+func (_ Unimplemented) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129901,6 +130060,46 @@ func (siw *ServerInterfaceWrapper) CreateZaloOAConnection(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// GetZaloDomainVerification operation middleware
+func (siw *ServerInterfaceWrapper) GetZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetZaloDomainVerification(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateZaloDomainVerification operation middleware
+func (siw *ServerInterfaceWrapper) UpdateZaloDomainVerification(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateZaloDomainVerification(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DisconnectZaloOAConnection operation middleware
 func (siw *ServerInterfaceWrapper) DisconnectZaloOAConnection(w http.ResponseWriter, r *http.Request) {
 
@@ -136050,6 +136249,102 @@ func (siw *ServerInterfaceWrapper) StartConnectorBackfill(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartConnectorBackfill(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadConnectorHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadConnectorHistoryFileParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadConnectorHistoryFile(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartConnectorHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartConnectorHistoryFileParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartConnectorHistoryFile(w, r, provider, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -163300,6 +163595,38 @@ func (siw *ServerInterfaceWrapper) CancelScheduledSend(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// SendScheduledSendAgain operation middleware
+func (siw *ServerInterfaceWrapper) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendScheduledSendAgain(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSchedulingCalendars operation middleware
 func (siw *ServerInterfaceWrapper) GetSchedulingCalendars(w http.ResponseWriter, r *http.Request) {
 
@@ -171530,6 +171857,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/channel-connections/zalo-oa", wrapper.CreateZaloOAConnection)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/zalo-oa/domain-verification", wrapper.GetZaloDomainVerification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channel-connections/zalo-oa/domain-verification", wrapper.UpdateZaloDomainVerification)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/channel-connections/zalo-oa/{id}", wrapper.DisconnectZaloOAConnection)
 	})
 	r.Group(func(r chi.Router) {
@@ -171924,6 +172257,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill", wrapper.StartConnectorBackfill)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/connectors/{provider}/backfill/file", wrapper.UploadConnectorHistoryFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/connectors/{provider}/backfill/file/start", wrapper.StartConnectorHistoryFile)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill/preview", wrapper.PreviewConnectorBackfill)
@@ -173787,6 +174126,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel", wrapper.CancelScheduledSend)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/send-again", wrapper.SendScheduledSendAgain)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scheduling/calendars", wrapper.GetSchedulingCalendars)

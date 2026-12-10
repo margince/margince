@@ -63,7 +63,7 @@ func (r *Registry) yieldsOf(ctx context.Context, windowMonths int, resolve func(
 			ctx, `
 			SELECT scanned, captured, contacts_created, companies_created
 			FROM capture_backfill
-			WHERE connection_id = $1 AND status = 'done' AND `+chosenWindowRun+`
+			WHERE connection_id = $1 AND status = 'done' AND source IS NULL AND `+chosenWindowRun+`
 			ORDER BY window_months DESC, created_at DESC
 			LIMIT 1`, connID,
 		).Scan(&y.Scanned, &y.Captured, &y.ContactsCreated, &y.CompaniesCreated)

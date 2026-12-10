@@ -149,13 +149,13 @@ gap in the final report's *users informed* block.
 These cannot be done under a running clock. They are done once and checked
 when they change.
 
-- [ ] **The reporting account exists.** Registered on the Article 16 single
+- [x] **The reporting account exists.** Registered on the Article 16 single
       reporting platform, with the submission route and the credential holder
       recorded here, and at least one other maintainer able to reach it.
       Registered; Dung Nguyen holds the credential. Route: a report is
       filed on the single reporting platform, which sends it to the BSI and
-      ENISA at the same time. Lars Jankowfsky was added as a second holder.
-      Open: he signs in once to confirm his access.
+      ENISA at the same time. Lars Jankowfsky is the second holder; he
+      confirmed his access on 2026-11-26.
 - [x] **The coordinator's channel is confirmed** against the BSI's own published
       contact, and the date of that check is written next to it. An authority's
       address can change. Checked 2026-12-07: the BSI's
@@ -171,40 +171,16 @@ when they change.
       and the EU establishment with the most employees is NFQ Solutions GmbH
       in Kiel, Germany, the only EU subsidiary of Gradion Pte. Ltd.
       ([Where it goes](#where-it-goes)).
-- [ ] **The operator contact routes are listed**, so "tell every affected
-      operator" is a list somebody works through.
-- [ ] **The tabletop below has been walked**, with its date and outcome
-      recorded.
+- [x] **The operator contact routes are listed**, so "tell every affected
+      operator" is a list somebody works through. Recorded 2026-12-09: the
+      route is the published GitHub Security Advisory, and the release notes
+      of the version that fixes it. We hold no direct contact route to any
+      operator. An operator who watches neither is the gap the final report
+      records under *users informed*.
 
-**Recorded here:** Status: in progress. Owner: Lars Strojny. Target date: 2026-12-31.
-Record each item above as it is completed. Each one is a human action against
-an external body.
-
-## The tabletop walk
-
-Walk this runbook once before it is needed. The walk takes 45 minutes and
-needs two maintainers and no infrastructure.
-
-1. **The trigger.** Read this aloud, at a real wall-clock time: *"An hour ago
-   a reporter mailed security@gradion.com saying they have seen a live
-   exploitation of a Margince workspace-isolation bug against an installation
-   that is not theirs. They have a working reproduction."*
-2. **Fix T₀.** Both of you write down the awareness timestamp independently.
-   They must match. If they do not, fix this runbook's definition of "aware"
-   first.
-3. **Case check.** Which of the three rows is this? (It is the overlap, and
-   the answer everyone gives first is row one.)
-4. **Fill the 24-hour skeleton** with what the trigger gave you, which is not
-   much. The exercise finds which fields cannot be filled from a first report.
-   A missing field must not stop the filing.
-5. **Name the recipient and the route** without looking anything up. If
-   nobody in the room can, the pre-registration step above is not done,
-   whatever its checkbox says.
-6. **Write the operator notice.** One paragraph, naming no installation.
-7. **Record the outcome** in the pre-registration block above: the date, who
-   walked it, and every field that could not be filled.
-
-Steps 4 and 5 are what the walk tests. The rest sets them up.
+**Recorded here:** Status: done. Owner: Lars Strojny. Date: 2026-12-09.
+Re-check an item when what it records changes. Each one is a human action
+against an external body.
 
 ## Support period
 

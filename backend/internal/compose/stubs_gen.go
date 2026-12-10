@@ -1235,6 +1235,14 @@ func (stubs) CreateZaloOAConnection(w nethttp.ResponseWriter, r *nethttp.Request
 	httperr.NotImplemented(w, r, "CreateZaloOAConnection")
 }
 
+func (stubs) GetZaloDomainVerification(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "GetZaloDomainVerification")
+}
+
+func (stubs) UpdateZaloDomainVerification(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "UpdateZaloDomainVerification")
+}
+
 func (stubs) DisconnectZaloOAConnection(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DisconnectZaloOAConnection")
 }
@@ -1761,6 +1769,14 @@ func (stubs) GetConnectorBackfillStatus(w nethttp.ResponseWriter, r *nethttp.Req
 
 func (stubs) StartConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorBackfillParams) {
 	httperr.NotImplemented(w, r, "StartConnectorBackfill")
+}
+
+func (stubs) UploadConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.UploadConnectorHistoryFileParams) {
+	httperr.NotImplemented(w, r, "UploadConnectorHistoryFile")
+}
+
+func (stubs) StartConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorHistoryFileParams) {
+	httperr.NotImplemented(w, r, "StartConnectorHistoryFile")
 }
 
 func (stubs) PreviewConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.PreviewConnectorBackfillParams) {
@@ -4245,6 +4261,10 @@ func (stubs) RescheduleScheduledSend(w nethttp.ResponseWriter, r *nethttp.Reques
 
 func (stubs) CancelScheduledSend(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "CancelScheduledSend")
+}
+
+func (stubs) SendScheduledSendAgain(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SendScheduledSendAgain")
 }
 
 func (stubs) GetSchedulingCalendars(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetSchedulingCalendarsParams) {

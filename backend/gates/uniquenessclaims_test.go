@@ -479,8 +479,8 @@ func TestTheRegisterHoldsNoEntryThatIsNoLongerAClaim(t *testing.T) {
 // a row falling, so the two kinds of progress are told apart by which number
 // moved and whether the tree moved with it.
 var shapeCensus = map[string]int{
-	"cannot-drift":   139,
-	"once":           141,
+	"cannot-drift":   138,
+	"once":           142,
 	"one-of-a-kind":  130,
 	"is-every-named": 80,
 	"only-noun":      9,

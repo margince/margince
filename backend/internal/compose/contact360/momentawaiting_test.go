@@ -40,7 +40,7 @@ func TestWeWroteLastAndWaitReadsAsAwaitingTheirReply(t *testing.T) {
 // neither the wait nor the silence after it shows.
 func TestAMeetingTheContactAcceptedEndsTheWaitAndTheSilence(t *testing.T) {
 	said := momentCopyFor("en")
-	said.lastMailAnswered = true
+	said.lastMailAwaitsNothing = true
 	for _, days := range []int{2, goneQuietAfterDays + 3} {
 		page := &crmcontracts.Contact360{LastOutboundAt: new(at(days))}
 		if got := said.deriveMoment(readerCtx(), now, page).Rule; got != crmcontracts.ContactMomentRuleNothingNeeded {

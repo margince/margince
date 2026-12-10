@@ -5,7 +5,9 @@ package generatedsummary
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -147,16 +149,48 @@ func SaveTx(ctx context.Context, tx pgx.Tx, reader ids.UserID, subject Subject, 
 	return nil
 }
 
-// Read is the reader's one summary of the subject, in its own transaction.
-func Read(ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, subject Subject) (Entry, bool, error) {
-	var found map[ids.UUID]Entry
-	err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
-		var err error
-		found, err = ReadEachTx(ctx, tx, reader, subject.kind, []ids.UUID{subject.record})
-		return err
+// keyColumns names the key column of each slot keySlot answers.
+var keyColumns = [3]string{"company_id", "contact_id", "deal_id"}
+
+// Read is the summary written from the input fingerprint digests: the reader's
+// own row, else another reader's from that input, else the reader's stale one. An empty fingerprint reads the reader's own row alone.
+//
+// The input comes from the reader's own gated read, so an equal fingerprint
+// means equal facts. A kind whose text rests on more names the reader in its
+// fingerprint, as the deal status card does.
+func Read(
+	ctx context.Context, pool *pgxpool.Pool, reader ids.UserID, subject Subject, fingerprint string,
+) (Entry, bool, error) {
+	slot, err := keySlot(subject.kind)
+	if err != nil {
+		return Entry{}, false, err
+	}
+	var arguments []any
+	arg := func(value any) string {
+		arguments = append(arguments, value)
+		return "$" + strconv.Itoa(len(arguments))
+	}
+	kind, record, own, current := arg(subject.kind), arg(subject.record), arg(reader), arg(fingerprint)
+	query := `
+		SELECT fingerprint, generated_at, generated_by, payload
+		  FROM generated_summary
+		 WHERE kind = ` + kind + ` AND ` + keyColumns[slot] + ` = ` + record + `
+		   AND (user_id = ` + own + ` OR (fingerprint = ` + current + ` AND ` + current + ` <> ''))
+		 ORDER BY fingerprint = ` + current + ` DESC, user_id = ` + own + ` DESC,
+		          generated_by = 'model' DESC, generated_at DESC
+		 LIMIT 1`
+	var entry Entry
+	err = database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, query, arguments...).Scan(
+			&entry.Fingerprint, &entry.GeneratedAt, &entry.GeneratedBy, &entry.Payload)
 	})
-	entry, stored := found[subject.record]
-	return entry, stored, err
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Entry{}, false, nil
+	}
+	if err != nil {
+		return Entry{}, false, fmt.Errorf("read the generated summary: %w", err)
+	}
+	return entry, true, nil
 }
 
 // A save takes a turn alone and a purge shares it, each until it commits. A

@@ -36,7 +36,7 @@ const COLLEAGUES: ContactMoment = {
   evidence_fingerprint: "quiet",
   rule: "nothing_needed",
   headline: "2 colleagues have 3 open tasks here",
-  why_now: "None of the open work here is yours.",
+  why_now: "Colleagues hold this open work.",
   confidence: "observed_fact",
   evidence: [],
   recommended_action: {
@@ -88,6 +88,7 @@ describe("the step when the open work is all colleagues'", () => {
   });
 
   it("says who holds the work and leads to its rows on the Commitments card", async () => {
+    const user = userEvent.setup();
     const row = document.createElement("li");
     row.id = "commitment-a-9";
     row.scrollIntoView = vi.fn();
@@ -113,7 +114,7 @@ describe("the step when the open work is all colleagues'", () => {
     expect(screen.getByText(COLLEAGUES.headline)).toBeTruthy();
     expect(screen.getByText(COLLEAGUES.why_now)).toBeTruthy();
     expect(screen.queryByText("Send the revised quote")).toBeNull();
-    await userEvent.click(
+    await user.click(
       screen.getByRole("button", { name: COLLEAGUES.recommended_action.label }),
     );
     expect(row.scrollIntoView).toHaveBeenCalledTimes(1);
