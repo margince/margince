@@ -16625,6 +16625,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/connectors/{provider}/backfill/folders": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the mailbox folders a history import may read besides the standing ones.
+         * @description The optional discovery step before a history import: the folders of the connected mailbox that
+         *     the installation allows to be picked, with their paths and message counts. Inbox and Sent Items
+         *     are always read and never listed; Junk Email, Deleted Items and Drafts are never offered. An
+         *     empty list means nothing is offered, so the import reads what it always did. Folder ids are the
+         *     provider's own and differ for every mailbox, so a client passes them back as `folder_ids` to the
+         *     preview and the start. Asks the provider to list the folders, so an outage surfaces as 502.
+         */
+        get: operations["listConnectorBackfillFolders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connectors/{provider}/backfill": {
         parameters: {
             query?: {
@@ -34315,6 +34364,19 @@ export interface components {
              * @enum {string}
              */
             window: "none" | "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m";
+            /** @description Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read. */
+            folder_ids?: string[];
+        };
+        BackfillFolder: {
+            /** @description The provider's own folder id, valid for this mailbox only. */
+            id: string;
+            /** @description Display path from the mailbox root, for example `Customers/Acme`. */
+            path: string;
+            /** @description Messages the folder holds in all, whatever the window. The preview counts the chosen window. */
+            message_count: number;
+        };
+        BackfillFolderList: {
+            folders: components["schemas"]["BackfillFolder"][];
         };
         /** @description A separate internal-mail import is allowed only within this administrator-authorized scope and only after the mailbox owner explicitly selects it when starting. */
         InternalMailHistoryPreview: {
@@ -34367,6 +34429,8 @@ export interface components {
              * @enum {string}
              */
             window: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m";
+            /** @description Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run. */
+            folder_ids?: string[];
             /** @description Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one. */
             start_over?: boolean;
         };
@@ -97328,6 +97392,63 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             /** @description Provider unreachable: the estimate needs the provider (`code: provider_unreachable`). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listConnectorBackfillFolders: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The folders offered for this mailbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillFolderList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["RoleCannotCapture"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Provider unreachable: the listing needs the provider (`code: provider_unreachable`). */
             502: {
                 headers: {
                     [name: string]: unknown;

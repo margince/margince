@@ -86,8 +86,15 @@ func auditBackfillTx(ctx context.Context, tx pgx.Tx, shared bool, connID ids.UUI
 const auditBackfillWindowMonths = "backfill_window_months"
 
 func resumeFailedBackfillTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, windowMonths int) (*BackfillRun, error) {
+	// A start with another folder pick reads another scope, so it is a new run.
+	// Scope is the set of ids: a folder renamed since the run stored it is the
+	// same folder. A start with no pick is a Continue, which keeps the run's own.
+	picked, err := pickedIDsJSON(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var run BackfillRun
-	err := tx.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 		UPDATE capture_backfill
 		   SET status = 'queued', completed_at = NULL, consecutive_failures = 0,
 		       last_error_class = NULL`+clearBackfillAdmission+resetInflightProgress+`
@@ -96,13 +103,13 @@ func resumeFailedBackfillTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, win
 		           JOIN capture_connection c ON c.id = b.connection_id
 		          WHERE b.id = (SELECT id FROM capture_backfill WHERE connection_id = $1 AND `+chosenWindowRun+`
 		                         ORDER BY created_at DESC, id DESC LIMIT 1)
-		            AND b.window_months >= $2
+		            AND b.window_months >= $2 AND ($3::jsonb = '[]'::jsonb OR `+storedFolderIDs+` = $3::jsonb)
 		            AND `+resumableRunPredicate+`)
 		RETURNING id, connection_id, window_months, after_date, status, cursor,
 		          total_estimate, total_estimate_is_floor,
 		          scanned, captured, skipped, failed, contacts_created, companies_created,
 		          started_at, updated_at, window_restarts`,
-		connID, windowMonths).Scan(&run.ID, &run.ConnectionID, &run.WindowMonths, &run.AfterDate, &run.Status, &run.Cursor,
+		connID, windowMonths, picked).Scan(&run.ID, &run.ConnectionID, &run.WindowMonths, &run.AfterDate, &run.Status, &run.Cursor,
 		&run.Estimate, &run.EstimateIsFloor,
 		&run.Scanned, &run.Captured, &run.Skipped, &run.Failed, &run.Contacts, &run.Companies,
 		&run.StartedAt, &run.UpdatedAt, &run.WindowRestarts)

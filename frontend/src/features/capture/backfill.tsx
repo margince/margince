@@ -19,6 +19,7 @@ import {
   ImportWindowPicker,
 } from "../../mail-history/window-picker";
 import { RunView } from "./backfillrunview";
+import { FolderChoice } from "./folderchoice";
 import { HistoryFileImport } from "./historyfile";
 import { InternalMailHistoryChoice } from "./internalmailhistorychoice";
 import "../../components/backfill.css";
@@ -139,7 +140,12 @@ export function BackfillPanel({
   baseline?: ReactNode;
 }) {
   const t = useT();
-  const importRun = useBackfillRun({ provider, connectionId, initial });
+  const importRun = useBackfillRun({
+    provider,
+    connectionId,
+    initial,
+    offerFolders: true,
+  });
   const { status, preview, start, cancel, window, setWindow } = importRun;
   const [internalConsent, setInternalConsent] = useState<string | null>(null);
   // The Outlook data file path, in place of the window pick.
@@ -188,13 +194,14 @@ export function BackfillPanel({
         onWindowChange={setWindow}
         unsupported={unsupported}
         narrowing={narrowing}
-        previewPending={preview.isPending}
+        previewPending={preview.isPending || importRun.foldersLoading}
         previewData={preview.data}
         offeredWindows={run?.offered_windows}
         previewErrorMessage={
           preview.isError ? problemMessageOf(preview.error, t) : null
         }
         startPending={start.isPending}
+        startBlocked={importRun.foldersLoading}
         startErrorMessage={
           start.isError ? problemMessageOf(start.error, t) : null
         }
@@ -204,6 +211,14 @@ export function BackfillPanel({
             onClose,
             includeInternal ? internalOffer?.preview_token : undefined,
           )
+        }
+        folderChoice={
+          <FolderChoice
+            folders={importRun.folders}
+            picked={importRun.folderIds}
+            disabled={start.isPending}
+            onChange={importRun.setFolderIds}
+          />
         }
         internalHistory={
           <InternalMailHistoryChoice
@@ -253,11 +268,13 @@ function BackfillSetup({
   offeredWindows,
   previewErrorMessage,
   startPending,
+  startBlocked = false,
   startErrorMessage,
   onStart,
   onSkip,
   onPickFile,
   baseline,
+  folderChoice,
   internalHistory,
 }: {
   window: ImportWindow;
@@ -270,12 +287,15 @@ function BackfillSetup({
   offeredWindows: readonly ImportWindow[] | undefined;
   previewErrorMessage: string | null;
   startPending: boolean;
+  /** The folder listing is still on its way, so a start now would skip it. */
+  startBlocked?: boolean;
   startErrorMessage: string | null;
   onStart: () => void;
   onSkip: () => void;
   /** Offers the Outlook data file path; absent for a provider with none. */
   onPickFile?: () => void;
   baseline?: ReactNode;
+  folderChoice?: ReactNode;
   internalHistory?: ReactNode;
 }) {
   const t = useT();
@@ -305,6 +325,7 @@ function BackfillSetup({
         />
         <p className="t-caption">{t("backfill.extendNote")}</p>
         {baseline}
+        {folderChoice}
         {internalHistory}
         {onPickFile && (
           <Button onClick={onPickFile}>{t("backfill.pstCta")}</Button>
@@ -315,6 +336,7 @@ function BackfillSetup({
           window={window}
           counting={previewPending && !previewData}
           starting={startPending}
+          blocked={startBlocked}
           onStart={onStart}
         />
         {startErrorMessage && (
@@ -338,6 +360,7 @@ export function EstimateCard({
   window,
   counting,
   starting,
+  blocked = false,
   onStart,
 }: {
   preview: components["schemas"]["BackfillPreview"] | undefined;
@@ -347,6 +370,8 @@ export function EstimateCard({
    *  is neither: its sentence is already above the card. */
   counting: boolean;
   starting: boolean;
+  /** Start waits: something the import reads is still loading. */
+  blocked?: boolean;
   onStart: () => void;
 }) {
   const t = useT();
@@ -366,6 +391,7 @@ export function EstimateCard({
       <Button
         variant="primary"
         pending={starting}
+        disabled={blocked}
         busyLabel={t("backfill.starting")}
         onClick={onStart}
       >

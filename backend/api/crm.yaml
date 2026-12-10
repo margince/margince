@@ -25442,6 +25442,40 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /connectors/{provider}/backfill/folders:
+    parameters:
+      - $ref: '#/components/parameters/CaptureProvider'
+      - $ref: '#/components/parameters/CaptureConnectionId'
+    get:
+      tags: [Capture]
+      operationId: listConnectorBackfillFolders
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: List the mailbox folders a history import may read besides the standing ones.
+      description: |
+        The optional discovery step before a history import: the folders of the connected mailbox that
+        the installation allows to be picked, with their paths and message counts. Inbox and Sent Items
+        are always read and never listed; Junk Email, Deleted Items and Drafts are never offered. An
+        empty list means nothing is offered, so the import reads what it always did. Folder ids are the
+        provider's own and differ for every mailbox, so a client passes them back as `folder_ids` to the
+        preview and the start. Asks the provider to list the folders, so an outage surfaces as 502.
+      responses:
+        '200':
+          description: The folders offered for this mailbox.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackfillFolderList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/RoleCannotCapture' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502':
+          description: 'Provider unreachable: the listing needs the provider (`code: provider_unreachable`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /connectors/{provider}/backfill:
     parameters:
       - $ref: '#/components/parameters/CaptureProvider'
@@ -50507,6 +50541,27 @@ components:
       required: [window]
       properties:
         window: { type: string, enum: [none, 3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: 'Bounded mail-history window, up to ten years. The default UI selection is six months.' }
+        folder_ids:
+          type: array
+          maxItems: 200
+          items: { type: string, minLength: 1 }
+          description: Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.
+    BackfillFolder:
+      type: object
+      readOnly: true
+      required: [id, path, message_count]
+      properties:
+        id: { type: string, description: 'The provider''s own folder id, valid for this mailbox only.' }
+        path: { type: string, description: 'Display path from the mailbox root, for example `Customers/Acme`.' }
+        message_count: { type: integer, minimum: 0, description: 'Messages the folder holds in all, whatever the window. The preview counts the chosen window.' }
+    BackfillFolderList:
+      type: object
+      readOnly: true
+      required: [folders]
+      properties:
+        folders:
+          type: array
+          items: { $ref: '#/components/schemas/BackfillFolder' }
     InternalMailHistoryPreview:
       type: object
       readOnly: true
@@ -50568,6 +50623,11 @@ components:
           description: Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.
 
         window: { type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: '`none` is expressed by never calling this op. Widen-only versus a prior run.' }
+        folder_ids:
+          type: array
+          maxItems: 200
+          items: { type: string, minLength: 1 }
+          description: Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run.
         start_over: { type: boolean, description: 'Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one.' }
     HistoryFilePreview:
       type: object

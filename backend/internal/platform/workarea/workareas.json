@@ -1590,6 +1590,7 @@
     "listCompanyProfileFields": "companies",
     "listCompanyTypes": "companies",
     "listConfirmSubmissions": "consent",
+    "listConnectorBackfillFolders": "connectors",
     "listConnectorContainers": "connectors",
     "listConnectors": "connectors",
     "listConsentPurposeSendCounts": "consent",
