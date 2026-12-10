@@ -25,7 +25,7 @@ import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { ACCEPTED_ATTACHMENT_EXTENSIONS } from "../../lib/attachmentupload";
-import { companyContactsListKey } from "../../lib/companycontacts.keys";
+import { refreshCompanyContacts } from "../../lib/companycontacts.keys";
 import { valueFor } from "../../lib/labelfor";
 import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
 import { postMultipart } from "../../lib/multipart";
@@ -160,12 +160,7 @@ function useImportVCards(companyId: string | undefined) {
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ["contacts"] });
       if (companyId !== undefined) {
-        // The company's own Contacts tab and its contact counts read the new
-        // employment edges; their keys sit under the company's.
-        await client.invalidateQueries({
-          queryKey: [companyContactsListKey(companyId)],
-        });
-        await client.invalidateQueries({ queryKey: ["companies"] });
+        await refreshCompanyContacts(client, companyId);
       }
     },
   });

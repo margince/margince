@@ -60,9 +60,7 @@ function reachSection(t: ReturnType<typeof useT>): FormSection {
         stated(values[CONTACT_FIELDS.linkedin.key]) ||
         rowsHold(rows, "emails", "email") ||
         rowsHold(rows, "phones", "phone");
-      return stated(values.full_name) && !reachable
-        ? t("create.contactChannelRequired")
-        : undefined;
+      return reachable ? undefined : t("create.contactChannelRequired");
     },
   };
 }

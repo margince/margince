@@ -172,6 +172,19 @@ export const ChannelGroupRefusedDark: Story = {
   globals: { theme: "dark" },
 };
 
+export const EmptyRefused: Story = {
+  render: form(),
+  play: async (context: Canvas) => {
+    // state: both refusals are said only once Create contact is pressed
+    const user = userEvent.setup();
+    const dialog = await openWith(user, context);
+    await user.click(
+      dialog.getByRole("button", { name: englishCopy["create.saveContact"] }),
+    );
+    await dialog.findByText(englishCopy["create.contactChannelRequired"]);
+  },
+};
+
 export const MoreDetailsWithTwoEmails: Story = {
   render: form(),
   play: async (context: Canvas) => {

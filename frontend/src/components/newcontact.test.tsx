@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../design-system/toast";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import { companyContactsListKey } from "../lib/companycontacts.keys";
 import { meFixture } from "../testing/mefixture";
 import { steppedClock } from "../testing/steppedclock";
 import { type HomeCompany, workEmailAddress } from "./contactformfields";
@@ -157,6 +158,9 @@ const REGION = {
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 };
+
+const stale = (client: QueryClient, queryKey: readonly unknown[]) =>
+  client.getQueryState(queryKey)?.isInvalidated;
 
 const createContact = () =>
   screen.getByRole("button", { name: englishCopy["create.saveContact"] });
@@ -437,6 +441,26 @@ describe("where New contact sends the contact", () => {
     expect(writes[0]?.body).toMatchObject({ cf_region: "APAC" });
   });
 
+  it("says both the missing name and the missing channel on an empty submit", async () => {
+    const { writes } = stubApi();
+    mount();
+    const user = steppedClock();
+    await user.click(screen.getByTestId("new-record"));
+    const fullName = await screen.findByLabelText("Full name *");
+
+    await user.click(createContact());
+
+    const group = screen.getByRole("group", {
+      name: englishCopy["create.reachBy"],
+    });
+    expect(
+      within(group).getByText(englishCopy["create.contactChannelRequired"]),
+    ).toBeVisible();
+    expect(fullName).toHaveAttribute("aria-invalid", "true");
+    expect(fullName).toHaveFocus();
+    expect(writes).toHaveLength(0);
+  });
+
   it("asks for a way to reach them under the group, and sends nothing", async () => {
     const { writes } = stubApi();
     mount();
@@ -518,21 +542,17 @@ describe("after New contact saves", () => {
 });
 
 describe("New contact’s head", () => {
-  it("draws the contact being typed, from a placeholder", async () => {
+  it("draws the contact being typed once they have a name", async () => {
     stubApi();
     mount();
     const user = steppedClock();
     await user.click(screen.getByTestId("new-record"));
     const dialog = await screen.findByRole("dialog");
     const head = () => dialog.querySelector(".newcontact-identity");
-    expect(head()).toHaveTextContent(englishCopy["create.identityPlaceholder"]);
-    expect(head()?.querySelector(".avatar")).toHaveAttribute(
-      "data-tone",
-      "stone",
-    );
+    await user.type(screen.getByLabelText("Job title"), "VP Finance");
+    expect(head()).toBeNull();
 
     await user.type(screen.getByLabelText("Full name *"), "Dana Buyer");
-    await user.type(screen.getByLabelText("Job title"), "VP Finance");
     await user.type(
       screen.getByRole("combobox", { name: "Company" }),
       "Brandt Automotive GmbH",
@@ -552,7 +572,7 @@ describe("New contact on a company's page", () => {
   const nordlicht = {
     id: "c-1",
     name: NORDLICHT.display_name,
-    listKey: "company360",
+    listKey: companyContactsListKey("c-1"),
   };
 
   it("names the company, keeps the reader on it, and names the new contact", async () => {
@@ -587,5 +607,49 @@ describe("New contact on a company's page", () => {
     expect(window.location.hash).toBe("#/companies/c-1");
     await user.click(screen.getByRole("button", { name: "Open" }));
     expect(window.location.hash).toBe("#/contacts/p-new");
+  });
+
+  it("refreshes the company's own page, whose counts include the new contact", async () => {
+    stubApi();
+    window.location.hash = "#/companies/c-1";
+    const client = mount(nordlicht);
+    client.setQueryData(["company360", "c-1"], {});
+    client.setQueryData(["company360", "c-2"], {});
+    const user = await openNewContact();
+
+    await user.click(createContact());
+
+    await screen.findByText("Dana Buyer added");
+    expect(stale(client, ["company360", "c-1"])).toBe(true);
+    expect(stale(client, ["company360", "c-2"])).toBe(false);
+  });
+});
+
+describe("New contact filed under a company from the contacts list", () => {
+  it("refreshes the page of the company the contact now works for", async () => {
+    const employer = {
+      company_id: NORDLICHT.id,
+      company_name: NORDLICHT.display_name,
+    };
+    const { writes } = stubApi(() =>
+      json({ contact: { ...created, employer } }, 201),
+    );
+    window.location.hash = "#/contacts";
+    const client = mount();
+    client.setQueryData(["company360", NORDLICHT.id], {});
+    const user = await openNewContact();
+    await user.type(screen.getByRole("combobox", { name: "Company" }), "Nord");
+    await user.click(
+      await within(await screen.findByRole("listbox")).findByRole("option", {
+        name: NORDLICHT.display_name,
+      }),
+    );
+
+    await user.click(createContact());
+
+    await waitFor(() =>
+      expect(stale(client, ["company360", NORDLICHT.id])).toBe(true),
+    );
+    expect(writes[0]?.path).toBe("/contacts/quick-capture");
   });
 });

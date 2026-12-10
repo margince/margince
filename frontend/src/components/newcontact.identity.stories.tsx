@@ -17,15 +17,13 @@ const meta: Meta<typeof NewContactIdentity> = {
       </StoryProviders>
     ),
   ],
-  args: { name: "", title: "", company: "" },
+  args: { name: "Dana Buyer", title: "", company: "" },
 };
 export default meta;
 
 type Story = StoryObj<typeof NewContactIdentity>;
 
-export const Placeholder: Story = {};
-
-export const NameOnly: Story = { args: { name: "Dana Buyer" } };
+export const NameOnly: Story = {};
 
 export const NameTitleAndCompany: Story = {
   args: {

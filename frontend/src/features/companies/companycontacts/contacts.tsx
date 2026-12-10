@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Fragment, useMemo } from "react";
+import { useMemo } from "react";
 import { api } from "../../../api/client";
 import type { components, paths } from "../../../api/schema";
 import {
@@ -186,21 +186,23 @@ export function CompanyContactsList({
         layoutKey="company-contacts"
         searchable
         showArchivedToggle={false}
-        action={
+        primaryAction={
           newContact ? (
             // Keyed by the company: the page is reused across companies, and
             // an open form must not file its contact under the last one.
-            <Fragment key={companyId}>
-              <NewContactAction
-                company={{
-                  id: companyId,
-                  name: newContact.companyName,
-                  listKey: companyContactsListKey(companyId),
-                }}
-              />
-              <CompanyVCardImport companyId={companyId} />
-            </Fragment>
+            <NewContactAction
+              key={companyId}
+              company={{
+                id: companyId,
+                name: newContact.companyName,
+                listKey: companyContactsListKey(companyId),
+              }}
+              primary
+            />
           ) : undefined
+        }
+        action={
+          newContact ? <CompanyVCardImport companyId={companyId} /> : undefined
         }
         // The colleague-by-contact comparison, kept as the diagnostic it is
         // rather than a headline: it answers "where are we thin across the

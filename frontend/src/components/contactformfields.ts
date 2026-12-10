@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { QueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { EMAIL_TYPE_LABEL, PHONE_TYPE_LABEL } from "../format/contactchannels";
@@ -128,14 +127,6 @@ export type HomeCompany = Readonly<{
   // The list on the company page that shows the new contact.
   listKey: string;
 }>;
-
-// A new contact changes the companies list: the contact count of the company it
-// joins, or a company the create made from a typed name.
-export function refreshCompaniesAfterContact(
-  client: QueryClient,
-): Promise<void> {
-  return client.invalidateQueries({ queryKey: ["companies"] });
-}
 
 // The contract refuses both together, so the request says what the reader chose.
 export function companyChoice(values: Record<string, string>) {

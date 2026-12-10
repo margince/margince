@@ -7,6 +7,7 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import { refreshCompanyContacts } from "../lib/companycontacts.keys";
 import { contactQuery } from "../lib/contact.queries";
 import {
   ProblemError,
@@ -20,7 +21,6 @@ import {
   companyChoice,
   type HomeCompany,
   mapContactBody,
-  refreshCompaniesAfterContact,
 } from "./contactformfields";
 import { CreateAction, type CreateConflict, type FormRows } from "./create";
 import { useObjectCustomFields } from "./customfields.form";
@@ -245,7 +245,10 @@ export function NewContactAction({
         );
       }}
       onCreated={(contact, saved) => {
-        void refreshCompaniesAfterContact(queryClient);
+        void refreshCompanyContacts(
+          queryClient,
+          company?.id ?? contact.employer?.company_id,
+        );
         if (company || saved.another) {
           added(contact.full_name, { screen: "contacts", id: contact.id });
         }

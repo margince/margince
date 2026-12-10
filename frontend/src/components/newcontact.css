@@ -19,6 +19,3 @@
 .newcontact-identity-name {
   font: var(--fontHeadingSmall);
 }
-.newcontact-identity-name[data-placeholder] {
-  color: var(--textSecondary);
-}

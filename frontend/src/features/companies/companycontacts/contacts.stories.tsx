@@ -231,3 +231,32 @@ export const DomainContactsUnlinkedPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
+
+/** A reader who may file a contact under the company: New contact leads the head. */
+export const WithNewContact: Story = {
+  args: { companyId: "o-1", newContact: { companyName: "Brandt Automotive" } },
+  decorators: [
+    (Story) => {
+      installFetchStub({
+        "GET /me": meRoute({
+          company: ["read", "update"],
+          contact: ["read", "create", "update"],
+        }),
+        "GET /companies/o-1/contacts": () =>
+          jsonResponse({ data: MIXED, page }),
+      });
+      return (
+        <StoryProviders>
+          <Story />
+        </StoryProviders>
+      );
+    },
+  ],
+};
+
+export const WithNewContactPhone: Story = {
+  ...WithNewContact,
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
