@@ -167,3 +167,20 @@ func TestAFailedSaveAfterTheRenewalSaysTheTokenIsSpent(t *testing.T) {
 		t.Errorf("got %v, want %s wrapping the cause: the pasted refresh token no longer works", err, ZaloTokenSpent)
 	}
 }
+
+func TestABoundedRenewalStillGetsZalosNewPair(t *testing.T) {
+	for name, within := range map[string]time.Duration{"unbounded": 0, "bounded": time.Minute} {
+		t.Run(name, func(t *testing.T) {
+			fake, client := zalotest.New(t)
+			fake.Grant(shopGrant, "access", "refresh")
+			renewer := &ZaloRenewer{Client: client, RefreshWithin: within}
+			pair, err := renewer.refresh(context.Background(), zalo.App{ID: shopGrant.AppID, Secret: shopGrant.AppSecret}, "refresh")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if pair.RefreshToken != "zalo-refresh-1" || fake.Refreshes() != 1 {
+				t.Fatalf("pair %+v after %d refreshes, want Zalo's one new pair", pair, fake.Refreshes())
+			}
+		})
+	}
+}
