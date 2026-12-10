@@ -453,6 +453,28 @@ func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
 	}
 }
 
+func TestWalkFromReusesTheFolderIndexAcrossPages(t *testing.T) {
+	r := openFile(t, buildPST(fixtureTree(), wopts{}), Limits{})
+	folders, _ := r.Folders()
+	var inbox uint64
+	for _, f := range folders {
+		if f.Path == "Inbox" {
+			inbox = f.ID
+		}
+	}
+	page := func(skip int) {
+		if err := r.WalkFrom(context.Background(), inbox, skip, 0, func(Message) error { return nil }); err != nil {
+			t.Fatalf("WalkFrom(%d): %v", skip, err)
+		}
+	}
+	page(0)
+	first := r.active
+	page(1)
+	if first == nil || r.active != first {
+		t.Errorf("second page rebuilt the contents index")
+	}
+}
+
 // A flipped attachment byte keeps the block's size and id, so only the stored
 // checksum can tell it from an intact attachment.
 func TestACorruptedBlockFailsItsChecksum(t *testing.T) {
