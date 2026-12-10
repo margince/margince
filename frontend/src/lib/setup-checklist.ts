@@ -268,10 +268,7 @@ function calendarStep(
 
 // Mail and calendar are one step: a Google or Microsoft sign-in brings both,
 // and the step speaks for whichever half is still open.
-function connectStep(
-  mail: Draft | null,
-  calendar: Draft | null,
-): Draft | null {
+function connectStep(mail: Draft | null, calendar: Draft | null): Draft | null {
   const open = [mail, calendar].find((half) => half && !half.done);
   const shown = open ?? mail ?? calendar;
   if (!shown) {
