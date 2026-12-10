@@ -228,7 +228,7 @@ There are three postures. This is what each one does at boot:
 | posture | boot | reported as |
 |---|---|---|
 | **no token set up** | starts. In production it runs on its [trial](#the-trial); under `MARGINCE_ENV` `dev` or `test` it runs with no license and no trial, with a warning | `margince_license_posture{state="absent"} 1` |
-| **token checked and good** | starts. Past its end date it starts **locked**, as an ended trial is: there is no grace period | `margince_license_posture{state="valid"} 1`, plus `margince_license_seats` when the license grants a seat count |
+| **token checked and good** | starts. Past its end date it starts **read-only** for 10 days, then **locked**, as an ended trial is | `margince_license_posture{state="valid"} 1`, plus `margince_license_seats` when the license grants a seat count |
 | **token refused** | starts **locked** (api and worker both), and logs an error with the own reason of the module and the setting to fix | `margince_license_posture{state="rejected"} 1` |
 
 Margince reads the token where it is declared, and never seals it. A token an earlier release sealed
@@ -269,11 +269,29 @@ check reads the file in the api process that answers it. Any other api process k
 it starts again or makes its daily check. The worker reads the file within 5 minutes, and a
 snoozed job asks again within 10 minutes of that.
 
-A refused license, or one past its end date, locks the installation in *every* posture, the same
-way an ended trial does. Changes and agent calls answer `license_lapsed`, background work waits, and
-`/me` answers `license_lapsed: true`, so every seat sees the screen that says so.
+A refused license locks the installation in *every* posture, the same way an ended trial does.
+Changes and agent calls answer `license_lapsed`, background work waits, and `/me` answers
+`license_lapsed: true`, so every seat sees the screen that says so.
 
-The installation does not run in the grace period. The renewal notice opens as long before the end date as the
+A license past its end date first leaves the installation read-only for 10 days, counted from
+`expiry` (`licensecheck.ReadOnlyLength`):
+
+- the api refuses every change with `403 license_lapsed`, and leaves open what an ended trial leaves
+  open, every read included;
+- an agent tool that only reads answers, and every other tool call is refused with
+  `license_lapsed`;
+- the job kinds that `api/jobs.yaml` marks `inbound_capture` keep running: the mail and calendar
+  sync, its dispatcher, the push watches and the history backfill. Every other job, the event lanes
+  and the outbox relay wait, so nothing sends mail or changes data outside Margince;
+- `/me` answers `license_lapsed: true` and `license_read_only_until`, the first instant of the
+  lock. The app opens for every seat with a banner that names that day, and a change control says
+  why it is refused.
+
+From `license_read_only_until` on, the installation is locked as a refused license is. Each request
+judges the period on the clock, so it starts at `expiry` and ends 10 days later with no check in
+between. A new token ends it at once, through **Check now** or a start.
+
+The installation is read-only for the first 10 days of the grace period, and locked for the rest. The renewal notice opens as long before the end date as the
 module's grace period runs after it. Both dates, `expiry` and `grace_until`, come from the module
 (`licenseentitlement.Holder`). With no grace end after `expiry`, the notice shows at once.
 To name yourself as not production does not let you run a license the module has refused.
@@ -288,8 +306,9 @@ set but cannot be read, or is empty, is also a boot error. So a wrong path does 
 to run with no license. Margince reads a `token_file` with the same size limit as a `${file:…}`
 reference, and drops the spaces and empty lines around the token.
 
-A license that ends while the process runs locks it at the next check. The api and the worker
-each check again daily. The api also checks at once on **Check now**, and the worker every 5
+A license refused while the process runs locks it at the next check. A license that reaches its
+end date needs no check: the read-only period and the lock follow from `expiry`. The api and the
+worker each check again daily. The api also checks at once on **Check now**, and the worker every 5
 minutes while it is locked. From that
 check on, the installation is locked as above. The data stays, and reads still answer.
 

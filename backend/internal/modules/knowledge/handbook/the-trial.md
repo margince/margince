@@ -50,10 +50,23 @@ and confirmation links.
 Also called: trial ended, trial expired, Margince stopped working, locked.
 
 ### What happens when a licence ends?
-When your licence passes its end date, or its key is not valid, Margince locks in the same way.
-Margince stays locked in the grace period, and the lock screen tells a member who may read the
-licence the day it ends. **Settings → Seats and license** warns you as long before the end date as
-the grace period lasts, or at once without a later grace end.
-Every member sees **Your Margince license is no longer valid** in place of the app, with the same
-button to write to the team. Nothing is deleted, and the new licence goes in as described above.
-Also called: licence expired, licence ended, licence not valid, renew the licence.
+**Settings → Seats and license** warns you as long before the end date as the grace period lasts,
+or at once without a later grace end.
+
+When your licence passes its end date, Margince is read-only for 10 days. Every member still opens
+records and makes data exports, but no one can change anything. A notice at the top of every page
+says **Your Margince license has expired** and names the day Margince locks. Controls that would
+change something are turned off or hidden, the same as for a read seat, and a turned-off one says
+why. Mail and calendar capture keep running, so records keep
+what arrives in those days. Margince sends no mail, runs no sequences and writes nothing back to
+other systems. An agent you connected can still read, but every change it asks for is refused.
+
+To renew, a member who may read the licence follows the link in the notice to **Settings → Seats
+and license**. The new licence goes in as described above, and everything works again at once.
+
+After the 10 days, Margince locks in the same way as when the trial ends. A licence whose key is not
+valid locks Margince at once. The lock screen tells a member who may read the licence the day the
+grace period ends. Every member sees **Your Margince license is no longer valid** in place of the
+app, with the same button to write to the team. Data exports and privacy requests still work
+through the API. Nothing is deleted, and the new licence goes in as described above.
+Also called: licence expired, licence ended, licence not valid, renew the licence, read-only.

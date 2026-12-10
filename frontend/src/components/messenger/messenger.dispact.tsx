@@ -11,6 +11,7 @@ import { OffsiteLink } from "../../design-system/offsitelink";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { useCanMutate } from "../../lib/capability";
+import { useSeatRefusal } from "../../lib/writerefusal";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useMessengerSetup } from "./messenger.queries";
 
@@ -19,6 +20,7 @@ export function DispactParticipantConnect() {
   const setup = useMessengerSetup("dispact");
   const canMutate = useCanMutate();
   const [open, Open] = useState(false);
+  const refusal = useSeatRefusal();
   return (
     <QueryStates query={setup} pendingLabel={t("messenger.loading")}>
       {setup.data?.configured ? (
@@ -37,7 +39,7 @@ export function DispactParticipantConnect() {
       ) : (
         <p>{t("messenger.appMissing")}</p>
       )}
-      {!canMutate && <p>{t("settings.seatRefused")}</p>}
+      {refusal && <p>{refusal}</p>}
     </QueryStates>
   );
 }

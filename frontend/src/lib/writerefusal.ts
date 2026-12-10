@@ -6,6 +6,7 @@ import type { MessageKey } from "../i18n/en";
 import {
   type RequiredGrant,
   useCanMutate,
+  useInstallationReadOnly,
   useRecordWriteRefusal,
   useWriteBlock,
   useWriteRefusal,
@@ -15,12 +16,14 @@ import {
 import type { EntityKind } from "./entity";
 import { useMe } from "./session";
 
-// The sentences a refused write verb says, in one place. A read seat is told
+// The sentences a refused write verb says, in one place. A lapsed licence
+// says the installation is read-only until it is renewed. A read seat is told
 // to ask for a full seat; a role that only reads, for another role; a missing
 // grant, for the right. A record's own verbs say why it takes no change.
 
-// What a refusal by the seat or by the role says; every hook here reads it.
+// What a refusal by the licence, the seat or the role says; every hook here reads it.
 export const WRITE_BLOCK_REFUSAL = {
+  license: "license.readOnly.refused",
   seat: "settings.seatRefused",
   role: "record.roleReadsOnly",
 } as const satisfies Record<WriteBlock, MessageKey>;
@@ -38,6 +41,7 @@ export function useActionRefusal({
   const t = useT();
   const block = useWriteBlock(object);
   const refusal = useWriteRefusal(object, action, {
+    license: t(WRITE_BLOCK_REFUSAL.license),
     seat: t(WRITE_BLOCK_REFUSAL.seat),
     grant: t(
       block === "role" ? WRITE_BLOCK_REFUSAL.role : "record.actionRefused",
@@ -47,12 +51,15 @@ export function useActionRefusal({
 }
 
 /**
- * Why this seat may not write at all, or undefined when it may: a read seat
- * is clamped before any role is asked. Read like `useActionRefusal`.
+ * Why this seat may not write at all, or undefined when it may: a lapsed
+ * licence or a read seat is clamped before any role is asked. Read like
+ * `useActionRefusal`.
  */
 export function useSeatRefusal(): string | undefined {
   const t = useT();
-  const refusal = useCanMutate() ? undefined : t(WRITE_BLOCK_REFUSAL.seat);
+  const readOnly = useInstallationReadOnly();
+  const block = readOnly ? "license" : "seat";
+  const refusal = useCanMutate() ? undefined : t(WRITE_BLOCK_REFUSAL[block]);
   return refusalWhen(useAccessState(), refusal, t);
 }
 
@@ -129,6 +136,7 @@ export function useKindWriteRefusal(
   const words = RECORD_REFUSALS[kind];
   return useRecordWriteRefusal(kind, record, {
     archived: t(words.archived),
+    license: t(WRITE_BLOCK_REFUSAL.license),
     seat: t(WRITE_BLOCK_REFUSAL.seat),
     readOnlyRole: t(WRITE_BLOCK_REFUSAL.role),
     notYours: t(words.notYours),

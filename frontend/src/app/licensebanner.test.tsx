@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
+import { formatDate } from "../format/format";
+import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { useCan } from "../lib/capability";
@@ -31,14 +33,18 @@ function ReadProbe() {
   );
 }
 
-function mount(allow: GrantSpec, state: LicenseState) {
+function mount(
+  allow: GrantSpec,
+  state: LicenseState,
+  lock: Readonly<Record<string, unknown>> = {},
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const path = new URL(
       input instanceof Request ? input.url : String(input),
       "https://test",
     ).pathname;
     const body = path.endsWith("/me")
-      ? meFixture({ allow })
+      ? { ...meFixture({ allow }), ...lock }
       : {
           state,
           seats_used: 3,
@@ -123,4 +129,30 @@ it("renders nothing and never asks without license:read", async () => {
   });
   expect(askedForLicense(fetchMock)).toBe(false);
   expect(document.querySelector(".appbanner")).toBeNull();
+});
+
+const READ_ONLY = {
+  license_lapsed: true,
+  license_read_only_until: "2026-12-20T09:00:00Z",
+};
+
+it("tells every seat the installation is read-only and the day it locks", async () => {
+  mount({}, "valid", READ_ONLY);
+  expect(await screen.findByText(en["license.readOnly.title"])).toBeTruthy();
+  const banner = document.querySelector(".appbanner")?.textContent ?? "";
+  expect(banner).toContain(
+    formatDate(READ_ONLY.license_read_only_until, "en", browserZone()),
+  );
+  expect(banner).toContain(en["license.readOnly.member"]);
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("sends a license reader to the seats settings to renew", async () => {
+  mount(LICENSE_READER, "valid", READ_ONLY);
+  await screen.findByText(en["license.readOnly.title"]);
+  const link = screen.getByRole("link", {
+    name: `Open ${en["settings.tab.seats"]}`,
+  });
+  expect(link.getAttribute("href")).toBe("/#/settings/seats");
 });

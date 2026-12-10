@@ -10,6 +10,7 @@ import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useT } from "../../i18n";
 import { useCanMutate } from "../../lib/capability";
+import { useSeatRefusal } from "../../lib/writerefusal";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
@@ -134,6 +135,7 @@ function ConnectMessengerAccount({
   const t = useT();
   const canMutate = useCanMutate();
   const connect = useMessengerConnect();
+  const refusal = useSeatRefusal();
   return (
     <div className="messenger-compose">
       <p>
@@ -143,7 +145,7 @@ function ConnectMessengerAccount({
             : "messenger.unavailable",
         )}
       </p>
-      {!canMutate && <p>{t("settings.seatRefused")}</p>}
+      {refusal && <p>{refusal}</p>}
       {state === "needs_consent" && (
         <Button
           variant="primary"

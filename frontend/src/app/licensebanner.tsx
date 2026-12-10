@@ -6,8 +6,9 @@ import { TrialNotice } from "../components/trialcontact";
 import { AppLink } from "../design-system/applink";
 import { Callout } from "../design-system/callout";
 import { calendarDay } from "../format/calendarday";
+import { formatDate } from "../format/format";
 import { useNow } from "../format/now";
-import { useT } from "../i18n";
+import { useLocale, useT } from "../i18n";
 import { useCan } from "../lib/capability";
 import {
   type LicensePosture,
@@ -18,6 +19,7 @@ import {
   useTrialStandingAt,
 } from "../lib/license-posture";
 import { routeHash } from "../lib/router";
+import { useMe } from "../lib/session";
 import { settingsHref } from "../lib/settingsrouting";
 import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
 import { useViewerZone } from "../lib/viewerzone";
@@ -34,6 +36,47 @@ const COPY = {
 // the last week. A reader may put it away until the next day, but not on the
 // last one.
 export function LicenseBanner() {
+  const readOnlyUntil = useMe().data?.license_read_only_until;
+  if (readOnlyUntil !== undefined) {
+    return <ReadOnlyNotice until={readOnlyUntil} />;
+  }
+  return <StandingLicenseNotice />;
+}
+
+// The read-only period after a licence expires. Every seat sees it and none
+// may hide it: it says why each change is refused and when Margince locks.
+function ReadOnlyNotice({ until }: Readonly<{ until: string }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const mayRenew = useCan("license", "read");
+  const tab = t("settings.tab.seats");
+  return (
+    <div className="appbanner">
+      <Callout
+        tone="warning"
+        kind="standing"
+        title={t("license.readOnly.title")}
+        actions={
+          mayRenew ? (
+            <AppLink href={routeHash(settingsHref("seats"))}>
+              {t("licensebanner.link", { tab })}
+            </AppLink>
+          ) : undefined
+        }
+      >
+        {t("license.readOnly.body", {
+          date: formatDate(until, locale, zone),
+        })}{" "}
+        {mayRenew
+          ? t("license.readOnly.admin", { tab })
+          : t("license.readOnly.member")}
+      </Callout>
+    </div>
+  );
+}
+
+function StandingLicenseNotice() {
   const t = useT();
   const notice = licenseNoticeOf(useTrialStanding(), useLicensePosture());
   const entitlement = useLicenseEntitlement(notice?.kind === "trial");

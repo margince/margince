@@ -13,6 +13,7 @@ import {
   useCanUpsert,
   useCanWrite,
   useCanWriteRecord,
+  useCanWriteWhileLocked,
   useHoldsOperatorSeat,
   useRecordWriteRefusal,
   useWriteBlock,
@@ -273,6 +274,35 @@ describe("useCanMutate / useCanWrite — the licensing seat", () => {
     return result.current.allowed;
   }
 
+  it("refuses every write in the read-only period but the ones the lock admits", async () => {
+    const readOnly = (seat: "full" | "read") => ({
+      ...meFixture({ seat, allow: { privacy_request: ["update"] } }),
+      license_lapsed: true,
+      license_read_only_until: "2026-12-20T00:00:00Z",
+    });
+    const whileLocked = async () => {
+      const { result } = renderHook(
+        () => ({
+          me: useMe(),
+          allowed: useCanWriteWhileLocked("privacy_request", "update"),
+        }),
+        { wrapper },
+      );
+      await waitFor(() => {
+        expect(result.current.me.isPending).toBe(false);
+      });
+      return result.current.allowed;
+    };
+
+    stubMe(readOnly("full"));
+    expect(await mutate()).toBe(false);
+    expect(await write("privacy_request", "update")).toBe(false);
+    expect(await whileLocked()).toBe(true);
+
+    stubMe(readOnly("read"));
+    expect(await whileLocked()).toBe(false);
+  });
+
   it("permits mutation only on a full seat", async () => {
     stubMe(meFixture({ seat: "full" }));
     expect(await mutate()).toBe(true);
@@ -437,6 +467,27 @@ describe("useWriteBlock — which axis refuses every change to an object", () =>
     return result.current.block;
   }
 
+  it("names the lapsed license first, for a full seat with the grant", async () => {
+    stubMe({
+      ...meFixture({ allow: { deal: ["read", "update"] } }),
+      license_lapsed: true,
+      license_read_only_until: "2026-12-20T00:00:00Z",
+    });
+    const { result } = renderHook(
+      () => ({
+        me: useMe(),
+        block: useWriteBlock("deal"),
+        mutate: useCanMutate(),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => {
+      expect(result.current.me.isPending).toBe(false);
+    });
+    expect(result.current.block).toBe("license");
+    expect(result.current.mutate).toBe(false);
+  });
+
   it("names the seat first, then the role, and nothing for a writer", async () => {
     expect(
       await block({ allow: { deal: ["read", "update"] }, seat: "read" }),
@@ -462,6 +513,7 @@ describe("useRecordWriteRefusal — the sentence a record page's verbs share", (
   const granted = { allow: { deal: ["read", "update"] } } as const;
   const reasons = {
     archived: "This deal is archived.",
+    license: "The license has expired.",
     seat: "Your seat is read-only.",
     readOnlyRole: "Your role can only read.",
     notYours: "You cannot change this deal.",
@@ -514,6 +566,16 @@ describe("useRecordWriteRefusal — the sentence a record page's verbs share", (
 
     expect(await refusal({ writable: true })).toBe(reasons.readOnlyRole);
     expect(await refusal({ writable: false })).toBe(reasons.readOnlyRole);
+  });
+
+  it("names the lapsed license before the seat and the role", async () => {
+    // The read-only period refuses every seat, and a renewal is the one fix.
+    stubMe({
+      ...meFixture({ allow: { deal: ["read"] }, seat: "read" } as const),
+      license_lapsed: true,
+      license_read_only_until: "2026-12-20T00:00:00Z",
+    });
+    expect(await refusal({ writable: true })).toBe(reasons.license);
   });
 
   it("names the seat on a read seat, before the role", async () => {

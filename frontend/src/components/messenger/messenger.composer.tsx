@@ -12,9 +12,9 @@ import { formatTimeOfDay } from "../../format/format";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { useCanMutate } from "../../lib/capability";
+import { useSeatRefusal } from "../../lib/writerefusal";
 import { isImeCommit } from "../../lib/imecommit";
 import { problemMessageOf } from "../../lib/problem";
-import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   keepMessengerDraft,
@@ -47,7 +47,7 @@ export function MessengerComposer({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const canMutate = useCanMutate();
-  const me = useMe();
+  const refusal = useSeatRefusal();
   const client = useQueryClient();
   const [draft, Draft] = useState(() => readMessengerDraft(draftKey));
   const now = useNow(draft.retryAt ? 1000 : 0);
@@ -158,7 +158,7 @@ export function MessengerComposer({
             !canMutate || cooling || busy || locked || !draft.text.trim()
           }
           reason={sendRefusal(t, {
-            canMutate,
+            refusal,
             cooling,
             locked,
             empty: !draft.text.trim(),
@@ -169,7 +169,7 @@ export function MessengerComposer({
           {t("messenger.send")}
         </Button>
       </div>
-      {!me.isPending && !canMutate && <p>{t("settings.seatRefused")}</p>}
+      {refusal && <p>{refusal}</p>}
       <small>{t("messenger.sendingAs", { name: context.sender.name })}</small>
       {error && (
         <Callout tone="warning" title={t("messenger.sendProblem")}>
@@ -252,13 +252,13 @@ function deliveryFailure(code: string | undefined) {
 function sendRefusal(
   t: Translator,
   state: Readonly<{
-    canMutate: boolean;
+    refusal: string | undefined;
     cooling: boolean;
     locked: boolean;
     empty: boolean;
   }>,
 ) {
-  if (!state.canMutate) return t("settings.seatRefused");
+  if (state.refusal) return state.refusal;
   if (state.cooling) return t("messenger.failureRate");
   if (state.locked) return t("messenger.checkDelivery");
   if (state.empty) return t("messenger.messageRequired");
