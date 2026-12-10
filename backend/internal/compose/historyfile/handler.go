@@ -214,15 +214,21 @@ func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provi
 	out, err := Store(ctx, h.Blob, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)), func(ctx context.Context, wipe func(context.Context) error) error {
 		return replaceOf(ctx, userID, wipe)
 	})
+	if err != nil {
+		h.storeFailed(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
+// storeFailed answers a failed upload. A live run or a refused caller comes
+// from the replace step and keeps the history run's answer; the rest is the file's.
+func (h Handler) storeFailed(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, capture.ErrBackfillRunning) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		h.fail(w, r, err)
 		return
 	}
-	if err != nil {
-		WriteError(w, r, h.Log, err)
-		return
-	}
-	httperr.WriteJSON(w, http.StatusOK, out)
+	WriteError(w, r, h.Log, err)
 }
 
 // StartConnectorHistoryFile opens a history run over a stored file.
