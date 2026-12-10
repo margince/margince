@@ -135,7 +135,7 @@ export const EveryAxis: Story = {
           control the reader is standing on. */}
       <div style={stack}>
         <span className="t-label">
-          Working — which must not read as refused
+          Working — faded like refused, with the wait cursor and the mark
         </span>
         <div style={row}>
           <Button variant="primary" pending>
@@ -146,6 +146,9 @@ export const EveryAxis: Story = {
           </Button>
           <Button variant="ghost" iconOnly pending aria-label="Reconnect">
             <RefreshCw aria-hidden />
+          </Button>
+          <Button variant="link" pending>
+            Show more evidence
           </Button>
           <Button
             variant="primary"

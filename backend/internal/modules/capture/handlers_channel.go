@@ -43,6 +43,7 @@ type ChannelHandlers struct {
 	setup  SetupChecks
 	// conversations holds the account rows' conversation plans; nil answers 503.
 	conversations ChatConversationSettings
+	domain        ZaloDomainSettings
 	// ZaloEventHandlers is Zalo's webhook, promoted so one transport serves every
 	// channel route. It stays zero, and answers 503, until composed.
 	ZaloEventHandlers

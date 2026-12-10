@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
-import { ContactToday, nextBarChoice } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
+import { nextBarChoice } from "./contacttoday";
 
-// When the reader owes nothing on the contact and colleagues do, the bar says
-// so in the server's one line. A colleague's late task is never its headline.
+// When the reader owes nothing on the contact and colleagues do, the Focus
+// step says so in the server's one line. A colleague's late task is never its
+// headline.
 
 beforeEach(() =>
   installFetchStub({ "GET /me": meRoute({ activity: ["read", "create"] }) }),
@@ -34,7 +36,7 @@ const COLLEAGUES: ContactMoment = {
   evidence_fingerprint: "quiet",
   rule: "nothing_needed",
   headline: "2 colleagues have 3 open tasks here",
-  why_now: "None of the open work here is yours.",
+  why_now: "Colleagues hold this open work.",
   confidence: "observed_fact",
   evidence: [],
   recommended_action: {
@@ -77,7 +79,7 @@ const VIEW: Contact360 = {
   },
 };
 
-describe("the bar when the open work is all colleagues'", () => {
+describe("the step when the open work is all colleagues'", () => {
   it("leads with the line and keeps every task behind it", () => {
     const choice = nextBarChoice(COLLEAGUES, VIEW);
     expect(choice.task).toBeUndefined();
@@ -86,6 +88,7 @@ describe("the bar when the open work is all colleagues'", () => {
   });
 
   it("says who holds the work and leads to its rows on the Commitments card", async () => {
+    const user = userEvent.setup();
     const row = document.createElement("li");
     row.id = "commitment-a-9";
     row.scrollIntoView = vi.fn();
@@ -98,10 +101,10 @@ describe("the bar when the open work is all colleagues'", () => {
         }
       >
         <LocaleProvider initial="en">
-          <ContactToday
-            view={VIEW}
-            moment={COLLEAGUES}
+          <ContactFocusCard
+            view={{ ...VIEW, moment: COLLEAGUES }}
             onAction={() => {}}
+            onOpenTab={() => {}}
             onOpenTasks={onOpenTasks}
           />
         </LocaleProvider>
@@ -111,7 +114,7 @@ describe("the bar when the open work is all colleagues'", () => {
     expect(screen.getByText(COLLEAGUES.headline)).toBeTruthy();
     expect(screen.getByText(COLLEAGUES.why_now)).toBeTruthy();
     expect(screen.queryByText("Send the revised quote")).toBeNull();
-    await userEvent.click(
+    await user.click(
       screen.getByRole("button", { name: COLLEAGUES.recommended_action.label }),
     );
     expect(row.scrollIntoView).toHaveBeenCalledTimes(1);

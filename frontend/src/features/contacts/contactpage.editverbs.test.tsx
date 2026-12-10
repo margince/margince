@@ -15,7 +15,7 @@ import { steppedClock } from "../../testing/steppedclock";
 import { jsonResponse } from "../../testing/story-utils";
 
 // The verb shows "Meet", so its name starts with the word a speech user says.
-const MEET_NAME = `${en["record.verb.meet"]}, ${en["contact.action.meetings"]}`;
+const MEET_NAME = `${en["record.verb.meet"]}, ${en["scheduling.bookContact"]}`;
 
 // The header's edit/merge/archive verbs, restored to the record page every
 // contact actually opens to — now rows of its overflow menu rather than
@@ -29,7 +29,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("a live contact that is not the viewer's to change refuses its core write verbs", () => {
+describe("a live contact that is not the viewer's to change offers none of its core write verbs", () => {
   const sentence =
     "You cannot edit this contact. Ask the owner to hand it over or share it, or ask an administrator.";
   const notMine: Contact360 = {
@@ -37,20 +37,14 @@ describe("a live contact that is not the viewer's to change refuses its core wri
     contact: { ...view.contact, owner_id: "u-other", writable: false },
   };
 
-  it("refuses edit, merge and archive from the same sentence", async () => {
+  it("leaves merge and archive out, the page saying why once", async () => {
     mount("overview", notMine);
 
-    await screen.findByText(sentence);
-    // Refused, not withdrawn: the rows are there to be read and say why they
-    // will not press.
+    expect((await screen.findAllByText(sentence)).length).toBeGreaterThan(0);
     await openRecordMenu();
+    await screen.findByRole("button", { name: en["record.copyLink"] });
     for (const testId of ["merge-record", "archive-record"]) {
-      const verb = await screen.findByTestId(testId);
-      expect(verb.hasAttribute("disabled")).toBe(true);
-      expect(
-        document.getElementById(verb.getAttribute("aria-describedby") ?? "")
-          ?.textContent,
-      ).toBe(sentence);
+      expect(screen.queryByTestId(testId)).toBeNull();
     }
   });
 });
@@ -75,7 +69,7 @@ describe("a reader the server does not let archive this contact", () => {
 });
 
 describe("a reader whose role only reads", () => {
-  it("names the role, not the owner, on the page and on archive", async () => {
+  it("names the role, not the owner, and offers no archive", async () => {
     const readOnly: Contact360 = {
       ...view,
       contact: { ...view.contact, archivable: false, writable: false },
@@ -85,13 +79,8 @@ describe("a reader whose role only reads", () => {
     await screen.findAllByText(en["record.roleReadsOnly"]);
     expect(screen.queryByText(en["contact.notYoursToChange"])).toBeNull();
     await openRecordMenu();
-    const verb = await screen.findByTestId("archive-record");
-    await waitFor(() =>
-      expect(
-        document.getElementById(verb.getAttribute("aria-describedby") ?? "")
-          ?.textContent,
-      ).toBe(en["record.roleReadsOnly"]),
-    );
+    await screen.findByRole("button", { name: en["record.copyLink"] });
+    expect(screen.queryByTestId("archive-record")).toBeNull();
   });
 });
 
@@ -286,27 +275,29 @@ async function menuPanel(): Promise<HTMLElement> {
 }
 
 describe("every secondary verb is a row of the header's one menu", () => {
-  // In the order a reader meets them: Add task, the most frequent, then the
-  // record's own writes, the quieter doors, and the destructive one last.
+  // In the groups a reader meets them: Act, Organise, Inspect, Admin, and the
+  // destructive one last.
   const ROWS = [
-    en["contact.action.addTask"],
-    en["merge.contact"],
-    en["scheduling.new"],
+    en["log.addTask"],
     en["record.share"],
+    en["record.copyLink"],
     en["record.fullHistory"],
     en["contact.action.research"],
+    en["merge.contact"],
     en["record.archive"],
   ];
 
-  it("draws them inside the panel, in order, worded and with no glyph", async () => {
+  it("draws them inside the panel, in order, each led by its glyph", async () => {
     mount("overview");
 
     const panel = await menuPanel();
     const rows = await within(panel).findAllByRole("button");
     expect(rows.map((row) => row.textContent)).toEqual(ROWS);
-    // A list of named actions with one picture in it is a list with one row
+    // All or none: a list where one row has no picture is a list with one row
     // the reader has to decode.
-    expect(panel.querySelector("svg")).toBeNull();
+    for (const row of rows) {
+      expect(row.querySelector(":scope > .action-glyph")).not.toBeNull();
+    }
   });
 
   it("leaves none of them in the open, and keeps the daily verbs there", async () => {
@@ -340,7 +331,7 @@ describe("the left column edits a contact's fields", () => {
       }),
     );
 
-  it("saves a title changed in the About section's dialog as a PATCH of that field alone", async () => {
+  it("saves a title changed in the More details dialog as a PATCH of that field alone", async () => {
     let patchBody: unknown = null;
     mount("overview", withVersion, [], {
       "PATCH /contacts/p-1": (body) => {
@@ -351,14 +342,15 @@ describe("the left column edits a contact's fields", () => {
     });
 
     const left = await column();
+    const more = en["record.details.more"];
     await userEvent.click(
-      await left.findByRole("button", { name: "Edit About" }),
+      await left.findByRole("button", { name: `Edit ${more}` }),
     );
-    const about = within(await screen.findByRole("dialog", { name: "About" }));
-    const title = about.getByRole("textbox", { name: "Job title" });
+    const dialog = within(await screen.findByRole("dialog", { name: more }));
+    const title = dialog.getByRole("textbox", { name: "Job title" });
     await userEvent.clear(title);
     await userEvent.type(title, "New title");
-    await userEvent.click(about.getByRole("button", { name: "Save" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(patchBody).toEqual({ title: "New title" }));
   });

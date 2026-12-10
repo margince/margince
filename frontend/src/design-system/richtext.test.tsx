@@ -122,29 +122,40 @@ describe("the plain-text rendering", () => {
 // How tall the writing surface is, and what happens to a host that has less
 // room than that.
 //
-// The frame around the surface CLIPS — `overflow: hidden` is what keeps the
-// focus ring's rounded corners — so a surface that will not shrink inside a
-// shorter frame loses its last lines and the toolbar under them, and nothing
-// anywhere scrolls to them: the column above is not overflowing, because the
-// frame absorbed the squeeze by shrinking. Both halves below are what keeps
-// that from happening, and each fails on its own.
-describe("the writing surface inside a host that hands it a height", () => {
-  it("is rows lines TALL, not rows lines at least", () => {
+describe("the writing surface's height", () => {
+  it("leaves a field's height to the sheet, three lines to fifteen", () => {
     render(
       <RichText
         value=""
         onChange={() => {}}
         label="Nachricht"
         labels={LABELS}
-        rows={10}
+      />,
+    );
+    const surface = screen.getByRole("textbox", { name: "Nachricht" });
+    const sheet = readFileSync(join(here, "richtext.css"), "utf8");
+    const rule = sheet.split(".richtext-input {")[1]?.split("}")[0] ?? "";
+
+    expect(surface.getAttribute("style")).toBeNull();
+    expect(rule).toMatch(/min-block-size:\s*calc\(3lh/);
+    expect(rule).toMatch(/max-block-size:\s*calc\(15lh/);
+    expect(rule).toMatch(/overflow-y:\s*auto/);
+  });
+
+  it("fills its host from a floor when asked, with no cap", () => {
+    render(
+      <RichText
+        value=""
+        onChange={() => {}}
+        label="Nachricht"
+        labels={LABELS}
+        fillRows={8}
       />,
     );
     const surface = screen.getByRole("textbox", { name: "Nachricht" });
 
-    // A height follows the frame down and scrolls within itself; a floor is the
-    // one thing a shorter frame cannot argue with.
-    expect(surface.style.height).toBe("15em");
-    expect(surface.style.minHeight).toBe("");
+    expect(surface.closest(".richtext")?.classList).toContain("is-filling");
+    expect(surface.style.minHeight).toBe("12em");
   });
 
   // Read from the sheet rather than from a rendered box because neither engine

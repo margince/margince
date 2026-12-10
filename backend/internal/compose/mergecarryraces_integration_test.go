@@ -286,7 +286,7 @@ func TestQualifyingEventsWrittenDuringTheMergeAreNotLeftBehind(t *testing.T) {
 		handWritten <- err
 	}()
 	merge.waitsOnIt(t, handWritten)
-	go func() { inquired <- c.consent.RecordInquiry(c.admin, retired, booking) }()
+	go func() { inquired <- c.consent.RecordInquiry(c.admin, retired, booking, "race-event@carry.test") }()
 	waitForBackendsBlockedBy(t, merge.holder, merge.mergePID, 2, inquired)
 	merge.commit(t)
 

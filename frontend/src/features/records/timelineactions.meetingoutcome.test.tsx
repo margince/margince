@@ -110,7 +110,11 @@ it.each([
   await userEvent.click(
     screen.getByRole("button", { name: "More actions for Site visit" }),
   );
-  expect(await screen.findByRole("button", { name: "Relink" })).toBeTruthy();
+  expect(
+    await screen.findByRole("button", {
+      name: englishCopy["email.fileUnder"],
+    }),
+  ).toBeTruthy();
   expect(
     screen.queryByRole("button", { name: /^(Add notes|It happened)/ }),
   ).toBeNull();

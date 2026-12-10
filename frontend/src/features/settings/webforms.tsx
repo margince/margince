@@ -105,6 +105,7 @@ function PauseAction({ form }: Readonly<{ form: WebForm }>) {
   return (
     <>
       <Button
+        action={form.state === "active" ? "pause" : "resume"}
         data-testid="toggle-web-form"
         pending={toggle.isPending}
         onClick={() => toggle.mutate(form)}
@@ -136,6 +137,7 @@ function RotateAction({
   return (
     <>
       <Button
+        action="rotateSecret"
         variant="danger"
         data-testid="rotate-web-form-secret"
         onClick={() => setConfirming(true)}
@@ -186,7 +188,9 @@ function HandlingAction({
     return null;
   return (
     <>
-      <Button onClick={() => setHandling(true)}>{t("inquiry.handling")}</Button>
+      <Button action="changeSettings" onClick={() => setHandling(true)}>
+        {t("inquiry.handling")}
+      </Button>
       {handling && (
         <WebsiteInquiryDialog form={form} onClose={() => setHandling(false)} />
       )}
@@ -211,12 +215,23 @@ function FormMenu({
 }>) {
   const t = useT();
   return (
-    <OverflowMenu label={t("table.rowActions", { name: form.name })}>
-      <Button data-testid="web-form-setup" onClick={() => onSetup({ form })}>
+    <OverflowMenu
+      label={t("table.rowActions", { name: form.name })}
+      glyphs="action"
+    >
+      <Button
+        action="setupGuide"
+        data-testid="web-form-setup"
+        onClick={() => onSetup({ form })}
+      >
         {t("webForms.setup")}
       </Button>
       {canEdit && (
-        <Button data-testid="edit-web-form" onClick={() => onEdit(form)}>
+        <Button
+          action="edit"
+          data-testid="edit-web-form"
+          onClick={() => onEdit(form)}
+        >
           {t("webForms.edit")}
         </Button>
       )}

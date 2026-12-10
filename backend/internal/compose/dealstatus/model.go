@@ -140,6 +140,10 @@ type StatusInput struct {
 	// would keep saying "Send an email" while somebody waits.
 	ReplyTo       string            `json:"reply_to,omitempty"`
 	RequestStates map[string]string `json:"request_states,omitempty"`
+
+	// verdictBasis is the floor's call. It keys the cache and never reaches
+	// the prompt: the records' call is applied after the model writes.
+	verdictBasis string
 }
 
 // DealIn is the deal as the prompt sees it. No stage NAME: the facts carry

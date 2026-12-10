@@ -97,6 +97,8 @@ export function contactsFixture(): CompanyContact[] {
   ];
 }
 
+const lastPage: { next_cursor: string | null } = { next_cursor: null };
+
 /**
  * stubContacts answers the wire and records the URLs it was asked for, so a
  * test can assert the dials the screen actually sent rather than the ones it
@@ -104,7 +106,7 @@ export function contactsFixture(): CompanyContact[] {
  */
 export function stubContacts(
   rows: CompanyContact[],
-  first: { next_cursor: string | null } = { next_cursor: null },
+  first: { next_cursor: string | null } = lastPage,
 ): string[] {
   const calls: string[] = [];
   // The api client hands fetch a Request, not a string — reading `.url` is what

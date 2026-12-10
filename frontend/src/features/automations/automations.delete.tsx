@@ -53,6 +53,7 @@ export function DeleteAutomationAction({
   return (
     <>
       <Button
+        action="delete"
         variant="danger"
         disabled={remove.isPending}
         onClick={() => setAsking(true)}

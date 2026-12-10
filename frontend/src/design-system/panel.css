@@ -48,6 +48,14 @@
   padding: var(--padPanel) var(--padPanel) var(--space-2);
   border-bottom: none;
 }
+/* A flex box takes its baseline from its first item. A leading glyph has none,
+ * so ✦ "Capture a chat" stood 4px above "Add document". A zero-width character
+ * set first gives back the label's baseline; its margin takes back its gap. */
+.panel-head-flat > .btn:not(.btn-icon, .btn-link):has(> svg)::after {
+  content: "\200b" / "";
+  order: -1;
+  margin-inline-end: calc(-1 * var(--controlGap));
+}
 /* The zone's title in the display face: the one word a reader finds a zone
  * by, so it is set as a heading rather than as a label on a card.
  *
@@ -81,6 +89,49 @@
 .panel-head > :where(:not(.panel-title)) {
   flex-shrink: 0;
   max-width: 100%;
+}
+/* A group's name inside a record's pane is a label, so the pane title stays
+   the one heading size in it. Same type as `.t-label`, in the meta ink. */
+.record-split-feed .panel .t-eyebrow.heading {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+/* A text verb in a head reads at one size on every pane, whichever screen
+   wrote it: the body size at medium, in the link's accent ink. */
+.panel-head .btn.btn-link {
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+
+/* A flat pane holding nothing but an empty line folds to that line: the chip
+   stands at the pane's start, level with the title and the sentence as one
+   block, and the head pays no interval for rows that are not there. */
+.panel:has(> .panel-head-flat + :last-child > .empty-line:only-child) {
+  --emptyLineInset: calc(var(--padPanel) + var(--space-8) + var(--space-3));
+  position: relative;
+}
+/* One line, so a verb never drops under the title: the title wraps its own
+   words instead. A second verb belongs on the empty line. */
+.panel:has(> .panel-head-flat + :last-child > .empty-line:only-child)
+  > .panel-head-flat {
+  flex-wrap: nowrap;
+  padding: var(--space-4) var(--padPanel) 0 var(--emptyLineInset);
+}
+/* Static, so the chip below measures from the pane even when the body is a
+   positioned `.panel-body`. */
+.panel:has(> .panel-head-flat + :last-child > .empty-line:only-child)
+  > :last-child {
+  position: static;
+  padding: var(--space-1) var(--padPanel) var(--space-4) var(--emptyLineInset);
+}
+/* Level with the title and the sentence's first line, so a head whose verbs
+   wrap does not pull the chip down to the middle of three lines. */
+.panel:has(> .panel-head-flat + :last-child > .empty-line:only-child)
+  .empty-line-glyph {
+  position: absolute;
+  inset-block-start: calc(var(--space-4) + var(--space-2));
+  inset-inline-start: var(--padPanel);
 }
 
 .panel-body {

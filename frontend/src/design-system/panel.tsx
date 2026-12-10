@@ -206,7 +206,7 @@ export function Panel({
               a titleAction lands at the end of the band whatever the title's
               length. */}
             <Heading
-              size={flat ? "small" : "medium"}
+              size={flat || sheet ? "small" : "medium"}
               as={TITLE_ELEMENT[titleLevel ?? defaultLevel]}
               className="panel-title"
               id={titleId}

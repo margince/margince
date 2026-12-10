@@ -573,9 +573,11 @@ const menuColumns: ListColumn<Company>[] = [
     header: "Actions",
     verbs: "menu",
     cell: (row: Company) => (
-      <OverflowMenu label={`Actions for ${row.name}`}>
-        <Button>Edit</Button>
-        <Button variant="danger">Archive</Button>
+      <OverflowMenu label={`Actions for ${row.name}`} glyphs="action">
+        <Button action="edit">Edit</Button>
+        <Button action="archive" variant="danger">
+          Archive
+        </Button>
       </OverflowMenu>
     ),
   },
@@ -758,9 +760,11 @@ export const PhoneRowMenuAndSelection: Story = {
           header: "Actions",
           verbs: "menu",
           cell: (row: Company) => (
-            <OverflowMenu label={`Actions for ${row.name}`}>
-              <Button>Edit</Button>
-              <Button variant="danger">Archive</Button>
+            <OverflowMenu label={`Actions for ${row.name}`} glyphs="action">
+              <Button action="edit">Edit</Button>
+              <Button action="archive" variant="danger">
+                Archive
+              </Button>
             </OverflowMenu>
           ),
         },

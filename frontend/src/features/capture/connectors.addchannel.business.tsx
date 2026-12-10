@@ -50,6 +50,7 @@ import {
   ZALO_APP_LINKS,
   ZaloWebhookSteps,
 } from "./connectors.businesssetup";
+import { ZaloDomainFileStep } from "./connectors.zalodomain";
 
 const LISTEN_MS = 5000;
 
@@ -226,7 +227,7 @@ export function ZaloValuesChecked({
 }
 
 /** The app and its domain. Zalo refuses the webhook URL until the domain
- *  that serves it is verified. */
+ *  that serves it is verified, by the file Margince serves at its root. */
 function ZaloAppSteps({
   webhookUrl,
   loaded,
@@ -260,6 +261,7 @@ function ZaloAppSteps({
             )
           }
         />
+        {https && <ZaloDomainFileStep />}
       </ChecklistStep>
     </Checklist>
   );

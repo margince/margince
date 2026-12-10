@@ -7,6 +7,7 @@ import {
 } from "../../components/recordlinks";
 import { AppLink } from "../../design-system/applink";
 import { Disclosure } from "../../design-system/atoms";
+import { avatarKindOf } from "../../design-system/avatarfallback";
 import { PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
@@ -136,6 +137,7 @@ function SubjectChip({ line }: Readonly<{ line: MagicLine }>) {
       id={entity?.id ?? line.id}
       name={label}
       icon={entity && CHIP_ICONS.get(entity.type)}
+      kind={entity ? avatarKindOf(entity.type) : undefined}
       href={recordHref(line)}
     />
   );

@@ -134,7 +134,7 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     );
   });
 
-  it("the lead page says when the first response is due, and when it was given", async () => {
+  it("the lead page says when the first response is due", async () => {
     stubFetch(async () =>
       jsonResponse({
         ...lead,
@@ -143,11 +143,12 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
       }),
     );
     render(<LeadScreen id="l-1" />);
-    // The label already says which response, so the detail says only when.
-    // The call at the head of the page states the same deadline, which is why
-    // more than one element carries it.
-    expect((await screen.findAllByText(/^Due /)).length).toBeGreaterThan(0);
-    expect(screen.getByText("Due soon")).toBeTruthy();
+    // The Focus card's status names the wait and the deadline it runs to.
+    expect(
+      await screen.findByRole("heading", {
+        name: /^No first touch.*Due 1 Jun$/,
+      }),
+    ).toBeTruthy();
   });
 
   it("bulk-assigns in ONE request carrying each row's own version, and names the row that refused", async () => {

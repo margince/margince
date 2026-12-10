@@ -3,8 +3,6 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import { AddressCountryMismatchBadge } from "../../components/addresscountrymismatch";
-import { RecordListsActions } from "../../components/addtoshortlist";
 import { mapCompanyUpdate } from "../../components/companyform";
 import {
   formatSizeBand,
@@ -15,41 +13,34 @@ import {
 import { type RailEdit, RailField } from "../../components/railfield";
 import { RecordCustomFields } from "../../components/recordcustomfields";
 import { useSectionEdit } from "../../components/sectionedit";
-import { useViewOnlyAccess } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { InlineChoice } from "../../design-system/inlinechoice";
 import { InlineText } from "../../design-system/inlinetext";
+import { FieldGuard } from "../../design-system/rbac";
 import {
   type DetailRow,
   type DetailSection,
   RecordDetails,
 } from "../../design-system/recorddetails";
 import type { RecordRename } from "../../design-system/recordview";
-import { postalLines } from "../../format/address";
-import { useT } from "../../i18n";
+import { CERT_LABELS, MARGIN_TIER_LABELS } from "../../format/partnervocab";
+import { type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { ADDRESS_KEYS } from "../../lib/addresscolumns";
 import { useIndustryOptions } from "../../lib/industryoptions";
 import { labelFor } from "../../lib/labelfor";
 import { useListsAvailable, useRecordLists } from "../../lib/lists.queries";
-import { useRecordCarriesTags } from "../../lib/tags.queries";
-import { CompanyContactCard } from "./companycontactcard";
 import {
-  companyWebsite,
-  displayHost,
-  useCompanyVerbRefusal,
-} from "./companyheader";
+  partnerKindsLabel,
+  partnerStageLabel,
+} from "../../lib/partnerstages.queries";
+import { useCompanyVerbRefusal } from "./companyheader";
 import { CompanyLeads } from "./companyleads";
 import { useCompanyEdit, useCompanyFieldSave } from "./companyrailedit";
-import {
-  useOwnershipSection,
-  useRegistrationSection,
-} from "./companyrailgroups";
-import { CompanyTagsSection } from "./companyrailtags";
+import { useMoreSection, useTeamSection } from "./companyrailgroups";
+import { useReachSection } from "./companyrailreach";
 
-// The company's details under its head: About, Ownership, Registration and
-// Lists as flat groups. Every empty field folds behind one link, and the
-// page's read-only sentence sits at the foot.
+// The company's details under its head: its lifecycle, industry and size (and
+// a partner's programme) as key facts, then reach, the team and More details.
 
 type Company = components["schemas"]["Company"];
 type Company360 = components["schemas"]["Company360"];
@@ -57,11 +48,10 @@ type Company360 = components["schemas"]["Company360"];
 type RailProps = Readonly<{
   company: Company;
   view?: Company360;
-  // The composite read is still in flight, so the Way in row can tell "still
-  // loading" from "nobody has a way in".
+  // The composite read is still in flight, so Linked leads waits for it.
   loading: boolean;
-  // Why an archived account takes no change, said once as the footnote. The
-  // verbs in the head point at it by `id`.
+  // Why an archived account takes no change, for the head's verbs that point
+  // at it by `id`. The head's Archived mark says it on screen.
   refusal?: Readonly<{ id: string; text: string }>;
 }>;
 
@@ -95,21 +85,15 @@ function ListedRail(props: RailProps) {
     <RailBody
       {...props}
       lists={
-        <>
-          {found.length > 0 && (
-            <ul className="co-aside-chips">
-              {found.map((list) => (
-                <li key={list.id}>
-                  <Badge>{list.name}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-          <RecordListsActions
-            entityType="company"
-            entityId={props.company.id}
-          />
-        </>
+        found.length > 0 && (
+          <ul className="co-aside-chips">
+            {found.map((list) => (
+              <li key={list.id}>
+                <Badge>{list.name}</Badge>
+              </li>
+            ))}
+          </ul>
+        )
       }
     />
   );
@@ -117,44 +101,35 @@ function ListedRail(props: RailProps) {
 
 function RailBody({
   company,
-  view,
-  loading,
   refusal,
   lists,
 }: RailProps & Readonly<{ lists?: ReactNode }>) {
   const t = useT();
   const gate = useCompanyEditGate(company);
   const edit = useCompanyEdit(company, gate.canEdit);
-  const about = useAboutSection(company, view, loading, edit);
-  const address = useAddressSection(company, edit);
-  const ownership = useOwnershipSection(company, edit);
-  const access = useViewOnlyAccess("company", company);
-  const registration = useRegistrationSection(company, edit, gate);
+  const about = useAboutSection(company, edit);
+  const reach = useReachSection(company, edit);
+  const team = useTeamSection(company, edit);
+  const more = useMoreSection(company, edit, gate);
   const sections: DetailSection[] = [
     about.section,
-    address.section,
-    ownership.section,
-    registration.section,
+    ...partnerSection(company, t),
+    reach.section,
+    team.section,
+    more.section,
   ];
-  if (lists) {
-    sections.push({
-      key: "lists",
-      label: t("lists.record.title"),
-      help: t("lists.record.help"),
-      children: lists,
-    });
-  }
   return (
     <>
-      <RecordDetails
-        sections={sections}
-        footnote={refusal && <span id={refusal.id}>{refusal.text}</span>}
-        access={access}
-      />
+      <RecordDetails sections={sections} lists={lists || undefined} />
+      {refusal && (
+        <span className="sr-only" id={refusal.id}>
+          {refusal.text}
+        </span>
+      )}
       {about.element}
-      {address.element}
-      {ownership.element}
-      {registration.element}
+      {reach.element}
+      {team.element}
+      {more.element}
     </>
   );
 }
@@ -199,7 +174,7 @@ export function useRowBuilders(company: Company, edit: Edit) {
   const write = (key: string) => (next: string) =>
     save(mapCompanyUpdate({ [key]: next }, {}));
   const text = (
-    key: "industry" | "legal_name" | "linkedin_url" | "phone" | "email",
+    key: "industry" | "legal_name" | "linkedin_url",
     label: MessageKey,
     shape: Readonly<{ type?: "email"; link?: ReactNode }> = {},
   ): DetailRow => ({
@@ -275,155 +250,117 @@ export function useRowBuilders(company: Company, edit: Edit) {
   return { text, choice, compound };
 }
 
-const ABOUT_KEYS = ["domains", "industry", "size_band", "status"];
+const ABOUT_KEYS = ["status", "industry", "size_band"];
 
-function useAboutSection(
-  company: Company,
-  view: Company360 | undefined,
-  loading: boolean,
-  edit: RailEdit,
-) {
+function useAboutSection(company: Company, edit: RailEdit) {
   const t = useT();
   const label = t("record.details.about");
   const about = useSectionEdit(edit, { label, keys: ABOUT_KEYS });
   const section: DetailSection = {
     key: "about",
     label,
-    rows: useAboutRows(company, view, loading),
+    rows: useAboutRows(company),
     edit: about.edit,
   };
   return { section, element: about.element };
 }
 
-function useAddressSection(company: Company, edit: RailEdit) {
-  const t = useT();
-  const label = t("co.address.summary");
-  const address = postalLines(company.address);
-  const change = useSectionEdit(edit, { label, keys: ADDRESS_KEYS });
-  const section: DetailSection = {
-    key: "address",
-    label,
-    edit: change.edit,
-    rows: [
-      {
-        key: "address",
-        term: label,
-        empty: !address,
-        value: (
-          <>
-            {address}
-            {company.address_country_mismatch && (
-              <>
-                {" "}
-                <AddressCountryMismatchBadge
-                  mismatch={company.address_country_mismatch}
-                />
-              </>
-            )}
-          </>
-        ),
-      },
-    ],
-  };
-  return { section, element: change.element };
-}
-
-// The rows the design reads under About: each set one shows, each empty one
-// folds behind "Show N empty fields". The account's other fields live on the
-// Profile tab (companyprofiledetails.tsx).
-function useAboutRows(
-  company: Company,
-  view: Company360 | undefined,
-  loading: boolean,
-): DetailRow[] {
+// The lifecycle, then industry and size as one line. The account's other
+// fields live on the Profile tab (companyprofiledetails.tsx).
+function useAboutRows(company: Company): DetailRow[] {
   const t = useT();
   const industries = useIndustryOptions(company.industry);
-  const website = companyWebsite(company);
-  const wayIn = useWayIn(company, view, loading);
-  const tagged = useRecordCarriesTags("company", company.id, view?.tags);
-  const choice = (
-    key: "size_band" | "status" | "industry",
-    label: MessageKey,
+  const optionLabel = (
     options: readonly { value: string; label: string }[],
-  ): DetailRow => ({
-    key,
-    term: t(label),
-    empty: !company[key] || company[key] === "unknown",
-    value:
-      options.find((option) => option.value === company[key])?.label ??
-      t("field.unset"),
-  });
+    value: string | null | undefined,
+  ) =>
+    value && value !== "unknown"
+      ? options.find((option) => option.value === value)?.label
+      : undefined;
+  const lifecycle = optionLabel(
+    LIFECYCLE_OPTIONS.map((value) => ({
+      value,
+      label: t(labelFor(LIFECYCLE_LABELS, value)),
+    })),
+    company.status,
+  );
+  const industry = optionLabel(industries, company.industry);
+  const size = optionLabel(
+    SIZE_BAND_OPTIONS.map((band) => ({
+      value: band,
+      label: formatSizeBand(t, band),
+    })),
+    company.size_band,
+  );
   return [
-    // The head already links the site; here the domain is a reading.
     {
-      key: "domains",
-      term: t("field.domain"),
-      empty: !website,
-      value: website && displayHost(website),
+      key: "status",
+      term: t("company.lifecycle"),
+      empty: !lifecycle,
+      value: lifecycle,
     },
-    choice("industry", "create.industry", industries),
-    choice(
-      "size_band",
-      "co.aside.size",
-      SIZE_BAND_OPTIONS.map((band) => ({
-        value: band,
-        label: formatSizeBand(t, band),
-      })),
-    ),
-    choice(
-      "status",
-      "company.lifecycle",
-      LIFECYCLE_OPTIONS.map((value) => ({
-        value,
-        label: t(labelFor(LIFECYCLE_LABELS, value)),
-      })),
-    ),
-    ...(wayIn
-      ? [
-          {
-            key: "wayin",
-            term: t("co.aside.wayIn"),
-            block: true,
-            value: wayIn,
-          },
-        ]
-      : []),
-    // An archived company takes no tags, so it has no Tags row to fold.
-    ...(company.archived_at
-      ? []
-      : [
-          {
-            key: "tags",
-            term: t("tags.panelTitle"),
-            block: true,
-            empty: !tagged,
-            value: (
-              <CompanyTagsSection
-                company={company}
-                companyId={company.id}
-                bare
-              />
-            ),
-          },
-        ]),
+    {
+      key: "industry",
+      term: t(industrySizeTerm(Boolean(industry), Boolean(size))),
+      empty: !industry && !size,
+      value: [industry, size].filter(Boolean).join(" · "),
+    },
   ];
 }
 
-// The best way in: the contact the server names as the strongest route,
-// drawn as the card the Overview's Contacts card draws.
-function useWayIn(
-  company: Company,
-  view: Company360 | undefined,
-  loading: boolean,
-): ReactNode | undefined {
-  const id = loading ? undefined : view?.strength?.contributor_contact_id;
-  const contact = id
-    ? view?.contacts?.data.find((row) => row.contact_id === id)
-    : undefined;
-  if (!contact || company.archived_at) {
-    return undefined;
+function industrySizeTerm(industry: boolean, size: boolean): MessageKey {
+  if (industry && size) return "co.aside.industrySize";
+  return industry ? "create.industry" : "co.aside.size";
+}
+
+type Partner = NonNullable<Company["partner"]>;
+
+// A partner's programme as key facts; the head's Partner mark names it. The
+// programme changes on the Partner tab, so the section offers no Edit.
+function partnerSection(company: Company, t: Translator): DetailSection[] {
+  const partner = company.partner;
+  if (!partner) {
+    return [];
   }
-  return (
-    <CompanyContactCard contact={contact} companyName={company.display_name} />
-  );
+  return [
+    {
+      key: "partner",
+      label: t("tab.partner"),
+      rows: [
+        {
+          key: "kinds",
+          term: t("partner.kinds"),
+          empty: (partner.partner_kinds ?? []).length === 0,
+          value: partnerKindsLabel(partner.partner_kinds, t),
+        },
+        {
+          key: "stage",
+          term: t("partner.stage"),
+          value: partnerStageLabel(partner, t),
+        },
+        {
+          key: "cert",
+          term: t("partner.certStatus"),
+          value: t(labelFor(CERT_LABELS, partner.cert_status)),
+        },
+        marginTierRow(partner, t),
+      ],
+    },
+  ];
+}
+
+// A tier withheld from this reader says so; one nobody agreed is not drawn.
+function marginTierRow(partner: Partner, t: Translator): DetailRow {
+  const masked = partner.masked_fields?.includes("margin_tier") ?? false;
+  const tier = partner.margin_tier;
+  return {
+    key: "margin",
+    term: t("partner.marginTier"),
+    empty: !masked && !tier,
+    value: masked ? (
+      <FieldGuard mode="masked" />
+    ) : (
+      tier && t(labelFor(MARGIN_TIER_LABELS, tier))
+    ),
+  };
 }

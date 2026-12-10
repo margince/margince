@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import {
+  FileSignature,
+  Handshake,
+  ListTodo,
+  type LucideIcon,
+  Users,
+} from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import type { components } from "../../api/schema";
 import {
@@ -17,7 +24,6 @@ import {
 import {
   type SectionState,
   SurfaceState,
-  sectionState,
 } from "../../design-system/surfacestate";
 import { DEAL_STATUS_LABEL } from "../../format/dealstatus";
 import { formatMoneyWhole, formatNumber } from "../../format/format";
@@ -33,6 +39,7 @@ import { navigate } from "../../lib/router";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { projectRoleLabel } from "../records/record360";
+import { stateOf } from "./projectsectionstate";
 import {
   AddProjectStakeholder,
   RemoveProjectStakeholder,
@@ -45,33 +52,10 @@ import {
 // as "there is none".
 
 export type Project360 = components["schemas"]["Project360"];
-type Project360Section = components["schemas"]["Project360Section"];
 type Deal = components["schemas"]["Deal"];
 type Contract = components["schemas"]["Contract"];
 type Stakeholder = components["schemas"]["Project360Stakeholder"];
 export type Commitment = components["schemas"]["Project360Commitment"];
-
-// Every section of the page the reader may lack a grant for. `documents`
-// rides the project grant itself and is never in `sections_omitted`, so it is
-// not in this union either.
-type SectionKey = Project360Section | "documents";
-
-export function stateOf(
-  view: Project360 | undefined,
-  section: SectionKey,
-  present: boolean,
-  count: number,
-): SectionState {
-  if (section === "documents") {
-    // Documents ride the project grant: the page carries them whenever it
-    // carries the project, so absent means the read failed, never withheld.
-    if (!view) {
-      return "unavailable";
-    }
-    return present ? (count === 0 ? "empty" : "ready") : "unavailable";
-  }
-  return sectionState(view, section, present, count);
-}
 
 /**
  * The card shape of the Overview. It shows the rows when the section is
@@ -80,6 +64,7 @@ export function stateOf(
  */
 export function OverviewSection({
   title,
+  glyph,
   action,
   state,
   emptyLabel,
@@ -87,6 +72,8 @@ export function OverviewSection({
   children,
 }: Readonly<{
   title: string;
+  // The section's subject, drawn beside its empty sentence.
+  glyph: LucideIcon;
   action?: ReactNode;
   state: SectionState;
   emptyLabel: string;
@@ -98,6 +85,7 @@ export function OverviewSection({
       title={title}
       action={action}
       foot={foot}
+      glyph={glyph}
       empty={state === "empty" ? emptyLabel : undefined}
       emptyAction={
         state === "empty" || state === "ready" ? undefined : (
@@ -127,6 +115,7 @@ export function ProjectDealsCard({
   return (
     <OverviewSection
       title={t("project.deals.title")}
+      glyph={Handshake}
       action={state === "ready" || state === "empty" ? actions : undefined}
       state={state}
       emptyLabel={t("project.deals.empty")}
@@ -227,6 +216,7 @@ export function StakeholdersCard({
   return (
     <OverviewSection
       title={t("project.stakeholders.title")}
+      glyph={Users}
       state={state}
       emptyLabel={t("project.stakeholders.empty")}
       action={
@@ -307,6 +297,7 @@ export function ProjectContractsCard({
   return (
     <OverviewSection
       title={t("project.contracts.title")}
+      glyph={FileSignature}
       action={
         onOpenDocuments && (
           <Button variant="link" onClick={onOpenDocuments}>
@@ -402,6 +393,7 @@ export function CommitmentsCard({
   return (
     <OverviewSection
       title={t("project.openTasks")}
+      glyph={ListTodo}
       action={
         onOpenAll && (
           <Button variant="link" onClick={onOpenAll}>

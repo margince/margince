@@ -154,10 +154,10 @@ export function ReportingReportDetail({
   }
   const reportActions = (report: ReportingReport) =>
     (canEditReport || canCreate || canArchiveReport || canRestoreReport) && (
-      <OverflowMenu label={t("reporting.actions")}>
+      <OverflowMenu label={t("reporting.actions")} glyphs="action">
         {canEditReport && (
           <Button
-            variant="ghost"
+            action="edit"
             disabled={draftEditing.editBlocked}
             onClick={() => setEditing(true)}
           >
@@ -166,7 +166,7 @@ export function ReportingReportDetail({
         )}
         {canCreate && (
           <Button
-            variant="ghost"
+            action="duplicate"
             disabled={
               write.isPending ||
               (unpublishedDraft(report) !== undefined &&
@@ -193,7 +193,7 @@ export function ReportingReportDetail({
         )}
         {canArchiveReport && (
           <Button
-            variant="ghost"
+            action="archive"
             disabled={write.isPending}
             onClick={() => setArchiving(true)}
           >
@@ -202,6 +202,7 @@ export function ReportingReportDetail({
         )}
         {canRestoreReport && (
           <Button
+            action="restore"
             variant="ghost"
             disabled={write.isPending}
             onClick={() =>

@@ -300,7 +300,9 @@ describe("putting a row down below the fold", () => {
       name: verb(EVERY_JUDGEMENT[0]),
     });
     expect(document.activeElement).toBe(first);
-    const panel = first.parentElement;
+    const panel = document.getElementById(
+      trigger.getAttribute("aria-controls") ?? "",
+    );
 
     // And Tab walks the rest of them, among the menu's other lines, rather
     // than leaving for the page.

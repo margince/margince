@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -160,15 +161,18 @@ export const WithFieldsDark: Story = {
 };
 
 /** A live row's two verbs, in the one menu at its end. */
+// The field's own edits, then Archive field below a separator.
 export const RowMenu: Story = {
   render: () => <Table />,
   play: async ({ canvasElement }) => {
-    // state: the row menu opens only from its own actions button.
-    const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(
-      await body.findByRole("button", { name: "Actions for Ceiling" }),
+    // browser: css-visibility, Archive field stands in a group of its own
+    const lines = await openedMenuLines(
+      await within(canvasElement.ownerDocument.body).findByRole("button", {
+        name: "Actions for Ceiling",
+      }),
     );
-    await body.findByRole("button", { name: englishCopy["cf.archive"] });
+    await expect(lines.slice(-2)).toEqual(["|", englishCopy["cf.archive"]]);
+    await expect(lines.filter((line) => line === "|")).toHaveLength(1);
   },
 };
 

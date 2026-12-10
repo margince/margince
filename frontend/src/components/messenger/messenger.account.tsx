@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button, OverflowMenu } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useT } from "../../i18n";
@@ -56,39 +56,31 @@ type MessengerIdentityState =
 export function showsDispactConnect(
   provider: MessengerProvider,
   state: MessengerIdentityState,
-  compact = false,
 ): boolean {
-  return (
-    provider === "dispact" &&
-    state !== "connected" &&
-    state !== undefined &&
-    !compact
-  );
+  return provider === "dispact" && state !== "connected" && state !== undefined;
 }
 
 export function MessengerAccountActions({
   state,
   provider,
   showSettings = true,
-  compact = false,
   returnRecord,
 }: Readonly<{
   state: MessengerIdentityState;
   provider: MessengerProvider;
   showSettings?: boolean;
-  compact?: boolean;
   returnRecord?: Pick<MessengerScope, "record_type" | "id">;
 }>) {
   if (state === "connected")
-    return <DisconnectMessengerAccount provider={provider} compact={compact} />;
-  if (showsDispactConnect(provider, state, compact))
+    return <DisconnectMessengerAccount provider={provider} />;
+  if (showsDispactConnect(provider, state))
     return (
       <div className="messenger-compose">
         <DispactParticipantConnect />
         {showSettings && <MessengerSettingsAction />}
       </div>
     );
-  if (state === undefined || compact) return null;
+  if (state === undefined) return null;
   return (
     <ConnectMessengerAccount
       provider={provider}
@@ -101,25 +93,16 @@ export function MessengerAccountActions({
 
 function DisconnectMessengerAccount({
   provider,
-  compact,
-}: Readonly<{ provider: MessengerProvider; compact: boolean }>) {
+}: Readonly<{ provider: MessengerProvider }>) {
   const t = useT();
   const canMutate = useCanMutate();
   const disconnect = useDisconnectMessenger();
   const [confirm, Confirm] = useState(false);
   return (
     <>
-      {compact ? (
-        <OverflowMenu label={t("messenger.accountMenu")}>
-          <Button disabled={!canMutate} onClick={() => Confirm(true)}>
-            {t("messenger.disconnect")}
-          </Button>
-        </OverflowMenu>
-      ) : (
-        <Button disabled={!canMutate} onClick={() => Confirm(true)}>
-          {t("messenger.disconnect")}
-        </Button>
-      )}
+      <Button disabled={!canMutate} onClick={() => Confirm(true)}>
+        {t("messenger.disconnect")}
+      </Button>
       <ConfirmModal
         open={confirm}
         onClose={() => Confirm(false)}

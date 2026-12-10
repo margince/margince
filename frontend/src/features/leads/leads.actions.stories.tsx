@@ -91,8 +91,7 @@ export const Live: Story = {
   },
 };
 
-// A role that may change the lead but not log: each verb's tooltip or title
-// names the one sentence its description points at.
+// A role that may change the lead but not log sees no verb that logs.
 export const LogRefused: Story = {
   render: () => {
     installFetchStub({
@@ -106,18 +105,18 @@ export const LogRefused: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    // browser: portal-focus, the refused verb's tip opens in the top layer on hover
-    const why = en["record.actionRefused"];
-    const email = await within(canvasElement).findByRole("button", {
-      name: en["contact.action.email"],
-    });
-    const host = email.closest(".icon-action");
-    if (!host) throw new Error("the email verb sits outside its icon action");
-    await userEvent.hover(host);
+    // state: the Log verb leaves once the grants arrive
+    const canvas = within(canvasElement);
     await waitFor(() =>
-      expect(within(document.body).getByRole("tooltip")).toHaveTextContent(
-        `${en["contact.action.email"]}. ${why}`,
-      ),
+      expect(
+        canvas.queryByRole("button", { name: en["log.title"] }),
+      ).toBeNull(),
     );
+    await expect(
+      canvas.queryByRole("button", { name: en["contact.action.email"] }),
+    ).toBeNull();
+    await expect(
+      within(document.body).queryByText(en["record.actionRefused"]),
+    ).toBeNull();
   },
 };

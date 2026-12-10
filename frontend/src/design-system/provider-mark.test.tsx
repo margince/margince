@@ -20,6 +20,16 @@ describe("ProviderMark", () => {
     expect(svg?.classList.contains("lucide")).toBe(false);
   });
 
+  it.each(["whatsapp", "telegram", "zalo"])(
+    "draws %s's mark in the text colour, so it holds in either theme",
+    (key) => {
+      const { container } = render(<ProviderMark providerKey={key} />);
+      const svg = container.querySelector("svg.provider-mark");
+      expect(svg?.classList.contains("lucide")).toBe(false);
+      expect(svg?.querySelector('path[fill="currentColor"]')).toBeTruthy();
+    },
+  );
+
   it("keeps the neutral key glyph for a provider with genuinely no brand", () => {
     const { container } = render(<ProviderMark providerKey="imap" />);
     const svg = container.querySelector("svg.provider-mark");

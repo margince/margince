@@ -4,7 +4,14 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -156,9 +163,11 @@ describe("opening a saved view", () => {
     async (_, held) => {
       open({ [held]: new Promise<void>(() => undefined) });
 
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Saved view" }),
-      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("heading", { level: 1, name: "Saved view" }),
+        ).toBeInTheDocument(),
+      );
       expect(screen.getByText(en["common.loading"])).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: en["filters.addClause"] }),

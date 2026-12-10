@@ -70,7 +70,7 @@ SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
  `+ControllerSendSQL+`, `+sendAgain+`,
  `+moveSQL(in, mailKinds)+`, `+openRequestReminderSQL+`,
  our_reply.replied_at, our_reply.replied_precision, our_reply.still_asked, our_reply.reminder_id, our_reply.reminder_version, our_reply.by_reader
- FROM activity a LEFT JOIN comms_outbound delivery ON delivery.activity_id = a.id
+ FROM activity a LEFT JOIN LATERAL (`+spokenDeliverySQL("a")+`) delivery ON true
  LEFT JOIN LATERAL (`+ourReplySQL(in.asOf, InGatedSetSQL(emailStateReadable, "reminder_row"), in.replyByReader)+`) our_reply ON true
  WHERE a.id IN (SELECT id FROM `+emailStateCandidates+`)`, args...)
 	if err != nil {
@@ -180,11 +180,11 @@ func MailThreadReadableSQL(ctx context.Context, candidates string, arg func(any)
 	return auth.ContentReadableActivitiesSQL(ctx, answerNeedSQL(candidates), arg)
 }
 
-// MailsAnsweredByMeeting says which mails the contact answered by accepting a
-// later meeting, on the rule awaitingTheirAnswerSQL uses for each addressee.
-// A page about one contact asks this for that contact. The mail itself keeps
-// waiting while another addressee has not accepted, as the badge reads it.
-func MailsAnsweredByMeeting(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, contact ids.ContactID) (map[ids.UUID]bool, error) {
+// MailsAwaitingNothing says which mails wait on the contact for nothing. Either
+// the mail never reached them (undeliveredSQL, bouncedFromContactSQL), or they
+// accepted a later meeting by awaitingTheirAnswerSQL's rule. The mail itself
+// keeps waiting while another addressee has not answered.
+func MailsAwaitingNothing(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, contact ids.ContactID) (map[ids.UUID]bool, error) {
 	out := make(map[ids.UUID]bool, len(mailIDs))
 	if len(mailIDs) == 0 {
 		return out, nil
@@ -198,7 +198,7 @@ func MailsAnsweredByMeeting(ctx context.Context, tx pgx.Tx, mailIDs []ids.UUID, 
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT a.id FROM activity a
  WHERE a.id = ANY($%d) AND a.kind = 'email' AND a.archived_at IS NULL AND `, wanted)+
-		recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent)), args...)
+		`(`+undeliveredSQL("a")+` OR `+bouncedFromContactSQL("a", who)+` OR `+recipientAddressedSQL("a", who, "'to'")+` AND `+contactAcceptedMeetingSQL(who, orUnbounded(laterContent))+`)`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading which mails a meeting answered: %w", err)
 	}

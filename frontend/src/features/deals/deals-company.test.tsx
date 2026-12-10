@@ -664,7 +664,11 @@ describe("a deal's edit form over a withheld reference", () => {
     render(<DealScreen id={single.id} />);
     await screen.findByRole("heading", { name: single.name, level: 1 });
     // The fields are written in the drawer the page's More menu opens.
-    await user.click(await screen.findByRole("button", { name: /more/i }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["list.headActions"],
+      }),
+    );
     await user.click(
       await screen.findByRole("button", {
         name: translate("en", "deal.editDetails"),

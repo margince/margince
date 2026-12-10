@@ -67,6 +67,7 @@ export function DealRelevanceAction({
   const unrelated = dealRelevanceOf(activity, dealId) === "unrelated";
   return (
     <Button
+      action={unrelated ? "aboutDeal" : "notAboutDeal"}
       onClick={() =>
         mark.send({
           activityId: activity.id,

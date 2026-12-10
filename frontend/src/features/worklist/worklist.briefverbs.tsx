@@ -133,6 +133,7 @@ export function BriefAct({
   const t = useT();
   return (
     <Button
+      action="done"
       pending={brief.working}
       onClick={() => brief.answer({ itemId: item.id, mark: "act" })}
     >
@@ -194,12 +195,13 @@ export function BriefSetAsides({
   return (
     <>
       {item.actions.includes("set_aside") && (
-        <Button pending={brief.working} onClick={setAside}>
+        <Button action="snooze" pending={brief.working} onClick={setAside}>
           {t("brief.snooze")}
         </Button>
       )}
       {item.actions.includes("dismiss") && (
         <Button
+          action="dismiss"
           pending={brief.working}
           onClick={() => brief.answer({ itemId: item.id, mark: "dismiss" })}
         >
