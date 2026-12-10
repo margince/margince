@@ -71,7 +71,7 @@ func recordedID(t *testing.T, recorded QualifyingEvent) ids.UUID {
 func (e *resolveEnv) recordInquiry(t *testing.T) {
 	t.Helper()
 	booking := e.activityWithoutThread(t, "inbound", e.address, "from")
-	if err := e.store.RecordInquiry(e.ctx, e.contact, booking); err != nil {
+	if err := e.store.RecordInquiry(e.ctx, e.contact, booking, e.address); err != nil {
 		t.Fatalf("recording the enquiry: %v", err)
 	}
 }

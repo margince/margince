@@ -213,7 +213,7 @@ func (h Handlers) AcceptPublicMeetingProposal(w http.ResponseWriter, r *http.Req
 		writeStoreErr(w, r, err)
 		return
 	}
-	if err := h.publicConsent.RecordBookingInquiry(r.Context(), ids.UUID(in.ContactId), ids.UUID(out.Id)); err != nil {
+	if err := h.publicConsent.RecordBookingInquiry(r.Context(), ids.UUID(in.ContactId), ids.UUID(out.Id), string(in.AttendeeEmail)); err != nil {
 		slog.WarnContext(r.Context(), "booking: inquiry basis could not be recorded", "activity_id", out.Id, "err", err)
 	}
 	httperr.WriteJSON(w, http.StatusAccepted, guestInvitationView(out))

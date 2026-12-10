@@ -284,7 +284,7 @@ describe("a thread's card", () => {
         ]}
       />,
     );
-    await user.click(screen.getByText("what m1 said"));
+    await user.click(screen.getByRole("button", { name: /what m1 said/ }));
     expect(opened).toEqual(["m1"]);
     expect(
       screen
