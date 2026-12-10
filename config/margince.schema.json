@@ -827,6 +827,14 @@
           "minimum": 1,
           "maximum": 1000,
           "default": 200
+        },
+        "zalo_domain_verifier": {
+          "description": "The code in the name of the domain check file a Zalo app issued; the api serves zalo_verifier\u003ccode\u003e.html at the root of its host.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": ""
         }
       }
     },
