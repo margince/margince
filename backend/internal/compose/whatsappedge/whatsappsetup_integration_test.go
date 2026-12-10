@@ -306,6 +306,7 @@ func TestASecondCheckOfANumberWaitsForTheFirst(t *testing.T) {
 	e := setup(t)
 	graph := withGraph(t, e)
 	live := e.connectUnder(t, "p4", "app-secret-live", "w1")
+	graph.Tokens["EAAG-token-p4"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: live.secret}
 	var second error
 	asked := false
 	graph.BeforeCall = func() {
@@ -336,10 +337,12 @@ func TestACheckThatLostItsLeaseRecordsNoVerdict(t *testing.T) {
 	graph.Tokens["EAAG-token-p5"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true, Secret: live.secret}
 	lease := "capture:whatsapp_check:" + e.ws.String() + ":" + live.conn.ID.String()
 	graph.BeforeCall = func() {
-		if _, err := e.owner.Exec(context.Background(), `SELECT pg_terminate_backend(pid) FROM pg_locks
+		// The timeout waits for the session to exit, so its locks are gone before the verdict.
+		var ended *bool
+		if err := e.owner.QueryRow(context.Background(), `SELECT bool_and(pg_terminate_backend(pid, 5000)) FROM pg_locks
  WHERE locktype = 'advisory' AND granted AND objsubid = 1
- AND ((classid::bigint << 32) | (objid::bigint & 4294967295)) = hashtextextended($1, 0)`, lease); err != nil {
-			t.Error(err)
+ AND ((classid::bigint << 32) | (objid::bigint & 4294967295)) = hashtextextended($1, 0)`, lease).Scan(&ended); err != nil || ended == nil || !*ended {
+			t.Errorf("ending the check's lease session got %v, %v; want it ended", ended, err)
 		}
 	}
 
