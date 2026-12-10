@@ -263,8 +263,9 @@ filed as the member's own message.
 
 Besides a reader's reply to a customer, the OA sends the question to a member who forwarded messages that name no
 author. The question also uses Zalo's customer-service message endpoint (`/v3.0/oa/message/cs`), so it spends the
-OA's customer-service quota, and Margince sends it only within 48 hours after the member last wrote to the OA.
-Outside that window, or with no quota left, the batch stays held until it expires.
+OA's customer-service quota, and Margince sends it only within 48 hours after the newest forward in its batch. A
+forward in a later batch does not reopen an earlier batch's window. Outside that window, or with no quota left, the
+batch stays held until it expires.
 
 Zalo's webhook does not mark forwards. Unquoted submissions from a verified colleague are therefore held for an
 author through the shared forwarding path. This chat is a submission channel for that colleague. A quoted answer

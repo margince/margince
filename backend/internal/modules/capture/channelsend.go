@@ -313,29 +313,33 @@ func (r *Registry) RecheckBusinessReply(ctx context.Context, user ids.UserID, ne
 	return err
 }
 
-// businessReplyLink is the link reply goes out through, once user still reads
-// the account and the customer's reply window is still open.
+// businessReplyLink is the link reply goes out through. The link must be live,
+// user must read the account, and the customer's reply window must be open.
 func (r *Registry) businessReplyLink(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (string, ids.UUID, error) {
 	linkProvider, ok := businessReplyLinks[network]
 	if !ok {
 		return "", ids.Nil, fmt.Errorf("capture: %s business conversations take no reply: %w", network, ErrConnectorCannotSend)
 	}
 	var link ids.UUID
-	var reader bool
+	var live, reader bool
 	var lastInbound *time.Time
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT link.id, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`,
+		return tx.QueryRow(ctx, `SELECT link.id, `+chatLinkSendsSQL("link")+`, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`,
 			`+storekit.BusinessThreadLastInboundSQL("reply.thread_key")+`
 			FROM activity reply JOIN channel_connection link ON link.id = reply.business_chat_link_id
 			JOIN capture_connection seat ON seat.id = link.seat_id
 			WHERE reply.id = @reply AND reply.restricted_at IS NULL AND link.seat_id = @link_seat AND link.provider = @link_provider`,
-			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider}).Scan(&link, &reader, &lastInbound)
+			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider, "business": telegram.BusinessProvider}).
+			Scan(&link, &live, &reader, &lastInbound)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ids.Nil, fmt.Errorf("capture: the reply names no link of the business account: %w", ErrNoConnection)
 	}
 	if err != nil {
 		return "", ids.Nil, fmt.Errorf("capture: reading the business account a reply goes out as: %w", err)
+	}
+	if !live {
+		return "", ids.Nil, fmt.Errorf("capture: the business account was disconnected: %w", ErrNoConnection)
 	}
 	if !reader {
 		return "", ids.Nil, fmt.Errorf("capture: the sender no longer reads this business account: %w", ErrSharedReplyRefused)

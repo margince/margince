@@ -11,6 +11,7 @@ package channels
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -21,13 +22,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // networkSend is one message a network's send endpoint took.
@@ -223,6 +228,41 @@ func TestAMessageFromBeforeAReconnectIsRepliedToThroughTheLiveLink(t *testing.T)
 	c.assertReplySent(t, sent, asked.id, "out-1")
 	if n := c.count(t, `SELECT count(*) FROM activity WHERE id = $1 AND business_chat_link_id = $2`, sent.Id, again.id); n != 1 {
 		t.Errorf("the reply names the live link in %d rows, want 1", n)
+	}
+}
+
+// The last check before the wire asks whether the account is still connected,
+// so a disconnect after the resolve keeps the reply off the wire.
+func TestTheRecheckBeforeTheWireRefusesADisconnectedNumber(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	api := newNetworkSendAPI(t)
+	registry := c.replyRegistry(api)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: registry})
+	startTelegramWorker(t, runner)
+	n := c.connectNumber(t, "7104")
+	c.deliverWA(t, n, waInboundAt(n.phoneID, "wamid.Q4", "Can I pick it up?", clocktest.Now(t).Add(-time.Hour)))
+	awaitWA(t, sub)
+	asked, _ := c.waFiled(t, "wamid.Q4")
+	c.grantConsent(t, asked.contact, "transactional")
+	sent := c.sendReply(t, asked.id, replyText, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
+
+	var user, seat ids.UUID
+	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
+		return tx.QueryRow(t.Context(), `SELECT user_id, connection_id FROM comms_outbound WHERE activity_id = $1`, sent.Id).Scan(&user, &seat)
+	}); err != nil {
+		t.Fatalf("reading the reply's sender and account: %v", err)
+	}
+	recheck := func() error {
+		return registry.RecheckBusinessReply(t.Context(), ids.From[ids.UserKind](user), whatsapp.Provider, seat,
+			ids.From[ids.ActivityKind](ids.MustParse(sent.Id.String())))
+	}
+	if err := recheck(); err != nil {
+		t.Fatalf("the recheck of a live number → %v, want nil", err)
+	}
+	c.disconnectConnection(t, "whatsapp", n.id)
+	if err := recheck(); !errors.Is(err, capture.ErrNoConnection) {
+		t.Errorf("the recheck after a disconnect → %v, want ErrNoConnection", err)
 	}
 }
 
