@@ -76,10 +76,10 @@ var notThisRecord = regexp.MustCompile(
 // somebody with a seat here.
 //
 // DERIVED from the catalogs rather than listed, because they already have an
-// owner: frontend/src/i18n/record-noun.fixtures.ts names every such key, per
-// locale, with the reason the word stays, and record-noun.test.ts holds each
-// from both sides. A second copy here would be a second answer to one
-// question, and the one that went stale would be this one.
+// owner. frontend/src/i18n/record-noun.fixtures.ts names every such key, per
+// locale, with the reason the word stays. record-noun.test.ts holds each from
+// both sides. A second copy here would be a second answer to one question,
+// and the one that went stale would be this one.
 //
 // Only a value of ten characters or more, and only as far as its first
 // placeholder: `People` and `Person` are labels short enough to appear as

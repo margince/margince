@@ -34,7 +34,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "settings.group.people",
     // "a person" here is a HUMAN BEING deciding, not the contact record.
     "tab.relationships",
-    // A colleague, a user, an admin, an operator — somebody with a seat here.
+    // A colleague, a user, an admin, an operator: somebody with a seat here.
     "analytics.outcomesOwnLensOnly",
     "firstRun.microsoft.tenantHint",
     "firstRun.platform.sub",
@@ -57,7 +57,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "share.rosterLoading",
     "share.subject",
     "users.deactivateAgentConfirmBody",
-    // Somebody on a message, an invitation or a deal room — a sender, a
+    // Somebody on a message, an invitation or a deal room: a sender, a
     // recipient, an attendee, a guest.
     "access.issued.oneTime",
     "captureNotice.whoReads",
@@ -201,7 +201,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "settings.group.people",
     // "a person" here is a HUMAN BEING deciding, not the contact record.
     "tab.relationships",
-    // A colleague, a user, an admin, an operator — somebody with a seat here.
+    // A colleague, a user, an admin, an operator: somebody with a seat here.
     "common.ownerNotMeasurable",
     "common.permissionDenied",
     "deal.notYoursToChange",
@@ -242,7 +242,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "share.subject",
     "users.deactivateConfirmBody",
     "users.membersTitle",
-    // Somebody on a message, an invitation or a deal room — a sender, a
+    // Somebody on a message, an invitation or a deal room: a sender, a
     // recipient, an attendee, a guest.
     "access.issued.oneTime",
     "captureSettings.signatureEnrich.help",
@@ -520,15 +520,15 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // The human who made a change, not a CRM contact record.
     "home.change.by",
     "receipt.detail.by",
-    // "Người khác" — SOMEBODY ELSE, a third party who passed on this reader's
-    // details. The privacy notice is addressed to a human being and says so:
-    // the sentence is about who handed the data over, not about a record type,
-    // and "liên hệ khác" would say another CONTACT gave us your details, which
-    // is a different and usually false claim.
+    // "Người khác" is SOMEBODY ELSE, a third party who passed on this reader's
+    // details. The privacy notice is addressed to a human being and says so.
+    // The sentence is about who handed the data over, not about a record type.
+    // "Liên hệ khác" would say another CONTACT gave us your details, which is
+    // a different and usually false claim.
     "privacynotice.source.referral",
     // "người liên hệ" names the reader as a person, not the record.
     "privacynotice.source.customerContract",
-    // A colleague, a user, an admin, an operator — somebody with a seat here.
+    // A colleague, a user, an admin, an operator: somebody with a seat here.
     "acctCoverage.columnCap",
     "analytics.q.savedBy",
     "auto.pausedReason.listUnavailable",
@@ -590,7 +590,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "worklist.because.no_champion",
     "worklist.disposition.done.not_mine",
     "worklist.disposition.hint.not_mine",
-    // Somebody on a message, an invitation or a deal room — a sender, a
+    // Somebody on a message, an invitation or a deal room: a sender, a
     // recipient, an attendee, a guest.
     "access.issued.oneTime",
     "captureHealth.fact.pending",
@@ -789,7 +789,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // "người chịu trách nhiệm" is the deal's owner, a colleague, as deal.ownerKeep says it.
     "role.rep",
     "room.card.lastSeen",
-    // "người mua" — the BUYER who walks into the room: a human being from
+    // "người mua" is the BUYER who walks into the room: a human being from
     // outside the company, not a contact record.
     "room.create.sub",
     "room.create.titleHint",
