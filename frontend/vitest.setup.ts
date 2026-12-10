@@ -284,8 +284,8 @@ afterEach(() => {
 });
 
 // Work a case started and never awaited may still log after its last assertion.
-// A worker that closes while that console line is on the wire fails the whole
-// shard with a teardown error, so each file yields once before it ends.
+// A worker that closes with that line on the wire fails the whole shard.
+// Each file therefore yields once before it ends.
 afterAll(() => new Promise<void>((resolve) => setTimeout(resolve, 25)));
 
 // A stubbed clipboard belongs to the case that installed it.
