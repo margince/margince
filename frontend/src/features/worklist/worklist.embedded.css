@@ -106,7 +106,11 @@
     align-items: center;
   }
   /* The order is the list's own; the number adds nothing beside it. */
-  .worklist-embedded .worklist-list > li > .worklist-row > .worklist-rank {
+  .worklist-embedded
+    .worklist-list
+    > li
+    > .worklist-row
+    > :is(.worklist-rank, .worklist-rank-select) {
     display: none;
   }
   .worklist-embedded .worklist-list > li > .worklist-row > .worklist-row-text,
@@ -121,7 +125,11 @@
 }
 
 /* The whole card opens the row's details: the title's own button reaches over
-   it, and the card's other controls stand above that reach. */
+   it, and the card's other controls stand above that reach. The row keeps
+   those layers to itself, so they never rise over the drawer's sticky head. */
+.worklist-embedded .worklist-list > li > .worklist-row {
+  isolation: isolate;
+}
 .worklist-embedded
   .worklist-list
   > li

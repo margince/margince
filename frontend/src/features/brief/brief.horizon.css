@@ -327,6 +327,35 @@
 .hz-ring-seg.is-due {
   stroke: color-mix(in srgb, var(--aiText) 45%, transparent);
 }
+/* A press opens the Worklist, so the dial answers a pointer: the glow warms,
+   the orb leans in and the ring turns a few degrees. */
+.hz-orb::before,
+.hz-orb .hz-core,
+.hz-ring {
+  transition:
+    scale var(--dur-move) var(--ease-spring),
+    rotate var(--dur-enter) var(--ease-out),
+    opacity var(--dur-move) var(--ease-out);
+}
+.hz-orb::before {
+  opacity: 0.8;
+}
+.hz-orb:hover:not(:disabled, [aria-disabled="true"])::before {
+  opacity: 1;
+  scale: 1.15;
+}
+.hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-core {
+  scale: 1.05;
+}
+.hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-ring {
+  rotate: -80deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hz-orb:hover:not(:disabled, [aria-disabled="true"]) :is(.hz-core, .hz-ring) {
+    scale: none;
+    rotate: -90deg;
+  }
+}
 .hz-orb .hz-core {
   --coreSize: 13.75rem;
   --coreGlass: 15rem;
