@@ -5045,6 +5045,7 @@
   "filters.matchDeals_other": "{count} deals match",
   "nav.scheduled": "Scheduled messages",
   "sched.sub": "Only you can see these messages.",
+  "sched.alsoInZone": "({time} in {zone})",
   "sched.notSentYet": "Not sent yet. Margince is trying again (attempt {attempt} of {max}).",
   "sched.notSentYetFirst": "Not sent yet. Margince is about to try.",
   "sched.retryNow": "Try again now",

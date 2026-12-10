@@ -5045,6 +5045,7 @@
   "filters.matchDeals_other": "Passende Deals: {count}",
   "nav.scheduled": "Geplante Nachrichten",
   "sched.sub": "Nur du siehst diese Nachrichten.",
+  "sched.alsoInZone": "({time} in {zone})",
   "sched.notSentYet": "Noch nicht gesendet. Margince versucht es erneut (Versuch {attempt} von {max}).",
   "sched.notSentYetFirst": "Noch nicht gesendet. Margince versucht es gleich.",
   "sched.retryNow": "Jetzt erneut versuchen",

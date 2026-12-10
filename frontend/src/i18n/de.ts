@@ -22994,7 +22994,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die geplante Zeit ist vorbei. Beim Bestätigen wählst du, ob die Nachricht jetzt oder zu einer neuen Zeit gesendet wird.",
   "sched.held.sendRefused":
     "Eine Prüfung hat die Nachricht bei Fälligkeit blockiert. Es wurde nichts gesendet.",
-  "sched.inZone": "in {zone}",
+  "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "Keine Empfangsadresse in dieser Nachricht",
   "sched.recipientsMore": "{first} und {count} weitere",
   "sched.move": "Neu planen",

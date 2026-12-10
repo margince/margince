@@ -10839,6 +10839,7 @@ public.scheduled_send.agent_on_behalf_of uuid gen=- def=-
 public.scheduled_send.agent_passport_id uuid gen=- def=-
 public.scheduled_send.also_links jsonb gen=- def=-
 public.scheduled_send.anchor_activity_id uuid gen=- def=-
+public.scheduled_send.born_held boolean NOT NULL gen=- def=false
 public.scheduled_send.consent_purpose_keys CREATE TRIGGER consent_purpose_keys BEFORE INSERT OR UPDATE OF payload ON public.scheduled_send FOR EACH ROW EXECUTE FUNCTION lock_consent_purpose_keys('json', 'live', 'payload')
 public.scheduled_send.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.scheduled_send.delivery_id uuid gen=- def=-

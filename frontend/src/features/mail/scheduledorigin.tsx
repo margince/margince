@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { AppLink } from "../../design-system/applink";
+import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { deliveryUnconfirmed } from "../../lib/deliveryreason";
-import { momentLabel } from "./composeschedule";
-import { messageZone } from "./scheduledmoment";
+import { useViewerZone } from "../../lib/viewerzone";
+import { ZoneAside } from "./scheduledmoment";
 import {
   SCHEDULED_SCREEN,
   type ScheduledSend,
@@ -28,10 +29,10 @@ import {
  */
 export function ScheduledOrigin({
   activityId,
-  zone,
-}: Readonly<{ activityId: string | undefined; zone: string }>) {
+}: Readonly<{ activityId: string | undefined }>) {
   const t = useT();
   const { locale } = useLocale();
+  const readerZone = useViewerZone();
   const queue = useScheduledSends();
   const entry = Array.isArray(queue.data)
     ? queue.data.find((send) => activityId && send.activity_id === activityId)
@@ -45,15 +46,15 @@ export function ScheduledOrigin({
       </div>
     );
   }
+  // Nobody picked a time for a message sent anyway, so it came from no
+  // scheduled entry. Only a delivery that gave up is still worth a line.
+  if (entry.timed === false && entry.delivery_status !== "parked") return null;
   return (
     <p className="t-caption">
       {t(originKey(entry.delivery_status, entry.delivery_reason_code), {
-        when: momentLabel(
-          new Date(entry.scheduled_at),
-          locale,
-          messageZone(entry, zone),
-        ),
-      })}{" "}
+        when: formatDateTime(entry.scheduled_at, locale, readerZone),
+      })}
+      <ZoneAside send={entry} readerZone={readerZone} />{" "}
       <AppLink href={`#/${SCHEDULED_SCREEN}`}>{t("sched.openQueue")}</AppLink>
     </p>
   );

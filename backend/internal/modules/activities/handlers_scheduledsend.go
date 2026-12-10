@@ -149,6 +149,7 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 		Version:   row.Version,
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: row.UpdatedAt,
+		Timed:     new(!row.BornHeld),
 	}
 	// The route back to the work that would unstop a held message. Omitted
 	// rather than sent as a zero uuid when no review stands over it: a caller

@@ -49812,6 +49812,12 @@ export interface components {
              */
             review_actions?: string[];
             /**
+             * @description Someone gave this message a send time. False for a refused message that was held so
+             *     "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+             *     screen lists only timed messages, plus any message whose delivery gave up.
+             */
+            timed?: boolean;
+            /**
              * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
              *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
              *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.

@@ -1429,7 +1429,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## scheduled_send
 
-23 columns · primary key `(id)` · referenced by 1 foreign key
+24 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1440,6 +1440,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `agent_passport_id` | `uuid` |  |  |
 | `also_links` | `jsonb` |  |  |
 | `anchor_activity_id` | `uuid` |  | The conversation this reply will join; null for an account-started message. |
+| `born_held` | `boolean`, default `false` | yes |  |
 | `delivery_id` | `uuid` |  | Points at `comms_outbound.id`. |
 | `held_reason` | `text` |  | Why a human has to look at it. |
 | `origin_kind` | `text` | yes | One of `reply`, `account`. |
