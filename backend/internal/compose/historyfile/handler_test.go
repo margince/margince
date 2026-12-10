@@ -277,3 +277,91 @@ func TestAStartRefusesABodyItCannotReadAndAFileNobodyUploaded(t *testing.T) {
 	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
 	isTrue(t, !s.scheduled, "nothing may be scheduled for a file that is not there")
 }
+
+func TestSharedMailboxOperationsShareTheEntryChecks(t *testing.T) {
+	run := func(h Handler) map[string]int {
+		up, st := httptest.NewRecorder(), httptest.NewRecorder()
+		h.UploadSharedMailboxHistoryFile(up, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("")), crmcontracts.Id{})
+		h.StartSharedMailboxHistoryFile(st, httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")), crmcontracts.Id{})
+		return map[string]int{"upload": up.Code, "start": st.Code}
+	}
+	eq(t, map[string]int{"upload": http.StatusNotImplemented, "start": http.StatusNotImplemented}, run(Handler{Log: quietLog()}))
+	unknown := func(w http.ResponseWriter, _ *http.Request) (ids.UserID, bool) {
+		w.WriteHeader(http.StatusUnauthorized)
+		return ids.UserID{}, false
+	}
+	eq(t, map[string]int{"upload": http.StatusUnauthorized, "start": http.StatusUnauthorized},
+		run(Handler{Log: quietLog(), Wired: allow, Blob: blobstore.NewMemory(), Caller: unknown}))
+}
+
+func TestARefusalThatIsAnAnswerKeepsItsStatus(t *testing.T) {
+	w := httptest.NewRecorder()
+	Handler{Log: quietLog()}.fail(w, httptest.NewRequest(http.MethodPost, "/", nil), errNotOutlook)
+	eq(t, http.StatusUnprocessableEntity, w.Code)
+}
+
+// sharedSeamed answers as an Outlook shared mailbox whose admin may import.
+func sharedSeamed() *seamed {
+	s := newSeamed()
+	s.SharedProvider = func(context.Context, ids.UUID) (string, error) { return Mailbox, nil }
+	s.SharedSeat = func(context.Context, ids.UUID, ids.UserID) (capture.FileSeat, error) {
+		s.seats++
+		return s.seat, nil
+	}
+	return s
+}
+
+func TestASharedMailboxUploadIsReadByTheSameReader(t *testing.T) {
+	s := sharedSeamed()
+	body, ct := upload(t, "file", bytes.Repeat([]byte("not a data file "), 200))
+	w := httptest.NewRecorder()
+	s.UploadSharedMailboxHistoryFile(w, humanRequest(body, ct), crmcontracts.Id{})
+	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
+	isTrue(t, strings.Contains(w.Body.String(), "pst_not_a_pst"), w.Body.String())
+	eq(t, 2, s.seats, "the shared seat is asked before the body and again before the replace")
+	eq(t, 0, s.stored(t))
+}
+
+func TestASharedMailboxStartSchedulesTheRunOverAStoredFile(t *testing.T) {
+	s := sharedSeamed()
+	meta, err := json.Marshal(historyIndex)
+	noErr(t, err)
+	ref := ids.NewV7().String()
+	noErr(t, s.blob.Put(t.Context(), Prefix(s.seat.Workspace, s.user)+ref+".json", bytes.NewReader(meta), int64(len(meta)), "application/json"))
+	w := httptest.NewRecorder()
+	s.StartSharedMailboxHistoryFile(w, humanRequest(startBody(ref), "application/json"), crmcontracts.Id{})
+	eq(t, http.StatusAccepted, w.Code, w.Body.String())
+	isTrue(t, s.scheduled && s.statusSeen)
+}
+
+func TestASharedMailboxThatIsNotOutlookTakesNoFile(t *testing.T) {
+	s := sharedSeamed()
+	s.SharedProvider = func(context.Context, ids.UUID) (string, error) { return "gmail", nil }
+	body, ct := upload(t, "file", []byte("x"))
+	w := httptest.NewRecorder()
+	s.UploadSharedMailboxHistoryFile(w, humanRequest(body, ct), crmcontracts.Id{})
+	eq(t, http.StatusUnprocessableEntity, w.Code, w.Body.String())
+	isTrue(t, strings.Contains(w.Body.String(), "connector_unsupported"), w.Body.String())
+	eq(t, 0, s.seats, "the provider is checked before the seat")
+}
+
+func TestASharedMailboxRefusalIsTheCallersAnswer(t *testing.T) {
+	for name, set := range map[string]func(*seamed, error){
+		"lookup": func(s *seamed, err error) {
+			s.SharedProvider = func(context.Context, ids.UUID) (string, error) { return "", err }
+		},
+		"seat": func(s *seamed, err error) {
+			s.SharedSeat = func(context.Context, ids.UUID, ids.UserID) (capture.FileSeat, error) {
+				return capture.FileSeat{}, err
+			}
+		},
+	} {
+		s := sharedSeamed()
+		refusal := errors.New("not an admin")
+		set(s, refusal)
+		w := httptest.NewRecorder()
+		s.StartSharedMailboxHistoryFile(w, humanRequest(startBody(ids.NewV7().String()), "application/json"), crmcontracts.Id{})
+		eq(t, []error{refusal}, s.failed, name)
+		isTrue(t, !s.scheduled, name)
+	}
+}

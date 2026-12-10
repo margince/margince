@@ -18,18 +18,20 @@ import {
   view,
 } from "./companyrail.testkit";
 
+const TEAM_SECTION = en["record.details.team"];
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-// The owner is its own flow: Ownership's Edit opens the owner's dialog directly.
+// The owner is its own flow: the team's Edit opens the owner's dialog directly.
 async function changeOwner(name: string) {
   const user = userEvent.setup();
   const { dialog, chooser } = await openChoiceDialog(
     user,
     "Owner",
-    await screen.findByRole("button", { name: "Edit Ownership" }),
+    await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
   );
   await pickOption(user, chooser, name);
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -39,7 +41,7 @@ describe("the details' Edit links", () => {
   it("offer each section's Edit to a reader who may change it, and no pencil on a row", async () => {
     stub();
     renderRail();
-    for (const section of ["About", "Address", "Ownership", "Registration"]) {
+    for (const section of ["About", "Reach", TEAM_SECTION, "More details"]) {
       expect(
         await screen.findByRole("button", { name: `Edit ${section}` }),
       ).toHaveTextContent(/^Edit$/);
@@ -56,9 +58,18 @@ describe("the details' Edit links", () => {
         }),
     });
     renderRail();
-    // Only a loaded /me draws the Lists group, so the grants have been read.
-    await screen.findByRole("region", { name: en["lists.record.title"] });
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.some(
+            ([input]) => input instanceof Request && input.url.endsWith("/me"),
+          ),
+      ).toBe(true),
+    );
+    await screen.findByText("Mira Voss");
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Add / })).toBeNull();
   });
 
   it("open About with only About's fields", async () => {
@@ -109,21 +120,23 @@ describe("the details' Edit links", () => {
 });
 
 describe("CompanyRail", () => {
-  it("draws the About rows from the fields the record actually carries", async () => {
+  it("draws the rows from the fields the record actually carries", async () => {
     stub();
     renderRail();
-    expect(screen.getByText("Automotive")).toBeInTheDocument();
-    expect(screen.getByText("51–200 employees")).toBeInTheDocument();
-    // One line per part; the query folds the newline into a space.
-    expect(screen.getByText("Munich DE")).toBeInTheDocument();
-    expect(screen.getByText("brandt.example")).toBeInTheDocument();
+    expect(
+      screen.getByText("Automotive · 51–200 employees"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Munich, Germany")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "brandt.example" }),
+    ).toBeInTheDocument();
     // The owner resolves through the roster read: not shown until it lands.
     await waitFor(() =>
       expect(screen.getByText("Mira Voss")).toBeInTheDocument(),
     );
   });
 
-  it("folds every empty field behind one link, and opens them in place", async () => {
+  it("draws no row for a field the record does not carry, and offers the missing site", async () => {
     stub();
     const bare = {
       ...company,
@@ -135,16 +148,13 @@ describe("CompanyRail", () => {
     renderRail({ view: view({ company: bare }) });
     expect(screen.queryByText("Industry")).toBeNull();
     expect(screen.queryByText(en["co.aside.size"])).toBeNull();
-
-    await userEvent.click(
-      screen.getByRole("button", { name: /^Show \d+ empty fields$/ }),
-    );
-    expect(screen.getByText("Industry")).toBeVisible();
-    expect(screen.getByText(en["co.aside.size"])).toBeVisible();
-    expect(screen.getByRole("region", { name: "Address" })).toBeVisible();
+    expect(screen.queryByText(en["co.address.summary"])).toBeNull();
     expect(
-      screen.getByRole("button", { name: en["record.details.hideEmpty"] }),
+      await screen.findByRole("button", { name: en["field.addDomain"] }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en["field.addPhone"] }),
+    ).toBeNull();
   });
 
   it("edits owner through the same roster-backed control the header uses", async () => {
@@ -338,7 +348,7 @@ describe("CompanyRail", () => {
     });
     renderRail({ view: view({ company: threeDomains }) });
     const user = userEvent.setup();
-    const about = await openSection(user, "About");
+    const about = await openSection(user, "Reach");
     const input = within(about).getByDisplayValue("brandt.example");
     await user.clear(input);
     await user.type(input, "brandt-gmbh.example");
@@ -384,13 +394,36 @@ describe("CompanyRail", () => {
     });
     renderRail();
     const user = userEvent.setup();
-    const about = await openSection(user, "About");
+    const about = await openSection(user, "Reach");
     await user.click(
       within(about).getByRole("button", { name: /^Remove row/ }),
     );
     expect(onSave).not.toHaveBeenCalled();
     await user.click(within(about).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ domains: [] }));
+  });
+
+  it("saves the company's general address from Reach's Edit", async () => {
+    let patchBody: unknown;
+    stub({
+      "/companies/o-1": async (request) => {
+        if (request.method === "PATCH") {
+          patchBody = await request.json();
+          return jsonResponse({ ...company, version: 2 });
+        }
+        return jsonResponse(company);
+      },
+    });
+    renderRail();
+    const user = userEvent.setup();
+    const reach = await openSection(user, "Reach");
+    const input = within(reach).getByRole("textbox", { name: /^Email/ });
+    await user.clear(input);
+    await user.type(input, "hello@brandt.example");
+    await user.click(within(reach).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(patchBody).toMatchObject({ email: "hello@brandt.example" }),
+    );
   });
 
   it("edits an address part by sending the whole address back with only that part changed", async () => {
@@ -416,7 +449,7 @@ describe("CompanyRail", () => {
     });
     renderRail();
     const user = userEvent.setup();
-    const address = await openSection(user, "Address");
+    const address = await openSection(user, "More details");
     const input = within(address).getByLabelText("City");
     await user.clear(input);
     await user.type(input, "Stuttgart");
@@ -444,7 +477,7 @@ describe("CompanyRail", () => {
 });
 
 describe("the Address row", () => {
-  it("writes the street and postal code, not the city alone", () => {
+  it("reads the town and country on one line, with the whole address in its tip", () => {
     stub();
     const aachen = {
       ...company,
@@ -452,12 +485,12 @@ describe("the Address row", () => {
         line1: "Kaiser-Friedrich-Allee 51",
         postal_code: "52074",
         city: "Aachen",
+        country: "DE",
       },
     };
     renderRail({ view: view({ company: aachen }) });
-    expect(
-      screen.getByText("Kaiser-Friedrich-Allee 51 52074 Aachen"),
-    ).toBeInTheDocument();
+    const place = screen.getByText("Aachen, Germany");
+    expect(place.getAttribute("title")).toContain("Kaiser-Friedrich-Allee 51");
   });
 });
 
@@ -470,7 +503,7 @@ describe("a stored country that does not fit the postal code and city", () => {
       address_country_mismatch: { resolved_country: "DE" },
     };
     renderRail({ view: view({ company: misfiled }) });
-    expect(screen.getByText("10115 Berlin AT")).toBeInTheDocument();
+    expect(screen.getByText("Berlin, Austria")).toBeInTheDocument();
     expect(
       screen.getByText("Postal code and city are in Germany"),
     ).toBeInTheDocument();
@@ -479,7 +512,7 @@ describe("a stored country that does not fit the postal code and city", () => {
   it("shows no flag when the server reports no mismatch", () => {
     stub();
     renderRail();
-    expect(screen.getByText("Munich DE")).toBeInTheDocument();
+    expect(screen.getByText("Munich, Germany")).toBeInTheDocument();
     expect(screen.queryByText(/Postal code and city are in/)).toBeNull();
   });
 });

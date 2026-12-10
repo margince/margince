@@ -61,7 +61,7 @@ function view(over: Partial<Company360> = {}, hasMore = false): Company360 {
   };
 }
 
-describe("the Next bar's task", () => {
+describe("the Focus card's task", () => {
   it("is the task the moment's promise cites, not the first on the list", () => {
     const drawn = view({ moment: moment("overdue_promise", "t-promise") });
     expect(promisedTask(drawn)?.activity_id).toBe("t-promise");

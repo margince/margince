@@ -820,28 +820,26 @@ describe("log activity from a 360", () => {
   });
 });
 
-// In the drawer Details is the rich editor and takes the drawer's height. The
-// card in a record's rail keeps three lines. A transcript is never formatted,
-// because a citation points at its lines.
+// Details is the rich editor, sized as a field in the drawer and on the card
+// alike. A transcript is never formatted, because a citation points at its lines.
 describe("the Details field", () => {
-  it("is a growing rich editor in the drawer, not the three-row box", () => {
+  it("is a rich editor sized as a field, not filling the drawer", () => {
     stubApi({});
     render(<LogActivityAction entityType="deal" entityId="d1" openOnMount />);
     const details = screen.getByRole("textbox", { name: "Details" });
 
     expect(details.getAttribute("contenteditable")).toBe("true");
-    expect(details.closest(".richtext")?.classList).toContain("is-growing");
-    expect(details.style.minHeight).toBe("12em");
-    expect(details.style.height).toBe("");
+    expect(details.closest(".richtext")?.classList).not.toContain("is-filling");
+    expect(details.getAttribute("style")).toBeNull();
   });
 
-  it("keeps its compact height on the record's card", () => {
+  it("is the same field on the record's card", () => {
     stubApi({});
     render(<LogActivity entityType="deal" entityId="d1" />);
     const details = screen.getByRole("textbox", { name: "Details" });
 
-    expect(details.style.height).toBe("4.5em");
-    expect(details.closest(".richtext")?.classList).not.toContain("is-growing");
+    expect(details.closest(".richtext")?.classList).not.toContain("is-filling");
+    expect(details.getAttribute("style")).toBeNull();
   });
 
   it("sends the formatting as markdown", async () => {

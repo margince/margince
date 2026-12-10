@@ -50,6 +50,6 @@ export function OverviewActions({
       <div className="analytics-outlook-links">{doors}</div>
     </div>
   ) : (
-    <>{doors}</>
+    doors
   );
 }

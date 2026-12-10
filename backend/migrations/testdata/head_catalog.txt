@@ -2477,6 +2477,7 @@ public.capture_backfill.execution_due_at timestamp with time zone gen=- def=-
 public.capture_backfill.execution_generation bigint NOT NULL gen=- def=0
 public.capture_backfill.execution_owner_pid integer gen=- def=-
 public.capture_backfill.failed integer NOT NULL gen=- def=0
+public.capture_backfill.folders jsonb gen=- def=-
 public.capture_backfill.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_backfill.inflight_captured integer NOT NULL gen=- def=0
 public.capture_backfill.inflight_scanned integer NOT NULL gen=- def=0
@@ -10839,6 +10840,7 @@ public.scheduled_send.agent_on_behalf_of uuid gen=- def=-
 public.scheduled_send.agent_passport_id uuid gen=- def=-
 public.scheduled_send.also_links jsonb gen=- def=-
 public.scheduled_send.anchor_activity_id uuid gen=- def=-
+public.scheduled_send.born_held boolean NOT NULL gen=- def=false
 public.scheduled_send.consent_purpose_keys CREATE TRIGGER consent_purpose_keys BEFORE INSERT OR UPDATE OF payload ON public.scheduled_send FOR EACH ROW EXECUTE FUNCTION lock_consent_purpose_keys('json', 'live', 'payload')
 public.scheduled_send.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.scheduled_send.delivery_id uuid gen=- def=-

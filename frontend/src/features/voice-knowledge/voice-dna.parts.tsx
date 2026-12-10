@@ -195,7 +195,6 @@ function PersonalityEditor({
           A disabled textarea leaves the tab order, so a keyboard could not reach them. */}
       <Textarea
         {...control}
-        rows={4}
         value={text}
         readOnly={!canEdit}
         placeholder={t("settings.voice.personalityPlaceholder")}

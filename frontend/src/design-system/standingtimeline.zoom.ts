@@ -45,16 +45,45 @@ const WIDENING: readonly TimelineZoom[] = ["quarter", "year"];
 
 /**
  * The zoom a line opens at: the narrowest from a quarter up that holds every
- * event the record names. The default never cuts a named event, and never
- * shows less than three months.
+ * event the record names. A young record whose events and `marks` all fall in
+ * the last month opens at a month. With its `whole` history on hand, a record
+ * younger than that zoom opens on All time, so the line is not mostly empty
+ * before it began. The default never cuts a named event.
  */
 export function defaultZoom(
   today: number,
   events: readonly number[],
+  marks: readonly number[] = [],
+  whole = false,
 ): TimelineZoom {
   const earliest = Math.min(today, ...events);
+  const first = Math.min(earliest, ...marks);
   const fits = WIDENING.find(
     (zoom) => zoomStart(zoom, today, events) <= earliest,
   );
-  return fits ?? "all";
+  if (!fits || (whole && zoomStart(fits, today, []) < first)) {
+    return "all";
+  }
+  const young = zoomStart("month", today, []) <= first;
+  return fits === "quarter" && young ? "month" : fits;
+}
+
+/**
+ * For each zoom whose window (`reach`, any key that tells two windows apart)
+ * a narrower zoom already shows, that narrower zoom. Pressing it would change
+ * nothing, so it is offered as the same.
+ */
+export function sameWindows(
+  reach: (zoom: TimelineZoom) => string,
+): Partial<Record<TimelineZoom, TimelineZoom>> {
+  const same: Partial<Record<TimelineZoom, TimelineZoom>> = {};
+  TIMELINE_ZOOMS.forEach((zoom, index) => {
+    const narrower = TIMELINE_ZOOMS.slice(0, index).find(
+      (other) => !same[other] && reach(other) === reach(zoom),
+    );
+    if (narrower) {
+      same[zoom] = narrower;
+    }
+  });
+  return same;
 }

@@ -87,6 +87,7 @@ export function ReopenAction({
   return (
     <>
       <Button
+        action="reopen"
         reasonId={disabledReasonId}
         data-testid="reopen-open"
         onClick={() => setOpen(true)}

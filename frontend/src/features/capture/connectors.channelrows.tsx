@@ -348,6 +348,7 @@ export function CaptureButton({
   const t = useT();
   return (
     <Button
+      action={enabled ? "resume" : "pause"}
       ref={enabled ? focus?.resume : undefined}
       pending={useConnectionWriting(id)}
       onClick={() => {

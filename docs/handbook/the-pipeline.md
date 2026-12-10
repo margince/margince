@@ -8,9 +8,9 @@ That screen lists them as a **Table**, or shows them as a **Board** with one col
 ## Deal tasks
 
 ### How do I move a deal to the next stage?
-To move a deal to another stage in Margince, open the deal from **Deals** and click the stage you want on its **Stage** ladder. Or use the **…** menu on its card on the **Board** view, or drag the card to another column.
+To move a deal to another stage in Margince, open the deal from **Deals** and press its stage under its name. That opens its **Stage** ladder; click the stage you want. Or use the **…** menu on its card on the **Board** view, or drag the card to another column.
 1. Open **Deals** in the sidebar and open the deal, or switch the list to **Board**.
-2. Click the stage you want on the ladder.
+2. Press the stage under the deal's name, and click the stage you want on the ladder that opens.
 3. On the board, open the card's **…** menu. Choose **Move to** the next stage, or **Move to stage** and pick one. Or drag the card onto that stage's column, where a marked place shows where it lands. The card stays there while Margince saves the move. If it is refused, the card goes back. A move to Won or Lost may ask for a reason first, and cancelling sends the card back.
 4. A move to a won or lost stage asks **Move to {stage}?**. Press **Confirm**, or **Cancel**.
 
@@ -25,7 +25,7 @@ This offers open stages only, and skips deals already on that stage. A note then
 
 ### How do I mark a deal as won?
 To mark a deal as won in Margince, move it to a stage whose **Stage type** is **Won**. In the pipeline you start with, that is the stage called Won. On the board, **Mark won** in the card's **…** menu does the same.
-1. Open the deal and click the Won stage on its **Stage** ladder. Or choose **Mark won** in the card's menu on **Board**, or drag the card to the Won column.
+1. Open the deal, press its stage under its name, and click the Won stage on the **Stage** ladder. Or choose **Mark won** in the card's menu on **Board**, or drag the card to the Won column.
 2. The dialog says "This closes the deal as won. Nothing changes until you confirm." If its project is still in Initiative or Pursuing, it adds "This also moves {project} to Delivering." Winning moves that project to Delivering, and its phase history names the won deal.
 3. Without a signed contract, the dialog asks **How was it won?** on opening. **Confirm** waits for your answer. **Other** also needs **Details**.
 4. Press **Confirm**. The deal closes.
@@ -34,7 +34,7 @@ Also called: close won, close a deal as won, win an opportunity.
 
 ### How do I mark a deal as lost?
 When a customer or client says no, mark the deal as lost. Move it to a stage whose **Stage type** is **Lost** and say why. On the board, **Mark lost** in the card's **…** menu does the same.
-1. Open the deal and click the Lost stage on its **Stage** ladder. Or choose **Mark lost** in the card's menu on **Board**, or drag the card to the Lost column.
+1. Open the deal, press its stage under its name, and click the Lost stage on the **Stage** ladder. Or choose **Mark lost** in the card's menu on **Board**, or drag the card to the Lost column.
 2. Pick a reason under **Why was it lost?**, and add a **Note** if it needs explaining. The note box has room for several lines, and Enter starts a new line. **Confirm** stays off until you pick a reason.
 3. Press **Confirm**, or press Ctrl+Enter (⌘+Enter on a Mac) in the note.
 
@@ -44,7 +44,7 @@ Also called: the client declined, we lost the deal, the prospect said no.
 
 ### How do I reopen a closed deal?
 To reopen a won or lost deal in Margince, open it and choose **More actions** → **Reopen**, then pick the open stage it goes back to.
-1. Open the closed deal. Its ladder is grey: "This deal is closed. Reopen it to move it to another stage."
+1. Open the closed deal and press its stage under its name. The ladder is grey: "This deal is closed. Reopen it to move it to another stage."
 2. Choose **More actions** → **Reopen**.
 3. Under **Move this deal back to an open stage**, pick a stage and press **Reopen**.
 
@@ -166,7 +166,7 @@ If the deal has open tasks, the dialog lists them under the question, each with 
 ### Losing
 
 **A lost deal needs a reason** from **Why was it lost?**, which an administrator keeps under **Settings → Deals → Loss reasons**. The **Note** is optional.
-**How it stands** shows the reason beside the day the deal closed, with the note under it. A long note shows its first two lines, and **Show more** opens the rest.
+The card at the top of the deal's **Overview** shows the reason beside the day the deal closed, with the note under it. A long note shows its first two lines, and **Show more** opens the rest.
 Reopening clears the reason, and the deal's history keeps every time it was lost.
 
 ### Winning
@@ -197,8 +197,8 @@ The **How was it won?** list offers these answers:
 
 This lets you answer "how many of our wins have no paper, and why". A win with a
 contract carries no reason at all, so your reports can tell the two apart.
-**How it stands** shows the reason beside the day the deal closed, with the
-details you typed for Other under it.
+The top card on the deal's **Overview** shows the reason beside the day the
+deal closed, with what you typed for Other under it.
 
 One thing missing today: the contract form has no deal field. So attaching a contract to
 the deal you are winning takes a step the form does not offer. Many wins go

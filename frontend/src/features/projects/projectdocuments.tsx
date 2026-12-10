@@ -11,7 +11,8 @@ import { formatBytes, formatDateAbbrev } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { attachmentAnchor, attachmentTitle } from "../../lib/attachmentlink";
 import { useViewerZone } from "../../lib/viewerzone";
-import { type Project360, stateOf } from "./projectsections";
+import type { Project360 } from "./projectsections";
+import { stateOf } from "./projectsectionstate";
 
 type Attachment = components["schemas"]["Attachment"];
 

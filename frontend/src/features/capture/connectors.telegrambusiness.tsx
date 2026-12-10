@@ -211,14 +211,22 @@ function BusinessRow({
         action={action}
         menu={
           (changeReaders || plan || pause || onRetry || onDisconnect) && (
-            <OverflowMenu label={menuLabel} pending={writing}>
+            <OverflowMenu label={menuLabel} pending={writing} glyphs="action">
               {changeReaders && (
-                <Button aria-haspopup="dialog" onClick={onVisibility}>
+                <Button
+                  action="visibility"
+                  aria-haspopup="dialog"
+                  onClick={onVisibility}
+                >
                   {t("connectors.tgbiz.changeReaders")}
                 </Button>
               )}
               {plan && (
-                <Button aria-haspopup="dialog" onClick={onPlan}>
+                <Button
+                  action="changeSettings"
+                  aria-haspopup="dialog"
+                  onClick={onPlan}
+                >
                   {t("chatplan.menu")}
                 </Button>
               )}
@@ -231,12 +239,13 @@ function BusinessRow({
                 />
               )}
               {onRetry && (
-                <Button onClick={onRetry}>
+                <Button action="retry" onClick={onRetry}>
                   {t("connectors.business.retryEvents")}
                 </Button>
               )}
               {onDisconnect && (
                 <Button
+                  action="disconnect"
                   variant="danger"
                   aria-haspopup="dialog"
                   onClick={onDisconnect}

@@ -45,7 +45,7 @@ export function terminalSentence(
 }
 
 // The band under the strip: a write the lead refused. A lead not this reader's
-// says so in the View only pill, and a closed lead in How it stands.
+// says so in the View only pill, and a closed lead on its Focus card.
 // RecordView draws a band for anything it is handed, so nothing to say is
 // `undefined`, never an empty fragment.
 export function leadBand({
@@ -115,7 +115,9 @@ export function ReopenAction({ lead }: Readonly<{ lead: Lead }>) {
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("lead.reopen")}</Button>
+      <Button action="reopen" onClick={() => setOpen(true)}>
+        {t("lead.reopen")}
+      </Button>
       <ConfirmModal
         open={open}
         onClose={close}

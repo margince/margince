@@ -318,7 +318,7 @@ function HeadActions({ children }: Readonly<{ children: ReactNode }>) {
   const t = useT();
   const narrow = useNarrowViewport();
   const verbs = narrow ? (
-    <OverflowMenu label={t("list.headActions")} keepMounted>
+    <OverflowMenu label={t("list.headActions")} glyphs="action" keepMounted>
       {children}
     </OverflowMenu>
   ) : (

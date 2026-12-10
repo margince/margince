@@ -242,7 +242,7 @@ describe("the connect-time backfill payoff", () => {
     // period of their own mailbox is what the mailbox owner agrees to, and the count
     // describes that period.
     expect(await screen.findByText(/Goes back 6 months/)).toBeTruthy();
-    expect(screen.getByText(/1,234 emails in that time/)).toBeTruthy();
+    expect(await screen.findByText(/1,234 emails in that time/)).toBeTruthy();
     expect(requestsTo(calls, "/backfill/preview", "POST").length).toBe(1);
     // But nothing has been imported: no start POST fired on its own.
     expect(requestsTo(calls, "/backfill", "POST").length).toBe(0);

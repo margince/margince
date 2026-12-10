@@ -14,12 +14,7 @@ import {
 } from "../../testing/story-utils";
 import { CompanyRail } from "./companyrail";
 
-// The record's left rail (mockup State A): one panel, a details grid over
-// collapsible sections. Every seeded demo account grants full RBAC and
-// omits nothing, so the withheld story below is the only place a reader
-// ever sees this rail's own honesty rule — a section the caller's role
-// cannot read reads "Hidden for your role", never a silent
-// empty state.
+// The record's details column: key facts, reach, the team, then More details.
 
 const meta: Meta = {
   title: "Records/Company 360/Rail/Full rail",
@@ -43,6 +38,8 @@ const company: Company = {
   industry: "automotive",
   size_band: "51-200",
   linkedin_url: "https://linkedin.com/company/brandt",
+  phone: "+49 89 1234567",
+  email: "info@brandt.example",
   address: { city: "Munich", country: "DE" },
   domains: [
     {
@@ -196,9 +193,8 @@ function Rail({
 
 export const Populated: Story = { render: () => <Rail view={populated} /> };
 
-// On one Shortlist, for a seat that may change lists: the chip, Add to
-// Shortlist and the way to every list.
-export const ListsWithAddToShortlist: Story = {
+// On one Shortlist: its chip. Add to Shortlist is in the head's More menu.
+export const OnAList: Story = {
   render: () => (
     <Rail
       view={populated}
@@ -208,16 +204,58 @@ export const ListsWithAddToShortlist: Story = {
   ),
 };
 
-export const ListsOnAPhone: Story = {
-  ...ListsWithAddToShortlist,
+export const OnAListPhone: Story = {
+  ...OnAList,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
 
-// On no list, for a seat that may only read lists: the group still shows the
-// way to every list, and no Add to Shortlist.
-export const ListsWithoutListGrant: Story = {
+// On no list: no Lists group.
+export const OnNoList: Story = {
   render: () => <Rail view={populated} me={listsOn(["read"])} />,
+};
+
+// A partner's programme joins the key facts; the head's mark says Partner.
+export const Partner: Story = {
+  render: () => (
+    <Rail
+      view={{
+        ...populated,
+        company: {
+          ...company,
+          relationship_types: ["customer", "partner"],
+          partner: {
+            company_id: "o-1",
+            partner_kinds: ["consulting"],
+            cert_status: "certified",
+            margin_tier: "tier2_20",
+            relationship_stage: "activated",
+            stage_label: "Activated",
+            version: 2,
+            created_at: "2026-01-01T00:00:00Z",
+            updated_at: "2026-06-01T00:00:00Z",
+          },
+        },
+      }}
+    />
+  ),
+};
+
+// Nothing but a lifecycle: the editor's quick adds stand in for the reach.
+export const Sparse: Story = {
+  render: () => (
+    <Rail
+      row={{
+        ...company,
+        industry: undefined,
+        size_band: undefined,
+        phone: undefined,
+        email: undefined,
+        address: undefined,
+        domains: [],
+      }}
+    />
+  ),
 };
 
 export const SectionWithheld: Story = {

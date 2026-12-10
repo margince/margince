@@ -6,8 +6,8 @@ import { CounterpartyHoldRow } from "../../components/counterparty-hold";
 import { Disclosure } from "../../design-system/disclosure";
 import { PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
-import { companyWebsite } from "./companyheader";
 import { SectionSummary } from "./companyrailshared";
+import { companyWebsite } from "./companywebsite";
 
 type Company = components["schemas"]["Company"];
 

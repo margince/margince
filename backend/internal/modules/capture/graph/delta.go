@@ -83,6 +83,10 @@ var errFolderAbsent = errors.New("graph: the mailbox has no such folder")
 // it is never attested as sent by the owner, whatever its From header says.
 const FolderArchive = "archive"
 
+// FolderPickable is the allow-list value that lets a mailbox owner pick any
+// folder but Junk Email, Deleted Items and Drafts for a history import.
+const FolderPickable = "pickable"
+
 // HistoryFolders is the folder list a history import counts and walks: the
 // synced folders, then any extra the installation opted into. The preview and
 // the walk both read their scope from here.

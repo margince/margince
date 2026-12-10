@@ -7,6 +7,7 @@ import { Button, EmptyState, OverflowMenu } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { NameDialog, nameRefusal } from "../../design-system/namedialog";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { QueryStates } from "../../design-system/querystates";
@@ -138,27 +139,46 @@ function stageColumns({
                 <span className="cell-actions">
                   <OverflowMenu
                     label={t("table.rowActions", { name: stage.label })}
+                    glyphs="action"
                   >
-                    {canEdit && (
-                      <Button onClick={() => verbs.onRename(stage)}>
-                        {t("leadSources.rename")}
-                      </Button>
-                    )}
-                    {canEdit && at > 0 && (
-                      <Button onClick={() => verbs.onMove(stage, -1)}>
-                        {t("partnerStages.moveUp")}
-                      </Button>
-                    )}
-                    {canEdit && at < stages.length - 1 && (
-                      <Button onClick={() => verbs.onMove(stage, 1)}>
-                        {t("partnerStages.moveDown")}
-                      </Button>
-                    )}
-                    {removable && (
-                      <Button onClick={() => verbs.onRemove(stage)}>
-                        {t("leadSources.remove")}
-                      </Button>
-                    )}
+                    <MenuGroup>
+                      {canEdit && (
+                        <Button
+                          action="rename"
+                          onClick={() => verbs.onRename(stage)}
+                        >
+                          {t("leadSources.rename")}
+                        </Button>
+                      )}
+                    </MenuGroup>
+                    <MenuGroup>
+                      {canEdit && at > 0 && (
+                        <Button
+                          action="moveUp"
+                          onClick={() => verbs.onMove(stage, -1)}
+                        >
+                          {t("partnerStages.moveUp")}
+                        </Button>
+                      )}
+                      {canEdit && at < stages.length - 1 && (
+                        <Button
+                          action="moveDown"
+                          onClick={() => verbs.onMove(stage, 1)}
+                        >
+                          {t("partnerStages.moveDown")}
+                        </Button>
+                      )}
+                    </MenuGroup>
+                    <MenuGroup>
+                      {removable && (
+                        <Button
+                          action="remove"
+                          onClick={() => verbs.onRemove(stage)}
+                        >
+                          {t("leadSources.remove")}
+                        </Button>
+                      )}
+                    </MenuGroup>
                   </OverflowMenu>
                 </span>
               );

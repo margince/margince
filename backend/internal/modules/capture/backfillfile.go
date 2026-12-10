@@ -58,11 +58,28 @@ const auditHistoryFile = "history_file_import"
 // its page is continued instead. That is what a start again means for a file
 // of thousands of messages.
 func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, enqueue EnqueueBackfill) (BackfillRun, error) {
-	if enqueue == nil {
-		return BackfillRun{}, errors.New("capture: starting a file import needs a scheduler — an unpaged run blocks its connection permanently")
-	}
 	if err := r.requireCapturingMember(ctx, userID); err != nil {
 		return BackfillRun{}, err
+	}
+	return r.startFile(ctx, false, func(tx pgx.Tx) (ids.UUID, error) {
+		return r.connectionForUser(ctx, tx, mailbox, userID)
+	}, source, estimate, enqueue)
+}
+
+// StartSharedFileBackfill opens a file run on a shared mailbox, which has no
+// seat behind it. Only an admin may.
+func (r *Registry) StartSharedFileBackfill(ctx context.Context, id ids.UUID, source json.RawMessage, estimate connector.BackfillEstimate, enqueue EnqueueBackfill) (BackfillRun, error) {
+	if _, err := RequireSharedMailboxAdmin(ctx); err != nil {
+		return BackfillRun{}, err
+	}
+	return r.startFile(ctx, true, func(tx pgx.Tx) (ids.UUID, error) {
+		return liveSharedConnectionTx(ctx, tx, id)
+	}, source, estimate, enqueue)
+}
+
+func (r *Registry) startFile(ctx context.Context, shared bool, resolve func(pgx.Tx) (ids.UUID, error), source json.RawMessage, estimate connector.BackfillEstimate, enqueue EnqueueBackfill) (BackfillRun, error) {
+	if enqueue == nil {
+		return BackfillRun{}, errors.New("capture: starting a file import needs a scheduler — an unpaged run blocks its connection permanently")
 	}
 	// A file reaches back no further than the widest window this installation
 	// offers. A cap on history holds for a file as for a provider.
@@ -73,7 +90,7 @@ func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userI
 	reach := r.now().AddDate(0, -offered[len(offered)-1], 0)
 	var run BackfillRun
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		connID, err := r.connectionForUser(ctx, tx, mailbox, userID)
+		connID, err := resolve(tx)
 		if err != nil {
 			return err
 		}
@@ -91,7 +108,7 @@ func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userI
 		if err := enqueue(ctx, tx, run.ID); err != nil {
 			return fmt.Errorf("capture: scheduling the file import: %w", err)
 		}
-		return auditBackfillTx(ctx, tx, false, connID, map[string]any{auditHistoryFile: nil},
+		return auditBackfillTx(ctx, tx, shared, connID, map[string]any{auditHistoryFile: nil},
 			map[string]any{auditHistoryFile: map[string]any{"backfill_id": run.ID.String()}})
 	})
 	return run, err
@@ -171,14 +188,31 @@ type FileSeat struct{ Workspace ids.UUID }
 // refusal comes ahead of a long upload. It refuses while a run is live,
 // because that run may be reading the file an upload would replace. The file is
 // the member's, not the mailbox's, so a file run on any of their mailboxes
-// refuses it too.
+// refuses it too. A shared mailbox's file run has no owner, so it refuses all.
 func (r *Registry) SeatForFileImport(ctx context.Context, mailbox Mailbox, userID ids.UserID) (FileSeat, error) {
 	if err := r.requireCapturingMember(ctx, userID); err != nil {
 		return FileSeat{}, err
 	}
+	return r.seatFor(ctx, userID, func(tx pgx.Tx) (ids.UUID, error) {
+		return r.connectionForUser(ctx, tx, mailbox, userID)
+	})
+}
+
+// SeatForSharedFileImport is the seat of an admin importing a file into a
+// shared mailbox. The stored file is the admin's, as a member's is.
+func (r *Registry) SeatForSharedFileImport(ctx context.Context, id ids.UUID, admin ids.UserID) (FileSeat, error) {
+	if _, err := RequireSharedMailboxAdmin(ctx); err != nil {
+		return FileSeat{}, err
+	}
+	return r.seatFor(ctx, admin, func(tx pgx.Tx) (ids.UUID, error) {
+		return liveSharedConnectionTx(ctx, tx, id)
+	})
+}
+
+func (r *Registry) seatFor(ctx context.Context, userID ids.UserID, resolve func(pgx.Tx) (ids.UUID, error)) (FileSeat, error) {
 	var seat FileSeat
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		connID, err := r.connectionForUser(ctx, tx, mailbox, userID)
+		connID, err := resolve(tx)
 		if err != nil {
 			return err
 		}
@@ -186,7 +220,7 @@ func (r *Registry) SeatForFileImport(ctx context.Context, mailbox Mailbox, userI
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM capture_backfill b
 			JOIN capture_connection c ON c.id = b.connection_id
 			WHERE b.status IN ('queued','running')
-			  AND (b.connection_id = $1 OR (c.user_id = $2 AND b.source IS NOT NULL)))`, connID, userID).Scan(&live); err != nil {
+			  AND (b.connection_id = $1 OR ((c.user_id = $2 OR c.user_id IS NULL) AND b.source IS NOT NULL)))`, connID, userID).Scan(&live); err != nil {
 			return err
 		}
 		if live {

@@ -202,7 +202,7 @@ it("shows the server's sentence when the message is already on its way", async (
 
 it("says on the thread's origin line that the message has not left, with both actions", async () => {
   stubQueue([FIRED]);
-  mountWith(<ScheduledOrigin activityId={COPY} zone={ZONE} />);
+  mountWith(<ScheduledOrigin activityId={COPY} />);
   expect(await screen.findByText(attemptLine)).toBeTruthy();
   expect(
     screen.getByRole("button", {
@@ -218,7 +218,7 @@ it("says on the thread's origin line that the message has not left, with both ac
 
 it("keeps the sent-from line on the thread once the handover started", async () => {
   stubQueue([HANDED_OVER]);
-  mountWith(<ScheduledOrigin activityId={COPY} zone={ZONE} />);
+  mountWith(<ScheduledOrigin activityId={COPY} />);
   expect(
     await screen.findByText(/^Sent from the scheduled email for/),
   ).toBeTruthy();
@@ -238,7 +238,7 @@ it("stops the delivery from the thread's origin line", async () => {
         headers: { "Content-Type": "application/json" },
       }),
   });
-  mountWith(<ScheduledOrigin activityId={COPY} zone={ZONE} />);
+  mountWith(<ScheduledOrigin activityId={COPY} />);
   await user.click(
     await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),

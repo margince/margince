@@ -212,7 +212,6 @@ export function OutcomeReviewModal({
               {(control) => (
                 <Textarea
                   {...control}
-                  rows={3}
                   value={answers[question.key] ?? ""}
                   disabled={create.isPending}
                   onChange={(event) => {
@@ -233,7 +232,6 @@ export function OutcomeReviewModal({
           {(control) => (
             <Textarea
               {...control}
-              rows={3}
               value={body}
               disabled={create.isPending}
               onChange={(event) => setBody(event.target.value)}

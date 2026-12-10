@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { AppLink } from "../../../design-system/applink";
 import { Button } from "../../../design-system/atoms";
@@ -57,7 +58,7 @@ export function DealLinksCard({
       action={
         canWrite && !adding ? (
           <Button
-            variant="ghost"
+            variant="link"
             onClick={() => {
               create.reset();
               remove.reset();
@@ -68,6 +69,7 @@ export function DealLinksCard({
           </Button>
         ) : undefined
       }
+      glyph={Link2}
       empty={links.isError ? t("deal.links.unavailable") : t("deal.links.none")}
     >
       {rows.length > 0 || adding ? (

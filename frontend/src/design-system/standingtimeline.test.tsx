@@ -19,8 +19,20 @@ import type { TimelineHistory } from "./standingtimeline.zoombar";
 afterEach(cleanup);
 
 const events: TimelineEvent[] = [
-  { key: "a", at: "2026-06-03", title: "Kickoff", kind: "done" },
-  { key: "z", at: "2026-09-30", title: "Expected close", kind: "end" },
+  {
+    key: "a",
+    at: "2026-06-03",
+    precision: "day",
+    title: "Kickoff",
+    kind: "done",
+  },
+  {
+    key: "z",
+    at: "2026-09-30",
+    precision: "day",
+    title: "Expected close",
+    kind: "end",
+  },
 ];
 
 const mark = (
@@ -51,6 +63,7 @@ const draw = (
         ...extra.map((e, i) => ({
           key: `x${i}`,
           at: "2026-07-01",
+          precision: "day" as const,
           title: "x",
           kind: "done" as const,
           ...e,
@@ -85,18 +98,18 @@ describe("an axis with nothing dated", () => {
       screen.queryByText(englishCopy["standing.timeline.empty"]),
     ).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Email, 10 Aug" }),
+      screen.getByRole("button", { name: "Email, 10 Aug, Incoming" }),
     ).toBeInTheDocument();
   });
 
   it("opens wide enough for a logged item older than a quarter", () => {
     drawOnly([mark({ key: "m", at: "2026-01-10", when: "10 Jan" })]);
     expect(
-      screen.getByRole("button", { name: "Email, 10 Jan" }),
+      screen.getByRole("button", { name: "Email, 10 Jan, Incoming" }),
     ).toBeInTheDocument();
   });
 
-  it("measures the canvas once a first logged item draws it", () => {
+  it("measures the stage once a first logged item draws it", () => {
     const observed: Element[] = [];
     vi.stubGlobal(
       "ResizeObserver",
@@ -120,7 +133,7 @@ describe("an axis with nothing dated", () => {
       );
       expect(
         observed.some((node) =>
-          node.classList.contains("standing-timeline-canvas"),
+          node.classList.contains("standing-timeline-stage"),
         ),
       ).toBe(true);
     } finally {
@@ -134,19 +147,21 @@ describe("marks on the line", () => {
     const user = userEvent.setup();
     draw([mark({ key: "m", at: "2026-07-10" })]);
 
-    await user.click(screen.getByRole("button", { name: "Email, 10 Jul" }));
+    await user.click(
+      screen.getByRole("button", { name: "Email, 10 Jul, Incoming" }),
+    );
 
     const card = screen.getByRole("region", { name: "Email" });
     expect(card).toHaveTextContent("Scope question");
     expect(card).toHaveTextContent("From Dana Reyes · 10 Jul");
   });
 
-  it("names a lone chip by its kind and its day, so it is not a second Email button", () => {
+  it("names a lone chip by its kind, its day and its side, so it is not a second Email button", () => {
     draw([mark({ key: "m", at: "2026-07-10" })]);
 
     expect(screen.queryByRole("button", { name: "Email" })).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Email, 10 Jul" }),
+      screen.getByRole("button", { name: "Email, 10 Jul, Incoming" }),
     ).toBeInTheDocument();
   });
 
@@ -159,25 +174,29 @@ describe("marks on the line", () => {
         at: "2026-07-11",
         when: "11 Jul",
         title: "Re: scope",
-        side: "ours",
       }),
     ]);
 
     await user.click(
-      screen.getByRole("button", { name: "2 entries, 10 Jul to 11 Jul" }),
+      screen.getByRole("button", {
+        name: "2 entries, 10 Jul to 11 Jul, Incoming",
+      }),
     );
 
     expect(screen.getByRole("region")).toHaveTextContent("Re: scope");
     expect(screen.getByRole("region")).toHaveTextContent("Scope question");
   });
 
-  it("leaves out a mark an event already stands for", () => {
+  it("draws the chip of a mark an event stands for, and no marker for the event", () => {
     draw(
       [mark({ key: "m", at: "2026-07-10" })],
       [{ at: "2026-07-10", activityIds: ["m"] }],
     );
 
-    expect(screen.queryByRole("button", { name: "Email, 10 Jul" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Email, 10 Jul, Incoming" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "x" })).toBeNull();
   });
 
   it("keeps the mark of an event folded into a neighbour's label, which names it nowhere", () => {
@@ -190,19 +209,21 @@ describe("marks on the line", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Email, 10 Jul" }),
+      screen.getByRole("button", { name: "Email, 10 Jul, Incoming" }),
     ).toBeInTheDocument();
   });
 
   it("leaves a mark older than the zoom off the line until the reader zooms out", async () => {
     const user = userEvent.setup();
-    draw([mark({ key: "old", at: "2025-01-10" })]);
-    expect(screen.queryByRole("button", { name: "Email, 10 Jul" })).toBeNull();
+    draw([mark({ key: "old", at: "2025-01-10", when: "10 Jan" })]);
+    expect(
+      screen.queryByRole("button", { name: "Email, 10 Jan, Incoming" }),
+    ).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "All time" }));
 
     expect(
-      screen.getByRole("button", { name: "Email, 10 Jul" }),
+      screen.getByRole("button", { name: "Email, 10 Jan, Incoming" }),
     ).toBeInTheDocument();
   });
 
@@ -216,11 +237,13 @@ describe("marks on the line", () => {
       "Pacific/Kiritimati",
     );
     expect(
-      screen.getByRole("button", { name: "Email, 10 Jul" }),
+      screen.getByRole("button", { name: "Email, 10 Jul, Incoming" }),
     ).toBeInTheDocument();
     cleanup();
     draw([mark({ key: "later", at: today })], [], "Pacific/Kiritimati");
-    expect(screen.queryByRole("button", { name: "Email, 10 Jul" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Email, 10 Jul, Incoming" }),
+    ).toBeNull();
   });
 
   it("keeps the chips out of the hidden canvas, where a control would be unreachable", () => {
@@ -228,7 +251,7 @@ describe("marks on the line", () => {
 
     expect(
       screen
-        .getByRole("button", { name: "Email, 10 Jul" })
+        .getByRole("button", { name: "Email, 10 Jul, Incoming" })
         .closest("[aria-hidden='true']"),
     ).toBeNull();
   });
@@ -261,10 +284,17 @@ describe("a deal's outcome", () => {
         asOf="2026-08-13T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-06-03", title: "Kickoff", kind: "done" },
+          {
+            key: "a",
+            at: "2026-06-03",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
           {
             key: "c",
             at: "2026-07-20T10:00:00Z",
+            precision: "instant",
             title: "Lost",
             kind: "end",
             outcome: "lost",
@@ -273,12 +303,16 @@ describe("a deal's outcome", () => {
       />,
     );
 
-    const flags = container.querySelectorAll(".standing-timeline-flag");
+    const flags = container.querySelectorAll(
+      ".standing-timeline-marker[data-outcome]",
+    );
     expect(flags).toHaveLength(1);
     expect(flags[0]).toHaveAttribute("data-outcome", "lost");
-    expect(container.querySelectorAll(".standing-timeline-dot")).toHaveLength(
-      1,
-    );
+    expect(
+      container.querySelectorAll(
+        ".standing-timeline-marker:not([data-outcome])",
+      ),
+    ).toHaveLength(1);
   });
 
   it("stands as a flag for a won deal too", () => {
@@ -288,10 +322,17 @@ describe("a deal's outcome", () => {
         asOf="2026-08-13T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-06-03", title: "Kickoff", kind: "done" },
+          {
+            key: "a",
+            at: "2026-06-03",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
           {
             key: "c",
             at: "2026-08-05T15:00:00Z",
+            precision: "instant",
             title: "Won",
             kind: "end",
             outcome: "won",
@@ -300,10 +341,9 @@ describe("a deal's outcome", () => {
       />,
     );
 
-    expect(container.querySelector(".standing-timeline-flag")).toHaveAttribute(
-      "data-outcome",
-      "won",
-    );
+    expect(
+      container.querySelector(".standing-timeline-marker[data-outcome]"),
+    ).toHaveAttribute("data-outcome", "won");
   });
 });
 
@@ -315,8 +355,20 @@ describe("a date far ahead", () => {
         asOf="2026-08-13T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-07-20", title: "Kickoff", kind: "done" },
-          { key: "z", at: "2029-08-29", title: "Expected close", kind: "end" },
+          {
+            key: "a",
+            at: "2026-07-20",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
+          {
+            key: "z",
+            at: "2029-08-29",
+            precision: "day",
+            title: "Expected close",
+            kind: "end",
+          },
         ]}
       />,
     );
@@ -334,8 +386,20 @@ describe("an axis over several years", () => {
         asOf="2026-11-16T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2020-11-15", title: "Target end", kind: "end" },
-          { key: "z", at: "2026-11-16", title: "Opened", kind: "done" },
+          {
+            key: "a",
+            at: "2020-11-15",
+            precision: "day",
+            title: "Target end",
+            kind: "end",
+          },
+          {
+            key: "z",
+            at: "2026-11-16",
+            precision: "day",
+            title: "Opened",
+            kind: "done",
+          },
         ]}
       />,
     );
@@ -351,15 +415,27 @@ describe("an axis over several years", () => {
         asOf="2027-02-10T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-10-03", title: "Kickoff", kind: "done" },
-          { key: "z", at: "2027-02-10", title: "Review", kind: "last" },
+          {
+            key: "a",
+            at: "2026-10-03",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
+          {
+            key: "z",
+            at: "2027-02-10",
+            precision: "day",
+            title: "Review",
+            kind: "last",
+          },
         ]}
       />,
     );
 
-    expect(screen.getByText("February 2026")).toBeInTheDocument();
-    expect(screen.getByText("February 2027")).toBeInTheDocument();
-    expect(screen.getByText("October")).toBeInTheDocument();
+    expect(screen.getByText("October 2026")).toBeInTheDocument();
+    expect(screen.getByText("January 2027")).toBeInTheDocument();
+    expect(screen.getByText("November")).toBeInTheDocument();
   });
 });
 
@@ -369,7 +445,7 @@ describe("an axis across New Year", () => {
       (label) => label.textContent,
     );
 
-  it("keeps the label that opens the new year on a narrow canvas", () => {
+  it("names the new year on the first label past it that a narrow canvas keeps", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -391,13 +467,26 @@ describe("an axis across New Year", () => {
           asOf="2027-01-10T09:00:00Z"
           record={UTC_ZONE}
           events={[
-            { key: "a", at: "2026-02-01", title: "Kickoff", kind: "done" },
-            { key: "z", at: "2027-12-01", title: "Go-live", kind: "end" },
+            {
+              key: "a",
+              at: "2026-02-01",
+              precision: "day",
+              title: "Kickoff",
+              kind: "done",
+            },
+            {
+              key: "z",
+              at: "2027-12-01",
+              precision: "day",
+              title: "Go-live",
+              kind: "end",
+            },
           ]}
         />,
       );
-      expect(labels()[0]).toBe("January 2026");
-      expect(labels()).toContain("January 2027");
+      // Today's word stands on the January 2027 line, which leaves its label off.
+      expect(labels()[0]).toBe("February 2026");
+      expect(labels()[1]).toMatch(/^\w+ 2027$/);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -411,8 +500,20 @@ describe("an axis across New Year", () => {
         asOf="2027-01-03T09:00:00Z"
         record={UTC_ZONE}
         events={[
-          { key: "a", at: "2026-12-20", title: "Kickoff", kind: "done" },
-          { key: "z", at: "2027-01-03", title: "Review", kind: "last" },
+          {
+            key: "a",
+            at: "2026-12-20",
+            precision: "day",
+            title: "Kickoff",
+            kind: "done",
+          },
+          {
+            key: "z",
+            at: "2027-01-03",
+            precision: "day",
+            title: "Review",
+            kind: "last",
+          },
         ]}
       />,
     );
@@ -434,10 +535,22 @@ describe("the zoom", () => {
     ...over,
   });
   // An event's label on the canvas, not its line in the screen reader's list.
-  const TITLE = ".standing-timeline-title";
+  const TITLE = ".standing-timeline-stop-lead";
   const sameMonth: TimelineEvent[] = [
-    { key: "a", at: "2026-08-03", title: "Kickoff", kind: "done" },
-    { key: "b", at: "2026-08-10", title: "Last call", kind: "last" },
+    {
+      key: "a",
+      at: "2026-08-03",
+      precision: "day",
+      title: "Kickoff",
+      kind: "done",
+    },
+    {
+      key: "b",
+      at: "2026-08-10",
+      precision: "day",
+      title: "Last call",
+      kind: "last",
+    },
   ];
   const zoomed = (over: Partial<Parameters<typeof StandingTimeline>[0]> = {}) =>
     render(
@@ -451,21 +564,30 @@ describe("the zoom", () => {
     );
 
   it("opens at a quarter, so a busy month never hides the two before it", () => {
-    zoomed({ marks: [mark({ key: "june", at: "2026-06-02" })] });
+    zoomed({
+      marks: [mark({ key: "june", at: "2026-06-02" })],
+      history: older({ activities: [row("2026-04-01")] }),
+    });
 
     expect(screen.getByRole("button", { name: "Quarter" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     expect(
-      screen.getByRole("button", { name: "Email, 10 Jul" }),
+      screen.getByRole("button", { name: "Email, 10 Jul, Incoming" }),
     ).toBeInTheDocument();
   });
 
   it("opens wide enough for every event it names", () => {
     zoomed({
       events: [
-        { key: "a", at: "2025-06-01", title: "Kickoff", kind: "done" },
+        {
+          key: "a",
+          at: "2025-06-01",
+          precision: "day",
+          title: "Kickoff",
+          kind: "done",
+        },
         ...sameMonth,
       ],
     });
@@ -481,8 +603,20 @@ describe("the zoom", () => {
     const user = userEvent.setup();
     zoomed({
       events: [
-        { key: "a", at: "2026-05-04", title: "Kickoff", kind: "done" },
-        { key: "b", at: "2026-08-10", title: "Last call", kind: "last" },
+        {
+          key: "a",
+          at: "2026-05-04",
+          precision: "day",
+          title: "Kickoff",
+          kind: "done",
+        },
+        {
+          key: "b",
+          at: "2026-08-10",
+          precision: "day",
+          title: "Last call",
+          kind: "last",
+        },
       ],
     });
     expect(screen.getByText("Kickoff", { selector: TITLE })).toBeVisible();
@@ -567,7 +701,7 @@ describe("the zoom", () => {
 });
 
 describe("the events on the line", () => {
-  it("lists each event as one item, and the gap as none", () => {
+  it("makes each event one control, and the gap none", () => {
     render(
       <StandingTimeline
         label="Brandt over time"
@@ -575,13 +709,24 @@ describe("the events on the line", () => {
         record={UTC_ZONE}
         events={[
           ...events,
-          { key: "w", at: "2026-08-20", title: "Walkthrough", kind: "ahead" },
+          {
+            key: "w",
+            at: "2026-08-20",
+            precision: "day",
+            title: "Walkthrough",
+            kind: "ahead",
+          },
         ]}
         gap={{ from: "2026-08-01", title: "12 days", sub: "no reply" }}
       />,
     );
 
-    const list = screen.getByRole("list", { name: "Brandt over time" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    const line = screen.getByRole("group", { name: "Brandt over time" });
+    expect(
+      within(line).getAllByRole("button", {
+        name: /^(Kickoff|Walkthrough|Expected close)$/,
+      }),
+    ).toHaveLength(3);
+    expect(within(line).queryByRole("button", { name: /12 days/ })).toBeNull();
   });
 });

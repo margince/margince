@@ -15,31 +15,15 @@ name: ci
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  # The merge queue builds `main + everything ahead in the queue + this entry` on
-  # a throwaway ref and gates THAT tree, before it lands. This is the merge
-  # verdict, and it is why there is no `push: [main]` trigger here: a push to main
-  # is the RECORD of a verdict already reached, not an occasion to reach one.
+  # With the queue on, a `merge_group` run gates `main` + the entries ahead + this
+  # entry before it lands. With it off, nothing runs here after a merge, so the
+  # pull request's own `ci` is the merge verdict. There is no `push: [main]` trigger.
   merge_group:
   workflow_dispatch:
 
 # ONE live run per pull request; a new push supersedes the review in flight.
-#
-# There is no main-push lane to reason about any more. The merge queue gates the
-# tree before it lands (`merge_group` above), so every commit on main arrives with
-# a verdict already attached. Each queue entry gets its own throwaway ref, so
-# entries never collide in this group, and cancel-in-progress narrows to pull
-# requests so a merge verdict can never be cancelled.
-#
-# What this replaces, and why it could not stay: a group keyed on `github.ref`
-# with cancellation across ALL events meant a push to main cancelled the RUNNING
-# main lane. At this repository's merge velocity 64% of main pushes were
-# cancelled, and the survivors were mostly classifier skips averaging 4.5 minutes
-# against a real lane's 16 — so roughly one main commit in twenty-five was ever
-# gated, and "main is green" was a statement about almost nothing. The argument
-# that used to live here traded per-commit gating away to keep the tip's verdict
-# fast, on the grounds that 28 jobs against a 20-concurrent ceiling made the
-# alternative unaffordable. The ceiling moved, and the invariant it bought —
-# main's tip is always the gated commit — is contradicted by the run history.
+# Each queue entry has its own ref, so entries never collide in this group, and
+# cancel-in-progress narrows to pull requests so a merge verdict is never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   # PR lanes still supersede themselves: a new push obsoletes the review in
@@ -75,7 +59,8 @@ jobs:
   # frontend-only PR skips the Go build/gate + the integration shard fleet, a
   # backend-only PR skips the frontend + `uat` lanes, and a docs-only PR skips
   # everything. Draft PRs run nothing until marked ready (the swarm pushes many
-  # WIP commits). A required job skipped this way counts as passing.
+  # WIP commits). A required job skipped this way counts as passing; a draft's
+  # skips pass `ci` only while the pull request is still a draft.
   #   backend  = Go/DB + the gate inputs (backend, the dev compose stack,
   #              go.work, Makefile, scripts, this workflow, AGENTS.md, docs)
   #              — gates the Go build/gate, craft, integration, vuln. A gate
@@ -1874,10 +1859,24 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # The draft state read below.
+      pull-requests: read
     defaults:
       run:
         working-directory: .
     steps:
+      # The payload's draft flag is the state when the event fired. A push and
+      # "ready for review" seconds apart can leave a draft run as the head's only one.
+      - name: Draft state now
+        id: draft
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          draft="$(gh api "repos/$REPO/pulls/$PR" --jq .draft)"
+          echo "draft=$draft" >> "$GITHUB_OUTPUT"
       # The verdict reads three files. The whole tree took 12 of this job's 16 s,
       # and this job is the last step to every pull request's result.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1894,6 +1893,8 @@ jobs:
           CI_VERDICT_NEEDS: ${{ toJSON(needs) }}
           CI_VERDICT_EVENT: ${{ github.event_name }}
           CI_VERDICT_PROVEN: ${{ needs.changes.outputs.integration_proven == 'true' && 'integration-build integration' || '' }}
+          CI_VERDICT_DRAFT: ${{ github.event.pull_request.draft }}
+          CI_VERDICT_DRAFT_NOW: ${{ steps.draft.outputs.draft }}
         run: ./scripts/ci-verdict.sh
       # Only a CI runner's timings are steady enough to hold a package to a
       # budget, so `make check` leaves this out. A failed leg still left a log.

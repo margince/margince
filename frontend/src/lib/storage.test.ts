@@ -107,6 +107,7 @@ describe("a stored value", () => {
       "margince.theme",
       "margince.sidebarCollapsed",
       "margince.pageAside.collapsed",
+      "margince.recordDetails.moreOpen",
       "margince.edgeLight",
       "margince.shortcuts.singleKey",
       "margince.worklist.drawerWide",

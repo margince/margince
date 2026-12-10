@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { RecordDetails } from "../../design-system/recorddetails";
-import { catalogs, isLocale, type Locale } from "../../i18n";
+import { isLocale, type Locale, translate } from "../../i18n";
+import { en } from "../../i18n/en";
 import {
   callMessengersRoute,
   installFetchStub,
@@ -405,13 +406,13 @@ const twoNumbers: components["schemas"]["Contact"] = {
 };
 
 // Each number keeps one line, its kind beside it or (with no room) under it,
-// and its chat glyph after both.
+// and its chat marks after both.
 async function expectNumbersOnOneLine(
   canvasElement: HTMLElement,
   locale: Locale = "en",
 ) {
-  await within(canvasElement).findAllByRole("button", {
-    name: catalogs[locale]["callAction.chats"],
+  await within(canvasElement).findAllByRole("link", {
+    name: translate(locale, "callAction.openChat", { app: "WhatsApp" }),
   });
   const handles = [
     ...canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-handle"),
@@ -422,7 +423,7 @@ async function expectNumbersOnOneLine(
     const kind = handle.querySelector<HTMLElement>(":scope > .t-caption");
     const chats = handle.querySelector<HTMLElement>(".callaction-chats");
     if (!number || !kind || !chats) {
-      throw new Error("a phone handle lost its number, kind or chat glyph");
+      throw new Error("a phone handle lost its number, kind or chat marks");
     }
     const line = document.createRange();
     line.selectNodeContents(number);
@@ -439,7 +440,7 @@ async function expectNumbersOnOneLine(
 export const TwoNumbers: Story = {
   args: { contact: twoNumbers },
   play: ({ canvasElement, parameters }) => {
-    // browser: layout, each number keeps one line with its chat glyph inside the page
+    // browser: layout, each number keeps one line with its chat marks inside the page
     return expectNumbersOnOneLine(canvasElement, storyLocale(parameters));
   },
 };
@@ -475,7 +476,7 @@ function LeftColumn({
   );
 }
 
-// The left column's address is a section of its own, changed in its own dialog.
+// The left column's address sits under More details and changes in its dialog.
 export const AddressSection: Story = {
   args: {
     contact: {
@@ -485,15 +486,20 @@ export const AddressSection: Story = {
   },
   render: (args) => <LeftColumn contact={args.contact} />,
   play: async ({ canvasElement }) => {
-    // state: the dialog opens from the Address Edit button, which no prop presses
+    // state: the dialog opens from the More details Edit button, which no prop presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit Address",
+        name: "Edit More details",
       }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "Address" });
+    const dialog = await screen.findByRole("dialog", {
+      name: en["record.details.more"],
+    });
     await waitFor(() => expect(dialog).toBeVisible());
+    await expect(
+      within(dialog).getByRole("textbox", { name: "City" }),
+    ).toHaveValue("Berlin");
   },
 };
 export const AddressSectionDark: Story = {

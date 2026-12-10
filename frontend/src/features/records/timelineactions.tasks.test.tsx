@@ -136,20 +136,23 @@ describe("tasks in record history", () => {
   it("completes and undoes from History, refreshing both the history and task reads", async () => {
     const user = userEvent.setup();
     const { writes, client } = show(TASK);
-    expect(await screen.findByText("Open")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Open task" }));
+    // An open task is the default, so it carries no state until it is done.
+    await user.click(await screen.findByRole("button", { name: "Open task" }));
+    expect(screen.queryByText("Completed")).toBeNull();
     await user.click(await screen.findByRole("button", { name: "Done" }));
     expect(
       await screen.findByText(englishCopy["worklist.verb.completed"]),
     ).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText("Open")).toBeNull());
+    expect(await screen.findAllByText("Completed")).not.toHaveLength(0);
     expect(writes[0]?.headers.get("If-Match")).toContain("3");
     expect(
       client.getQueryState(["company360", "company-1"])?.isInvalidated,
     ).toBe(true);
     expect(client.getQueryState(["tasks"])?.isInvalidated).toBe(true);
     await user.click(screen.getByRole("button", { name: "Undo" }));
-    expect(await screen.findByText("Open")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryAllByText("Completed")).toHaveLength(0),
+    );
     expect(writes[1]?.headers.get("If-Match")).toContain("4");
     expect(await writes[1]?.json()).toEqual({ is_done: false });
   });

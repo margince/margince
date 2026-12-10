@@ -17,7 +17,7 @@ import {
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { OverflowMenu } from "../../design-system/overflowmenu";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,
   PanelBody,
@@ -243,22 +243,29 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
                     label={t("table.rowActions", {
                       name: providerLabel(provider),
                     })}
+                    glyphs="action"
                   >
                     {!conflict && (
-                      <Button
-                        aria-haspopup="dialog"
-                        onClick={() => open("select", "menu", provider)}
-                      >
-                        {t("messenger.switchService")}
-                      </Button>
+                      <MenuGroup>
+                        <Button
+                          action="changeSettings"
+                          aria-haspopup="dialog"
+                          onClick={() => open("select", "menu", provider)}
+                        >
+                          {t("messenger.switchService")}
+                        </Button>
+                      </MenuGroup>
                     )}
-                    <Button
-                      variant="danger"
-                      aria-haspopup="dialog"
-                      onClick={() => open("disconnect", "menu", provider)}
-                    >
-                      {t("messenger.disconnectService")}
-                    </Button>
+                    <MenuGroup>
+                      <Button
+                        action="disconnect"
+                        variant="danger"
+                        aria-haspopup="dialog"
+                        onClick={() => open("disconnect", "menu", provider)}
+                      >
+                        {t("messenger.disconnectService")}
+                      </Button>
+                    </MenuGroup>
                   </OverflowMenu>
                 )
               }

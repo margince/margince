@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { components } from "../../../api/schema";
-import { deal, offer } from "../deals.testkit";
+import { deal } from "../deals.testkit";
 import {
   closeTone,
   committeeOf,
@@ -11,34 +11,15 @@ import {
   dealVerdictTone,
   momentumOf,
   momentumTone,
-  nextStepOf,
   stageEntries,
   stageTimes,
-  standingOffer,
   verdictSourceCount,
 } from "./dealstanding";
 
-type Activity = components["schemas"]["Activity"];
 type FieldHistoryEntry = components["schemas"]["FieldHistoryEntry"];
 type DealStatusCard = components["schemas"]["DealStatusCard"];
 
 const AS_OF = "2026-08-13T12:00:00Z";
-
-function activity(over: Partial<Activity>): Activity {
-  return {
-    occurred_precision: "instant",
-    offers_email: false,
-    id: "a",
-    kind: "email",
-    occurred_at: "2026-08-01T09:00:00Z",
-    is_done: false,
-    source: "manual",
-    captured_by: "human:u1",
-    created_at: "2026-08-01T09:00:00Z",
-    updated_at: "2026-08-01T09:00:00Z",
-    ...over,
-  };
-}
 
 function move(over: Partial<FieldHistoryEntry>): FieldHistoryEntry {
   return {
@@ -325,128 +306,5 @@ describe("time in each stage", () => {
       zone: "UTC",
     });
     expect(times.size).toBe(0);
-  });
-});
-
-describe("the offer that stands", () => {
-  it("is the newest revision nobody replaced", () => {
-    const offers = [
-      offer({ id: "o1", revision: 1, status: "superseded" }),
-      offer({ id: "o2", revision: 2, status: "sent" }),
-    ];
-    expect(standingOffer(offers)?.id).toBe("o2");
-  });
-
-  it("is none when every offer was replaced", () => {
-    expect(standingOffer([offer({ status: "superseded" })])).toBeUndefined();
-    expect(standingOffer(undefined)).toBeUndefined();
-  });
-
-  it("is the accepted offer, whatever drafts came after it", () => {
-    const offers = [
-      offer({
-        id: "later-draft",
-        offer_number: "A-1002",
-        created_at: "2026-06-05T00:00:00Z",
-      }),
-      offer({
-        id: "accepted",
-        offer_number: "A-1001",
-        status: "accepted",
-        accepted_at: "2026-06-03T00:00:00Z",
-      }),
-    ];
-    expect(standingOffer(offers)?.id).toBe("accepted");
-  });
-
-  it("is never a rejected or expired offer", () => {
-    const offers = [
-      offer({ id: "rejected", revision: 2, status: "rejected" }),
-      offer({ id: "expired", status: "expired" }),
-    ];
-    expect(standingOffer(offers)).toBeUndefined();
-  });
-
-  it("is the latest made of several offers in progress", () => {
-    const offers = [
-      offer({ id: "older", offer_number: "A-1018" }),
-      offer({
-        id: "newer",
-        offer_number: "A-1020",
-        status: "sent",
-        created_at: "2026-06-04T00:00:00Z",
-      }),
-      offer({
-        id: "archived",
-        created_at: "2026-06-09T00:00:00Z",
-        archived_at: "2026-06-10T00:00:00Z",
-      }),
-    ];
-    expect(standingOffer(offers)?.id).toBe("newer");
-  });
-});
-
-describe("the next step", () => {
-  it("is a booked meeting ahead before any task", () => {
-    const step = nextStepOf(
-      [
-        activity({ id: "t", kind: "task", due_at: "2026-08-14T00:00:00Z" }),
-        activity({
-          id: "m",
-          kind: "meeting",
-          meeting_status: "booked",
-          occurred_at: "2026-08-20T10:00:00Z",
-          subject: "Walkthrough",
-        }),
-      ],
-      AS_OF,
-      "UTC",
-    );
-    expect(step).toEqual({
-      kind: "meeting",
-      at: "2026-08-20T10:00:00Z",
-      precision: "instant",
-      subject: "Walkthrough",
-    });
-  });
-
-  it("falls back to the open task due soonest, late or not", () => {
-    const step = nextStepOf(
-      [
-        activity({ id: "t1", kind: "task", due_at: "2026-08-30T00:00:00Z" }),
-        activity({ id: "t2", kind: "task", due_at: "2026-08-02T00:00:00Z" }),
-        activity({
-          id: "t3",
-          kind: "task",
-          is_done: true,
-          due_at: "2026-07-01T00:00:00Z",
-        }),
-      ],
-      AS_OF,
-      "UTC",
-    );
-    expect(step?.at).toBe("2026-08-02T00:00:00Z");
-  });
-
-  it("keeps a date-only meeting on today as the next step after its noon", () => {
-    // Noon on the 13th in Bangkok, read at 19:00 there.
-    const step = nextStepOf(
-      [
-        activity({
-          id: "m",
-          kind: "meeting",
-          meeting_status: "booked",
-          occurred_at: "2026-08-13T05:00:00Z",
-          occurred_precision: "day",
-        }),
-      ],
-      AS_OF,
-      "Asia/Bangkok",
-    );
-    expect(step?.kind).toBe("meeting");
-  });
-
-  it("is none when nothing is dated ahead", () => {
-    expect(nextStepOf([activity({})], AS_OF, "UTC")).toBeUndefined();
   });
 });
