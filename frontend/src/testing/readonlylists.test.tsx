@@ -57,7 +57,7 @@ const LISTS: readonly (readonly [string, ListScreen, readonly string[]])[] = [
   [
     "Contacts",
     ContactsScreen,
-    [en["create.quickCapture"], en["create.contact"], en["vcardImport.action"]],
+    [en["create.contact"], en["vcardImport.action"]],
   ],
   ["Companies", CompaniesScreen, [en["create.company"]]],
   ["Leads", LeadsScreen, [en["create.lead"]]],

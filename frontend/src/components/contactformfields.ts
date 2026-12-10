@@ -1,19 +1,19 @@
-import { EMAIL_TYPE_LABEL, PHONE_TYPE_LABEL } from "../format/contactchannels";
-import { GREETING_REGISTER_LABEL } from "../format/greetingregister";
-import { salutationChoice, salutationField } from "../lib/contactsalutation";
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { QueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { EMAIL_TYPE_LABEL, PHONE_TYPE_LABEL } from "../format/contactchannels";
+import { GREETING_REGISTER_LABEL } from "../format/greetingregister";
 import type { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import { salutationChoice, salutationField } from "../lib/contactsalutation";
 import { unwrap } from "../lib/problem";
 import { listedSocial } from "../lib/socialplatforms";
 import { TEXT_LIMITS } from "../lib/textlimits_gen";
 import { addressPatch } from "./companyform";
-import type { CreateField, FormRows } from "./create";
+import type { CreateField, FormRow, FormRows } from "./create";
 import type { NameOffer } from "./create.offered";
 import { withPrimaryDefault } from "./createrows";
 import { searchCompanies } from "./filterreference";
@@ -70,10 +70,13 @@ function contactPhoneInputs(rows: FormRows) {
   );
 }
 
-// The first work address typed, the primary one first, once it reads as a whole
-// address.
-export function workEmailAddress(rows: FormRows): string | undefined {
-  const work = (rows.emails ?? []).filter(
+// The first work address typed, the Email box or a primary row first, once it
+// reads as a whole address.
+export function workEmailAddress(
+  rows: FormRows,
+  values: Readonly<Record<string, string>> = {},
+): string | undefined {
+  const work = withEmailBox(values, rows).filter(
     (row) => asEmailType(row.email_type) === "work",
   );
   const [first] = [...work].sort(
@@ -122,6 +125,7 @@ export const contactCompanyField: CreateField = {
 // The company whose page a create runs on, which files the contact under it.
 export type HomeCompany = Readonly<{
   id: string;
+  name: string;
   // The list on the company page that shows the new contact.
   listKey: string;
 }>;
@@ -142,24 +146,46 @@ export function companyChoice(values: Record<string, string>) {
     : { company_name: values.company_name?.trim() || undefined };
 }
 
-// Builds the create-contact request body: scalar fields trim to undefined
-// when blank (never sent rather than sent empty), `social.linkedin` folds
-// into the `social` object, and each repeatable row becomes an
-// emails/phones entry keyed by its position in the list.
+// The Email box as the primary work row, ahead of the rows typed under it.
+function withEmailBox(
+  values: Readonly<Record<string, string>>,
+  rows: FormRows,
+): FormRow[] {
+  const typed = values.email?.trim();
+  const box = typed
+    ? [{ email: typed, email_type: "work", is_primary: "true" }]
+    : [];
+  return [...box, ...(rows.emails ?? [])];
+}
+
+// The Phone box, the same way.
+function withPhoneBox(
+  values: Readonly<Record<string, string>>,
+  rows: FormRows,
+): FormRow[] {
+  const typed = values.phone?.trim();
+  const box = typed
+    ? [{ phone: typed, phone_type: "work", is_primary: "true" }]
+    : [];
+  return [...box, ...(rows.phones ?? [])];
+}
+
+// The create-contact request body. A blank scalar is left out rather than sent
+// empty, and the Email and Phone boxes lead the emails and phones rows.
 export function mapContactBody(
   values: Record<string, string>,
   rows: FormRows,
 ): CreateContactRequest {
   const linkedin = values["social.linkedin"]?.trim();
-  const emails = contactEmailInputs(rows);
-  const phones = contactPhoneInputs(rows);
+  const emails = contactEmailInputs({ emails: withEmailBox(values, rows) });
+  const phones = contactPhoneInputs({ phones: withPhoneBox(values, rows) });
   return {
     full_name: (values.full_name ?? "").trim(),
     first_name: values.first_name?.trim() || undefined,
     last_name: values.last_name?.trim() || undefined,
     title: values.title?.trim() || undefined,
     salutation: salutationChoice(values),
-    social: linkedin ? { linkedin } : undefined,
+    social: linkedin ? { linkedin: normalizeProfileUrl(linkedin) } : undefined,
     emails: emails.length > 0 ? emails : undefined,
     phones: phones.length > 0 ? phones : undefined,
     ...companyChoice(values),
@@ -251,98 +277,97 @@ export function mapContactUpdate(
   };
 }
 
-// Takes t rather than resolving its own strings, because the email/phone
-// "Type" options are display text. fieldControl (create.controls.tsx) renders
-// option.label as given, so the readable string is resolved via useT() before
-// it reaches CreateField. companies.tsx's size_band options differ: they are
-// raw labels already fit to show ("1-10").
-export function contactCreateFields(t: ReturnType<typeof useT>): CreateField[] {
+// A contact's own fields, shared by the create and the edit forms.
+export const CONTACT_FIELDS = {
+  fullName: {
+    key: "full_name",
+    label: "create.fullName",
+    required: true,
+    maxLength: TEXT_LIMITS.label,
+  },
+  firstName: {
+    key: "first_name",
+    label: "create.firstName",
+    maxLength: TEXT_LIMITS.label,
+  },
+  lastName: {
+    key: "last_name",
+    label: "create.lastName",
+    maxLength: TEXT_LIMITS.label,
+  },
+  title: {
+    key: "title",
+    label: "create.contactTitle",
+    maxLength: TEXT_LIMITS.label,
+  },
+  linkedin: {
+    key: "social.linkedin",
+    label: "create.linkedin",
+    wireField: "linkedin_url",
+  },
+} satisfies Record<string, CreateField>;
+
+// Takes t because the Type options are display text: fieldControl
+// (create.controls.tsx) renders option.label as given.
+export function contactEmailRows(t: ReturnType<typeof useT>): CreateField {
+  return {
+    key: "emails",
+    label: "create.email",
+    type: "repeatable",
+    addLabel: "field.addEmail",
+    editLabel: "field.editEmails",
+    rowFields: [
+      {
+        key: "email",
+        label: "create.email",
+        type: "email",
+        required: true,
+      },
+      {
+        key: "email_type",
+        label: "field.emailType",
+        type: "select",
+        options: Object.entries(EMAIL_TYPE_LABEL).map(([value, label]) => ({
+          value,
+          label: t(label),
+        })),
+      },
+    ],
+    primaryKey: "is_primary",
+    rowsUnique: true,
+    typeKey: "email_type",
+    typeDefault: "work",
+  };
+}
+
+export function contactPhoneRows(t: ReturnType<typeof useT>): CreateField {
+  return {
+    key: "phones",
+    label: "create.phone",
+    type: "repeatable",
+    addLabel: "field.addPhone",
+    editLabel: "field.editPhones",
+    rowFields: [
+      { key: "phone", label: "create.phone", required: true },
+      {
+        key: "phone_type",
+        label: "field.phoneType",
+        type: "select",
+        options: Object.entries(PHONE_TYPE_LABEL).map(([value, label]) => ({
+          value,
+          label: t(label),
+        })),
+      },
+    ],
+    primaryKey: "is_primary",
+    typeKey: "phone_type",
+    typeDefault: "work",
+  };
+}
+
+// Where the contact came from, which only a create asks.
+export function contactSourceFields(t: ReturnType<typeof useT>): CreateField[] {
   return [
-    salutationField(t),
-    {
-      key: "full_name",
-      label: "create.fullName",
-      required: true,
-      maxLength: TEXT_LIMITS.label,
-    },
-    {
-      key: "first_name",
-      label: "create.firstName",
-      maxLength: TEXT_LIMITS.label,
-    },
-    {
-      key: "last_name",
-      label: "create.lastName",
-      maxLength: TEXT_LIMITS.label,
-    },
-    {
-      key: "title",
-      label: "create.contactTitle",
-      maxLength: TEXT_LIMITS.label,
-    },
-    contactCompanyField,
-    {
-      key: "social.linkedin",
-      label: "create.linkedin",
-      validate: (value, values, rows = {}) =>
-        !values?.full_name?.trim() ||
-        value.trim() ||
-        contactEmailInputs(rows).length ||
-        contactPhoneInputs(rows).length
-          ? undefined
-          : t("create.contactChannelRequired"),
-      wireField: "linkedin_url",
-    },
-    {
-      key: "emails",
-      label: "create.email",
-      type: "repeatable",
-      addLabel: "field.addEmail",
-      editLabel: "field.editEmails",
-      rowFields: [
-        {
-          key: "email",
-          label: "create.email",
-          type: "email",
-          required: true,
-        },
-        {
-          key: "email_type",
-          label: "field.emailType",
-          type: "select",
-          options: Object.entries(EMAIL_TYPE_LABEL).map(([value, label]) => ({
-            value,
-            label: t(label),
-          })),
-        },
-      ],
-      primaryKey: "is_primary",
-      rowsUnique: true,
-      typeKey: "email_type",
-      typeDefault: "work",
-    },
-    {
-      key: "phones",
-      label: "create.phone",
-      type: "repeatable",
-      addLabel: "field.addPhone",
-      editLabel: "field.editPhones",
-      rowFields: [
-        { key: "phone", label: "create.phone", required: true },
-        {
-          key: "phone_type",
-          label: "field.phoneType",
-          type: "select",
-          options: Object.entries(PHONE_TYPE_LABEL).map(([value, label]) => ({
-            value,
-            label: t(label),
-          })),
-        },
-      ],
-      primaryKey: "is_primary",
-      typeKey: "phone_type",
-      typeDefault: "work",
-    },
     {
       key: "acquisition_source",
       label: "create.acquisitionSource",
@@ -360,6 +385,21 @@ export function contactCreateFields(t: ReturnType<typeof useT>): CreateField[] {
       maxLength: 500,
       requiredWhen: (values) => values.acquisition_source === "other",
     },
+  ];
+}
+
+export function contactCreateFields(t: ReturnType<typeof useT>): CreateField[] {
+  return [
+    salutationField(t),
+    CONTACT_FIELDS.fullName,
+    CONTACT_FIELDS.firstName,
+    CONTACT_FIELDS.lastName,
+    CONTACT_FIELDS.title,
+    contactCompanyField,
+    CONTACT_FIELDS.linkedin,
+    contactEmailRows(t),
+    contactPhoneRows(t),
+    ...contactSourceFields(t),
   ];
 }
 
@@ -403,14 +443,9 @@ function greetingRegisterField(t: ReturnType<typeof useT>): CreateField {
 export function contactEditFields(t: ReturnType<typeof useT>): CreateField[] {
   return contactCreateFields(t)
     .filter((field) => !CREATE_ONLY.has(field.key))
-    .flatMap((field) => {
-      if (field.key === "social.linkedin") {
-        return [{ ...field, validate: undefined }];
-      }
-      return field.key === "salutation"
-        ? [field, greetingRegisterField(t)]
-        : [field];
-    });
+    .flatMap((field) =>
+      field.key === "salutation" ? [field, greetingRegisterField(t)] : [field],
+    );
 }
 
 // Compare replace-sets in their request shape; row ids and server metadata

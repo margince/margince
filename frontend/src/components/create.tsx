@@ -79,7 +79,6 @@ export function CreateAction<Created extends { id: string }>({
   resolveExisting,
   stay = false,
   aboutId,
-  keepOpen = false,
   onCreated,
   onValuesChange,
   testId,
@@ -139,9 +138,6 @@ export function CreateAction<Created extends { id: string }>({
   screen: Screen;
   // A list's form is its address `#/<screen>/new`, so closing it leaves that address.
   listCreate?: Readonly<{ open: boolean }>;
-  // Every save is `another`'s: the modal empties, not closes. It implies
-  // `stay`: opening the record would end a run.
-  keepOpen?: boolean;
   // What was created, for a caller that reports it — the toast naming each
   // saved record is the only feedback a form that never closes gives.
   onCreated?: (created: Created, saved: Readonly<{ another: boolean }>) => void;
@@ -190,7 +186,7 @@ export function CreateAction<Created extends { id: string }>({
     create,
     invalidate,
     screen,
-    stay: stay || keepOpen,
+    stay,
     aboutId,
     onDone: (session, saveAnother) => {
       if (session !== opening.current) {
@@ -284,7 +280,7 @@ export function CreateAction<Created extends { id: string }>({
             rows: rows ?? {},
             idempotencyKey,
             session: opening.current,
-            another: keepOpen || submit?.another === true,
+            another: submit?.another === true,
           })
         }
       />

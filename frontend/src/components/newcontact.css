@@ -1,0 +1,21 @@
+/* The new contact's head in its form: the monogram beside the name and the
+   line under it. A long name wraps inside the drawer rather than widening it. */
+.newcontact-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.newcontact-identity-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.newcontact-identity-text > p {
+  margin: 0;
+}
+.newcontact-identity-name {
+  font: var(--fontHeadingSmall);
+}
+.newcontact-identity-name[data-placeholder] {
+  color: var(--textSecondary);
+}

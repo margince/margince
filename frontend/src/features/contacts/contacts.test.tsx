@@ -17,6 +17,7 @@ import type { components } from "../../api/schema";
 import { activityTimeline } from "../../design-system/activitytimeline";
 import { stubClipboard } from "../../design-system/clipboard-testing";
 import { LocaleProvider } from "../../i18n";
+import { de } from "../../i18n/de";
 import { en as englishCopy } from "../../i18n/en";
 import { WriteToProvider } from "../../lib/writeto";
 import {
@@ -434,27 +435,33 @@ describe("ContactsScreen — search/sort/pagination (P-14)", () => {
   });
 });
 
-describe("ContactsScreen — rich create (P-15)", () => {
-  it("shows repeatable emails/phones, title, and a linkedin field", async () => {
+describe("ContactsScreen — New contact", () => {
+  it("asks how to reach them up front and folds the rest under More details", async () => {
     stubFetch(async () => emptyPage());
     render(<ContactsScreen />);
     await userEvent.click(screen.getByTestId("new-record"));
     expect(screen.getByLabelText("Job title")).toBeTruthy();
-    expect(screen.getByLabelText("LinkedIn")).toBeTruthy();
-    expect(screen.getByText("Add email")).toBeTruthy();
-    expect(screen.getByText("Add phone")).toBeTruthy();
+    const reach = screen.getByRole("group", {
+      name: englishCopy["create.reachBy"],
+    });
+    expect(within(reach).getByLabelText("Email")).toBeTruthy();
+    expect(within(reach).getByLabelText("Phone")).toBeTruthy();
+    expect(within(reach).getByLabelText("LinkedIn")).toBeTruthy();
+    const fold = screen
+      .getByText(englishCopy["create.moreDetails"])
+      .closest("details");
+    expect(fold).not.toHaveAttribute("open");
+    expect(fold).toContainElement(screen.getByText("Add email"));
+    expect(fold).toContainElement(screen.getByText("Add phone"));
   });
 
-  // The email/phone "Type" select's options are keyed messages
-  // (field.emailWork/…) that contactCreateFields resolves via useT(). The
-  // rendered option text must be the translated word, never the raw
-  // MessageKey. fieldControl in create.controls.tsx renders option.label as
-  // given, so an untranslated key would reach the DOM.
+  // The Type options are keyed messages; the reader sees their words.
   it("shows translated Type option text, not the raw i18n key", async () => {
     const user = userEvent.setup();
     stubFetch(async () => emptyPage());
     render(<ContactsScreen />);
     await user.click(screen.getByTestId("new-record"));
+    await user.click(screen.getByText(englishCopy["create.moreDetails"]));
     await user.click(screen.getByText("Add email"));
     await user.click(screen.getByText("Add phone"));
     const [emailType, phoneType] = screen.getAllByLabelText("Type");
@@ -492,6 +499,7 @@ describe("ContactsScreen — rich create (P-15)", () => {
       </QueryClientProvider>,
     );
     await user.click(screen.getByTestId("new-record"));
+    await user.click(screen.getByText(de["create.moreDetails"]));
     await user.click(screen.getByText("E-Mail hinzufügen"));
     const optionText = await optionTextOf(user, screen.getByLabelText("Typ"));
     expect(optionText).toEqual([
@@ -502,34 +510,45 @@ describe("ContactsScreen — rich create (P-15)", () => {
     ]);
   });
 
-  it("posts full_name + emails + source:manual on submit", async () => {
-    let posted: unknown = null;
+  it("posts the full form, the Email box as the primary address, once More details holds a value", async () => {
+    const user = userEvent.setup();
+    let posted: { path: string; body: unknown } | null = null;
     stubFetch(async (url, method, request) => {
       if (method === "POST" && url.includes("/contacts")) {
-        posted = JSON.parse(await request.text());
+        posted = {
+          path: new URL(url).pathname,
+          body: JSON.parse(await request.text()),
+        };
         return jsonResponse({ ...anna, id: "p-new" }, 201);
       }
       return emptyPage();
     });
     render(<ContactsScreen />);
-    await userEvent.click(screen.getByTestId("new-record"));
-    await userEvent.type(screen.getByLabelText("Full name *"), "Otto Fischer");
-    await userEvent.click(screen.getByText("Add email"));
-    await userEvent.type(screen.getByLabelText("Email *"), "otto@example.test");
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByTestId("new-record"));
+    await user.type(screen.getByLabelText("Full name *"), "Otto Fischer");
+    await user.type(screen.getByLabelText("Email"), "otto@example.test");
+    await user.click(screen.getByText(englishCopy["create.moreDetails"]));
+    await user.type(screen.getByLabelText("Last name"), "Fischer");
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["create.saveContact"] }),
+    );
 
     await waitFor(() => expect(posted).toBeTruthy());
     expect(posted).toMatchObject({
-      full_name: "Otto Fischer",
-      source: "manual",
-      emails: [
-        {
-          email: "otto@example.test",
-          email_type: "work",
-          is_primary: true,
-          position: 0,
-        },
-      ],
+      path: expect.stringMatching(/\/contacts$/),
+      body: {
+        full_name: "Otto Fischer",
+        last_name: "Fischer",
+        source: "manual",
+        emails: [
+          {
+            email: "otto@example.test",
+            email_type: "work",
+            is_primary: true,
+            position: 0,
+          },
+        ],
+      },
     });
   });
 });
@@ -568,9 +587,10 @@ describe("ContactsScreen — dedupe view-existing link (P-16)", () => {
     render(<ContactsScreen />);
     await userEvent.click(screen.getByTestId("new-record"));
     await userEvent.type(screen.getByLabelText("Full name *"), "Dup Contact");
-    await userEvent.click(screen.getByText("Add email"));
-    await userEvent.type(screen.getByLabelText("Email *"), "dup@example.test");
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await userEvent.type(screen.getByLabelText("Email"), "dup@example.test");
+    await userEvent.click(
+      screen.getByRole("button", { name: englishCopy["create.saveContact"] }),
+    );
 
     await waitFor(() =>
       expect(screen.getByText(englishCopy["dedupe.viewExisting"])).toBeTruthy(),
@@ -600,9 +620,10 @@ describe("ContactsScreen — a colleague holds the contact", () => {
     render(<ContactsScreen />);
     await userEvent.click(screen.getByTestId("new-record"));
     await userEvent.type(screen.getByLabelText("Full name *"), "Pat Example");
-    await userEvent.click(screen.getByText("Add email"));
-    await userEvent.type(screen.getByLabelText("Email *"), "pat@example.test");
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await userEvent.type(screen.getByLabelText("Email"), "pat@example.test");
+    await userEvent.click(
+      screen.getByRole("button", { name: englishCopy["create.saveContact"] }),
+    );
   }
 
   it("says the colleague was asked to share the contact", async () => {

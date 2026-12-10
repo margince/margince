@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
 import { useBulkSelection } from "../../components/bulkverbs";
@@ -17,10 +18,7 @@ import {
 import { Badge } from "../../design-system/atoms";
 import { Avatar } from "../../design-system/avatar";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
-import {
-  type ListRefusal,
-  useListRefusal,
-} from "../../design-system/listtable";
+import { useListRefusal } from "../../design-system/listtable";
 import { useLocale, useT } from "../../i18n";
 import { salutationFilter } from "../../lib/contactsalutation";
 import { CONTACTS_INITIAL_SORT } from "../../lib/listopenings";
@@ -37,7 +35,7 @@ import {
   SaveViewAction,
   useSavedViewTabs,
 } from "../lists/savedviews";
-import { ContactCreateActions } from "./contactcreate";
+import { ContactCreateAction, useContactsEmptyAction } from "./contactcreate";
 import { CONTACTS_LIST_KEY, fetchContactsPage } from "./contacts.queries";
 
 // Contacts list + contact 360 (B-EP09.10a/b). Every row carries its
@@ -81,36 +79,6 @@ export function ContactsScreen({
   );
 }
 
-// The ways a contact comes to exist. The vCard import is last: a reader
-// reaches for it with a stack of cards in hand. A seat refused them reads why
-// once, under the list's head, and each refused verb points at that sentence.
-function useContactListRefusal(): ListRefusal | undefined {
-  const createRefusal = useActionRefusal({
-    object: "contact",
-    action: "create",
-  });
-  const importRefusal = useVCardImportRefusal();
-  return useListRefusal(createRefusal ?? importRefusal);
-}
-
-function ContactListActions({
-  startCreating,
-  refusalId,
-}: Readonly<{ startCreating: boolean; refusalId: string | undefined }>) {
-  const importRefusal = useVCardImportRefusal();
-  return (
-    <>
-      <ContactCreateActions
-        startCreating={startCreating}
-        refusalId={refusalId}
-      />
-      <VCardImportAction
-        refusalId={importRefusal === undefined ? undefined : refusalId}
-      />
-    </>
-  );
-}
-
 function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
   const t = useT();
   const pageName = usePageName("contacts");
@@ -132,7 +100,21 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
     recordType: "contact",
     labelOf: (contact) => contact.full_name,
   });
-  const refusal = useContactListRefusal();
+  // A seat refused a way a contact comes to exist reads why once, under the
+  // list's head, and each refused verb points at that sentence.
+  const createRefusal = useActionRefusal({
+    object: "contact",
+    action: "create",
+  });
+  const importRefusal = useVCardImportRefusal();
+  const refusal = useListRefusal(createRefusal ?? importRefusal);
+  // The first-run verb opens the head's create afresh, as the address does.
+  const [createOpenings, setCreateOpenings] = useState(0);
+  const emptyAction = useContactsEmptyAction(
+    createRefusal === undefined,
+    importRefusal === undefined,
+    () => setCreateOpenings(createOpenings + 1),
+  );
 
   return (
     <div className="wrap">
@@ -145,11 +127,18 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
           mineEmptyLine({ t, state, viewerId, unit: "unit.contacts" }) ??
           sharedEmptyLine({ t, state, unit: "unit.contacts" })
         }
+        emptyAction={emptyAction}
         refusal={refusal}
-        action={
-          <ContactListActions
-            startCreating={startCreating}
+        primaryAction={
+          <ContactCreateAction
+            key={createOpenings}
+            startCreating={startCreating || createOpenings > 0}
             refusalId={refusal?.id}
+          />
+        }
+        action={
+          <VCardImportAction
+            refusalId={importRefusal === undefined ? undefined : refusal?.id}
           />
         }
         columns={[

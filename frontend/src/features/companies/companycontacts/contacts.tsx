@@ -11,7 +11,6 @@ import {
   useListQuery,
 } from "../../../components/listquery";
 import { NewContactAction } from "../../../components/newcontact";
-import { QuickCaptureAction } from "../../../components/quickcapture";
 import { CompanyVCardImport } from "../../../components/vcardimportlink";
 import { Badge } from "../../../design-system/atoms";
 import {
@@ -100,13 +99,13 @@ export function CompanyContactsList({
   companyId,
   bandSlot,
   hidden,
-  mayCreate = false,
+  newContact,
 }: Readonly<{
   companyId: string;
   /** The current employees the reader's scope withheld, from the company 360. */
   hidden?: HiddenRecords;
-  /** Whether the reader may write the company, and so file a new contact under it. */
-  mayCreate?: boolean;
+  /** Present when the reader may write the company, and so file a new contact under it. */
+  newContact?: Readonly<{ companyName: string }>;
   /**
    * Drawn above the table, inside this component, so the band's doors can
    * narrow the list without the two sharing state through the screen. It
@@ -171,8 +170,6 @@ export function CompanyContactsList({
     fetchPage,
   });
 
-  const home = { id: companyId, listKey: companyContactsListKey(companyId) };
-
   const narrow = (status: string) => {
     state.setQuery((prev) => ({ ...prev, q: "", filters: { status } }));
   };
@@ -190,12 +187,17 @@ export function CompanyContactsList({
         searchable
         showArchivedToggle={false}
         action={
-          mayCreate ? (
+          newContact ? (
             // Keyed by the company: the page is reused across companies, and
             // an open form must not file its contact under the last one.
             <Fragment key={companyId}>
-              <QuickCaptureAction company={home} />
-              <NewContactAction company={home} />
+              <NewContactAction
+                company={{
+                  id: companyId,
+                  name: newContact.companyName,
+                  listKey: companyContactsListKey(companyId),
+                }}
+              />
               <CompanyVCardImport companyId={companyId} />
             </Fragment>
           ) : undefined
