@@ -530,6 +530,7 @@
 }
 .modal-drawer:not(.modal-drawer-wide) > .drawer-head {
   margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
 }
 .modal-drawer:not(.modal-drawer-wide) > .drawer-foot {
   margin-top: var(--space-4);
@@ -546,7 +547,6 @@
   z-index: 1;
   padding: var(--space-5) var(--space-5) var(--space-4);
   background: var(--ground);
-  border-bottom: 1px solid var(--borderSubtle);
 }
 .modal-drawer-wide > .drawer-body {
   padding: var(--space-5);
@@ -560,6 +560,10 @@
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   background: var(--ground);
+}
+/* The seams between the bands, at every width: the body scrolls between them. */
+.modal-drawer > .drawer-head {
+  border-bottom: 1px solid var(--borderSubtle);
 }
 .modal-drawer > .drawer-foot {
   border-top: 1px solid var(--borderSubtle);
