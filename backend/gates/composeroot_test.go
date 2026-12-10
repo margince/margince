@@ -254,7 +254,8 @@ const (
 	// The opening reader binds saved choices and validation names to the private draft seams.
 	// Raised by 10 for "Try again now" queueing a fresh attempt when a delivery's job is gone.
 	// Raised by 9 for the mail pre-flight the integration lane drives a reopened draft's mailbox through.
-	composeRootProductionLines = 234_717
+	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
+	composeRootProductionLines = 234_724
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -337,7 +338,8 @@ const (
 	// read, which drives the unexported take-over handler and refusal.
 	// Real reader-cache and greeting cases exercise the private composition.
 	// Saved greeting choices are checked against the sender’s own private mail.
-	composeRootTestLines = 370_264
+	// Raised by 9 for the business reply recheck's cases in the resolver's translation table.
+	composeRootTestLines = 370_273
 )
 
 // A read under these floors stopped early or read the wrong place, and would

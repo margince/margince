@@ -90,6 +90,20 @@ func TestConsentRecipientsCarryTheDeliverysOwnShape(t *testing.T) {
 	}
 }
 
+// Zalo numbers a user inside its OA, and consent files the contact under that
+// scope. A send-time recipient without it finds no contact and refuses.
+func TestAChannelRecipientKeepsTheAccountScopeItWasStagedWith(t *testing.T) {
+	user := "6601"
+	scoped := Delivery{Provider: "zalo_oa", ChannelUserID: &user, ChannelAccountScope: "oa-1", ConsentPurpose: "transactional"}
+	got := consentRecipients(scoped)
+	if len(got) != 1 || got[0].Channel == nil || got[0].Channel.AccountScope != "oa-1" || got[0].Channel.ChannelUserID != user {
+		t.Fatalf("consent recipient = %+v, want the Zalo user under OA oa-1", got)
+	}
+	if identity := scoped.ChannelIdentity(); identity != *got[0].Channel {
+		t.Fatalf("the send seam's recipient %+v differs from the consent gate's %+v", identity, *got[0].Channel)
+	}
+}
+
 // The discriminator answers on the row's own NULL-ness, not on emptiness: a
 // privacy scrub empties a channel recipient in place, and a delivery that then
 // read as mail would be a channel row asking the mail gate about no addressees.
