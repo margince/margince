@@ -15,6 +15,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -113,7 +116,7 @@ func (r *Registry) startFile(ctx context.Context, owner ids.UserID, shared bool,
 		if err != nil {
 			return err
 		}
-		run.FileName = fileNameOf(source)
+		setFileSource(&run, source)
 		if err := enqueue(ctx, tx, run.ID); err != nil {
 			return fmt.Errorf("capture: scheduling the file import: %w", err)
 		}
@@ -176,16 +179,29 @@ func (r *Registry) insertFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UU
 	return run, err
 }
 
-// fileNameOf reads the display name a file run's source carries, which a later
-// status read returns from the same place.
-func fileNameOf(source json.RawMessage) *string {
+// setFileSource copies what a file run's source carries onto the run.
+// The start then answers with the same file name, reference and folders.
+// A later status read returns them from the same place.
+func setFileSource(run *BackfillRun, source json.RawMessage) {
 	var s struct {
-		Name string `json:"name"`
+		File    string   `json:"file"`
+		Name    string   `json:"name"`
+		Folders []uint64 `json:"folders"`
 	}
-	if json.Unmarshal(source, &s) != nil || s.Name == "" {
-		return nil
+	if json.Unmarshal(source, &s) != nil {
+		return
 	}
-	return &s.Name
+	if s.Name != "" {
+		run.FileName = &s.Name
+	}
+	ref := strings.TrimSuffix(path.Base(s.File), ".pst")
+	if s.File != "" {
+		run.FileRef = &ref
+	}
+	run.FolderIDs = make([]string, len(s.Folders))
+	for i, f := range s.Folders {
+		run.FolderIDs[i] = strconv.FormatUint(f, 10)
+	}
 }
 
 // FileSeat is what a member needs to store a file for their import: the

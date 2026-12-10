@@ -91,8 +91,11 @@ type JobRunnerConfig struct {
 	KindLimits KindAdmissionLimits
 	// Paused snoozes every job while it answers true: an installation whose
 	// trial has ended does no background work. Nil never pauses.
-	Paused     func(context.Context) bool
-	ModelBound func() bool // unbound: gated model jobs no-op; nil is always bound
+	Paused func(context.Context) bool
+	// CapturePaused takes Paused's place for a kind api/jobs.yaml declares
+	// inbound_capture. Nil falls back to Paused.
+	CapturePaused func(context.Context) bool
+	ModelBound    func() bool // unbound: gated model jobs no-op; nil is always bound
 	// SendBlob is the object store the send lane AND the document reading read
 	// attachment bytes from. Both need it for the same reason — the bytes are
 	// object-store references, never rows — so they share the field rather than
@@ -398,7 +401,7 @@ func wireJobs(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobRe
 		reg.sessionSlots = make(chan struct{}, database.WorkerSessionCapacity(pool.Config().MaxConns))
 		reg.admission = newKindAdmission(cfg.KindLimits, int(pool.Config().MaxConns))
 	}
-	reg.paused, reg.modelBound = cfg.Paused, cfg.ModelBound
+	reg.paused, reg.capturePaused, reg.modelBound = cfg.Paused, cfg.CapturePaused, cfg.ModelBound
 
 	// The workers, in the groups their gating and their concern make: each
 	// helper registers its own and states what an absent dependency costs

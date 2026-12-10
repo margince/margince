@@ -13638,6 +13638,8 @@ export const en = {
     "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
   "backfill.pstError.ansi":
     "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
+  "backfill.pstError.fourK":
+    "This file uses the newer 4K-page format, which is not read yet. In Outlook, create a new data file in the Unicode format, copy the mail into it and export that.",
   "backfill.pstError.encrypted":
     "This file is password protected or encrypted. Remove the protection in Outlook and export it again.",
   "backfill.pstError.damaged":
@@ -18584,7 +18586,15 @@ export const en = {
   "license.locked.pageTitle": "License not valid",
   "license.locked.title": "Your Margince license is no longer valid",
   "license.locked.body":
-    "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. Your data stays as it is, and nothing is deleted.",
+    "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. An expired license leaves Margince read-only for 10 days before it locks. Your data stays as it is, and nothing is deleted.",
+  "license.readOnly.title": "Your Margince license has expired",
+  "license.readOnly.body":
+    "Margince is read-only: you can open records and export data, but not change them. On {date}, Margince locks.",
+  "license.readOnly.admin":
+    "Renew the license with the Margince team, then set the new key and check it in {tab}. Margince unlocks after the check, and background work starts again within about 15 minutes.",
+  "license.readOnly.member": "Ask your admin to renew the license.",
+  "license.readOnly.refused":
+    "Margince is read-only because its license has expired. A renewed license ends this.",
   "license.locked.graceUntil":
     "The license expired on {expiry}. Its grace period ends on {graceUntil}, and after that day the license check refuses it.",
   "common.licenseLapsed":

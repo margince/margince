@@ -13364,6 +13364,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đây không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst xuất từ Outlook.",
   "backfill.pstError.ansi":
     "Đây là tệp ANSI cũ, chỉ định dạng Unicode được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới, sao chép email vào đó rồi xuất tệp này.",
+  "backfill.pstError.fourK":
+    "Tệp này dùng định dạng trang 4K mới hơn, hiện chưa được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới ở định dạng Unicode, sao chép email vào đó rồi xuất tệp này.",
   "backfill.pstError.encrypted":
     "Tệp này được bảo vệ bằng mật khẩu hoặc đã mã hóa. Hãy gỡ bảo vệ trong Outlook rồi xuất lại.",
   "backfill.pstError.damaged":
@@ -18260,7 +18262,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "license.locked.pageTitle": "Giấy phép không hợp lệ",
   "license.locked.title": "Giấy phép Margince của bạn không còn hiệu lực",
   "license.locked.body":
-    "Giấy phép đã hết hạn hoặc bị từ chối, nên Margince đang bị khóa và tác vụ nền đang tạm dừng cho đến khi có giấy phép hợp lệ. Dữ liệu của bạn vẫn được giữ nguyên, không có gì bị xóa.",
+    "Giấy phép đã hết hạn hoặc bị từ chối, nên Margince đang bị khóa và tác vụ nền đang tạm dừng cho đến khi có giấy phép hợp lệ. Khi giấy phép hết hạn, Margince chỉ cho phép xem trong 10 ngày rồi mới khóa. Dữ liệu của bạn vẫn được giữ nguyên, không có gì bị xóa.",
+  "license.readOnly.title": "Giấy phép Margince của bạn đã hết hạn",
+  "license.readOnly.body":
+    "Margince đang ở chế độ chỉ xem: bạn có thể mở hồ sơ và xuất dữ liệu, nhưng không thể thay đổi. Margince sẽ khóa vào {date}.",
+  "license.readOnly.admin":
+    "Gia hạn giấy phép với đội ngũ Margince, sau đó đặt khóa mới và kiểm tra trong {tab}. Margince mở khóa sau khi kiểm tra, và các tác vụ nền chạy lại sau khoảng 15 phút.",
+  "license.readOnly.member": "Liên hệ quản trị viên để gia hạn giấy phép.",
+  "license.readOnly.refused":
+    "Margince đang ở chế độ chỉ xem vì giấy phép đã hết hạn. Gia hạn giấy phép sẽ kết thúc tình trạng này.",
   "license.locked.graceUntil":
     "Giấy phép đã hết hạn vào {expiry}. Thời gian ân hạn kết thúc vào {graceUntil}, sau ngày đó bước kiểm tra giấy phép sẽ từ chối giấy phép này.",
   "common.licenseLapsed":

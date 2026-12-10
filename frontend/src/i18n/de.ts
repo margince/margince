@@ -13743,6 +13743,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
   "backfill.pstError.ansi":
     "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
+  "backfill.pstError.fourK":
+    "Diese Datei nutzt das neuere 4K-Seitenformat, das noch nicht gelesen wird. Lege in Outlook eine neue Datendatei im Unicode-Format an, kopiere die E-Mails hinein und exportiere diese.",
   "backfill.pstError.encrypted":
     "Die Datei ist passwortgeschützt oder verschlüsselt. Entferne den Schutz in Outlook und exportiere sie erneut.",
   "backfill.pstError.damaged":
@@ -18781,7 +18783,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "license.locked.pageTitle": "Lizenz nicht gültig",
   "license.locked.title": "Deine Margince-Lizenz ist nicht mehr gültig",
   "license.locked.body":
-    "Die Lizenz ist abgelaufen oder wurde abgelehnt. Margince ist gesperrt, und die Arbeit im Hintergrund ruht, bis eine gültige Lizenz da ist. Deine Daten bleiben, wie sie sind, und nichts wird gelöscht.",
+    "Die Lizenz ist abgelaufen oder wurde abgelehnt. Margince ist gesperrt, und die Arbeit im Hintergrund ruht, bis eine gültige Lizenz da ist. Nach dem Ablauf einer Lizenz kannst du Margince noch 10 Tage lang lesen, bevor es gesperrt wird. Deine Daten bleiben, wie sie sind, und nichts wird gelöscht.",
+  "license.readOnly.title": "Deine Margince-Lizenz ist abgelaufen",
+  "license.readOnly.body":
+    "Margince ist schreibgeschützt: Du kannst Datensätze öffnen und Daten exportieren, aber nichts ändern. Am {date} wird Margince gesperrt.",
+  "license.readOnly.admin":
+    "Erneuere die Lizenz beim Margince-Team, hinterlege dann den neuen Schlüssel und prüfe ihn unter {tab}. Nach der Prüfung ist Margince entsperrt, Hintergrundaufgaben laufen nach etwa 15 Minuten wieder.",
+  "license.readOnly.member":
+    "Wende dich an deinen Admin, damit die Lizenz erneuert wird.",
+  "license.readOnly.refused":
+    "Margince ist schreibgeschützt, weil die Lizenz abgelaufen ist. Eine erneuerte Lizenz hebt das auf.",
   "license.locked.graceUntil":
     "Die Lizenz ist am {expiry} abgelaufen. Die Kulanzfrist endet am {graceUntil}. Danach lehnt die Lizenzprüfung die Lizenz ab.",
   "common.licenseLapsed":

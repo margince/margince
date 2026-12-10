@@ -98,7 +98,9 @@ const (
 	// unexported job worker.
 	// Raised by 1 for the deal owner hand-over cases.
 	// Greeting and reader-language cases exercise private Server factories and wiring.
-	composeRootTestFiles = 1_947
+	// Raised by 1 for the job registry cases of the read-only period, which read
+	// the unexported registry.
+	composeRootTestFiles = 1_948
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -255,7 +257,8 @@ const (
 	// Raised by 10 for "Try again now" queueing a fresh attempt when a delivery's job is gone.
 	// Raised by 9 for the mail pre-flight the integration lane drives a reopened draft's mailbox through.
 	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
-	composeRootProductionLines = 234_724
+	// Raised by 15 for the capture pause a lapsed license's read-only period lets run.
+	composeRootProductionLines = 234_739
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -339,7 +342,8 @@ const (
 	// Real reader-cache and greeting cases exercise the private composition.
 	// Saved greeting choices are checked against the sender’s own private mail.
 	// Raised by 9 for the business reply recheck's cases in the resolver's translation table.
-	composeRootTestLines = 370_273
+	// Raised by 55 for the job registry cases of the read-only period.
+	composeRootTestLines = 370_328
 )
 
 // A read under these floors stopped early or read the wrong place, and would

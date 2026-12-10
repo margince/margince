@@ -16786,7 +16786,7 @@ export interface paths {
          *     and can stop the import later. Only an Outlook data file in the Unicode format is read.
          *     Each refusal stores nothing:
          *     `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
-         *     file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
+         *     file that is not a data file, `pst_ansi` for the older ANSI format, `pst_four_k_pages` for the newer 4K-page format, `pst_encrypted` for a
          *     password protected or encrypted file, `pst_damaged` for a file whose header or folder index
          *     cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
          *     import reads. Each detail says what to do next. `422` with `connector_unsupported` means
@@ -31294,7 +31294,9 @@ export interface components {
          *     every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
          *     request routes, and a seat's own credential routes. Background jobs wait instead of
          *     running; they do not fail. A license that was refused, or is past its expiry, locks the
-         *     installation the same way with `license_lapsed`, also with no grace period.
+         *     installation the same way with `license_lapsed`. For a license past its expiry, a
+         *     read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+         *     describes.
          */
         LicenseTrial: {
             /**
@@ -31320,7 +31322,7 @@ export interface components {
          *
          *     The two results are the server's, so a client cannot arrive at a different answer
          *     than the one the installation acts on. `in_grace` says the license is past its expiry
-         *     and the module still accepts it. The installation is locked from `expiry` on, as
+         *     and the module still accepts it. The installation refuses changes from `expiry` on, as
          *     `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
          *     warning opens as long before `expiry` as the grace period runs after it. The module
          *     reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -31362,8 +31364,8 @@ export interface components {
             grace_until?: string;
             /**
              * @description The license is past `expiry` and the grace period still accepts it. The
-             *     installation is locked all the same; the license check refuses the license
-             *     only after `grace_until`.
+             *     installation refuses changes all the same, read-only for 10 days and locked after
+             *     them; the license check refuses the license only after `grace_until`.
              */
             in_grace: boolean;
             /**
@@ -34482,6 +34484,10 @@ export interface components {
             window?: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m" | null;
             /** @description Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`. */
             file_name?: string | null;
+            /** @description Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`. */
+            file_ref?: string | null;
+            /** @description Set with `file_ref`: the folders the run reads. Empty means the default selection. */
+            folder_ids?: string[];
             /** @description The windows THIS installation admits, in reach order: the product's supported set narrowed by `capture.max_backfill_months` where an operator set one. A picker offers these and no others: the preview and the start both refuse a window above the cap, so offering one is offering a choice that 422s. Absent or empty means the client should fall back to the full supported set rather than render an empty picker. */
             offered_windows?: ("3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m")[];
             /** @description The previewed count the user consented to: the progress fraction's denominator. */
@@ -55096,8 +55102,13 @@ export interface components {
         MeResponse: {
             /** @description True when this installation runs with no license and its 14-day trial is over. Every seat gets it, not only those who may read the license, because every seat is locked until a license is configured. `LicenseTrial` lists what the lock refuses. Absent while the installation is licensed or still on its trial. */
             trial_ended?: boolean;
-            /** @description True when this installation's license was refused or is past its expiry. There is no grace period. The installation is locked as `trial_ended` describes, and refused changes answer `license_lapsed`, until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. */
+            /** @description True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes. */
             license_lapsed?: boolean;
+            /**
+             * Format: date-time
+             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+             */
+            license_read_only_until?: string;
             /** @description Whether this human caller may use the configured activity reader-rendering lane. Absent or false keeps generated text original until an explicit request. */
             reader_rendering_available?: boolean;
             analytics_startup?: components["schemas"]["AnalyticsStartup"];

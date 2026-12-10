@@ -26,13 +26,13 @@ func (r *Reader) page(ib int64, ptype byte) ([]byte, error) {
 	}
 	p, err := r.readAt(ib, pageSize, "B-tree page")
 	if err != nil {
-		return nil, err
+		return nil, shared(err)
 	}
 	if p[496] != ptype || p[497] != ptype {
-		return nil, damaged("B-tree page", fmt.Sprintf("page at offset %d has type %#x, want %#x", ib, p[496], ptype))
+		return nil, shared(damaged("B-tree page", fmt.Sprintf("page at offset %d has type %#x, want %#x", ib, p[496], ptype)))
 	}
 	if int(p[488])*int(p[490]) > pageBody {
-		return nil, damaged("B-tree page", fmt.Sprintf("page at offset %d overruns its entry area", ib))
+		return nil, shared(damaged("B-tree page", fmt.Sprintf("page at offset %d overruns its entry area", ib)))
 	}
 	if int64(len(r.pages))*pageSize >= r.lim.MemoryBudget/4 {
 		clear(r.pages)
@@ -58,7 +58,7 @@ func (r *Reader) btFind(root bref, ptype byte, key uint64, leafSize int) ([]byte
 		}
 		cEnt, cbEnt, cLevel := int(p[488]), int(p[490]), int(p[491])
 		if level >= 0 && cLevel != level-1 {
-			return nil, damaged("B-tree", "page level does not step down")
+			return nil, shared(damaged("B-tree", "page level does not step down"))
 		}
 		level = cLevel
 		want := btEntrySize
@@ -66,7 +66,7 @@ func (r *Reader) btFind(root bref, ptype byte, key uint64, leafSize int) ([]byte
 			want = leafSize
 		}
 		if cbEnt != want {
-			return nil, damaged("B-tree", fmt.Sprintf("entry size %d, want %d", cbEnt, want))
+			return nil, shared(damaged("B-tree", fmt.Sprintf("entry size %d, want %d", cbEnt, want)))
 		}
 		var pick []byte
 		for i := range cEnt {
@@ -84,5 +84,5 @@ func (r *Reader) btFind(root bref, ptype byte, key uint64, leafSize int) ([]byte
 		}
 		ib = leInt64(pick[16:])
 	}
-	return nil, damaged("B-tree", "tree is deeper than any valid file")
+	return nil, shared(damaged("B-tree", "tree is deeper than any valid file"))
 }

@@ -30,6 +30,7 @@ func Status(run *capture.BackfillRun, window crmcontracts.BackfillStatusWindow) 
 		State:       crmcontracts.BackfillStatusState(run.Status),
 		BackfillId:  &id,
 		FileName:    run.FileName,
+		FileRef:     run.FileRef,
 		StartedAt:   run.StartedAt,
 		CompletedAt: run.CompletedAt,
 		UpdatedAt:   &run.UpdatedAt,
@@ -55,6 +56,9 @@ func Status(run *capture.BackfillRun, window crmcontracts.BackfillStatusWindow) 
 	}{
 		MessagesScanned: &run.Scanned, Captured: &run.Captured, Skipped: &run.Skipped, Failed: &run.Failed,
 		ContactsCreated: &run.Contacts, CompaniesCreated: &run.Companies,
+	}
+	if run.FileRef != nil {
+		st.FolderIds = &run.FolderIDs
 	}
 	st.LastErrorClass = run.ErrorClass
 	Course(&st, run)
