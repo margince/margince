@@ -4065,6 +4065,7 @@
   "backfill.retryNote": "Beim Import ist ein Verbindungsproblem aufgetreten. Er versucht es erneut. Die letzte Seite wird neu gelesen, ihre E-Mails werden erneut gezählt.",
   "backfill.pstError.notPst": "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
   "backfill.pstError.ansi": "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
+  "backfill.pstError.fourK": "Diese Datei nutzt das neuere 4K-Seitenformat, das noch nicht gelesen wird. Lege in Outlook eine neue Datendatei im Unicode-Format an, kopiere die E-Mails hinein und exportiere diese.",
   "backfill.pstError.encrypted": "Die Datei ist passwortgeschützt oder verschlüsselt. Entferne den Schutz in Outlook und exportiere sie erneut.",
   "backfill.pstError.damaged": "Die Datei ist beschädigt. Repariere sie mit dem Posteingangs-Reparaturprogramm von Outlook und lade sie erneut hoch.",
   "backfill.pstError.tooMany": "Die Datei enthält mehr Ordner oder E-Mails, als ein Import liest. Exportiere einen Teil des Postfachs und importiere ihn in Teilen.",
