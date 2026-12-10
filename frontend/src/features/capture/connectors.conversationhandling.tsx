@@ -156,9 +156,14 @@ export function useHandlingFact(
   return t("chatplan.factOne", { name });
 }
 
-/** A row's facts with its handling line after them, once that is read. */
-export function withHandling(facts: string, handling: string | undefined) {
-  return handling === undefined ? facts : `${facts} · ${handling}`;
+/** A row's facts with its handling line after them, once that is read. A
+ *  row with no reader fact shows the handling line alone. */
+export function withHandling(
+  facts: string | null,
+  handling: string | undefined,
+): string | null {
+  if (handling === undefined) return facts;
+  return facts === null ? handling : `${facts} · ${handling}`;
 }
 
 // The saved params, read field by field: the automation answers them untyped.

@@ -15,7 +15,10 @@ import {
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import { ConversationHandlingDialog } from "./connectors.conversationhandling";
+import {
+  ConversationHandlingDialog,
+  withHandling,
+} from "./connectors.conversationhandling";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -182,4 +185,13 @@ it("saves against the version its draft was read at after a refetch brings a new
     policy,
     automation_version: 3,
   });
+});
+
+it("puts the handling line after a row's facts, or alone on a row with none", () => {
+  expect(withHandling("Read by Sales", undefined)).toBe("Read by Sales");
+  expect(withHandling("Read by Sales", "One owner")).toBe(
+    "Read by Sales · One owner",
+  );
+  expect(withHandling(null, "One owner")).toBe("One owner");
+  expect(withHandling(null, undefined)).toBeNull();
 });

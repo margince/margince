@@ -294,8 +294,10 @@ describe("closing the flow", () => {
       step: "webhook",
       account: "wa-1",
     });
-    expect(movedTo(guide, { step: "test" }).has(FLOW_DIALS.guide)).toBe(true);
-    const closed = closedAt(movedTo(guide, { step: "test" }), false);
+    expect(movedTo(guide, { step: "message" }).has(FLOW_DIALS.guide)).toBe(
+      true,
+    );
+    const closed = closedAt(movedTo(guide, { step: "message" }), false);
     expect(dialsOf(closed)).toEqual({ tab: "channels" });
     expect(readPlace(openedAt(closed, "button"))).toEqual({ from: "button" });
   });
