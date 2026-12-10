@@ -66,3 +66,28 @@ func TestEachRecipientsFooterFindingCarriesTheirOwnProvision(t *testing.T) {
 		t.Error("the shared footer list was written to, so one recipient's law reaches the next")
 	}
 }
+
+// A refused recipient gets the message only through a send anyway, which goes
+// out as claimed. A recipient the engine allowed as marketing still owes the
+// duties, and so does every marketing claim and a message claiming nothing.
+func TestARefusedRecipientOwesAdvertisingDutiesOnlyAsClaimed(t *testing.T) {
+	refused := Decision{SubjectKind: "contact", Resolved: CategoryMarketing, Verdict: VerdictReview}
+	allowed := Decision{SubjectKind: "contact", Resolved: CategoryMarketing, Verdict: VerdictAllow}
+	unknown := Decision{Resolved: CategoryMarketing, Verdict: VerdictAllow}
+	for name, tc := range map[string]struct {
+		set     []Decision
+		claimed Category
+		owes    bool
+	}{
+		"a refused deal follow-up":                            {[]Decision{refused}, CategoryActiveDealFollowup, false},
+		"a refused marketing mail":                            {[]Decision{refused}, CategoryMarketing, true},
+		"a refused message claiming nothing":                  {[]Decision{refused}, "", true},
+		"a deal follow-up the engine allowed as marketing":    {[]Decision{allowed}, CategoryActiveDealFollowup, true},
+		"a refused recipient beside one allowed as marketing": {[]Decision{refused, allowed}, CategoryActiveDealFollowup, true},
+		"an address no record answers for":                    {[]Decision{unknown}, CategoryMarketing, false},
+	} {
+		if got := (DecisionSet{Decisions: tc.set}).OwesAdvertisingDuties(tc.claimed); got != tc.owes {
+			t.Errorf("%s: owes advertising duties = %v, want %v", name, got, tc.owes)
+		}
+	}
+}
