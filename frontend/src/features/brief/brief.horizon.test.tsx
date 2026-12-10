@@ -100,7 +100,7 @@ describe("DayLine", () => {
 
 describe("DayLine without a calendar", () => {
   it("says the calendar is not connected under a line of timed meetings", () => {
-    stubApi(() => jsonResponse({ items: [] }));
+    stubApi({});
     const day: Worklist = {
       ...readingsDay({}, [meetingAt("m-10", 10)]),
       calendar: "not_connected",
