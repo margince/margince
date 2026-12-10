@@ -208,7 +208,7 @@ describe("a contact's chat channels in the Reach group", () => {
     expect(screen.queryByText("84906520611")).toBeNull();
   });
 
-  it("never offers a business-scoped id as a way to reach the person", async () => {
+  it("never offers a business-scoped id as a way to reach the contact", async () => {
     showChats([
       { provider: "whatsapp", customer_id: "84906520611" },
       {
