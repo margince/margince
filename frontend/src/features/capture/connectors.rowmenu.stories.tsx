@@ -33,7 +33,9 @@ type Story = StoryObj<typeof MessagingRowMenu>;
 
 const openMenu: Story["play"] = async ({ canvasElement }) => {
   // state: the items mount on the first press of the trigger, no arg opens it
-  await userEvent.click(await within(canvasElement).findByTitle(label));
+  await userEvent.click(
+    await within(canvasElement).findByRole("button", { name: label }),
+  );
   await screen.findByRole("button", { name: en["connectors.business.setup"] });
 };
 
