@@ -226,12 +226,17 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		})
 		return
 	}
-	ctx, err := h.registry.WithPickedBackfillFolders(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, derefStrings(req.FolderIds))
+	mailbox, err := h.registry.ResolveBackfillMailbox(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID)
 	if err != nil {
 		h.writeBackfillError(w, r, err)
 		return
 	}
-	estimate, err := h.registry.EstimateBackfill(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, months)
+	ctx, err := h.registry.WithPickedBackfillFolders(r.Context(), mailbox, userID, derefStrings(req.FolderIds))
+	if err != nil {
+		h.writeBackfillError(w, r, err)
+		return
+	}
+	estimate, err := h.registry.EstimateBackfill(ctx, mailbox, userID, months)
 	if err != nil {
 		h.writeBackfillError(w, r, err)
 		return
@@ -263,7 +268,7 @@ func (h backfillHandlers) PreviewConnectorBackfill(w http.ResponseWriter, r *htt
 		// prices low, which is the honest direction for a figure the mailbox owner
 		// is told is advisory: the alternative is inventing a multiplier for
 		// messages nobody counted.
-		cost, err := h.estimator.EstimateBackfill(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, int64(estimate.Messages), months)
+		cost, err := h.estimator.EstimateBackfill(ctx, mailbox, userID, int64(estimate.Messages), months)
 		if err != nil {
 			h.log.ErrorContext(r.Context(), "backfill preview cost estimate", "err", err)
 		} else {
@@ -310,12 +315,17 @@ func (h backfillHandlers) StartConnectorBackfill(w http.ResponseWriter, r *http.
 	// client that skipped the preview starts with none (the bar shows counts
 	// only — honest, just less shaped).
 	var estimate connector.BackfillEstimate
-	ctx, err := h.registry.WithPickedBackfillFolders(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID, derefStrings(req.FolderIds))
+	mailbox, err := h.registry.ResolveBackfillMailbox(r.Context(), capture.MailboxNamed(string(provider), params.ConnectionId), userID)
 	if err != nil {
 		h.writeBackfillError(w, r, err)
 		return
 	}
-	previewed, err := h.registry.EstimateBackfill(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, months)
+	ctx, err := h.registry.WithPickedBackfillFolders(r.Context(), mailbox, userID, derefStrings(req.FolderIds))
+	if err != nil {
+		h.writeBackfillError(w, r, err)
+		return
+	}
+	previewed, err := h.registry.EstimateBackfill(ctx, mailbox, userID, months)
 	if _, refused := errors.AsType[*capture.RoleCannotCaptureError](err); refused {
 		httperr.Write(w, r, err)
 		return
@@ -326,9 +336,9 @@ func (h backfillHandlers) StartConnectorBackfill(w http.ResponseWriter, r *http.
 	startOver := req.StartOver != nil && *req.StartOver
 	var run capture.BackfillRun
 	if req.InternalMailPreviewToken != nil {
-		run, err = h.beginInternalHistory(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, months, estimate, *req.InternalMailPreviewToken)
+		run, err = h.beginInternalHistory(ctx, mailbox, userID, months, estimate, *req.InternalMailPreviewToken)
 	} else {
-		run, err = h.begin(ctx, capture.MailboxNamed(string(provider), params.ConnectionId), userID, months, estimate, startOver)
+		run, err = h.begin(ctx, mailbox, userID, months, estimate, startOver)
 	}
 	if errors.Is(err, errBackfillEnqueue) {
 		h.log.ErrorContext(r.Context(), "backfill: enqueue", "err", err)
