@@ -15992,6 +15992,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.docs.downloadShort": "Herunterladen",
   "buyer.poweredBy": "Betrieben mit",
   "buyer.poweredByMargince": "Betrieben mit Margince",
+  "roomtab.noneReadOnly":
+    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
   "roomtab.documents": "Dokumente",
   "roomtab.welcomeEmpty":
     "Noch keine Begrüßung. Mit ihr beginnt, was die Käuferseite liest.",

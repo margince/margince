@@ -220,6 +220,26 @@ export const Paused: Story = { render: () => wholeTab("paused", true) };
 /** Closed: read-only, with the way to the room's settings in the notice. */
 export const Closed: Story = { render: () => wholeTab("closed", true) };
 
+/** A reader who may only view the deal, on a deal with no open room. */
+export const NoneReadOnly: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ deal_room: ["read"] }),
+      "GET /deal-rooms": () =>
+        jsonResponse({ data: [], page: { next_cursor: null } }),
+    });
+    return (
+      <StoryProviders>
+        <DealRoomTab
+          dealWritable={false}
+          dealId="deal-1"
+          dealName="Fleet telematics"
+        />
+      </StoryProviders>
+    );
+  },
+};
+
 export const ActiveDark: Story = {
   globals: { theme: "dark" },
   render: () => wholeTab("live", true),
