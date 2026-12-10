@@ -129,7 +129,6 @@ func (m *stalledMarks) Mark(context.Context, string, time.Time, time.Duration) e
 // heldContexts writes only once released, and reports whether its write
 // context was still live then. It keeps the context a read came with.
 type heldContexts struct {
-	memoryMarks
 	release   chan struct{}
 	writeLive chan error
 	read      context.Context
