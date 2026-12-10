@@ -7903,7 +7903,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.firstDay.turnOn": "Bật chuẩn bị qua đêm",
   "brief.firstDay.briefLater":
     "Bản tin sáng của bạn sẽ hiện trên Trang chủ khi đã được chuẩn bị.",
-  "brief.firstDay.setup": "Việc cần thiết lập tiếp theo",
   "brief.rail.numbers": "Số liệu",
   "extensionReports.withheld": "Đã ẩn: quá ít bản ghi để hiển thị",
   "extensionReports.unavailable": "Không tải được báo cáo này.",
@@ -13222,6 +13221,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.foldersTitle": "Thư mục bổ sung",
   "backfill.foldersNote":
     "Hộp thư đến và Thư đã gửi luôn được đọc. Chọn thêm thư mục nếu muốn. Nếu không chọn, việc nhập đọc các thư mục quản trị viên đã đặt; chọn thư mục sẽ thay thế chúng. Số lượng bên dưới theo lựa chọn của bạn.",
+  "backfill.foldersPartial":
+    "Danh sách này chưa đầy đủ: hộp thư có nhiều thư mục hơn số đọc được, nên thư mục bạn tìm có thể không có ở đây.",
   "backfill.folderOption": "{path} · {size} tổng cộng",
   "backfill.costFloorNote": "Chi phí có thể cao hơn nếu có nhiều email hơn.",
   "backfill.window3m": "3 tháng",
@@ -13795,7 +13796,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.permissionHelp":
     "Nhà cung cấp từ chối quyền gửi tin nhắn. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
   "connectors.business.processingError":
-    "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
+    "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân, rồi chọn Thử lại sự kiện lỗi. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
+  "connectors.business.processingErrorPaused":
+    "Một số thao tác trò chuyện bị lỗi trước khi tạm dừng ghi nhận. Không thể lưu lại các sự kiện đó nữa. Sau khi Tiếp tục ghi nhận, Thử lại sự kiện lỗi vẫn gửi lại các câu hỏi chưa được đồng nghiệp trả lời.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
   "connectors.business.refused": "Sự kiện bị từ chối",
@@ -13834,7 +13837,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.check.title": "Kiểm tra thiết lập của {name}",
   "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
   "connectors.whatsapp.checkWebhook":
-    "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Lần kiểm tra thất bại không thay đổi gì trên kết nối.",
+    "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Nếu Meta từ chối mã truy cập, dòng sẽ yêu cầu bạn thay thông tin xác thực. Lần kiểm tra được Meta chấp nhận sẽ xóa yêu cầu đó, trừ khi tài khoản thay đổi trong lúc kiểm tra. Khi đó hãy kiểm tra lại.",
   "connectors.check.again": "Kiểm tra lại",
   "connectors.whatsapp.signup": "Kết nối với Meta",
   "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",
@@ -14118,7 +14121,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.statusPaused": "Bot đã dừng",
   "connectors.tgbiz.botStopped":
-    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động.",
+    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động. Kiểm tra thiết lập cho biết lần cuối Margince hỏi Telegram về tin nhắn mới.",
+  "connectors.tgbiz.botTokenRefused":
+    "Telegram đã từ chối token của bot, nên không có gì đến từ tài khoản này. Tạo token mới trong BotFather bằng /token, rồi chọn Thay token ở bot phía trên.",
+  "connectors.tgbiz.botRival":
+    "Một chương trình khác đang đọc tin nhắn của bot, nên không có gì đến từ tài khoản này. Dừng chương trình đó, rồi chọn Thay token ở bot phía trên.",
+  "connectors.tgbiz.processingError":
+    "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân, rồi chọn Thử lại sự kiện lỗi.",
+  "connectors.whatsapp.tokenRefused":
+    "Meta đã từ chối mã truy cập của số này: mã sai, đã hết hạn hoặc bị thu hồi. Tạo mã system-user mới, rồi chọn Thay thông tin xác thực. Kiểm tra thiết lập sẽ hỏi lại Meta.",
   "connectors.tgbiz.approveAgain":
     "Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
   "connectors.tgbiz.changedOn":
@@ -15552,6 +15563,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "buyer.docs.downloadShort": "Tải xuống",
   "buyer.poweredBy": "Chạy trên",
   "buyer.poweredByMargince": "Chạy trên Margince",
+  "roomtab.noneReadOnly":
+    "Deal này không có Deal Room đang mở. Hãy nhờ đồng nghiệp có quyền sửa deal mở một Deal Room.",
   "roomtab.documents": "Tài liệu",
   "roomtab.welcomeEmpty":
     "Chưa có lời chào. Đây là đoạn đầu tiên người mua đọc.",
@@ -18962,8 +18975,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.reminder.title": "Hoàn tất thiết lập",
   "setup.reminder.hide": "Ẩn đến lần đăng nhập sau",
   "setup.step.mail": "Kết nối email",
+  "setup.step.connect": "Kết nối email và lịch",
+  "setup.step.region": "Chọn ngôn ngữ và múi giờ",
+  "setup.caption.region": "Màn hình, thời gian và lịch hẹn sẽ theo đó.",
+  "setup.action.region": "Chọn",
+  "setup.step.regionDone": "Đã lưu ngôn ngữ và múi giờ của bạn.",
+  "setup.later": "Khi bạn có thời gian",
   "setup.step.connectedAs": "{address}, tài khoản {provider}",
-  "setup.step.calendar": "Kết nối lịch",
   "setup.step.voiceDone": "Bản nháp giờ đã giống giọng bạn.",
   "setup.step.booking": "Bật liên kết đặt lịch",
   "setup.step.bookingDone": "Khách hàng có thể đặt lịch với bạn.",
@@ -18971,20 +18989,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.action.calendar": "Kết nối lịch",
   "setup.action.voice": "Thêm mẫu",
   "setup.action.booking": "Bật",
-  "setup.step.timezone": "Chọn nơi bạn làm việc",
-  "setup.caption.timezone":
-    "Chọn múi giờ của bạn. Thời gian, lịch hẹn và email sẽ theo múi giờ này.",
-  "setup.action.timezone": "Chọn nơi",
-  "setup.step.timezoneDone": "Giờ theo {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Múi giờ của bạn đã chọn.",
-  "setup.step.language": "Chọn ngôn ngữ",
-  "setup.caption.language": "Margince hiện màn hình bằng ngôn ngữ này.",
-  "setup.action.language": "Chọn ngôn ngữ",
-  "setup.step.languageDone": "Đã lưu ngôn ngữ của bạn.",
-  "setup.step.permissions": "Xem quyền truy cập của Margince",
-  "setup.caption.permissions": "Margince đọc gì, ghi gì và cách hoàn tác.",
-  "setup.action.permissions": "Xem",
-  "setup.step.permissionsDone": "Bạn đã đọc Margince được làm gì.",
   "account.keepChoice": "Giữ {value}",
   "setup.permissions.title": "Margince đọc và ghi gì",
   "setup.permissions.reads":
@@ -18994,7 +18998,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.permissions.undo":
     "Những gì Margince thay đổi hiện trong Danh sách công việc, mục Margince đã làm giúp bạn. Bạn hoàn tác phần lớn thay đổi ở đó.",
   "setup.permissions.confirm": "Đã hiểu",
-  "setup.permissions.later": "Để sau",
   "settings.home.setup.title": "Thiết lập của bạn",
   "connectors.tile.notSetUp": "Chưa thiết lập",
   "connectors.tile.askAdmin":
@@ -21384,7 +21387,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.deals.noClose": "Chưa có ngày chốt",
   "contact.deals.untitled": "Deal chưa có tên",
   "contact.deals.noStage": "Chưa có giai đoạn",
-  "contact.deals.seatEnded": "Không còn tham gia cơ hội này",
+  "contact.deals.seatEnded": "Không còn tham gia deal này",
+  "contact.deals.editSeat": "Sửa vai trò trong deal {deal}",
   "contact.meetings.upcoming": "Sắp tới",
   "contact.meetings.past": "Đã diễn ra",
   "contact.meetings.noneBooked": "Chưa có cuộc họp nào sắp tới.",
@@ -26375,14 +26379,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Các số đã kết nối giữ bản sao mã bí mật riêng và vẫn nhận tin.",
   "oauthApp.meta.removeOthers":
     "Thiết lập lại ứng dụng trước khi kết nối số với Meta.",
-  "oauthApp.meta.for": "Cho Kết nối với Meta trên WhatsApp.",
+  "oauthApp.meta.for":
+    "Không bắt buộc. Chỉ Kết nối với Meta dùng ứng dụng này. Số nhập thủ công vẫn ghi nhận tin nhắn mà không cần nó.",
   "oauthApp.meta.setUp": "Thiết lập ứng dụng Meta",
-  "oauthApp.unlock.whatsapp": "Số WhatsApp",
+  "oauthApp.unlock.whatsapp": "Kết nối với Meta",
   "oauthApp.drawer.meta.title": "Thiết lập ứng dụng Meta",
   "oauthApp.drawer.meta.intro":
     "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình Embedded Signup tại đây.",
   "oauthApp.drawer.meta.value":
-    "Các doanh nghiệp kết nối số WhatsApp của họ với {company} qua ứng dụng này.",
+    "Các doanh nghiệp kết nối số WhatsApp của họ với {company} bằng cách đăng nhập Meta qua ứng dụng này. Số nhập thủ công không cần ứng dụng này.",
   "oauthApp.drawer.meta.redirects":
     "Trong phần đăng nhập doanh nghiệp của ứng dụng Meta, thêm mọi địa chỉ callback bên dưới vào Valid OAuth Redirect URIs.",
   "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng doanh nghiệp Meta",

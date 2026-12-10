@@ -8117,7 +8117,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.firstDay.turnOn": "Vorbereitung über Nacht einschalten",
   "brief.firstDay.briefLater":
     "Dein Morgenbericht erscheint auf Home, sobald einer für dich vorbereitet wurde.",
-  "brief.firstDay.setup": "Als Nächstes einrichten",
   "brief.rail.numbers": "Kennzahlen",
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
@@ -13598,6 +13597,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.foldersTitle": "Weitere Ordner",
   "backfill.foldersNote":
     "Posteingang und Gesendete Elemente werden immer gelesen. Wähle weitere Ordner aus. Ohne Auswahl liest der Import die Ordner, die deine Administration festgelegt hat. Eine Auswahl ersetzt sie. Die Anzahl unten richtet sich nach deiner Auswahl.",
+  "backfill.foldersPartial":
+    "Diese Liste ist unvollständig: Das Postfach hat mehr Ordner, als gelesen werden konnten. Ein gesuchter Ordner kann fehlen.",
   "backfill.folderOption": "{path} ({size} insgesamt)",
   "backfill.costFloorNote": "Bei mehr E-Mails können die Kosten höher sein.",
   "backfill.window3m": "3 Monate",
@@ -14184,7 +14185,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.permissionHelp":
     "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
   "connectors.business.processingError":
-    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“. Ersetze widerrufene Zugangsdaten.",
+  "connectors.business.processingErrorPaused":
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden, bevor die Erfassung pausiert wurde. Diese Ereignisse lassen sich nicht mehr verarbeiten. Nach „Erfassung fortsetzen“ sendet „Fehlgeschlagene Ereignisse erneut versuchen“ unbeantwortete Rückfragen an Teammitglieder erneut.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
@@ -14223,7 +14226,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.check.title": "Einrichtung von {name} prüfen",
   "connectors.whatsapp.checking": "Prüfung bei Meta…",
   "connectors.whatsapp.checkWebhook":
-    "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Eine fehlgeschlagene Prüfung ändert nichts an der Verbindung.",
+    "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Lehnt Meta das Token ab, bittet die Zeile, die Zugangsdaten zu ersetzen. Eine Prüfung, die Meta annimmt, hebt das wieder auf, außer das Konto hat sich während der Prüfung geändert. Dann erneut prüfen.",
   "connectors.check.again": "Erneut prüfen",
   "connectors.whatsapp.signup": "Mit Meta verbinden",
   "connectors.whatsapp.signupTitle": "WhatsApp mit Meta verbinden",
@@ -14509,7 +14512,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.statusPaused": "Bot gestoppt",
   "connectors.tgbiz.botStopped":
-    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft.",
+    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft. „Einrichtung prüfen“ zeigt, wann Margince Telegram zuletzt nach neuen Nachrichten gefragt hat.",
+  "connectors.tgbiz.botTokenRefused":
+    "Telegram hat das Token des Bots abgelehnt, daher kommt von diesem Konto nichts an. Erstelle in BotFather mit /token ein neues und wähle dann beim Bot oben „Token ersetzen“.",
+  "connectors.tgbiz.botRival":
+    "Ein anderes Programm liest die Nachrichten des Bots, daher kommt von diesem Konto nichts an. Beende es und wähle dann beim Bot oben „Token ersetzen“.",
+  "connectors.tgbiz.processingError":
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
+  "connectors.whatsapp.tokenRefused":
+    "Meta hat das Zugriffstoken dieser Nummer abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle ein neues System-User-Token und wähle dann „Zugangsdaten ersetzen“. „Einrichtung prüfen“ fragt Meta erneut.",
   "connectors.tgbiz.approveAgain":
     "Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
   "connectors.tgbiz.changedOn":
@@ -14701,7 +14712,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
   "addChannel.zalo.consoleCreateHelp":
-    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jedes Kontakts lesen.",
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung (Quản lý người dùng) ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jedes Kontakts lesen.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
@@ -15983,6 +15994,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.docs.downloadShort": "Herunterladen",
   "buyer.poweredBy": "Betrieben mit",
   "buyer.poweredByMargince": "Betrieben mit Margince",
+  "roomtab.noneReadOnly":
+    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
   "roomtab.documents": "Dokumente",
   "roomtab.welcomeEmpty":
     "Noch keine Begrüßung. Mit ihr beginnt, was die Käuferseite liest.",
@@ -19502,8 +19515,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.reminder.title": "Einrichtung abschließen",
   "setup.reminder.hide": "Bis zur nächsten Anmeldung ausblenden",
   "setup.step.mail": "E-Mail verbinden",
+  "setup.step.connect": "E-Mail und Kalender verbinden",
+  "setup.step.region": "Sprache und Zeitzone wählen",
+  "setup.caption.region": "Bildschirme, Zeiten und Buchungen folgen ihnen.",
+  "setup.action.region": "Wählen",
+  "setup.step.regionDone": "Deine Sprache und Zeitzone sind gespeichert.",
+  "setup.later": "Wenn du Zeit hast",
   "setup.step.connectedAs": "{address}, {provider}",
-  "setup.step.calendar": "Kalender verbinden",
   "setup.step.voiceDone": "Entwürfe klingen jetzt nach dir.",
   "setup.step.booking": "Buchungslink einschalten",
   "setup.step.bookingDone": "Kunden können Zeit bei dir buchen.",
@@ -19511,22 +19529,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.action.calendar": "Kalender verbinden",
   "setup.action.voice": "Beispiele hinzufügen",
   "setup.action.booking": "Einschalten",
-  "setup.step.timezone": "Wähle, wo du arbeitest",
-  "setup.caption.timezone":
-    "Legt deine Zeitzone fest. Zeiten, Buchungen und E-Mails richten sich danach.",
-  "setup.action.timezone": "Ort wählen",
-  "setup.step.timezoneDone": "Zeiten folgen {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Deine Zeitzone ist gewählt.",
-  "setup.step.language": "Wähle deine Sprache",
-  "setup.caption.language":
-    "Margince zeigt seine Bildschirme in dieser Sprache.",
-  "setup.action.language": "Sprache wählen",
-  "setup.step.languageDone": "Deine Sprache ist gespeichert.",
-  "setup.step.permissions": "Sieh, was Margince darf",
-  "setup.caption.permissions":
-    "Was es liest, was es schreibt und wie du es rückgängig machst.",
-  "setup.action.permissions": "Ansehen",
-  "setup.step.permissionsDone": "Du hast gelesen, was Margince darf.",
   "account.keepChoice": "{value} behalten",
   "setup.permissions.title": "Was Margince liest und schreibt",
   "setup.permissions.reads":
@@ -19536,7 +19538,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.permissions.undo":
     "Was es ändert, steht in der Worklist unter Für dich erledigt. Die meisten Änderungen machst du dort rückgängig.",
   "setup.permissions.confirm": "Verstanden",
-  "setup.permissions.later": "Später",
   "settings.home.setup.title": "Deine Einrichtung",
   "connectors.tile.notSetUp": "Nicht eingerichtet",
   "connectors.tile.askAdmin": "Ein Admin schaltet {vendor} unter {page} frei.",
@@ -21995,6 +21996,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.deals.untitled": "Deal ohne Titel",
   "contact.deals.noStage": "Noch keine Phase",
   "contact.deals.seatEnded": "Nicht mehr an diesem Vorgang beteiligt",
+  "contact.deals.editSeat": "Rolle bei {deal} bearbeiten",
   "contact.meetings.upcoming": "Anstehend",
   "contact.meetings.past": "Vergangen",
   "contact.meetings.noneBooked": "Keine anstehenden Termine.",
@@ -27105,14 +27107,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Bereits verbundene Nummern behalten ihre eigene Kopie des Secrets und empfangen weiter.",
   "oauthApp.meta.removeOthers":
     "Richte die App erneut ein, bevor du Nummern mit Meta verbindest.",
-  "oauthApp.meta.for": "Für „Mit Meta verbinden“ bei WhatsApp.",
+  "oauthApp.meta.for":
+    "Optional. Nur „Mit Meta verbinden“ nutzt sie. Eine von Hand eingetragene Nummer erfasst auch ohne sie.",
   "oauthApp.meta.setUp": "Meta-App einrichten",
-  "oauthApp.unlock.whatsapp": "WhatsApp-Nummern",
+  "oauthApp.unlock.whatsapp": "Mit Meta verbinden",
   "oauthApp.drawer.meta.title": "Meta-App einrichten",
   "oauthApp.drawer.meta.intro":
     "Registriere die App bei Meta und speichere hier App-ID, App-Secret und die ID der Embedded-Signup-Konfiguration.",
   "oauthApp.drawer.meta.value":
-    "Unternehmen verbinden ihre eigenen WhatsApp-Nummern über diese App mit {company}.",
+    "Unternehmen verbinden ihre eigenen WhatsApp-Nummern mit {company}, indem sie sich über diese App bei Meta anmelden. Eine von Hand eingetragene Nummer braucht sie nicht.",
   "oauthApp.drawer.meta.redirects":
     "Füge unter Facebook Login for Business jede Callback-Adresse unten zu „Valid OAuth Redirect URIs“ hinzu.",
   "oauthApp.drawer.meta.step1Title": "Meta-Business-App erstellen",

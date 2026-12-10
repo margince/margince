@@ -6,7 +6,6 @@ import { Fragment, type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
-import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,
   PanelBody,
@@ -19,6 +18,7 @@ import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { formatRelativeTime } from "../../format/relativetime";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -45,10 +45,11 @@ import {
   businessAccountProgressLines,
   businessAccountState,
   colleagueBatchReasons,
+  credentialRefusal,
   deliveriesRefused,
   mediaFailureReason,
   refusalReason,
-  renewalRefusalReason,
+  retainsFailedWork,
   tokenRenewalTimes,
 } from "./connectors.businesshealth";
 import { FailedMediaNote } from "./connectors.businessmedia";
@@ -57,6 +58,7 @@ import {
   PROVIDER_CARD,
   PROVIDER_CHANNEL,
   PROVIDER_CHECK,
+  PROVIDER_REAUTH,
 } from "./connectors.businessproviders";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import {
@@ -76,6 +78,7 @@ import {
   planOpener,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
+import { MessagingRowMenu } from "./connectors.rowmenu";
 
 /** One provider's customer channel as a card: its accounts as rows, or the row
  *  that sets the first one up. `children` are rows after them, for the company app
@@ -153,6 +156,21 @@ function BusinessAccountsBody({
     void qc.invalidateQueries({ queryKey });
   };
   const card = PROVIDER_CARD[provider];
+  // The guided steps check the account again; a reader who may not connect
+  // gets the static guide with the values to copy.
+  // The guided steps take an account's saved credentials as checked, so an
+  // account whose credentials were refused gets the plain guide.
+  const openSetup = (account: BusinessAccount) => {
+    if (!canConnect || !canChange || account.status === "reauth_required") {
+      setSettingUp(account);
+      return;
+    }
+    setUpFocus.opened();
+    flow.open(PROVIDER_CHANNEL[provider], {
+      step: "webhook",
+      account: account.id,
+    });
+  };
   const Mark = card.mark;
   return (
     <>
@@ -196,14 +214,13 @@ function BusinessAccountsBody({
                   mark={<Mark />}
                   now={now}
                   capture={canManage ? capture : undefined}
-                  onSetup={() => setSettingUp(account)}
+                  onSetup={() => openSetup(account)}
                   Check={check(account)}
                   refusalCopy={businessRefusalCopy[provider]}
+                  reauthCopy={PROVIDER_REAUTH[provider]}
                   canManage={canManage}
-                  // No field says whether work is retained: an error class
-                  // may be a sync failure. The row reports what was queued.
                   onRetry={
-                    canManage && account.captureEnabled !== false
+                    canManage && retainsFailedWork(account)
                       ? () => retry.mutate(account.id)
                       : undefined
                   }
@@ -306,6 +323,7 @@ function BusinessAccountRow({
   onSetup,
   Check,
   refusalCopy,
+  reauthCopy,
   canManage,
   onRetry,
   retryOutcome,
@@ -327,6 +345,9 @@ function BusinessAccountRow({
    *  provider offers it for this account. */
   Check?: CheckDialog;
   refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
+  /** Why the provider refused the credentials, where it says more than the
+   *  plain advice to renew access. */
+  reauthCopy?: MessageKey;
   canManage: boolean;
   onRetry?: () => void;
   retryOutcome: ReactNode;
@@ -341,7 +362,7 @@ function BusinessAccountRow({
   const health = {
     now,
     refusal: refusalReason(account, refusalCopy, plural, count, date),
-    renewal: renewalRefusalReason(account, t),
+    renewal: credentialRefusal(account, t, reauthCopy),
     after: colleagueBatchReasons(account, plural, count),
     times: tokenRenewalTimes(
       account,
@@ -398,79 +419,36 @@ function BusinessAccountRow({
         )}
         action={action}
         menu={
-          <OverflowMenu label={menuLabel} pending={writing} glyphs="action">
-            <MenuGroup>
-              {onReaders && (
-                <Button
-                  action="visibility"
-                  aria-haspopup="dialog"
-                  onClick={onReaders}
-                >
-                  {t("connectors.tgbiz.changeReaders")}
-                </Button>
-              )}
-              {onPlan && (
-                <Button
-                  action="changeSettings"
-                  aria-haspopup="dialog"
-                  onClick={onPlan}
-                >
-                  {t("chatplan.menu")}
-                </Button>
-              )}
-              {onCredentials && !credentialsFirst && (
-                <Button
-                  action="credentials"
-                  aria-haspopup="dialog"
-                  onClick={onCredentials}
-                >
-                  {t("connectors.business.replaceCredentials")}
-                </Button>
-              )}
-              {/* Resume is the row's action unless credentials hold that place. */}
-              {capture && (capturing || credentialsFirst) && (
+          <MessagingRowMenu
+            label={menuLabel}
+            pending={writing}
+            onReaders={onReaders}
+            onPlan={onPlan}
+            onCredentials={credentialsFirst ? undefined : onCredentials}
+            capture={
+              // Resume is the row's action unless credentials hold that place.
+              capture &&
+              (capturing || credentialsFirst) && (
                 <CaptureButton
                   toggle={capture}
                   id={account.id}
                   enabled={!capturing}
                   focus={captureFocus}
                 />
-              )}
-              {Check && canManage && (
-                <Button
-                  action="review"
-                  aria-haspopup="dialog"
-                  onClick={() => setChecking(true)}
-                >
-                  {t("connectors.whatsapp.checkSetup")}
-                </Button>
-              )}
-              <Button
-                action="setupGuide"
-                aria-haspopup="dialog"
-                onClick={onSetup}
-              >
-                {t("connectors.business.setup")}
-              </Button>
-              {onRetry && (
-                <Button action="retry" onClick={onRetry}>
-                  {t("connectors.business.retryEvents")}
-                </Button>
-              )}
-            </MenuGroup>
-            <MenuGroup>
-              {onDisconnect && (
-                <Button
-                  action="disconnect"
-                  variant="danger"
-                  aria-haspopup="dialog"
-                  onClick={onDisconnect}
-                >
-                  {t("connectors.disconnect")}
-                </Button>
-              )}
-            </MenuGroup>
-          </OverflowMenu>
+              )
+            }
+            check={
+              Check && canManage
+                ? {
+                    label: "connectors.whatsapp.checkSetup",
+                    open: () => setChecking(true),
+                  }
+                : undefined
+            }
+            onSetup={onSetup}
+            onRetry={onRetry}
+            onDisconnect={onDisconnect}
+          />
         }
       >
         {checking && Check && (
@@ -487,7 +465,7 @@ function BusinessAccountRow({
 }
 
 /** The row's reason, with its times on a line of their own under it. */
-function progressReason(lines: readonly string[]): ReactNode {
+export function progressReason(lines: readonly string[]): ReactNode {
   return lines.map((line, index) => (
     <Fragment key={line}>
       {index > 0 && <br />}

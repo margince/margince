@@ -8089,7 +8089,6 @@ export const en = {
   "brief.firstDay.turnOn": "Turn on overnight preparation",
   "brief.firstDay.briefLater":
     "Your Morning brief opens Home once one has been prepared for you.",
-  "brief.firstDay.setup": "Set up next",
   "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
@@ -13492,6 +13491,8 @@ export const en = {
   "backfill.foldersTitle": "Extra folders",
   "backfill.foldersNote":
     "Tick the folders to read besides Inbox and Sent Items. With no box ticked, the import reads the folders your administrator set. Ticking one replaces them.",
+  "backfill.foldersPartial":
+    "This list is cut short: the mailbox has more folders than could be read, so a folder you look for may be missing.",
   "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
@@ -14076,7 +14077,9 @@ export const en = {
   "connectors.business.permissionHelp":
     "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
   "connectors.business.processingError":
-    "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
+    "Some chat work failed. Check System health, correct the cause, then choose Retry failed events. Replace credentials if access was revoked.",
+  "connectors.business.processingErrorPaused":
+    "Some chat work failed before capture was paused. Those events cannot be filed again. After Resume capture, Retry failed events still resends unanswered colleague questions.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
   "connectors.business.refused": "Deliveries refused",
@@ -14115,7 +14118,7 @@ export const en = {
   "connectors.check.title": "Check setup of {name}",
   "connectors.whatsapp.checking": "Checking with Meta…",
   "connectors.whatsapp.checkWebhook":
-    "The account row shows whether an event has arrived and whether it was processed. A failed check changes nothing on the connection.",
+    "The account row shows whether an event has arrived and whether it was processed. If Meta refuses the token, the row asks you to replace credentials. A check Meta accepts clears that, unless the account changed during the check. Then check again.",
   "connectors.check.again": "Check again",
   "connectors.whatsapp.signup": "Connect with Meta",
   "connectors.whatsapp.signupTitle": "Connect WhatsApp with Meta",
@@ -14396,7 +14399,15 @@ export const en = {
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.statusPaused": "Bot stopped",
   "connectors.tgbiz.botStopped":
-    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
+    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs. Check setup shows when Margince last asked Telegram for new messages.",
+  "connectors.tgbiz.botTokenRefused":
+    "Telegram refused the bot’s token, so nothing arrives from this account. Create a new one in BotFather with /token, then choose Replace token on the bot above.",
+  "connectors.tgbiz.botRival":
+    "Another program reads the bot’s messages, so nothing arrives from this account. Stop it, then choose Replace token on the bot above.",
+  "connectors.tgbiz.processingError":
+    "Some chat work failed. Check System health, correct the cause, then choose Retry failed events.",
+  "connectors.whatsapp.tokenRefused":
+    "Meta refused this number’s access token: it is wrong, expired or revoked. Create a new system-user token, then choose Replace credentials. Check setup asks Meta again.",
   "connectors.tgbiz.approveAgain":
     "Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve it again.",
   "connectors.tgbiz.changedOn":
@@ -14583,7 +14594,7 @@ export const en = {
     "Choose Version 4 and OA Access Token, pick your Official Account and allow access. Copy the access token and the refresh token.",
   "addChannel.zalo.consoleCreate": "Create app and link Official Account",
   "addChannel.zalo.consoleCreateHelp":
-    "On the app’s page, copy the App ID and the app secret key. Under Official Account API, turn on User management and wait for Zalo to approve it, so Margince can read each customer’s name.",
+    "On the app’s page, copy the App ID and the app secret key. Under Official Account API, turn on User management (Quản lý người dùng) and wait for Zalo to approve it, so Margince can read each customer’s name.",
   "addChannel.zalo.consoleTokens": "Get tokens in API Explorer",
   "addChannel.zalo.consoleDomain": "Verify this domain",
   "addChannel.zalo.consoleDomainHelp":
@@ -15885,6 +15896,8 @@ export const en = {
   "buyer.docs.downloadShort": "Download",
   "buyer.poweredBy": "Powered by",
   "buyer.poweredByMargince": "Powered by Margince",
+  "roomtab.noneReadOnly":
+    "This deal has no open Deal Room. Ask a colleague who can edit the deal to open one.",
   "roomtab.documents": "Documents",
   "roomtab.welcomeEmpty":
     "No welcome message yet. It is the first paragraph a buyer reads.",
@@ -19283,8 +19296,13 @@ export const en = {
   "setup.reminder.title": "Finish setting up",
   "setup.reminder.hide": "Hide until next sign-in",
   "setup.step.mail": "Connect your mail",
+  "setup.step.connect": "Connect mail and calendar",
+  "setup.step.region": "Choose language and time zone",
+  "setup.caption.region": "Screens, times and bookings follow them.",
+  "setup.action.region": "Choose",
+  "setup.step.regionDone": "Your language and time zone are saved.",
+  "setup.later": "When you have time",
   "setup.step.connectedAs": "{address}, {provider}",
-  "setup.step.calendar": "Connect your calendar",
   "setup.step.voiceDone": "Drafts now sound like you.",
   "setup.step.booking": "Turn on your booking link",
   "setup.step.bookingDone": "Customers can book time with you.",
@@ -19292,20 +19310,6 @@ export const en = {
   "setup.action.calendar": "Connect calendar",
   "setup.action.voice": "Add samples",
   "setup.action.booking": "Turn on",
-  "setup.step.timezone": "Choose where you work",
-  "setup.caption.timezone":
-    "Sets your time zone. Times, bookings and mail follow it.",
-  "setup.action.timezone": "Choose place",
-  "setup.step.timezoneDone": "Times follow {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Your time zone is chosen.",
-  "setup.step.language": "Choose your language",
-  "setup.caption.language": "Margince shows its screens in it.",
-  "setup.action.language": "Choose language",
-  "setup.step.languageDone": "Your language is saved.",
-  "setup.step.permissions": "See what Margince may do",
-  "setup.caption.permissions": "What it reads, what it writes and how to undo.",
-  "setup.action.permissions": "Review",
-  "setup.step.permissionsDone": "You have read what Margince may do.",
   "account.keepChoice": "Keep {value}",
   "setup.permissions.title": "What Margince reads and writes",
   "setup.permissions.reads":
@@ -19315,7 +19319,6 @@ export const en = {
   "setup.permissions.undo":
     "What it changes shows under Done for you in the Worklist, and most changes can be undone there.",
   "setup.permissions.confirm": "Got it",
-  "setup.permissions.later": "Later",
   "settings.home.setup.title": "Your setup",
   "connectors.tile.notSetUp": "Not set up",
   "connectors.tile.askAdmin": "An administrator turns {vendor} on in {page}.",
@@ -21693,6 +21696,7 @@ export const en = {
   "contact.deals.untitled": "Untitled deal",
   "contact.deals.noStage": "No stage yet",
   "contact.deals.seatEnded": "No longer on this deal",
+  "contact.deals.editSeat": "Edit role on {deal}",
   "contact.meetings.upcoming": "Upcoming",
   "contact.meetings.past": "Held",
   "contact.meetings.noneBooked": "No upcoming meetings.",
@@ -26635,14 +26639,15 @@ export const en = {
     "Numbers already connected keep their own copy of the secret and keep receiving.",
   "oauthApp.meta.removeOthers":
     "Set up the app again before connecting numbers with Meta.",
-  "oauthApp.meta.for": "For Connect with Meta on WhatsApp.",
+  "oauthApp.meta.for":
+    "Optional. Only Connect with Meta uses it. A number entered by hand captures without it.",
   "oauthApp.meta.setUp": "Set up Meta app",
-  "oauthApp.unlock.whatsapp": "WhatsApp numbers",
+  "oauthApp.unlock.whatsapp": "Connect with Meta",
   "oauthApp.drawer.meta.title": "Set up the Meta app",
   "oauthApp.drawer.meta.intro":
     "Register the app in Meta, then store its app ID, app secret and Embedded Signup configuration ID here.",
   "oauthApp.drawer.meta.value":
-    "Businesses connect their own WhatsApp numbers to {company} through this app.",
+    "Businesses connect their own WhatsApp numbers to {company} by logging in to Meta through this app. A number entered by hand does not need it.",
   "oauthApp.drawer.meta.redirects":
     "In Facebook Login for Business, add every callback address below to Valid OAuth Redirect URIs.",
   "oauthApp.drawer.meta.step1Title": "Create a Meta business app",

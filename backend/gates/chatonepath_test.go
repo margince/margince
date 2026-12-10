@@ -39,6 +39,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -362,24 +363,9 @@ func (c *chatPackages) deriveIO() {
 	refs := map[types.Object]map[*types.Func]bool{}
 	names := map[string][]types.Object{}
 	for _, p := range c.pkgs {
-		for _, f := range p.files {
-			for _, d := range f.Decls {
-				fd, ok := d.(*ast.FuncDecl)
-				if !ok || fd.Body == nil {
-					continue
-				}
-				self := p.info.Defs[fd.Name]
-				refs[self] = map[*types.Func]bool{}
-				names[p.path+"."+fd.Name.Name] = append(names[p.path+"."+fd.Name.Name], self)
-				ast.Inspect(fd.Body, func(n ast.Node) bool {
-					if id, ok := n.(*ast.Ident); ok {
-						if fn := funcOf(p.info.Uses[id]); fn != nil {
-							refs[self][fn] = true
-						}
-					}
-					return true
-				})
-			}
+		for _, called := range functionCalls(p) {
+			refs[called.self] = called.uses
+			names[p.path+"."+called.name] = append(names[p.path+"."+called.name], called.self)
 		}
 	}
 	for self, used := range refs {
@@ -417,6 +403,48 @@ func (c *chatPackages) deriveIO() {
 		}
 		c.markInterfaceSends(p, names)
 	}
+}
+
+// functionUses is one function body of a package and the functions it names.
+type functionUses struct {
+	self types.Object
+	name string
+	uses map[*types.Func]bool
+}
+
+// packageUses holds functionCalls per checked package. Every plant case
+// derives again over the whole module, and only its planted package is new.
+var packageUses sync.Map // *types.Package -> []functionUses
+
+// functionCalls answers, in declaration order, the functions each body in p
+// names. The answer is shared, so no caller may modify it.
+func functionCalls(p typedPackage) []functionUses {
+	if held, ok := packageUses.Load(p.types); ok {
+		if calls, isCalls := held.([]functionUses); isCalls {
+			return calls
+		}
+	}
+	var calls []functionUses
+	for _, f := range p.files {
+		for _, d := range f.Decls {
+			fd, ok := d.(*ast.FuncDecl)
+			if !ok || fd.Body == nil {
+				continue
+			}
+			called := functionUses{self: p.info.Defs[fd.Name], name: fd.Name.Name, uses: map[*types.Func]bool{}}
+			ast.Inspect(fd.Body, func(n ast.Node) bool {
+				if id, ok := n.(*ast.Ident); ok {
+					if fn := funcOf(p.info.Uses[id]); fn != nil {
+						called.uses[fn] = true
+					}
+				}
+				return true
+			})
+			calls = append(calls, called)
+		}
+	}
+	packageUses.Store(p.types, calls)
+	return calls
 }
 
 func (c *chatPackages) reachesIO(fn *types.Func, names map[string][]types.Object) bool {

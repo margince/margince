@@ -250,3 +250,16 @@ func TestReadAtRefusesWhatLiesOutsideOrBeyondTheFile(t *testing.T) {
 		t.Errorf("readAt = %v, %v", got, err)
 	}
 }
+
+// A damaged row after the wanted ones must not fail a walk that stops first.
+func TestEachFromLimitStopsBeforeReadingADamagedRow(t *testing.T) {
+	tab := &tc{rowSize: 4, inHeap: make([]byte, 4), rows: []rowRef{{id: 1, index: 0}, {id: 2, index: 99}}}
+	n := 0
+	count := func(uint32, []byte) error { n++; return nil }
+	if err := tab.eachFrom(0, 1, count); err != nil || n != 1 {
+		t.Fatalf("limit 1: %d rows, err %v", n, err)
+	}
+	if err := tab.eachFrom(0, 2, count); !errors.Is(err, ErrDamaged) {
+		t.Errorf("a wanted damaged row must still be refused: %v", err)
+	}
+}
