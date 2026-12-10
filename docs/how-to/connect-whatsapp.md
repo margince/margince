@@ -1,10 +1,9 @@
 # Connect a WhatsApp Business number
 
-An admin connects one WhatsApp Business phone number, and Meta then posts the number's messages to this
-installation. Each customer message, and each message the business types in the WhatsApp Business app (a
-Coexistence echo), files in the customer's history through a team seat, as a shared mailbox's mail does. This page is
-for whoever runs the installation; [connecting-whatsapp-and-zalo.md](../handbook/connecting-whatsapp-and-zalo.md)
-covers the screen, and `backend/api/crm.yaml` the REST surface (`/channel-connections/whatsapp*`, `/channel-events/whatsapp`).
+An admin connects one WhatsApp Business phone number, and Meta then posts the number's messages to this installation.
+Each customer message, and each message the business types in the WhatsApp Business app (a Coexistence echo), files in
+the customer's history through a team seat, as a shared mailbox's mail does. This page is for whoever runs the
+installation; [connecting-whatsapp-and-zalo.md](../handbook/connecting-whatsapp-and-zalo.md) covers the screen.
 
 ## What you need
 
@@ -259,8 +258,9 @@ builds a chat record, writes its activity row or calls a provider's send API.
   id repeat.
 - The audience follows the contact as for mail. A held seat keeps a message from colleagues outside the reader team
   until the contact is shared or an admin shares the seat.
-- The thread is capture-only. A reply from Margince into it answers `422` with `conversation_capture_only`, so the
-  team answers in WhatsApp. The staging check of an agent refuses it the same way.
+- A reader of the seat can reply from Margince for 24 hours after the customer's last message, to their `wa_id` or,
+  without a phone, their business-scoped user id. Meta echoes only Business app sends, so the reply is its one copy.
+  Later, the reply answers `422` with `business_reply_window_closed`. An agent's reply is refused as `needs_human`.
 - An edit changes the text of the filed message, and an older edit changes nothing. A revoke removes nothing on a
   company number, because any member of the team may delete there. A revoke that arrives before its message is noted,
   so a copy that arrives after it is not filed.

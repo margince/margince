@@ -123,7 +123,7 @@ func (d *Dispatcher) retractHandover(ctx context.Context, del Delivery) {
 
 // recheckBeforeWire is the last question before the wire. It asks again whether
 // the sender's seat is still live. Then it asks whether the seat may still use
-// a mailbox it does not own. The earlier seat gate ran before
+// a mailbox or business account it does not own. The earlier seat gate ran before
 // consent, attachment reads and pacing. An admin's deactivation can commit in
 // that time. A refusal parks the delivery. Any other failure retries.
 func (d *Dispatcher) recheckBeforeWire(ctx context.Context, del Delivery, seam sendSeam) (Outcome, time.Duration, error) {
@@ -135,13 +135,8 @@ func (d *Dispatcher) recheckBeforeWire(ctx context.Context, del Delivery, seam s
 	if seam.recheck == nil {
 		return outcomeUndecided, 0, nil
 	}
-	err := seam.recheck(ctx)
-	switch {
-	case err == nil:
-		return outcomeUndecided, 0, nil
-	case errors.Is(err, ErrNotMailboxReader):
-		return d.park(ctx, del.ID, notMailboxReaderReason)
-	default:
-		return d.retry(ctx, del.ID, err)
+	if err := seam.recheck(ctx); err != nil {
+		return d.dispositionForUnresolvedSeam(ctx, del, err)
 	}
+	return outcomeUndecided, 0, nil
 }

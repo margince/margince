@@ -22,7 +22,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [chatlinks](chatlinks.md) | 11 | 150 | 0 | 9 | 6 |
 | [collections](collections.md) | 13 | 101 | 1 | 9 | 6 |
 | [commissions](commissions.md) | 1 | 18 | 0 | 2 | 2 |
-| [comms](comms.md) | 1 | 52 | 5 | 6 | 1 |
+| [comms](comms.md) | 1 | 53 | 5 | 6 | 1 |
 | [compose](compose.md) | 44 | 396 | 11 | 30 | 26 |
 | [consent](consent.md) | 23 | 314 | 2 | 44 | 20 |
 | [contacts](contacts.md) | 50 | 716 | 80 | 37 | 14 |

@@ -14,6 +14,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import { noteHistoryEntry } from "../lib/historydepth";
 import { forgetListAddresses, rememberListAddress } from "../lib/listreturn";
 import { ScreenAddress } from "../lib/screenaddress";
 import { setSingleKeyShortcutsOn } from "../lib/shortcuts";
@@ -26,6 +27,10 @@ afterEach(() => {
   act(() => setSingleKeyShortcutsOn(true));
   vi.restoreAllMocks();
   window.location.hash = "";
+  // Depth is page-load memory; a case that walked history must not hand the
+  // next one a list behind it.
+  globalThis.history.replaceState(null, "", globalThis.location.href);
+  noteHistoryEntry("start");
 });
 
 const fields: CreateField[] = [
@@ -83,6 +88,14 @@ describe("a list's create at its own address", () => {
     expect(window.location.hash).toBe("#/contacts?owner=me");
   });
 
+  it("closes a cold link onto the list its own dials narrow", async () => {
+    rememberListAddress("#/contacts?owner=me");
+    window.location.hash = "#/contacts/new?q=ada&sort=full_name";
+    mount({ listCreate: { open: true } });
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(window.location.hash).toBe("#/contacts?q=ada&sort=full_name");
+  });
+
   it("leaves no address behind that opens the form once the record exists", async () => {
     window.location.hash = "#/contacts/new";
     const replace = vi.spyOn(globalThis.history, "replaceState");
@@ -93,6 +106,39 @@ describe("a list's create at its own address", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(window.location.hash).toBe("#/contacts/c1"));
     expect(replace.mock.calls.map((call) => call[2])).toContain("#/contacts");
+  });
+
+  it("lands on the new record with its list just behind the form", async () => {
+    globalThis.history.replaceState(null, "", "#/contacts");
+    noteHistoryEntry("start");
+    globalThis.history.pushState(null, "", "#/contacts/new");
+    noteHistoryEntry("moved");
+    const go = vi.spyOn(globalThis.history, "go");
+    mount({ listCreate: { open: true } });
+    fireEvent.change(await screen.findByRole("textbox", { name: /Name/ }), {
+      target: { value: "Ada" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+    await waitFor(() => expect(window.location.hash).toBe("#/contacts/c1"));
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it("steps back to its list just behind when cancelled", async () => {
+    globalThis.history.replaceState(null, "", "#/contacts?owner=me");
+    noteHistoryEntry("start");
+    globalThis.history.pushState(null, "", "#/contacts/new?owner=me");
+    noteHistoryEntry("moved");
+    const go = vi.spyOn(globalThis.history, "go");
+    mount({ listCreate: { open: true } });
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+
+    await waitFor(() =>
+      expect(window.location.hash).toBe("#/contacts?owner=me"),
+    );
+    // As the router notes the move, which settles the step.
+    noteHistoryEntry("moved");
+    expect(go.mock.calls).toEqual([[-1]]);
   });
 
   it("leaves the record a reader moved on to before it saved", async () => {
