@@ -125,7 +125,7 @@ func (g *Gate) stageDecisions(ctx context.Context, tx pgx.Tx, deliveryID ids.UUI
 	// Refused here, while the draft can still be edited; transmit holds what
 	// slips past.
 	set = withSubjectLabels(set, countries, req.Subject)
-	if req.OmitsAdvertisingDuties && set.AdvertisesToASubject() {
+	if req.OmitsAdvertisingDuties && set.OwesAdvertisingDuties(req.Context) {
 		return commsauthz.DecisionSet{}, errAdvertisingDutiesMissing
 	}
 	// THE AUTHORITY IS DECIDED BEFORE THE ROWS ARE WRITTEN, because it is part
