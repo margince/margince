@@ -7,6 +7,7 @@ package historyfile
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"path"
@@ -44,6 +45,18 @@ func (h Handler) seat(ctx context.Context, mailbox capture.Mailbox, userID ids.U
 	return h.Registry.SeatForFileImport(ctx, mailbox, userID)
 }
 
+// replace clears the member's file under the lock a start takes. A test seat
+// stands in for the registry, which needs the database.
+func (h Handler) replace(ctx context.Context, mailbox capture.Mailbox, userID ids.UserID, clear func(context.Context) error) error {
+	if h.Seat != nil {
+		if _, err := h.Seat(ctx, mailbox, userID); err != nil {
+			return err
+		}
+		return clear(ctx)
+	}
+	return h.Registry.ReplaceFile(ctx, mailbox, userID, clear)
+}
+
 func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provider crmcontracts.CaptureProvider, mailbox capture.Mailbox) (ids.UserID, capture.FileSeat, bool) {
 	if h.Wired == nil || !h.Wired(w, r, op) {
 		if h.Wired == nil {
@@ -77,7 +90,7 @@ func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provid
 // UploadConnectorHistoryFile stores an uploaded data file and previews it.
 func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.UploadConnectorHistoryFileParams) {
 	mailbox := capture.MailboxNamed(string(provider), params.ConnectionId)
-	userID, _, ok := h.ready(w, r, "UploadConnectorHistoryFile", provider, mailbox)
+	userID, seat, ok := h.ready(w, r, "UploadConnectorHistoryFile", provider, mailbox)
 	if !ok {
 		return
 	}
@@ -112,13 +125,14 @@ func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Reque
 		}
 	}()
 	// The upload took time, and a run may have started on the member's file
-	// meanwhile. Ask again now, so replacing it cannot pull the file from under one.
-	seat, err := h.seat(ctx, mailbox, userID)
-	if err != nil {
+	// meanwhile. Store clears the old file only while no run is live, under the lock a start takes.
+	out, err := Store(ctx, h.Blob, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)), func(ctx context.Context, clear func(context.Context) error) error {
+		return h.replace(ctx, mailbox, userID, clear)
+	})
+	if errors.Is(err, capture.ErrBackfillRunning) {
 		h.Fail(w, r, err)
 		return
 	}
-	out, err := Store(ctx, h.Blob, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)))
 	if err != nil {
 		WriteError(w, r, h.Log, err)
 		return
@@ -143,9 +157,15 @@ func (h Handler) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Reques
 		WriteError(w, r, h.Log, err)
 		return
 	}
+	prefix := Prefix(seat.Workspace, userID)
 	run, err := h.Schedule(r.Context(), func(ctx context.Context, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
-		return h.Registry.StartFileBackfill(ctx, mailbox, userID, source, estimate, enqueue)
+		stored := func(ctx context.Context) error { return Present(ctx, h.Blob, prefix, req.FileRef) }
+		return h.Registry.StartFileBackfill(ctx, mailbox, userID, source, estimate, stored, enqueue)
 	})
+	if errors.Is(err, ErrFileGone) {
+		WriteError(w, r, h.Log, err)
+		return
+	}
 	if err != nil {
 		h.Fail(w, r, err)
 		return

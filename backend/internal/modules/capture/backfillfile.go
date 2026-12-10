@@ -57,7 +57,10 @@ const auditHistoryFile = "history_file_import"
 // same transaction. A run of the same source that ended on an error and kept
 // its page is continued instead. That is what a start again means for a file
 // of thousands of messages.
-func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, enqueue EnqueueBackfill) (BackfillRun, error) {
+//
+// stored runs under the member's file lock. It says whether the file is still
+// there, because a replace that won the lock first has removed it.
+func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, stored func(context.Context) error, enqueue EnqueueBackfill) (BackfillRun, error) {
 	if enqueue == nil {
 		return BackfillRun{}, errors.New("capture: starting a file import needs a scheduler — an unpaged run blocks its connection permanently")
 	}
@@ -73,6 +76,12 @@ func (r *Registry) StartFileBackfill(ctx context.Context, mailbox Mailbox, userI
 	reach := r.now().AddDate(0, -offered[len(offered)-1], 0)
 	var run BackfillRun
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
+		if err := lockMemberFileTx(ctx, tx, userID); err != nil {
+			return err
+		}
+		if err := stored(ctx); err != nil {
+			return err
+		}
 		connID, err := r.connectionForUser(ctx, tx, mailbox, userID)
 		if err != nil {
 			return err
@@ -166,18 +175,46 @@ func fileNameOf(source json.RawMessage) *string {
 // workspace its key lives under.
 type FileSeat struct{ Workspace ids.UUID }
 
+// lockMemberFileTx serializes a start on the member's file with a replace of
+// it. A run is then either visible to the replace or finds the file gone.
+func lockMemberFileTx(ctx context.Context, tx pgx.Tx, userID ids.UserID) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, "capture:history-file:"+userID.String()); err != nil {
+		return fmt.Errorf("capture: locking the member's data file: %w", err)
+	}
+	return nil
+}
+
 // SeatForFileImport answers whether the member may import a file into the
 // mailbox now, before anything is stored. It asks what a start asks, so a
-// refusal comes ahead of a long upload. It refuses while a run is live,
-// because that run may be reading the file an upload would replace. The file is
-// the member's, not the mailbox's, so a file run on any of their mailboxes
-// refuses it too.
+// refusal comes ahead of a long upload.
 func (r *Registry) SeatForFileImport(ctx context.Context, mailbox Mailbox, userID ids.UserID) (FileSeat, error) {
+	return r.fileSeat(ctx, mailbox, userID, nil)
+}
+
+// ReplaceFile runs clear, which removes the member's stored file, only while
+// no run is live, and holds the member's file lock for that long. A start
+// waits for the lock and then finds the file gone, so no run can accept a
+// file that is being replaced.
+func (r *Registry) ReplaceFile(ctx context.Context, mailbox Mailbox, userID ids.UserID, clear func(context.Context) error) error {
+	_, err := r.fileSeat(ctx, mailbox, userID, clear)
+	return err
+}
+
+// fileSeat refuses while a run is live, because that run may be reading the
+// file an upload would replace. The file is the member's, not the mailbox's, so
+// a file run on any of their mailboxes refuses it too. With clear it also
+// holds the member's file lock and runs clear before it lets go.
+func (r *Registry) fileSeat(ctx context.Context, mailbox Mailbox, userID ids.UserID, clear func(context.Context) error) (FileSeat, error) {
 	if err := r.requireCapturingMember(ctx, userID); err != nil {
 		return FileSeat{}, err
 	}
 	var seat FileSeat
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
+		if clear != nil {
+			if err := lockMemberFileTx(ctx, tx, userID); err != nil {
+				return err
+			}
+		}
 		connID, err := r.connectionForUser(ctx, tx, mailbox, userID)
 		if err != nil {
 			return err
@@ -191,6 +228,9 @@ func (r *Registry) SeatForFileImport(ctx context.Context, mailbox Mailbox, userI
 		}
 		if live {
 			return ErrBackfillRunning
+		}
+		if clear != nil {
+			return clear(ctx)
 		}
 		seat.Workspace, err = storekit.StoredKeyWorkspaceOn(ctx, r.db)
 		return err
