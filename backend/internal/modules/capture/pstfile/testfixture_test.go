@@ -30,6 +30,8 @@ type wmsg struct {
 
 type wfolder struct {
 	name, class string
+	role        string // the special role the store records for this folder
+	nid         uint32
 	kids        []*wfolder
 	msgs        []*wmsg
 }
@@ -53,14 +55,15 @@ func buildPST(top *wfolder, o wopts) []byte {
 	if w.o.password {
 		store = append(store, pInt(propPassword, 0xCAFE))
 	}
-	n := w.pc(store)
-	n.nid = nidMessageStore
-	w.addNode(n, 0)
 	root := w.pc([]wprop{pUni(propDisplayName, "Root")})
 	root.nid = nidRootFolder
 	w.addNode(root, 0)
 	w.folderTables(nidRootFolder, []uint32{topNID}, nil, nidRootFolder)
 	w.writeFolder(top, topNID, nidRootFolder, &seq)
+	store = append(store, roleProps(top)...)
+	n := w.pc(store)
+	n.nid = nidMessageStore
+	w.addNode(n, 0)
 	return w.finish()
 }
 
@@ -88,7 +91,35 @@ func (w *pstWriter) folderTables(folder uint32, kids, msgs []uint32, parent uint
 
 func u16s2(s string) []byte { return concat(u16s(s)...) }
 
+// roleProps writes the store's pointers to the folders that carry a role.
+// The junk folder is the fifth value of a multi-valued entry-id list.
+func roleProps(f *wfolder) []wprop {
+	entry := concat(make([]byte, 20), u32(f.nid))
+	var out []wprop
+	switch f.role {
+	case "sent":
+		out = append(out, pBinary(propSentMailEntry, entry))
+	case "deleted":
+		out = append(out, pBinary(propWastebasketEntry, entry))
+	case "junk":
+		const count = 5
+		list := u32(count)
+		for i := range count {
+			list = append(list, u32(uint32(4+4*count+i*len(entry)))...)
+		}
+		for range count {
+			list = append(list, entry...)
+		}
+		out = append(out, wprop{propAdditionalRen, ptBinary | ptMultiBit, list})
+	}
+	for _, k := range f.kids {
+		out = append(out, roleProps(k)...)
+	}
+	return out
+}
+
 func (w *pstWriter) writeFolder(f *wfolder, nid, parent uint32, seq *ids) {
+	f.nid = nid
 	props := []wprop{pUni(propDisplayName, f.name)}
 	if f.class != "" {
 		props = append(props, pUni(propContainerClass, f.class))
