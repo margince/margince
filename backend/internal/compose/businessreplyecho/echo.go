@@ -33,7 +33,7 @@ func New(now func() time.Time) capture.BusinessReplyEcho {
 			return ids.ActivityID{}, false, err
 		}
 		if !send.Unnumbered.IsZero() {
-			if err := comms.NumberBusinessReplyTx(ctx, tx, send.Unnumbered, providerMessageID); err != nil {
+			if err := comms.NumberBusinessReplyTx(ctx, tx, send.Unnumbered, providerMessageID, copiedAt); err != nil {
 				return ids.ActivityID{}, false, err
 			}
 		}

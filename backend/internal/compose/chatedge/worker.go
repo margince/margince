@@ -85,7 +85,7 @@ type Worker[T IngestJob] struct {
 func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) {
 	bound := ctx
 	defer func() {
-		if result == nil {
+		if result == nil || capture.WaitsForAnotherWriter(result) {
 			return
 		}
 		healthErr := database.WithTx(bound, w.Pool, func(tx pgx.Tx) error {
