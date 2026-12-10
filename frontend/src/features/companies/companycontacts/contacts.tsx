@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { api } from "../../../api/client";
 import type { components, paths } from "../../../api/schema";
 import {
@@ -11,7 +11,10 @@ import {
   useListQuery,
 } from "../../../components/listquery";
 import { NewContactAction } from "../../../components/newcontact";
-import { CompanyVCardImport } from "../../../components/vcardimportlink";
+import {
+  CompanyVCardImportAction,
+  VCardImportDrawer,
+} from "../../../components/vcardimport";
 import { Badge } from "../../../design-system/atoms";
 import {
   type HiddenRecords,
@@ -170,6 +173,10 @@ export function CompanyContactsList({
     fetchPage,
   });
 
+  // Which company's import is open: the tab is reused across companies, and a
+  // drawer opened for one must not file contacts under the next.
+  const [importingFor, setImportingFor] = useState<string>();
+
   const narrow = (status: string) => {
     state.setQuery((prev) => ({ ...prev, q: "", filters: { status } }));
   };
@@ -202,7 +209,11 @@ export function CompanyContactsList({
           ) : undefined
         }
         action={
-          newContact ? <CompanyVCardImport companyId={companyId} /> : undefined
+          newContact ? (
+            <CompanyVCardImportAction
+              onOpen={() => setImportingFor(companyId)}
+            />
+          ) : undefined
         }
         // The colleague-by-contact comparison, kept as the diagnostic it is
         // rather than a headline: it answers "where are we thin across the
@@ -272,6 +283,14 @@ export function CompanyContactsList({
       {/* The count is of the whole roster, so it is true only under the
           whole roster: a search or a status narrows the rows above it. */}
       {isWholeRoster(state.query) && <HiddenRecordsFoot hidden={hidden} />}
+      {/* Not in the head's action slot: a narrow viewport moves that slot into
+          a menu, which would remount the drawer and lose its report. */}
+      <VCardImportDrawer
+        key={companyId}
+        open={importingFor === companyId}
+        onClose={() => setImportingFor(undefined)}
+        companyId={companyId}
+      />
     </>
   );
 }

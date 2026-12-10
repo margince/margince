@@ -389,8 +389,7 @@
   min-block-size: var(--modal-close-reason-clearance, 0);
 }
 /* A title with a mark: the line clears the corner, and the mark follows the
-   title's last word instead of the padding the corner rule gives a heading.
-   The line keeps the title's own space below it. */
+   title's last word instead of the padding the corner rule gives a heading. */
 .modal > .drawer-head > .drawer-head-line {
   display: flex;
   flex-wrap: wrap;
@@ -400,9 +399,6 @@
     var(--modal-corner, var(--controlHeight)) +
     var(--space-4)
   );
-}
-.modal > .drawer-head > .drawer-head-line:has(> .modal-title) {
-  margin-bottom: var(--space-3);
 }
 .modal
   > .drawer-head
@@ -556,8 +552,24 @@
 .modal-drawer-wide:not(:has(> .drawer-head)) {
   padding: var(--space-5);
 }
+/* The title and the lines that qualify it sit one step apart; the band, not the
+   title, pays the space to the body. `:where` lets a screen's own head layout win. */
+:where(.modal-drawer > .drawer-head) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.modal-drawer > .drawer-head > .modal-title,
+.modal-drawer > .drawer-head > .drawer-head-line {
+  margin-block: 0;
+}
 .modal-drawer:not(.modal-drawer-wide) > .drawer-head {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+}
+.modal-drawer:not(.modal-drawer-wide) > .drawer-foot {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
 }
 /* The room a field's focus glow draws in, which the body's scroll would clip. */
 .modal-drawer:not(.modal-drawer-wide) > .drawer-body {
@@ -570,7 +582,6 @@
   z-index: 1;
   padding: var(--space-5) var(--space-5) var(--space-4);
   background: var(--ground);
-  border-bottom: 1px solid var(--borderSubtle);
 }
 .modal-drawer-wide > .drawer-body {
   padding: var(--space-5);
@@ -584,6 +595,12 @@
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
   background: var(--ground);
+}
+/* The seams between the bands, at every width: the body scrolls between them. */
+.modal-drawer > .drawer-head {
+  border-bottom: 1px solid var(--borderSubtle);
+}
+.modal-drawer > .drawer-foot {
   border-top: 1px solid var(--borderSubtle);
 }
 /* A form or drawer whose body is one `.form-stack` scrolls that body, keeping
@@ -788,7 +805,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--gapActions);
-  margin-top: 18px;
+  margin-top: var(--space-4);
 }
 
 /* A verb that is neither the confirm nor the cancel goes to the far end of the

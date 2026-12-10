@@ -13,7 +13,7 @@ import type { MessageKey } from "../i18n/en";
 import type { RequiredGrant } from "../lib/capability";
 import { writeFailureKey } from "../lib/connectivity";
 import { binding, shortcutTip } from "../lib/keymap";
-import { leaveCreateForm } from "../lib/listreturn";
+import { leaveReservedPage, replaceReservedPage } from "../lib/listreturn";
 import {
   ProblemError,
   problemCodeOf,
@@ -120,10 +120,8 @@ export function CreateAction<Created extends { id: string }>({
   primary?: boolean;
   // Draws the verb as a card's text link. See NewRecordButton.
   link?: boolean;
-  // The grant the create asks. Required, so no create opens a form its save
-  // would refuse: a seat without it sees the verb refused with the reason. The
-  // verb stays visible, because a hidden create reads as "there is nothing to
-  // add".
+  // The grant the create asks, so no form opens that its save would refuse.
+  // A seat without it sees the verb refused: hidden reads as "nothing to add".
   requires: RequiredGrant;
   // A refusal the caller knows beside the grant, with its own sentence; it
   // refuses the verb whatever the grant says.
@@ -160,9 +158,8 @@ export function CreateAction<Created extends { id: string }>({
   // See useCreateRecord: the record this create is about, when it is not the
   // record being created.
   aboutId?: string;
-  // Duplicate (409) dedupe: given the problem's code + collided record id,
-  // builds the route to that record. Absent screens simply never show the
-  // "view existing" link.
+  // A duplicate (409): the route to the collided record, from the problem's
+  // code and its id. Without it the "view existing" link never shows.
   resolveExisting?: (code: string, id: string) => Route;
 }>) {
   const t = useT();
@@ -182,7 +179,7 @@ export function CreateAction<Created extends { id: string }>({
   const refusedAtAddress = refused && listCreate?.open === true;
   useEffect(() => {
     if (refusedAtAddress) {
-      leaveCreateForm(screen, writers);
+      leaveReservedPage(screen, writers);
     }
   }, [refusedAtAddress, screen, writers]);
   const shown = useSettledOpen(creating, catalogOfScreen(screen));
@@ -208,15 +205,17 @@ export function CreateAction<Created extends { id: string }>({
         setSaved((n) => n + 1);
         return;
       }
-      close();
+      // Not a step back: it lands a task later, after the jump to the new
+      // record, and would undo it.
+      close(replaceReservedPage);
     },
     onCreated,
   });
-  function close() {
+  function close(leave: typeof leaveReservedPage) {
     opening.current += 1;
     setCreating(false);
     if (listCreate) {
-      leaveCreateForm(screen, writers);
+      leave(screen, writers);
     }
   }
   const existing =
@@ -266,7 +265,7 @@ export function CreateAction<Created extends { id: string }>({
         // A refusal that lands while the dialog is open closes it. A verb the
         // reader may no longer take must not stay one press from the server.
         open={shown && settled && !refused}
-        onClose={close}
+        onClose={() => close(leaveReservedPage)}
         title={title ?? label}
         fields={fields}
         pending={mutation.isPending}

@@ -8277,31 +8277,87 @@ export const en = {
   "vcardImport.action": "Import vCards",
   "vcardImport.title": "Import business cards",
   "vcardImport.fileLabel": "vCard file or card photo",
-  "vcardImport.whichFile":
-    "A .vcf file, the contact export format of phones and mail clients, or a photo of one or more business cards. A vCard comes from its owner, so imported vCards skip approval. A photo is read by a model and can be wrong, so every card read from a photo waits for your approval.",
-  "vcardImport.choose": "Select file or photo",
-  "vcardImport.working": "Reading cards…",
-  "vcardImport.noCards": "The file contains no cards.",
+  "vcardImport.fileLabelVcard": "vCard file",
+  "vcardImport.acceptsVcard": ".vcf files only",
+  "vcardImport.dropVcard": "Drop a vCard here",
+  "vcardImport.accepts": ".vcf, JPG, PNG, GIF or WebP",
+  "vcardImport.drop": "Drop a vCard or a card photo here",
+  "vcardImport.choose": "or choose a file",
+  "vcardImport.ways": "How each file is imported",
+  "vcardImport.way.vcard": "vCard file (.vcf)",
+  "vcardImport.way.vcardBody":
+    "Written straight in, because a vCard comes from its owner.",
+  "vcardImport.way.vcardBadge": "No approval",
+  "vcardImport.way.photo": "Card photo",
+  "vcardImport.way.photoBody":
+    "Margince reads up to {max} cards in one photo. A reading can be wrong, so each card waits for your approval in the Worklist.",
+  "vcardImport.way.photoBadge": "Needs approval",
+  "vcardImport.way.photoCompany": "Card photos are filed under no company.",
+  "vcardImport.way.photoCompanyLink": "Import them from the Contacts list.",
+  "vcardImport.readingPhoto": "Reading the photo…",
+  "vcardImport.readingPhotoBody": "This can take a while.",
+  "vcardImport.readingFile": "Importing {name}…",
+  "vcardImport.photoAlt": "Card photo: {name}",
+  "vcardImport.leaveBody":
+    "The import goes on, but its result is not shown again.",
+  "vcardImport.noCards":
+    "No cards in this file. Check that it is a .vcf export from a phone or mail client.",
+  "vcardImport.csvImport": "Import a spreadsheet as CSV",
   "vcardImport.failed": "The cards were not imported.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince reads JPEG, PNG, GIF and WebP photos. Save any other image, such as a HEIC or HEIF photo, as JPEG or PNG, then upload that.",
+  "vcardImport.photoRefused.tooLarge":
+    "The photo is too large to read. Send a smaller photo.",
+  "vcardImport.photoRefused.notReadable":
+    "The photo could not be read. Try a sharper photo of the cards. If no photo can be read, ask an admin to set up a model that reads images.",
+  "vcardImport.photoRefused.tooManyCards":
+    "The photo shows more than {max} cards. Photograph fewer cards at a time.",
+  "vcardImport.photoRefused.noCards":
+    "No business card could be read in the photo. Try a sharper, better lit photo.",
+  "vcardImport.photoRefused.noModel":
+    "This installation has no model set up to read photos. Import a .vcf file instead, or ask an admin to set up a model.",
+  "vcardImport.total_one": "{count} card",
+  "vcardImport.total_other": "{count} cards",
+  "vcardImport.count.created_one": "{count} added",
+  "vcardImport.count.created_other": "{count} added",
+  "vcardImport.count.updated_one": "{count} updated",
+  "vcardImport.count.updated_other": "{count} updated",
+  "vcardImport.count.needsReview_one": "{count} possible duplicate",
+  "vcardImport.count.needsReview_other": "{count} possible duplicates",
+  "vcardImport.count.proposed_one": "{count} waiting for approval",
+  "vcardImport.count.proposed_other": "{count} waiting for approval",
+  "vcardImport.count.skipped_one": "{count} skipped",
+  "vcardImport.count.skipped_other": "{count} skipped",
   "vcardImport.outcome.created": "Added",
   "vcardImport.outcome.updated": "Updated",
   "vcardImport.outcome.needsReview": "Possible duplicate",
   "vcardImport.outcome.proposed": "Waiting for approval",
   "vcardImport.outcome.skipped": "Skipped",
+  "vcardImport.tally.imported_one": "{count} field imported",
+  "vcardImport.tally.imported_other": "{count} fields imported",
+  "vcardImport.tally.replaced_one": "{count} replaced",
+  "vcardImport.tally.replaced_other": "{count} replaced",
+  "vcardImport.tally.kept_one": "{count} kept",
+  "vcardImport.tally.kept_other": "{count} kept",
+  "vcardImport.fieldsOf": "Fields from {name}'s card",
   "vcardImport.field.imported": "Imported",
-  "vcardImport.field.replaced": "Replaced, old value can be restored",
+  "vcardImport.field.replaced": "Replaced",
+  "vcardImport.field.restorable":
+    "The old value of a replaced field can be restored.",
   "vcardImport.field.kept": "Record value kept",
-  "vcardImport.field.notInCard": "Not in the card",
-  "vcardImport.next": "Next vCard",
+  "vcardImport.field.notInCard": "Not in the card:",
+  "vcardImport.next": "Import another",
+  "vcardImport.done": "Done",
   "vcardImport.staged_one":
-    "{count} card waits for your answer in the Worklist. It expires after 30 days.",
+    "{count} card waits for your answer in the Worklist",
   "vcardImport.staged_other":
-    "{count} cards wait for your answer in the Worklist. They expire after 30 days.",
+    "{count} cards wait for your answer in the Worklist",
+  "vcardImport.staged.expiry": "A card nobody answers expires after 30 days.",
   "vcardImport.staged.open": "Open the Worklist",
-  "vcardImport.forCompany": "Contacts created from these cards work for",
+  "vcardImport.forCompany": "New contacts are filed under",
   "vcardImport.companyPhotoTitle": "Photos are not filed under a company",
   "vcardImport.companyPhoto":
-    "A card read from a photo waits for your approval and is filed under no company. Choose a .vcf file here, or import the photo from the contacts list.",
+    "A card read from a photo waits for your approval and is filed under no company. Choose a .vcf file here, or import the photo from the Contacts list.",
   "create.saveContact": "Create contact",
   "create.saveAnother": "Create and add another",
   "create.reachBy": "Reach them by",
@@ -8896,7 +8952,7 @@ export const en = {
   "compose.businessReply.no_reply_right":
     "The account owner has not allowed replies from here. Answer in the messaging app.",
   "compose.businessReply.window_closed":
-    "Replies from here are possible for 24 hours after the customer’s last message. Answer in the messaging app.",
+    "No customer message is recent enough for a reply from here. You can reply once the customer writes again.",
   "compose.businessReply.account_offline":
     "This business account is not connected, so no reply can go out as it.",
   "invitation.answer.label": "Answer the invitation",
@@ -22837,6 +22893,8 @@ export const en = {
     "No mailbox is connected to send from. Connect your mailbox in your settings.",
   "deliveryReason.cannotSend":
     "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
+  "deliveryReason.replyWindowClosed":
+    "The customer’s reply window closed before this reply went out. Reply again once the customer writes.",
   "deliveryReason.sharedMailbox":
     "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
   "deliveryReason.senderInactive":

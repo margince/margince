@@ -146,6 +146,8 @@ const ADDRESSED_VIEWS = [
   // still meets AA on its own ground. A glyph with no name fails silently, and
   // it fails for the readers who cannot see the glyph.
   "contacts/p-anna",
+  // The list with its import drawer open: two ways in, each with its badge.
+  "contacts/import",
   "deals/d-fleet",
   // The results screen with hits on it: groups, a type filter and links per
   // row. A reader lands on it by searching, not through the nav, so no other

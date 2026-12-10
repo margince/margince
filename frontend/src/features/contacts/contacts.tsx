@@ -14,6 +14,12 @@ import {
   tagsColumn,
   useOwnerTagChips,
 } from "../../components/recordlist";
+import { VCardImportDrawer } from "../../components/vcardimport";
+import {
+  useVCardImportRefusal,
+  VCARD_COMPANY_DIAL,
+  VCardImportAction,
+} from "../../components/vcardimportlink";
 import { Badge } from "../../design-system/atoms";
 import { Avatar } from "../../design-system/avatar";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
@@ -21,14 +27,11 @@ import { useListRefusal } from "../../design-system/listtable";
 import { useLocale, useT } from "../../i18n";
 import { salutationFilter } from "../../lib/contactsalutation";
 import { CONTACTS_INITIAL_SORT } from "../../lib/listopenings";
+import { leaveReservedPage } from "../../lib/listreturn";
 import { useViewerId } from "../../lib/session";
+import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
-import {
-  useVCardImportRefusal,
-  VCardImportAction,
-  VCardImportPage,
-} from "../import/vcard-import";
 import {
   SavedViewsFailure,
   SaveViewAction,
@@ -65,20 +68,44 @@ function ContactName({
   );
 }
 
-// `#/contacts/import` is this screen's reserved segment (app/nav.ts), so the
-// list's reads never start for the import page.
+// `#/contacts/new` and `#/contacts/import` are this list with its create form
+// or its import drawer open over it (app/reservedpages.ts).
 export function ContactsScreen({
   importing = false,
   startCreating = false,
 }: Readonly<{ importing?: boolean; startCreating?: boolean }>) {
-  return importing ? (
-    <VCardImportPage />
-  ) : (
-    <ContactsList startCreating={startCreating} />
+  return <ContactsList startCreating={startCreating} importing={importing} />;
+}
+
+// Not in the head's action slot: a narrow viewport moves that slot into a
+// menu, which would remount the drawer and lose its report.
+function ContactImportDrawer({ open }: Readonly<{ open: boolean }>) {
+  const writers = useAddressWriters();
+  const [dials] = useUrlParams();
+  const companyId = dials.get(VCARD_COMPANY_DIAL);
+  // A `company` dial on this address closes the drawer to that company's
+  // Contacts tab.
+  const close = () =>
+    companyId === undefined
+      ? leaveReservedPage("contacts", writers)
+      : writers.navigateReplacing({
+          screen: "companies",
+          id: companyId,
+          id2: "contacts",
+        });
+  return (
+    <VCardImportDrawer open={open} onClose={close} companyId={companyId} />
   );
 }
 
-function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
+// The import drawer's company names where new contacts go; the list must not
+// send it to the server as a filter.
+const CONTACTS_SCREEN_DIALS: readonly string[] = [VCARD_COMPANY_DIAL];
+
+function ContactsList({
+  startCreating,
+  importing,
+}: Readonly<{ startCreating: boolean; importing: boolean }>) {
   const t = useT();
   const pageName = usePageName("contacts");
   const { locale } = useLocale();
@@ -91,6 +118,7 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
   const state = useListQuery<Contact>({
     key: CONTACTS_LIST_KEY,
     initialSort: CONTACTS_INITIAL_SORT,
+    screenDials: CONTACTS_SCREEN_DIALS,
     fetchPage: fetchContactsPage,
     readsAtOffset: { rowKey: (contact) => contact.id },
   });
@@ -244,6 +272,7 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
           ...(viewerId ? [sharedWithMeView()] : []),
         ]}
       />
+      <ContactImportDrawer open={importing} />
     </div>
   );
 }
