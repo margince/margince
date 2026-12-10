@@ -30,6 +30,12 @@ import type { ScheduledSend, Status } from "./scheduledqueue";
 import { isParkedRelease, ParkedVerbs } from "./scheduledsends.parked";
 import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
 import { StatusBadge } from "./scheduledsends.status";
+import {
+  isStoppedBeforeSending,
+  isUndelivered,
+  UndeliveredLine,
+  UndeliveredVerbs,
+} from "./scheduledsends.undelivered";
 import { heldSendReview, isCommunicationReview } from "./sendreview";
 
 // Why a human has to look at it, in the contract's own closed set. Rendered as
@@ -278,9 +284,12 @@ export function DeliveryLine({
           })}
         </p>
       )}
-      {send.status === "released" && send.delivery_status === "in_progress" && (
-        <p className="t-caption">{t("sched.sending")}</p>
-      )}
+      {isUndelivered(send) && <UndeliveredLine send={send} />}
+      {send.status === "released" &&
+        send.delivery_status === "in_progress" &&
+        !isUndelivered(send) && (
+          <p className="t-caption">{t("sched.sending")}</p>
+        )}
       {send.delivery_status === "parked" && (
         <p className="scheduledsends-held">
           {t(
@@ -297,7 +306,7 @@ export function DeliveryLine({
           )}
         </p>
       )}
-      {copyId && openSource && (
+      {copyId && openSource && !isStoppedBeforeSending(send) && (
         <Button variant="ghost" onClick={() => openSource(copyId)}>
           {t("sched.openSent")}
         </Button>
@@ -349,6 +358,9 @@ function RowSide({
           subject={sendTitle(send, t)}
           onDiscard={onDelete}
         />
+      )}
+      {isUndelivered(send) && (
+        <UndeliveredVerbs send={send} subject={sendTitle(send, t)} />
       )}
       {STILL_MOVABLE.has(send.status) && (
         <div className="scheduledsends-verbs">

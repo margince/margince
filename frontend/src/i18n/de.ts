@@ -16665,6 +16665,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "audit.kind.chat_member_room": "Private Unterhaltung",
   "audit.kind.chat_post_item": "Kanalaktualisierung",
   "audit.kind.chat_root": "Kanalunterhaltung",
+  "audit.kind.comms_outbound": "E-Mail-Versand",
   "audit.kind.chat_send_attempt": "Nachrichtenversand",
   "audit.kind.chat_team_installation": "Teams-Installation",
   "audit.kind.chat_team_thread": "Teams-Unterhaltung",
@@ -23089,6 +23090,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.notSent": "Nicht gesendet",
+  "sched.notSentYet":
+    "Noch nicht gesendet. Margince versucht es erneut (Versuch {attempt} von {max}).",
+  "sched.notSentYetFirst": "Noch nicht gesendet. Margince versucht es gleich.",
+  "sched.status.notSentYet": "Noch nicht gesendet",
+  "sched.retryNow": "Jetzt erneut versuchen",
+  "sched.retryNowFor": "Jetzt erneut versuchen: {subject}",
+  "sched.cancelSending": "Senden abbrechen",
+  "sched.cancelSendingFor": "Senden abbrechen: {subject}",
+  "sched.retryingNow":
+    "Neuer Versuch läuft. Die Zeile zeigt, wie es weitergeht.",
+  "sched.sendingCancelled":
+    "Gestoppt. Die Nachricht liegt wieder in deinen Entwürfen.",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
   "sched.sentAgain":

@@ -12,12 +12,18 @@ import {
   type ScheduledSend,
   useScheduledSends,
 } from "./scheduledqueue";
+import {
+  isUndelivered,
+  UndeliveredLine,
+  UndeliveredVerbs,
+} from "./scheduledsends.undelivered";
 
 /**
  * Says which scheduled entry a message came from, so a sender comparing it
  * with a similar held message can tell the two apart. A parked delivery did
  * not leave, so its line says the message was not sent, unless the provider
- * may have taken it. The queue lists only the sender's own entries, so a
+ * may have taken it. A delivery still trying says so, and offers to try again
+ * now or stop. The queue lists only the sender's own entries, so a
  * message anyone else reads draws nothing.
  */
 export function ScheduledOrigin({
@@ -31,6 +37,14 @@ export function ScheduledOrigin({
     ? queue.data.find((send) => activityId && send.activity_id === activityId)
     : undefined;
   if (!entry) return null;
+  if (isUndelivered(entry)) {
+    return (
+      <div>
+        <UndeliveredLine send={entry} className="t-caption" />
+        <UndeliveredVerbs send={entry} subject={entry.subject} />
+      </div>
+    );
+  }
   return (
     <p className="t-caption">
       {t(originKey(entry.delivery_status, entry.delivery_reason_code), {

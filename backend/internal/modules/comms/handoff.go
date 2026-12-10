@@ -56,6 +56,16 @@ func (d *Dispatcher) authorizedHandoff(ctx context.Context, del Delivery, seam s
 		return receipt, outcome, wait, err
 	}
 	defer permit.Close(ctx)
+	// A sender's cancel commits under this same lease. An attempt loaded before
+	// it must not hand a withdrawn message to the provider.
+	pending, err := d.store.StillPending(bounded, del.ID)
+	if err != nil {
+		outcome, wait, err := d.retry(ctx, del.ID, err)
+		return receipt, outcome, wait, err
+	}
+	if !pending {
+		return receipt, OutcomeSkipped, 0, nil
+	}
 	if outcome, wait, err := d.gateRecheckedTicket(bounded, del, issued, permit.Ticket()); outcome != outcomeUndecided || err != nil {
 		return receipt, outcome, wait, err
 	}

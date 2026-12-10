@@ -7997,6 +7997,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduled-sends/{id}/retry-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try the delivery of a fired message again now.
+         * @description Moves the delivery's queued attempt to run now instead of at its next retry time. It queues
+         *     no second attempt, and the attempt passes the same send checks as any other. Only the human
+         *     sender may ask.
+         *
+         *     It answers 409 when no attempt is queued: the delivery is sent, parked, canceled or being
+         *     attempted right now. Another user's message answers 404.
+         */
+        post: operations["retryScheduledSendDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduled-sends/{id}/cancel-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a fired message whose delivery has not reached the provider.
+         * @description Stops the delivery, archives the email saved when the message fired, and puts the message
+         *     back in the sender's drafts for the place it was written from. The scheduled message ends
+         *     `cancelled`. No provider call is made. Only the human sender may ask.
+         *
+         *     It answers 409 when an attempt holds the delivery or has started the handover to the
+         *     provider (`delivery_handover_started`): the message is on its way and can no longer be
+         *     stopped. It also answers 409 when the sender already holds a draft for that place, and
+         *     when the delivery is sent or parked. Another user's message answers 404.
+         */
+        post: operations["cancelScheduledSendDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mail-drafts": {
         parameters: {
             query?: never;
@@ -49674,6 +49732,25 @@ export interface components {
              */
             delivery_reason_code?: string | null;
             /**
+             * @description How many delivery attempts have started, present once the message fired. While
+             *     `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+             *     them reached the provider.
+             */
+            delivery_attempts?: number;
+            /** @description The most attempts the delivery makes before it gives up. Present with `delivery_attempts`. */
+            delivery_max_attempts?: number;
+            /**
+             * @description True once an attempt began handing the message to the provider, so it may already be on
+             *     its way. While it is false and `delivery_status` is `in_progress`, the message has not
+             *     left and `cancelScheduledSendDelivery` can still stop it.
+             */
+            delivery_handover_started?: boolean;
+            /**
+             * @description The sentence the delivery recorded for its latest failed attempt, present only while
+             *     `delivery_status` is `in_progress`.
+             */
+            delivery_last_fault?: string | null;
+            /**
              * @description The caller may send the parked message again with `sendScheduledSendAgain`. False once it
              *     was sent again, for a message an agent wrote, and for any caller but its human sender.
              */
@@ -82152,6 +82229,78 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    retryScheduledSendDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scheduled message, with its delivery state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSend"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description No attempt is queued for this delivery. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    cancelScheduledSendDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The canceled scheduled message. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSend"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The message can no longer be stopped, or the sender already holds a draft for its place. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
         };
     };
