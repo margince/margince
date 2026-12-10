@@ -250,7 +250,8 @@ const (
 	// Raised by 5 for the deal status seam handing the committee's coverage
 	// risks to the verdict driver beside its seats.
 	// Raised by 65 for the seam behind "Try again now" and "Cancel sending".
-	composeRootProductionLines = 234_691
+	// The opening reader binds saved choices and validation names to the private draft seams.
+	composeRootProductionLines = 234_698
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -332,7 +333,8 @@ const (
 	// Raised by 54 for the take-over refusal that names why the mail is not
 	// read, which drives the unexported take-over handler and refusal.
 	// Real reader-cache and greeting cases exercise the private composition.
-	composeRootTestLines = 370_228
+	// Saved greeting choices are checked against the sender’s own private mail.
+	composeRootTestLines = 370_264
 )
 
 // A read under these floors stopped early or read the wrong place, and would

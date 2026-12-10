@@ -3,7 +3,7 @@
 # Writing and sending mail
 
 ### How does a draft address a contact?
-When you have written to this contact before, a draft uses the greeting from your own most recent email, including a title. It uses that opening only when it names this contact and matches the draft's language. A colleague's greeting and the recipient's signature do not set yours. A group message keeps a group greeting.
+When you have written to this contact before, a draft uses the greeting from your own most recent email, including a title. The opening must name this contact and match the draft's language. Saved **Salutation** and **Formal** or **Familiar** choices win, while a greeting in **Formal** keeps the titles. A colleague's greeting and the recipient's signature do not set yours. A group message keeps a group greeting.
 
 With no such opening, a draft in **Formal** uses the contact's saved **Salutation**. In English, **Mr** gives “Dear Mr Smith,” and **Ms** gives “Dear Ms Smith,”. In German, the same choices give “Sehr geehrter Herr Smith,” and “Sehr geehrte Frau Smith,”. **No gendered salutation** and **Not set** keep a greeting with the full name. A draft in **Familiar** uses the first name. Margince never chooses this field from a name or an email signature.
 
