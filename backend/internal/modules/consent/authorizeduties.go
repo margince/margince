@@ -23,8 +23,8 @@ type stagedDuties struct {
 }
 
 // stagedAdvertisingDuties reads the newest staging set of a delivery. A body
-// under a marketing claim always carries the footer; under any other claim it
-// carries it exactly when that set owed it (DecisionSet.OwesAdvertisingDuties).
+// under a marketing claim always carries the footer. Under any other claim it
+// carries it only when that set owed it (DecisionSet.OwesAdvertisingDuties).
 func stagedAdvertisingDuties(ctx context.Context, tx pgx.Tx, deliveryID ids.UUID) (stagedDuties, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT coalesce(subject_kind, ''), coalesce(requested_category, ''), resolved_category,

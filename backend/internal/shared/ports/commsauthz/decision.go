@@ -293,11 +293,9 @@ func (s DecisionSet) Allowed() bool {
 // as marketing to a recipient it identified. An address no record answers for
 // is refused for want of a subject, never advertised to.
 //
-// A recipient whose refusal binds (WouldRefuse under its mode) receives the
-// message only if the sender sends it anyway, and that send goes out as the
-// kind the sender claimed. So such a recipient counts only under a marketing
-// claim, or under none. A refusal that does not bind, as in observe mode, may
-// still send, so it counts.
+// A recipient whose refusal binds gets the message only through a send anyway.
+// That send goes out as the claimed kind, so such a recipient counts only under
+// a marketing claim or none. A refusal that does not bind may still send.
 func (s DecisionSet) OwesAdvertisingDuties(claimed Category) bool {
 	asClaimed := claimed != "" && claimed != CategoryMarketing
 	for _, d := range s.Decisions {

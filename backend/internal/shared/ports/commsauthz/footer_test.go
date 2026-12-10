@@ -69,8 +69,7 @@ func TestEachRecipientsFooterFindingCarriesTheirOwnProvision(t *testing.T) {
 
 // A recipient whose refusal binds gets the message only through a send anyway,
 // which goes out as claimed. A recipient allowed as marketing still owes the
-// duties, and so does a refusal that does not bind, every marketing claim and a
-// message claiming nothing.
+// duties. So do a refusal that does not bind, a marketing claim and no claim.
 func TestARefusedRecipientOwesAdvertisingDutiesOnlyAsClaimed(t *testing.T) {
 	refused := Decision{SubjectKind: "contact", Resolved: CategoryMarketing, Verdict: VerdictReview, Mode: ModeEnforce}
 	observed := Decision{SubjectKind: "contact", Resolved: CategoryMarketing, Verdict: VerdictReview, Mode: ModeObserve}

@@ -35,7 +35,7 @@ func sendAnywayDelivery(t *testing.T, c *consentEnv, message AnyMap) (body, head
 
 // A deal follow-up sent anyway goes out as a deal follow-up: no unsubscribe or
 // preference link and no List-Unsubscribe header. The decision rows still show
-// that the engine read it as marketing and that a person overruled it.
+// that the engine read it as marketing and that the sender overruled it.
 //
 // Mutation: read advertising duties from the resolved category alone again and
 // the delivery carries the footer and the header.
