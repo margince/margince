@@ -29,6 +29,8 @@ type fakeStore struct {
 	payloadClearErr error
 	delivery        Delivery
 	loadErr         error
+	// closedMeanwhile says a sender's cancel committed after the load.
+	closedMeanwhile bool
 
 	sent   string
 	parked string
@@ -113,6 +115,11 @@ func (f *fakeStore) MarkInFlight(_ context.Context, _ ids.UUID) error {
 	at := testNow
 	f.delivery.InFlightAt = &at
 	return nil
+}
+
+// StillPending answers for a delivery the test did or did not close after its load.
+func (f *fakeStore) StillPending(_ context.Context, _ ids.UUID) (bool, error) {
+	return !f.closedMeanwhile, nil
 }
 
 // ClearPayloadRef records that the one-time link material was retired, so a

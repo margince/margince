@@ -2008,6 +2008,8 @@
     "sendOffer": "offers",
     "sendPrivacyNotice": "consent",
     "sendScheduledSendAgain": "activities",
+    "retryScheduledSendDelivery": "activities",
+    "cancelScheduledSendDelivery": "activities",
     "setActivityAudience": "activities",
     "setActivityDealRelevance": "activities",
     "setActivityDisposition": "activities",

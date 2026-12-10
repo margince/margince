@@ -11878,6 +11878,72 @@ paths:
         '409': { $ref: '#/components/responses/SendRefused' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /scheduled-sends/{id}/retry-delivery:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Activities]
+      operationId: retryScheduledSendDelivery
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # moves a message a user wrote to leave now, as that user
+      summary: Try the delivery of a fired message again now.
+      description: |
+        Moves the delivery's queued attempt to run now instead of at its next retry time. It queues
+        no second attempt, and the attempt passes the same send checks as any other. Only the human
+        sender may ask.
+
+        It answers 409 when no attempt is queued: the delivery is sent, parked, cancelled or being
+        attempted right now. Another user's message answers 404.
+      responses:
+        '200':
+          description: The scheduled message, with its delivery state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduledSend' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: No attempt is queued for this delivery.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /scheduled-sends/{id}/cancel-delivery:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Activities]
+      operationId: cancelScheduledSendDelivery
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security   # stops a message a user wrote and returns it to that user's drafts
+      summary: Stop a fired message whose delivery has not reached the provider.
+      description: |
+        Stops the delivery, archives the email saved when the message fired, and puts the message
+        back in the sender's drafts for the place it was written from. The scheduled message ends
+        `cancelled`. No provider call is made. Only the human sender may ask.
+
+        It answers 409 when an attempt holds the delivery or has started the handover to the
+        provider (`delivery_handover_started`): the message is on its way and can no longer be
+        stopped. It also answers 409 when the sender already holds a draft for that place, and
+        when the delivery is sent or parked. Another user's message answers 404.
+      responses:
+        '200':
+          description: The cancelled scheduled message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduledSend' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The message can no longer be stopped, or the sender already holds a draft for its place.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /mail-drafts:
     get:
       tags: [Activities]
@@ -69097,6 +69163,27 @@ components:
           description: |
             What stopped the delivery, as a code, present only when `delivery_status` is `parked`.
             The codes are those of `EmailDelivery.reason_code`.
+        delivery_attempts:
+          type: integer
+          description: |
+            How many delivery attempts have started, present once the message fired. While
+            `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+            them reached the provider.
+        delivery_max_attempts:
+          type: integer
+          description: |
+            The most attempts the delivery makes before it gives up. Present with `delivery_attempts`.
+        delivery_handover_started:
+          type: boolean
+          description: |
+            True once an attempt began handing the message to the provider, so it may already be on
+            its way. While it is false and `delivery_status` is `in_progress`, the message has not
+            left and `cancelScheduledSendDelivery` can still stop it.
+        delivery_last_fault:
+          type: [string, 'null']
+          description: |
+            The sentence the delivery recorded for its latest failed attempt, present only while
+            `delivery_status` is `in_progress`.
         can_send_again:
           type: boolean
           description: |

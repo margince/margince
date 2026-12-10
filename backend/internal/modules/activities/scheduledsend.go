@@ -179,10 +179,21 @@ type ScheduledSend struct {
 	DeliveryStatus  string
 	DeliveryOutcome string
 	SentAt          *time.Time
+	// How far the delivery got: attempts started, the ladder's length, whether
+	// an attempt began the handover to the provider, and the sentence the latest
+	// failed attempt recorded. DeliveryHasState is false before the fire.
+	DeliveryHasState        bool
+	DeliveryAttempts        int
+	DeliveryMaxAttempts     int
+	DeliveryHandoverStarted bool
+	DeliveryLastFault       string
 	// DeliveryID is the delivery the fire staged, zero before the fire.
 	// CanSendAgain says the caller may send it again (mailresend.Parked).
-	DeliveryID   ids.UUID
-	CanSendAgain bool
+	DeliveryID ids.UUID
+	// CurrentDeliveryID is the delivery the message stands on now: the repeat
+	// "Send again" made, or DeliveryID when there is none.
+	CurrentDeliveryID ids.UUID
+	CanSendAgain      bool
 	// ReviewID is the live review over this message's refusal, or zero, and
 	// ReviewActions what the caller may do about it.
 	ReviewID      ids.UUID

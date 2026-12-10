@@ -59,7 +59,11 @@ func scheduledSendColumns(sendAgain string) string {
 	` + deliveryStateExpr + `,
 	` + deliveryOutcomeExpr + `,
 	` + deliverySentAtExpr + `,
-	` + sendAgain + ` AS can_send_again, delivery_id`
+	` + sendAgain + ` AS can_send_again, delivery_id,
+	` + deliveryAttemptsExpr + `,
+	` + deliveryHandoverExpr + `,
+	` + deliveryFaultExpr + `,
+	` + currentDeliverySQL + ` AS current_delivery_id`
 }
 
 // ListScheduledSends returns the caller's pending and held messages.
@@ -106,7 +110,17 @@ func (s *Store) ListScheduledSends(ctx context.Context, status string) ([]Schedu
 		return nil, err
 	}
 	s.stampReviews(ctx, out)
+	s.stampLadder(out)
 	return out, nil
+}
+
+// stampLadder tells each fired row how long its delivery's ladder is.
+func (s *Store) stampLadder(rows []ScheduledSend) {
+	for i := range rows {
+		if rows[i].DeliveryHasState {
+			rows[i].DeliveryMaxAttempts = s.deliveryMaxAttempts
+		}
+	}
 }
 
 // stampReviews fills in the review standing over each held message.
@@ -183,6 +197,7 @@ func (s *Store) GetScheduledSend(ctx context.Context, id ids.UUID) (ScheduledSen
 	}
 	one := []ScheduledSend{out}
 	s.stampReviews(ctx, one)
+	s.stampLadder(one)
 	return one[0], nil
 }
 
@@ -394,6 +409,10 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		outcome    *string
 		sentAt     *time.Time
 		deliveryID *ids.UUID
+		attempts   *int
+		handover   *bool
+		fault      *string
+		current    *ids.UUID
 		// SQL NULL on a reply row, which the origin-shape CHECK requires: a
 		// reply's records come from its anchor, and the ones it adds beyond
 		// those travel in also_links, which the fire reads and this does not.
@@ -404,7 +423,7 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 		&row.ID, &row.Status, &row.ScheduledAt, &row.ScheduledTZ, &row.ScheduledWall, &row.OriginKind,
 		&anchor, &payloadRaw, &row.ScheduledBy, &activityID,
 		&heldReason, &row.Version, &row.CreatedAt, &row.UpdatedAt, &originLinks, &additionalLinks, &row.PayloadVersion, &row.PrincipalKind,
-		&delivery, &outcome, &sentAt, &row.CanSendAgain, &deliveryID,
+		&delivery, &outcome, &sentAt, &row.CanSendAgain, &deliveryID, &attempts, &handover, &fault, &current,
 	); err != nil {
 		return ScheduledSend{}, fmt.Errorf("scheduled send: reading a row: %w", err)
 	}
@@ -441,6 +460,15 @@ func scanScheduledSend(rows pgx.Rows) (ScheduledSend, error) {
 	if deliveryID != nil {
 		row.DeliveryID = *deliveryID
 	}
+	if current != nil {
+		row.CurrentDeliveryID = *current
+	}
+	row.DeliveryHasState = attempts != nil
+	if attempts != nil {
+		row.DeliveryAttempts = *attempts
+	}
+	row.DeliveryHandoverStarted = handover != nil && *handover
+	row.DeliveryLastFault = derefString(fault)
 	row.Subject = payload.Subject
 	row.Recipients = payload.Recipients
 	row.Cc = payload.Cc

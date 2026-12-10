@@ -127,6 +127,9 @@ type Store struct {
 	// reviewLookup answers which review stands over a held message, so a row
 	// can offer a route to the work that would unstop it.
 	reviewLookup ReviewLookup
+	// deliveryMaxAttempts is how many attempts one delivery gets before it
+	// parks. Injected because comms and the job runner own the ladder.
+	deliveryMaxAttempts int
 	// ownerMailbox lets the quiet-record scan ask whether an owner's mail is
 	// visible; nil scans without asking (WithOwnerMailbox).
 	ownerMailbox *OwnerMailbox
@@ -172,6 +175,14 @@ func NewStore(db *database.DB) *Store {
 func (s *Store) WithHeldNotifier(notifier HeldNotifier) *Store {
 	clone := *s
 	clone.heldNotifier = notifier
+	return &clone
+}
+
+// WithDeliveryLadder returns a store that reports how many attempts a delivery
+// gets, so a row that has not reached the provider can say which attempt is next.
+func (s *Store) WithDeliveryLadder(maxAttempts int) *Store {
+	clone := *s
+	clone.deliveryMaxAttempts = maxAttempts
 	return &clone
 }
 

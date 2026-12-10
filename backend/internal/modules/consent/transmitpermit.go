@@ -48,7 +48,7 @@ func (g *Gate) AcquireTransmitPermit(ctx context.Context, req commsauthz.Transmi
 	if err != nil {
 		return nil, err
 	}
-	lease, held, err := g.store.db.TryWorkLease(ctx, "consent_transmit", req.DeliveryID, slog.Default())
+	lease, held, err := g.store.db.TryWorkLease(ctx, transmitLeaseKind, req.DeliveryID, slog.Default())
 	if errors.Is(err, database.ErrSessionBudgetBusy) {
 		return nil, nil //nolint:nilnil // A nil permit means capacity is busy, not a failed send.
 	}
@@ -159,4 +159,24 @@ func (g *Gate) readTransmitTx(ctx context.Context, read func(pgx.Tx) error) erro
 		}
 		return read(tx)
 	})
+}
+
+// transmitLeaseKind names the work lease an attempt holds while it hands one
+// delivery to the provider. The permit and a sender's cancel take the same
+// key, so only one of them can hold a delivery at a time.
+const transmitLeaseKind = "consent_transmit"
+
+// TryHoldTransmitLease takes the lease a provider handover holds for one
+// delivery. It returns held false when an attempt holds it or the session
+// budget is busy, and the caller then treats the delivery as on its way.
+// The caller releases the lease with release once its own write has committed.
+func (g *Gate) TryHoldTransmitLease(ctx context.Context, deliveryID ids.UUID) (release func(context.Context), held bool, err error) {
+	lease, held, err := g.store.db.TryWorkLease(ctx, transmitLeaseKind, deliveryID, slog.Default())
+	if errors.Is(err, database.ErrSessionBudgetBusy) {
+		return nil, false, nil
+	}
+	if err != nil || !held {
+		return nil, false, err
+	}
+	return lease.Close, true, nil
 }

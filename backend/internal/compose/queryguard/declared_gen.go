@@ -1041,6 +1041,8 @@ var Declared = map[string][]string{
 	"POST /v1/roles/{key}/restore":                                             {},
 	"POST /v1/roles/{key}/restore-grants":                                      {},
 	"POST /v1/scheduled-sends/{id}/cancel":                                     {},
+	"POST /v1/scheduled-sends/{id}/cancel-delivery":                            {},
+	"POST /v1/scheduled-sends/{id}/retry-delivery":                             {},
 	"POST /v1/scheduled-sends/{id}/send-again":                                 {},
 	"POST /v1/scheduling/invitations":                                          {},
 	"POST /v1/scheduling/profile/shared":                                       {},
