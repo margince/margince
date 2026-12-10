@@ -42,6 +42,7 @@ const TYPES: LibraryType[] = [
   "deals",
   "leads",
   "projects",
+  "ext:ledger:account",
 ];
 
 export const TypeGlyphs: Story = {

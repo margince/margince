@@ -36,20 +36,18 @@
   white-space: nowrap;
 }
 
-/* A phone keeps the archived toggle at the end of the pills' row, and the
-   pills wrap beside it rather than pushing it onto a row of its own. */
+/* A phone lays the pills into the toolbar's own line, so the archived toggle
+   follows the last pill, and takes a row of its own only when that one is full. */
 @media (max-width: 720px) {
+  .library-toolbar {
+    column-gap: var(--space-2);
+  }
   .library-toolbar > .input-icon {
     flex-basis: 100%;
     max-inline-size: none;
   }
   .library-toolbar > .filterpills {
-    flex: 1 1 0;
-  }
-  .library-archived {
-    flex-direction: column;
-    align-items: flex-end;
-    align-self: flex-start;
+    display: contents;
   }
 }
 
@@ -197,16 +195,23 @@ tbody tr:has(> td .library-name) {
   min-inline-size: 100%;
 }
 
+/* A badge stays whole: one that does not fit beside the whole name wraps to
+   its own line under it, and below 64rem it always does. */
 .library-name-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
 }
 
-/* The name keeps a floor; past it a health badge gives way to an ellipsis. */
 .library-name-line > .badge {
   flex: none;
-  max-inline-size: calc(100% - min(8rem, 50%) - var(--space-2));
+}
+
+@container table-fold (width < 64rem) {
+  .library-name-line > .library-name-clip {
+    flex-basis: 100%;
+  }
 }
 
 .library-name-clip,
@@ -219,7 +224,7 @@ tbody tr:has(> td .library-name) {
 
 .library-name-clip {
   flex: 0 1 auto;
-  min-inline-size: min(8rem, 50%);
+  min-inline-size: 0;
 }
 
 /* Neutral ink, not the accent: every row is a link, and an accent on each

@@ -6,6 +6,7 @@
 
 import {
   Bookmark,
+  Box,
   Building2,
   ListChecks,
   type LucideIcon,
@@ -28,14 +29,11 @@ const TYPE_GLYPHS: Partial<Record<LibraryType, LucideIcon>> = {
   projects: RECORD_CHIP_ICONS.project,
 };
 
-/** The record type's glyph; a kind with none keeps the glyph's place empty. */
+/** The record type's glyph. An extension's kind has none of its own, so it
+ * takes Box, the generic record mark the audit log draws too. */
 export function TypeGlyph({ type }: Readonly<{ type: LibraryType }>) {
-  const Glyph = TYPE_GLYPHS[type];
-  return Glyph ? (
-    <Glyph className="library-glyph" aria-hidden="true" />
-  ) : (
-    <span className="library-glyph" aria-hidden="true" />
-  );
+  const Glyph = TYPE_GLYPHS[type] ?? Box;
+  return <Glyph className="library-glyph" aria-hidden="true" />;
 }
 
 type KeptAs = Readonly<{
