@@ -60,7 +60,8 @@ describe("My prospecting's results", () => {
   it("leads with accepted handoffs where SDRs hand prospects on", async () => {
     open(ADDRESS, weekAnd(prospectingEvaluation()), { seat: "sdr" });
     const lead = await results();
-    expect(lead.getByText("Accepted handoffs")).toBeVisible();
+    // The hero label, and the column header once the weeks chart lands.
+    expect(lead.getAllByText("Accepted handoffs")[0]).toBeVisible();
     expect(
       lead.queryByText(englishCopy["analytics.sdrReading.leads_promoted"]),
     ).toBeNull();
