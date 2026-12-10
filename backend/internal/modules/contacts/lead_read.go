@@ -93,7 +93,8 @@ func leadTaskSummarySQL(work string) string {
 
 // leadLastActivitySQL is the last-touch clock. Like last_activity_of_contact, it
 // leaves out system remediation, called-off meetings and what has not happened
-// yet: none of it is the lead engaging.
+// yet: none of it is the lead engaging. It counts only workspace-audience rows,
+// as that clock does, so a message a reader may not open never moves it.
 //
 // The row that PRINTS it and the expression that ORDERS BY it read this, so a
 // reader sees the instant the list was arranged by rather than a second reading
@@ -112,7 +113,7 @@ func leadLastActivityPrecisionSQL() string {
 func leadTouchesSQL() string {
 	return `FROM activity_link l JOIN activity a ON a.id = l.activity_id
 	   WHERE l.lead_id = lead.id AND a.archived_at IS NULL AND a.restricted_at IS NULL
-	     AND ` + relstrength.ExternalActivityCountsSQL("a", "now()") + auth.OriginIsEngagement("a")
+	     AND ` + relstrength.ExternalActivityCountsSQL("a", "now()") + auth.OriginIsEngagement("a") + auth.AudienceWorkspaceOnly("a")
 }
 
 func leadColumns(ctx context.Context, arg func(any) int) (string, error) {

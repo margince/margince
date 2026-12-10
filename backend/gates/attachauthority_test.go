@@ -47,8 +47,8 @@ var readProbeCallers = gatekit.Waive(map[string]string{
 	"collections.admitMemberChange": "reference: a list entry is the list owner's bookmark and changes nothing on the record; list authority gates the write",
 	"collections.holdTagTarget":     "read: takes auth.EnsureWritableLive itself, then holds the record FOR SHARE through auth.EnsureLinkTarget",
 
-	"consent.refuseUnreadableEvidence": "reference: a consent record cites a deal as evidence; the deal does not change",
-	"consent.writeExchangeTx":          "reference: a qualifying exchange names the deal it was about; the deal does not change",
+	"consent.Gate.resolveAndRecord": "reference: a lawful-basis record cites the deal a message names; the deal does not change",
+	"consent.writeExchangeTx":       "reference: a qualifying exchange names the deal it was about; the deal does not change",
 
 	"contacts.admitAndDedupeCompanyCreate":    "reference: a new company names its parent company",
 	"contacts.admitLeadCreate":                "reference: a new lead names its company or partner",

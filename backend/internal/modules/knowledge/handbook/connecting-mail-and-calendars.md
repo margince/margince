@@ -310,7 +310,7 @@ Find what the account's row under **Telegram Business accounts** shows in the ta
 | **Waiting for approval** | Not approved yet, or waiting again after an approval. Telegram then reported a change to the link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account. If Telegram changed a link you approved, the row gives the date it started waiting again. It also gives how many new messages were not kept since, when Margince counted one or more. A link to a new bot shows as a new row without a date | Approve the account |
 | **Waiting for first message** | The account is approved, but no message has arrived yet | Send a test message from another Telegram account, as the row says |
 | **Paused** | Someone chose **Pause capture**, so new messages stay in Telegram | Choose **Resume capture** on the row |
-| **Bot stopped** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. When it says **Not polling**, ask whoever runs Margince to check the background worker. For any other cause, choose **Replace token** on the bot's row or in its **…** menu |
+| **Bot stopped** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: the account's row, the bot's row and **Check setup** say why it stopped. When the bot says **Not polling**, ask whoever runs Margince to check the background worker. For any other cause, choose **Replace token** on the bot's row or in its **…** menu |
 | **Delayed** | Messages arrive but nothing has been filed for 10 minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |
@@ -328,8 +328,8 @@ To import your old emails into Margince, pick a window under **Import past email
 1. When you connect, pick a window from **3 months** to **10 years**, or **None**. 6 months is the default.
 2. Once you are signed in, a small import starts on its own. The **Past email** row shows how far it is.
 3. A larger one waits for you. The row says **Waiting for you**, shows how many emails it covers, and offers **Start import**.
-4. Later, choose **Import older email** in the account's menu and pick **How far back**. Read the email count and the AI cost, and press **Start import**.
-**Stop** keeps what was imported so far. IMAP mailboxes have no past email import, and the window can only be widened later.
+4. Later, choose **Import older email**, pick **How far back**, and press **Start import**. On Outlook, if your administrator allows it, tick folders under **Extra folders**; they replace the administrator's extras.
+**Stop** keeps what was imported so far. IMAP mailboxes have no past email import, and the window can only be widened later. For an Outlook data file, see [Importing an Outlook data file](importing-a-pst-file.md).
 Also called: backfill, import past mail, sync old emails, email history.
 
 ### How do I stop old mail from suggesting commitments?

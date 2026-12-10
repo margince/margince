@@ -13,6 +13,7 @@ import { unwrap } from "./problem";
 
 type BackfillStatus = components["schemas"]["BackfillStatus"];
 type BackfillPreview = components["schemas"]["BackfillPreview"];
+type BackfillFolder = components["schemas"]["BackfillFolder"];
 type Provider = components["schemas"]["CaptureConnection"]["provider"];
 
 /** The startable windows. `none` is expressed by never starting a run at all. */
@@ -38,7 +39,7 @@ const POLL_MS = 2500;
 
 /** The one spelling of the run-row cache key: a start or a stop on either
  *  surface invalidates the read on both. */
-const statusQueryKey = (mailbox: Mailbox) => [
+export const statusQueryKey = (mailbox: Mailbox) => [
   "backfill-status",
   mailbox.provider,
   mailbox.id,
@@ -46,7 +47,7 @@ const statusQueryKey = (mailbox: Mailbox) => [
 
 /** The mailbox a run belongs to. The id names one of several mailboxes of one
  *  provider; a caller that holds no row yet names the provider alone. */
-type Mailbox = Readonly<{ provider: Provider; id?: string }>;
+export type Mailbox = Readonly<{ provider: Provider; id?: string }>;
 
 function runParams(mailbox: Mailbox) {
   return {
@@ -63,14 +64,31 @@ async function readRun(mailbox: Mailbox): Promise<BackfillStatus> {
   );
 }
 
+/** The extra folders a mailbox owner may pick for this import, none when the
+ *  installation offers no picking. */
+async function readFolders(mailbox: Mailbox): Promise<BackfillFolder[]> {
+  const list = unwrap(
+    await api.GET("/connectors/{provider}/backfill/folders", {
+      params: runParams(mailbox),
+    }),
+  );
+  return list.folders;
+}
+
+/** The pick sent with a preview or a start; omitted when nothing is picked, so
+ *  the request is the one every client always sent. */
+const folderBody = (folderIds: readonly string[]) =>
+  folderIds.length > 0 ? { folder_ids: [...folderIds] } : {};
+
 async function previewRun(
   mailbox: Mailbox,
   window: ImportWindow,
+  folderIds: readonly string[],
 ): Promise<BackfillPreview> {
   return unwrap(
     await api.POST("/connectors/{provider}/backfill/preview", {
       params: runParams(mailbox),
-      body: { window },
+      body: { window, ...folderBody(folderIds) },
     }),
   );
 }
@@ -79,6 +97,7 @@ async function startRun(
   mailbox: Mailbox,
   window: ImportWindow,
   startOver: boolean,
+  folderIds: readonly string[],
   internalMailToken?: string,
 ): Promise<BackfillStatus> {
   return unwrap(
@@ -88,6 +107,7 @@ async function startRun(
       // whose window covers this one, so only an explicit "start over" sends it.
       body: {
         window,
+        ...folderBody(folderIds),
         ...(startOver ? { start_over: true } : {}),
         ...(internalMailToken
           ? { internal_mail_preview_token: internalMailToken }
@@ -128,6 +148,7 @@ export function useBackfillRun({
   initial,
   previewHeld = false,
   initialWindow,
+  offerFolders = false,
 }: Readonly<{
   provider: Provider;
   /** The mailbox's row id, which names it among several of one provider. */
@@ -144,6 +165,8 @@ export function useBackfillRun({
    *  the reader is counted first, never the default, and stays a pick on
    *  screen over a stopped run until a run of that window starts. */
   initialWindow?: ImportWindow;
+  /** The surface draws the folder pick, so the mailbox's folders are read. */
+  offerFolders?: boolean;
 }>) {
   const qc = useQueryClient();
   const mailbox: Mailbox = { provider, id: connectionId };
@@ -158,9 +181,9 @@ export function useBackfillRun({
   // The reader chose "start over" on a run that could have been continued, so
   // the start this pick leads to reads the window again from the top.
   const [startOver, setStartOver] = useState(false);
-  const [previewedWindow, setPreviewedWindow] = useState<ImportWindow | null>(
-    null,
-  );
+  // The scope last counted: the window and the folders picked with it.
+  const [previewedScope, setPreviewedScope] = useState<string | null>(null);
+  const [folderIds, setFolderIds] = useState<string[]>([]);
 
   const status = useQuery({
     queryKey: statusQueryKey(mailbox),
@@ -188,7 +211,8 @@ export function useBackfillRun({
   }, [runState, qc]);
 
   const preview = useMutation({
-    mutationFn: (pick: ImportWindow) => previewRun(mailbox, pick),
+    mutationFn: (pick: { window: ImportWindow; folderIds: string[] }) =>
+      previewRun(mailbox, pick.window, pick.folderIds),
   });
 
   const start = useMutation({
@@ -198,9 +222,16 @@ export function useBackfillRun({
     mutationFn: (pick: {
       window: ImportWindow;
       startOver: boolean;
+      folderIds?: string[];
       internalMailToken?: string;
     }) =>
-      startRun(mailbox, pick.window, pick.startOver, pick.internalMailToken),
+      startRun(
+        mailbox,
+        pick.window,
+        pick.startOver,
+        pick.folderIds ?? [],
+        pick.internalMailToken,
+      ),
     onSuccess: () => {
       // The new run is what the reader watches now, so the pick they started it
       // from stands down with it.
@@ -227,13 +258,40 @@ export function useBackfillRun({
     status.data?.window !== initialWindow;
   const isSetup =
     !previewHeld && (status.data?.state === "none" || restarting || awaitsHeld);
+  // A listing that fails is no picker. The import is still offered as before,
+  // so there is no retry and no error to show.
+  const folders = useQuery({
+    queryKey: ["backfill-folders", mailbox.provider, mailbox.id],
+    queryFn: () => readFolders(mailbox),
+    enabled: offerFolders && isSetup,
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
+  // Start waits for the listing, so a press cannot launch an import that
+  // the folders still on their way would have changed.
+  const foldersLoading = folders.isPending && folders.fetchStatus !== "idle";
+  const scope = `${window}|${folderIds.join(",")}`;
   useEffect(() => {
-    if (!isSetup || previewedWindow === window || preview.isPending) {
+    if (
+      !isSetup ||
+      foldersLoading ||
+      previewedScope === scope ||
+      preview.isPending
+    ) {
       return;
     }
-    setPreviewedWindow(window);
-    preview.mutate(window);
-  }, [isSetup, window, previewedWindow, preview]);
+    setPreviewedScope(scope);
+    preview.mutate({ window, folderIds });
+  }, [
+    isSetup,
+    foldersLoading,
+    window,
+    folderIds,
+    scope,
+    previewedScope,
+    preview,
+  ]);
 
   return {
     status,
@@ -249,12 +307,23 @@ export function useBackfillRun({
       internalMailToken?: string,
     ) =>
       start.mutate(
-        { window: pick, startOver, internalMailToken },
+        { window: pick, startOver, folderIds, internalMailToken },
         { onSuccess: onStarted },
       ),
     /** The window the picker is on. */
     window,
     setWindow,
+    /** The folders the mailbox offers, and the ones ticked. */
+    folders: folders.data ?? [],
+    foldersLoading,
+    folderIds,
+    setFolderIds,
+    /** A start made outside the pick (the file path) was accepted: the pick
+     *  stands down as it does after `begin`. */
+    leaveSetup: () => {
+      setRestarting(false);
+      setStartOver(false);
+    },
     /** The pick is on screen: no run has ever started, or a stopped one is
      *  being started again. */
     isSetup,
@@ -271,7 +340,7 @@ export function useBackfillRun({
       setWindow(
         isImportWindow(run.window) ? run.window : DEFAULT_IMPORT_WINDOW,
       );
-      setPreviewedWindow(null);
+      setPreviewedScope(null);
       setStartOver(run.resumable === true);
       setRestarting(true);
     },

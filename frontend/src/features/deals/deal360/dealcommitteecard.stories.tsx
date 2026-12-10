@@ -80,15 +80,24 @@ function view(over: Partial<DealCoverage>): DealCoverage {
 function Card({
   coverage,
   width,
-}: Readonly<{ coverage: DealCoverage; width?: number }>): ReactNode {
+  team = TEAM,
+  edges = [],
+}: Readonly<{
+  coverage: DealCoverage;
+  width?: number;
+  team?: RecordAssignment[];
+  edges?: object[];
+}>): ReactNode {
   stubWithSession(
     {
       "GET /users/names": () =>
         jsonResponse({ data: [{ id: OWNER, display_name: "Lena Fischer" }] }),
       [`GET /records/deal/${DEAL}/assignments`]: () =>
-        jsonResponse({ data: TEAM }),
+        jsonResponse({ data: team }),
+      "GET /relationships": () =>
+        jsonResponse({ data: edges, page: { next_cursor: null } }),
     },
-    { relationship: ["read", "create"] },
+    { relationship: ["read", "create", "update"] },
   );
   return (
     <StoryProviders>
@@ -206,5 +215,55 @@ export const FullCommitteeWide: Story = {
   play: async ({ canvasElement }) => {
     // state: our team arrives from the assignments read
     await within(canvasElement).findByText("Lena Fischer");
+  },
+};
+
+// The seats Margince took from the deal's own records: a colleague a chat
+// summary named, and the contact its description names.
+const addedTeam = [
+  held(OWNER, "Lena Fischer", "Sales owner"),
+  { ...held("u5", "Josh Ziethen", "On the deal"), source: "deal_seats" },
+];
+const addedEdges = [
+  {
+    id: "rel-c1",
+    kind: "deal_stakeholder",
+    deal_id: DEAL,
+    contact_id: "c1",
+    role: "champion",
+    is_current_primary: false,
+    source: "deal_seats",
+    can_archive: true,
+    version: 1,
+    created_at: "2026-12-09T09:00:00Z",
+    updated_at: "2026-12-09T09:00:00Z",
+  },
+];
+
+/** Seats Margince added carry the indigo mark; their verbs show on hover. */
+export const AddedByMarginceWide: Story = {
+  ...WIDE,
+  render: () => (
+    <Card
+      coverage={oneStakeholder}
+      width={WIDE_COLUMN}
+      team={addedTeam}
+      edges={addedEdges}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the marks arrive with the assignments and relationships reads
+    await within(canvasElement).findByText("Josh Ziethen");
+  },
+};
+
+export const AddedByMargincePhone: Story = {
+  ...PHONE,
+  render: () => (
+    <Card coverage={oneStakeholder} team={addedTeam} edges={addedEdges} />
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the marks arrive with the assignments and relationships reads
+    await within(canvasElement).findByText("Josh Ziethen");
   },
 };

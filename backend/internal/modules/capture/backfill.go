@@ -111,6 +111,8 @@ type BackfillRun struct {
 	WindowRestarts int
 	// RetryAttempts is the run's consecutive failed pages, zero once one lands.
 	RetryAttempts int
+	// FileName is the stored file a file import reads, nil for a provider window.
+	FileName *string
 }
 
 // connectionForUser resolves the calling user's live connection mailbox names.
@@ -372,11 +374,11 @@ func (r *Registry) BackfillStatus(ctx context.Context, mailbox Mailbox, userID i
 // such sum: each creation is counted straight into its committed column.
 func latestBackfill(ctx context.Context, tx pgx.Tx, connID ids.UUID) (*BackfillRun, error) {
 	row := tx.QueryRow(ctx, `
-		SELECT b.id, b.connection_id, b.window_months, b.after_date, b.status, b.cursor, b.total_estimate, b.total_estimate_is_floor,
+		SELECT b.id, b.connection_id, COALESCE(b.window_months, 0), b.after_date, b.status, b.cursor, b.total_estimate, b.total_estimate_is_floor,
 		       b.scanned + b.inflight_scanned, b.captured + b.inflight_captured, b.skipped + b.inflight_skipped,
 		       b.failed, b.contacts_created, b.companies_created,
 		       b.started_at, b.completed_at, b.updated_at, b.last_error_class,
-		       `+resumableRunPredicate+`, b.window_restarts, b.consecutive_failures
+		       `+resumableRunPredicate+`, b.window_restarts, b.consecutive_failures, b.source->>'name'
 		FROM capture_backfill b JOIN capture_connection c ON c.id = b.connection_id
 		WHERE b.connection_id = $1 AND b.`+chosenWindowRun+`
 		ORDER BY b.created_at DESC LIMIT 1`, connID)
@@ -384,7 +386,7 @@ func latestBackfill(ctx context.Context, tx pgx.Tx, connID ids.UUID) (*BackfillR
 	err := row.Scan(&b.ID, &b.ConnectionID, &b.WindowMonths, &b.AfterDate, &b.Status, &b.Cursor, &b.Estimate, &b.EstimateIsFloor,
 		&b.Scanned, &b.Captured, &b.Skipped, &b.Failed, &b.Contacts, &b.Companies,
 		&b.StartedAt, &b.CompletedAt, &b.UpdatedAt, &b.ErrorClass, &b.Resumable,
-		&b.WindowRestarts, &b.RetryAttempts)
+		&b.WindowRestarts, &b.RetryAttempts, &b.FileName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil //nolint:nilnil // absence IS the answer: the contract's state "none", not an error
 	}

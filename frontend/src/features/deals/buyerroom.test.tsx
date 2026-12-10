@@ -667,7 +667,8 @@ describe("the hero the buyer lands on", () => {
       await screen.findByRole("heading", { name: "Acme rollout" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Welcome, Laura.")).toBeInTheDocument();
-    expect(screen.getByText("Ada Admin")).toBeInTheDocument();
+    // On the contact card, and as a thread author once the thread has loaded.
+    expect(screen.getAllByText("Ada Admin")[0]).toBeInTheDocument();
     const pill = screen.getByText("Live").closest(".badge");
     expect(pill).toHaveClass("badge-success");
     expect(pill?.querySelector(".badge-live-dot")).toBeInTheDocument();

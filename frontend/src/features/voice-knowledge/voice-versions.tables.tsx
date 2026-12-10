@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
+import { Badge } from "../../design-system/atoms";
 import type { DataTableColumn } from "../../design-system/datatable";
+import { IconAction } from "../../design-system/iconaction";
 import {
   formatDate,
   formatNumber,
@@ -143,18 +144,12 @@ export function versionColumns({
         return (
           version.status === "superseded" && (
             <span className="cell-actions">
-              <OverflowMenu
-                label={t("table.rowActions", {
-                  name: t("voice.history.version", { n }),
-                })}
-              >
-                <Button
-                  aria-haspopup="dialog"
-                  onClick={() => onRestore(version)}
-                >
-                  {t("voice.history.rollback", { n })}
-                </Button>
-              </OverflowMenu>
+              <IconAction
+                action="rollBack"
+                label={t("voice.history.rollback", { n })}
+                opensDialog
+                onClick={() => onRestore(version)}
+              />
             </span>
           )
         );

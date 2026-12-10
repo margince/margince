@@ -3,7 +3,7 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import {
@@ -82,5 +82,6 @@ it("shows the industry the site read when the record has none, and names the two
 it("names the record's own industry from the list", async () => {
   show("automotive");
 
-  expect(await screen.findByText("Automotive")).toBeVisible();
+  // The profile fields replace the node after the first paint: ask again.
+  await waitFor(() => expect(screen.getByText("Automotive")).toBeVisible());
 });

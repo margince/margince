@@ -31,7 +31,7 @@ func TestWeWroteLastAndWaitReadsAsAwaitingTheirReply(t *testing.T) {
 	if len(got.Evidence) != 1 || got.Evidence[0].ObservedAt == nil || !got.Evidence[0].ObservedAt.Equal(at(2)) {
 		t.Fatalf("evidence = %+v, want our last message", got.Evidence)
 	}
-	if got.WhyNow != "Your last message went out 2 days ago and is the newest on the record. The rule flags a missing reply after 7 days." {
+	if got.WhyNow != "Your team wrote 2 days ago. Margince flags a missing reply after 7 days." {
 		t.Errorf("why now = %q", got.WhyNow)
 	}
 }
@@ -40,7 +40,7 @@ func TestWeWroteLastAndWaitReadsAsAwaitingTheirReply(t *testing.T) {
 // neither the wait nor the silence after it shows.
 func TestAMeetingTheContactAcceptedEndsTheWaitAndTheSilence(t *testing.T) {
 	said := momentCopyFor("en")
-	said.lastMailAnswered = true
+	said.lastMailAwaitsNothing = true
 	for _, days := range []int{2, goneQuietAfterDays + 3} {
 		page := &crmcontracts.Contact360{LastOutboundAt: new(at(days))}
 		if got := said.deriveMoment(readerCtx(), now, page).Rule; got != crmcontracts.ContactMomentRuleNothingNeeded {

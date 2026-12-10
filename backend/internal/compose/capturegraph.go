@@ -43,7 +43,7 @@ type GraphConfig struct {
 	// callback redirect_uri. Empty for a same-origin deployment (the callback
 	// rides PublicBaseURL); a split dev stack sets it to the api URL.
 	APIBaseURL string
-	// HistoryFolders are the extra folders a history import reads, from graph_history_folders.
+	// HistoryFolders are the extra folders a history import and the standing sync read, from graph_history_folders.
 	HistoryFolders []string
 }
 

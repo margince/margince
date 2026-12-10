@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import { CallStartProvider } from "../lib/callstart";
 import {
   callMessengersRoute,
@@ -43,14 +43,8 @@ const dana = { entityType: "contact", entityId: "p-1" } as const;
 
 const row = { display: "flex", gap: "var(--space-4)", alignItems: "center" };
 
-// The chats fold behind the glyph after the number; a reader opens it first.
-async function openChats(canvasElement: HTMLElement) {
-  await userEvent.click(
-    await within(canvasElement).findByRole("button", { name: "Open a chat" }),
-  );
-}
-
-// A number with its country code offers its chats; a national one only dials.
+// A number with its country code offers a chat mark per messenger; a national
+// one only dials.
 export const Value: Story = {
   render: () => (
     <div style={row}>
@@ -59,13 +53,6 @@ export const Value: Story = {
       <CallAction appearance="value" record={dana} number={REFUSED} />
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    // state: the chats stay folded until a press opens them; no prop opens them.
-    await openChats(canvasElement);
-    await within(document.body).findAllByRole("link", {
-      name: /^Open chat in /,
-    });
-  },
 };
 
 export const ValueWithTelegramOff: Story = {
@@ -77,19 +64,12 @@ export const ValueWithTelegramOff: Story = {
     });
     return <CallAction appearance="value" record={dana} number={DIALS} />;
   },
-  play: async ({ canvasElement }) => {
-    // state: the chats stay folded until a press opens them; no prop opens them.
-    await openChats(canvasElement);
-    await within(document.body).findByRole("link", {
-      name: "Open chat in Zalo",
-    });
-  },
 };
 
 const LONG = "+849123456789012";
 
 /**
- * The header's facts strip at 390px: the chat glyph after a long number stays
+ * The header's facts strip at 390px: the chat marks after a long number stay
  * inside the edge. `uat-phone` makes the capture gate render it at 390px.
  */
 export const ValueAtPhoneWidth: Story = {
@@ -111,10 +91,13 @@ export const ValueAtPhoneWidth: Story = {
   play: async ({ canvasElement }) => {
     // browser: layout, no control passes the page's right edge
     const canvas = within(canvasElement);
-    const chat = await canvas.findByRole("button", { name: "Open a chat" });
+    const [chat] = await canvas.findAllByRole("link", {
+      name: /^Open chat in /,
+    });
+    if (!chat) throw new Error("the long number lost its chat marks");
     const number = canvas.getByRole("link", { name: LONG });
     const page = canvasElement.getBoundingClientRect();
-    for (const control of [...canvas.getAllByRole("link"), chat]) {
+    for (const control of canvas.getAllByRole("link")) {
       await expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(
         page.right + 0.5,
       );

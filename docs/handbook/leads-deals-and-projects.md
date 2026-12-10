@@ -37,9 +37,9 @@ A lead has five statuses. The first three are open, the last two are final.
 | **Qualified** | A contact now exists for this lead |
 | **Disqualified** | Closed, with a reason |
 
-Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which.
+Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
-You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Margince itself only ever moves it forward.
+A lead's **Overview** opens on one card, whose first line says how long the lead has waited for a first touch, or what engaged it. A lead marked **Engaged** with no reply or meeting on record reads **Not confirmed**. The step under it is **Ready to qualify**, the next open task, or **Make the first touch**, each with its buttons. If you may only read the lead, the card says why in place of the buttons. Its figures are **First touch**, **Score** with the factor that adds the most, **Source**, and **Company** while no company is linked. **Details** holds the score's **Fit** and **Engagement** and the full figures, and the dated timeline opens the **History** tab.
 
 On the leads board, the **Qualified** and **Disqualified** columns follow the board's filters, both their counts and their cards. When a filter cannot be counted, such as a search or tags, the count is withheld and the column says why. An open column lists a page of matching leads, and **Load more** at its foot adds the next page. If the owner filter names someone whose figures you may not see, it says "No count for this owner’s leads. Only an administrator can let you measure them." If the counts or the leads fail to load, the board offers **Retry**.
 
@@ -55,7 +55,6 @@ Also called: convert a lead, promote a lead, turn a lead into a contact or oppor
 Qualifying a lead records what started it: a reply that came in, a meeting booked, a meeting held, or your own call. A synced meeting nobody marked counts as booked. A reply or meeting counts only within the last 30 days, or the shorter time your team's reply speed sets. The **Why** line in the dialog is filled from that activity, or reads "Reason: qualified by you." when there is none. Mail you sent that had no reply **does not count**. A lead qualifies when they engage with you; importing it or writing to it is not enough.
 
 Then one of two things happens, in a single step:
-
 - If the lead's email matches a contact that exists, it **merges** into that
   contact. No copy is created.
 - If not, a new contact is created.
@@ -92,7 +91,6 @@ It is refused while the contact is a stakeholder on a live deal.
 Also called: undo a qualification, unqualify, demote a lead.
 
 What reversing does depends on how the lead was qualified:
-
 - If it **created** a contact: the contact is archived, unless other records now depend on it (see the last point). The lead comes back to the queue at Engaged. Activities captured since the qualification stay on the contact's timeline.
 - If it **merged** into an existing contact: it cannot be reversed. The contact
   keeps the history and values the qualification carried into it.
@@ -207,7 +205,7 @@ Also called: change the amount, update deal size, switch to dollars.
 To change when a deal is expected to close, open the deal and press **Edit** in the **About** section of its **Details** panel. Pick the date under **Expected close** and press **Save**. On a closed deal, use **More actions** → **Edit details** and press **Expected close**. On the **Board** view, an open deal's card has **Change close date** in its **…** menu.
 
 An open deal cannot get a date in the past: "an open deal cannot claim a close date in the past; pick today or later". A closed deal keeps its dates open to edits, past ones included.
-To hold a deal until a date without moving its close date, set **Wait until** instead. **How it stands** reads **On hold** until that day, and **Follow-up overdue** from that day on.
+To hold a deal until a date without moving its close date, set **Wait until** instead. The card at the top of the deal's **Overview** reads **On hold** until that day, and **Follow-up overdue** from that day on.
 Also called: push the close date, change closing date, slip a deal.
 
 ### How do I change a deal's company or project?
@@ -231,16 +229,18 @@ An archived deal cannot be edited: "This deal is archived and takes no changes."
 Also called: change a won deal, fix a lost deal.
 
 ### How do I add a contact to a deal?
-To add a contact to a deal in Margince as a stakeholder, open the deal. Choose **Add stakeholder** in its **Buying committee** panel on the **Overview** tab.
+To add a contact to a deal in Margince as a stakeholder, open the deal. Choose **Add stakeholder** in its **Committee** card on the **Overview** tab.
 1. Search for and pick the **Contact** (required). It must already exist.
 2. You may type a **Role**, such as economic buyer, and a **Started** date.
 3. Choose **Create**.
-Anyone who may edit the deal can open **Change or remove stakeholders** on the same panel. Choose **Edit stakeholder** on the row to change the role. To take the contact off, choose **Remove** on the row and confirm in **Remove stakeholder?**; there is no undo. A contact with several roles has a row for each role, and each row needs its own **Remove**. The **Buying committee** panel names a contact once, with each role, and counts them once.
+Anyone who may edit the deal changes a contact from their row in the **Committee** card. Point at the row to see **Edit stakeholder** and **Take … off the deal** (the ✕). Taking a contact off asks you to confirm in **Remove stakeholder?**, and there is no undo. A contact with several roles shows once, with an Edit and a Remove for each role. An **End** date ends that role; a contact with no other role then leaves the card and its count.
 
-To show that a contact no longer takes part, set an **End** date on the row instead. On that date the contact leaves the **Buying committee** and its count. The contact's **Deals** tab still lists the deal and marks it **No longer on this deal**. The row stays under the fold with its dates. With too few contacts engaged, the panel asks for another one. An admin sets that limit under **Metric definitions**.
-
-From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown.
+Their **Deals** tab still lists the deal, marked **No longer on this deal**. With too few contacts engaged, the card asks for another; an admin sets that limit under **Metric definitions**. From a contact's **Deals** tab, **Add to a deal** does the same from the other end. Select the search field to see open deals at their current employers. Typing searches open deals, with employer deals first and each deal's company shown.
 Also called: add a stakeholder, add a decision maker, link a contact to an opportunity.
+
+### Why did Margince add someone to my deal?
+Margince adds a contact or a colleague to an open deal when the deal's own records name them. That is a contact at the deal's company on a filed call, meeting or mail, or one its description or 100 newest activities name in full. A colleague who took part in, is assigned or is named in such an activity, even a chat summary, gets the **On the deal** responsibility. Anyone Margince added has a ✦ in the **Committee** card; the ✕ on their row removes only what Margince added, and it never comes back. It never creates a contact, never guesses between two contacts with the same name, and leaves private activities out.
+Also called: auto-added stakeholder, who added this contact, contacts added automatically.
 
 ### Can I move a deal to another pipeline?
 No. A deal in Margince stays in the pipeline it was created in, and its stage can only move within that pipeline. The **Pipeline** picker on **Deals** only chooses which pipeline you are looking at. To move the business to another pipeline, create a new deal there and archive the old one.
@@ -280,11 +280,11 @@ The project is created on the deal's company.
 Also called: add a project to a client.
 
 ### What is on a project page?
-A project page in Margince brings together everything filed under the work. Its phase and key are beside the name, with **Log** and **More actions** in the header. **More actions** holds **Add task**, **Edit project**, **Share**, **Assign to a colleague**, **Companies and contacts**, **Record reading**, **Full history** and **Archive project**. **Correct reading** joins them once a reading stands.
+A project page in Margince brings together everything filed under the work. Its phase and key are beside the name, with **Log** and **More actions** in the header. **More actions** holds **Add task**, **Edit project**, **Share**, **Assign to a colleague**, **Companies and contacts**, **Record reading**, **Full history** and **Archive project**. **Correct reading** joins them once a reading stands. Press the phase under the name to open the **Phase** ladder, with the days spent in each phase and the move to another.
 
-The page opens with the next step, then **How it stands**. That card holds a sentence on how the work is going, the **Phase** bar, the readings **Open tasks**, **Time used** and **Deals**, and the timeline. Its figures are **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**.
+The top card shows the delivery rating a colleague or the health check recorded, or else the schedule the dates and tasks support. With neither, it names the phase and how long the project has been in it. Under that line is the next step: the soonest open task with its own buttons and **Snooze**, or **Rate delivery** while nobody has rated it. The figures are **Planned end**, **Overdue tasks**, **Last from the customer** and **Won deal value**, each shown only when there is something to show. **Details** holds the readings **Open tasks**, **Time used** and **Deals**, and the figures **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**. It also holds **Undo the AI reading** when the health check wrote the rating.
 
-Under it come the **Deals** card with **New deal**, and **Open tasks**. **Open tasks** lists the open tasks filed under the project, soonest due first, late ones marked **Overdue**. With none open, the card is not shown, unless you may not see the tasks. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The **Details** panel holds **About** and **Ownership**.
+Under it come the **Deals** card with **New deal**, and **Open tasks**. **Open tasks** lists the open tasks filed under the project, soonest due first, late ones marked **Overdue**. With none open, the card is not shown, unless you may not see the tasks. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The **Details** panel holds **About** and **Ownership**. The dated timeline opens at the top of **More actions** → **Full history**.
 
 The project's **Companies**, **Responsibilities** and **Stakeholders** open from **More actions** → **Companies and contacts**. **Phase history** records every phase move, with who made it and the reason. A move an AI agent made names the colleague it worked for and the tool, as in "Anna Weber, via Claude, moved it". If nobody recorded who made a move, Phase history says so; it is never shown as **System**.
 
@@ -308,7 +308,7 @@ Also called: hand over a project, change project lead, transfer a project, relea
 ### How do I add or remove a company on a project?
 To add a company to a project in Margince, open the project and choose **More actions** → **Companies and contacts**, then **Attach company** under **Companies**. Search under **Search companies by name** and pick the company. Pick its role under **As** (**Customer**, **Partner** or **Subcontractor**), then choose **Attach company**.
 
-To take one off, open **More actions** → **Companies and contacts** in the same way. On the company's card, choose **More actions** → **Remove**, then **Remove company** in "Remove company from project?". The only company on a project has no **More actions**. A company that still has deals on the project is refused until those deals move to another project or are archived.
+To take one off, open **More actions** → **Companies and contacts** in the same way. On the company's card, choose **Remove**, then **Remove company** in "Remove company from project?". The only company on a project has no **Remove**. A company that still has deals on the project is refused until those deals move to another project or are archived.
 Also called: add a partner to a project, link a client to a project.
 
 ### How do I move a project to another phase or close it?
@@ -382,7 +382,7 @@ To add a contact to a project in Margince, open the project, choose **More actio
 1. Search under **Search contacts by name** and pick the contact.
 2. Pick the **Role**: one of those listed above.
 3. Choose **Add**. A contact already on the project takes the new role instead: one role per contact.
-To take someone off, choose **More actions** → **Remove** on the row, then **Remove** in the **Remove stakeholder?** dialog. Their activity stays where it is.
+To take someone off, choose **Remove** on the row, then **Remove** in the **Remove stakeholder?** dialog. Their activity stays where it is.
 Also called: add a sponsor, add a project lead, add someone to a project team.
 
 ### Who may do what

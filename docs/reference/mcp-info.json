@@ -24511,6 +24511,15 @@
           "action": "backfill_preview",
           "body": {
             "properties": {
+              "folder_ids": {
+                "description": "Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.",
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
               "window": {
                 "description": "Bounded mail-history window, up to ten years. The default UI selection is six months.",
                 "enum": [
@@ -29479,6 +29488,15 @@
           "ask_user_first": true,
           "body": {
             "properties": {
+              "folder_ids": {
+                "description": "Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run.",
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
               "internal_mail_preview_token": {
                 "description": "Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.",
                 "minLength": 1,

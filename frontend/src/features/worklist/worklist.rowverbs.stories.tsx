@@ -8,6 +8,7 @@ import { Panel, PanelRow } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import { en, type MessageKey } from "../../i18n/en";
 import { rowHref } from "../../lib/worklistcopy";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   meRoute,
@@ -187,6 +188,44 @@ export const ATasksMenu: Story = {
     await waitFor(() =>
       expect(trigger).toHaveAttribute("aria-expanded", "true"),
     );
+  },
+};
+
+/**
+ * A waiting row's menu, opened: the snoozes, the pin and the two hand-backs,
+ * each run its own group, every line led by its glyph.
+ */
+export const AWaitingRowsMenuInGroups: Story = {
+  args: {
+    item: waitingRow(),
+    title: waitingRow().title ?? "",
+    href: rowHref(waitingRow()),
+    owner: "",
+    titled: true,
+    primary: <Verb message="compose.reply" answer />,
+  },
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, a separator shows only between two runs of lines
+    const trigger = await within(canvasElement).findByRole("button", {
+      name: en["worklist.rowMenu"].replace("{title}", waitingRow().title ?? ""),
+    });
+    await expect(await openedMenuLines(trigger)).toEqual([
+      en["worklist.disposition.verb.snooze"],
+      en["worklist.disposition.snoozeForDays_other"].replace("{value}", "3"),
+      en["worklist.disposition.snoozeForDays_other"].replace("{value}", "7"),
+      en["worklist.disposition.snoozeUntil.reply"],
+      "|",
+      en["worklist.verb.pin"],
+      "|",
+      en["worklist.disposition.verb.not_mine"],
+      en["worklist.disposition.verb.not_sales"],
+    ]);
+    const panel = document.getElementById(
+      trigger.getAttribute("aria-controls") ?? "",
+    );
+    await expect(
+      panel?.querySelectorAll(".btn:not(:has(> .action-glyph))"),
+    ).toHaveLength(0);
   },
 };
 

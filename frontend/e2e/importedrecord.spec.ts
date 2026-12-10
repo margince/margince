@@ -1,42 +1,42 @@
 import { expect, test } from "@playwright/test";
 import { de } from "../src/i18n/de";
 import { copy } from "./copy";
-import { sectionControl } from "./foldedtabs";
 import { mockApi } from "./seed";
 
 /**
  * A record the CSV importer created says so on its page. The administrator who
  * ran the import holds captured_by on every such row, so without the import
- * label the page would tell them they typed it. Read on the real page, where
- * the strip, the member lookup and the badge have to agree.
+ * reading the page would tell them they typed it. Read on the real page, where
+ * the details, the member lookup and the popover have to agree.
  *
- * The contact's Source fact stands in the Details panel on its Research tab,
- * so that page opens the tab before reading it.
+ * "Added by" stands under the details column's "More details", and its value
+ * opens the upload's name.
  */
 
-const IMPORTED = copy(de["trust.importedFrom"], {
-  uploadName: "pipedrive-export",
+const BY_IMPORT = copy(de["trust.addedByYouImported"]);
+const UPLOAD = copy(de["trust.addedByFromImport"], {
+  name: "pipedrive-export",
 });
 
 test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
-for (const [record, route, tab] of [
-  ["company", "/#/companies/o-imported", null],
-  ["contact", "/#/contacts/p-imported", "Recherche"],
+for (const [record, route] of [
+  ["company", "/#/companies/o-imported"],
+  ["contact", "/#/contacts/p-imported"],
 ] as const) {
-  test(`an imported ${record} names its upload, not the administrator`, async ({
+  test(`an imported ${record} says it came by import and names its upload`, async ({
     page,
   }) => {
     await page.goto(route);
-    if (tab) {
-      const strip = page.locator(".recordtabs-strip");
-      await expect(strip).toBeVisible();
-      await (await sectionControl(page, strip, tab)).click();
-    }
+    const details = page.locator(".record-split-details");
+    await details.getByText(de["record.details.more"], { exact: true }).click();
 
-    await expect(page.getByText(IMPORTED).first()).toBeVisible();
+    const addedBy = details.getByRole("button", { name: BY_IMPORT });
+    await expect(addedBy).toBeVisible();
+    await addedBy.click();
+    await expect(page.getByText(UPLOAD)).toBeVisible();
     await expect(page.getByText(/mirror:/)).toHaveCount(0);
   });
 }

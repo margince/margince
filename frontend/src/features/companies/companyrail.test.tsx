@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -194,58 +194,6 @@ describe("the Overview's Contacts card", () => {
   });
 });
 
-describe("the Overview's Deals and projects card", () => {
-  it("lists open deals, then projects, with the amount in whole units", () => {
-    stub();
-    renderCards({
-      view: view({
-        deals: deals([
-          deal("d-1", "Fleet retrofit"),
-          deal("d-2", "Phase one licence", { status: "won" }),
-        ]),
-        projects: [
-          {
-            project_id: "pr-1",
-            name: "Depot rollout",
-            phase: "delivering",
-            target_end_date: "2026-11-30",
-            quiet: false,
-          },
-        ],
-      }),
-    });
-    const work = within(card("Deals and projects"));
-    const rows = work.getAllByRole("listitem");
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("Fleet retrofit");
-    expect(rows[0]).toHaveTextContent("€48,000");
-    expect(rows[0]).toHaveTextContent("Proposal · close 30 Sep");
-    expect(rows[1]).toHaveTextContent("Depot rollout");
-    expect(rows[1]).toHaveTextContent("Project · Delivering · ends 30 Nov");
-    expect(work.queryByText("Phase one licence")).toBeNull();
-  });
-
-  it("says nothing is open on an account with no live work", () => {
-    stub();
-    renderCards();
-    expect(
-      within(card(en["tab.dealsProjects"])).getByText(en["co.overview.noWork"]),
-    ).toBeInTheDocument();
-  });
-
-  it("opens the Deals and projects tab from its link", async () => {
-    stub();
-    const onTab = vi.fn();
-    renderCards({ onTab });
-    await userEvent.click(
-      within(card(en["tab.dealsProjects"])).getByRole("button", {
-        name: "All deals",
-      }),
-    );
-    expect(onTab).toHaveBeenCalledWith("deals");
-  });
-});
-
 describe("the Overview's Other open tasks card", () => {
   const step = (id: string, over: Record<string, unknown> = {}) => ({
     activity_id: id,
@@ -302,8 +250,8 @@ describe("the Overview's Other open tasks card", () => {
   });
 });
 
-describe("the details' Way in row", () => {
-  it("draws the strongest route as the contact's card", () => {
+describe("the details and the way in", () => {
+  it("leave the strongest route to the head's line, drawing no contact card", () => {
     stub();
     renderRail({
       view: view({
@@ -316,15 +264,12 @@ describe("the details' Way in row", () => {
         contacts: { data: [contact("p-2", "Dana Buyer", 80)], page: emptyPage },
       }),
     });
-    expect(screen.getByText("Way in")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /^DB\s*Dana Buyer$/ }),
-    ).toHaveAttribute("href", "/#/contacts/p-2");
+    expect(screen.queryByRole("link", { name: /Dana Buyer/ })).toBeNull();
   });
 });
 
-describe("the company's tags in the left column", () => {
-  it("gives an archived company no Tags row, folded or shown", async () => {
+describe("the company's tags under More details", () => {
+  it("gives an archived company no Tags row", () => {
     stub();
     const archived = view();
     renderRail({
@@ -333,28 +278,29 @@ describe("the company's tags in the left column", () => {
         tags: [{ id: "t-1", name: "Champion", color: "teal" }],
       }),
     });
-    const unfold = screen.queryByRole("button", { name: /empty field/i });
-    if (unfold) await userEvent.setup().click(unfold);
-    const about = screen.getByRole("region", {
-      name: en["record.details.about"],
-    });
-    expect(within(about).queryByText(en["tags.panelTitle"])).toBeNull();
+    expect(screen.queryByText(en["tags.panelTitle"])).toBeNull();
   });
 
-  it("folds an untagged company's Tags row and asks for no tags", () => {
+  it("draws no Tags row for an untagged company", async () => {
     stub();
     renderRail();
-    const about = screen.getByRole("region", {
-      name: en["record.details.about"],
-    });
-    expect(within(about).queryByText(en["tags.panelTitle"])).toBeNull();
-    const asked = vi
-      .mocked(fetch)
-      .mock.calls.map(([input]) => (input instanceof Request ? input.url : ""));
-    expect(asked.filter((url) => url.endsWith("/tags"))).toEqual([]);
+    const label = await screen.findByText(en["record.details.more"]);
+    const fold = label.closest("details");
+    if (!fold) {
+      throw new Error("More details is no fold");
+    }
+    // The fold remembers being opened, so it is opened only when shut.
+    if (!fold.open) {
+      await userEvent.setup().click(label);
+    }
+    expect(await screen.findByText("Added by")).toBeInTheDocument();
+    // A row stands while the tags are read; an empty answer takes it away.
+    await waitFor(() =>
+      expect(screen.queryByText(en["tags.panelTitle"])).toBeNull(),
+    );
   });
 
-  it("shows the tags it carries and the verb to add one", async () => {
+  it("shows the tags it carries and changes them through the section's Edit", async () => {
     stub({
       "/tags": () =>
         jsonResponse({
@@ -373,13 +319,14 @@ describe("the company's tags in the left column", () => {
     renderRail({
       view: view({ tags: [{ id: "t-1", name: "Champion", color: "teal" }] }),
     });
-    const about = screen.getByRole("region", {
-      name: en["record.details.about"],
-    });
-    await within(about).findByText("Champion");
-    expect(within(about).getByText(en["tags.panelTitle"])).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByText(en["record.details.more"]));
+    expect(await screen.findByText("Champion")).toBeInTheDocument();
+    expect(screen.getByText(en["tags.panelTitle"])).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en["tags.add"] })).toBeNull();
     expect(
-      within(about).getByRole("button", { name: en["tags.add"] }),
+      await screen.findByRole("button", {
+        name: `Edit ${en["record.details.more"]}`,
+      }),
     ).toBeInTheDocument();
   });
 });

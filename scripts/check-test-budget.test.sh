@@ -13,6 +13,11 @@
 #   8. A waived package the log replayed from cache passes.
 #   9. A log with no timed line FAILS.               (the short census)
 #  10. A waived package whose tests failed FAILS, and is not called stale.
+#  11. A `covered` waiver measured fast without coverage passes.
+#  12. A `covered` waiver measured fast with coverage FAILS. (the stale entry)
+#  13. A `covered` waiver past its ceiling without coverage FAILS.
+#  14. A plain waiver measured fast with coverage FAILS.     (as before)
+#  15. A `covered` waiver the log never ran FAILS.
 #
 # Usage: bash scripts/check-test-budget.test.sh
 set -uo pipefail
@@ -29,7 +34,7 @@ LOG="$TMP/go-test.log"
 WAIVERS="$TMP/waivers.txt"
 
 # run answers the gate's exit status over $LOG, with the waiver ledger built
-# from the arguments ("<ceiling> <pkg>" each) and a budget of 10 s.
+# from the arguments ("<ceiling> <pkg> [covered]" each) and a budget of 10 s.
 run() {
   printf '%s\n' "$@" >"$WAIVERS"
   TEST_PACKAGE_BUDGET=10 TEST_BUDGET_WAIVERS="$WAIVERS" \
@@ -89,6 +94,27 @@ budget_out="$(TEST_PACKAGE_BUDGET=10 TEST_BUDGET_WAIVERS="$WAIVERS" bash "$GATE"
 if grep -q 'never ran' <<<"$budget_out"; then
   fail "a waived package whose tests failed was reported as never run"
 fi
+
+# CI runs a package with or without coverage by PR, and the uncovered run is
+# the faster one, so it cannot speak for a ceiling set under coverage.
+log example.com/fast 3.200s example.com/slow 3.000s
+if ! run "50 example.com/slow covered"; then
+  fail "a covered waiver was called stale from a run without coverage"
+fi
+
+log example.com/fast 3.200s
+printf 'ok  \texample.com/slow\t3.000s\tcoverage: 19.5%% of statements in ./...\n' >>"$LOG"
+if run "50 example.com/slow covered"; then fail "a covered waiver measured fast under coverage kept its stale entry"; fi
+
+log example.com/fast 3.200s example.com/slow 50.100s
+if run "50 example.com/slow covered"; then fail "a covered waiver past its ceiling without coverage passed"; fi
+
+log example.com/fast 3.200s
+printf 'ok  \texample.com/slow\t3.000s\tcoverage: 19.5%% of statements in ./...\n' >>"$LOG"
+if run "50 example.com/slow"; then fail "a plain waiver measured fast under coverage kept its stale entry"; fi
+
+log example.com/fast 3.200s
+if run "50 example.com/renamed covered"; then fail "a covered waiver for a package the log never ran passed"; fi
 
 if [[ "$FAILURES" -gt 0 ]]; then
   echo "FAIL: check-test-budget.test.sh — $FAILURES case(s)" >&2

@@ -19,12 +19,15 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/compose/historyfile"
 )
 
 var (
 	apiMount       = regexp.MustCompile(`mux\.Handle(?:Func)?\("(?:[A-Z]+ )?(/[^"]*)"`)
 	securityTxt    = regexp.MustCompile(`securityTxtPath = "(/[^"]+)"`)
 	inboundPrefix  = regexp.MustCompile(`inboundPrefix = "(/[^"]+)"`)
+	zaloVerifier   = regexp.MustCompile(`ZaloVerifierPrefix = "(/[^"]+)"`)
 	uploadMax      = regexp.MustCompile(`Max: config\.Some\((\d+)\)`)
 	frontBodyLimit = regexp.MustCompile(`(?m)^    client_max_body_size (\d+)m;$`)
 	nginxLocation  = regexp.MustCompile(`(?m)^    location (\^~|~|=)? ?(\S+) \{\n((?:        .*\n)*?)    \}`)
@@ -84,20 +87,22 @@ func apiMounts(t *testing.T) []string {
 		}
 	}
 	mounts = append(mounts,
-		declaredPath(t, securityTxt, "securitytxt.go"),
+		declaredPath(t, securityTxt, filepath.Join("internal", "compose", "securitytxt.go")),
 		// Extension inbound edges mount at run time under this prefix, one per
 		// declared endpoint, so a path below it stands for all of them.
-		declaredPath(t, inboundPrefix, "extinbound.go")+"unit/endpoint")
+		declaredPath(t, inboundPrefix, filepath.Join("internal", "compose", "extinbound.go"))+"unit/endpoint",
+		// Zalo's domain file is answered in front of the mux, so no mount names it.
+		declaredPath(t, zaloVerifier, filepath.Join("internal", "modules", "capture", "zalodomain.go"))+"0123456789.html")
 	if !slices.Contains(mounts, "/v1/") || len(mounts) < 10 {
 		t.Fatalf("read %d mounts from routes.go (%v); the pattern no longer sees how routes.go mounts", len(mounts), mounts)
 	}
 	return mounts
 }
 
-// declaredPath reads one path constant from a compose file.
+// declaredPath reads one path constant from a backend file.
 func declaredPath(t *testing.T, declaration *regexp.Regexp, file string) string {
 	t.Helper()
-	m := declaration.FindStringSubmatch(readRepoFile(t, filepath.Join("internal", "compose", file)))
+	m := declaration.FindStringSubmatch(readRepoFile(t, file))
 	if m == nil {
 		t.Fatalf("%s no longer matches %s; read the path from where it is now", file, declaration)
 	}
@@ -127,6 +132,25 @@ func TestTheServerFrontTakesTheLargestUploadASettingAllows(t *testing.T) {
 	// nginx's m is 2^20 bytes and a setting's MB is 10^6, so equal numbers cover it.
 	if mib, err := strconv.Atoi(limit[1]); err != nil || mib < largestMB {
 		t.Errorf("nginx.conf takes bodies up to %sm, and an upload setting allows %d MB", limit[1], largestMB)
+	}
+}
+
+// The data-file upload is not an uploads.* setting: its ceiling is the file cap
+// plus form framing, so it needs its own front-server limit.
+func TestTheServerFrontTakesTheLargestDataFileUpload(t *testing.T) {
+	t.Parallel()
+	conf := readRepoFile(t, filepath.Join("..", "scripts", "deploy", "server", "nginx.conf"))
+	_, nested, found := strings.Cut(conf, "location ~ ^/v1/connectors/[^/]+/backfill/file$ {")
+	if !found {
+		t.Fatal("nginx.conf has no location for the data-file upload, so nginx answers 413 above the server-wide limit")
+	}
+	limit := frontBodyLimit.FindStringSubmatch(strings.Replace(nested, "            client_max_body_size", "    client_max_body_size", 1))
+	if limit == nil {
+		t.Fatal("the data-file upload location sets no client_max_body_size in megabytes")
+	}
+	// nginx's m is 2^20 bytes, the unit the ceiling is built from.
+	if mib, err := strconv.ParseInt(limit[1], 10, 64); err != nil || mib<<20 < historyfile.Ceiling {
+		t.Errorf("nginx.conf takes a data-file upload up to %sm, and the api accepts %d bytes", limit[1], historyfile.Ceiling)
 	}
 }
 

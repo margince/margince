@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { History } from "lucide-react";
 import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
 import { Badge } from "../../design-system/atoms";
@@ -11,7 +12,8 @@ import { daysPast } from "../../format/lateness";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import { phaseMoverSentence } from "./projectphasemover";
-import { OverviewSection, type Project360, stateOf } from "./projectsections";
+import { OverviewSection, type Project360 } from "./projectsections";
+import { stateOf } from "./projectsectionstate";
 import { phaseName } from "./projectstanding.words";
 
 type PhaseTransition = components["schemas"]["Project360PhaseTransition"];
@@ -32,6 +34,7 @@ export function PhaseHistoryCard({
   return (
     <OverviewSection
       title={t("project.history.title")}
+      glyph={History}
       state={state}
       emptyLabel={t("project.history.empty")}
     >

@@ -64,7 +64,6 @@ export function SignatureFields({
               <Textarea
                 {...control}
                 disabled={disabled}
-                rows={5}
                 value={shown.body}
                 placeholder={t("settings.signaturePlaceholder")}
                 onChange={(event) => change("body", event.target.value)}
@@ -83,7 +82,6 @@ export function SignatureFields({
               <Textarea
                 {...control}
                 disabled={disabled}
-                rows={8}
                 value={shown.html}
                 onChange={(event) => change("html", event.target.value)}
               />

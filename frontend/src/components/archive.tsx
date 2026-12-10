@@ -157,6 +157,7 @@ export function ArchiveAction<Archived extends { id: string }>({
   return (
     <>
       <Button
+        action="archive"
         variant="danger"
         reasonId={disabledReasonId}
         reason={

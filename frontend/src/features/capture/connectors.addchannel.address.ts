@@ -196,6 +196,10 @@ export type FlowMove =
   | Readonly<{ choose: CustomerChannel | null }>
   | Readonly<{ step: StepId; account?: string | null; via?: ConnectedVia }>;
 
+/** A step of an account already connected, so its row can open the steps
+ *  again there and re-run their checks. */
+export type FlowStepAt = Readonly<{ step: StepId; account: string }>;
+
 /** Every move leaves the step, with Meta's number pick and what it read first. */
 export function movedTo(params: UrlParams, move: FlowMove): UrlParams {
   const next = withoutSignup(params);
@@ -241,8 +245,12 @@ export function useFlowAddress() {
   const place = useMemo(() => readPlace(params), [params]);
   return {
     place,
-    open: (from: FlowOpener, channel?: CustomerChannel) =>
-      replaceParams(openedAt(currentParams(), from, channel)),
+    open: (from: FlowOpener, channel?: CustomerChannel, at?: FlowStepAt) =>
+      replaceParams(
+        at
+          ? movedTo(openedAt(currentParams(), from, channel), at)
+          : openedAt(currentParams(), from, channel),
+      ),
     move: (move: FlowMove) => replaceParams(movedTo(currentParams(), move)),
     since: params.get(FLOW_DIALS.since),
     keepSince: (first: string) => {

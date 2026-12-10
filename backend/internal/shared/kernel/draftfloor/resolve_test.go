@@ -11,6 +11,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // The ladder for a draft the rep asked for with a typed purpose: the
@@ -359,5 +361,17 @@ func TestAChosenLanguageOutranksEveryDerivedTier(t *testing.T) {
 		draftfloor.Written{Chosen: "de", Body: englishThread}, convstate.State{Band: convstate.BandNone})
 	if german.Language != "de" || german.Register != "Sie" {
 		t.Errorf("German chosen on an English thread = %q/%q, want de/Sie", german.Language, german.Register)
+	}
+}
+
+func TestAGroupDoesNotReadAnIndividualOpening(t *testing.T) {
+	calls := 0
+	resolver := draftfloor.NewResolver().SetClock(func() time.Time { return time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC) }).WithOpeningReader(func(context.Context, draftfloor.GreetingRecipient, textlang.Lang) (string, error) {
+		calls++
+		return "Hallo Anna,", nil
+	})
+	envelope := resolver.Resolve(t.Context(), draftfloor.Written{Chosen: textlang.German, Recipient: draftfloor.GreetingRecipient{ID: ids.NewV7(), Name: "Anna Client", RecordType: "contact"}, CoRecipients: 1}, convstate.State{})
+	if calls != 0 || envelope.LearnedGreeting != "" {
+		t.Fatalf("group read an individual greeting: calls=%d greeting=%q", calls, envelope.LearnedGreeting)
 	}
 }

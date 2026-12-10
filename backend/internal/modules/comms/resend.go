@@ -23,13 +23,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// ResendSource is a bounced delivery as its author wrote it. It holds the text
+// ResendSource is a bounced or parked delivery as its author wrote it. It holds the text
 // without the sign-off and footer the send added, the addressees and the files.
 // It also holds what the first send claimed about why it was sent.
 type ResendSource struct {
 	ID         ids.UUID
 	ActivityID ids.UUID
-	// ContactID is the contact whose address refused the message.
+	// ContactID is the contact whose address refused the message, zero when
+	// the send checks parked it.
 	ContactID ids.UUID
 	Subject   string
 	Body      string
@@ -45,7 +46,7 @@ type ResendSource struct {
 	// Claims is what the original stated about why it was sent. The sending
 	// activities module reads it back.
 	Claims []byte
-	// BounceRecipient is the address that refused.
+	// BounceRecipient is the address that refused, empty for a parked send.
 	BounceRecipient string
 }
 
@@ -54,12 +55,29 @@ type ResendSource struct {
 // bounce, a send already repeated, a repeat itself and a send an agent wrote.
 // It also covers one whose bounced address no readable, live contact holds.
 func (s *Store) ResendSource(ctx context.Context, id ids.UUID) (ResendSource, error) {
+	return s.readResendSource(ctx, id, func(arg func(any) int) (mailresend.Rule, error) {
+		return mailresend.For(ctx, "o", "a", arg)
+	})
+}
+
+// ParkedResendSource answers the caller's own send that the send checks parked
+// before it left, under mailresend.Parked. Anything else answers not-found. Its
+// ContactID is zero and its BounceRecipient empty: no address refused it.
+func (s *Store) ParkedResendSource(ctx context.Context, id ids.UUID) (ResendSource, error) {
+	return s.readResendSource(ctx, id, func(arg func(any) int) (mailresend.Rule, error) {
+		return mailresend.Parked(ctx, "o", "a", arg), nil
+	})
+}
+
+func (s *Store) readResendSource(
+	ctx context.Context, id ids.UUID, bind func(arg func(any) int) (mailresend.Rule, error),
+) (ResendSource, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return ResendSource{}, err
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	rule, err := mailresend.For(ctx, "o", "a", arg)
+	rule, err := bind(arg)
 	if err != nil {
 		return ResendSource{}, err
 	}
@@ -67,16 +85,16 @@ func (s *Store) ResendSource(ctx context.Context, id ids.UUID) (ResendSource, er
 SELECT o.id, o.activity_id, ` + rule.OwnerSQL() + `, COALESCE(o.subject, ''),
        left(o.body, o.authored_body_len), left(COALESCE(o.html_body, ''), COALESCE(o.authored_html_len, 0)),
        o.recipients, o.cc, COALESCE(o.bcc, '[]'::jsonb), o.attachments,
-       COALESCE(o.consent_purpose, ''), o.connection_id, o.send_claims, o.bounce_recipient
+       COALESCE(o.consent_purpose, ''), o.connection_id, o.send_claims, COALESCE(o.bounce_recipient, '')
   FROM comms_outbound o ` + rule.JoinSQL() + `
  WHERE o.id = ` + fmt.Sprintf("$%d", arg(id)) + ` AND ` + rule.EligibleSQL()
 	var (
 		source             ResendSource
 		to, cc, bcc, files []byte
-		connection         *ids.UUID
+		owner, connection  *ids.UUID
 	)
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, statement, args...).Scan(&source.ID, &source.ActivityID, &source.ContactID,
+		return tx.QueryRow(ctx, statement, args...).Scan(&source.ID, &source.ActivityID, &owner,
 			&source.Subject, &source.Body, &source.HTMLBody, &to, &cc, &bcc, &files,
 			&source.ConsentPurpose, &connection, &source.Claims, &source.BounceRecipient)
 	})
@@ -84,7 +102,10 @@ SELECT o.id, o.activity_id, ` + rule.OwnerSQL() + `, COALESCE(o.subject, ''),
 		return ResendSource{}, apperrors.ErrNotFound
 	}
 	if err != nil {
-		return ResendSource{}, fmt.Errorf("comms: reading a bounced send to send again: %w", err)
+		return ResendSource{}, fmt.Errorf("comms: reading a send to send again: %w", err)
+	}
+	if owner != nil {
+		source.ContactID = *owner
 	}
 	if connection != nil {
 		source.ConnectionID = *connection

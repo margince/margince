@@ -1,31 +1,22 @@
-import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import { RecordListsActions } from "../../components/addtoshortlist";
 import { ConversationSuggestionsCard } from "../../components/conversationsuggestions";
 import { CounterpartyHoldRow } from "../../components/counterparty-hold";
 import { RecordCustomFields } from "../../components/recordcustomfields";
-import { useViewOnlyAccess } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
-  type DetailAccess,
   type DetailSection,
   RecordDetails,
 } from "../../design-system/recorddetails";
 import { omitted, type SectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useCanWriteRecord } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { useListsAvailable, useRecordLists } from "../../lib/lists.queries";
 import { navigate } from "../../lib/router";
 import { useWriteRefusal } from "./contactactions";
-import {
-  type ConsentRead,
-  useConsentRows,
-  useManageConsent,
-} from "./contactconsentpanel";
-import { useContactAboutSections } from "./contactdetails";
+import { ConsentMark, type ConsentRead } from "./contactconsentpanel";
+import { ENTERED_BY, useContactAboutSections } from "./contactdetails";
 import { ContactSourceReview } from "./contactsourcereview";
 
 export type Contact360 = components["schemas"]["Contact360"];
@@ -78,83 +69,60 @@ export function bodyState(withheld: boolean, count: number): SectionState {
   return count === 0 ? "empty" : "ready";
 }
 
-/** The left column: the contact's details panes, each with its own Edit, then
- *  the lists the contact is on and the page's footnote. */
+/** The left column: the contact's details tiers, each with its own Edit, then
+ *  the lists the contact is on. */
 export function ContactRail({
   view,
   consent,
-  refusals,
   writeRefusalId,
+  onMessage,
 }: Readonly<{
   view: Contact360;
   consent: ConsentRead;
-  // What the page refuses this reader, each sentence under the id its verbs
-  // point at. The Email verb's own refusal joins them here.
-  refusals?: ReactNode;
   writeRefusalId: string;
+  onMessage?: (activityId: string) => void;
 }>) {
-  const t = useT();
+  // Spoken only, under the id the Email verb points at.
   const writeRefusal = useWriteRefusal(view);
-  const access = useViewOnlyAccess("contact", view.contact);
-  const footnote = (refusals || writeRefusal) && (
-    <>
-      {writeRefusal && <span id={writeRefusalId}>{writeRefusal}</span>}
-      {writeRefusal && refusals && " "}
-      {refusals}
-    </>
+  const about = useContactAboutSections(
+    view,
+    <ConsentMark consent={consent} />,
+    onMessage,
   );
-  const about = useContactAboutSections(view);
-  const consentRows = useConsentRows(view, consent);
-  const manageConsent = useManageConsent(view);
-  const mayManageConsent =
-    useCanWriteRecord("contact", view.contact) && !view.contact.archived_at;
   const listsOn = useListsAvailable();
   const reviews = view.privacy_source_reviews ?? [];
   const confirmedSource = view.privacy_confirmed_source;
-  const sections: DetailSection[] = [
-    ...about.sections,
-    {
-      key: "consent",
-      label: t("contact.aside.consent"),
-      edit: mayManageConsent ? { onEdit: manageConsent.open } : undefined,
-      rows: consentRows,
-    },
-    ...(reviews.length > 0 || confirmedSource
-      ? [
-          {
-            key: "source",
-            label: t("history.field.source"),
-            children: (
-              <ContactSourceReview
-                reviews={reviews}
-                confirmed={confirmedSource}
-              />
-            ),
-          },
-        ]
-      : []),
-  ];
+  // Whether the source is settled qualifies who added the contact, so it is
+  // that row's note.
+  const sourceReview = (reviews.length > 0 || confirmedSource) && (
+    <ContactSourceReview reviews={reviews} confirmed={confirmedSource} />
+  );
+  const sections = about.sections.map((section) =>
+    section.key === "more" && sourceReview
+      ? {
+          ...section,
+          rows: section.rows?.map((row) =>
+            row.key === ENTERED_BY ? { ...row, note: sourceReview } : row,
+          ),
+        }
+      : section,
+  );
   // The lists read answers 404 while lists are switched off, so it is asked
   // only where they are on.
   return (
     <>
       {listsOn && !view.contact.archived_at ? (
-        <ContactRailWithLists
-          contactId={view.contact.id}
-          sections={sections}
-          footnote={footnote}
-          access={access}
-        />
+        <ContactRailWithLists contactId={view.contact.id} sections={sections} />
       ) : (
-        <RecordDetails
-          sections={sections}
-          footnote={footnote}
-          access={access}
-        />
+        <RecordDetails sections={sections} />
+      )}
+      {writeRefusal && (
+        <span id={writeRefusalId} className="sr-only">
+          {writeRefusal}
+        </span>
       )}
       <RecordCustomFields kind="contact" record={view.contact} />
       {about.element}
-      {manageConsent.element}
       {!view.contact.archived_at && (
         <ConversationSuggestionsCard
           key={view.contact.id}
@@ -168,45 +136,26 @@ export function ContactRail({
 function ContactRailWithLists({
   contactId,
   sections,
-  footnote,
-  access,
 }: Readonly<{
   contactId: string;
   sections: readonly DetailSection[];
-  footnote?: ReactNode;
-  access?: DetailAccess;
 }>) {
-  const t = useT();
   const lists = useRecordLists("contact", contactId).data?.data ?? [];
-  const withLists = [
-    ...sections,
-    {
-      key: "lists",
-      label: t("lists.record.title"),
-      children: (
-        <>
-          {lists.length > 0 && (
-            <div className="pe-list-chips">
-              {lists.map((list) => (
-                <button
-                  key={list.id}
-                  type="button"
-                  className="link-button"
-                  onClick={() => navigate({ screen: "lists", id: list.id })}
-                >
-                  <Badge>{list.name}</Badge>
-                </button>
-              ))}
-            </div>
-          )}
-          <RecordListsActions entityType="contact" entityId={contactId} />
-        </>
-      ),
-    },
-  ];
-  return (
-    <RecordDetails sections={withLists} footnote={footnote} access={access} />
+  const chips = lists.length > 0 && (
+    <div className="pe-list-chips">
+      {lists.map((list) => (
+        <button
+          key={list.id}
+          type="button"
+          className="link-button"
+          onClick={() => navigate({ screen: "lists", id: list.id })}
+        >
+          <Badge>{list.name}</Badge>
+        </button>
+      ))}
+    </div>
   );
+  return <RecordDetails sections={sections} lists={chips || undefined} />;
 }
 
 // --- Keeping this correspondence private -------------------------------

@@ -130,7 +130,6 @@ export function WordingCorrectionModal({
           }}
           label={t("compose.body")}
           labels={labels}
-          rows={8}
           disabled={save.isPending}
         />
       ) : (
@@ -139,7 +138,6 @@ export function WordingCorrectionModal({
             <Textarea
               {...control}
               value={body}
-              rows={8}
               disabled={save.isPending}
               onChange={(event) => {
                 setBody(event.target.value);

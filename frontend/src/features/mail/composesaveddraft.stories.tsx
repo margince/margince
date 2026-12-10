@@ -220,7 +220,7 @@ export const RestoredDealContext: Story = {
     });
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     await screen.findByText(
-      /No reason to contact buyer@acme.test is on record/,
+      /Nothing shows buyer@acme.test asked about this deal\./,
     );
   },
 };

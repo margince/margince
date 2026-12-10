@@ -873,7 +873,7 @@ func TestTheReEngagementRungAttributesTheSilenceToUs(t *testing.T) {
 	if got.Rule != crmcontracts.ContactMomentRuleReEngaged {
 		t.Fatalf("rule = %q, want re_engaged", got.Rule)
 	}
-	if want := "They wrote back; your last message was 59 days earlier"; got.Headline != want {
+	if want := "They wrote back 59 days after your team’s last message"; got.Headline != want {
 		t.Errorf("headline = %q, want %q", got.Headline, want)
 	}
 	// The claim that could not be checked, gone in both sentences. A reader who

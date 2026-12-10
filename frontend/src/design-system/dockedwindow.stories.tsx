@@ -39,7 +39,7 @@ function Demo({ start }: Readonly<{ start: DockState }>) {
         >
           <div style={{ padding: "var(--space-4)" }}>
             <Field label="Message">
-              {(control) => <Textarea {...control} rows={8} />}
+              {(control) => <Textarea {...control} />}
             </Field>
           </div>
         </DockedWindow>

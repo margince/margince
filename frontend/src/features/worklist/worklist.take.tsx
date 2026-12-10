@@ -34,6 +34,7 @@ function TakeButton({ item }: Readonly<{ item: WorklistItem }>) {
   const take = useTakeTask();
   return (
     <Button
+      action="take"
       pending={take.isPending}
       // mutateAsync, not per-call callbacks. The refetch after the write takes
       // the row off the Unassigned list. React Query drops the callbacks of an
