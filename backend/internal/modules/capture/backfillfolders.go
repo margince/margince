@@ -25,19 +25,19 @@ import (
 var ErrBackfillFolderUnknown = errors.New("capture: the picked folder is not one this mailbox offers")
 
 // BackfillFolders lists the folders the owner may pick for a history import.
-// A provider with no folder picker offers none.
-func (r *Registry) BackfillFolders(ctx context.Context, mailbox Mailbox, userID ids.UserID) ([]connector.BackfillFolder, error) {
+// A provider with no folder picker offers none. The bool says the list is cut short.
+func (r *Registry) BackfillFolders(ctx context.Context, mailbox Mailbox, userID ids.UserID) ([]connector.BackfillFolder, bool, error) {
 	c, unseal, err := r.backfillConnector(ctx, mailbox, userID)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	lister, ok := c.(connector.BackfillFolderLister)
 	if !ok {
-		return nil, nil
+		return nil, false, nil
 	}
 	auth, err := unseal()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	return lister.ListBackfillFolders(ctx, auth)
 }
@@ -49,7 +49,7 @@ func (r *Registry) WithPickedBackfillFolders(ctx context.Context, mailbox Mailbo
 	if len(pick) == 0 {
 		return ctx, nil
 	}
-	offered, err := r.BackfillFolders(ctx, mailbox, userID)
+	offered, _, err := r.BackfillFolders(ctx, mailbox, userID)
 	if err != nil {
 		return ctx, err
 	}

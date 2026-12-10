@@ -120,6 +120,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A task with only a date must read as its picked day for readers east and west of the picker and the company; only named zones apart from the runner's tell that from the instant's own day.",
   },
   {
+    file: "features/mail/scheduledmoment.stories.tsx",
+    why: "The zone aside shows only when a message was set in a zone other than the reader's, so the fixture names both zones.",
+  },
+  {
     file: "features/privacy/legalreviewpack.tasks.test.tsx",
     why: "A task with only a date must read as its picked day for readers east and west of the picker and the company; only named zones apart from the runner's tell that from the instant's own day.",
   },
@@ -800,6 +804,14 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/mail/scheduledsends.test.tsx",
     why: "Same pair, asserted: the row must state the picked zone when it differs from the reader's.",
+  },
+  {
+    file: "features/mail/scheduledmoment.zone.test.ts",
+    why: "The zone rule is asserted on a reader zone and a different named zone; only two named zones tell same from different.",
+  },
+  {
+    file: "features/mail/scheduledorigin.sentanyway.test.tsx",
+    why: "The member's stored zone is served by the provider, and a mail set in another named zone must name it; both must differ from the host's.",
   },
   {
     file: "features/mail/scheduledtimeline.test.ts",

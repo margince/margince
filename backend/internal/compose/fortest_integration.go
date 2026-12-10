@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/loopfault"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
@@ -38,6 +39,14 @@ func ActAsImportRunForTest(ctx context.Context, pool *pgxpool.Pool, run migratio
 // CaptureRegistryWithoutConnectorsForTest is the production registry with no connector.
 func CaptureRegistryWithoutConnectorsForTest(pool *pgxpool.Pool, vault keyvault.Vault) *capture.Registry {
 	return capture.NewRegistry(InstallationDB(pool), newCaptureSink(pool, CaptureConfig{}), IdentityService(pool), vault)
+}
+
+// MailAuthorityForTest is the send pre-flight over registry, with every mail
+// provider's app taken as configured, so a seeded grant alone decides.
+//
+//nolint:ireturn // SendPath takes the seam, and the production type behind it is private to compose.
+func MailAuthorityForTest(registry *capture.Registry) activities.SendAuthority {
+	return mailboxAuthority{grants: registry, mailAppConfigured: func(context.Context, string) (bool, error) { return true, nil }}
 }
 
 // SharedMailboxRouterForTest is the /v1 router over the connector and timeline

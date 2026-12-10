@@ -237,8 +237,9 @@ func (m outboundMessage) authorization(origin SendOrigin) commsauthz.Request {
 		HTMLBody: m.htmlBody,
 		// Staging refuses this body if a recipient resolves to marketing and
 		// the body was composed without the advertising duties.
-		OmitsAdvertisingDuties: !m.advertising,
-		SendingEntity:          m.in.SendingEntity,
+		OmitsAdvertisingDuties:   !m.advertising,
+		CarriesAdvertisingDuties: m.advertising,
+		SendingEntity:            m.in.SendingEntity,
 	}
 }
 

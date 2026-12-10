@@ -5,6 +5,14 @@ import { readingsDay, taskRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { BriefScreen } from "./brief";
 
+// This file places the summary; it does not test the idle preload. That preload
+// imports several chunks after the one case ends, and a worker that closes
+// mid-import fails the shard with a teardown error.
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
