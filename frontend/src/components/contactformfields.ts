@@ -70,11 +70,10 @@ function contactPhoneInputs(rows: FormRows) {
   );
 }
 
-// The first work address typed, the Email box or a primary row first, once it
-// reads as a whole address.
+// Asked while the reader types, so a half-typed address looks up nothing.
 export function workEmailAddress(
   rows: FormRows,
-  values: Readonly<Record<string, string>> = {},
+  values: Readonly<Record<string, string>>,
 ): string | undefined {
   const work = withEmailBox(values, rows).filter(
     (row) => asEmailType(row.email_type) === "work",
@@ -146,7 +145,8 @@ export function companyChoice(values: Record<string, string>) {
     : { company_name: values.company_name?.trim() || undefined };
 }
 
-// The Email box as the primary work row, ahead of the rows typed under it.
+// One list for the box and its rows, so the body and the company lookup read
+// the same addresses.
 function withEmailBox(
   values: Readonly<Record<string, string>>,
   rows: FormRows,

@@ -21,6 +21,7 @@ import {
   contactSourceFields,
 } from "./contactformfields";
 import type { CreateField, FormRows, FormSection } from "./create";
+import { repeatedRowValue } from "./createrows";
 
 // A field's glyph is typed as a lucide icon, so LinkedIn's own mark takes that shape.
 const LinkedInGlyph = forwardRef<SVGSVGElement, LucideProps>(
@@ -71,6 +72,20 @@ function moreRows(field: CreateField, label: MessageKey): CreateField {
   return { ...field, label, primaryKey: undefined, section: MORE_DETAILS };
 }
 
+// The Email box is sent as the first address, so a row may not repeat it.
+function emailRowsBesideBox(t: ReturnType<typeof useT>): CreateField {
+  return {
+    ...moreRows(contactEmailRows(t), "create.moreEmails"),
+    validate: (_value, values = {}, rows = {}) => {
+      const box = values.email?.trim();
+      const repeated =
+        box &&
+        repeatedRowValue([{ email: box }, ...(rows.emails ?? [])], "email");
+      return repeated ? t("create.emailInBox", { value: repeated }) : undefined;
+    },
+  };
+}
+
 /**
  * New contact's fields: who they are, how to reach them, and the rest folded.
  * A company page leaves the Company box out, since its company is chosen.
@@ -114,24 +129,43 @@ export function newContactFields(
     more(salutationField(t)),
     more(CONTACT_FIELDS.firstName),
     more(CONTACT_FIELDS.lastName),
-    moreRows(contactEmailRows(t), "create.moreEmails"),
+    emailRowsBesideBox(t),
     moreRows(contactPhoneRows(t), "create.morePhones"),
     ...contactSourceFields(t).map(more),
     ...customFields.map(more),
   ];
 }
 
-/** Whether anything folded under More details holds a value. */
-export function holdsMoreDetails(
-  fields: readonly CreateField[],
+const COMPANY_PICK = contactCompanyField.offers?.pickedKey ?? "company_id";
+
+// The answers a quick capture carries. The Company box keeps a memo of its pick
+// beside the pick, which is the box's own state and not an answer.
+const QUICK_KEYS: ReadonlySet<string> = new Set([
+  CONTACT_FIELDS.fullName.key,
+  CONTACT_FIELDS.title.key,
+  contactCompanyField.key,
+  COMPANY_PICK,
+  `${COMPANY_PICK}:filled`,
+  "email",
+  "phone",
+  CONTACT_FIELDS.linkedin.key,
+]);
+
+/**
+ * Whether a submit holds an answer quick capture cannot carry. It reads only
+ * what was submitted, so a resend of the same submit takes the same path.
+ */
+export function needsFullCreate(
   values: Readonly<Record<string, string>>,
   rows: FormRows,
 ): boolean {
-  return fields.some(
-    (field) =>
-      field.section?.key === MORE_DETAILS.key &&
-      (stated(values[field.key]) ||
-        (rows[field.key] ?? []).some((row) => Object.values(row).some(stated))),
+  return (
+    Object.entries(values).some(
+      ([key, value]) => !QUICK_KEYS.has(key) && stated(value),
+    ) ||
+    Object.values(rows).some((list) =>
+      list.some((row) => Object.values(row).some(stated)),
+    )
   );
 }
 
@@ -151,7 +185,8 @@ function boxOf(
   return first && stated(sent[box]) ? box : `${box}s`;
 }
 
-/** A 422 with each refused field named as the form names it. */
+// The server names a refused field as the wire does; the reader looks for it
+// beside the box they typed it in.
 export function refusedOnForm(
   error: unknown,
   sent: Readonly<Record<string, string>>,

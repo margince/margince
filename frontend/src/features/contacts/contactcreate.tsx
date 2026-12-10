@@ -11,7 +11,6 @@ import { CREATE_ID } from "../../lib/createpage";
 import { navigateReplacing } from "../../lib/router";
 import { currentParams } from "../../lib/urlstate";
 
-// The Contacts list's create, filled in its head and opened by its address.
 export function ContactCreateAction({
   startCreating = false,
   refusalId,

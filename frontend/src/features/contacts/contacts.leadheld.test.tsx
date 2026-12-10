@@ -25,6 +25,10 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+// An Idempotency-Key is a random UUID, as crypto.randomUUID draws one.
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 const emptyPage = { data: [], page: { next_cursor: null, has_more: false } };
 
 function leadHolds(details: Record<string, unknown>) {
@@ -121,8 +125,8 @@ describe("a contact form over a live lead", () => {
       convert_lead_ids: ["lead-1"],
     });
     expect(posted[0]).not.toHaveProperty("convert_lead_ids");
-    expect(keys[0]).toBeTruthy();
-    expect(keys[1]).toBeTruthy();
+    expect(keys[0]).toMatch(UUID);
+    expect(keys[1]).toMatch(UUID);
     expect(keys[1]).not.toBe(keys[0]);
   });
 
@@ -145,8 +149,8 @@ describe("a contact form over a live lead", () => {
       email: "dana@example.test",
       convert_lead_ids: ["lead-2"],
     });
-    expect(keys[0]).toBeTruthy();
-    expect(keys[1]).toBeTruthy();
+    expect(keys[0]).toMatch(UUID);
+    expect(keys[1]).toMatch(UUID);
     expect(keys[1]).not.toBe(keys[0]);
   });
 

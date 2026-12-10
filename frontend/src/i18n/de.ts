@@ -8319,9 +8319,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "create.reachByHint": "Eine Angabe genügt.",
   "create.moreDetails": "Weitere Angaben",
   "create.moreDetailsHint":
-    "Namensteile, Anrede, weitere E-Mails und Telefonnummern, Quelle",
+    "Anredeform, Namensteile, weitere E-Mails, Telefone und mehr",
   "create.moreEmails": "Weitere E-Mail-Adressen",
   "create.morePhones": "Weitere Telefonnummern",
+  "create.emailInBox":
+    "{value} steht schon im Feld E-Mail. Entferne diese Zeile.",
   "create.contactAt": "Neuer Kontakt bei {company}",
   "create.identityPlaceholder": "Neuer Kontakt",
   "contact.duplicate.named": "{name} hat diese Adresse bereits.",

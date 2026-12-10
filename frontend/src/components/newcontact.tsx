@@ -2,12 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { contactQuery } from "../lib/contact.queries";
-import { ProblemError, problemExistingId, unwrap } from "../lib/problem";
+import {
+  ProblemError,
+  problemCodeOf,
+  problemExistingId,
+  unwrap,
+} from "../lib/problem";
 import { heldByColleagueCopy } from "../lib/problemcodecopy";
 import { useAddedNotice } from "./addednotice";
 import {
@@ -21,7 +27,7 @@ import { useObjectCustomFields } from "./customfields.form";
 import { leadHeldNoticeFor } from "./leadheldnotice";
 import { ExistingContactLink } from "./newcontact.existing";
 import {
-  holdsMoreDetails,
+  needsFullCreate,
   newContactFields,
   refusedOnForm,
 } from "./newcontact.fields";
@@ -43,7 +49,6 @@ function statedValue(values: Record<string, string>, key: string) {
   return value ? value : undefined;
 }
 
-// The leads a resend names to convert, read back off the notice's extra fields.
 function leadIdsOf(extra: Record<string, unknown> | undefined) {
   const ids = extra?.convert_lead_ids;
   return Array.isArray(ids)
@@ -88,17 +93,46 @@ async function createInFull(
   );
 }
 
-// The quick path carries only the boxes above More details, so a form that
-// filled nothing there sends that; anything folded needs the full create.
+// The field a refusal over a taken address stands beside. With none, it stands
+// at the foot, since neither the box nor a row can be told to hold it.
+type DuplicateAt = "email" | "emails" | undefined;
+
+const DUPLICATE_CODES: ReadonlySet<string> = new Set([
+  "duplicate_email",
+  "contact_held_by_colleague",
+]);
+
+function addressOf(value: string | undefined): string {
+  return (value ?? "").trim().toLowerCase();
+}
+
+// The 409 names no field. The holder's own addresses say which one collided;
+// without them, only a form that sent addresses in one place can be placed.
+function duplicateAt(sent: Sent, holder: Contact | undefined): DuplicateAt {
+  const box = addressOf(sent.values.email);
+  const rows = (sent.rows.emails ?? [])
+    .map((row) => addressOf(row.email))
+    .filter((address) => address !== "");
+  const held = new Set(
+    (holder?.emails ?? []).map((row) => addressOf(row.email)),
+  );
+  if (held.size > 0) {
+    if (box !== "" && held.has(box)) return "email";
+    return rows.some((address) => held.has(address)) ? "emails" : undefined;
+  }
+  if (rows.length === 0) return box === "" ? undefined : "email";
+  return box === "" ? "emails" : undefined;
+}
+
 async function createContact(
   sent: Sent,
-  full: boolean,
   customFields: Record<string, unknown>,
   t: (key: MessageKey) => string,
   queryClient: QueryClient,
+  placeDuplicate: (at: DuplicateAt) => void,
 ): Promise<Contact> {
   try {
-    return full
+    return needsFullCreate(sent.values, sent.rows)
       ? await createInFull(sent, customFields, t)
       : await quickCapture(sent, t);
   } catch (error) {
@@ -108,6 +142,12 @@ async function createContact(
     if (existing?.code === "duplicate_email") {
       await queryClient.prefetchQuery(contactQuery(existing.id));
     }
+    if (DUPLICATE_CODES.has(problemCodeOf(error) ?? "")) {
+      const holder =
+        existing &&
+        queryClient.getQueryData(contactQuery(existing.id).queryKey);
+      placeDuplicate(duplicateAt(sent, holder ?? undefined));
+    }
     throw refusedOnForm(error, sent.values, t);
   }
 }
@@ -115,10 +155,12 @@ async function createContact(
 function duplicateConflicts(
   t: ReturnType<typeof useT>,
   queryClient: QueryClient,
+  at: DuplicateAt,
 ): CreateConflict[] {
+  if (at === undefined) return [];
   return [
     {
-      field: "email",
+      field: at,
       code: "duplicate_email",
       sentence: (error) => {
         const existing =
@@ -136,7 +178,7 @@ function duplicateConflicts(
       },
     },
     {
-      field: "email",
+      field: at,
       code: "contact_held_by_colleague",
       sentence: (error) =>
         t(
@@ -169,6 +211,7 @@ export function NewContactAction({
   const added = useAddedNotice();
   const cf = useObjectCustomFields("contact", "create");
   const fields = newContactFields(t, company === undefined, cf.formFields);
+  const [duplicate, setDuplicate] = useState<DuplicateAt>();
   return (
     <CreateAction
       label={t("create.contact")}
@@ -191,12 +234,14 @@ export function NewContactAction({
       another={{ label: "create.saveAnother" }}
       create={(values, rows = {}, idempotencyKey, extra) => {
         const filed = company ? { ...values, company_id: company.id } : values;
+        // Only the custom-field catalog knows each answer's type, and the
+        // transport's arguments carry the form's strings alone.
         return createContact(
           { values: filed, rows, idempotencyKey, extra },
-          holdsMoreDetails(fields, values, rows),
           cf.toBody(values),
           t,
           queryClient,
+          setDuplicate,
         );
       }}
       onCreated={(contact, saved) => {
@@ -205,7 +250,7 @@ export function NewContactAction({
           added(contact.full_name, { screen: "contacts", id: contact.id });
         }
       }}
-      conflict={duplicateConflicts(t, queryClient)}
+      conflict={duplicateConflicts(t, queryClient, duplicate)}
       existingLink={(existing) => <ExistingContactLink id={existing.id} />}
       resolveExisting={(_code, id) => ({ screen: "contacts", id })}
       refusalNotice={leadHeldNoticeFor}

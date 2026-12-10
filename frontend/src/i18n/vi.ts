@@ -8100,9 +8100,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "create.reachByHint": "Một mục là đủ.",
   "create.moreDetails": "Chi tiết khác",
   "create.moreDetailsHint":
-    "Họ tên tách riêng, cách xưng hô, thêm email và số điện thoại, nguồn",
-  "create.moreEmails": "Thêm email",
-  "create.morePhones": "Thêm số điện thoại",
+    "Danh xưng, tên và họ, email, số điện thoại khác và hơn nữa",
+  "create.moreEmails": "Email khác",
+  "create.morePhones": "Số điện thoại khác",
+  "create.emailInBox": "{value} đã có ở ô Email. Hãy xóa dòng này.",
   "create.contactAt": "Liên hệ mới tại {company}",
   "create.identityPlaceholder": "Liên hệ mới",
   "contact.duplicate.named": "{name} đã có địa chỉ này.",

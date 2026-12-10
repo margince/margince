@@ -265,13 +265,14 @@ export const SavingContact: Story = {
     // state: a save is out only after Create contact is pressed
     const user = userEvent.setup();
     const dialog = await typeReachable(user, context, "dana@brandt.example");
-    await user.click(
-      dialog.getByRole("button", { name: englishCopy["create.saveContact"] }),
-    );
-    await waitFor(() =>
-      expect(
-        dialog.getByRole("button", { name: englishCopy["create.saving"] }),
-      ).toBeVisible(),
+    const pressed = dialog.getByRole("button", {
+      name: englishCopy["create.saveContact"],
+    });
+    await user.click(pressed);
+    // The busy words describe the pressed verb; its name stays.
+    await waitFor(() => expect(pressed).toHaveAttribute("aria-busy", "true"));
+    await expect(pressed).toHaveAccessibleDescription(
+      expect.stringContaining(englishCopy["create.saving"]),
     );
   },
 };
@@ -282,13 +283,14 @@ export const SavingAnother: Story = {
     // state: a save is out only after Create and add another is pressed
     const user = userEvent.setup();
     const dialog = await typeReachable(user, context, "dana@brandt.example");
-    await user.click(
-      dialog.getByRole("button", { name: englishCopy["create.saveAnother"] }),
-    );
-    await waitFor(() =>
-      expect(
-        dialog.getByRole("button", { name: englishCopy["create.saving"] }),
-      ).toBeVisible(),
+    const pressed = dialog.getByRole("button", {
+      name: englishCopy["create.saveAnother"],
+    });
+    await user.click(pressed);
+    // The busy words describe the pressed verb; its name stays.
+    await waitFor(() => expect(pressed).toHaveAttribute("aria-busy", "true"));
+    await expect(pressed).toHaveAccessibleDescription(
+      expect.stringContaining(englishCopy["create.saving"]),
     );
   },
 };

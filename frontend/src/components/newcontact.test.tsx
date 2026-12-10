@@ -44,6 +44,7 @@ const created = { id: "p-new", full_name: "Dana Buyer", version: 1 };
 function stubApi(
   createAnswer?: (path: string) => Response,
   addressAnswer?: () => Response,
+  customFields: readonly unknown[] = [],
 ) {
   const writes: Write[] = [];
   const addressLookups: string[] = [];
@@ -81,6 +82,9 @@ function stubApi(
               }
             : {},
         );
+      }
+      if (path === "/custom-fields") {
+        return json({ ...emptyPage, data: customFields });
       }
       if (path === "/companies") {
         const q = (url.searchParams.get("q") ?? "").toLowerCase();
@@ -134,6 +138,26 @@ async function typeWorkEmail(
   await user.type(screen.getByRole("textbox", { name: "Email" }), email);
 }
 
+// An Idempotency-Key is a random UUID, as crypto.randomUUID draws one.
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+const REGION = {
+  id: "cf-region",
+  object: "contact",
+  label: "Region",
+  slug: "region",
+  type: "picklist",
+  options: ["EMEA", "APAC"],
+  status: "active",
+  column_name: "cf_region",
+  show_in_create: true,
+  reportable: false,
+  created_by: "human:u-1",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
 const createContact = () =>
   screen.getByRole("button", { name: englishCopy["create.saveContact"] });
 
@@ -158,6 +182,7 @@ describe("New contact’s Company field", () => {
     await user.click(createContact());
 
     await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.path).toBe("/contacts/quick-capture");
     expect(writes[0]?.body).toMatchObject({ company_id: NORDLICHT.id });
     expect(writes[0]?.body).not.toHaveProperty("company_name");
   });
@@ -239,9 +264,11 @@ describe("New contact’s Company field", () => {
       emails: [{ email, email_type: "work" }],
     });
 
-    expect(workEmailAddress(row("dana@"))).toBeUndefined();
-    expect(workEmailAddress(row("dana@nordlicht-logistik"))).toBeUndefined();
-    expect(workEmailAddress(row(" dana@nordlicht-logistik.de "))).toBe(
+    expect(workEmailAddress(row("dana@"), {})).toBeUndefined();
+    expect(
+      workEmailAddress(row("dana@nordlicht-logistik"), {}),
+    ).toBeUndefined();
+    expect(workEmailAddress(row(" dana@nordlicht-logistik.de "), {})).toBe(
       "dana@nordlicht-logistik.de",
     );
     expect(
@@ -306,7 +333,7 @@ describe("where New contact sends the contact", () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.path).toBe("/contacts/quick-capture");
-    expect(writes[0]?.key).toBeTruthy();
+    expect(writes[0]?.key).toMatch(UUID);
     expect(writes[0]?.body).toEqual({
       full_name: "Dana Buyer",
       title: "VP Finance",
@@ -337,7 +364,7 @@ describe("where New contact sends the contact", () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.path).toBe("/contacts");
-    expect(writes[0]?.key).toBeTruthy();
+    expect(writes[0]?.key).toMatch(UUID);
     expect(writes[0]?.body).toMatchObject({
       full_name: "Dana Buyer",
       first_name: "Dana",
@@ -366,6 +393,48 @@ describe("where New contact sends the contact", () => {
         },
       ],
     });
+  });
+
+  it("sends one key for a double press, which answers the first record", async () => {
+    const { writes } = stubApi();
+    mount();
+    const user = await openNewContact();
+
+    await user.dblClick(createContact());
+
+    await waitFor(() => expect(writes.length).toBeGreaterThan(0));
+    expect(new Set(writes.map((write) => write.key)).size).toBe(1);
+    expect(writes[0]?.key).toMatch(UUID);
+  });
+
+  it("leaves a custom choice nobody made out of the quick capture", async () => {
+    const { writes } = stubApi(undefined, undefined, [REGION]);
+    mount();
+    const user = await openNewContact();
+    await user.click(screen.getByText(englishCopy["create.moreDetails"]));
+    expect(
+      await screen.findByRole("combobox", { name: "Region" }),
+    ).toBeVisible();
+
+    await user.click(createContact());
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.path).toBe("/contacts/quick-capture");
+  });
+
+  it("sends a custom choice the reader made with the whole contact", async () => {
+    const { writes } = stubApi(undefined, undefined, [REGION]);
+    mount();
+    const user = await openNewContact();
+    await user.click(screen.getByText(englishCopy["create.moreDetails"]));
+    await user.click(await screen.findByRole("combobox", { name: "Region" }));
+    await user.click(await screen.findByRole("option", { name: "APAC" }));
+
+    await user.click(createContact());
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.path).toBe("/contacts");
+    expect(writes[0]?.body).toMatchObject({ cf_region: "APAC" });
   });
 
   it("asks for a way to reach them under the group, and sends nothing", async () => {

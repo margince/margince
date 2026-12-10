@@ -8309,9 +8309,10 @@ export const en = {
   "create.reachByHint": "One is enough.",
   "create.moreDetails": "More details",
   "create.moreDetailsHint":
-    "Name parts, salutation, more emails and phones, source",
+    "Salutation, name parts, extra emails and phones, and more",
   "create.moreEmails": "More emails",
   "create.morePhones": "More phones",
+  "create.emailInBox": "{value} is in the Email box already. Remove this row.",
   "create.contactAt": "New contact at {company}",
   "create.identityPlaceholder": "New contact",
   "contact.duplicate.named": "{name} already has this address.",

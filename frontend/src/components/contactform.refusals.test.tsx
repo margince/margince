@@ -230,6 +230,49 @@ describe("New contact refusals", () => {
     );
   });
 
+  it("says the server's call for a way to reach them beside the Email box", async () => {
+    stubApi(() =>
+      refusal(
+        "emails",
+        "contact_channel_required",
+        "add at least one email, phone or LinkedIn URL",
+      ),
+    );
+    const user = await open();
+    await user.type(box("url"), "https://www.linkedin.com/in/probe");
+    await submit(user);
+
+    await waitFor(() =>
+      expect(box("email")).toHaveAccessibleDescription(
+        expect.stringContaining(
+          "Add at least one email, phone or LinkedIn URL.",
+        ),
+      ),
+    );
+    expect(
+      screen.getByText(englishCopy["create.moreDetails"]).closest("details"),
+    ).not.toHaveAttribute("open");
+  });
+
+  it("refuses a row that repeats the Email box under More emails, and sends nothing", async () => {
+    const paths = stubApi(() => json({}, 201));
+    const user = await open();
+    await user.type(box("email"), "dana@brandt.example");
+    await moreDetails(user);
+    await user.click(screen.getByRole("button", { name: "Add email" }));
+    await user.type(screen.getByLabelText("Email *"), "Dana@Brandt.example");
+    await submit(user);
+
+    const sentence = englishCopy["create.emailInBox"].replace(
+      "{value}",
+      "Dana@Brandt.example",
+    );
+    expect(await screen.findByText(sentence)).toBeVisible();
+    expect(blockOf(sentence)).toHaveClass("field-repeatable");
+    expect(box("email")).not.toHaveAttribute("aria-invalid", "true");
+    expect(paths).toEqual([]);
+  });
+
   it("says a quick capture's refused profile beside the LinkedIn box", async () => {
     const paths = stubApi(() =>
       refusal(
@@ -291,6 +334,67 @@ describe("New contact over an address another contact holds", () => {
         name: englishCopy["dedupe.viewExisting"],
       }),
     ).toBeNull();
+  });
+
+  it("names that contact under More emails when a row holds the address", async () => {
+    stubApi(
+      () => duplicate("c-carol"),
+      () =>
+        json(
+          {
+            id: "c-carol",
+            full_name: "Carol Demo",
+            version: 1,
+            emails: [{ id: "e-1", email: "carol@demo.test" }],
+          },
+          200,
+        ),
+    );
+    const user = await open();
+    await user.type(box("email"), "probe@brandt.example");
+    await moreDetails(user);
+    await user.click(screen.getByRole("button", { name: "Add email" }));
+    await user.type(screen.getByLabelText("Email *"), "Carol@demo.test");
+    await user.click(screen.getByText(englishCopy["create.moreDetails"]));
+    await submit(user);
+
+    const sentence = "Carol Demo already has this address.";
+    expect(await screen.findByText(sentence)).toBeVisible();
+    expect(blockOf(sentence)).toHaveClass("field-repeatable");
+    expect(
+      screen.getByText(englishCopy["create.moreDetails"]).closest("details"),
+    ).toHaveAttribute("open");
+    expect(box("email")).not.toHaveAttribute("aria-invalid", "true");
+    expect(box("email")).not.toHaveAccessibleDescription(
+      expect.stringContaining(sentence),
+    );
+    expect(
+      screen.getByRole("link", { name: "Open Carol Demo" }),
+    ).toHaveAttribute("href", "/#/contacts/c-carol");
+  });
+
+  it("says a taken address at the foot when neither the box nor a row can be told to hold it", async () => {
+    stubApi(
+      () => duplicate("c-hidden"),
+      () => json({ title: "Not found", status: 404 }, 404),
+    );
+    const user = await open();
+    await user.type(box("email"), "probe@brandt.example");
+    await moreDetails(user);
+    await user.click(screen.getByRole("button", { name: "Add email" }));
+    await user.type(screen.getByLabelText("Email *"), "carol@demo.test");
+    await submit(user);
+
+    expect(
+      await screen.findByRole("button", {
+        name: englishCopy["dedupe.viewExisting"],
+      }),
+    ).toBeVisible();
+    expect(box("email")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Email *")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
   });
 
   it("falls back to the plain words when that contact cannot be read", async () => {
