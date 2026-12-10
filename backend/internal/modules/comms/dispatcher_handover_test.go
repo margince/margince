@@ -111,7 +111,7 @@ func TestTheHandoverIsMarkedBeforeTheProviderCall(t *testing.T) {
 
 func TestAMailboxWithoutAPriorSendLookupIsMarkedBothWays(t *testing.T) {
 	store := &fakeStore{delivery: liveDelivery()}
-	sender := &noLookupSender{fakeSender: fakeSender{err: fmt.Errorf("imap: %w", connector.ErrUnreachable)}}
+	sender := &noLookupSender{fakeSender{err: fmt.Errorf("imap: %w", connector.ErrUnreachable)}}
 	d := newTestDispatcher(store, fakeResolver{sender: sender, granted: []string{sendScope}}, &stubConsent{})
 
 	if outcome, _ := dispatch(context.Background(), d, store.delivery.ID); outcome != OutcomeRetry {
