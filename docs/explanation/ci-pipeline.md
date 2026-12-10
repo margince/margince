@@ -327,7 +327,7 @@ skips the jobs, and the ruleset reads the skips as green. The aggregate refuses 
 `success` on `merge_group`, except an `integration` skip that `changes` reports in `integration_proven`.
 The job also runs the test budget, so the verdict waits for one runner less.
 
-On `pull_request` it admits `skipped`. There the classifier is doing its job, and the queue lane covers the rest when the queue is on.
+On `pull_request` it admits `skipped`. There the classifier is doing its job, and the queue lane covers the rest when the queue is on. A draft run passes only while the PR is still a draft.
 
 The job runs with `if: always()`. An aggregate that is skipped, together with a failed job before it, would
 report a **green** required check.

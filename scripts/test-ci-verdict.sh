@@ -88,6 +88,7 @@ case_is "pr rejects a cancellation" pull_request "$one_cancel" 1 "$probe_job"
 # passes only while the pull request is still a draft when the verdict runs.
 all_skipped='{"changes":{"result":"skipped"},"deterministic-gates":{"result":"skipped"}}'
 DRAFT=true DRAFT_NOW=true case_is "pr admits a draft's skips" pull_request "$all_skipped" 0
+DRAFT=true DRAFT_NOW=true case_is "pr rejects a draft's failure" pull_request "$one_fail" 1 "$probe_job"
 DRAFT=true DRAFT_NOW=false case_is "pr rejects a draft run once the pr is ready" pull_request "$all_skipped" 1 "ready now"
 DRAFT=true case_is "pr rejects a draft run whose state now is unknown" pull_request "$all_skipped" 1 "CI_VERDICT_DRAFT_NOW"
 DRAFT=false case_is "pr ready at the event needs no second read" pull_request "$all_skipped" 0

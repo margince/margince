@@ -59,8 +59,8 @@ jobs:
   # frontend-only PR skips the Go build/gate + the integration shard fleet, a
   # backend-only PR skips the frontend + `uat` lanes, and a docs-only PR skips
   # everything. Draft PRs run nothing until marked ready (the swarm pushes many
-  # WIP commits). A required job skipped this way counts as passing, and `ci`
-  # admits it only while the pull request is still a draft.
+  # WIP commits). A required job skipped this way counts as passing; a draft's
+  # skips pass `ci` only while the pull request is still a draft.
   #   backend  = Go/DB + the gate inputs (backend, the dev compose stack,
   #              go.work, Makefile, scripts, this workflow, AGENTS.md, docs)
   #              — gates the Go build/gate, craft, integration, vuln. A gate
