@@ -36,6 +36,7 @@ func storeEnd(t *testing.T, id ids.UUID, end string, args ...any) {
 }
 
 func TestStoredMailIsReadAgainUnderTheVietnameseHeaderLabels(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	forward := logMail(t, e, "Fwd: Báo giá", vietnameseForward)
