@@ -48,9 +48,9 @@ type ZaloRenewer struct {
 	// database.WithTx. It is the boundary a test breaks to make a
 	// commit's outcome unclear.
 	Tx func(ctx context.Context, fn func(pgx.Tx) error) error
-	// RefreshWithin bounds Zalo's answer to a refresh, so the save after it
-	// keeps the rest of the caller's deadline. Zero leaves the caller's alone.
-	RefreshWithin time.Duration
+	// SaveWithin is the part of the caller's deadline kept for the save after
+	// Zalo's answer. Zero leaves the whole deadline to the refresh.
+	SaveWithin time.Duration
 }
 
 func (r *ZaloRenewer) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
@@ -275,10 +275,12 @@ func (r *ZaloRenewer) renewLocked(ctx context.Context, tx pgx.Tx, workspace, id 
 	return zaloRenewal{oldRef: keyvault.Ref(row.tokenRef), newRef: newRef, spent: true, renewed: true, access: renewed.AccessToken, expiresAt: renewed.ExpiresAt}, nil
 }
 
+// refresh ends SaveWithin before the caller's deadline, however long the steps
+// before it took. A refresh with no time left is never sent, so no token is spent.
 func (r *ZaloRenewer) refresh(ctx context.Context, app zalo.App, refreshToken string) (zalo.TokenPair, error) {
-	if r.RefreshWithin > 0 {
+	if deadline, ok := ctx.Deadline(); ok && r.SaveWithin > 0 {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, r.RefreshWithin)
+		ctx, cancel = context.WithDeadline(ctx, deadline.Add(-r.SaveWithin))
 		defer cancel()
 	}
 	return r.Client.Refresh(ctx, app, refreshToken)

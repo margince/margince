@@ -205,8 +205,8 @@ func (s *ChannelStore) CheckZaloSetup(ctx context.Context, id ids.UUID) (ZaloSet
 
 // renewZaloNow renews the pair through the pass's locked step. Once Zalo
 // answers, its new pair must be stored, so the step outlives the request the
-// way saveRenewedZaloPair does. Zalo's answer has its own bound, so the save
-// still has zaloSaveTimeout after a slow answer.
+// way saveRenewedZaloPair does. Zalo must answer zaloSaveTimeout before the
+// step's deadline, so the save keeps that time.
 func (s *ChannelStore) renewZaloNow(ctx context.Context, id ids.UUID) (zaloRenewal, error) {
 	company, err := s.db.Workspace(ctx)
 	if err != nil {
@@ -216,7 +216,7 @@ func (s *ChannelStore) renewZaloNow(ctx context.Context, id ids.UUID) (zaloRenew
 	defer cancel()
 	renewer := &ZaloRenewer{
 		Pool: s.db.Pool(), Vault: s.vault, Client: s.zalo, Log: s.log, Now: s.now, Tx: s.db.Tx,
-		RefreshWithin: zaloRefreshWait,
+		SaveWithin: zaloSaveTimeout,
 	}
 	done, err := renewer.renewOne(renewCtx, company.UUID, id, renewNow)
 	switch {

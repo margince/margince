@@ -168,18 +168,34 @@ func TestAFailedSaveAfterTheRenewalSaysTheTokenIsSpent(t *testing.T) {
 	}
 }
 
-func TestABoundedRenewalStillGetsZalosNewPair(t *testing.T) {
-	for name, within := range map[string]time.Duration{"unbounded": 0, "bounded": time.Minute} {
+func TestARenewalKeepsTheSavesTimeOrNeverAsksZalo(t *testing.T) {
+	for name, tc := range map[string]struct {
+		deadline time.Duration
+		asked    bool
+	}{
+		"no deadline":                   {0, true},
+		"time for the refresh and save": {time.Hour, true},
+		"no time left before the save":  {time.Second, false},
+	} {
 		t.Run(name, func(t *testing.T) {
 			fake, client := zalotest.New(t)
 			fake.Grant(shopGrant, "access", "refresh")
-			renewer := &ZaloRenewer{Client: client, RefreshWithin: within}
-			pair, err := renewer.refresh(context.Background(), zalo.App{ID: shopGrant.AppID, Secret: shopGrant.AppSecret}, "refresh")
-			if err != nil {
-				t.Fatal(err)
+			ctx := context.Background()
+			if tc.deadline > 0 {
+				var cancel context.CancelFunc
+				ctx, cancel = context.WithTimeout(ctx, tc.deadline)
+				defer cancel()
 			}
-			if pair.RefreshToken != "zalo-refresh-1" || fake.Refreshes() != 1 {
-				t.Fatalf("pair %+v after %d refreshes, want Zalo's one new pair", pair, fake.Refreshes())
+			renewer := &ZaloRenewer{Client: client, SaveWithin: time.Minute}
+			pair, err := renewer.refresh(ctx, zalo.App{ID: shopGrant.AppID, Secret: shopGrant.AppSecret}, "refresh")
+			if asked := fake.Refreshes() == 1; asked != tc.asked {
+				t.Fatalf("Zalo asked = %v, want %v: a refresh sent without the save's time can spend the token for nothing", asked, tc.asked)
+			}
+			if tc.asked && (err != nil || pair.RefreshToken != "zalo-refresh-1") {
+				t.Fatalf("pair %+v, err %v, want Zalo's one new pair", pair, err)
+			}
+			if !tc.asked && err == nil {
+				t.Fatal("a refresh never sent reported a new pair")
 			}
 		})
 	}
