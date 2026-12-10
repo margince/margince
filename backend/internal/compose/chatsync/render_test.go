@@ -22,7 +22,7 @@ func TestChatTextNeutralisesRecordMarkup(t *testing.T) {
 		ownerName:  "<@owner> Boss",
 	}
 	for name, got := range map[string]string{
-		"card": chatCardText(record, "https://app.test"),
+		"card": chatCardText(record, "https://app.test", chatlinks.ProviderDispact),
 		"post": chatPostText(record, []string{"a line"}, "https://app.test"),
 	} {
 		if strings.Contains(got, "@channel") {
@@ -66,5 +66,13 @@ func TestAnActivityUpdateNamesWhatChanged(t *testing.T) {
 		if got := activityLine(chatlinks.Item{EventType: "activity.updated", Detail: detail}, note); got != want {
 			t.Errorf("activityLine(%v) = %q, want %q", detail, got, want)
 		}
+	}
+}
+
+func TestSlackCardShowsOwnerName(t *testing.T) {
+	record := chatRecord{name: "Renewal", ownerEmail: "rep@example.test", ownerName: "Rita Rep"}
+	card := chatCardText(record, "https://example.test", chatlinks.ProviderSlack)
+	if !strings.Contains(card, "Owner Rita Rep") || strings.Contains(card, record.ownerEmail) {
+		t.Fatalf("unexpected owner in Slack card: %s", card)
 	}
 }

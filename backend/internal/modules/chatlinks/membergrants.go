@@ -32,16 +32,17 @@ const (
 
 // MemberGrant pins personal consent to one local member and native identity.
 type MemberGrant struct {
-	ID         ids.UUID
-	UserID     ids.UUID
-	Provider   string
-	Workspace  string
-	Member     string
-	Name       string
-	Address    string
-	Status     MemberGrantStatus
-	Version    int64
-	credential string
+	ID            ids.UUID
+	UserID        ids.UUID
+	Provider      string
+	Workspace     string
+	Member        string
+	Name          string
+	Address       string
+	Status        MemberGrantStatus
+	Version       int64
+	credential    string
+	verifiedEmail string
 }
 
 // MemberAuthority holds the human's live seat and grants until tx ends.
@@ -296,6 +297,7 @@ func (s *Store) openMemberAs(ctx context.Context, provider string, admit memberA
 	if !memberIdentityMatches(grant, identity) {
 		return MemberGrant{}, nil, messaging.ErrUnauthorized
 	}
+	grant.verifiedEmail = identity.Member.Email
 	grant.Name = identity.Member.Name
 	return grant, client, nil
 }

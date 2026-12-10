@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -43,5 +44,15 @@ func TestTheDispactCheckTakesAnEventsSecret(t *testing.T) {
 	}
 	if err := events.ValidateEventsSecret("not-a-secret"); err == nil {
 		t.Fatal("a secret without whsec_ was accepted")
+	}
+}
+
+func TestSlackInstallationAcceptsNativeSigningSecret(t *testing.T) {
+	check := SlackBotCheck{}
+	if err := check.ValidateEventsSecret(strings.Repeat("ab", 16)); err != nil {
+		t.Fatal(err)
+	}
+	if err := check.ValidateEventsSecret("short"); err == nil {
+		t.Fatal("accepted short signing secret")
 	}
 }
