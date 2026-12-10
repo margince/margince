@@ -50011,6 +50011,13 @@ export interface components {
             /** @description The IANA zone name `scheduled_at` was picked in. Required with `scheduled_at`. */
             scheduled_tz?: string | null;
             /**
+             * Format: uuid
+             * @description The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+             *     Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+             *     than refused, so the draft still saves and the answer comes back without it.
+             */
+            from_connection_id?: string | null;
+            /**
              * @description The reason the rep typed for sending this message past a refusal, kept so a reopened
              *     composer still holds it. It grants nothing: the send still needs its own decision. Omit
              *     it for none.
@@ -50067,6 +50074,12 @@ export interface components {
             scheduled_at?: string;
             /** @description The IANA zone `scheduled_at` was picked in. Present exactly when it is. */
             scheduled_tz?: string;
+            /**
+             * Format: uuid
+             * @description The mailbox the author chose to send from. Absent for the automatic choice, and when the
+             *     author can no longer send from the mailbox they chose.
+             */
+            from_connection_id?: string;
             /** @description The reason the author typed for sending past a refusal. Absent when none was. */
             override_explanation?: string;
             /**

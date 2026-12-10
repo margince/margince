@@ -252,7 +252,8 @@ const (
 	// Raised by 65 for the seam behind "Try again now" and "Cancel sending".
 	// The opening reader binds saved choices and validation names to the private draft seams.
 	// Raised by 10 for "Try again now" queueing a fresh attempt when a delivery's job is gone.
-	composeRootProductionLines = 234_708
+	// Raised by 9 for the mail pre-flight the integration lane drives a reopened draft's mailbox through.
+	composeRootProductionLines = 234_717
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
