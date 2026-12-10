@@ -14182,7 +14182,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“. Ersetze widerrufene Zugangsdaten.",
   "connectors.business.processingErrorPaused":
-    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden, bevor die Erfassung pausiert wurde. Diese Ereignisse lassen sich nicht mehr ablegen. Nach „Erfassung fortsetzen“ sendet „Fehlgeschlagene Ereignisse erneut versuchen“ unbeantwortete Rückfragen an Kollegen erneut.",
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden, bevor die Erfassung pausiert wurde. Diese Ereignisse lassen sich nicht mehr verarbeiten. Nach „Erfassung fortsetzen“ sendet „Fehlgeschlagene Ereignisse erneut versuchen“ unbeantwortete Rückfragen an Teammitglieder erneut.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
