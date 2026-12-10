@@ -14078,7 +14078,9 @@ export const en = {
   "connectors.business.permissionHelp":
     "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
   "connectors.business.processingError":
-    "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
+    "Some chat work failed. Check System health, correct the cause, then choose Retry failed events. Replace credentials if access was revoked.",
+  "connectors.business.processingErrorPaused":
+    "Some chat work failed before capture was paused. Those events cannot be filed again. After Resume capture, Retry failed events still resends unanswered colleague questions.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
   "connectors.business.refused": "Deliveries refused",
@@ -14117,7 +14119,7 @@ export const en = {
   "connectors.check.title": "Check setup of {name}",
   "connectors.whatsapp.checking": "Checking with Meta…",
   "connectors.whatsapp.checkWebhook":
-    "The account row shows whether an event has arrived and whether it was processed. A failed check changes nothing on the connection.",
+    "The account row shows whether an event has arrived and whether it was processed. If Meta refuses the token, the row asks you to replace credentials. A check Meta accepts clears that, unless the account changed during the check. Then check again.",
   "connectors.check.again": "Check again",
   "connectors.whatsapp.signup": "Connect with Meta",
   "connectors.whatsapp.signupTitle": "Connect WhatsApp with Meta",
@@ -14398,7 +14400,15 @@ export const en = {
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.statusPaused": "Bot stopped",
   "connectors.tgbiz.botStopped":
-    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
+    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs. Check setup shows when Margince last asked Telegram for new messages.",
+  "connectors.tgbiz.botTokenRefused":
+    "Telegram refused the bot’s token, so nothing arrives from this account. Create a new one in BotFather with /token, then choose Replace token on the bot above.",
+  "connectors.tgbiz.botRival":
+    "Another program reads the bot’s messages, so nothing arrives from this account. Stop it, then choose Replace token on the bot above.",
+  "connectors.tgbiz.processingError":
+    "Some chat work failed. Check System health, correct the cause, then choose Retry failed events.",
+  "connectors.whatsapp.tokenRefused":
+    "Meta refused this number’s access token: it is wrong, expired or revoked. Create a new system-user token, then choose Replace credentials. Check setup asks Meta again.",
   "connectors.tgbiz.approveAgain":
     "Telegram reported a change to this link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve it again.",
   "connectors.tgbiz.changedOn":
@@ -14585,7 +14595,7 @@ export const en = {
     "Choose Version 4 and OA Access Token, pick your Official Account and allow access. Copy the access token and the refresh token.",
   "addChannel.zalo.consoleCreate": "Create app and link Official Account",
   "addChannel.zalo.consoleCreateHelp":
-    "On the app’s page, copy the App ID and the app secret key. Under Official Account API, turn on User management and wait for Zalo to approve it, so Margince can read each customer’s name.",
+    "On the app’s page, copy the App ID and the app secret key. Under Official Account API, turn on User management (Quản lý người dùng) and wait for Zalo to approve it, so Margince can read each customer’s name.",
   "addChannel.zalo.consoleTokens": "Get tokens in API Explorer",
   "addChannel.zalo.consoleDomain": "Verify this domain",
   "addChannel.zalo.consoleDomainHelp":
@@ -26625,14 +26635,15 @@ export const en = {
     "Numbers already connected keep their own copy of the secret and keep receiving.",
   "oauthApp.meta.removeOthers":
     "Set up the app again before connecting numbers with Meta.",
-  "oauthApp.meta.for": "For Connect with Meta on WhatsApp.",
+  "oauthApp.meta.for":
+    "Optional. Only Connect with Meta uses it. A number entered by hand captures without it.",
   "oauthApp.meta.setUp": "Set up Meta app",
-  "oauthApp.unlock.whatsapp": "WhatsApp numbers",
+  "oauthApp.unlock.whatsapp": "Connect with Meta",
   "oauthApp.drawer.meta.title": "Set up the Meta app",
   "oauthApp.drawer.meta.intro":
     "Register the app in Meta, then store its app ID, app secret and Embedded Signup configuration ID here.",
   "oauthApp.drawer.meta.value":
-    "Businesses connect their own WhatsApp numbers to {company} through this app.",
+    "Businesses connect their own WhatsApp numbers to {company} by logging in to Meta through this app. A number entered by hand does not need it.",
   "oauthApp.drawer.meta.redirects":
     "In Facebook Login for Business, add every callback address below to Valid OAuth Redirect URIs.",
   "oauthApp.drawer.meta.step1Title": "Create a Meta business app",

@@ -29640,8 +29640,9 @@ func (e WhatsAppConnectionMailVisibility) Valid() bool {
 
 // Defines values for WhatsAppConnectionStatus.
 const (
-	WhatsAppConnectionStatusConnected    WhatsAppConnectionStatus = "connected"
-	WhatsAppConnectionStatusDisconnected WhatsAppConnectionStatus = "disconnected"
+	WhatsAppConnectionStatusConnected      WhatsAppConnectionStatus = "connected"
+	WhatsAppConnectionStatusDisconnected   WhatsAppConnectionStatus = "disconnected"
+	WhatsAppConnectionStatusReauthRequired WhatsAppConnectionStatus = "reauth_required"
 )
 
 // Valid indicates whether the value is a known member of the WhatsAppConnectionStatus enum.
@@ -29650,6 +29651,8 @@ func (e WhatsAppConnectionStatus) Valid() bool {
 	case WhatsAppConnectionStatusConnected:
 		return true
 	case WhatsAppConnectionStatusDisconnected:
+		return true
+	case WhatsAppConnectionStatusReauthRequired:
 		return true
 	default:
 		return false
@@ -77781,7 +77784,9 @@ type WhatsAppConnection struct {
 	RefusedSince *time.Time `json:"refusedSince,omitempty"`
 
 	// SeatId The seat the number's messages file through.
-	SeatId *openapi_types.UUID      `json:"seatId,omitempty"`
+	SeatId *openapi_types.UUID `json:"seatId,omitempty"`
+
+	// Status `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 	Status WhatsAppConnectionStatus `json:"status"`
 
 	// WabaId The WhatsApp Business Account id.
@@ -77797,7 +77802,7 @@ type WhatsAppConnection struct {
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
 type WhatsAppConnectionMailVisibility string
 
-// WhatsAppConnectionStatus defines model for WhatsAppConnection.Status.
+// WhatsAppConnectionStatus `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 type WhatsAppConnectionStatus string
 
 // WhatsAppConnectionCreated defines model for WhatsAppConnectionCreated.
