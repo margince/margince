@@ -261,7 +261,7 @@ func TestAReadersReplyGoesOutFromTheZaloOAWithinTwoDays(t *testing.T) {
 	}
 	recipient, _ := wire[0].body["recipient"].(map[string]any)
 	message, _ := wire[0].body["message"].(map[string]any)
-	if wire[0].path != "/v3.0/oa/message/cs" || wire[0].credential != "access-"+oa.oaID ||
+	if wire[0].path != "/v3.0/oa/message/cs" || wire[0].credential != c.zaloGrants.Issued(oa.oaID) ||
 		recipient["user_id"] != zaloCustomer || message["text"] != replyText {
 		t.Fatalf("transmitted %+v, want a consultation message from the OA to the customer", wire[0])
 	}
