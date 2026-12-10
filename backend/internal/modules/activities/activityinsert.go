@@ -22,9 +22,6 @@ func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput
 	if err := checkLoggedMark(ctx, in); err != nil {
 		return ids.ActivityID{}, time.Time{}, err
 	}
-	if err := ensureMarkTarget(ctx, tx, in.AIAssistedOn); err != nil {
-		return ids.ActivityID{}, time.Time{}, err
-	}
 	id := ids.New[ids.ActivityKind]()
 	origin := in.Origin
 	if origin == "" {
@@ -90,6 +87,11 @@ func writeActivitySatellites(
 	occurredAt time.Time, by string,
 ) error {
 	if err := insertActivityLinks(ctx, tx, id, in, in.inheritedProject); err != nil {
+		return err
+	}
+	// After the links lock the reach in order: a share lock taken first would
+	// need an upgrade there, and two such writes would deadlock.
+	if err := ensureMarkTarget(ctx, tx, in.AIAssistedOn); err != nil {
 		return err
 	}
 	// The guests come first, because a held transition keeps the seats credited

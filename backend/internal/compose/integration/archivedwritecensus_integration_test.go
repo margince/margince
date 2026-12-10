@@ -216,6 +216,9 @@ func readMark(beside, own map[string]any) (doors []string, stated bool, malforme
 	case string:
 		return []string{v}, true, ""
 	case []any:
+		if len(v) == 0 {
+			return nil, true, "lists no operationId in " + namesRecordMark + "; state false for a kind with no archive"
+		}
 		for _, item := range v {
 			door, isString := item.(string)
 			if !isString {
