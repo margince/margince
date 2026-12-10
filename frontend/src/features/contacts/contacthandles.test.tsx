@@ -174,3 +174,69 @@ describe("a contact's addresses and numbers in the Reach group", () => {
     expect(screen.queryByText(`${en["create.email"]}:`)).toBeNull();
   });
 });
+
+describe("a contact's chat channels in the Reach group", () => {
+  type Identity = NonNullable<
+    components["schemas"]["Contact"]["channel_identities"]
+  >[number];
+
+  function showChats(identities: Identity[]) {
+    installFetchStub({
+      "GET /me": meRoute({ contact: ["read"] }, { seat: "full" }),
+    });
+    render(
+      <StoryProviders>
+        <About
+          page={{
+            ...view,
+            contact: {
+              ...view.contact,
+              emails: [],
+              phones: [phone("pp-1", "+84906520611", 0)],
+              channel_identities: identities,
+            },
+          }}
+        />
+      </StoryProviders>,
+    );
+  }
+
+  it("writes a WhatsApp number as the phone number it is", async () => {
+    showChats([{ provider: "whatsapp", customer_id: "84906520611" }]);
+    await screen.findByRole("link", { name: "+84906520611" });
+    expect(screen.getAllByText("+84906520611")).toHaveLength(2);
+    expect(screen.queryByText("84906520611")).toBeNull();
+  });
+
+  it("never offers a business-scoped id as a way to reach the contact", async () => {
+    showChats([
+      { provider: "whatsapp", customer_id: "84906520611" },
+      {
+        provider: "whatsapp",
+        customer_id: "VN.1473427314327882",
+        account_scope: "90071450001",
+      },
+      {
+        provider: "zalo_oa",
+        customer_id: "8807311",
+        account_scope: "4318826401",
+      },
+    ]);
+    await screen.findByRole("link", { name: "+84906520611" });
+    expect(screen.queryByText("VN.1473427314327882")).toBeNull();
+    expect(screen.queryByText("8807311")).toBeNull();
+    expect(screen.getAllByText("+84906520611")).toHaveLength(2);
+  });
+
+  it("keeps a customer known only by username under that username", async () => {
+    showChats([
+      {
+        provider: "whatsapp",
+        customer_id: "VN.1473427314327882",
+        account_scope: "90071450001",
+        username: "demo_buyer",
+      },
+    ]);
+    expect(await screen.findByText("@demo_buyer")).toBeInTheDocument();
+  });
+});
