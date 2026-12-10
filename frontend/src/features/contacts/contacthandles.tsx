@@ -119,24 +119,50 @@ export function useContactReachRows(
 }
 
 type ChatHandle = Readonly<{ key: string; provider: string; handle?: string }>;
+type ChannelIdentity = NonNullable<Contact["channel_identities"]>[number];
 
-// A channel identity names its handle. A reachable channel with no identity in
-// the read still says the contact can be reached on it.
+// A scoped id is the network's key under one business account: a reader can
+// neither dial nor search it, so its row names the network instead.
+function handleOf(identity: ChannelIdentity): string | undefined {
+  if (identity.username) return `@${identity.username}`;
+  if (identity.account_scope) return undefined;
+  if (identity.provider === "whatsapp" && /^\d+$/.test(identity.customer_id)) {
+    return `+${identity.customer_id}`;
+  }
+  return identity.customer_id;
+}
+
+// A handle a reader can use is its own row. A network the contact is known or
+// reachable on only by such a key still gets one row naming it.
 function chatHandles(contact: Contact): ChatHandle[] {
-  const identities = (contact.channel_identities ?? []).map((identity) => ({
-    key: JSON.stringify([
-      identity.provider,
-      identity.account_scope,
-      identity.customer_id,
-    ]),
-    provider: identity.provider,
-    handle: identity.username ? `@${identity.username}` : identity.customer_id,
-  }));
-  const named = new Set(identities.map((identity) => identity.provider));
-  const bare = (contact.reachability ?? [])
-    .filter((channel) => !named.has(channel.provider))
-    .map((channel) => ({ key: channel.provider, provider: channel.provider }));
-  return [...identities, ...bare];
+  const identities = contact.channel_identities ?? [];
+  const handled = identities.flatMap((identity) => {
+    const handle = handleOf(identity);
+    return handle
+      ? [
+          {
+            key: JSON.stringify([
+              identity.provider,
+              identity.account_scope,
+              identity.customer_id,
+            ]),
+            provider: identity.provider,
+            handle,
+          },
+        ]
+      : [];
+  });
+  const named = new Set(handled.map((identity) => identity.provider));
+  const bare = new Set(
+    [
+      ...identities.map((identity) => identity.provider),
+      ...(contact.reachability ?? []).map((channel) => channel.provider),
+    ].filter((provider) => !named.has(provider)),
+  );
+  return [
+    ...handled,
+    ...[...bare].map((provider) => ({ key: provider, provider })),
+  ];
 }
 
 function useChatRows(
