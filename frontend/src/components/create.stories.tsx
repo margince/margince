@@ -89,10 +89,12 @@ function OpenModal({
   error,
   existing,
   fields = contactFields,
+  another = false,
 }: Readonly<{
   error?: string | null;
   existing?: { id: string; code: string } | null;
   fields?: CreateField[];
+  another?: boolean;
 }>) {
   return (
     <CreateRecordModal
@@ -105,12 +107,20 @@ function OpenModal({
       existing={existing ?? null}
       resolveExisting={(_code, id) => ({ screen: "contacts", id })}
       onSubmit={() => undefined}
+      submitLabel={another ? "create.saveContact" : undefined}
+      another={another ? { label: "create.saveAnother" } : undefined}
     />
   );
 }
 
 export const Open: Story = {
   render: () => <OpenModal />,
+};
+
+// A second verb saves and empties the form for the next record; the primary
+// keeps its place at the end of the row.
+export const SaveAndAddAnother: Story = {
+  render: () => <OpenModal another />,
 };
 
 export const ManyFields: Story = {

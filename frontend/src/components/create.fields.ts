@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import type { LucideIcon } from "lucide-react";
+import { type HTMLAttributes, type ReactNode, useEffect, useRef } from "react";
 import type { RecordPickerCandidate } from "../design-system/recordpicker";
 import { isISODate } from "../format/datepattern";
 import type { Locale } from "../i18n";
@@ -7,6 +8,29 @@ import { type FieldLabel, fieldCheckSentence } from "../lib/problem";
 import type { NameOffers } from "./create.offered";
 
 export type CreateFieldOption = { value: string; label: string };
+
+// What a box tells the browser and a phone keyboard about its text, and the
+// glyph drawn inside its outline.
+type BoxHints = {
+  autoComplete?: string;
+  inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
+  icon?: LucideIcon;
+};
+
+// A run of consecutive fields that read as one group: a fieldset under its
+// legend, or with `fold` a section the reader opens. `key` names the group's
+// own refusal beside the fields' refusals, so it is no field's key.
+export type FormSection = Readonly<{
+  key: string;
+  label: MessageKey;
+  hint?: MessageKey;
+  fold?: true;
+  // A rule across the group's fields, checked when the form is sent.
+  validate?: (
+    values: Record<string, string>,
+    rows: FormRows,
+  ) => string | undefined;
+}>;
 
 // One subfield of a repeatable row (an emails row's `email`, `email_type`):
 // a CreateField's controls, minus nesting.
@@ -19,9 +43,9 @@ export type SubField = {
   multiselectEncoding?: "json";
   placeholder?: string;
   maxLength?: number;
-};
+} & BoxHints;
 
-export type CreateField = {
+export type CreateField = BoxHints & {
   searchTargets?: (q: string) => Promise<RecordPickerCandidate[]>;
   // Names the record a stored id points at, for a picker whose records are on
   // no page the form loaded. `scope` keeps one kind's answers from another's.
@@ -91,6 +115,8 @@ export type CreateField = {
   // A bound a refusal states in the wire's unit, shown in the unit the reader
   // typed: moneyLimit or percentLimit. `sent` is the form as it was sent.
   limit?: (wire: string, sent: Readonly<Record<string, string>>) => string;
+  // The group this field is drawn in; see FormSection.
+  section?: FormSection;
   // Hidden fields are neither required nor submitted.
   showWhen?: (values: Record<string, string>) => boolean;
   // Recompute dependent choices; clear values no longer valid after a change.
@@ -172,6 +198,30 @@ export function submittedValues(
     out[key] = (declared && !shown.has(key)) || !offered ? "" : value;
   }
   return out;
+}
+
+// What a new form starts from: a required select holds its first option.
+export function createDefaults(
+  fields: readonly CreateField[],
+): Record<string, string> {
+  const defaults: Record<string, string> = {};
+  for (const field of fields) {
+    if (field.type === "select" && field.required) {
+      defaults[field.key] = field.options?.[0]?.value ?? "";
+    }
+  }
+  return defaults;
+}
+
+// Whether a value differs from what a new form starts with.
+export function holdsTyping(
+  values: Record<string, string>,
+  fields: readonly CreateField[],
+): boolean {
+  const defaults = createDefaults(fields);
+  return Object.entries(values).some(
+    ([key, value]) => value.trim() !== "" && value !== defaults[key],
+  );
 }
 
 // After a save on a form kept open, a value still equal to what was sent

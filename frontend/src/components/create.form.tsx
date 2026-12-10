@@ -1,12 +1,11 @@
 import {
   type FormEvent,
-  Fragment,
   type ReactNode,
   useEffect,
   useId,
   useState,
 } from "react";
-import { Button, Field } from "../design-system/atoms";
+import { Button } from "../design-system/atoms";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { useSinglePress } from "../design-system/presslatch";
 import { WriteRefused } from "../design-system/querystates";
@@ -17,7 +16,6 @@ import type { MessageKey } from "../i18n/en";
 import { emailFault } from "../lib/emailshape";
 import { fieldCheckSentence } from "../lib/problem";
 import { navigate, type Route } from "../lib/router";
-import { fieldControl, MultiselectField } from "./create.controls";
 import {
   answerless,
   type CreateField,
@@ -25,18 +23,20 @@ import {
   type FormRow,
   type FormRows,
   fieldLabel,
+  holdsTyping,
   rowsRequirementMet,
   submittedValues,
   visibleFields,
 } from "./create.fields";
-import { FillButton } from "./create.fill";
+import { usePrefilledPick } from "./create.offered";
 import {
-  OfferedNameControl,
-  offeredHint,
-  usePrefilledPick,
-} from "./create.offered";
+  FieldRow,
+  foldsHolding,
+  SectionRuns,
+  sectionFaults,
+  withFold,
+} from "./create.sections";
 import { repeatedRowValue } from "./createrows";
-import { RepeatableRowsField } from "./repeatablerowsfield";
 import "./create.css";
 
 // A submit button's resting and busy labels travel as one pair, so an edit
@@ -72,10 +72,15 @@ export function RecordFormBody({
   refusedAt,
   existing,
   resolveExisting,
+  existingLink,
+  existingAt,
   notice,
+  header,
   onSubmit,
   onClose,
   intent,
+  submitLabel,
+  another,
   dialog,
   resetToken = 0,
   answerlessRow,
@@ -96,12 +101,26 @@ export function RecordFormBody({
   // present, the "view existing" link renders under the error.
   existing?: { id: string; code: string } | null;
   resolveExisting?: (code: string, id: string) => Route;
+  // The way to the collided record, drawn under the field `existingAt` in
+  // place of the foot's "view existing". `existingAt` is set only with it.
+  existingLink?: (existing: { id: string; code: string }) => ReactNode;
+  existingAt?: string;
   // A refusal the screen answers with its own verbs, drawn in place of the
   // error line and the "view existing" link.
   notice?: ReactNode;
-  onSubmit: (values: Record<string, string>, rows?: FormRows) => void;
+  // Drawn first in the form, from its live answers.
+  header?: (values: Record<string, string>, rows: FormRows) => ReactNode;
+  onSubmit: (
+    values: Record<string, string>,
+    rows?: FormRows,
+    submit?: Readonly<{ another: boolean }>,
+  ) => void;
   onClose: () => void;
   intent: SubmitIntent;
+  // The primary verb's own words, in place of the intent's.
+  submitLabel?: MessageKey;
+  // A second verb that saves and keeps the form for the next record.
+  another?: Readonly<{ label: MessageKey }>;
   dialog?: { open: boolean; title: string };
   // Bumped when a save empties the form for the next record.
   resetToken?: number;
@@ -130,10 +149,16 @@ export function RecordFormBody({
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   // The server's refusals, each on its field until that field is edited.
   const [faults, faultsRoot] = useFieldFaults();
+  // A fold opens for a refusal inside it, so focus can reach the field.
+  const [openFolds, setOpenFolds] = useState<ReadonlySet<string>>(new Set());
+  const showFaults = (next: ReadonlyMap<string, string>) => {
+    setOpenFolds(new Set([...openFolds, ...foldsHolding(next.keys(), fields)]));
+    faults.show(next);
+  };
   const [refusalShown, setRefusalShown] = useState<number>();
   if (refusedAt !== refusalShown) {
     setRefusalShown(refusedAt);
-    faults.show(
+    showFaults(
       refusedAt === undefined ? new Map() : (fieldRefusals ?? new Map()),
     );
   }
@@ -142,24 +167,32 @@ export function RecordFormBody({
     setEditedOpen(dialog.open);
     setEdited(false);
     setTouched(new Set());
+    setOpenFolds(new Set());
     faults.show(new Map());
   }
+  // The next record starts unchanged too, but for words typed while the save was out.
+  const [resetSeen, setResetSeen] = useState(resetToken);
+  if (resetToken !== resetSeen) {
+    setResetSeen(resetToken);
+    setEdited(holdsTyping(values, fields));
+    setTouched(new Set());
+    faults.show(new Map());
+  }
+  const editedField = (key: string) => {
+    faults.edited(key);
+    const section = fields.find((field) => field.key === key)?.section;
+    if (section) faults.edited(section.key);
+  };
   const setVisibleValues = (next: Record<string, string>) => {
     const changed = Object.keys(next).filter(
       (key) => next[key] !== values[key],
     );
     setEdited(true);
     setTouched(new Set([...touched, ...changed]));
-    for (const key of changed) faults.edited(key);
+    for (const key of changed) editedField(key);
     setValues(submittedValues(fields, next));
   };
-  const missing = shown.filter((field) => {
-    if (answerless(field)) return false;
-    if (field.type === "repeatable") {
-      return !rowsRequirementMet(field, rows[field.key] ?? []);
-    }
-    return field.required && !(values[field.key] ?? "").trim();
-  });
+  const missing = missingFields(shown, values, rows);
   const requiredMissing = missing.length > 0;
   const checked = shown.flatMap((field) => {
     if (answerless(field)) return [];
@@ -207,16 +240,20 @@ export function RecordFormBody({
     }
   }, [resetToken, formId]);
 
+  const [pressed, setPressed] = useState<"primary" | "another">("primary");
   // Enter in a field submits without touching Save, so the form holds the
   // same latch the button does.
   const singlePress = useSinglePress(pending);
   const submit = singlePress((event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const saveAnother = event.currentTarget.dataset.another === "true";
     if (pending) return;
     const malformed = boxFaults(shown, answers, rows, locale, t);
-    if (requiredMissing || refusals.size > 0 || malformed.length > 0) {
+    const grouped = sectionFaults(shown, answers, rows);
+    const refused = refusals.size + malformed.length + grouped.length > 0;
+    if (requiredMissing || refused) {
       setTouched(new Set([...touched, ...missing.map((field) => field.key)]));
-      faults.show(
+      showFaults(
         new Map([
           ...missing.map(
             (field) =>
@@ -226,13 +263,17 @@ export function RecordFormBody({
               ] as const,
           ),
           ...malformed,
+          ...grouped,
           ...refusals,
         ]),
       );
       return;
     }
     if (!refuseUnreadableField(event.currentTarget)) {
-      onSubmit(submittedValues(fields, answers), rows);
+      setPressed(saveAnother ? "another" : "primary");
+      onSubmit(submittedValues(fields, answers), rows, {
+        another: saveAnother,
+      });
     }
   });
   // A dialog titled with its one field's name says that name once.
@@ -242,100 +283,49 @@ export function RecordFormBody({
     only !== undefined &&
     others.length === 0 &&
     dialog.title === fieldLabel(only, t);
+  const linked = shown.some((field) => field.key === existingAt);
+  const fieldRow = (field: CreateField, refusalId?: string) => (
+    <FieldRow
+      key={field.key}
+      field={field}
+      formId={formId}
+      values={values}
+      answers={answers}
+      prefilled={prefilled}
+      rows={rows}
+      setRows={(key, next) => {
+        setEdited(true);
+        editedField(key);
+        setRows({ ...rows, [key]: next });
+      }}
+      setValues={setVisibleValues}
+      error={said(field.key)}
+      labelHidden={titledByDialog}
+      answerlessRow={answerlessRow}
+      refusalId={refusalId}
+      below={
+        existing && field.key === existingAt
+          ? existingLink?.(existing)
+          : undefined
+      }
+    />
+  );
   const stack = (
     <>
-      {shown.map((field) => {
-        if (field.divider) {
-          return (
-            <p className="form-divider t-label" key={field.key}>
-              {fieldLabel(field, t)}
-            </p>
-          );
-        }
-        if (answerless(field)) {
-          return <Fragment key={field.key}>{answerlessRow?.(field)}</Fragment>;
-        }
-        if (field.type === "repeatable") {
-          return (
-            <RepeatableRowsField
-              key={field.key}
-              field={field}
-              formId={formId}
-              labelHidden={titledByDialog}
-              error={said(field.key)}
-              rows={rows[field.key] ?? []}
-              setRows={(next) => {
-                setEdited(true);
-                faults.edited(field.key);
-                setRows({ ...rows, [field.key]: next });
-              }}
-            />
-          );
-        }
-        if (field.type === "multiselect") {
-          return (
-            <MultiselectField
-              key={field.key}
-              field={field}
-              labelHidden={titledByDialog}
-              error={said(field.key)}
-              value={values[field.key] ?? ""}
-              setValue={(next) =>
-                setVisibleValues({ ...values, [field.key]: next })
-              }
-            />
-          );
-        }
-        return (
-          <Field
-            key={field.key}
-            label={fieldLabel(field, t)}
-            labelHidden={titledByDialog}
-            required={field.required}
-            hint={
-              field.offers
-                ? offeredHint(
-                    field.offers,
-                    field.key,
-                    answers,
-                    t,
-                    Object.hasOwn(prefilled, field.key),
-                  )
-                : withFill(field, values, (next, latest) =>
-                    setVisibleValues({ ...latest, [field.key]: next }),
-                  )
-            }
-            error={said(field.key)}
-          >
-            {(control) =>
-              field.offers ? (
-                <OfferedNameControl
-                  fieldKey={field.key}
-                  type={field.type === "email" ? "email" : undefined}
-                  offers={field.offers}
-                  control={control}
-                  values={answers}
-                  setValues={setVisibleValues}
-                />
-              ) : (
-                fieldControl(
-                  field,
-                  control,
-                  values[field.key] ?? "",
-                  (next) => setVisibleValues({ ...values, [field.key]: next }),
-                  t,
-                  values,
-                )
-              )
-            }
-          </Field>
-        );
-      })}
+      {header?.(answers, rows)}
+      <SectionRuns
+        fields={shown}
+        formId={formId}
+        refusalOf={faults.of}
+        isOpen={(key) => openFolds.has(key)}
+        setOpen={(key, open) => setOpenFolds(withFold(openFolds, key, open))}
+        renderField={fieldRow}
+      />
       {/* Announced: nothing moves when a submit is refused, and the server's
           reason is the only thing saying why the form is still open. */}
       {notice}
       {!notice && <WriteRefused titleKey="create.notSaved" message={error} />}
-      {!notice && existing && resolveExisting && (
+      {!notice && existing && resolveExisting && !linked && (
         <Button
           type="button"
           className="create-view-existing"
@@ -346,19 +336,39 @@ export function RecordFormBody({
       )}
     </>
   );
+  const busy = (verb: "primary" | "another") => pending && pressed === verb;
   const actions = (
     <>
       <Button type="button" onClick={onClose} disabled={pending}>
         {t("create.cancel")}
       </Button>
+      {another && (
+        <Button
+          type="button"
+          pending={busy("another")}
+          waiting={busy("primary")}
+          busyLabel={t(SUBMIT_COPY[intent].busy)}
+          onClick={() => {
+            const form = document.getElementById(formId);
+            if (!(form instanceof HTMLFormElement)) return;
+            // Marked only for the length of this submit; Enter stays the primary's.
+            form.dataset.another = "true";
+            form.requestSubmit();
+            delete form.dataset.another;
+          }}
+        >
+          {t(another.label)}
+        </Button>
+      )}
       <Button
         variant="primary"
         type="submit"
         form={formId}
-        pending={pending}
+        pending={busy("primary")}
+        waiting={busy("another")}
         busyLabel={t(SUBMIT_COPY[intent].busy)}
       >
-        {t(SUBMIT_COPY[intent].label)}
+        {t(submitLabel ?? SUBMIT_COPY[intent].label)}
       </Button>
     </>
   );
@@ -392,6 +402,21 @@ export function RecordFormBody({
       actions={actions}
     />
   );
+}
+
+// The shown fields a save needs and the reader has not answered.
+function missingFields(
+  shown: readonly CreateField[],
+  values: Record<string, string>,
+  rows: FormRows,
+): CreateField[] {
+  return shown.filter((field) => {
+    if (answerless(field)) return false;
+    if (field.type === "repeatable") {
+      return !rowsRequirementMet(field, rows[field.key] ?? []);
+    }
+    return field.required && !(values[field.key] ?? "").trim();
+  });
 }
 
 // What the browser checked before the forms set noValidate, by field key.
@@ -454,19 +479,4 @@ function ownCheck(
   return field.type === "date"
     ? dayOutOfRange(value, locale, label)
     : undefined;
-}
-
-// A field's hint with its fill button below it, when it has one.
-function withFill(
-  field: CreateField,
-  values: Record<string, string>,
-  setValue: (next: string, latest: Record<string, string>) => void,
-) {
-  if (!field.fill) return field.hint;
-  return (
-    <>
-      {field.hint}
-      <FillButton fill={field.fill} values={values} setValue={setValue} />
-    </>
-  );
 }

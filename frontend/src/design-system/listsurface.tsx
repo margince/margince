@@ -76,6 +76,7 @@ export function ListSurface({
   count,
   holdCount = false,
   action,
+  primaryAction,
   refusal,
   caption,
   search,
@@ -131,6 +132,11 @@ export function ListSurface({
   holdCount?: boolean;
   /** The one primary action for this surface, e.g. "New contact". */
   action?: ReactNode;
+  /**
+   * The head's filled verb, after `action` and never folded into its menu,
+   * so it stays in reach at every width.
+   */
+  primaryAction?: ReactNode;
   /**
    * Why the head's action is refused: one line under the head, so the head
    * keeps one row. A refused verb names it by `refusal.id`, as `CreateAction`'s
@@ -229,7 +235,11 @@ export function ListSurface({
 
   return (
     <div className="lt" ref={root}>
-      {(!chromeless || title || views.length > 0 || action) && (
+      {(!chromeless ||
+        title ||
+        views.length > 0 ||
+        action ||
+        primaryAction) && (
         <div className="lt-head">
           {title && (
             // Out of the tab order; a press that takes its own button away
@@ -247,7 +257,7 @@ export function ListSurface({
           )}
           <div className="lt-head-end">
             {!chromeless && <HeadCount hold={holdCount}>{count}</HeadCount>}
-            <HeadActions>{action}</HeadActions>
+            <HeadActions primary={primaryAction}>{action}</HeadActions>
           </div>
         </div>
       )}
@@ -314,17 +324,26 @@ export function ListSurface({
  * cannot move an element into a menu, and measuring the row would mean laying
  * it out overflowing first and then reflowing it, which a reader sees.
  */
-function HeadActions({ children }: Readonly<{ children: ReactNode }>) {
+function HeadActions({
+  primary,
+  children,
+}: Readonly<{ primary?: ReactNode; children: ReactNode }>) {
   const t = useT();
   const narrow = useNarrowViewport();
-  const verbs = narrow ? (
-    <OverflowMenu label={t("list.headActions")} glyphs="action" keepMounted>
-      {children}
-    </OverflowMenu>
-  ) : (
-    children
-  );
-  return children ? <span className="lt-actions">{verbs}</span> : null;
+  const verbs =
+    narrow && children ? (
+      <OverflowMenu label={t("list.headActions")} glyphs="action" keepMounted>
+        {children}
+      </OverflowMenu>
+    ) : (
+      children
+    );
+  return children || primary ? (
+    <span className="lt-actions">
+      {verbs}
+      {primary}
+    </span>
+  ) : null;
 }
 
 /**

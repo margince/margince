@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Building2, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
@@ -14,7 +15,12 @@ import { phoneRow } from "../testing/phonerow";
 import { Badge, Button, OverflowMenu } from "./atoms";
 import { Avatar } from "./avatar";
 import type { ListChip } from "./listsurface";
-import { CellStrip, type ListColumn, ListTable } from "./listtable";
+import {
+  CellStrip,
+  type EmptyAction,
+  type ListColumn,
+  ListTable,
+} from "./listtable";
 import { SelectionBar } from "./selectionbar";
 
 // The list surface every record screen renders into: header, controls, rows and
@@ -155,6 +161,12 @@ function Surface({
   note?: string;
   /** The caller's sentence under the empty line, for the story that shows it. */
   emptyNote?: string;
+  /** The head's verbs in place of "New company". */
+  action?: ReactNode;
+  /** The head's filled verb, for the stories that show it unfolded. */
+  primaryAction?: ReactNode;
+  /** The first record's verb, for the first-run story. */
+  emptyAction?: EmptyAction;
   /** Passed through, for the story that holds the page itself. */
   page?: number;
   onPage?: (next: number) => void;
@@ -329,6 +341,49 @@ export const EmptyWithANote: Story = {
       emptyNote="Companies arrive from the nightly import — the first run lands tomorrow."
     />
   ),
+};
+
+// A list nothing narrows yet, with the verb that adds its first record after
+// the sentence, read from the start edge.
+export const FirstRunWithItsVerb: Story = {
+  render: () => (
+    <Surface
+      rows={[]}
+      emptyAction={{
+        glyph: Building2,
+        verb: <Button variant="link">New company</Button>,
+      }}
+    />
+  ),
+};
+
+// The head's filled verb stands outside the menu the other verbs fold into.
+// So it stays in reach where the head is too narrow for them all.
+export const PrimaryActionWhereTheHeadFolds: Story = {
+  render: () => (
+    <Surface
+      rows={companies(12)}
+      title="Companies"
+      action={<Button>Import</Button>}
+      primaryAction={
+        <Button variant="primary">
+          <Plus aria-hidden /> New company
+        </Button>
+      }
+    />
+  ),
+  parameters: {
+    layout: "fullscreen",
+    viewport: {
+      options: {
+        laptop: {
+          name: "Laptop (1024px)",
+          styles: { width: "1024px", height: "768px" },
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "laptop" } },
 };
 
 // A caption says what a list IS when it needs saying.

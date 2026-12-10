@@ -306,6 +306,7 @@ export function DiscardDraftQuestion({
       open={open}
       title={t("unsaved.title")}
       confirmLabel={t("unsaved.discard")}
+      cancelLabel={t("unsaved.keepEditing")}
       confirmVariant="danger"
       // Closing the question keeps the draft, as `UnsavedGuard`'s does.
       onClose={onKeep}

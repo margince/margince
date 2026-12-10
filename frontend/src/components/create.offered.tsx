@@ -33,7 +33,7 @@ export type NameOffers = Readonly<{
 // A pick made from the reader's other answers while the box is untouched.
 // `from` names what to look up; the first record `find` returns wins.
 export type OfferPrefill = Readonly<{
-  from: (rows: FormRows) => string | undefined;
+  from: (rows: FormRows, values: Record<string, string>) => string | undefined;
   find: (key: string) => Promise<readonly NameOffer[]>;
   hint: MessageKey;
 }>;
@@ -50,7 +50,7 @@ export function usePrefilledPick(
   const field = fields.find((candidate) => candidate.offers?.prefill);
   const offers = field?.offers;
   const untouched = field !== undefined && !Object.hasOwn(values, field.key);
-  const lookup = untouched ? (offers?.prefill?.from(rows) ?? "") : "";
+  const lookup = untouched ? (offers?.prefill?.from(rows, values) ?? "") : "";
   const { results } = useDebouncedSearch(offers?.prefill?.find, lookup);
   const [offer] = results;
   if (!field || !offers || !offer || lookup === "") {

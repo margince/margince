@@ -11,7 +11,7 @@ import { opensRow } from "../lib/linkclick";
 import { rememberListOrder } from "../lib/listreturn";
 import { useHash } from "../lib/router";
 import { AppLink } from "./applink";
-import { Checkbox, type useScrollRegion } from "./atoms";
+import { Checkbox, EmptyState, type useScrollRegion } from "./atoms";
 import type { ListColumn, ListSelection } from "./listcolumn";
 import { useListFocusHandoff } from "./listfocus";
 import {
@@ -21,6 +21,7 @@ import {
   phoneCells,
   phoneContent,
 } from "./listgrid.phone";
+import type { EmptyAction } from "./listtable.props";
 import "./listgrid.css";
 import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
 import { HeaderCell } from "./listheader";
@@ -389,6 +390,8 @@ function DataRow<Row>({
  * sentence, and whether it is clearable decides whether Clear is offered.
  * A screen's own scope narrows the set and no button here can clear it.
  * A caller's `line` replaces both, for a view that names its own emptiness.
+ * `action` speaks only when nothing narrows the list and no `line` replaces
+ * it: a narrowed list would invite the reader to create what a dial hid.
  */
 export function EmptyRow({
   unit,
@@ -397,6 +400,7 @@ export function EmptyRow({
   onClear,
   line,
   emptyNote,
+  action,
 }: Readonly<{
   unit: string;
   narrowed: boolean;
@@ -404,8 +408,19 @@ export function EmptyRow({
   onClear: () => void;
   line?: ReactNode;
   emptyNote?: ReactNode;
+  action?: EmptyAction;
 }>) {
   const t = useT();
+  if (action && !narrowed && (line === undefined || line === null)) {
+    return (
+      <>
+        <EmptyState glyph={action.glyph} action={action.verb}>
+          {t("table.none", { unit })}
+        </EmptyState>
+        {emptyNote && <p className="lt-empty-note">{emptyNote}</p>}
+      </>
+    );
+  }
   return (
     <>
       {line ?? (

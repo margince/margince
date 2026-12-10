@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import type { ListColumn, ListSelection } from "./listcolumn";
 import type {
@@ -62,6 +63,8 @@ export type ListTableProps<Row> = Readonly<{
   emptyNote?: ReactNode;
   /** Replaces the empty line and its Clear filters; see `EmptyRow`. */
   emptyLine?: ReactNode;
+  /** The verb that adds the first record, on a list nothing narrows; see `EmptyRow`. */
+  emptyAction?: EmptyAction;
   /**
    * Omit for a list whose GET has no `q` param; the box is then not rendered.
    * `answered` is the search the rows answer, which `value` runs ahead of while
@@ -100,6 +103,8 @@ export type ListTableProps<Row> = Readonly<{
   onViewChange?: (index: number) => void;
   /** The one primary action for this surface, e.g. "New contact". */
   action?: ReactNode;
+  /** The head's filled verb, never folded; see `ListSurface`. */
+  primaryAction?: ReactNode;
   /** The head's refusal line: ListSurface's `refusal`. */
   refusal?: ListRefusal;
   /**
@@ -180,3 +185,6 @@ export type ListTableProps<Row> = Readonly<{
   /** A line under the search; see `ListSurface`. */
   notice?: ReactNode;
 }>;
+
+/** An empty list's verb, after the sentence, with the list's subject as its glyph. */
+export type EmptyAction = Readonly<{ glyph: LucideIcon; verb: ReactNode }>;

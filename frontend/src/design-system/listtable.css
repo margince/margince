@@ -2036,3 +2036,9 @@
     --lt-foot-row: max(var(--controlHeight), 44px);
   }
 }
+
+/* A first-run empty row is a zone's line with its verb, read from the start
+   edge as `EmptyState`'s line is everywhere else. */
+.lt-empty td:has(> .empty-line) {
+  text-align: start;
+}

@@ -1,5 +1,10 @@
 import type { MessageKey } from "../i18n/en";
-import { type FieldLabel, refusalSentences } from "../lib/problem";
+import {
+  type FieldLabel,
+  ProblemError,
+  refusalSentences,
+} from "../lib/problem";
+import { problemRequestId } from "../lib/problembody";
 import { type CreateField, fieldLabel } from "./create.fields";
 
 export type FieldRefusals = Readonly<{
@@ -10,13 +15,18 @@ export type FieldRefusals = Readonly<{
   allPlaced: boolean;
   // What the foot says: null once every refusal stands beside a field.
   rest: string | null;
+  // The field a conflict landed on, by field key.
+  conflictAt?: string;
 }>;
 
-// A form's one unique field, by field key, and what a 409 that names it says
-// there: refusalSentences' own conflict, so the two cannot drift apart.
-export type CreateConflict = NonNullable<
+type WireConflict = NonNullable<
   NonNullable<Parameters<typeof refusalSentences>[3]>["conflict"]
 >;
+
+// A unique field, by field key, and what a 409 that names it says there:
+// refusalSentences' own conflict, with a sentence that may read the refusal.
+export type CreateConflict = Omit<WireConflict, "sentence"> &
+  Readonly<{ sentence: string | ((error: unknown) => string) }>;
 
 // Every key a field's values reach the server under. A row list's rows send
 // theirs under each row field's own key.
@@ -35,7 +45,7 @@ export function fieldRefusals(
   error: unknown,
   fields: readonly CreateField[],
   t: (key: MessageKey) => string,
-  conflict?: CreateConflict,
+  conflict?: CreateConflict | readonly CreateConflict[],
   // The values the refused submit carried, for a limit that reads them.
   sent: Readonly<Record<string, string>> = {},
 ): FieldRefusals {
@@ -52,11 +62,12 @@ export function fieldRefusals(
       fieldKeys.set(wire, field.key);
     }
   }
+  const placed = placedConflict(error, t, conflict);
   const refused = refusalSentences(
     error,
     t,
     labels,
-    conflict && { conflict: onWire(conflict, fields) },
+    placed && { conflict: onWire(placed, fields) },
   );
   const byField = new Map<string, string>();
   for (const [wire, sentence] of refused.byField) {
@@ -66,14 +77,55 @@ export function fieldRefusals(
     byField,
     allPlaced: byField.size > 0 && refused.rest === null,
     rest: refused.rest,
+    conflictAt: placed?.field,
   };
+}
+
+// The conflict this refusal answers, its sentence read. Asked of
+// refusalSentences itself, so which code a conflict answers stays its rule.
+function placedConflict(
+  error: unknown,
+  t: (key: MessageKey) => string,
+  conflict: CreateConflict | readonly CreateConflict[] | undefined,
+): WireConflict | undefined {
+  const conflicts: readonly CreateConflict[] =
+    conflict === undefined ? [] : "field" in conflict ? [conflict] : conflict;
+  const hit = conflicts.find((candidate) =>
+    refusalSentences(
+      error,
+      t,
+      {},
+      {
+        conflict: { ...candidate, sentence: "" },
+      },
+    ).byField.has(candidate.field),
+  );
+  if (hit === undefined) return undefined;
+  const { sentence } = hit;
+  const said = typeof sentence === "function" ? sentence(error) : sentence;
+  return { ...hit, sentence: unreferenced(said, error, t) };
+}
+
+// A sentence beside a field is about the value; the request's reference
+// belongs to the line at the foot.
+function unreferenced(
+  sentence: string,
+  error: unknown,
+  t: (key: MessageKey) => string,
+): string {
+  const id =
+    error instanceof ProblemError ? problemRequestId(error.problem) : null;
+  const suffix = id === null ? "" : ` ${t("common.errorReference")}: ${id}`;
+  return suffix !== "" && sentence.endsWith(suffix)
+    ? sentence.slice(0, -suffix.length)
+    : sentence;
 }
 
 // A conflict names its field by key; the refusal names the wire field.
 function onWire(
-  conflict: CreateConflict,
+  conflict: WireConflict,
   fields: readonly CreateField[],
-): CreateConflict {
+): WireConflict {
   const unique = fields.find((field) => field.key === conflict.field);
   return { ...conflict, field: unique?.wireField ?? conflict.field };
 }

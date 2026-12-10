@@ -3,3 +3,24 @@
 .create-view-existing {
   align-self: flex-start;
 }
+
+/* A group of a record form: the browser's frame and inset cleared, its fields
+   spaced as the form's own. */
+.form-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.form-section > legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+}
+/* A legend sits outside its fieldset's flow, so the hint carries the step. */
+.form-section-hint {
+  margin: 0;
+}
+/* A fold in a form is one of its rows; the stack's gap stands for the margin. */
+.form-stack > .form-fold {
+  margin-block-end: 0;
+}

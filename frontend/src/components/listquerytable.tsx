@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Button } from "../design-system/atoms";
 import {
+  type EmptyAction,
   type ListChip,
   type ListColumn,
   type ListRefusal,
@@ -81,6 +82,7 @@ export function ListTable<Row>({
   views = [],
   dataViews = [],
   action,
+  primaryAction,
   refusal,
   caption,
   footer,
@@ -94,6 +96,7 @@ export function ListTable<Row>({
   notice,
   emptyNote,
   emptyLine,
+  emptyAction,
   scopeKey,
   body,
   bodyOwnsPaging = false,
@@ -159,6 +162,7 @@ export function ListTable<Row>({
    */
   dataViews?: readonly SavedViewTab[];
   action?: ReactNode;
+  primaryAction?: ReactNode;
   /** Why `action` is refused; see the design-system ListTable. */
   refusal?: ListRefusal;
   /** What this list is, for the lists that need saying. Never the screen name. */
@@ -189,6 +193,7 @@ export function ListTable<Row>({
    * Example: a "Mine" view for a reader who owns nothing, with the way back.
    */
   emptyLine?: ReactNode;
+  emptyAction?: EmptyAction;
   /**
    * What this list is reading, when the screen narrows it by something that
    * is neither a chip nor a filter. Passed to the surface, which resets the
@@ -413,7 +418,9 @@ export function ListTable<Row>({
       unit={t(unit)}
       emptyNote={emptyNote}
       emptyLine={emptyLine}
+      emptyAction={emptyAction}
       action={action}
+      primaryAction={primaryAction}
       refusal={refusal}
       caption={caption ? t(caption) : undefined}
       footer={footer}

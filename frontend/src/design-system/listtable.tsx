@@ -55,6 +55,7 @@ import type { ListTableProps } from "./listtable.props";
 
 export type { ListColumn, ListSelection } from "./listcolumn";
 export { CellStrip } from "./listgrid";
+export type { EmptyAction } from "./listtable.props";
 
 const EMPTY_FILTERS: Readonly<Record<string, string>> = {};
 
@@ -70,6 +71,7 @@ export function ListTable<Row>({
   unit,
   emptyNote,
   emptyLine,
+  emptyAction,
   search,
   sort,
   chips = [],
@@ -82,6 +84,7 @@ export function ListTable<Row>({
   onViewChange,
   scopeKey = "",
   action,
+  primaryAction,
   refusal,
   caption,
   footer,
@@ -219,9 +222,10 @@ export function ListTable<Row>({
         onClear={() => clearAll(dials)}
         line={emptyLine}
         emptyNote={emptyNote}
+        action={emptyAction}
       />
     ),
-    [unit, dials, emptyLine, emptyNote],
+    [unit, dials, emptyLine, emptyNote, emptyAction],
   );
   // Memoized so a width change re-renders the colgroup and header, not the rows.
   const gridBody = useMemo(
@@ -286,6 +290,7 @@ export function ListTable<Row>({
       }
       holdCount={holdsCount(bodyOwnsPaging, pending, dials, rows.length)}
       action={action}
+      primaryAction={primaryAction}
       refusal={refusal}
       caption={caption}
       search={search}
