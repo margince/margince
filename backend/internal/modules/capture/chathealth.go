@@ -208,8 +208,12 @@ func recordChatDownloadsTx(ctx context.Context, tx pgx.Tx, fields ActivityFields
 	return nil
 }
 
-// RecordChatResultTx retains the last successful filing while failures remain visible.
+// RecordChatResultTx retains the last successful filing while failures remain
+// visible. A filing that waits for another writer is neither, so it records nothing.
 func RecordChatResultTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, failure error) error {
+	if waitsForAnotherWriter(failure) {
+		return nil
+	}
 	// The link is locked before its seat's sync state, the order approval takes.
 	if errors.Is(failure, connector.ErrAuthRejected) {
 		if err := markChatCredentialRejectedTx(ctx, tx, connection); err != nil {

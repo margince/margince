@@ -15,7 +15,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -217,9 +216,6 @@ func FileThroughLiveChatLink(
 		}
 		return RecordChatResultTx(ctx, tx, id, nil)
 	})
-	if WaitsForAnotherWriter(err) {
-		return live, err
-	}
 	if err != nil {
 		healthErr := database.WithTx(ctx, pool, func(tx pgx.Tx) error { return RecordChatResultTx(ctx, tx, id, err) })
 		return live, errors.Join(err, healthErr)
@@ -227,9 +223,9 @@ func FileThroughLiveChatLink(
 	return live, nil
 }
 
-// WaitsForAnotherWriter reports a filing that waits for a reply still being sent,
+// waitsForAnotherWriter reports a filing that waits for a reply still being sent,
 // or lost a race to another copy. The job tries it again, and the account is
 // not failing meanwhile.
-func WaitsForAnotherWriter(err error) bool {
-	return errors.Is(err, ErrBusinessReplyInFlight) || errors.Is(err, apperrors.ErrConflict)
+func waitsForAnotherWriter(err error) bool {
+	return errors.Is(err, ErrBusinessReplyInFlight) || errors.Is(err, ErrBusinessReplyCopyRaced)
 }

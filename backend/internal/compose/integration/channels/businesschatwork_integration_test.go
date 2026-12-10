@@ -377,7 +377,7 @@ func TestADiscardedOriginalCountsAsProcessed(t *testing.T) {
 
 // A copy waiting for its reply's send, or one that lost a race to another
 // copy, is tried again without marking the account failing. Any other filing
-// error still marks it.
+// error still marks it. Every ingest worker records its result the same way.
 func TestAFilingThatWaitsForAnotherWriterLeavesTheAccountHealthy(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
@@ -385,7 +385,8 @@ func TestAFilingThatWaitsForAnotherWriterLeavesTheAccountHealthy(t *testing.T) {
 		failing bool
 	}{
 		"reply in flight": {capture.ErrBusinessReplyInFlight, false},
-		"lost the race":   {apperrors.ErrConflict, false},
+		"lost the race":   {capture.ErrBusinessReplyCopyRaced, false},
+		"other conflict":  {apperrors.ErrConflict, true},
 		"other failure":   {errors.New("the sink refused the message"), true},
 	} {
 		t.Run(name, func(t *testing.T) {

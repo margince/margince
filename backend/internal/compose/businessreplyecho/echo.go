@@ -7,6 +7,8 @@ package businessreplyecho
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -33,7 +36,11 @@ func New(now func() time.Time) capture.BusinessReplyEcho {
 			return ids.ActivityID{}, false, err
 		}
 		if !send.Unnumbered.IsZero() {
-			if err := comms.NumberBusinessReplyTx(ctx, tx, send.Unnumbered, providerMessageID, copiedAt); err != nil {
+			err := comms.NumberBusinessReplyTx(ctx, tx, send.Unnumbered, providerMessageID, copiedAt)
+			if errors.Is(err, apperrors.ErrConflict) {
+				err = fmt.Errorf("%w: %w", capture.ErrBusinessReplyCopyRaced, err)
+			}
+			if err != nil {
 				return ids.ActivityID{}, false, err
 			}
 		}
