@@ -9472,6 +9472,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{address} hat nach der Angebotsanfrage Werbung abbestellt.",
   "compose.sendAnyway.finding.noReason":
     "Für {address} ist kein Grund zur Kontaktaufnahme erfasst.",
+  "compose.sendAnyway.finding.dealNotRequested":
+    "Nichts zeigt, dass {address} nach diesem Deal gefragt hat.",
   "compose.sendAnyway.finding.noPermission":
     "Für {address} ist keine Werbeerlaubnis erfasst.",
   "compose.sendAnyway.finding.footer":

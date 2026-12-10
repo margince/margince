@@ -43,7 +43,7 @@ func TestAPrivateActivitySupportsOnlyItsAudience(t *testing.T) {
 					return RecordSubjectInquiry(ctx, tx, e.contact.String(), QualifyingEvent{
 						Kind: KindInquiry, OccurredAt: when,
 						SourceEntityType: "activity", SourceEntityID: source.String(),
-					}, "connector:gmail")
+					}, e.address, "connector:gmail")
 				}); err != nil {
 					t.Fatal(err)
 				}

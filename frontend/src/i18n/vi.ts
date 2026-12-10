@@ -9211,6 +9211,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{address} đã hủy nhận quảng cáo sau khi yêu cầu báo giá này.",
   "compose.sendAnyway.finding.noReason":
     "Chưa ghi nhận lý do liên hệ {address}.",
+  "compose.sendAnyway.finding.dealNotRequested":
+    "Không có gì cho thấy {address} đã hỏi về deal này.",
   "compose.sendAnyway.finding.noPermission":
     "Chưa ghi nhận quyền gửi quảng cáo cho {address}.",
   "compose.sendAnyway.finding.footer":
