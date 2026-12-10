@@ -239,7 +239,8 @@ const (
 	// Raised by 27 for the take-over refusal's reasons, which read the source
 	// mail beside the extractor rule.
 	// Raised by 20 for the history file import's wiring: its handler seam and generated stubs.
-	composeRootProductionLines = 234_507
+	// Raised by 1 for the shared mailbox file import's upload ceiling.
+	composeRootProductionLines = 234_508
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

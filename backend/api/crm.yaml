@@ -24897,6 +24897,82 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /shared-mailboxes/{id}/backfill/file:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Connectors]
+      operationId: uploadSharedMailboxHistoryFile
+      summary: Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+      description: |
+        The first half of importing a `.pst` file as a connected shared mailbox's past email, as
+        `uploadConnectorHistoryFile` does for a member's own mailbox: the same reader, the same
+        refusals and the same preview. The stored file is the admin's, one at a time, and a new
+        upload replaces the last. `409 backfill_running` means a history import is live on the
+        mailbox, or a file import on any mailbox of that admin. `422` with `connector_unsupported`
+        means the mailbox is not an Outlook one.
+
+        Admin only, in a signed-in session.
+      x-agent-access: human-only
+      x-human-only-reason: security
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: "The .pst file." }
+      responses:
+        '200':
+          description: The file's folders and what a default import would read.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HistoryFilePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /shared-mailboxes/{id}/backfill/file/start:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Connectors]
+      operationId: startSharedMailboxHistoryFile
+      summary: Start importing an uploaded .pst file as a shared mailbox's past email.
+      description: |
+        Creates a history run for the shared mailbox that reads the stored file, as
+        `startConnectorHistoryFile` does for a member's own mailbox. Every message goes through the
+        same capture path as any history import. Progress and cancel are the shared mailbox's
+        history run. `422` with `folder_unknown` or `file_missing` and `409 backfill_running` read
+        as on the member's start.
+
+        Admin only, in a signed-in session.
+      x-agent-access: human-only
+      x-human-only-reason: security
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartHistoryFileRequest' }
+      responses:
+        '202':
+          description: The file import is queued.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BackfillStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /shared-mailboxes/{id}/history-import/preview:
     parameters:
       - $ref: '#/components/parameters/Id'

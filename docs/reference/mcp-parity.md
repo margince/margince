@@ -9,8 +9,8 @@ Counting what another tool covers, it is 80.5%. Once every pending operation ope
 
 | Counted over | Operations | Open to an agent | Parity |
 |---|---:|---:|---:|
-| Every operation in the contract | 1231 | 892 | 72.4% |
-| Operations a signed-in user reaches | 1176 | 892 | 75.8% |
+| Every operation in the contract | 1233 | 892 | 72.3% |
+| Operations a signed-in user reaches | 1178 | 892 | 75.7% |
 | Operations the web app calls for a signed-in user | 1045 | 796 | 76.1% |
 
 The last count answers the question of parity with the web app, so it leads this page. The first adds pages for visitors with no account, where no agent acts because no signed-in user does. The second adds routes where the scan found no web app call: 96 of those are open, so an agent can do them.
@@ -48,7 +48,7 @@ Each operation is in one group. Ask first is a part of Open, so leave it out of 
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | [Business operations](#business-operations) | Sales work | 632 | 565 | 45 | 0 | 38 | 29 | 544 | 90.0% | 89.3% |
 | [Compliance and privacy](#compliance-and-privacy) | Compliance and privacy | 75 | 49 | 20 | 0 | 26 | 0 | 65 | 63.0% | 65.3% |
-| [Capture and connectors](#capture-and-connectors) | Email and calendar capture | 124 | 48 | 12 | 0 | 52 | 24 | 116 | 39.6% | 38.7% |
+| [Capture and connectors](#capture-and-connectors) | Email and calendar capture | 126 | 48 | 12 | 0 | 54 | 24 | 116 | 39.6% | 38.0% |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | Company settings | 89 | 69 | 5 | 0 | 13 | 7 | 76 | 82.8% | 77.5% |
 | [Admin settings](#admin-settings) | Admin settings | 166 | 118 | 33 | 0 | 47 | 1 | 158 | 73.4% | 71.0% |
 | [The user's own account and security](#the-users-own-account-and-security) | My account | 36 | 18 | 5 | 0 | 15 | 2 | 35 | 48.5% | 50.0% |
@@ -117,7 +117,7 @@ Passport area: Email and calendar capture.
 | Area | Operations | Open | Ask first | Pending | Security | Covered | Web app calls | Parity (web app) | Parity (signed-in) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Capture review | 22 | 18 | 3 | 0 | 4 | 0 | 20 | 85.0% | 81.8% |
-| Connectors and provider connections | 91 | 21 | 7 | 0 | 47 | 23 | 85 | 23.5% | 23.0% |
+| Connectors and provider connections | 93 | 21 | 7 | 0 | 49 | 23 | 85 | 23.5% | 22.5% |
 | Accounting source | 11 | 9 | 2 | 0 | 1 | 1 | 11 | 81.8% | 81.8% |
 
 ## Workspace settings a non-admin can reach

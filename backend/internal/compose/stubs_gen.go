@@ -4367,6 +4367,14 @@ func (stubs) UpdateSharedMailbox(w nethttp.ResponseWriter, r *nethttp.Request, i
 	httperr.NotImplemented(w, r, "UpdateSharedMailbox")
 }
 
+func (stubs) UploadSharedMailboxHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UploadSharedMailboxHistoryFile")
+}
+
+func (stubs) StartSharedMailboxHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "StartSharedMailboxHistoryFile")
+}
+
 func (stubs) DisconnectSharedMailbox(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DisconnectSharedMailbox")
 }

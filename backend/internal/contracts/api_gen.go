@@ -88724,6 +88724,12 @@ type AskSearchDataJSONBody struct {
 	Question string `json:"question"`
 }
 
+// UploadSharedMailboxHistoryFileMultipartBody defines parameters for UploadSharedMailboxHistoryFile.
+type UploadSharedMailboxHistoryFileMultipartBody struct {
+	// File The .pst file.
+	File openapi_types.File `json:"file"`
+}
+
 // ListSignalsParams defines parameters for ListSignals.
 type ListSignalsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
@@ -91387,6 +91393,12 @@ type ConnectSharedMailboxJSONRequestBody = ConnectSharedMailboxRequest
 
 // UpdateSharedMailboxJSONRequestBody defines body for UpdateSharedMailbox for application/json ContentType.
 type UpdateSharedMailboxJSONRequestBody = UpdateSharedMailboxRequest
+
+// UploadSharedMailboxHistoryFileMultipartRequestBody defines body for UploadSharedMailboxHistoryFile for multipart/form-data ContentType.
+type UploadSharedMailboxHistoryFileMultipartRequestBody UploadSharedMailboxHistoryFileMultipartBody
+
+// StartSharedMailboxHistoryFileJSONRequestBody defines body for StartSharedMailboxHistoryFile for application/json ContentType.
+type StartSharedMailboxHistoryFileJSONRequestBody = StartHistoryFileRequest
 
 // StartSharedMailboxHistoryImportJSONRequestBody defines body for StartSharedMailboxHistoryImport for application/json ContentType.
 type StartSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
@@ -108823,6 +108835,12 @@ type ServerInterface interface {
 	// Change who reads a shared mailbox, or its mail visibility.
 	// (PATCH /shared-mailboxes/{id})
 	UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id Id)
+	// Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+	// (POST /shared-mailboxes/{id}/backfill/file)
+	UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id)
+	// Start importing an uploaded .pst file as a shared mailbox's past email.
+	// (POST /shared-mailboxes/{id}/backfill/file/start)
+	StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id)
 	// Stop capturing a shared mailbox.
 	// (POST /shared-mailboxes/{id}/disconnect)
 	DisconnectSharedMailbox(w http.ResponseWriter, r *http.Request, id Id)
@@ -115777,6 +115795,18 @@ func (_ Unimplemented) ListReplyableSharedMailboxes(w http.ResponseWriter, r *ht
 // Change who reads a shared mailbox, or its mail visibility.
 // (PATCH /shared-mailboxes/{id})
 func (_ Unimplemented) UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+// (POST /shared-mailboxes/{id}/backfill/file)
+func (_ Unimplemented) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start importing an uploaded .pst file as a shared mailbox's past email.
+// (POST /shared-mailboxes/{id}/backfill/file/start)
+func (_ Unimplemented) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -164389,6 +164419,70 @@ func (siw *ServerInterfaceWrapper) UpdateSharedMailbox(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// UploadSharedMailboxHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadSharedMailboxHistoryFile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartSharedMailboxHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartSharedMailboxHistoryFile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DisconnectSharedMailbox operation middleware
 func (siw *ServerInterfaceWrapper) DisconnectSharedMailbox(w http.ResponseWriter, r *http.Request) {
 
@@ -174020,6 +174114,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/shared-mailboxes/{id}", wrapper.UpdateSharedMailbox)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/backfill/file", wrapper.UploadSharedMailboxHistoryFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/backfill/file/start", wrapper.StartSharedMailboxHistoryFile)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/shared-mailboxes/{id}/disconnect", wrapper.DisconnectSharedMailbox)
