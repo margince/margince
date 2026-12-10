@@ -25,6 +25,7 @@ func TestCodeNamesWhatStoppedTheDelivery(t *testing.T) {
 		"the provider never confirmed whether this message was delivered, and it will not be retried: a second attempt could deliver it twice with nothing able to tell. Check the conversation and send again if it did not arrive":                                                OutcomeUnknown,
 		"this channel refused to carry the files this message was staged with, and it was not sent: sending the text without them would misrepresent what it contains. Retrying changes nothing — check the files against what this channel accepts, or share them another way":     FilesNotCarried,
 		"the zalo channel carries the text of a message with files as a caption, which holds at most 1000 characters, and this message has 1200; it was not sent, because neither shortening it nor sending it as two messages would be what you wrote — shorten it and send again": CaptionTooLong,
+		"the customer's zalo_oa reply window closed before the reply went out; reply again once the customer writes":                                                                                                                                                                ReplyWindowClosed,
 		"something no park path writes": Unknown,
 		"":                              Unknown,
 	} {

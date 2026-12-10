@@ -178,12 +178,20 @@ func loadBusinessChatTasks(ctx context.Context, tx pgx.Tx, msg businessChatMessa
 	})
 }
 
+// replyWentSQL is "the customer has this message", for a chat reply and a mail
+// answer alike. A message sent from Margince has it once the provider took it,
+// even with the receipt lost. One captured from elsewhere has no delivery.
+func replyWentSQL(response string) string {
+	return `NOT EXISTS (SELECT 1 FROM comms_outbound delivery WHERE delivery.activity_id = ` + response + `.id
+		AND delivery.status <> 'sent' AND delivery.provider_message_id IS NULL)`
+}
+
 func businessChatAnswered(ctx context.Context, tx pgx.Tx, msg businessChatMessage) (bool, error) {
 	var answered bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (
 		SELECT 1 FROM activity response JOIN channel_connection account ON account.id = response.business_chat_link_id
 		WHERE response.business_chat_link_id = @chat_link AND response.business_chat_customer_keys && @customer_keys
-		  AND `+relstrength.WeWroteSQL("response")+` AND response.kind = 'message'
+		  AND `+relstrength.WeWroteSQL("response")+` AND response.kind = 'message' AND `+replyWentSQL("response")+`
 		  AND response.archived_at IS NULL AND response.restricted_at IS NULL
 		  AND response.created_at >= coalesce(account.approved_at, account.created_at)
 		  AND (response.occurred_at, response.id) > (@at, @inbound))`,

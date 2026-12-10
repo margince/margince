@@ -8146,14 +8146,14 @@ export interface paths {
          *     the human who opened it. A contact with no live channel identity, or one who blocked the
          *     company's bot, is refused with 422 before anything is staged.
          *
-         *     A conversation of a linked Telegram Business account is answered as that account, to
-         *     the customer of the chat, through the link. Only a human member of the account's reader
+         *     A conversation of a linked Telegram Business, WhatsApp Business or Zalo OA account is
+         *     answered as that account, to the customer of the chat, through the link. Only a human member of the account's reader
          *     team sends it: an assistant drafts and is refused with `business_reply_needs_human`. The
          *     other refusals, all 422 before anything is staged, are `business_reply_not_reader`,
          *     `business_reply_account_offline`, `business_reply_no_reply_right` and
          *     `business_reply_window_closed`; the row's `business_reply` names the same reason. A
-         *     WhatsApp or Zalo business conversation is only read here and is refused with
-         *     `conversation_capture_only`.
+         *     retained forward, filed under the key it had before its account was linked, is only
+         *     read here and is refused with `conversation_capture_only`.
          *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4), exactly as
          *     for mail: the send is suppressed (409, `code: consent_not_granted`) unless an active,
@@ -13461,6 +13461,7 @@ export interface paths {
          *     The form version and, for an edit, the automation version must still match the
          *     review. Enabling handles future accepted submissions; it does not scan old leads.
          *     A paused linked policy keeps legacy handling stopped. No outbound mail is sent.
+         *     A save without `If-Match` answers `422` with `missing_if_match`.
          */
         put: operations["saveWebFormHandling"];
         post?: never;
@@ -33540,7 +33541,7 @@ export interface components {
              *     `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
              *     `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
              *     `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed` or `unknown`. More codes may come; a client shows a neutral
              *     sentence for one it does not know. Null unless the state is `parked` or `bounced`.
              */
             reason_code?: string | null;

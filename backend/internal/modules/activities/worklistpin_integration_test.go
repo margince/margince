@@ -64,7 +64,7 @@ func TestAPinnedRowIsReadBackAsPinned(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
-	row := WorklistRowRef{Source: "customer_waiting", RowID: ids.NewV7().String()}
+	row := WorklistRowRef{Source: "customer_waiting", RowID: e.seedAnchor(t, "", "").String()}
 
 	if err := pinStore(e).PinWorklistRow(ctx, row); err != nil {
 		t.Fatalf("pinning: %v", err)
@@ -85,7 +85,7 @@ func TestAPinNamesOneLanesRowAndNotAnotherWithTheSameID(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
-	shared := ids.NewV7().String()
+	shared := e.seedAnchor(t, "", "").String()
 	waiting := WorklistRowRef{Source: "customer_waiting", RowID: shared}
 	task := WorklistRowRef{Source: "task", RowID: shared}
 
@@ -112,7 +112,7 @@ func TestUnpinningOneLanesRowLeavesAnotherWithTheSameID(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)
 	ctx := e.as(principal.RowScopeAll)
-	shared := ids.NewV7().String()
+	shared := e.seedAnchor(t, "", "").String()
 	waiting := WorklistRowRef{Source: "customer_waiting", RowID: shared}
 	task := WorklistRowRef{Source: "task", RowID: shared}
 	for _, row := range []WorklistRowRef{waiting, task} {

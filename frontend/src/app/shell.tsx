@@ -245,12 +245,7 @@ export function Shell({
             )}
           </NavWalkProvider>
           <main className={mainClasses(gridded, record)}>
-            <TopBar
-              route={route}
-              address={address}
-              onOpenSearch={onOpenSearch}
-              held={held}
-            />
+            <TopBar route={route} onOpenSearch={onOpenSearch} held={held} />
             <PageWait
               waiting={waiting}
               label={<ArrivingLabel key={routeHash(live)} route={live} />}

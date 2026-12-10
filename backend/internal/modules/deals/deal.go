@@ -5,6 +5,7 @@ package deals
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -26,10 +28,16 @@ import (
 // corruption, no CHECK trips.
 func ensureOpenBirthStage(ctx context.Context, tx pgx.Tx, stageID ids.StageID, pipelineID ids.PipelineID, fromRequest bool) error {
 	stage, err := resolveLiveStage(ctx, tx, stageID, pipelineID, "stage_id")
-	if err != nil {
-		if fromRequest {
-			err = auth.NameMissingReference("stage_id", err)
-		}
+	var retired *PipelineRetiredError
+	switch {
+	case err == nil:
+	case fromRequest && errors.As(err, &retired):
+		// A retired pipeline reads as missing to every caller, so a request
+		// that names one is answered as one that names no pipeline.
+		return auth.NameMissingReference("pipeline_id", apperrors.ErrNotFound)
+	case fromRequest:
+		return auth.NameMissingReference("stage_id", err)
+	default:
 		return err
 	}
 	if StageSemantic(stage.semantic).Terminal() {

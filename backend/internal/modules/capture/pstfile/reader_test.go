@@ -463,7 +463,7 @@ func TestWalkFromReusesTheFolderIndexAcrossPages(t *testing.T) {
 		}
 	}
 	page := func(skip int) {
-		if err := r.WalkFrom(context.Background(), inbox, skip, func(Message) error { return nil }); err != nil {
+		if err := r.WalkFrom(context.Background(), inbox, skip, 0, func(Message) error { return nil }); err != nil {
 			t.Fatalf("WalkFrom(%d): %v", skip, err)
 		}
 	}

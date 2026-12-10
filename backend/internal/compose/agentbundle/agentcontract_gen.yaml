@@ -30426,7 +30426,7 @@ components:
             `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
             `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
             `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-            `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+            `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed` or `unknown`. More codes may come; a client shows a neutral
             sentence for one it does not know. Null unless the state is `parked` or `bounced`.
         delivered_at:
           type: [string, 'null']
@@ -47853,9 +47853,7 @@ components:
       properties:
         scope:
           $ref: '#/components/schemas/ReportingScope'
-        pipeline_id:
-          type: string
-          format: uuid
+        pipeline_id: {type: string, format: uuid}
         period:
           type: string
           enum:
@@ -48074,9 +48072,7 @@ components:
         period_kind: {type: string}
         scope:
           $ref: '#/components/schemas/ReportingScope'
-        pipeline_id:
-          type: string
-          format: uuid
+        pipeline_id: {type: string, format: uuid}
         only_live_pipeline:
           type: string
           format: uuid
@@ -48128,9 +48124,7 @@ components:
           type: string
         member_ids:
           type: array
-          items:
-            type: string
-            format: uuid
+          items: {type: string, format: uuid}
         fiscal_year_start_month:
           type: integer
           minimum: 1
@@ -48696,9 +48690,7 @@ components:
             - private
             - team
             - workspace
-        audience_team_id:
-          type: string
-          format: uuid
+        audience_team_id: {type: string, format: uuid}
         selection:
           $ref: '#/components/schemas/ReportingSelection'
     ReportingReport:
@@ -48723,12 +48715,8 @@ components:
         can_manage:
           type: boolean
           description: Whether the current human may manage this report, before individual object-action grants.
-        id:
-          type: string
-          format: uuid
-        owner_id:
-          type: string
-          format: uuid
+        id: {type: string, format: uuid}
+        owner_id: {type: string, format: uuid}
         name:
           type: string
         description:
@@ -48740,9 +48728,7 @@ components:
             - private
             - team
             - workspace
-        audience_team_id:
-          type: string
-          format: uuid
+        audience_team_id: {type: string, format: uuid}
         selection:
           $ref: '#/components/schemas/ReportingSelection'
         revision:
@@ -48785,9 +48771,7 @@ components:
         created_at:
           type: string
           format: date-time
-        created_by:
-          type: string
-          format: uuid
+        created_by: {type: string, format: uuid}
     ReportingReportRevisionList:
       type: object
       additionalProperties: false
@@ -48814,9 +48798,7 @@ components:
           $ref: '#/components/schemas/ReportingMetricID'
         scope:
           $ref: '#/components/schemas/ReportingScope'
-        pipeline_id:
-          type: string
-          format: uuid
+        pipeline_id: {type: string, format: uuid}
         period_kind:
           type: string
           enum:
@@ -48852,9 +48834,7 @@ components:
           description: All definitions including the current revision, returned in revision order on the individual target read.
         allocated_value: {type: integer, format: int64}
         allocation_difference: {type: integer, format: int64}
-        id:
-          type: string
-          format: uuid
+        id: {type: string, format: uuid}
         definition:
           $ref: '#/components/schemas/ReportingTargetInput'
         interval:
@@ -49136,14 +49116,10 @@ components:
         - pipeline_id
         - stage_ids
       properties:
-        pipeline_id:
-          type: string
-          format: uuid
+        pipeline_id: {type: string, format: uuid}
         stage_ids:
           type: array
-          items:
-            type: string
-            format: uuid
+          items: {type: string, format: uuid}
           minItems: 1
     ReportingCaptureContext:
       type: object
@@ -49153,9 +49129,7 @@ components:
       properties:
         scope:
           $ref: '#/components/schemas/ReportingScope'
-        pipeline_id:
-          type: string
-          format: uuid
+        pipeline_id: {type: string, format: uuid}
     ReportingFrameworkInput:
       type: object
       additionalProperties: false
@@ -49254,15 +49228,9 @@ components:
         - version
         - next_due_at
       properties:
-        id:
-          type: string
-          format: uuid
-        report_id:
-          type: string
-          format: uuid
-        owner_id:
-          type: string
-          format: uuid
+        id: {type: string, format: uuid}
+        report_id: {type: string, format: uuid}
+        owner_id: {type: string, format: uuid}
         definition:
           $ref: '#/components/schemas/ReportingScheduleInput'
         timezone:
@@ -49286,12 +49254,8 @@ components:
         - intended_due_at
         - attempt
       properties:
-        id:
-          type: string
-          format: uuid
-        report_id:
-          type: string
-          format: uuid
+        id: {type: string, format: uuid}
+        report_id: {type: string, format: uuid}
         report_revision:
           type: integer
           format: int64
@@ -49308,9 +49272,7 @@ components:
         intended_due_at:
           type: string
           format: date-time
-        edition_id:
-          type: string
-          format: uuid
+        edition_id: {type: string, format: uuid}
         reason:
           type: string
         attempt:
@@ -49331,12 +49293,8 @@ components:
         - withheld
       properties:
         expired: {type: boolean, description: Retention removed the readings; dated metadata remains.}
-        id:
-          type: string
-          format: uuid
-        report_id:
-          type: string
-          format: uuid
+        id: {type: string, format: uuid}
+        report_id: {type: string, format: uuid}
         report_revision:
           type: integer
           format: int64
@@ -49412,14 +49370,10 @@ components:
             How to read `occurred_at` on an activity's row. `day` means only its date is known, its UTC date, so a client draws no time. Absent on a row that is not an activity's, whose time is an instant.
         owner_label: {type: string}
         stage_label: {type: string}
-        owner_id:
-          type: string
-          format: uuid
+        owner_id: {type: string, format: uuid}
         source_type:
           type: string
-        source_id:
-          type: string
-          format: uuid
+        source_id: {type: string, format: uuid}
         restricted:
           type: boolean
     ReportingEvidence:
