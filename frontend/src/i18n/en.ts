@@ -18590,8 +18590,7 @@ export const en = {
     "Margince is read-only: you can open records and export data, but not change them. On {date}, Margince locks.",
   "license.readOnly.admin":
     "Renew the license with the Margince team, then set the new key and check it in {tab}. Margince unlocks after the check, and background work starts again within about 15 minutes.",
-  "license.readOnly.member":
-    "Ask your admin to renew the license.",
+  "license.readOnly.member": "Ask your admin to renew the license.",
   "license.readOnly.refused":
     "Margince is read-only because its license has expired. A renewed license ends this.",
   "license.locked.graceUntil":

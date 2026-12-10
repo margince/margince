@@ -18266,8 +18266,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Margince đang ở chế độ chỉ xem: bạn có thể mở hồ sơ và xuất dữ liệu, nhưng không thể thay đổi. Margince sẽ khóa vào {date}.",
   "license.readOnly.admin":
     "Gia hạn giấy phép với đội ngũ Margince, sau đó đặt khóa mới và kiểm tra trong {tab}. Margince mở khóa sau khi kiểm tra, và các tác vụ nền chạy lại sau khoảng 15 phút.",
-  "license.readOnly.member":
-    "Liên hệ quản trị viên để gia hạn giấy phép.",
+  "license.readOnly.member": "Liên hệ quản trị viên để gia hạn giấy phép.",
   "license.readOnly.refused":
     "Margince đang ở chế độ chỉ xem vì giấy phép đã hết hạn. Gia hạn giấy phép sẽ kết thúc tình trạng này.",
   "license.locked.graceUntil":

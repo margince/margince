@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   JOURNEY_START,
   type JourneyMark,
@@ -15,6 +15,8 @@ function marksOf(mark: JourneyMark): PerformanceEntry[] {
 }
 
 describe("markJourney", () => {
+  // A vm-pool worker keeps its timeline across files, so an earlier file's marks are here too.
+  beforeEach(() => performance.clearMarks());
   afterEach(() => performance.clearMarks());
 
   it("sets the mark once, so a remount or refetch keeps the first moment", () => {
