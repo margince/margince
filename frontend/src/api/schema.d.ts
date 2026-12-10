@@ -13461,6 +13461,7 @@ export interface paths {
          *     The form version and, for an edit, the automation version must still match the
          *     review. Enabling handles future accepted submissions; it does not scan old leads.
          *     A paused linked policy keeps legacy handling stopped. No outbound mail is sent.
+         *     A save without `If-Match` answers `422` with `missing_if_match`.
          */
         put: operations["saveWebFormHandling"];
         post?: never;
@@ -34483,6 +34484,10 @@ export interface components {
             window?: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m" | null;
             /** @description Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`. */
             file_name?: string | null;
+            /** @description Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`. */
+            file_ref?: string | null;
+            /** @description Set with `file_ref`: the folders the run reads. Empty means the default selection. */
+            folder_ids?: string[];
             /** @description The windows THIS installation admits, in reach order: the product's supported set narrowed by `capture.max_backfill_months` where an operator set one. A picker offers these and no others: the preview and the start both refuse a window above the cap, so offering one is offering a choice that 422s. Absent or empty means the client should fall back to the full supported set rather than render an empty picker. */
             offered_windows?: ("3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m")[];
             /** @description The previewed count the user consented to: the progress fraction's denominator. */

@@ -15,7 +15,7 @@ function marksOf(mark: JourneyMark): PerformanceEntry[] {
 }
 
 describe("markJourney", () => {
-  // A vm-pool worker keeps its timeline across files, so an earlier file's marks are here too.
+  // A test file that ran earlier in this worker can leave a mark behind.
   beforeEach(() => performance.clearMarks());
   afterEach(() => performance.clearMarks());
 
