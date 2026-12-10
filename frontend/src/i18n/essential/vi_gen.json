@@ -4069,6 +4069,7 @@
   "backfill.retryNote": "Đợt nhập gặp sự cố kết nối và đang thử lại. Trang cuối được đọc lại nên email của trang đó được đếm lại.",
   "backfill.pstError.notPst": "Đây không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst xuất từ Outlook.",
   "backfill.pstError.ansi": "Đây là tệp ANSI cũ, chỉ định dạng Unicode được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới, sao chép email vào đó rồi xuất tệp này.",
+  "backfill.pstError.fourK": "Tệp này dùng định dạng trang 4K mới hơn, hiện chưa được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới ở định dạng Unicode, sao chép email vào đó rồi xuất tệp này.",
   "backfill.pstError.encrypted": "Tệp này được bảo vệ bằng mật khẩu hoặc đã mã hóa. Hãy gỡ bảo vệ trong Outlook rồi xuất lại.",
   "backfill.pstError.damaged": "Tệp này bị hỏng. Hãy sửa bằng công cụ sửa hộp thư đến của Outlook rồi tải lên lại.",
   "backfill.pstError.tooMany": "Tệp này có nhiều thư mục hoặc email hơn mức một đợt nhập đọc được. Hãy xuất một phần hộp thư và nhập từng phần.",
