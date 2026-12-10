@@ -266,7 +266,6 @@ export function useBackfillRun({
     queryFn: () => readFolders(mailbox),
     enabled: offerFolders && isSetup,
     retry: false,
-    staleTime: Number.POSITIVE_INFINITY,
   });
 
   // Start waits for the listing, so a press cannot launch an import that

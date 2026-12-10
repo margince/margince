@@ -258,7 +258,8 @@ const (
 	// Raised by 9 for the mail pre-flight the integration lane drives a reopened draft's mailbox through.
 	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
 	// Raised by 15 for the capture pause a lapsed license's read-only period lets run.
-	composeRootProductionLines = 234_739
+	// Raised by 11 for the history requests binding their mailbox once before validation, estimate and start.
+	composeRootProductionLines = 234_750
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
