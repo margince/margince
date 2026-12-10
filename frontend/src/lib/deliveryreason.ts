@@ -48,13 +48,26 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
 /**
  * Why a message did not arrive, as a plain sentence in the reader's language.
  * An unknown or missing code gets one neutral sentence, never the stored text,
- * which is written for an operator.
+ * which is written for an operator. `channelProvider` names the network of a
+ * channel message; a mail message has none.
  */
 export function deliveryReasonSentence(
   t: Translator,
   code: string | null | undefined,
+  channelProvider?: string,
 ): string {
+  if (code === "connection_rejected" && channelProvider) {
+    return t(channelCredentialKey(channelProvider));
+  }
   return t((code && REASON_KEYS[code]) || "deliveryReason.other");
+}
+
+// Each card fixes a refused credential with its own action: the Telegram bot
+// replaces its token, a messaging account replaces its credentials.
+function channelCredentialKey(channelProvider: string): MessageKey {
+  return channelProvider === "telegram"
+    ? "deliveryReason.connectionRejectedBot"
+    : "deliveryReason.connectionRejectedChannel";
 }
 
 /**

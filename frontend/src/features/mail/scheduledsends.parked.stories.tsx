@@ -6,6 +6,7 @@ import { browserZone } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import type { ScheduledSend } from "./scheduledqueue";
 import { ParkedVerbs } from "./scheduledsends.parked";
+import { DeliveryLine } from "./scheduledsends.row";
 import { StatusBadge } from "./scheduledsends.status";
 
 // A message that fired and whose delivery the send checks parked. The status
@@ -74,6 +75,34 @@ export const NotConfirmed: Story = {
     <StoryProviders>
       <StatusBadge
         send={{ ...parked, delivery_reason_code: "outcome_unknown" }}
+      />
+    </StoryProviders>
+  ),
+};
+
+/** The row's delivery line for an unconfirmed send names the outcome and asks to check the conversation. */
+export const NotConfirmedRow: Story = {
+  render: () => (
+    <StoryProviders>
+      <DeliveryLine
+        send={{ ...parked, delivery_reason_code: "outcome_unknown" }}
+        readerZone={browserZone()}
+      />
+    </StoryProviders>
+  ),
+};
+
+/** A Telegram reply whose bot token was refused names Replace token, not a mailbox. */
+export const BotTokenRefusedRow: Story = {
+  render: () => (
+    <StoryProviders>
+      <DeliveryLine
+        send={{
+          ...parked,
+          channel_provider: "telegram",
+          delivery_reason_code: "connection_rejected",
+        }}
+        readerZone={browserZone()}
       />
     </StoryProviders>
   ),

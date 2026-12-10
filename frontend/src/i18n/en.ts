@@ -5721,8 +5721,8 @@ export const en = {
   "email.notDelivered": "Not delivered",
   "email.deliveryUnconfirmed": "Delivery not confirmed",
   "email.sentBack": "Sent back by a mail server",
-  "email.bouncedFrom": "Did not reach {who}",
-  "email.bounced": "Did not arrive",
+  "email.bouncedFrom": "Sent to {who}, returned by a mail server",
+  "email.bounced": "Sent, returned by a mail server",
   "email.access.sentence.workspace": "Everyone in the company can read this.",
   "email.access.sentence.team":
     "Everyone who can open the records this is filed against can read it.",
@@ -22782,6 +22782,8 @@ export const en = {
   "sched.discardFor": "Discard: {subject}",
   "sched.discardTitle": "Discard this email?",
   "sched.discardBody": "It moves to History as not sent. Nothing is sent.",
+  "sched.discardBodyUnconfirmed":
+    "It moves to History as not confirmed. Margince does not send it again.",
   "sched.discardConfirm": "Discard email",
   "deliveryReason.footer":
     "Your company’s mail footer is missing a required company detail. An admin adds it in the company details.",
@@ -22810,7 +22812,11 @@ export const en = {
   "deliveryReason.sendScope":
     "Your mailbox connection may not send mail. Reconnect your mailbox in your settings.",
   "deliveryReason.connectionRejected":
-    "The provider no longer accepts the connection this message goes out on. Reconnect that mailbox or channel in your settings.",
+    "The provider no longer accepts the mailbox connection this message goes out on. Reconnect that mailbox in your settings.",
+  "deliveryReason.connectionRejectedBot":
+    "Telegram no longer accepts the bot token. An admin uses Replace token on the Telegram bot in Settings under Integrations.",
+  "deliveryReason.connectionRejectedChannel":
+    "The provider no longer accepts this channel’s credentials. An admin replaces them on that channel in Settings under Integrations.",
   "deliveryReason.noMailbox":
     "No mailbox is connected to send from. Connect your mailbox in your settings.",
   "deliveryReason.cannotSend":
@@ -22828,7 +22834,7 @@ export const en = {
   "deliveryReason.retries":
     "The mail server did not take the message after several tries.",
   "deliveryReason.outcomeUnknown":
-    "The provider never confirmed whether the message arrived. Check the thread before you send it again, so it does not arrive twice.",
+    "The provider never confirmed whether the message arrived. Check the conversation before you send it again, so it does not arrive twice.",
   "deliveryReason.waitedTooLong": "The message waited too long to go out.",
   "deliveryReason.setup":
     "The mail setup is incomplete. An admin completes it.",

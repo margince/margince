@@ -5808,8 +5808,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "email.notDelivered": "Nicht zugestellt",
   "email.deliveryUnconfirmed": "Zustellung nicht bestätigt",
   "email.sentBack": "Von einem Mailserver zurückgeschickt",
-  "email.bouncedFrom": "Hat {who} nicht erreicht",
-  "email.bounced": "Nicht angekommen",
+  "email.bouncedFrom":
+    "Gesendet an {who}, von einem Mailserver zurückgeschickt",
+  "email.bounced": "Gesendet, von einem Mailserver zurückgeschickt",
   "email.access.sentence.workspace": "Alle im Unternehmen können das lesen.",
   "email.access.sentence.team":
     "Alle, die die zugeordneten Datensätze öffnen können, können das lesen.",
@@ -23075,6 +23076,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.discardTitle": "Diese E-Mail verwerfen?",
   "sched.discardBody":
     "Die E-Mail kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
+  "sched.discardBodyUnconfirmed":
+    "Die Nachricht kommt als nicht bestätigt in den Verlauf. Margince sendet sie nicht erneut.",
   "sched.discardConfirm": "E-Mail verwerfen",
   "deliveryReason.footer":
     "In der E-Mail-Fußzeile deines Unternehmens fehlt eine Pflichtangabe. Ein Admin ergänzt sie in den Unternehmensdaten.",
@@ -23103,7 +23106,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.sendScope":
     "Deine Postfachverbindung darf keine E-Mails senden. Verbinde dein Postfach in den Einstellungen neu.",
   "deliveryReason.connectionRejected":
-    "Der Anbieter akzeptiert die Verbindung nicht mehr, über die diese Nachricht rausgeht. Verbinde dieses Postfach oder diesen Kanal in den Einstellungen neu.",
+    "Der Anbieter akzeptiert die Postfachverbindung nicht mehr, über die diese Nachricht rausgeht. Verbinde dieses Postfach in den Einstellungen neu.",
+  "deliveryReason.connectionRejectedBot":
+    "Telegram akzeptiert das Bot-Token nicht mehr. Ein Admin wählt beim Telegram-Bot unter Einstellungen → Anbindungen „Token ersetzen“.",
+  "deliveryReason.connectionRejectedChannel":
+    "Der Anbieter akzeptiert die Zugangsdaten dieses Kanals nicht mehr. Ein Admin ersetzt sie bei diesem Kanal unter Einstellungen → Anbindungen.",
   "deliveryReason.noMailbox":
     "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
   "deliveryReason.cannotSend":
@@ -23121,7 +23128,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.retries":
     "Der Mailserver hat die Nachricht nach mehreren Versuchen nicht angenommen.",
   "deliveryReason.outcomeUnknown":
-    "Der Anbieter hat nie bestätigt, ob die Nachricht angekommen ist. Prüfe den Thread, bevor du sie erneut sendest, damit sie nicht doppelt ankommt.",
+    "Der Anbieter hat nie bestätigt, ob die Nachricht angekommen ist. Prüfe die Unterhaltung, bevor du die Nachricht erneut sendest, damit sie nicht doppelt ankommt.",
   "deliveryReason.waitedTooLong":
     "Die Nachricht hat zu lange auf den Versand gewartet.",
   "deliveryReason.setup":
