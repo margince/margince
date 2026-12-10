@@ -6,13 +6,16 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { browserZone } from "../../format/timezone";
+import { formatDateTime } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { ScheduledOrigin } from "./scheduledorigin";
 import { partitionQueue, type ScheduledSend } from "./scheduledqueue";
 
 const COPY = "019f7e65-fbf7-7114-b114-40af4af63c00";
+// The member's stored zone, chosen to differ from any test runner's.
+const STORED_ZONE = "Pacific/Chatham";
 
 // A message the consent check refused and the sender sent anyway: nobody
 // picked a time for it, and the provider took it.
@@ -22,7 +25,7 @@ const SENT_ANYWAY = {
   status: "sent",
   timed: false,
   scheduled_at: "2026-09-01T07:00:00Z",
-  scheduled_tz: browserZone(),
+  scheduled_tz: STORED_ZONE,
   subject: "The renewal quote",
   to: ["ceo@acme.test"],
   version: 3,
@@ -61,7 +64,9 @@ function mountOrigin(rows: readonly unknown[]) {
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ScheduledOrigin activityId={COPY} />
+        <ViewerZoneProvider zone={STORED_ZONE}>
+          <ScheduledOrigin activityId={COPY} />
+        </ViewerZoneProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -90,10 +95,24 @@ it("still says a mail sent anyway did not leave once its delivery gave up", asyn
   ).toBeTruthy();
 });
 
-it("keeps the scheduled-entry line, in the reader's zone with no zone named, on a timed mail", async () => {
+it("keeps the scheduled-entry line, in the member's stored zone with no zone named, on a timed mail", async () => {
   mountOrigin([TIMED]);
   const line = await screen.findByText(fromEntry);
+  expect(line.textContent).toContain(
+    formatDateTime(TIMED.scheduled_at, "en", STORED_ZONE),
+  );
   expect(line.textContent).not.toMatch(/Time · UTC/);
+});
+
+it("names the zone a timed mail was set in when it is not the member's", async () => {
+  mountOrigin([{ ...TIMED, scheduled_tz: "Europe/Berlin" }]);
+  const line = await screen.findByText(fromEntry);
+  expect(line.textContent).toContain(
+    formatDateTime(TIMED.scheduled_at, "en", STORED_ZONE),
+  );
+  expect(line.textContent).toContain(
+    formatDateTime(TIMED.scheduled_at, "en", "Europe/Berlin"),
+  );
 });
 
 it("lists a mail sent anyway under no tab until its delivery gives up", () => {

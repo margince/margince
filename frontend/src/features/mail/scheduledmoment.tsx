@@ -10,7 +10,7 @@ import { DateInput, type ISODate } from "../../design-system/dateinput";
 import { type ClockTime, TimeInput } from "../../design-system/timeinput";
 import { formatDateTime, isRenderableZone } from "../../format/format";
 import { zoneNameAndOffset } from "../../format/timezone";
-import { useLocale, useT } from "../../i18n";
+import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { type ScheduleFields, scheduleFields } from "./composeschedule";
 import type { ScheduledSend } from "./scheduledqueue";
 
@@ -40,26 +40,44 @@ export function otherZone(
 }
 
 /**
- * The moment in the zone it was scheduled in, beside the reader's time. It
- * keeps the date, because that zone's calendar can be a day off the reader's.
+ * The moment in the zone it was scheduled in, said beside the reader's time.
+ * It keeps the date, because that zone's calendar can be a day off the reader's.
  */
+export function zoneAsideText(
+  send: ScheduledSend,
+  readerZone: string,
+  locale: Locale,
+  t: Translator,
+): string | undefined {
+  const zone = otherZone(send, readerZone);
+  if (!zone) return undefined;
+  return t("sched.alsoInZone", {
+    time: formatDateTime(send.scheduled_at, locale, zone),
+    zone: zoneNameAndOffset(locale, new Date(send.scheduled_at), zone),
+  });
+}
+
+/** A message's moment as the reader reads it, with its own zone beside when different. */
+export function readerMoment(
+  send: ScheduledSend,
+  readerZone: string,
+  locale: Locale,
+  t: Translator,
+): string {
+  const when = formatDateTime(send.scheduled_at, locale, readerZone);
+  const aside = zoneAsideText(send, readerZone, locale, t);
+  return aside ? `${when} ${aside}` : when;
+}
+
 export function ZoneAside({
   send,
   readerZone,
 }: Readonly<{ send: ScheduledSend; readerZone: string }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = otherZone(send, readerZone);
-  if (!zone) return null;
-  return (
-    <span className="t-caption">
-      {" "}
-      {t("sched.alsoInZone", {
-        time: formatDateTime(send.scheduled_at, locale, zone),
-        zone: zoneNameAndOffset(locale, new Date(send.scheduled_at), zone),
-      })}
-    </span>
-  );
+  const aside = zoneAsideText(send, readerZone, locale, t);
+  if (!aside) return null;
+  return <span className="t-caption"> {aside}</span>;
 }
 
 /** The day and time being picked, and the moment they make in `zone`. */

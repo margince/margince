@@ -8,7 +8,11 @@ package integration
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 // A message sent anyway was never given a send time. Its row answers timed
@@ -45,5 +49,39 @@ func TestAMessageSentAnywayIsNotATimedSendAndKeepsTheSendersZone(t *testing.T) {
 	}
 	if row.ScheduledTZ != "Asia/Ho_Chi_Minh" {
 		t.Errorf("a message sent anyway carries zone %q, want the sender's own", row.ScheduledTZ)
+	}
+}
+
+// A held refusal is not a timed send until its sender picks a time for it.
+//
+// Mutation: drop born_held = false from RescheduleInTx and the moved message
+// stays untimed.
+func TestAHeldRefusalBecomesATimedSendOnceItIsGivenATime(t *testing.T) {
+	t.Parallel()
+	c := setupConsent(t)
+	_, held := refuseAndHold(t, c)
+	var row struct {
+		Timed   *bool `json:"timed"`
+		Version int64 `json:"version"`
+	}
+	if status := c.Call(t, http.MethodGet, "/v1/scheduled-sends/"+held, nil, nil, &row); status != http.StatusOK {
+		t.Fatalf("reading the held message → %d", status)
+	}
+	if row.Timed == nil || *row.Timed {
+		t.Fatalf("a held refusal answers timed %v, want false", row.Timed)
+	}
+	c.grantMarketingByConfirmLink(t)
+	when := clocktest.Now(t).Add(72 * time.Hour).UTC().Format(time.RFC3339)
+	var problem map[string]any
+	if status := c.Call(t, http.MethodPatch, "/v1/scheduled-sends/"+held,
+		AnyMap{"scheduled_at": when, "scheduled_tz": "Europe/Berlin"},
+		map[string]string{"If-Match": strconv.FormatInt(row.Version, 10)}, &problem); status >= 400 {
+		t.Fatalf("giving the held message a time → %d: %v", status, problem)
+	}
+	if status := c.Call(t, http.MethodGet, "/v1/scheduled-sends/"+held, nil, nil, &row); status != http.StatusOK {
+		t.Fatalf("reading the moved message → %d", status)
+	}
+	if row.Timed == nil || !*row.Timed {
+		t.Errorf("a message given a time answers timed %v, want true", row.Timed)
 	}
 }
