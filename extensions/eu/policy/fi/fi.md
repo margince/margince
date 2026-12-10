@@ -11,7 +11,7 @@ instruments:
     versions-url: "https://opendata.finlex.fi/finlex/avoindata/v1/akn/fi/act/statute-consolidated/2014/917"
     text-digest: 90478fd1457a0d3a6bdb4bf05fc3205fda9cd9764ae9668ba9ec9218cdf359d1
     text-fetched: 2026-12-10
-    versions-digest: 7445a56f2f3df75b7dcc8dd12cf2fae716a5f75ec9abae78fcc3cb8a211d3e3c
+    versions-digest: 80293638d85b5c4600c90fadcf46ec032b06e139edc7d01017f64aa51b3c2b68
 fixtures:
   - finding: objection_route
     triggers: fi/fixtures/advertising-without-objection-route.md
