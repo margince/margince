@@ -12012,7 +12012,8 @@
               "from_connection_id": {
                 "description": "The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`. Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather than refused, so the draft still saves and the answer comes back without it.",
                 "format": "uuid",
-                "type": "string"
+                "type": "string",
+                "x-names-record": false
               },
               "html_body": {
                 "description": "The editor's markup beside the plain body, so reopening restores the formatting.",
@@ -24523,7 +24524,8 @@
                   "type": "string"
                 },
                 "maxItems": 200,
-                "type": "array"
+                "type": "array",
+                "x-names-record": false
               },
               "window": {
                 "description": "Bounded mail-history window, up to ten years. The default UI selection is six months.",
@@ -29500,7 +29502,8 @@
                   "type": "string"
                 },
                 "maxItems": 200,
-                "type": "array"
+                "type": "array",
+                "x-names-record": false
               },
               "internal_mail_preview_token": {
                 "description": "Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.",
