@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 func TestSweepTempRemovesOnlyOldCopiesOfOurs(t *testing.T) {
@@ -18,13 +20,13 @@ func TestSweepTempRemovesOnlyOldCopiesOfOurs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	aged := time.Now().Add(-2 * staleTempAge)
-	for _, name := range []string{old, other} {
-		if err := os.Chtimes(filepath.Join(dir, name), aged, aged); err != nil {
+	now := clocktest.Now(t)
+	for name, at := range map[string]time.Time{old: now.Add(-2 * staleTempAge), other: now.Add(-2 * staleTempAge), fresh: now} {
+		if err := os.Chtimes(filepath.Join(dir, name), at, at); err != nil {
 			t.Fatal(err)
 		}
 	}
-	sweepTemp(dir, time.Now())
+	sweepTemp(dir, now)
 	for name, want := range map[string]bool{old: false, fresh: true, other: true} {
 		_, err := os.Stat(filepath.Join(dir, name))
 		if got := err == nil; got != want {
