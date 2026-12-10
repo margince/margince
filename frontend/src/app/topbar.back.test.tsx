@@ -78,24 +78,11 @@ describe("Top bar way back from a record", () => {
     expect(go).not.toHaveBeenCalled();
   });
 
-  // The company's Contacts tab is where its import was opened from, so a reload
-  // or a new tab still leads back there.
-  it("leads a company's import opened cold back to that company's contacts", async () => {
-    const user = userEvent.setup();
-    await mountAt("#/contacts/import?company=c-acme");
-
-    await pressBack(user);
-
-    expect(window.location.hash).toBe("#/companies/c-acme/contacts");
-  });
-
-  it("leads an import opened cold for no company back to the contacts", async () => {
-    const user = userEvent.setup();
+  // The import is a drawer over the list, so the bar offers no way back of its own.
+  it("draws no Back over the contacts list's import drawer", async () => {
     await mountAt("#/contacts/import");
 
-    await pressBack(user);
-
-    expect(window.location.hash).toBe("#/contacts");
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
   });
 
   // The browser's own Back, where there is one, returns to the record opened

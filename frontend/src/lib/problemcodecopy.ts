@@ -308,3 +308,27 @@ export function roleCannotCaptureCopy(
   if (problemCode(problem) !== "role_cannot_capture") return undefined;
   return captureRefusalCopy(problemDetails(problem)?.missing);
 }
+
+// Not in PROBLEM_CODE_COPY: other routes send too_large, unsupported_type and
+// not_implemented with other meanings, so only the photo reading asks for these.
+const CARD_PHOTO_REFUSAL_COPY: Readonly<Record<string, MessageKey>> = {
+  unsupported_type: "vcardImport.photoRefused.unsupportedType",
+  too_large: "vcardImport.photoRefused.tooLarge",
+  body_too_large: "vcardImport.photoRefused.tooLarge",
+  not_readable: "vcardImport.photoRefused.notReadable",
+  too_many_cards: "vcardImport.photoRefused.tooManyCards",
+  no_cards: "vcardImport.photoRefused.noCards",
+  not_implemented: "vcardImport.photoRefused.noModel",
+};
+
+// A card photo's refusal names its reason on the `file` fault, or in the code of
+// a refusal that names no field.
+export function cardPhotoRefusalCopy(problem: unknown): MessageKey | undefined {
+  const code =
+    problemFieldErrors(problem).find((fault) => fault.field === "file")?.code ??
+    problemCode(problem) ??
+    "";
+  return Object.hasOwn(CARD_PHOTO_REFUSAL_COPY, code)
+    ? CARD_PHOTO_REFUSAL_COPY[code]
+    : undefined;
+}

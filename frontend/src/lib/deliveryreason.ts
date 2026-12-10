@@ -43,6 +43,7 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   outcome_unknown: "deliveryReason.outcomeUnknown",
   deferred_too_long: "deliveryReason.waitedTooLong",
   mail_setup_incomplete: "deliveryReason.setup",
+  reply_window_closed: "deliveryReason.replyWindowClosed",
 };
 
 /**

@@ -127,9 +127,9 @@ processed receipt shows as filed even when the account has an error class.
 
 Once the test message is filed, the step asks for a reply in OA Admin chat and waits for the account's
 `lastEchoAt` to be later than the test message's `lastReceivedAt`. `lastEchoAt` is the send time of the newest
-`oa_send_*` message that Margince filed through the OA, in any of its conversations. Margince refuses a reply into
-a customer's OA chat, and consumes the echo of its own question to a colleague before filing, so nothing Margince
-sent counts. While a newer receipt waits unfiled, the line says a message arrived, with the filing error if the
+`oa_send_*` message that Margince filed through the OA, in any of its conversations. Nothing Margince sent counts.
+The copy of a reply sent from Margince is filed onto that reply, which is already filed, and Margince consumes the
+echo of its own question to a colleague before filing. While a newer receipt waits unfiled, the line says a message arrived, with the filing error if the
 account has one. If nothing newer arrives 3 minutes after the reply line appears, the line names the webhook events
 for messages the OA sends and keeps waiting. **Done** does not wait for the reply.
 
@@ -175,8 +175,9 @@ Zalo expects a `200` within two seconds and retries a failed delivery after 30 s
 ## How a message is filed
 
 The `zalo_oa_ingest` job files the message through the same entry as every chat network, while the connection is
-still live. A customer's message and an OA Admin reply are one thread per customer on one contact. The thread is
-capture-only: a reply from Margince into it is refused, so staff answer in Zalo. The worker keeps the files of a
+still live. A customer's message and an OA Admin reply are one thread per customer on one contact. A reader of
+the seat can reply from Margince within 48 hours after the customer's last message, the free consultation window.
+Zalo reports the sent reply back as an OA message, and capture files that copy onto the reply. The worker keeps the files of a
 message. It downloads them over https, from allowed hosts only, and it checks each redirect. The limits are 25 MiB for
 a file, 20 files and 50 MiB for a message. A file that is too large, is refused, fails its checksum, or stays
 unavailable after retries is not kept. The message is still filed with a note that the file was not kept, as for
@@ -260,10 +261,11 @@ filed as the member's own message.
 
 ## The question to a member
 
-The OA sends one kind of message: the question to a member who forwarded messages that name no author. It uses Zalo's
-customer-service message endpoint (`/v3.0/oa/message/cs`), so the OA needs its message quota for customer-service
-messages, and Zalo allows the message only within 48 hours after the member last wrote to the OA. Outside that
-window, or with no quota left, the batch stays held until it expires. The OA sends nothing to a customer.
+Besides a reader's reply to a customer, the OA sends the question to a member who forwarded messages that name no
+author. The question also uses Zalo's customer-service message endpoint (`/v3.0/oa/message/cs`), so it spends the
+OA's customer-service quota, and Margince sends it only within 48 hours after the newest forward in its batch. A
+forward in a later batch does not reopen an earlier batch's window. Outside that window, or with no quota left, the
+batch stays held until it expires.
 
 Zalo's webhook does not mark forwards. Unquoted submissions from a verified colleague are therefore held for an
 author through the shared forwarding path. This chat is a submission channel for that colleague. A quoted answer
