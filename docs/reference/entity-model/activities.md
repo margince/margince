@@ -1202,7 +1202,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## mail_draft
 
-23 columns · primary key `(id)` · referenced by 0 foreign keys
+24 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1217,6 +1217,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `cc_addresses` | `text[]`, default `'{}'::text[]` | yes |  |
 | `communication_context` | `text` |  | The reason for contact the author chose. |
 | `editor_state` | `jsonb`, default `'{}'::jsonb` | yes |  |
+| `from_connection_id` | `uuid` |  | The mailbox the author chose to send from. |
 | `grounding` | `jsonb`, default `'[]'::jsonb` | yes | The records this draft was written from, which an agent draft records and a human draft leaves empty. |
 | `html_body` | `text` |  | The editor's markup beside the plain body, so reopening restores the formatting. |
 | `override_explanation` | `text` |  | The reason the author typed for sending past a refusal. |

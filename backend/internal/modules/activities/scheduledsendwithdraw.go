@@ -245,6 +245,7 @@ func draftPlaceOf(row ScheduledSend) (MailDraftAnchor, bool) {
 }
 
 // frozenDraftContent is the composer state a frozen message comes back as.
+// prepareDraft then drops a mailbox the sender may no longer send from.
 func frozenDraftContent(row ScheduledSend) (MailDraftContent, error) {
 	attachments := make([]ids.UUID, 0, len(row.frozen.AttachmentIDs))
 	for _, raw := range row.frozen.AttachmentIDs {
@@ -254,7 +255,12 @@ func frozenDraftContent(row ScheduledSend) (MailDraftContent, error) {
 		}
 		attachments = append(attachments, id)
 	}
+	from, err := frozenID("sending mailbox", row.frozen.FromConnection)
+	if err != nil {
+		return MailDraftContent{}, err
+	}
 	return MailDraftContent{
+		FromConnection:     from,
 		To:                 ToRecipients(row.Recipients, row.Cc, row.Bcc),
 		Cc:                 row.Cc,
 		Bcc:                row.Bcc,

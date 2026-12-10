@@ -6,6 +6,7 @@ package activities
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -107,5 +108,66 @@ func TestAWithdrawnDraftIsResolvedWithoutATransaction(t *testing.T) {
 	agentWrote.PrincipalKind = "agent"
 	if _, err := (&Store{}).PrepareWithdrawal(senderCtx(), agentWrote); !errors.Is(err, ErrSendNotWaiting) {
 		t.Errorf("PrepareWithdrawal of an agent's message = %v, want the not-waiting refusal", err)
+	}
+}
+
+// ownMailboxes answers the send's mailbox question for a sender who may send
+// from the listed mailboxes only, the way the connection registry does.
+type ownMailboxes struct{ sendable []ids.UUID }
+
+func (ownMailboxes) SendCapable(context.Context, string) (bool, error) { return true, nil }
+
+func (m ownMailboxes) SendableMailbox(_ context.Context, from ids.UUID, _ ids.ActivityID) (string, ids.UUID, error) {
+	if len(m.sendable) == 0 {
+		return "", ids.Nil, &MailboxNotConnectedError{}
+	}
+	if from.IsZero() {
+		return DefaultSendProvider, m.sendable[0], nil
+	}
+	if slices.Contains(m.sendable, from) {
+		return DefaultSendProvider, from, nil
+	}
+	return "", ids.Nil, nil
+}
+
+func TestAFrozenMessageComesBackFromTheMailboxItsSenderChose(t *testing.T) {
+	t.Parallel()
+	chosen := ids.NewV7()
+	row := ScheduledSend{OriginKind: "reply", Subject: "Quote", Recipients: []string{"to@x.test"}}
+	automatic, err := frozenDraftContent(row)
+	if err != nil || !automatic.FromConnection.IsZero() {
+		t.Errorf("a message with no chosen mailbox came back from %v (%v), want the automatic choice", automatic.FromConnection, err)
+	}
+	row.frozen.FromConnection = chosen.String()
+	picked, err := frozenDraftContent(row)
+	if err != nil || picked.FromConnection != chosen {
+		t.Errorf("a message sent from %v came back from %v (%v)", chosen, picked.FromConnection, err)
+	}
+}
+
+func TestAWithdrawnDraftKeepsItsMailboxOnlyWhileTheSenderMaySendFromIt(t *testing.T) {
+	t.Parallel()
+	chosen, other := ids.NewV7(), ids.NewV7()
+	row := ScheduledSend{
+		ID: ids.NewV7(), Status: ScheduledStatusReleased, DeliveryStatus: "in_progress", PrincipalKind: "human",
+		OriginKind: originKindReply, Anchor: ids.ActivityID{UUID: ids.NewV7()}, Subject: "Quote", Recipients: []string{"to@x.test"},
+	}
+	row.frozen.FromConnection = chosen.String()
+	for name, tc := range map[string]struct {
+		authority SendAuthority
+		want      ids.UUID
+	}{
+		"the mailbox still sends":            {ownMailboxes{sendable: []ids.UUID{other, chosen}}, chosen},
+		"the mailbox was removed":            {ownMailboxes{sendable: []ids.UUID{other}}, ids.UUID{}},
+		"the sender holds no mailbox at all": {ownMailboxes{}, ids.UUID{}},
+		"no send authority is composed":      {nil, ids.UUID{}},
+	} {
+		draft, err := (&Store{sendAuthority: tc.authority}).PrepareWithdrawal(senderCtx(), row)
+		if err != nil {
+			t.Fatalf("%s: PrepareWithdrawal: %v", name, err)
+		}
+		if draft.content.FromConnection != tc.want {
+			t.Errorf("%s: draft goes out from %v, want %v", name, draft.content.FromConnection, tc.want)
+		}
 	}
 }
