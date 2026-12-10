@@ -86,6 +86,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   // An Outlook data file the import refused, or a stored one that is gone.
   ["pst_not_a_pst", "backfill.pstError.notPst"],
   ["pst_ansi", "backfill.pstError.ansi"],
+  ["pst_4k_pages", "backfill.pstError.fourK"],
   ["pst_encrypted", "backfill.pstError.encrypted"],
   ["pst_damaged", "backfill.pstError.damaged"],
   ["pst_too_many_items", "backfill.pstError.tooMany"],

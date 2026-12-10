@@ -262,6 +262,11 @@ func Problem(err error) error {
 			Status: http.StatusUnprocessableEntity, Code: "pst_ansi",
 			Detail: "This is an older ANSI data file, which cannot be read. In Outlook, create a new Outlook data file (.pst), copy the mail into it and export that.",
 		}
+	case errors.Is(err, pstimport.ErrFourK):
+		return &httperr.DetailedError{
+			Status: http.StatusUnprocessableEntity, Code: "pst_4k_pages",
+			Detail: "This data file uses the newer 4K-page format, which cannot be read yet. In Outlook, create a new Outlook data file (.pst) in the Unicode format, copy the mail into it and export that.",
+		}
 	case errors.Is(err, pstimport.ErrEncrypted):
 		return &httperr.DetailedError{
 			Status: http.StatusUnprocessableEntity, Code: "pst_encrypted",

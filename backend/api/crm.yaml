@@ -25578,7 +25578,7 @@ paths:
         and can stop the import later. Only an Outlook data file in the Unicode format is read.
         Each refusal stores nothing:
         `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
-        file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
+        file that is not a data file, `pst_ansi` for the older ANSI format, `pst_4k_pages` for the newer 4K-page format, `pst_encrypted` for a
         password protected or encrypted file, `pst_damaged` for a file whose header or folder index
         cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
         import reads. Each detail says what to do next. `422` with `connector_unsupported` means

@@ -316,7 +316,7 @@ func TestOpenRefusals(t *testing.T) {
 		"text":      {[]byte("hello world, this is not a mailbox"), ErrNotPST},
 		"tiny":      {[]byte("!B"), ErrNotPST},
 		"ansi":      {mut(func(b []byte) { b[offVer] = 14 }), ErrANSI},
-		"4k pages":  {mut(func(b []byte) { b[offVer] = 36 }), ErrANSI},
+		"4k pages":  {mut(func(b []byte) { b[offVer] = 36 }), ErrFourK},
 		"ost":       {mut(func(b []byte) { b[9] = 'O' }), ErrNotPST},
 		"cyclic":    {mut(func(b []byte) { b[offCrypt] = 2 }), ErrEncrypted},
 		"password":  {buildPST(fixtureTree(), wopts{password: true}), ErrEncrypted},
@@ -396,7 +396,7 @@ func exercise(t *testing.T, data []byte, pos int) {
 		if err == nil {
 			return
 		}
-		for _, s := range []error{ErrNotPST, ErrANSI, ErrEncrypted, ErrDamaged, ErrTooLarge} {
+		for _, s := range []error{ErrNotPST, ErrANSI, ErrFourK, ErrEncrypted, ErrDamaged, ErrTooLarge} {
 			if errors.Is(err, s) {
 				return
 			}
@@ -413,6 +413,10 @@ func exercise(t *testing.T, data []byte, pos int) {
 		return
 	}
 	check(r.Walk(context.Background(), nil, func(m Message) error {
+		if m.Damaged != nil {
+			check(m.Damaged)
+			return nil
+		}
 		_, err := mail.ReadMessage(bytes.NewReader(m.MIME))
 		return err
 	}))
@@ -485,8 +489,21 @@ func TestACorruptedBlockFailsItsChecksum(t *testing.T) {
 		t.Fatal("the attachment bytes are not in the fixture file")
 	}
 	bad[at+500] ^= 0xff
-	err := openFile(t, bad, Limits{}).Walk(context.Background(), nil, func(Message) error { return nil })
-	if !errors.Is(err, ErrDamaged) {
-		t.Errorf("corrupted attachment: err = %v, want ErrDamaged", err)
+	var got []Message
+	err := openFile(t, bad, Limits{}).Walk(context.Background(), nil, func(m Message) error { got = append(got, m); return nil })
+	if err != nil {
+		t.Fatalf("a damaged message must not stop the walk: %v", err)
+	}
+	var hit int
+	for _, m := range got {
+		if m.Damaged != nil {
+			hit++
+			if !errors.Is(m.Damaged, ErrDamaged) || m.MIME != nil {
+				t.Errorf("damaged message = %+v", m)
+			}
+		}
+	}
+	if hit != 1 || len(got) < 2 {
+		t.Errorf("damaged = %d of %d messages, want 1 and the rest read", hit, len(got))
 	}
 }

@@ -22,6 +22,7 @@ import (
 var (
 	ErrNotPST    = errors.New("pstfile: not an Outlook data file")
 	ErrANSI      = errors.New("pstfile: only the 64-bit Unicode format is supported")
+	ErrFourK     = errors.New("pstfile: the 4K-page format is not supported")
 	ErrEncrypted = errors.New("pstfile: file is password protected or encrypted")
 	ErrDamaged   = errors.New("pstfile: file is damaged")
 	ErrTooLarge  = errors.New("pstfile: file exceeds an import limit")

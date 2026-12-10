@@ -125,6 +125,16 @@ func TestAnUnreadableMessageIsASkipNotAFault(t *testing.T) {
 	eq(t, 1, res.Skipped)
 }
 
+func TestADamagedMessageIsCountedAsFailedAndTheRestStillRead(t *testing.T) {
+	r, plan := file(2)
+	r.mail[1][0] = pstimport.Message{FolderPath: "Top/Inbox", Damaged: errors.New("bad node")}
+	res, err := pstimport.Page(t.Context(), r, plan, mb, "", &fakeSink{})
+	noErr(t, err)
+	eq(t, 3, res.Scanned)
+	eq(t, 1, res.Failed)
+	eq(t, 2, res.Captured)
+}
+
 func TestAForeignTokenFailsTheRun(t *testing.T) {
 	r, plan := file(1)
 	_, err := pstimport.Page(t.Context(), r, plan, mb, "garbage", &fakeSink{})
