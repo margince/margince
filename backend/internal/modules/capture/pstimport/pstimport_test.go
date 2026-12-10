@@ -37,6 +37,7 @@ func (f *fakeReader) Walk(ctx context.Context, ids []uint64, fn func(pstimport.M
 
 type fakeSink struct {
 	keys []string
+	sent []bool
 	fail map[string]error
 }
 
@@ -45,6 +46,7 @@ func (s *fakeSink) Upsert(_ context.Context, rec connector.NormalizedRecord) (da
 		return datasource.EntityRef{}, err
 	}
 	s.keys = append(s.keys, rec.NaturalKey.SourceID)
+	s.sent = append(s.sent, rec.Counterparty.SentByOwner())
 	return datasource.EntityRef{}, nil
 }
 
@@ -57,7 +59,7 @@ func mime(id, folderPath string) pstimport.Message {
 // file holds an inbox of n messages and a sent folder of one.
 func file(n int) (*fakeReader, []pstimport.Folder) {
 	inbox := pstimport.Folder{ID: 1, Path: "Top/Inbox", Messages: n}
-	sent := pstimport.Folder{ID: 2, Path: "Top/Sent Items", Messages: 1}
+	sent := pstimport.Folder{ID: 2, Path: "Top/Verschickt", Messages: 1, Special: pstimport.Sent}
 	r := &fakeReader{folders: []pstimport.Folder{sent, inbox}, mail: map[uint64][]pstimport.Message{}}
 	for i := range n {
 		r.mail[1] = append(r.mail[1], mime(fmt.Sprintf("in%d", i), inbox.Path))
@@ -136,8 +138,8 @@ func TestAForeignTokenFailsTheRun(t *testing.T) {
 func TestTheDefaultSelectionLeavesOutDiscardedMailAndEmptyFolders(t *testing.T) {
 	all := []pstimport.Folder{
 		{ID: 1, Path: "Top/Inbox", Messages: 3},
-		{ID: 2, Path: "Top/Deleted Items", Messages: 9},
-		{ID: 3, Path: "Top/Junk Email", Messages: 1},
+		{ID: 2, Path: "Top/Gelöschte Elemente", Messages: 9, Special: pstimport.Deleted},
+		{ID: 3, Path: "Top/Junk-E-Mail", Messages: 1, Special: pstimport.Junk},
 		{ID: 4, Path: "Top/Drafts", Messages: 0},
 		{ID: 5, Path: "Top/Archive/2019", Messages: 4},
 	}
@@ -240,5 +242,23 @@ func errIs(t *testing.T, err, target error, msg ...any) {
 	t.Helper()
 	if !errors.Is(err, target) {
 		t.Errorf("want error %v, got %v %v", target, err, msg)
+	}
+}
+
+func TestOnlyAFolderTheFileRecordsAsSentAttestsTheOwner(t *testing.T) {
+	out := "From: Me <me@own.example>\r\nTo: Ann <ann@customer.example>\r\nSubject: hi\r\n" +
+		"Message-ID: <o1@own.example>\r\nDate: Mon, 02 Jan 2023 15:04:05 +0000\r\n\r\nbody\r\n"
+	for _, tc := range []struct {
+		name, special string
+		want          bool
+	}{{"the file's sent folder under a German name", pstimport.Sent, true}, {"a folder named like Sent Items", "", false}} {
+		m := pstimport.Message{FolderPath: "Top/Sent Items", FolderSpecial: tc.special, ReceivedAt: time.Unix(1672671845, 0), MIME: []byte(out)}
+		sink := &fakeSink{}
+		_, err := pstimport.Page(t.Context(), &fakeReader{
+			folders: []pstimport.Folder{{ID: 1, Path: "Top/Sent Items", Messages: 1}},
+			mail:    map[uint64][]pstimport.Message{1: {m}},
+		}, []pstimport.Folder{{ID: 1, Path: "Top/Sent Items", Messages: 1}}, mb, "", sink)
+		noErr(t, err)
+		eq(t, []bool{tc.want}, sink.sent, tc.name)
 	}
 }

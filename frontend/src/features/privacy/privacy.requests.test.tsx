@@ -236,12 +236,15 @@ describe("the subject-request drawer", () => {
     stub();
     renderDrawer(NAMED);
 
-    const link = within(await subjectFact()).getByRole("link", {
-      name: "Lena Hoffmann",
-    });
-    expect(link).toHaveAttribute(
-      "href",
-      `/r/contacts/${NAMED.subject_ref}#/contacts/${NAMED.subject_ref}`,
+    await waitFor(async () =>
+      expect(
+        within(await subjectFact()).getByRole("link", {
+          name: "Lena Hoffmann",
+        }),
+      ).toHaveAttribute(
+        "href",
+        `/r/contacts/${NAMED.subject_ref}#/contacts/${NAMED.subject_ref}`,
+      ),
     );
   });
 
@@ -253,10 +256,11 @@ describe("the subject-request drawer", () => {
       subject_kind: "lead",
     });
 
-    const link = within(await subjectFact()).getByRole("link", {
-      name: "Jonas Berg",
-    });
-    expect(link).toHaveAttribute("href", `/#/leads/${NAMED.subject_ref}`);
+    await waitFor(async () =>
+      expect(
+        within(await subjectFact()).getByRole("link", { name: "Jonas Berg" }),
+      ).toHaveAttribute("href", `/#/leads/${NAMED.subject_ref}`),
+    );
   });
 
   it("names an unresolved subject neutrally and links nowhere", async () => {

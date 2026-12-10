@@ -33,6 +33,9 @@ type ServerOptions = {
   accounts?: unknown[];
   teams?: (typeof team)[];
   setupRefused?: boolean;
+  /** Holds each list read until it settles, so a test sees the state a
+   *  write left before the refresh lands. */
+  listGate?: Promise<void>;
   /** The code a replacement of credentials is refused with. */
   credentialsRefused?: string;
   locale?: "en" | "de";
@@ -235,7 +238,10 @@ export function mount(provider: BusinessProvider, options: ServerOptions = {}) {
       const path = new URL(request.url).pathname;
       const fixed = fixedAnswer(path, options) ?? messageAnswer(path, options);
       if (fixed) return fixed;
-      if (request.method === "GET") return listAnswer(path, options);
+      if (request.method === "GET") {
+        await options.listGate;
+        return listAnswer(path, options);
+      }
       const body = request.body ? await request.json() : null;
       writes.push(body ?? { method: request.method, path });
       if (request.method === "DELETE") {

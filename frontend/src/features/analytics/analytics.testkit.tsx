@@ -46,6 +46,8 @@ export type ReportsStubOpts = {
   // What the deal reports say about the evaluated population; absent, the
   // field is not sent, as for a server that predates it.
   scopeHoldsDeals?: boolean;
+  // A seat that may not read saved reports; absent, it may.
+  reportsRead?: boolean;
   onRun?: (key: string, body: Record<string, unknown>) => void;
   // Model a server that sends only PART of the frame — an installation
   // mid-upgrade, which is the one place a partial result actually arrives.
@@ -125,7 +127,7 @@ function meAnswer(opts: ReportsStubOpts) {
   return meFixture({
     roles: ["rep"],
     allow: {
-      report_definition: ["read"],
+      report_definition: opts.reportsRead === false ? [] : ["read"],
       reporting_framework: ["read"],
       data_coverage: granted ? ["read"] : [],
       ...(opts.dealRead ? { deal: ["read"] } : {}),

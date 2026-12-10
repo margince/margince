@@ -114,7 +114,7 @@ describe("the Questions section", () => {
   });
 
   it("opens from beside the tabs, not as one of them", async () => {
-    vi.stubGlobal("fetch", reportsStub());
+    vi.stubGlobal("fetch", reportsStub({ reportsRead: false, dealRead: true }));
     render(<AnalyticsScreen />);
     const tabs = await screen.findByRole("group", {
       name: englishCopy["analytics.sections"],
