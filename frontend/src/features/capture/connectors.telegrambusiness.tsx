@@ -27,6 +27,7 @@ import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
+import { botStopped, linkedStopReason } from "./connectors.botstatus";
 import {
   businessAccountProgress,
   businessAccountState,
@@ -51,11 +52,7 @@ import {
   planOpener,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
-import {
-  botStopped,
-  CheckedBotDialog,
-  linkedStopReason,
-} from "./connectors.telegram";
+import { CheckedBotDialog } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
   BusinessVisibilityDialog,
