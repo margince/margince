@@ -322,4 +322,80 @@ describe("the dialog around the file path", () => {
     expect(screen.queryByText(en["backfill.resumeCta"])).toBeNull();
     expect(screen.getByText(en["backfill.restart"])).toBeTruthy();
   });
+
+  it("continues a failed file run with its stored file and folders", async () => {
+    render(
+      <BackfillPanel
+        provider="graph"
+        connectionId="conn-1"
+        initial={{
+          state: "error",
+          file_name: "archive.pst",
+          file_ref: "ref-1",
+          folder_ids: ["11"],
+          resumable: true,
+          counts: { captured: 5, messages_scanned: 9 },
+        }}
+        onClose={() => undefined}
+      />,
+    );
+    await userEvent
+      .setup()
+      .click(await screen.findByText(en["backfill.resumeCta"]));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    const start = calls.find((c) =>
+      c.url.endsWith("file/start?connection_id=conn-1"),
+    );
+    expect(await start?.json()).toEqual({
+      file_ref: "ref-1",
+      folder_ids: ["11"],
+    });
+  });
+
+  it("shows why a continue was refused", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(
+          {
+            title: "x",
+            status: 409,
+            code: "backfill_running",
+            detail: "Gone.",
+          },
+          409,
+        ),
+      ),
+    );
+    render(
+      <BackfillPanel
+        provider="graph"
+        initial={{
+          state: "error",
+          file_name: "a.pst",
+          file_ref: "r",
+          resumable: true,
+        }}
+        onClose={() => undefined}
+      />,
+    );
+    await userEvent
+      .setup()
+      .click(await screen.findByText(en["backfill.resumeCta"]));
+    expect(await screen.findByText(/Gone\./)).toBeTruthy();
+  });
+
+  it("opens straight on the file step when asked", async () => {
+    render(
+      <BackfillPanel
+        provider="graph"
+        fileFirst
+        initial={{ state: "done" }}
+        onClose={() => undefined}
+      />,
+    );
+    expect(
+      await screen.findByLabelText(en["backfill.pstFileLabel"]),
+    ).toBeTruthy();
+  });
 });

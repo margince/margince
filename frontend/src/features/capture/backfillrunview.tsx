@@ -96,10 +96,13 @@ export function runReading(run: BackfillStatus) {
 }
 
 /** A run that stopped on an error and kept its place, so it can continue. A
- *  file run is not: continuing it names the stored file, which only the dialog
- *  that uploaded it holds, so it is started again from a new pick. */
+ *  file run can only while the status names its stored file. */
 export function canResume(run: BackfillStatus): boolean {
-  return run.state === "error" && run.resumable === true && !run.file_name;
+  return (
+    run.state === "error" &&
+    run.resumable === true &&
+    (!run.file_name || !!run.file_ref)
+  );
 }
 
 export function RunView({

@@ -105,6 +105,8 @@ function useAccountActions(
   const connect = useConnectAccount();
   const [bringsInOpen, setBringsInOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  // The dialog opened from the account menu's PST item starts on its file step.
+  const [importFile, setImportFile] = useState(false);
   const [stop, setStop] = useState<PendingStop | null>(null);
   const [notesStop, setNotesStop] = useState(false);
   const vendor = vendorOfAccount(account);
@@ -158,7 +160,18 @@ function useAccountActions(
     reconnectAccount,
     changeServices,
     bringsIn: { open: bringsInOpen, set: setBringsInOpen },
-    importing: { open: importOpen, set: setImportOpen },
+    importing: {
+      open: importOpen,
+      file: importFile,
+      set: (open: boolean) => {
+        setImportFile(false);
+        setImportOpen(open);
+      },
+      openFile: () => {
+        setImportFile(true);
+        setImportOpen(true);
+      },
+    },
     stop: { pending: stop, set: setStop },
     notesStop: { open: notesStop, set: setNotesStop },
     stopAll: () =>
@@ -241,6 +254,7 @@ export function ConnectionAccountRow({
           reconnectInMenu={!offerReconnect}
           onBringsIn={() => actions.bringsIn.set(true)}
           onImport={() => actions.importing.set(true)}
+          onImportFile={actions.importing.openFile}
           onReconnect={actions.reconnectAccount}
           onUseForNewMail={useForNewMail}
           onDisconnect={actions.stopAll}
@@ -304,6 +318,7 @@ function AccountDialogs({
               <HistoryBaselineRow conn={mail} />
             </SettingList>
           }
+          fileFirst={importing.file}
           open={importing.open}
           onClose={() => importing.set(false)}
         />
@@ -350,6 +365,7 @@ function AccountMenu({
   reconnectInMenu,
   onBringsIn,
   onImport,
+  onImportFile,
   onReconnect,
   onUseForNewMail,
   onDisconnect,
@@ -361,6 +377,7 @@ function AccountMenu({
   reconnectInMenu: boolean;
   onBringsIn: () => void;
   onImport: () => void;
+  onImportFile: () => void;
   onReconnect: () => void;
   /** Absent unless this mailbox can become the one new mail goes out from. */
   onUseForNewMail?: () => void;
@@ -385,6 +402,14 @@ function AccountMenu({
             {t("connectors.menu.importOlder")}
           </Button>
         )}
+        {canConnect &&
+          vendor &&
+          mail?.provider === "graph" &&
+          !isLiveRun(mail.backfill?.state) && (
+            <Button action="importActivities" onClick={onImportFile}>
+              {t("backfill.pstCta")}
+            </Button>
+          )}
         {canConnect && account.key !== "test_mailbox" && reconnectInMenu && (
           <Button action="reconnect" onClick={onReconnect}>
             {t("connectors.reconnect")}

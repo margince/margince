@@ -410,6 +410,33 @@ describe("the past email service", () => {
     ).toBeInTheDocument();
     expect(requestsTo(calls, "/backfill/preview", "POST")).toHaveLength(1);
   });
+
+  it("offers the PST import in the menu of an Outlook mailbox only, on its file step", async () => {
+    stubApi();
+    renderAccount([{ ...gmail, backfill: { state: "none" } }]);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "More actions for Google" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: englishCopy["backfill.pstCta"] }),
+    ).toBeNull();
+    cleanup();
+    stubApi();
+    renderAccount([
+      { ...gmail, provider: "graph", backfill: { state: "none" } },
+    ]);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /More actions for/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: englishCopy["backfill.pstCta"],
+      }),
+    );
+    expect(
+      await screen.findByLabelText(englishCopy["backfill.pstFileLabel"]),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("each service's health", () => {
