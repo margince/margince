@@ -319,7 +319,8 @@ export function useBackfillRun({
     foldersPartial: folders.data?.partial ?? false,
     foldersLoading,
     foldersFailed: folders.isError,
-    foldersRetrying: folders.isFetching,
+    // A retry resets the query to pending, so a past failure marks it.
+    foldersRetrying: folders.isFetching && folders.errorUpdateCount > 0,
     retryFolders: () => void folders.refetch(),
     folderIds,
     setFolderIds,

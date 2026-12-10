@@ -96,3 +96,18 @@ it("shows a failed listing with a retry instead of drawing nothing", async () =>
   await user.click(screen.getByRole("button", { name: "Try again" }));
   expect(onRetry).toHaveBeenCalledTimes(1);
 });
+
+it("keeps the retry button while a retry runs, disabled", () => {
+  render(
+    <StoryProviders>
+      <FolderChoice
+        folders={[]}
+        retrying
+        picked={[]}
+        disabled={false}
+        onChange={vi.fn()}
+      />
+    </StoryProviders>,
+  );
+  expect(screen.getByRole("button", { name: "Try again" })).toBeDisabled();
+});

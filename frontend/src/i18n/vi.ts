@@ -13282,7 +13282,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.foldersPartial":
     "Danh sách này chưa đầy đủ: hộp thư có nhiều thư mục hơn số đọc được, nên thư mục bạn tìm có thể không có ở đây.",
   "backfill.foldersFailed":
-    "Không tải được các thư mục trong hộp thư của bạn. Việc nhập sẽ đọc các thư mục quản trị viên đã đặt trừ khi bạn thử lại.",
+    "Không tải được danh sách thư mục. Nếu không chọn thư mục nào, việc nhập đọc các thư mục quản trị viên đã đặt. Hãy thử lại để chọn thư mục.",
   "backfill.foldersRetry": "Thử lại",
   "backfill.folderOption": "{path} · {size} tổng cộng",
   "backfill.costFloorNote": "Chi phí có thể cao hơn nếu có nhiều email hơn.",

@@ -13550,7 +13550,7 @@ export const en = {
   "backfill.foldersPartial":
     "This list is cut short: the mailbox has more folders than could be read, so a folder you look for may be missing.",
   "backfill.foldersFailed":
-    "Your mailbox folders could not be loaded. The import reads the folders your administrator set unless you try again.",
+    "The folder list could not be loaded. With no folder picked, the import reads the folders your administrator set. Try again to choose folders.",
   "backfill.foldersRetry": "Try again",
   "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",

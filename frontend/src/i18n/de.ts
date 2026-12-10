@@ -13659,7 +13659,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.foldersPartial":
     "Diese Liste ist unvollständig: Das Postfach hat mehr Ordner, als gelesen werden konnten. Ein gesuchter Ordner kann fehlen.",
   "backfill.foldersFailed":
-    "Die Ordner deines Postfachs konnten nicht geladen werden. Der Import liest die von deiner Administration festgelegten Ordner, sofern du es nicht erneut versuchst.",
+    "Die Ordnerliste konnte nicht geladen werden. Ohne Auswahl liest der Import die Ordner, die deine Administration festgelegt hat. Versuche es erneut, um Ordner auszuwählen.",
   "backfill.foldersRetry": "Erneut versuchen",
   "backfill.folderOption": "{path} ({size} insgesamt)",
   "backfill.costFloorNote": "Bei mehr E-Mails können die Kosten höher sein.",

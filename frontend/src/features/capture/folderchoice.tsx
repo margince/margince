@@ -36,7 +36,7 @@ export function FolderChoice({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  if (failed && folders.length === 0) {
+  if ((failed || retrying) && folders.length === 0) {
     return (
       <ErrorLine
         actions={
