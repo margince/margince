@@ -294,15 +294,31 @@ var businessReplyLinks = map[string]string{
 
 // BusinessReplySenderFor resolves the sender of reply, sent into a business
 // conversation of network as the account seat holds. It goes out through the
-// link staging chose and recorded on the reply. It asks again whether user
-// reads the account, because a team change may have committed since staging.
-// ChatSenders asks again whether the link is live and may reply.
+// link staging chose and recorded on the reply. ChatSenders asks again whether
+// the link is live and may reply.
 //
 //nolint:ireturn // half of comms.BusinessChannelResolver, whose contract returns the optional connector.MessageSender seam
 func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error) {
+	linkProvider, link, err := r.businessReplyLink(ctx, user, network, seat, reply)
+	if err != nil {
+		return nil, nil, err
+	}
+	return r.ChatSenders().For(ctx, linkProvider, link)
+}
+
+// RecheckBusinessReply asks the questions of BusinessReplySenderFor again just
+// before the wire: a team change or the window's end may commit after the resolve.
+func (r *Registry) RecheckBusinessReply(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) error {
+	_, _, err := r.businessReplyLink(ctx, user, network, seat, reply)
+	return err
+}
+
+// businessReplyLink is the link reply goes out through, once user still reads
+// the account and the customer's reply window is still open.
+func (r *Registry) businessReplyLink(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (string, ids.UUID, error) {
 	linkProvider, ok := businessReplyLinks[network]
 	if !ok {
-		return nil, nil, fmt.Errorf("capture: %s business conversations take no reply: %w", network, ErrConnectorCannotSend)
+		return "", ids.Nil, fmt.Errorf("capture: %s business conversations take no reply: %w", network, ErrConnectorCannotSend)
 	}
 	var link ids.UUID
 	var reader bool
@@ -316,17 +332,17 @@ func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, 
 			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider}).Scan(&link, &reader, &lastInbound)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, fmt.Errorf("capture: the reply names no link of the business account: %w", ErrNoConnection)
+		return "", ids.Nil, fmt.Errorf("capture: the reply names no link of the business account: %w", ErrNoConnection)
 	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("capture: reading the business account a reply goes out as: %w", err)
+		return "", ids.Nil, fmt.Errorf("capture: reading the business account a reply goes out as: %w", err)
 	}
 	if !reader {
-		return nil, nil, fmt.Errorf("capture: the sender no longer reads this business account: %w", ErrSharedReplyRefused)
+		return "", ids.Nil, fmt.Errorf("capture: the sender no longer reads this business account: %w", ErrSharedReplyRefused)
 	}
 	// A reply that waited in the queue past the window parks; Zalo would take it at a charge.
 	if !connector.BusinessReplyWindowOpen(network, lastInbound, r.now()) {
-		return nil, nil, ErrBusinessReplyWindowClosed
+		return "", ids.Nil, ErrBusinessReplyWindowClosed
 	}
-	return r.ChatSenders().For(ctx, linkProvider, link)
+	return linkProvider, link, nil
 }

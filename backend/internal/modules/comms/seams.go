@@ -259,6 +259,9 @@ type ReplyRechecker interface {
 // A user who left the team since staging gets ErrNotMailboxReader.
 type BusinessChannelResolver interface {
 	ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error)
+	// RecheckBusinessChannel asks the same again just before the wire, with
+	// the errors of ResolveBusinessChannel.
+	RecheckBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID, reply ids.ActivityID) error
 }
 
 // consentRecipients is every subject this delivery reaches, in the vocabulary
