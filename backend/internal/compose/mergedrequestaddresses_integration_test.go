@@ -163,8 +163,8 @@ func TestASharedEnquiryKeepsTheAddressesOfBothRecords(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seeding the booking: %v", err)
 	}
-	for _, contact := range []ids.UUID{asker, other} {
-		if err := store.RecordInquiry(e.Admin(), ids.From[ids.ContactKind](contact), booking); err != nil {
+	for contact, address := range map[ids.UUID]string{asker: askerAddress, other: otherAddress} {
+		if err := store.RecordInquiry(e.Admin(), ids.From[ids.ContactKind](contact), booking, address); err != nil {
 			t.Fatalf("recording the enquiry: %v", err)
 		}
 	}

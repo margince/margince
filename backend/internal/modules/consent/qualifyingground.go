@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -127,7 +128,7 @@ const (
 // event happened — and the guarantee is the database's unique index, not a
 // check this function performs and a concurrent caller races past.
 func RecordDerivedQualifyingEvent(ctx context.Context, tx pgx.Tx, contactID string, event QualifyingEvent, capturedBy string) error {
-	if err := stampQualifyingEvent(ctx, tx, contactID, event, sourceKindDerived, capturedBy); err != nil {
+	if err := stampQualifyingEvent(ctx, tx, contactID, event, sourceKindDerived, capturedBy, nil); err != nil {
 		return fmt.Errorf("consent: stamp the qualifying event that allowed this send: %w", err)
 	}
 	return nil
@@ -151,10 +152,17 @@ func RecordDerivedQualifyingEvent(ctx context.Context, tx pgx.Tx, contactID stri
 // arrive by different routes and mean different things, and the row they write
 // is one row with one idempotency rule; spelling that twice is how the two come
 // to disagree about what a duplicate is.
+//
+// The row covers only the address the subject booked from, so the request is
+// not read as one for the contact's other addresses.
 func RecordSubjectInquiry(
-	ctx context.Context, tx pgx.Tx, contactID string, event QualifyingEvent, capturedBy string,
+	ctx context.Context, tx pgx.Tx, contactID string, event QualifyingEvent, address, capturedBy string,
 ) error {
-	if err := stampQualifyingEvent(ctx, tx, contactID, event, sourceKindCaptured, capturedBy); err != nil {
+	booker := correspondence.Fold(address)
+	if booker == "" {
+		return errors.New("consent: an inquiry names the address it was made from")
+	}
+	if err := stampQualifyingEvent(ctx, tx, contactID, event, sourceKindCaptured, capturedBy, []string{booker}); err != nil {
 		return fmt.Errorf("consent: stamp the inquiry this contact made: %w", err)
 	}
 	return nil
@@ -180,7 +188,7 @@ const (
 // booking already stamped as an inquiry is not stamped again when the send path
 // later derives something from the same activity.
 func stampQualifyingEvent(
-	ctx context.Context, tx pgx.Tx, contactID string, event QualifyingEvent, source, capturedBy string,
+	ctx context.Context, tx pgx.Tx, contactID string, event QualifyingEvent, source, capturedBy string, addresses []string,
 ) error {
 	entities, found, err := qualifyingSourceEntities(ctx, tx, event)
 	if err != nil {
@@ -191,8 +199,8 @@ func stampQualifyingEvent(
 	}
 	_, err = tx.Exec(ctx, `
  INSERT INTO consent_qualifying_event
- (contact_id,kind,source_entity_type,source_entity_id,occurred_at,source,captured_by,recorded_for_entities)
- VALUES (@subject,@kind,@source_type,@source_id,@occurred,@source,@actor,@entities)
+ (contact_id,kind,source_entity_type,source_entity_id,occurred_at,source,captured_by,recorded_for_entities,recorded_for_addresses)
+ VALUES (@subject,@kind,@source_type,@source_id,@occurred,@source,@actor,@entities,@addresses)
  ON CONFLICT (contact_id,source_entity_type,source_entity_id) WHERE source_entity_id IS NOT NULL
  DO UPDATE SET recorded_for_entities=ARRAY(SELECT DISTINCT unnest(
  coalesce(consent_qualifying_event.recorded_for_entities,'{}'::uuid[]) || EXCLUDED.recorded_for_entities) ORDER BY 1)
@@ -200,7 +208,7 @@ func stampQualifyingEvent(
 		pgx.StrictNamedArgs{
 			fieldSubject: contactID, fieldKind: event.Kind, "source_type": event.SourceEntityType,
 			"source_id": event.SourceEntityID, exchangeOccurredArg: event.OccurredAt, carrySourceArg: source,
-			exchangeActorArg: capturedBy, "entities": entities,
+			exchangeActorArg: capturedBy, "entities": entities, "addresses": addresses,
 		})
 	return err
 }
