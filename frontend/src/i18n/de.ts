@@ -8324,11 +8324,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "create.emailInBox":
     "{value} steht schon im Feld E-Mail. Entferne diese Zeile.",
   "create.contactAt": "Neuer Kontakt bei {company}",
-  "create.identityPlaceholder": "Neuer Kontakt",
   "contact.duplicate.named": "{name} hat diese Adresse bereits.",
   "contact.duplicate.open": "{name} öffnen",
-  "create.failedKept":
-    "Nicht gespeichert. Deine Eingaben bleiben erhalten. Versuche es erneut.",
+  "create.failedKept": "Deine Eingaben bleiben erhalten. Versuche es erneut.",
+  "create.notSavedNamed": "{record} nicht gespeichert",
   "create.company": "Neues Unternehmen",
   "create.lead": "Neuer Lead",
   "create.deal": "Neuer Deal",

@@ -295,7 +295,7 @@ describe("contact create flow", () => {
     // Announced, not merely rendered: nothing moves when a refusal appears, so
     // the reason is silent to a screen reader without a live region.
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain(en["create.notSaved"]);
+    expect(alert.textContent).toContain("Contact not saved");
     expect(alert.textContent).toContain("full_name must not be blank");
   });
 });

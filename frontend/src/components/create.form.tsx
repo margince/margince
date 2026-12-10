@@ -8,7 +8,6 @@ import {
 import { Button } from "../design-system/atoms";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { useSinglePress } from "../design-system/presslatch";
-import { WriteRefused } from "../design-system/querystates";
 import { RecordFormDialog } from "../design-system/recordformdialog";
 import { useFieldFaults } from "../design-system/savepage";
 import { type Locale, useLocale, useT } from "../i18n";
@@ -31,6 +30,7 @@ import {
 import { usePrefilledPick } from "./create.offered";
 import {
   FieldRow,
+  FormRefusal,
   foldsHolding,
   SectionRuns,
   sectionFaults,
@@ -76,6 +76,7 @@ export function RecordFormBody({
   existingAt,
   notice,
   header,
+  recordNoun,
   onSubmit,
   onClose,
   intent,
@@ -105,6 +106,8 @@ export function RecordFormBody({
   // place of the foot's "view existing". `existingAt` is set only with it.
   existingLink?: (existing: { id: string; code: string }) => ReactNode;
   existingAt?: string;
+  // The singular name of the record a create makes; a refusal is titled with it.
+  recordNoun?: MessageKey;
   // A refusal the screen answers with its own verbs, drawn in place of the
   // error line and the "view existing" link.
   notice?: ReactNode;
@@ -324,7 +327,12 @@ export function RecordFormBody({
       {/* Announced: nothing moves when a submit is refused, and the server's
           reason is the only thing saying why the form is still open. */}
       {notice}
-      {!notice && <WriteRefused titleKey="create.notSaved" message={error} />}
+      {!notice && (
+        <FormRefusal
+          noun={intent === "create" ? recordNoun : undefined}
+          error={error}
+        />
+      )}
       {!notice && existing && resolveExisting && !linked && (
         <Button
           type="button"

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Field, Radio } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import { ordinalNumber } from "../format/format";
@@ -32,6 +32,7 @@ export function RepeatableRowsField({
   labelHidden,
   error,
   refusalId: outerRefusalId,
+  below,
 }: Readonly<{
   field: CreateField;
   formId: string;
@@ -43,6 +44,8 @@ export function RepeatableRowsField({
   error?: string;
   /** A refusal said outside the rows, such as their section's. */
   refusalId?: string;
+  /** Drawn under the refusal, inside the group, so it reads with the rows it is about. */
+  below?: ReactNode;
 }>) {
   const t = useT();
   const [valueField, ...detailFields] = field.rowFields ?? [];
@@ -247,6 +250,7 @@ export function RepeatableRowsField({
         </div>
       )}
       {error && <ErrorLine id={refusalId}>{error}</ErrorLine>}
+      {below}
       <Button
         type="button"
         className="repeatablerowsfield-add"

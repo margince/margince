@@ -315,6 +315,20 @@ describe("a create the server failed without words for the reader", () => {
   });
 });
 
+describe("a refused create's title", () => {
+  it("names the record the grant's object stands for", async () => {
+    const user = userEvent.setup();
+    mount({
+      fields: [nameField],
+      create: () =>
+        throwProblem({ status: 500, title: "Internal Server Error" }),
+    });
+    await openWithName(user);
+    await user.click(save());
+    expect(await screen.findByText("Contact not saved")).toBeTruthy();
+  });
+});
+
 describe("a conflict placed on its field", () => {
   const conflicts: CreateConflict[] = [
     { field: "name", sentence: "A contact already has this name." },
@@ -376,5 +390,48 @@ describe("a conflict placed on its field", () => {
     expect(
       screen.getByRole("button", { name: en["dedupe.viewExisting"] }),
     ).toBeTruthy();
+  });
+
+  it("draws a repeatable row's link under that row's refusal, above its Add button", async () => {
+    const user = userEvent.setup();
+    mount({
+      fields: [
+        nameField,
+        {
+          key: "emails",
+          labelText: "More emails",
+          type: "repeatable",
+          addLabel: "field.addEmail",
+          rowFields: [{ key: "email", label: "create.email", type: "email" }],
+        },
+      ],
+      conflict: {
+        field: "emails",
+        code: "duplicate_email",
+        sentence: "Dana Holder has this address.",
+      },
+      existingLink: (existing) => <span>Open {existing.id}</span>,
+      create: () =>
+        throwProblem({
+          status: 409,
+          code: "duplicate_email",
+          detail: "email: duplicate",
+          details: { existing_id: "c9" },
+        }),
+    });
+    await openWithName(user);
+    await user.click(
+      screen.getByRole("button", { name: en["field.addEmail"] }),
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /^Email/ }),
+      "d@x.test",
+    );
+    await user.click(save());
+    const refusal = await screen.findByText("Dana Holder has this address.");
+    const link = screen.getByText("Open c9");
+    const add = screen.getByRole("button", { name: en["field.addEmail"] });
+    expect(refusal.nextElementSibling).toBe(link);
+    expect(link.nextElementSibling).toBe(add);
   });
 });

@@ -12,6 +12,7 @@ import {
   CreateRecordModal,
   type FormSection,
 } from "./create";
+import { FormRefusal } from "./create.sections";
 
 afterEach(cleanup);
 
@@ -156,5 +157,26 @@ describe("a record form's sections", () => {
       {},
       { another: false },
     );
+  });
+});
+
+describe("FormRefusal", () => {
+  const draw = (noun?: "search.kind.company") =>
+    render(
+      <LocaleProvider initial="en">
+        <FormRefusal noun={noun} error="The server said no." />
+      </LocaleProvider>,
+    );
+
+  it("titles a refusal with the record's name when it has one", () => {
+    draw("search.kind.company");
+    expect(screen.getByText("Company not saved")).toBeTruthy();
+    expect(screen.getByText("The server said no.")).toBeTruthy();
+  });
+
+  it('titles it "Record not saved" when no name was given, as an edit does', () => {
+    draw();
+    expect(screen.getByText(en["create.notSaved"])).toBeTruthy();
+    expect(screen.getByText("The server said no.")).toBeTruthy();
   });
 });

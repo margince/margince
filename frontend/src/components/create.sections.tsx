@@ -5,7 +5,9 @@ import { Fragment, type ReactNode, useId } from "react";
 import { Field } from "../design-system/atoms";
 import { Disclosure } from "../design-system/disclosure";
 import { ErrorLine } from "../design-system/errorline";
+import { RefusedCallout, WriteRefused } from "../design-system/querystates";
 import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import {
   fieldControl,
   MultiselectField,
@@ -187,18 +189,16 @@ export function FieldRow({
   }
   if (field.type === "repeatable") {
     return (
-      <>
-        <RepeatableRowsField
-          field={field}
-          formId={formId}
-          labelHidden={labelHidden}
-          error={error}
-          refusalId={refusalId}
-          rows={rows[field.key] ?? []}
-          setRows={(next) => setRows(field.key, next)}
-        />
-        {below}
-      </>
+      <RepeatableRowsField
+        field={field}
+        formId={formId}
+        labelHidden={labelHidden}
+        error={error}
+        refusalId={refusalId}
+        rows={rows[field.key] ?? []}
+        setRows={(next) => setRows(field.key, next)}
+        below={below}
+      />
     );
   }
   if (field.type === "multiselect") {
@@ -323,4 +323,22 @@ export function SectionRuns({
       </SectionRun>
     );
   });
+}
+
+// A refused create names the record it was making; an edit, and a create whose
+// record has no singular name, say "Record" instead.
+export function FormRefusal({
+  noun,
+  error,
+}: Readonly<{ noun?: MessageKey; error: string | null }>) {
+  const t = useT();
+  if (noun === undefined) {
+    return <WriteRefused titleKey="create.notSaved" message={error} />;
+  }
+  return error === null ? null : (
+    <RefusedCallout
+      title={t("create.notSavedNamed", { record: t(noun) })}
+      cause={error}
+    />
+  );
 }

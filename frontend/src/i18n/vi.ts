@@ -8104,11 +8104,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "create.morePhones": "Số điện thoại khác",
   "create.emailInBox": "{value} đã có ở ô Email. Hãy xóa dòng này.",
   "create.contactAt": "Liên hệ mới tại {company}",
-  "create.identityPlaceholder": "Liên hệ mới",
   "contact.duplicate.named": "{name} đã có địa chỉ này.",
   "contact.duplicate.open": "Mở {name}",
-  "create.failedKept":
-    "Chưa lưu được. Nội dung đã nhập vẫn được giữ. Hãy thử lại.",
+  "create.failedKept": "Nội dung đã nhập vẫn được giữ. Hãy thử lại.",
+  "create.notSavedNamed": "{record}: chưa lưu được",
   "create.company": "Công ty mới",
   "create.lead": "Lead mới",
   "create.deal": "Deal mới",

@@ -9,6 +9,12 @@
   margin-block-start: calc(var(--space-1) - var(--space-3));
 }
 
+/* The way to a record a row's value met reads with the refusal above it, so it
+   takes the line under it in place of the group's gap. */
+.field-repeatable > .t-danger + .create-view-existing {
+  margin-block-start: calc(var(--space-1) - var(--space-2));
+}
+
 .form-section {
   margin: 0;
   padding: 0;

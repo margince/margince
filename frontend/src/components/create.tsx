@@ -23,6 +23,7 @@ import {
 import { problemRequestId } from "../lib/problembody";
 import { PROBLEM_CODE_COPY } from "../lib/problemcodecopy";
 import type { Route, Screen } from "../lib/router";
+import { recordNounKey } from "../lib/searchkinds";
 import { useShortcutAria } from "../lib/shortcuts";
 import { useAddressWriters } from "../lib/urlstate";
 import { useActionRefusal, useMeSettled } from "../lib/writerefusal";
@@ -280,6 +281,7 @@ export function CreateAction<Created extends { id: string }>({
         existingAt={existingLink ? fieldRefused.conflictAt : undefined}
         notice={notice}
         header={header}
+        recordNoun={recordNounKey(requires.object)}
         submitLabel={submitLabel}
         another={another}
         resetToken={saved}
@@ -372,6 +374,7 @@ export function CreateRecordModal({
   existingLink,
   existingAt,
   header,
+  recordNoun,
   submitLabel,
   another,
 }: Readonly<{
@@ -395,6 +398,7 @@ export function CreateRecordModal({
   existingLink?: (existing: { id: string; code: string }) => ReactNode;
   existingAt?: string;
   header?: (values: Record<string, string>, rows: FormRows) => ReactNode;
+  recordNoun?: MessageKey;
   submitLabel?: MessageKey;
   another?: Readonly<{ label: MessageKey }>;
   // The form's live answers, for a caller driving a server read from them.
@@ -453,6 +457,7 @@ export function CreateRecordModal({
       existingLink={existingLink}
       existingAt={existingAt}
       header={header}
+      recordNoun={recordNoun}
       submitLabel={submitLabel}
       another={another}
       onSubmit={(sent, sentRows, submit) => {
@@ -473,8 +478,7 @@ function footLine(
   refused: FieldRefusals,
   t: (key: MessageKey) => string,
 ): string | null {
-  if (refused.allPlaced) return null;
-  return failureLine(error, t) ?? refused.rest;
+  return refused.allPlaced ? null : (failureLine(error, t) ?? refused.rest);
 }
 
 // A failure the catalog has no sentence for: what was typed stays, so the line
