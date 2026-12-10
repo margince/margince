@@ -37,6 +37,7 @@ import {
 } from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
 import { WHATSAPP_CHECK } from "./connectors.addchannel.whatsapp";
+import { PROVIDER_LINKS, StepLinks } from "./connectors.businesssetup";
 
 const meta: Meta<typeof AddChannelDialog> = {
   title: "Settings/Data/Integrations/Add customer channel",
@@ -369,6 +370,16 @@ function AppReplyStates() {
               ask={ask}
               missing={missing}
               failure={t("captureActivity.outcome.fault")}
+              app={
+                <StepLinks
+                  links={[
+                    {
+                      href: PROVIDER_LINKS.whatsappWeb,
+                      label: "addChannel.whatsapp.echoAppLink",
+                    },
+                  ]}
+                />
+              }
             />
           }
         />
