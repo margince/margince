@@ -305,8 +305,8 @@ func TestASecondCheckOfANumberWaitsForTheFirst(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	graph := withGraph(t, e)
-	live := e.connectUnder(t, "p4", "app-secret-live", "w1")
-	graph.Tokens["EAAG-token-p4"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: live.secret}
+	live := e.connectUnder(t, "p2", "app-secret-live", "w1")
+	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: live.secret}
 	var second error
 	asked := false
 	graph.BeforeCall = func() {
