@@ -76,6 +76,9 @@ type Reader struct {
 	loaded  bool
 	folders []folderInfo
 	roleNID map[string]uint32
+	// active is the contents table of the folder read last.
+	active   *tc
+	activeID uint32
 }
 
 // damaged builds an ErrDamaged that says where the structure broke, so a

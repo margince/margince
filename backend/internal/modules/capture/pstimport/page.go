@@ -33,9 +33,10 @@ var errPageFull = errors.New("pstimport: page full")
 // Seeker is the capability that makes resuming cost one page: it starts a
 // folder at its skip-th message without reading the ones before it. A reader
 // without it still works, and a resumed page then reads past the skipped
-// messages.
+// messages. It also stops after limit messages without decoding the next, so
+// a page that is full never trips over the message after it.
 type Seeker interface {
-	WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(Message) error) error
+	WalkFrom(ctx context.Context, folderID uint64, skip, limit int, fn func(Message) error) error
 }
 
 // Page reads one page of the plan from the token and sends each message
@@ -97,13 +98,16 @@ func pageFolder(ctx context.Context, r Reader, f Folder, at Token, mb Mailbox, s
 		progress.Observed(ctx, res.Scanned, res.Captured, res.Skipped)
 		return nil
 	}
-	if seeker, ok := r.(Seeker); ok {
+	seeker, seeking := r.(Seeker)
+	if seeking {
 		seen = at.Message
-		err = seeker.WalkFrom(ctx, f.ID, at.Message, visit)
+		err = seeker.WalkFrom(ctx, f.ID, at.Message, PageSize-res.Scanned, visit)
 	} else {
 		err = r.Walk(ctx, []uint64{f.ID}, visit)
 	}
-	if errors.Is(err, errPageFull) {
+	// A seeking reader stops at the limit without an error. The folder may
+	// hold more, and the next page finds out without decoding it here.
+	if errors.Is(err, errPageFull) || (seeking && err == nil && res.Scanned >= PageSize) {
 		return read, false, nil
 	}
 	return read, err == nil, err

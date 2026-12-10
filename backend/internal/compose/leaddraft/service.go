@@ -146,9 +146,10 @@ func (s *Service) Draft(
 	if err != nil {
 		return crmcontracts.CompanyEmailDraft{}, nil, err
 	}
+	first, last := greetingNames(deref(lead.FullName))
 	envelope := s.envelope.Resolve(ctx,
 		draftfloor.Written{
-			Recipient:  draftfloor.GreetingRecipient{RecordType: "lead", ID: leadID.UUID, Name: deref(lead.FullName)},
+			Recipient:  draftfloor.GreetingRecipient{RecordType: "lead", ID: leadID.UUID, Name: deref(lead.FullName), FirstName: first, LastName: last},
 			Salutation: draftfloor.SalutationValue(lead.Salutation),
 			Chosen:     req.Language, Thread: draftcore.LanguageEvidenceOf(activities, s.envelope.Now(), zone),
 			Rewrite: req.RewriteOf, Purpose: req.Intent, DraftSubject: req.Subject,

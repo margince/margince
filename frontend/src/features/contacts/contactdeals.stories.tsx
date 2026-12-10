@@ -58,9 +58,12 @@ const twoSeats: View = {
 const deal = (id: string, amount: number, close: string) =>
   jsonResponse({
     id,
-    title: id,
+    name:
+      twoSeats.deal_roles?.data.find((seat) => seat.deal_id === id)
+        ?.deal_title ?? id,
     amount_minor: amount,
     currency: "EUR",
+    status: "open",
     expected_close_date: close,
     company_id: "co-1",
     source: "manual",
@@ -69,7 +72,35 @@ const deal = (id: string, amount: number, close: string) =>
     updated_at: "2026-06-01T08:00:00Z",
   });
 
-function Deals({ view }: Readonly<{ view: View }>) {
+// Both seats above as the edges the Relationships read returns, the second
+// one ended in July.
+const edges = jsonResponse({
+  data: [
+    { id: "r-1", deal_id: "d-1", role: "champion" },
+    {
+      id: "r-2",
+      deal_id: "d-2",
+      role: "user",
+      ended_at: "2026-07-31",
+    },
+  ].map((edge) => ({
+    ...edge,
+    kind: "deal_stakeholder",
+    contact_id: populated.contact.id,
+    is_current_primary: false,
+    source: "manual",
+    captured_by: "human:u-1",
+    version: 1,
+    created_at: "2026-06-01T08:00:00Z",
+    updated_at: "2026-06-01T08:00:00Z",
+  })),
+  page: {},
+});
+
+function Deals({
+  view,
+  mayEdit = false,
+}: Readonly<{ view: View; mayEdit?: boolean }>) {
   stubWithSession(
     {
       "GET /deals/d-1": () => deal("d-1", 4_800_000, "2026-09-30"),
@@ -83,8 +114,12 @@ function Deals({ view }: Readonly<{ view: View }>) {
           created_at: "2026-06-01T08:00:00Z",
           updated_at: "2026-06-01T08:00:00Z",
         }),
+      "GET /relationships": () => edges,
     },
-    { contact: ["read"], relationship: ["create"] },
+    {
+      contact: ["read"],
+      relationship: mayEdit ? ["create", "update"] : ["create"],
+    },
   );
   return (
     <StoryProviders>
@@ -101,6 +136,26 @@ export const SeatsDark: Story = {
 };
 
 export const SeatsPhone: Story = { ...Seats, tags: ["uat-phone"] };
+
+// The second seat has ended. Each seat carries its Edit, so a wrong End date
+// is put right here; the deal's own card lists only current seats.
+export const EndedSeatEditable: Story = {
+  render: () => (
+    <Deals
+      mayEdit
+      view={{
+        ...twoSeats,
+        deal_roles: {
+          data: (twoSeats.deal_roles?.data ?? []).map((seat) => ({
+            ...seat,
+            seat_current: seat.deal_id !== "d-2",
+          })),
+          page: { has_more: false },
+        },
+      }}
+    />
+  ),
+};
 
 export const NoDeals: Story = {
   render: () => (

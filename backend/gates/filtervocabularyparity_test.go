@@ -258,11 +258,7 @@ func TestNeitherFilterCompilerDropsAnUnsetRowFromNeq(t *testing.T) {
 	nullSafe := 0
 	var findings []string
 	for _, path := range filterCompilers {
-		source, err := gatekit.ReadText(path) // #nosec G304 -- a fixed path in the tracked source tree
-		if err != nil {
-			t.Fatalf("reading %s: %v", path, err)
-		}
-		for _, statement := range gatekit.SQLStatementsIn(t, path, source) {
+		for _, statement := range gatekit.SQLStatementsAt(t, path) {
 			for _, spelling := range nullDroppingInequality {
 				if strings.Contains(statement, spelling) {
 					findings = append(findings, path+": "+statement)

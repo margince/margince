@@ -69,6 +69,9 @@ preview.
 A shared mailbox has its own preview, `POST /shared-mailboxes/{id}/history-import/preview`. It counts the
 window the same way and prices it the same way, so the import dialog shows the same count and AI cost.
 
+A shared Gmail mailbox lists by date only, with no label filter, so it reads mail under every label that a
+default Gmail listing returns. A shared IMAP mailbox reads one folder, `INBOX`, and has no setting to read another.
+
 Two decisions shape the count:
 
 - **The provider's own count is refused.** Gmail returns a `resultSizeEstimate`, and it can be wrong many

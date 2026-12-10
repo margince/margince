@@ -98,12 +98,10 @@ type Delivery struct {
 	InReplyTo       string
 	References      []string
 	ListUnsubscribe string
-	// InFlightAt is when a PREVIOUS attempt handed this delivery to the provider
-	// without recording what came back — nil when none did. It is set only on
-	// the shapes whose retries cannot detect a prior send
-	// (comms_outbound_inflight_is_channel, 0150), and reading it non-nil is what
-	// makes the difference between an unsent message and a second copy of one
-	// the customer already has.
+	// InFlightAt is when a previous attempt handed this delivery to the provider
+	// without recording what came back, or nil. Only a connector whose retries
+	// cannot detect a prior send sets it (IMAP, Telegram, the installation's
+	// relay). Non-nil means a retry could deliver a second copy.
 	InFlightAt *time.Time
 	Status     string
 	Attempts   int

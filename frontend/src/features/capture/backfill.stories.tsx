@@ -35,7 +35,7 @@ function panelStory(
       [`GET /connectors/${provider}/backfill`]: () => jsonResponse(initial),
       // Start waits for the folder listing, so every story answers it.
       [`GET /connectors/${provider}/backfill/folders`]: () =>
-        jsonResponse({ folders: [] }),
+        jsonResponse({ folders: [], partial: false }),
       ...routes,
     });
     return (
@@ -278,4 +278,37 @@ export const InternalHistoryOffered: Story = {
         }),
     },
   ),
+};
+
+// The mailbox has more folders than the listing reached: the picker names the
+// folders it found and says the list is not complete.
+export const FolderListPartial: Story = {
+  render: panelStory(
+    "graph",
+    { state: "none" },
+    {
+      "GET /connectors/graph/backfill/folders": () =>
+        jsonResponse({
+          folders: [
+            { id: "f-customers", path: "Customers", message_count: 120 },
+            { id: "f-acme", path: "Customers/Acme", message_count: 45 },
+          ],
+          partial: true,
+        }),
+      "POST /connectors/graph/backfill/preview": () =>
+        jsonResponse({
+          window: "6m",
+          estimated_messages: 300,
+          computed_at: "2026-07-23T10:00:00Z",
+        }),
+    },
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the folder listing arrives after mount
+    const canvas = within(canvasElement);
+    await canvas.findByText(englishCopy["backfill.foldersPartial"]);
+    await canvas.findByRole("checkbox", {
+      name: /Customers\/Acme \(45 in all\)/,
+    });
+  },
 };
