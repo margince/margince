@@ -16,12 +16,12 @@ import {
 } from "./connectors.addchannel.model";
 import { StepActions, type StepNav } from "./connectors.addchannel.parts";
 import { useFirstPollRefetch } from "./connectors.addchannel.telegram";
+import { botStopReason } from "./connectors.botstatus";
 import {
   awaitingFirstPoll,
   notPolledReason,
   polledRecently,
 } from "./connectors.businesshealth";
-import { botStopReason } from "./connectors.telegram";
 import {
   useCheckAgain,
   useTelegramSetupCheck,

@@ -36,6 +36,15 @@ If you close the steps before you pick, opening them again shows the numbers aga
 For every channel, the page address keeps your place in the steps, so they open where they were when you load the page again. If you close them before **Done**, choose **Add customer channel** again. The steps open on the step you closed them on. If the account you connected or picked, or the bot, is gone, they go back to the step that sets it up. Another channel starts at its first step.
 Also called: add customer channel, set up a customer chat, connect a messaging account.
 
+### What is the Meta app for WhatsApp?
+<!-- opens: settings/integrations -->
+The **Meta app for WhatsApp** is the one Meta app that **Connect with Meta** logs a business in with. It is a row on the **WhatsApp Business** card, under the numbers, and it is optional. A number you enter by hand with **Enter details** uses its own access token and app secret. So it captures without this app, and **Not set up** on the row is no problem.
+
+Set it up when businesses should connect a number by logging in to Meta, with no ID, token or webhook to copy. Whoever runs Margince registers the app in Meta and enters its app ID, app secret and **Configuration ID**. **Set up Meta app** lists each step. Once all three are saved, **Connect with Meta** shows in **Add customer channel**.
+
+Removing the app does not disconnect a number. Numbers already connected keep their own copy of the secret and keep receiving; only new connections through Meta stop.
+Also called: Meta app, WhatsApp login app, what is the Meta app row.
+
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
 To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business** and **Connect with Meta**. On a **WhatsApp Business** card with no number yet, **Set up** on the **WhatsApp number** row opens the same steps. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, the steps open again: pick the number and its reader team and choose **Connect number**. The steps then go on to the test message.
@@ -74,11 +83,11 @@ Margince asks Meta whether the number is in the account and whether the app gets
 
 On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. Once a check with the **Verify token** reaches Margince, the step shows a ticked line with its time.
 
-If you load the page again during this step, choose **Show verification token** to see the token again. An admin can choose **Check setup** in the account's **…** menu. It asks Meta again and never disconnects the number. If the account is set to send its messages to another address, such as another Margince installation, the check says so.
+If you load the page again during this step, choose **Show verification token** to see the token again. An admin can choose **Check setup** in the account's **…** menu. It asks Meta again and never disconnects the number. If Meta refuses the access token, the row shows **Needs reconnect** until you replace credentials or a later check is accepted. If the account is set to send its messages to another address, such as another Margince installation, the check says so.
 
 **Check setup** also says how Meta serves the number. **Cloud API** means Meta lists the number on the Cloud API. **Coexistence** is a number that stays in use in the WhatsApp Business app. If it shows **neither the Cloud API nor Coexistence**, no message of the number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To have **Connect with Meta** register it, disconnect the number first, then connect it with **Connect with Meta**.
 
-Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account's **…** menu and select **Show verification token** when you need the token again.
+Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account's **…** menu: it opens these steps again at the webhook. Select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
 
 ### How do I connect a Zalo OA?
@@ -93,7 +102,7 @@ Margince checks the tokens with Zalo before it saves them. In **Add customer cha
 
 If the tokens belong to another OA, or Zalo refuses them, nothing is saved and the message says what to fix. After a message that the tokens belong to another OA, connect with a new pair, because Zalo may have used up the refresh token. If Zalo may have used up the refresh token, the save may have finished: open the page again before you connect with a new pair. A message that the OA is already connected does not use up the tokens, but an earlier connect of this OA may have.
 
-**Setup guide** in the account's **…** menu shows the webhook URL and events again. Other tools must not use the same refresh token, because each renewal uses it up. Margince checks the secret key only when a signed message arrives, so send the test message.
+**Setup guide** in the account's **…** menu opens these steps again at the webhook, with its URL and events. Other tools must not use the same refresh token, because each renewal uses it up. Margince checks the secret key only when a signed message arrives, so send the test message.
 Also called: connect Zalo OA, Zalo customer chat.
 
 ### How do I check that setup worked?

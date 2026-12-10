@@ -13795,7 +13795,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.permissionHelp":
     "Nhà cung cấp từ chối quyền gửi tin nhắn. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
   "connectors.business.processingError":
-    "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
+    "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân, rồi chọn Thử lại sự kiện lỗi. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
+  "connectors.business.processingErrorPaused":
+    "Một số thao tác trò chuyện bị lỗi trước khi tạm dừng ghi nhận. Không thể lưu lại các sự kiện đó nữa. Sau khi Tiếp tục ghi nhận, Thử lại sự kiện lỗi vẫn gửi lại các câu hỏi chưa được đồng nghiệp trả lời.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
   "connectors.business.refused": "Sự kiện bị từ chối",
@@ -13834,7 +13836,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.check.title": "Kiểm tra thiết lập của {name}",
   "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
   "connectors.whatsapp.checkWebhook":
-    "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Lần kiểm tra thất bại không thay đổi gì trên kết nối.",
+    "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Nếu Meta từ chối mã truy cập, dòng sẽ yêu cầu bạn thay thông tin xác thực. Lần kiểm tra được Meta chấp nhận sẽ xóa yêu cầu đó, trừ khi tài khoản thay đổi trong lúc kiểm tra. Khi đó hãy kiểm tra lại.",
   "connectors.check.again": "Kiểm tra lại",
   "connectors.whatsapp.signup": "Kết nối với Meta",
   "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",
@@ -14118,7 +14120,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.statusPaused": "Bot đã dừng",
   "connectors.tgbiz.botStopped":
-    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động.",
+    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động. Kiểm tra thiết lập cho biết lần cuối Margince hỏi Telegram về tin nhắn mới.",
+  "connectors.tgbiz.botTokenRefused":
+    "Telegram đã từ chối token của bot, nên không có gì đến từ tài khoản này. Tạo token mới trong BotFather bằng /token, rồi chọn Thay token ở bot phía trên.",
+  "connectors.tgbiz.botRival":
+    "Một chương trình khác đang đọc tin nhắn của bot, nên không có gì đến từ tài khoản này. Dừng chương trình đó, rồi chọn Thay token ở bot phía trên.",
+  "connectors.tgbiz.processingError":
+    "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân, rồi chọn Thử lại sự kiện lỗi.",
+  "connectors.whatsapp.tokenRefused":
+    "Meta đã từ chối mã truy cập của số này: mã sai, đã hết hạn hoặc bị thu hồi. Tạo mã system-user mới, rồi chọn Thay thông tin xác thực. Kiểm tra thiết lập sẽ hỏi lại Meta.",
   "connectors.tgbiz.approveAgain":
     "Telegram đã báo một thay đổi của liên kết này, chẳng hạn các cuộc trò chuyện bot được xem, quyền của bot, hoặc một liên kết mới. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
   "connectors.tgbiz.changedOn":
@@ -26362,14 +26372,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Các số đã kết nối giữ bản sao mã bí mật riêng và vẫn nhận tin.",
   "oauthApp.meta.removeOthers":
     "Thiết lập lại ứng dụng trước khi kết nối số với Meta.",
-  "oauthApp.meta.for": "Cho Kết nối với Meta trên WhatsApp.",
+  "oauthApp.meta.for":
+    "Không bắt buộc. Chỉ Kết nối với Meta dùng ứng dụng này. Số nhập thủ công vẫn ghi nhận tin nhắn mà không cần nó.",
   "oauthApp.meta.setUp": "Thiết lập ứng dụng Meta",
-  "oauthApp.unlock.whatsapp": "Số WhatsApp",
+  "oauthApp.unlock.whatsapp": "Kết nối với Meta",
   "oauthApp.drawer.meta.title": "Thiết lập ứng dụng Meta",
   "oauthApp.drawer.meta.intro":
     "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình Embedded Signup tại đây.",
   "oauthApp.drawer.meta.value":
-    "Các doanh nghiệp kết nối số WhatsApp của họ với {company} qua ứng dụng này.",
+    "Các doanh nghiệp kết nối số WhatsApp của họ với {company} bằng cách đăng nhập Meta qua ứng dụng này. Số nhập thủ công không cần ứng dụng này.",
   "oauthApp.drawer.meta.redirects":
     "Trong phần đăng nhập doanh nghiệp của ứng dụng Meta, thêm mọi địa chỉ callback bên dưới vào Valid OAuth Redirect URIs.",
   "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng doanh nghiệp Meta",

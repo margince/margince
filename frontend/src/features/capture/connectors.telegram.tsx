@@ -31,6 +31,7 @@ import {
   channelConnectionsNotConfigured,
 } from "./channelconfiguration";
 import { BotEntity } from "./connectors.botentity";
+import { botRetryable, botStopReason } from "./connectors.botstatus";
 import { notPolledReason, pollStopped } from "./connectors.businesshealth";
 import {
   ChannelSetUpRow,
@@ -47,39 +48,6 @@ import { BotConnectForm } from "./telegram-connect-form";
 // Integrations beside the other company wiring, not among a member's mailboxes.
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
-
-// Why a stopped Telegram bot stopped, one remedy per cause. The poller parks a
-// bot as `error` when another reader holds its updates. It parks it as
-// `reauth_required` when Telegram refuses its token.
-const TELEGRAM_STOP_REASON: Partial<
-  Readonly<Record<ChannelConnection["status"], MessageKey>>
-> = {
-  error: "connectors.telegramRivalReason",
-  reauth_required: "connectors.telegramTokenReason",
-};
-
-/** Whether a bot no longer polls, so nothing reaches its linked accounts. */
-export function botStopped(status: ChannelConnection["status"]): boolean {
-  return Object.hasOwn(TELEGRAM_STOP_REASON, status);
-}
-
-/** The statuses the retry endpoint accepts; any other bot has nothing to replay. */
-const RETRYABLE_STATUSES: ReadonlySet<ChannelConnection["status"]> = new Set([
-  "connected",
-  "reauth_required",
-]);
-
-/** Whether "Retry failed events" can act on a bot in this status. */
-export function botRetryable(status: ChannelConnection["status"]): boolean {
-  return RETRYABLE_STATUSES.has(status);
-}
-
-/** Why a stopped Telegram bot stopped, and what fixes it. */
-export function botStopReason(
-  status: ChannelConnection["status"],
-): MessageKey | undefined {
-  return TELEGRAM_STOP_REASON[status];
-}
 
 const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {
   telegram: Send,
@@ -270,8 +238,8 @@ function BotConnectionRow({
   );
 }
 
-// The setup check of one bot, led by the same reason its row gives.
-function CheckedBotDialog({
+/** The setup check of one bot, led by the same reason its row gives. */
+export function CheckedBotDialog({
   bot,
   onClose,
 }: Readonly<{ bot: ChannelConnection; onClose: () => void }>) {
