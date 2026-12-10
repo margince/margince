@@ -44630,6 +44630,12 @@ components:
             What this caller may do about the review in `review_id`, in the words a refusal's
             `available_actions` uses. Absent or empty when they may only read it.
             `direct_send` sends the held message now on a recorded reason.
+        timed:
+          type: boolean
+          description: |-
+            Someone gave this message a send time. False for a refused message that was held so
+            "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+            screen lists only timed messages, plus any message whose delivery gave up.
         delivery_status:
           type: [string, 'null']
           enum: [in_progress, sent, parked, null]

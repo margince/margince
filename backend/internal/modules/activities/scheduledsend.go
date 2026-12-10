@@ -155,9 +155,11 @@ type SendSchedule struct {
 // gate an immediate send passes through.
 // ScheduledSend is one message waiting for its moment.
 type ScheduledSend struct {
-	frozen          scheduledPayload
-	PayloadVersion  int
-	PrincipalKind   string
+	frozen         scheduledPayload
+	PayloadVersion int
+	PrincipalKind  string
+	// BornHeld is a held refusal nobody has since given a send time.
+	BornHeld        bool
 	additionalLinks []byte
 	ID              ids.UUID
 	Status          string
