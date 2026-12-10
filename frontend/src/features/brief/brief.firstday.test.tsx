@@ -33,6 +33,8 @@ describe("Home before the first Morning brief", () => {
     render(<BriefScreen />);
     const panel = await firstDayPanel();
     expect(within(panel).getByText(en["brief.firstDay.what"])).toBeTruthy();
+    // Setup lives in the top bar and Settings, never on Home.
+    expect(within(panel).queryByRole("list")).toBeNull();
     await within(panel).findByText(en["brief.firstDay.briefOff"], {
       exact: false,
     });

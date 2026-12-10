@@ -215,6 +215,7 @@ export function BackfillPanel({
         folderChoice={
           <FolderChoice
             folders={importRun.folders}
+            partial={importRun.foldersPartial}
             picked={importRun.folderIds}
             disabled={start.isPending}
             onChange={importRun.setFolderIds}

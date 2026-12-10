@@ -5,11 +5,14 @@ package historyfile
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -102,7 +105,7 @@ func TestAFileThatIsNotADataFileIsRefusedAndNothingIsStored(t *testing.T) {
 	seat := capture.FileSeat{Workspace: ids.NewV7()}
 	user := ids.From[ids.UserKind](ids.NewV7())
 	body := bytes.Repeat([]byte("not an outlook file "), 100)
-	_, err := Store(t.Context(), blob, user, seat, bytes.NewReader(body), int64(len(body)), "a.pst")
+	_, err := Store(t.Context(), blob, user, seat, bytes.NewReader(body), int64(len(body)), "a.pst", runClear)
 	refusal, ok := errors.AsType[*httperr.DetailedError](Problem(err))
 	isTrue(t, ok, "got", err)
 	eq(t, "pst_not_a_pst", refusal.Code)
@@ -113,7 +116,7 @@ func TestAFileThatIsNotADataFileIsRefusedAndNothingIsStored(t *testing.T) {
 
 func TestAFileOverTheCapIsRefusedWith413BeforeItIsRead(t *testing.T) {
 	blob, _, _ := historyHandlers(t)
-	_, err := Store(t.Context(), blob, ids.UserID{}, capture.FileSeat{}, bytes.NewReader(nil), pstimport.MaxFileBytes+1, "big.pst")
+	_, err := Store(t.Context(), blob, ids.UserID{}, capture.FileSeat{}, bytes.NewReader(nil), pstimport.MaxFileBytes+1, "big.pst", runClear)
 	detailed, ok := errors.AsType[*httperr.DetailedError](err)
 	isTrue(t, ok)
 	eq(t, http.StatusRequestEntityTooLarge, detailed.Status)
@@ -161,4 +164,18 @@ func errIs(t *testing.T, err, target error) {
 	if !errors.Is(err, target) {
 		t.Errorf("want error %v, got %v", target, err)
 	}
+}
+
+func runClear(ctx context.Context, wipe func(context.Context) error) error { return wipe(ctx) }
+
+func TestAStartFindsAReplacedFileGoneAndAnswersItAsMissing(t *testing.T) {
+	blob := blobstore.NewMemory()
+	prefix := Prefix(ids.NewV7(), ids.From[ids.UserKind](ids.NewV7()))
+	ref := ids.NewV7().String()
+	errIs(t, Present(t.Context(), blob, prefix, ref), ErrFileGone)
+	noErr(t, blob.Put(t.Context(), prefix+ref+".json", strings.NewReader("{}"), 2, "application/json"))
+	noErr(t, Present(t.Context(), blob, prefix, ref))
+	w := httptest.NewRecorder()
+	WriteError(w, httptest.NewRequest(http.MethodPost, "/", nil), quietLog(), ErrFileGone)
+	eq(t, http.StatusUnprocessableEntity, w.Code)
 }

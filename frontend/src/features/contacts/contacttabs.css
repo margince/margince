@@ -105,3 +105,19 @@
   border: 1px dashed var(--borderStrong);
   border-radius: var(--r-control);
 }
+
+/* A seat's Edit sits above the card's stretched link, at the end of its row,
+   drawn as quietly as the board card's own verbs. */
+.ct-seat-edit {
+  position: relative;
+  z-index: 1;
+  margin-inline-start: auto;
+}
+.ct-seat-edit .btn {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.ct-seat-edit .btn:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--groundHover);
+}
