@@ -126,8 +126,8 @@ function internalHistoryOffer(
   return { internalOffer, includeInternal };
 }
 
-// A refused continuation belongs to the file it named. A later run on another
-// file, started from the file step, must not show the earlier refusal.
+// A refused continuation belongs to the file it named, and a refused window
+// start to a window run. A later run of the other kind must not show either.
 export function resumeErrorOf(
   start: { error: unknown; isError: boolean },
   startFile: {
@@ -139,8 +139,9 @@ export function resumeErrorOf(
   t: ReturnType<typeof useT>,
 ): string | null {
   const own = startFile.isError && startFile.variables?.fileRef === fileRef;
-  const failed = own ? startFile : start;
-  return failed.isError ? problemMessageOf(failed.error, t) : null;
+  // A window start's refusal says nothing about a file run.
+  const failed = own ? startFile : fileRef ? null : start;
+  return failed?.isError ? problemMessageOf(failed.error, t) : null;
 }
 
 export function BackfillPanel({

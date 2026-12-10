@@ -410,4 +410,12 @@ describe("the dialog around the file path", () => {
     expect(resumeErrorOf(none, refused, "old", t as never)).not.toBeNull();
     expect(resumeErrorOf(none, refused, "new", t as never)).toBeNull();
   });
+
+  it("hides a refused window start on a file run", () => {
+    const t = (key: string) => key;
+    const refusedStart = { error: new Error("x"), isError: true };
+    const none = { error: null, isError: false };
+    expect(resumeErrorOf(refusedStart, none, "ref", t as never)).toBeNull();
+    expect(resumeErrorOf(refusedStart, none, null, t as never)).not.toBeNull();
+  });
 });
