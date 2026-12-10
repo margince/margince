@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { scopeQueryKey } from "../../components/relationships.edges";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -83,10 +84,10 @@ function viewWithSeat(seatCurrent?: boolean): Contact360 {
   };
 }
 
-function drawTab(view: Contact360) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function drawTab(
+  view: Contact360,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
@@ -152,9 +153,38 @@ describe("an ended seat on the deals tab", () => {
     ).toBeTruthy();
   });
 
-  it("offers no Edit without the grant to change a relationship", async () => {
+  // A deal this reader may not open settles on the seat's row, which keeps Edit.
+  it("offers Edit on the row of a deal the reader may not open", async () => {
+    stubWithSession(
+      {
+        "GET /deals/d-1": () => jsonResponse({ status: 404 }, 404),
+        "GET /relationships": () => jsonResponse({ data: [EDGE], page: {} }),
+      },
+      { relationship: ["read", "update"] },
+    );
     drawTab(viewWithSeat(false));
-    await screen.findByText(englishCopy["contact.deals.seatEnded"]);
+    expect(
+      await screen.findByRole("button", {
+        name: "Edit role on Fleet renewal 2026",
+      }),
+    ).toBeTruthy();
+  });
+
+  // The seat's edge is already cached, so only the missing grant withholds it.
+  it("offers no Edit without the grant to change a relationship", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(
+      [
+        ...scopeQueryKey({ contact_id: "p-1" }),
+        "deal_stakeholder",
+        "every-page",
+      ],
+      [EDGE],
+    );
+    drawTab(viewWithSeat(false), client);
+    await screen.findByRole("link", { name: /Fleet renewal 2026/ });
     expect(screen.queryByRole("button", { name: /Edit role on/ })).toBeNull();
   });
 });

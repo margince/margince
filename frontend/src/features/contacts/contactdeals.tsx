@@ -136,12 +136,16 @@ function DealTile({
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
-  const deal = useDealSummary(role.deal_id).data;
+  const dealRead = useDealSummary(role.deal_id);
+  const deal = dealRead.data;
   const companyRead = useDealCompany(deal?.company_id);
   const company = companyRead.data;
   const roleWord = dealRoleLabel(role.role, t);
   if (!deal) {
-    return <DealRow role={role} roleWord={roleWord} edit={edit} />;
+    // The card replaces this row when the read lands, and an editor open on
+    // the row would lose its form, so Edit waits for the read to settle.
+    const settledEdit = dealRead.isPending ? undefined : edit;
+    return <DealRow role={role} roleWord={roleWord} edit={settledEdit} />;
   }
   const marks = new Map(
     company
