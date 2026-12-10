@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ArrowRight } from "lucide-react";
 import {
   type ComponentProps,
   type ReactNode,
@@ -10,7 +11,7 @@ import {
 } from "react";
 import { PageAsideToggle } from "../../components/pageaside";
 import { useTaskUpdate } from "../../components/taskactions";
-import { Modal } from "../../design-system/atoms";
+import { Button, Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { FlatPanelHeads } from "../../design-system/panel";
@@ -172,6 +173,7 @@ export function BriefScreen() {
           query={query}
           glance={glance}
           figure={queueFigure?.countLabel}
+          all={queueFigure?.allLabel}
         />
       </div>
       <BriefQueue />
@@ -186,14 +188,18 @@ function BriefBody({
   query,
   glance,
   figure,
+  all,
 }: Readonly<{
   address: BriefAddress;
   query: ReturnType<typeof useWorklist>;
   glance: ReactNode;
   figure?: string;
+  all?: string;
 }>) {
   if (address.view === "weekly") return <WeeklyPage team={address.team} />;
-  return <PersonalMorning query={query} glance={glance} figure={figure} />;
+  return (
+    <PersonalMorning query={query} glance={glance} figure={figure} all={all} />
+  );
 }
 
 // Customer payments wait for the day's own reads, so their request never competes
@@ -209,12 +215,15 @@ function PersonalMorning({
   query,
   glance,
   figure,
+  all,
 }: Readonly<{
   query: ReturnType<typeof useWorklist>;
   /** The greeting and the day in one sentence, which open the top card. */
   glance: ReactNode;
   /** The Worklist's count, in words, under the ring. */
   figure?: string;
+  /** The way to the rest of the day's work, when there is more than one. */
+  all?: string;
 }>) {
   const handled = useHandledForYou();
   const [selected, setSelected] = useState("");
@@ -279,6 +288,14 @@ function PersonalMorning({
           onOrb={openQueue}
           head={glance}
           figure={figure}
+          more={
+            all && (
+              <Button variant="link" align="start" onClick={openQueue}>
+                {all}
+                <ArrowRight aria-hidden />
+              </Button>
+            )
+          }
           focus={
             <BriefFeed
               day={day}

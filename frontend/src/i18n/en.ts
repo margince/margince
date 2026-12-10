@@ -2373,6 +2373,8 @@ export const en = {
   "brief.queue.back": "Back to Worklist",
   "brief.queue.lead": "Everything on your plate, not just today.",
   "brief.queue.title": "Worklist",
+  "brief.horizon.all_one": "See the {count} item in your Worklist",
+  "brief.horizon.all_other": "See all {count} in your Worklist",
   "brief.horizon.orb": "Open your Worklist",
   "brief.queue.show": "Show Worklist",
   "brief.queue.count_one": "{count} item in the Worklist",

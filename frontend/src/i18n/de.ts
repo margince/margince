@@ -2471,6 +2471,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.queue.back": "Zurück zur Worklist",
   "brief.queue.lead": "Alles, was ansteht, nicht nur heute.",
   "brief.queue.title": "Worklist",
+  "brief.horizon.all_one": "Den {count} Eintrag in der Worklist ansehen",
+  "brief.horizon.all_other": "Alle {count} in der Worklist ansehen",
   "brief.horizon.orb": "Worklist öffnen",
   "brief.queue.show": "Worklist einblenden",
   "brief.queue.count_one": "{count} Eintrag in der Worklist",

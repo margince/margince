@@ -2405,6 +2405,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.queue.back": "Quay lại Danh sách công việc",
   "brief.queue.lead": "Mọi việc bạn đang có, không chỉ hôm nay.",
   "brief.queue.title": "Danh sách công việc",
+  "brief.horizon.all_one": "Xem tất cả {count} mục trong Danh sách công việc",
+  "brief.horizon.all_other": "Xem tất cả {count} mục trong Danh sách công việc",
   "brief.horizon.orb": "Mở Danh sách công việc",
   "brief.queue.show": "Xem Danh sách công việc",
   "brief.queue.count_one": "{count} mục trong Danh sách công việc",

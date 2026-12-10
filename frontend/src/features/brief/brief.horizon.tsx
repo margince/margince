@@ -91,6 +91,7 @@ export function HorizonCard({
   onOrb,
   head,
   focus,
+  more,
   figure,
   foot,
 }: Readonly<{
@@ -101,6 +102,8 @@ export function HorizonCard({
   head: ReactNode;
   /** The work in hand. */
   focus: ReactNode;
+  /** The way to the rest of the day's work, under the work in hand. */
+  more?: ReactNode;
   /** What the ring stands for, in words. */
   figure?: ReactNode;
   /** The day's meetings, on one line. */
@@ -114,6 +117,7 @@ export function HorizonCard({
       <div className="hz-main">
         {head}
         {focus}
+        {more && <div className="hz-more">{more}</div>}
       </div>
       <div className="hz-side">
         <DayOrb day={day} onOpen={onOrb} />

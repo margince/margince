@@ -681,3 +681,7 @@
     grid-auto-columns: 82%;
   }
 }
+/* The way to the rest of the day, read after the task's own buttons. */
+.hz-more {
+  margin-block-start: var(--space-4);
+}
