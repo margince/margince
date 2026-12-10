@@ -21,10 +21,10 @@ func draftHoldsContent(ctx context.Context, tx pgx.Tx, args pgx.NamedArgs) (bool
  SELECT NOT m.agent_drafted
     AND (m.to_addresses, m.cc_addresses, m.bcc_addresses, m.subject, m.body, m.html_body, m.attachment_ids,
          m.communication_context, m.editor_state, m.override_explanation, m.recipient_countries,
-         m.scheduled_at, m.scheduled_tz, m.scheduled_wall)
+         m.from_connection_id, m.scheduled_at, m.scheduled_tz, m.scheduled_wall)
     IS NOT DISTINCT FROM
         (@to::text[], @cc::text[], @bcc::text[], @subject::text, @body::text, @html::text, @attachments::uuid[],
-         @context::text, @editor::jsonb, @override_explanation::text, @recipient_countries::jsonb, planned.instant, COALESCE(planned.timezone, @zone), planned.wall_time)
+         @context::text, @editor::jsonb, @override_explanation::text, @recipient_countries::jsonb, @from_connection::uuid, planned.instant, COALESCE(planned.timezone, @zone), planned.wall_time)
    FROM mail_draft m,
         public.update_intent_time(m.scheduled_wall, m.scheduled_tz, m.scheduled_at, @wall::text::timestamp, @zone, @at) AS planned
   WHERE m.author_id = @author AND m.anchor_type = @anchor_type AND m.anchor_id = @anchor_id AND m.version = @version

@@ -31,6 +31,8 @@ type deliveryStore interface {
 	Load(ctx context.Context, id ids.UUID) (Delivery, error)
 	RecordSent(ctx context.Context, id ids.UUID, receipt connector.SendReceipt) error
 	Park(ctx context.Context, id ids.UUID, reason string) error
+	// StillPending says the delivery has not been closed since this attempt loaded it.
+	StillPending(ctx context.Context, id ids.UUID) (bool, error)
 	// ParkTransmitted parks a delivery the provider ALREADY accepted, keeping
 	// the receipt's provider message id on the row. It is a transition of its
 	// own rather than an argument to Park because the row it leaves says
@@ -43,6 +45,10 @@ type deliveryStore interface {
 	// guarantee is WHEN the dispatcher calls them (sendseam.go).
 	MarkInFlight(ctx context.Context, id ids.UUID) error
 	ClearInFlight(ctx context.Context, id ids.UUID) error
+	// The handover marker, set for every seam before the provider call. A
+	// sender may cancel a delivery only while it is absent.
+	MarkHandover(ctx context.Context, id ids.UUID) error
+	ClearHandover(ctx context.Context, id ids.UUID) error
 	// ClearPayloadRef retires a controller message's one-time link material
 	// once the message can no longer be sent. The row stays: it is still the
 	// record that a message went out, and what must not survive is a live

@@ -53,3 +53,14 @@ func TestACanceledHandoffHasAnUnknownOutcomeAndReleasesItsPermit(t *testing.T) {
 		t.Fatalf("canceled handoff: outcome=%s err=%v permit=%+v", outcome, err, gate.lastPermit)
 	}
 }
+
+func TestADeliveryClosedAfterItsLoadIsNotHandedToTheProvider(t *testing.T) {
+	store := &fakeStore{delivery: liveDelivery(), closedMeanwhile: true}
+	sender := &fakeSender{}
+	gate := &stubConsent{}
+	d := newTestDispatcher(store, fakeResolver{sender: sender, granted: []string{sendScope}}, gate)
+	outcome, err := dispatch(context.Background(), d, store.delivery.ID)
+	if err != nil || outcome != OutcomeSkipped || sender.calls != 0 || gate.lastPermit == nil || !gate.lastPermit.closed {
+		t.Fatalf("closed after load: outcome=%s err=%v calls=%d permit=%+v", outcome, err, sender.calls, gate.lastPermit)
+	}
+}
