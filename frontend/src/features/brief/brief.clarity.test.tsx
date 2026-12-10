@@ -6,8 +6,10 @@ import { readingsDay, taskRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { BriefScreen } from "./brief";
 
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  // Reads still in flight log when they land; let them do it while the file runs.
+  await new Promise((resolve) => setTimeout(resolve, 50));
   vi.unstubAllGlobals();
 });
 

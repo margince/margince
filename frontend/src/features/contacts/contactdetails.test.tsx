@@ -567,7 +567,10 @@ describe("the tags in More details", () => {
   it("folds an untagged contact's Tags row and asks for no tags", async () => {
     let asked = 0;
     installFetchStub({
-      "GET /me": meRoute({ contact: ["read", "update"] }, { seat: "full" }),
+      "GET /me": meRoute(
+        { contact: ["read", "update"], tag: ["read"] },
+        { seat: "full" },
+      ),
       "GET /records/contact/p-1/tags": () => {
         asked += 1;
         return jsonResponse({ data: [], withheld: false });
