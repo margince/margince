@@ -93,6 +93,7 @@ func TestACopyWaitsForASendInFlightThenTakesTheOneWithItsWords(t *testing.T) {
 
 // Two lost sends with the same words each take one copy. The first copy's
 // number is written onto the delivery it found, so the second finds the other.
+// The numbered delivery reads as sent, so nothing asks to send it again.
 func TestTwoLostRepliesWithTheSameWordsTakeOneCopyEach(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
@@ -109,10 +110,21 @@ func TestTwoLostRepliesWithTheSameWordsTakeOneCopyEach(t *testing.T) {
 	if got := e.businessReplySent(t, seat, "990005", "801", businessReplyBody, at, at); got != (BusinessReplySend{Activity: firstActivity, Unnumbered: first}) {
 		t.Fatalf("the first copy finds %+v, want the older lost reply", got)
 	}
-	if err := e.numberBusinessReply(first, "801"); err != nil {
+	if err := e.numberBusinessReply(first, "801", at); err != nil {
 		t.Fatalf("numbering the first reply from its copy: %v", err)
 	}
-	if err := e.numberBusinessReply(first, "802"); !errors.Is(err, apperrors.ErrConflict) {
+	var status string
+	var reason *string
+	var parkedAt *time.Time
+	var sentAt time.Time
+	if err := e.owner.QueryRow(context.Background(), `SELECT status, reason, parked_at, sent_at FROM comms_outbound WHERE id = $1`,
+		first).Scan(&status, &reason, &parkedAt, &sentAt); err != nil {
+		t.Fatalf("reading the numbered delivery: %v", err)
+	}
+	if status != "sent" || reason != nil || parkedAt != nil || !sentAt.Equal(at) {
+		t.Errorf("the numbered delivery is %s (reason %v, parked %v, sent %v), want sent at the copy's time", status, reason, parkedAt, sentAt)
+	}
+	if err := e.numberBusinessReply(first, "802", at); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("a second copy numbering the same reply got %v, want ErrConflict", err)
 	}
 	if got := e.businessReplySent(t, seat, "990005", "802", businessReplyBody, at, at); got != (BusinessReplySend{Activity: secondActivity, Unnumbered: second}) {
@@ -157,9 +169,9 @@ func (e *storeEnv) businessReplySent(t *testing.T, seat ids.UUID, conversation, 
 	return found
 }
 
-func (e *storeEnv) numberBusinessReply(delivery ids.UUID, message string) error {
+func (e *storeEnv) numberBusinessReply(delivery ids.UUID, message string, copiedAt time.Time) error {
 	return database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
-		return NumberBusinessReplyTx(e.ctx, tx, delivery, message)
+		return NumberBusinessReplyTx(e.ctx, tx, delivery, message, copiedAt)
 	})
 }
 

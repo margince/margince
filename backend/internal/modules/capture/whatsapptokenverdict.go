@@ -15,15 +15,15 @@ import (
 )
 
 // recordWhatsAppTokenVerdict moves the row to reauth_required when Meta refuses
-// its token, and back when Meta accepts it again. Inbound text needs no token,
-// so without this a dead token stays hidden. Checks of one number run one at a
-// time. A verdict counts only while the row is at the version its check started
-// from, so a credential replaced meanwhile wins. It returns the status it
-// wrote, or "".
+// its token, and back once Meta accepts it, even if a later check step fails.
+// Inbound text needs no token, so without this a dead token stays hidden.
+// Checks of one number run one at a time. A verdict counts only while the row
+// is at its check's starting version, so a credential replaced meanwhile wins.
+// It returns the status it wrote, or "".
 func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UUID, checkedAt int64, failure error) (string, error) {
 	var setupErr *WhatsAppSetupError
 	refused := errors.As(failure, &setupErr) && setupErr.Code == SetupTokenRejected
-	if failure != nil && !refused {
+	if !refused && !metaAcceptedToken(failure) {
 		return "", nil
 	}
 	var written string

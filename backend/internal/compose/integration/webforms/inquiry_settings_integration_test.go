@@ -56,6 +56,19 @@ func TestSavingInquiryHandlingPinsBothReviewedVersions(t *testing.T) {
 	}
 }
 
+func TestSavingInquiryHandlingWithoutIfMatchIsRefused(t *testing.T) {
+	t.Parallel()
+	e := setupFormsApp(t)
+	form := createForm(t, e, integration.AnyMap{"name": "Inquiries", "sender": "browser", "allowed_origins": []string{siteOrigin}})
+	var problem struct {
+		Code string `json:"code"`
+	}
+	status := e.Call(t, "PUT", "/v1/web-forms/"+form.ID+"/handling", inquirySettingsBody(t, e, form), nil, &problem)
+	if status != http.StatusUnprocessableEntity || problem.Code != "validation_error" {
+		t.Fatalf("a save without If-Match → %d %q, want 422 validation_error", status, problem.Code)
+	}
+}
+
 func TestAFailedFormLinkRollsBackThePolicyAndCanRetryTheSameReview(t *testing.T) {
 	t.Parallel()
 	e := setupFormsApp(t)

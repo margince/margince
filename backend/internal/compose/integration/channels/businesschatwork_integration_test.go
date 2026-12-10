@@ -7,6 +7,7 @@ package channels
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -29,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -368,6 +370,44 @@ func TestADiscardedOriginalCountsAsProcessed(t *testing.T) {
 			}
 			if (processed != nil) != tc.processed {
 				t.Errorf("last_success_at %v, want it set = %t", processed, tc.processed)
+			}
+		})
+	}
+}
+
+// A copy waiting for its reply's send, or one that lost a race to another
+// copy, is tried again without marking the account failing. Any other filing
+// error still marks it. Every ingest worker records its result the same way.
+func TestAFilingThatWaitsForAnotherWriterLeavesTheAccountHealthy(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		cause   error
+		failing bool
+	}{
+		"reply in flight": {capture.ErrBusinessReplyInFlight, false},
+		"lost the race":   {capture.ErrBusinessReplyCopyRaced, false},
+		"other conflict":  {apperrors.ErrConflict, true},
+		"other failure":   {errors.New("the sink refused the message"), true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newReplyWorkEnv(t)
+			link := replyWorkConnection(t, r, "telegram_business")
+			_, err := capture.FileThroughLiveChatLink(sinkConnectorCtx(r.e), r.e.Pool, link.String(), ids.Nil, func(pgx.Tx, capture.LiveChatLink) error {
+				return tc.cause
+			})
+			if !errors.Is(err, tc.cause) {
+				t.Fatalf("filing returned %v, want the cause %v", err, tc.cause)
+			}
+			var failing bool
+			if err := database.WithTx(r.e.Admin(), r.e.Pool, func(tx pgx.Tx) error {
+				return tx.QueryRow(r.e.Admin(), `SELECT EXISTS (SELECT 1 FROM capture_sync_state s
+					JOIN channel_connection c ON c.seat_id = s.connection_id
+					WHERE c.id = $1 AND s.failing_since IS NOT NULL)`, link).Scan(&failing)
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if failing != tc.failing {
+				t.Errorf("the account reads failing = %t, want %t", failing, tc.failing)
 			}
 		})
 	}
