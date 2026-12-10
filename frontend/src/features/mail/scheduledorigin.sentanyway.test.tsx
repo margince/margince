@@ -19,7 +19,7 @@ const STORED_ZONE = "Pacific/Chatham";
 
 // A message the consent check refused and the sender sent anyway: nobody
 // picked a time for it, and the provider took it.
-const SENT_ANYWAY = {
+const SENT_ANYWAY: ScheduledSend = {
   id: "019f7e65-fbf7-7114-b114-40af4af63c01",
   activity_id: COPY,
   status: "sent",
@@ -33,14 +33,14 @@ const SENT_ANYWAY = {
   updated_at: "2026-09-01T07:00:00Z",
   delivery_status: "sent",
   sent_at: "2026-09-01T07:00:05Z",
-} as const;
+};
 
-const TIMED = {
+const TIMED: ScheduledSend = {
   ...SENT_ANYWAY,
   id: "019f7e65-fbf7-7114-b114-40af4af63c02",
   timed: true,
 };
-const PARKED = {
+const PARKED: ScheduledSend = {
   ...SENT_ANYWAY,
   status: "released",
   delivery_status: "parked",
@@ -116,7 +116,7 @@ it("names the zone a timed mail was set in when it is not the member's", async (
 });
 
 it("lists a mail sent anyway under no tab until its delivery gives up", () => {
-  const rows = [SENT_ANYWAY, TIMED, PARKED] as unknown as ScheduledSend[];
+  const rows = [SENT_ANYWAY, TIMED, PARKED];
   const cut = partitionQueue(rows);
   expect(cut.history.map((row) => row.id)).toEqual([TIMED.id]);
   expect(cut.upcoming).toEqual([]);
@@ -124,13 +124,11 @@ it("lists a mail sent anyway under no tab until its delivery gives up", () => {
 });
 
 it("keeps a refusal that is still held under Needs attention", () => {
-  const held = {
+  const held: ScheduledSend = {
     ...SENT_ANYWAY,
     status: "held",
     delivery_status: null,
     sent_at: null,
   };
-  expect(
-    partitionQueue([held] as unknown as ScheduledSend[]).attention,
-  ).toHaveLength(1);
+  expect(partitionQueue([held]).attention).toHaveLength(1);
 });

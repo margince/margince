@@ -810,6 +810,14 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Same pair, asserted: the row must state the picked zone when it differs from the reader's.",
   },
   {
+    file: "features/mail/scheduledmoment.zone.test.ts",
+    why: "The zone rule is asserted on a reader zone and a different named zone; only two named zones tell same from different.",
+  },
+  {
+    file: "features/mail/scheduledorigin.sentanyway.test.tsx",
+    why: "The member's stored zone is served by the provider, and a mail set in another named zone must name it; both must differ from the host's.",
+  },
+  {
     file: "features/mail/scheduledtimeline.test.ts",
     why: "Day boundaries are asserted on a named zone that sits ahead of UTC, so a message late in UTC is already the next day on the reader's wall clock.",
   },

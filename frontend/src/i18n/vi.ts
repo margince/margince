@@ -22420,7 +22420,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Giờ đã hẹn đã qua. Khi xác nhận, bạn chọn gửi ngay hoặc vào một thời điểm mới.",
   "sched.held.sendRefused":
     "Một bước kiểm tra đã chặn tin nhắn này khi đến giờ gửi. Không có gì được gửi.",
-  "sched.inZone": "theo giờ {zone}",
   "sched.alsoInZone": "({time} theo giờ {zone})",
   "sched.recipientsUnknown":
     "Tin nh\u1eafn n\u00e0y kh\u00f4ng c\u00f3 ng\u01b0\u1eddi nh\u1eadn",
