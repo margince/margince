@@ -44702,7 +44702,8 @@ components:
           description: |-
             Someone gave this message a send time. False for a refused message that was held so
             "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
-            screen lists only timed messages, plus any message whose delivery gave up.
+            screen lists timed messages. Of the untimed ones it lists only those still held and those
+            whose delivery gave up, both under Needs attention.
         delivery_status:
           type: [string, 'null']
           enum: [in_progress, sent, parked, null]
@@ -44733,18 +44734,31 @@ components:
           type: boolean
           description: |-
             True once an attempt began handing the message to the provider, so it may already be on
-            its way. While it is false and `delivery_status` is `in_progress`, the message has not
-            left and `cancelScheduledSendDelivery` can still stop it.
+            its way. It stays true after a failure that does not prove the message stayed behind;
+            `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+            `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
         delivery_last_fault:
           type: [string, 'null']
           description: |-
-            The sentence the delivery recorded for its latest failed attempt, present only while
-            `delivery_status` is `in_progress`.
+            The latest sentence the delivery recorded, present only while `delivery_status` is
+            `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+            such as a sending pace that holds it back for now.
         can_send_again:
           type: boolean
           description: |-
             The caller may send the parked message again with `sendScheduledSendAgain`. False once it
             was sent again, for a message an agent wrote, and for any caller but its human sender.
+        can_retry_delivery:
+          type: boolean
+          description: |-
+            The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+            on it, also after the handover started. False for a message an agent wrote, a channel
+            reply, and any message that is not waiting.
+        can_cancel_delivery:
+          type: boolean
+          description: |-
+            `can_retry_delivery` holds and no attempt began the handover
+            (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
         sent_at:
           type: [string, 'null']
           format: date-time
@@ -44830,6 +44844,13 @@ components:
         scheduled_tz:
           type: [string, 'null']
           description: The IANA zone name `scheduled_at` was picked in. Required with `scheduled_at`.
+        from_connection_id:
+          type: [string, 'null']
+          format: uuid
+          description: |-
+            The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+            Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+            than refused, so the draft still saves and the answer comes back without it.
         override_explanation:
           type: string
           maxLength: 1000
@@ -44900,6 +44921,12 @@ components:
         scheduled_tz:
           type: string
           description: The IANA zone `scheduled_at` was picked in. Present exactly when it is.
+        from_connection_id:
+          type: string
+          format: uuid
+          description: |-
+            The mailbox the author chose to send from. Absent for the automatic choice, and when the
+            author can no longer send from the mailbox they chose.
         override_explanation:
           type: string
           maxLength: 1000

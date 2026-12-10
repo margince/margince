@@ -6,12 +6,14 @@ import { browserZone } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import type { ScheduledSend } from "./scheduledqueue";
 import {
+  offersTryAgain,
   UndeliveredLine,
   UndeliveredVerbs,
 } from "./scheduledsends.undelivered";
 
 // A message that fired but has not begun its handover to the provider. The
-// line names the attempt, and the two verbs try again now or stop it.
+// line names the attempt, and the two verbs try again now or stop it when the
+// server allows it.
 const meta: Meta = {
   title: "Patterns/Scheduled queue undelivered",
   parameters: { layout: "padded" },
@@ -26,6 +28,8 @@ const undelivered: ScheduledSend = {
   delivery_handover_started: false,
   delivery_attempts: 2,
   delivery_max_attempts: 5,
+  can_retry_delivery: true,
+  can_cancel_delivery: true,
   scheduled_at: "2026-08-20T09:00:00Z",
   scheduled_tz: browserZone(),
   subject: "The renewal quote",
@@ -43,6 +47,41 @@ export const RetryOrCancel: Story = {
       <UndeliveredVerbs send={undelivered} subject={undelivered.subject} />
     </StoryProviders>
   ),
+};
+
+/** Once an attempt began the handover, only Try again now is offered. */
+export const RetryAfterHandover: Story = {
+  render: () => (
+    <StoryProviders>
+      <UndeliveredVerbs
+        send={{
+          ...undelivered,
+          delivery_handover_started: true,
+          can_cancel_delivery: false,
+        }}
+        subject={undelivered.subject}
+      />
+    </StoryProviders>
+  ),
+};
+
+/** A message an agent wrote says it has not left, and offers its seat no action. */
+export const AgentWritten: Story = {
+  render: () => {
+    const agentWrote = {
+      ...undelivered,
+      can_retry_delivery: false,
+      can_cancel_delivery: false,
+    };
+    return (
+      <StoryProviders>
+        <UndeliveredLine send={agentWrote} />
+        {offersTryAgain(agentWrote) && (
+          <UndeliveredVerbs send={agentWrote} subject={agentWrote.subject} />
+        )}
+      </StoryProviders>
+    );
+  },
 };
 
 /** A message before its first attempt says only that it has not left. */

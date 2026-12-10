@@ -7,7 +7,7 @@ import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { isTimelineRead } from "../../lib/activitykeys";
+import { emailPresentationKey, isTimelineRead } from "../../lib/activitykeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
 
@@ -22,6 +22,23 @@ export function isUndelivered(send: ScheduledSend): boolean {
     send.delivery_status === "in_progress" &&
     send.delivery_handover_started === false
   );
+}
+
+/**
+ * The server lets the caller try this message again now. That stays true after
+ * the handover started, because the next attempt first looks for a sent copy.
+ * A message an agent wrote and a channel reply offer nothing.
+ */
+export function offersTryAgain(send: ScheduledSend): boolean {
+  return send.can_retry_delivery === true;
+}
+
+/**
+ * The server lets the caller stop this message: no attempt began the handover,
+ * so the provider cannot hold it yet.
+ */
+export function offersCancel(send: ScheduledSend): boolean {
+  return send.can_cancel_delivery === true;
 }
 
 /**
@@ -54,9 +71,9 @@ export function UndeliveredLine({
 }
 
 /**
- * Try again now and Cancel sending for a message that has not left. Both
- * answer with a sentence the server wrote when the message is already on its
- * way. Stopping archives the saved copy, so the timelines read again.
+ * Try again now, and Cancel sending while no attempt began the handover. Once
+ * the provider may hold the message, stopping it would archive a sent mail.
+ * Stopping archives the saved copy, so the timelines read again.
  */
 export function UndeliveredVerbs({
   send,
@@ -70,6 +87,11 @@ export function UndeliveredVerbs({
     void queryClient.invalidateQueries({
       predicate: (query) => isTimelineRead(query.queryKey),
     });
+    if (send.activity_id) {
+      void queryClient.invalidateQueries({
+        queryKey: emailPresentationKey(send.activity_id),
+      });
+    }
   };
   const retry = useMutation({
     mutationFn: async () =>
@@ -105,16 +127,18 @@ export function UndeliveredVerbs({
         <span aria-hidden>{t("sched.retryNow")}</span>
         <span className="sr-only">{t("sched.retryNowFor", { subject })}</span>
       </Button>
-      <Button
-        variant="danger"
-        pending={stop.isPending}
-        onClick={() => stop.mutate()}
-      >
-        <span aria-hidden>{t("sched.cancelSending")}</span>
-        <span className="sr-only">
-          {t("sched.cancelSendingFor", { subject })}
-        </span>
-      </Button>
+      {offersCancel(send) && (
+        <Button
+          variant="danger"
+          pending={stop.isPending}
+          onClick={() => stop.mutate()}
+        >
+          <span aria-hidden>{t("sched.cancelSending")}</span>
+          <span className="sr-only">
+            {t("sched.cancelSendingFor", { subject })}
+          </span>
+        </Button>
+      )}
     </div>
   );
 }

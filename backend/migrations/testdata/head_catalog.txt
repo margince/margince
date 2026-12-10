@@ -3360,7 +3360,6 @@ public.comms_outbound.comms_outbound_bounce_recipient_stated CHECK (((bounce_rec
 public.comms_outbound.comms_outbound_cc_array CHECK ((jsonb_typeof(cc) = 'array'::text))
 public.comms_outbound.comms_outbound_connection_id_fkey FOREIGN KEY (connection_id) REFERENCES capture_connection(id) ON DELETE SET NULL
 public.comms_outbound.comms_outbound_execution_authority CHECK ((execution_authority = ANY (ARRAY['supported'::text, 'instruction'::text])))
-public.comms_outbound.comms_outbound_inflight_cannot_detect_prior_send CHECK (((inflight_at IS NULL) OR (channel_user_id IS NOT NULL) OR (sender_kind = 'controller'::text)))
 public.comms_outbound.comms_outbound_instruction_id_fkey FOREIGN KEY (instruction_id) REFERENCES communication_instruction(id) ON DELETE RESTRICT
 public.comms_outbound.comms_outbound_instruction_shape CHECK (((execution_authority = 'instruction'::text) = (instruction_id IS NOT NULL)))
 public.comms_outbound.comms_outbound_link_id_fkey FOREIGN KEY (link_id) REFERENCES confirm_token(id) ON DELETE SET NULL
@@ -3386,6 +3385,7 @@ public.comms_outbound.delivery_due_at timestamp with time zone gen=- def=-
 public.comms_outbound.execution_authority text NOT NULL gen=- def='supported'::text
 public.comms_outbound.from_address text gen=- def=-
 public.comms_outbound.from_name text gen=- def=-
+public.comms_outbound.handover_at timestamp with time zone gen=- def=-
 public.comms_outbound.html_body text gen=- def=-
 public.comms_outbound.id uuid NOT NULL gen=- def=uuidv7()
 public.comms_outbound.in_reply_to text gen=- def=-
@@ -8602,6 +8602,7 @@ public.mail_draft.cc_addresses text[] NOT NULL gen=- def='{}'::text[]
 public.mail_draft.communication_context text gen=- def=-
 public.mail_draft.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.mail_draft.editor_state jsonb NOT NULL gen=- def='{}'::jsonb
+public.mail_draft.from_connection_id uuid gen=- def=-
 public.mail_draft.grounding jsonb NOT NULL gen=- def='[]'::jsonb
 public.mail_draft.html_body text gen=- def=-
 public.mail_draft.id uuid NOT NULL gen=- def=uuidv7()

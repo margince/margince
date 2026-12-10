@@ -61220,6 +61220,10 @@ type MailDraft struct {
 	// EditorState The author's drafting purpose and presentation state, restored with the words. These client-supplied values grant no send permission and do not attest model execution.
 	EditorState *MailDraftEditorState `json:"editor_state,omitempty"`
 
+	// FromConnectionId The mailbox the author chose to send from. Absent for the automatic choice, and when the
+	// author can no longer send from the mailbox they chose.
+	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
+
 	// Grounding The records this draft was written from, which an agent draft records and a human draft leaves empty. The composer files a sent draft under these, so a draft grounded in a deal reaches that deal's timeline even when it is opened from the contact page.
 	Grounding *[]MailDraftGround `json:"grounding,omitempty"`
 	HtmlBody  *string            `json:"html_body,omitempty"`
@@ -61309,6 +61313,11 @@ type MailDraftInput struct {
 
 	// EditorState The author's drafting purpose and presentation state, restored with the words. These client-supplied values grant no send permission and do not attest model execution.
 	EditorState *MailDraftEditorState `json:"editor_state,omitempty"`
+
+	// FromConnectionId The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+	// Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+	// than refused, so the draft still saves and the answer comes back without it.
+	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
 
 	// HtmlBody The editor's markup beside the plain body, so reopening restores the formatting.
 	HtmlBody *string `json:"html_body,omitempty"`
@@ -70050,6 +70059,15 @@ type ScheduledSend struct {
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
 
+	// CanCancelDelivery `can_retry_delivery` holds and no attempt began the handover
+	// (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+	CanCancelDelivery *bool `json:"can_cancel_delivery,omitempty"`
+
+	// CanRetryDelivery The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+	// on it, also after the handover started. False for a message an agent wrote, a channel
+	// reply, and any message that is not waiting.
+	CanRetryDelivery *bool `json:"can_retry_delivery,omitempty"`
+
 	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
 	// was sent again, for a message an agent wrote, and for any caller but its human sender.
 	CanSendAgain *bool                  `json:"can_send_again,omitempty"`
@@ -70075,12 +70093,14 @@ type ScheduledSend struct {
 	DeliveryAttempts *int `json:"delivery_attempts,omitempty"`
 
 	// DeliveryHandoverStarted True once an attempt began handing the message to the provider, so it may already be on
-	// its way. While it is false and `delivery_status` is `in_progress`, the message has not
-	// left and `cancelScheduledSendDelivery` can still stop it.
+	// its way. It stays true after a failure that does not prove the message stayed behind;
+	// `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+	// `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
 	DeliveryHandoverStarted *bool `json:"delivery_handover_started,omitempty"`
 
-	// DeliveryLastFault The sentence the delivery recorded for its latest failed attempt, present only while
-	// `delivery_status` is `in_progress`.
+	// DeliveryLastFault The latest sentence the delivery recorded, present only while `delivery_status` is
+	// `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+	// such as a sending pace that holds it back for now.
 	DeliveryLastFault *string `json:"delivery_last_fault,omitempty"`
 
 	// DeliveryMaxAttempts The most attempts the delivery makes before it gives up. Present with `delivery_attempts`.
@@ -70185,7 +70205,8 @@ type ScheduledSend struct {
 
 	// Timed Someone gave this message a send time. False for a refused message that was held so
 	// "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
-	// screen lists only timed messages, plus any message whose delivery gave up.
+	// screen lists timed messages. Of the untimed ones it lists only those still held and those
+	// whose delivery gave up, both under Needs attention.
 	Timed     *bool                 `json:"timed,omitempty"`
 	To        []openapi_types.Email `json:"to"`
 	UpdatedAt time.Time             `json:"updated_at"`

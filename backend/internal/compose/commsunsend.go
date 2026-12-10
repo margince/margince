@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/unsend"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/comms"
+	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -36,6 +37,15 @@ func (s commsStager) RunNowTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID)
 
 func (s commsStager) CancelTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID) (bool, error) {
 	return s.runner.CancelQueuedTx(ctx, tx, SendEmailArgs{}.Kind(), sendEmailDeliveryField, delivery)
+}
+
+func (s commsStager) RunningTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID) (bool, error) {
+	return jobs.IsRunningTx(ctx, tx, SendEmailArgs{DeliveryID: delivery.String()})
+}
+
+// EnqueueTx queues a fresh attempt the way StageTx queues the first one.
+func (s commsStager) EnqueueTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error {
+	return s.runner.EnqueueTx(ctx, tx, SendEmailArgs{DeliveryID: delivery.String()}, sendInsertOpts())
 }
 
 // NewUnsend builds "Try again now" and "Cancel sending" over the same job

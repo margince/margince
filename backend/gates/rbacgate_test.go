@@ -43,17 +43,11 @@ import (
 )
 
 // ungatedEntryPoints are the ratified auth-free store/service methods.
-// This list is not bookkeeping. It is the enumeration of every place a read or
-// a write reaches the database without an authorization gate, and there is
-// NOTHING BENEATH IT: `platform/auth` is the only thing deciding who may see
-// what (ADR-0091 §3). Several of the rationales below used to lean on
-// row-level security as a tenant backstop — not all of them did, since some
-// name tables that never carried it — and every one that did has been re-read
-// and now states what actually bounds the call: a CAS on an id the admitted
-// job carries, a predicate written in the SQL, an aggregate that returns no
-// row, or authentication itself.
-// So an entry here is a security decision. "No row leaves this call" is a
-// reason; "a sweep runs it" is not.
+// Each is a place a read or write reaches the database without an authorization
+// gate, and `platform/auth` alone decides who may see what (ADR-0091). Each
+// rationale states what bounds the call: a CAS on a job's id, an SQL
+// predicate, an empty aggregate, or authentication. "No row leaves
+// this call" is a reason; "a sweep runs it" is not.
 var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	"internal/modules/consent:BookingPrivacyInformation":  "returns only the controller privacy page or privacy contact intentionally published on anonymous booking forms; it returns no contact, consent, or private installation settings",
 	"internal/modules/activities:DefaultMeetingSubject":   "reads only the installation language to render the built-in booking caption, which anonymous booking pages already publish; it reads and returns no activity or account data",
@@ -471,6 +465,8 @@ var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	"internal/modules/comms:RecordDeferral":               "worker-loop pacing transition, system principal, same posture as Load: it notes which rule is holding a delivery back and gives back the attempt that dispatch counted, because a deferral reached no provider. It discloses nothing and can only ever leave a pending delivery pending",
 	"internal/modules/comms:MarkInFlight":                 "worker-loop at-most-once transition, system principal, same posture as Load: it stamps one timestamp on a pending delivery before the provider call so a crashed attempt is visible to the next one. It reads nothing back and discloses nothing",
 	"internal/modules/comms:ClearInFlight":                "the retraction half of MarkInFlight, same posture: it nulls that timestamp once the provider gave a definite answer. Both are timestamps about this system's own transport attempt, not tenant data",
+	"internal/modules/comms:MarkHandover":                 "worker-loop transition, same posture as MarkInFlight: it stamps one timestamp on a pending delivery before the provider call so a sender's cancel is refused from then on. It reads nothing back and discloses nothing",
+	"internal/modules/comms:ClearHandover":                "the retraction half of MarkHandover, same posture: it nulls that timestamp once the provider's answer proves the message did not leave",
 })
 
 // storeEntryPointScope proves the gate's roots: every file that declares an

@@ -22770,14 +22770,15 @@ export const en = {
   "sched.unconfirmed": "Not confirmed. {outcome}",
   "sched.status.notSent": "Not sent",
   "sched.notSentYet":
-    "Not sent yet. Margince is trying again (attempt {attempt} of {max}).",
-  "sched.notSentYetFirst": "Not sent yet. Margince is about to try.",
+    "Not sent yet. Margince will try again ({attempt} of {max} attempts made).",
+  "sched.notSentYetFirst": "Not sent yet. The first attempt is waiting.",
   "sched.status.notSentYet": "Not sent yet",
   "sched.retryNow": "Try again now",
   "sched.retryNowFor": "Try again now: {subject}",
   "sched.cancelSending": "Cancel sending",
   "sched.cancelSendingFor": "Cancel sending: {subject}",
-  "sched.retryingNow": "Trying again now. The row shows how it goes.",
+  "sched.retryingNow":
+    "The next attempt is queued to run now. The row shows how it goes.",
   "sched.sendingCancelled": "Stopped. The message is back in your drafts.",
   "sched.sendAgain": "Send again",
   "sched.sendAgainFor": "Send again: {subject}",

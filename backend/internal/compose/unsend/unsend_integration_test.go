@@ -29,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -48,12 +49,20 @@ func (noAlarm) ScheduleTx(context.Context, pgx.Tx, ids.UUID, time.Time) error { 
 type fixture struct {
 	e         *integration.Env
 	svc       *unsend.Service
+	send      compose.SendPath
 	rep       context.Context
 	anchor    ids.ActivityID
 	scheduled ids.UUID
 }
 
 func newFixture(t *testing.T) fixture {
+	t.Helper()
+	return newFixtureSentFrom(t, nil)
+}
+
+// newFixtureSentFrom schedules the reply from the mailbox pick seeds, under
+// the production mailbox pre-flight. A nil pick leaves the mailbox unchosen.
+func newFixtureSentFrom(t *testing.T, pick func(e *integration.Env) ids.UUID) fixture {
 	t.Helper()
 	e := integration.Setup(t)
 	integration.ApplyRiverSchema(t)
@@ -62,11 +71,16 @@ func newFixture(t *testing.T) fixture {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
 	send := compose.SendPath{PublicBaseURL: "https://mail.example.test", Delivery: compose.NewDeliveryStager(e.Pool, inserter)}
+	var from ids.UUID
+	if pick != nil {
+		from = pick(e)
+		send.SendAuthority = compose.MailAuthorityForTest(compose.CaptureRegistryWithoutConnectorsForTest(e.Pool, keyvault.NewMemory()))
+	}
 	svc := compose.NewUnsend(e.Pool, send)
 	if svc == nil {
 		t.Fatal("NewUnsend returned no service for a delivery machinery that holds a runner")
 	}
-	f := fixture{e: e, svc: svc, rep: e.As(e.Rep1, []ids.UUID{e.Team1}, integration.SchedulerPerms)}
+	f := fixture{e: e, svc: svc, send: send, rep: e.As(e.Rep1, []ids.UUID{e.Team1}, integration.SchedulerPerms)}
 	e.WsExec(t, `INSERT INTO role_assignment (role_id, user_id) SELECT r.id, $1 FROM role r WHERE r.key = 'rep'`, e.Rep1)
 
 	contact := e.SeedContact(t, "Buyer Contact", &e.Rep1)
@@ -101,7 +115,7 @@ func newFixture(t *testing.T) fixture {
 	later := activities.SendSchedule{At: clocktest.Now(t).Add(2 * time.Hour), TZ: "Europe/Berlin"}
 	out, err := f.svc.Sends.SendOrSchedule(f.rep, activities.FromActivity(f.anchor), activities.SendEmailInput{
 		Recipients: []string{buyerAddress}, Subject: "Retrofit quote", Body: "Here is the quote.",
-		HTMLBody: "<p>Here is the quote.</p>", ConsentPurpose: "newsletter",
+		HTMLBody: "<p>Here is the quote.</p>", ConsentPurpose: "newsletter", FromConnection: from,
 	}, &later, compose.NewBounceResend(e.Pool, send).Gate, send.Delivery, noAlarm{})
 	if err != nil || out.Scheduled == nil {
 		t.Fatalf("scheduling the message: %+v, %v", out, err)
@@ -187,6 +201,71 @@ func TestCancelSendingBeforeAnyAttemptParksTheDeliveryAndReturnsTheDraft(t *test
 	}
 }
 
+// seedSendingMailbox connects a Gmail mailbox for the rep that holds the send grant.
+func seedSendingMailbox(t *testing.T, e *integration.Env, label string) ids.UUID {
+	t.Helper()
+	id := ids.NewV7()
+	e.WsExec(t, `INSERT INTO capture_connection (id, provider, user_id, status, account_label, provider_scopes)
+		VALUES ($1, 'gmail', $2, 'connected', $3, ARRAY['https://www.googleapis.com/auth/gmail.send'])`, id, e.Rep1, label)
+	return id
+}
+
+func TestACancelledMessageReopensAndGoesOutFromTheMailboxItsSenderChose(t *testing.T) {
+	t.Parallel()
+	var chosen ids.UUID
+	f := newFixtureSentFrom(t, func(e *integration.Env) ids.UUID {
+		seedSendingMailbox(t, e, "rep@first.test")
+		chosen = seedSendingMailbox(t, e, "rep@second.test")
+		return chosen
+	})
+	if _, err := f.svc.CancelSending(f.rep, f.scheduled); err != nil {
+		t.Fatalf("CancelSending: %v", err)
+	}
+	draft, err := f.svc.Sends.GetMailDraft(f.rep, activities.MailDraftAnchor{Type: "activity", ID: f.anchor.UUID})
+	if err != nil {
+		t.Fatalf("the sender's draft for the anchor: %v", err)
+	}
+	if draft.Content.FromConnection != chosen {
+		t.Fatalf("the reopened draft goes out from %v, want the chosen mailbox %v", draft.Content.FromConnection, chosen)
+	}
+
+	out, err := f.svc.Sends.SendOrSchedule(f.rep, activities.FromActivity(f.anchor), activities.SendEmailInput{
+		Recipients: draft.Content.To, Subject: draft.Content.Subject, Body: draft.Content.Body,
+		HTMLBody: draft.Content.HTMLBody, ConsentPurpose: "newsletter", FromConnection: draft.Content.FromConnection,
+	}, nil, compose.NewBounceResend(f.e.Pool, f.send).Gate, f.send.Delivery, noAlarm{})
+	if err != nil || out.Scheduled != nil {
+		t.Fatalf("sending the reopened draft: %+v, %v", out, err)
+	}
+	if got := f.e.WsScalar(t, `SELECT connection_id::text FROM comms_outbound WHERE status = 'pending'`); got != chosen.String() {
+		t.Errorf("the new delivery goes out through %q, want the chosen mailbox %s", got, chosen)
+	}
+}
+
+func TestACancelledMessageWhoseMailboxWasRemovedReopensOnTheAutomaticChoice(t *testing.T) {
+	t.Parallel()
+	var chosen ids.UUID
+	f := newFixtureSentFrom(t, func(e *integration.Env) ids.UUID {
+		seedSendingMailbox(t, e, "rep@first.test")
+		chosen = seedSendingMailbox(t, e, "rep@second.test")
+		return chosen
+	})
+	f.e.WsExec(t, `UPDATE capture_connection SET status = 'disconnected' WHERE id = $1`, chosen)
+
+	if _, err := f.svc.CancelSending(f.rep, f.scheduled); err != nil {
+		t.Fatalf("CancelSending with the chosen mailbox gone: %v", err)
+	}
+	draft, err := f.svc.Sends.GetMailDraft(f.rep, activities.MailDraftAnchor{Type: "activity", ID: f.anchor.UUID})
+	if err != nil {
+		t.Fatalf("the sender's draft for the anchor: %v", err)
+	}
+	if !draft.Content.FromConnection.IsZero() {
+		t.Errorf("the reopened draft names the removed mailbox %v, want the automatic choice", draft.Content.FromConnection)
+	}
+	if got := f.e.WsScalar(t, `SELECT coalesce(from_connection_id::text, 'automatic') FROM mail_draft`); got != "automatic" {
+		t.Errorf("the stored draft keeps mailbox %q, want none", got)
+	}
+}
+
 func TestCancelSendingIsRefusedWhileAnAttemptHoldsTheTransmitLease(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
@@ -233,6 +312,32 @@ func TestCancelSendingLeavesEverythingAloneWhenTheSenderHoldsADraftThere(t *test
 	}
 }
 
+// The marker is written by the dispatcher's own store method, as an attempt
+// that reached the provider and lost its answer leaves it.
+func TestAHandedOverMessageOffersTryAgainButNotCancel(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	delivery := ids.MustParse(f.e.WsScalar(t, `SELECT id::text FROM comms_outbound`))
+	worker := compose.SendWorkerContext(context.Background(), f.e.WS)
+	if err := compose.NewMailDeliveryStore(f.e.Pool, nil).MarkHandover(worker, delivery); err != nil {
+		t.Fatalf("marking the handover: %v", err)
+	}
+	f.e.WsExec(t, `UPDATE river_job SET state = 'retryable', attempt = 1, scheduled_at = now() + interval '3 hours' WHERE kind = $1`, sendJobKind)
+
+	if row := f.read(t); !row.DeliveryHandoverStarted || row.DeliveryStatus != "in_progress" {
+		t.Fatalf("row reads handover %v, status %q, want a handover started on a delivery still in progress", row.DeliveryHandoverStarted, row.DeliveryStatus)
+	}
+	if _, err := f.svc.CancelSending(f.rep, f.scheduled); !errors.Is(err, activities.ErrSendOnItsWay) {
+		t.Fatalf("CancelSending after the handover = %v, want the on-its-way refusal", err)
+	}
+	if got := f.e.WsScalar(t, `SELECT status FROM comms_outbound WHERE id = $1`, delivery); got != "pending" {
+		t.Errorf("delivery = %q after a refused cancel, want pending", got)
+	}
+	if _, err := f.svc.RetryNow(f.rep, f.scheduled); err != nil {
+		t.Fatalf("RetryNow after the handover = %v, want the queued attempt moved to now", err)
+	}
+}
+
 func TestTryAgainNowMovesTheQueuedJobAndQueuesNoSecondOne(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
@@ -267,6 +372,18 @@ func TestTryAgainNowIsRefusedWhileAnAttemptRunsAndAfterTheMessageIsStopped(t *te
 	}
 	if _, err := f.svc.RetryNow(f.rep, f.scheduled); !errors.Is(err, activities.ErrSendNotWaiting) {
 		t.Errorf("RetryNow after a cancel = %v, want the not-waiting refusal", err)
+	}
+}
+
+func TestTryAgainNowQueuesAnAttemptWhenTheRunnerDiscardedTheJob(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.e.WsExec(t, `UPDATE river_job SET state = 'discarded', finalized_at = now() WHERE kind = $1`, sendJobKind)
+	if _, err := f.svc.RetryNow(f.rep, f.scheduled); err != nil {
+		t.Fatalf("RetryNow with no job left: %v", err)
+	}
+	if n := f.e.WsCount(t, `SELECT count(*) FROM river_job WHERE kind = $1 AND state::text = 'available'`, sendJobKind); n != 1 {
+		t.Errorf("%d available send jobs after Try again now, want the one it queued", n)
 	}
 }
 

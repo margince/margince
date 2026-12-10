@@ -21,7 +21,8 @@ const SenderStoppedReason = "the sender stopped this message before it left"
 // StopBySenderTx parks a pending delivery its sender withdrew, in the caller's
 // transaction. It leaves parked_at empty: the message did not fail, so the
 // sender's failure queue and "Send again" must not offer it. A delivery whose
-// handover started, or one already closed, answers ErrTerminal.
+// handover started, or one already closed, answers ErrTerminal: handover_at
+// stays set after any failure that does not prove the message stayed behind.
 //
 // The caller holds the consent_transmit lease for this delivery. Without it
 // an attempt could sit between its load and its handover.
@@ -34,7 +35,7 @@ func (s *Store) StopBySenderTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (ids
 	err = tx.QueryRow(ctx, `
 		UPDATE comms_outbound
 		   SET status = 'parked', reason = $3
-		 WHERE id = $1 AND status = 'pending' AND inflight_at IS NULL
+		 WHERE id = $1 AND status = 'pending' AND inflight_at IS NULL AND handover_at IS NULL
 		   AND sender_kind = 'user' AND channel_user_id IS NULL AND user_id = $2
 		RETURNING activity_id`, id, sender, SenderStoppedReason).Scan(&activity)
 	if errors.Is(err, pgx.ErrNoRows) {
