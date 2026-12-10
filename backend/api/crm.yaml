@@ -19087,8 +19087,9 @@ paths:
         verdict on the token changes the connection: a refused token (`whatsapp_token_rejected`)
         moves a `connected` number to `reauth_required`, and a later check Meta accepts moves it
         back. Any other failure leaves it as it was, so run the check again after fixing the cause.
-        Both moves apply only while the number still holds the token the check used. Admin only, in a
-        signed-in session.
+        Both moves apply only when the connection did not change while Meta checked, as a credential
+        replacement or a capture pause does. Otherwise the status stays as it was, so run the check
+        again. Admin only, in a signed-in session.
         A refusal answers `422` or `502` with a `code`: those of the number lookup,
         `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
         `override_callback_uri` names another address, another installation's later signup took the

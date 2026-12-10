@@ -13793,7 +13793,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.processingError":
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân, rồi chọn Thử lại sự kiện lỗi. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
   "connectors.business.processingErrorPaused":
-    "Một số thao tác trò chuyện bị lỗi trước khi tạm dừng ghi nhận. Không thể thử lại các sự kiện đó nữa: Tiếp tục ghi nhận sẽ bắt đầu lại với tin nhắn mới.",
+    "Một số thao tác trò chuyện bị lỗi trước khi tạm dừng ghi nhận. Không thể lưu lại các sự kiện đó nữa. Sau khi Tiếp tục ghi nhận, Thử lại sự kiện lỗi vẫn gửi lại các câu hỏi chưa được đồng nghiệp trả lời.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
   "connectors.business.refused": "Sự kiện bị từ chối",
@@ -13832,7 +13832,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.check.title": "Kiểm tra thiết lập của {name}",
   "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
   "connectors.whatsapp.checkWebhook":
-    "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Nếu Meta từ chối mã truy cập, dòng sẽ yêu cầu bạn thay thông tin xác thực. Lần kiểm tra được Meta chấp nhận sẽ xóa yêu cầu đó.",
+    "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Nếu Meta từ chối mã truy cập, dòng sẽ yêu cầu bạn thay thông tin xác thực. Lần kiểm tra được Meta chấp nhận sẽ xóa yêu cầu đó, trừ khi tài khoản thay đổi trong lúc kiểm tra. Khi đó hãy kiểm tra lại.",
   "connectors.check.again": "Kiểm tra lại",
   "connectors.whatsapp.signup": "Kết nối với Meta",
   "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",

@@ -14182,7 +14182,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“. Ersetze widerrufene Zugangsdaten.",
   "connectors.business.processingErrorPaused":
-    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden, bevor die Erfassung pausiert wurde. Diese Ereignisse lassen sich nicht mehr erneut versuchen: „Erfassung fortsetzen“ beginnt wieder mit neuen Nachrichten.",
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden, bevor die Erfassung pausiert wurde. Diese Ereignisse lassen sich nicht mehr ablegen. Nach „Erfassung fortsetzen“ sendet „Fehlgeschlagene Ereignisse erneut versuchen“ unbeantwortete Rückfragen an Kollegen erneut.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
@@ -14221,7 +14221,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.check.title": "Einrichtung von {name} prüfen",
   "connectors.whatsapp.checking": "Prüfung bei Meta…",
   "connectors.whatsapp.checkWebhook":
-    "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Lehnt Meta das Token ab, bittet die Zeile, die Zugangsdaten zu ersetzen. Eine Prüfung, die Meta annimmt, hebt das wieder auf.",
+    "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Lehnt Meta das Token ab, bittet die Zeile, die Zugangsdaten zu ersetzen. Eine Prüfung, die Meta annimmt, hebt das wieder auf, außer das Konto hat sich während der Prüfung geändert. Dann erneut prüfen.",
   "connectors.check.again": "Erneut prüfen",
   "connectors.whatsapp.signup": "Mit Meta verbinden",
   "connectors.whatsapp.signupTitle": "WhatsApp mit Meta verbinden",

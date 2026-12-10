@@ -218,7 +218,7 @@ describe("a business account whose bot stopped", () => {
     expect(progress).not.toContain(en["connectors.tgbiz.botStopped"]);
   });
 
-  it("tells a paused row its failed work can no longer be retried", () => {
+  it("sends a paused row to Retry only after Resume capture", () => {
     const account = {
       status: "connected",
       captureEnabled: false,
@@ -227,7 +227,10 @@ describe("a business account whose bot stopped", () => {
     };
     const progress = businessAccountProgress(account, say, () => "at");
     expect(progress).toContain(en["connectors.business.processingErrorPaused"]);
-    expect(progress).not.toContain(en["connectors.business.retryEvents"]);
+    expect(progress.indexOf(en["connectors.capture.resume"])).toBeLessThan(
+      progress.indexOf(en["connectors.business.retryEvents"]),
+    );
+    expect(progress).not.toContain(en["connectors.business.processingError"]);
   });
 
   it("still waits for approval first", () => {

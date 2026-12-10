@@ -14074,7 +14074,7 @@ export const en = {
   "connectors.business.processingError":
     "Some chat work failed. Check System health, correct the cause, then choose Retry failed events. Replace credentials if access was revoked.",
   "connectors.business.processingErrorPaused":
-    "Some chat work failed before capture was paused. Those events can no longer be retried: Resume capture starts again with new messages.",
+    "Some chat work failed before capture was paused. Those events cannot be filed again. After Resume capture, Retry failed events still resends unanswered colleague questions.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
   "connectors.business.refused": "Deliveries refused",
@@ -14113,7 +14113,7 @@ export const en = {
   "connectors.check.title": "Check setup of {name}",
   "connectors.whatsapp.checking": "Checking with Meta…",
   "connectors.whatsapp.checkWebhook":
-    "The account row shows whether an event has arrived and whether it was processed. If Meta refuses the token, the row asks you to replace credentials. A check Meta accepts clears that.",
+    "The account row shows whether an event has arrived and whether it was processed. If Meta refuses the token, the row asks you to replace credentials. A check Meta accepts clears that, unless the account changed during the check. Then check again.",
   "connectors.check.again": "Check again",
   "connectors.whatsapp.signup": "Connect with Meta",
   "connectors.whatsapp.signupTitle": "Connect WhatsApp with Meta",

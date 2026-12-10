@@ -6,7 +6,7 @@ A saved business account needs provider setup and a running worker before messag
 
 ### How do I find the webhook settings again?
 <!-- opens: settings/integrations -->
-To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations → Messaging accounts** and choose **Setup guide** in the **…** menu on that account's row. A role that may add accounts gets **Add customer channel** again, at that account's webhook step, which also shows whether an event has arrived. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this.
+To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integrations → Messaging accounts** and choose **Setup guide** in the **…** menu on that account's row. A role that may add accounts gets **Add customer channel** again, at that account's webhook step, which also shows whether an event has arrived. A row that shows **Needs reconnect** opens the plain settings steps instead, even for an admin, without the event check. For WhatsApp, copy **Callback URL** and press **Show verification token** to read the **Verify token** field. For Zalo, copy the webhook URL. Only an admin can do this.
 
 If the public address is missing, ask the admin to set it up before turning events on.
 Also called: lost verification token, webhook URL, finish setup.
@@ -90,7 +90,7 @@ To retry failed business messages, first fix the cause shown in **System health*
 
 Such a row shows **Needs attention**, unless **Needs reconnect** shows in its place. Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
 
-Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry. A row with failed work then says it can no longer be retried, unless it first says how to reconnect.
+Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry. A row with failed work then says those events cannot be filed again, unless it first says how to reconnect. After **Resume capture**, **Retry failed events** still sends again colleague questions with no answer yet.
 
 Retry cannot fetch a message the provider never sent to Margince. A Telegram Business retry selects only that account. A parent-bot retry skips business accounts waiting for approval or switched off.
 Also called: retry WhatsApp capture, recover a failed Zalo job.
@@ -105,7 +105,9 @@ Also called: new BotFather token, change Telegram bot, relink business account.
 
 ### How do I check the Telegram bot's setup?
 <!-- opens: settings/integrations -->
-To check the company's Telegram bot, an admin opens **Settings → Integrations → Messaging accounts** and chooses **Check setup** in the **…** menu on the **Telegram bot** row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Sync error** because another program reads the bot, the check names that first, with the same fix as the row. **Check setup** on a Telegram Business account's row runs the same check of its bot. **Setup guide** there opens **Add customer channel** at the Telegram Business steps, which check the bot first.
+To check the company's Telegram bot, an admin opens **Settings → Integrations → Messaging accounts** and chooses **Check setup** in the **…** menu on the **Telegram bot** row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Sync error** because another program reads the bot, the check names that first, with the same fix as the row.
+
+**Check setup** on a Telegram Business account's row runs the same check of its bot. **Setup guide** there opens **Add customer channel** at the Telegram Business steps, which check the bot first. A role that may not add and change channels gets the owner's steps in Telegram instead, with no bot check.
 
 Telegram refuses Margince while a webhook is set or another program reads the same bot. The background worker tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
 
