@@ -507,3 +507,33 @@ func TestACorruptedBlockFailsItsChecksum(t *testing.T) {
 		t.Errorf("damaged = %d of %d messages, want 1 and the rest read", hit, len(got))
 	}
 }
+
+// Damage in the shared node B-tree reaches every message, so it must refuse
+// the file instead of failing each message one by one.
+func TestDamageInASharedBTreeEndsTheWalk(t *testing.T) {
+	data := buildPST(fixtureTree(), wopts{})
+	r := openFile(t, data, Limits{})
+	folders, _ := r.Folders()
+	var inbox uint64
+	for _, f := range folders {
+		if f.Path == "Inbox" {
+			inbox = f.ID
+		}
+	}
+	fn := func(Message) error { return nil }
+	if err := r.WalkFrom(context.Background(), inbox, 0, 0, fn); err != nil {
+		t.Fatal(err)
+	}
+	data[r.hdr.nbt.ib+496] = 0x99
+	clear(r.pages)
+	var damagedSeen int
+	err := r.WalkFrom(context.Background(), inbox, 0, 0, func(m Message) error {
+		if m.Damaged != nil {
+			damagedSeen++
+		}
+		return nil
+	})
+	if !errors.Is(err, ErrDamaged) || damagedSeen != 0 {
+		t.Errorf("err = %v, damaged messages = %d, want ErrDamaged and none", err, damagedSeen)
+	}
+}

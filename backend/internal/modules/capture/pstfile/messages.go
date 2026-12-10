@@ -112,7 +112,7 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, 
 			return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
 		}
 		m, err := r.message(f, id)
-		if errors.Is(err, ErrDamaged) {
+		if errors.Is(err, ErrDamaged) && !errors.Is(err, errShared) {
 			return fn(Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, Damaged: fmt.Errorf("message %#x: %w", id, err)})
 		}
 		if err != nil {
@@ -127,10 +127,11 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, 
 func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	n, err := r.nodeByNID(nid)
 	if err != nil {
-		return Message{}, err
+		return Message{}, shared(err)
 	}
 	if n == nil {
-		return Message{}, damaged("message", "node listed in the folder is missing")
+		// A key damaged in a shared page looks the same, so a miss refuses the file.
+		return Message{}, shared(damaged("message", "node listed in the folder is missing"))
 	}
 	p, err := r.openPC(n)
 	if err != nil {
