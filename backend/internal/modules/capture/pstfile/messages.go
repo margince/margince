@@ -96,22 +96,15 @@ func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip, limit int,
 	return r.walkFolder(ctx, targets[0], skip, limit, &emitted, fn)
 }
 
-var errWalkLimit = errors.New("pstfile: walk limit reached")
-
 func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, emitted *int, fn func(Message) error) error {
 	t, err := r.contentsTable(f.id)
 	if err != nil || t == nil {
 		return err
 	}
-	delivered := 0
-	err = t.eachFrom(skip, func(id uint32, _ []byte) error {
+	return t.eachFrom(skip, limit, func(id uint32, _ []byte) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if limit > 0 && delivered >= limit {
-			return errWalkLimit
-		}
-		delivered++
 		if *emitted++; *emitted > r.lim.MaxMessages {
 			return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
 		}
@@ -121,10 +114,6 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, 
 		}
 		return fn(m)
 	})
-	if errors.Is(err, errWalkLimit) {
-		return nil
-	}
-	return err
 }
 
 // message extracts the properties, recipients and attachments of one node and
