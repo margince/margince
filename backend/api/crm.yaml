@@ -88,6 +88,13 @@ openapi: 3.1.0
 #     `409 record_archived`. TestEveryArchiveOperationHasAFixture fails a delete without the mark,
 #     and TestEveryArchivedRecordAnswersTheSameWay proves the rule for every `true`. It is a claim
 #     about the store: read the write before you set it.
+#   - `x-names-record: <archive operationId> | [<archive operationId>, ...] | false` on every id
+#     in the path or request body of a write (`id`, `*_id`, `*_ids`, `*Id`) — the archive of the
+#     record kind it names, a list where a field beside it picks the kind, or `false` for a kind
+#     with no archive. A path parameter that ends an archive's own record path needs none, nor
+#     does an `{id}` that ends a path with no archive. TestEveryRequestIdStatesTheRecordItNames
+#     fails an id without the mark, and TestEveryWriteOnAnArchivedRecordAnswersArchived sends each
+#     marked write on an archived record of that kind.
 #
 # Deferred areas (NOT specified here — see data-model.md §12): sequences/cadences,
 # telephony/click-to-call, the dedicated embedding store, workflow-run records.
@@ -2092,6 +2099,7 @@ paths:
               required: [target_id]
               properties:
                 target_id:
+                  x-names-record: archiveContact
                   type: string
                   format: uuid
                   description: The surviving contact (B). This row (A) is archived.
@@ -2467,6 +2475,7 @@ paths:
                 - type: object
                   properties:
                     project_id:
+                      x-names-record: archiveProject
                       type: [string, 'null']
                       format: uuid
                       description: >-
@@ -2476,6 +2485,7 @@ paths:
                         the draft may use. Must be a live project the caller can read; an invisible
                         or archived one is `404`, the same answer a direct read gives.
                     deal_id:
+                      x-names-record: archiveDeal
                       type: [string, 'null']
                       format: uuid
                       description: >-
@@ -2485,6 +2495,7 @@ paths:
                         other id is `404`, so a deal the caller cannot see answers the same as one that
                         does not exist. A nil UUID is `422` on `deal_id`.
                     about_activity_id:
+                      x-names-record: archiveActivity
                       type: [string, 'null']
                       format: uuid
                       description: >-
@@ -2889,12 +2900,14 @@ paths:
               required: [via_user_id]
               properties:
                 via_user_id:
+                  x-names-record: false
                   type: string
                   format: uuid
                   description: >-
                     The colleague who would forward the note. Named because the note is
                     written in their voice: they are the one the contact hears from.
                 through_contact_id:
+                  x-names-record: archiveContact
                   type: [string, 'null']
                   format: uuid
                   description: >-
@@ -4069,7 +4082,7 @@ paths:
               type: object
               required: [target_id]
               properties:
-                target_id: { type: string, format: uuid, description: The surviving company (B). This row (A) is archived. }
+                target_id: { type: string, format: uuid, description: The surviving company (B). This row (A) is archived., x-names-record: archiveCompany }
       responses:
         '200':
           description: The surviving (target) company after merge.
@@ -4445,12 +4458,14 @@ paths:
               required: [via_user_id]
               properties:
                 contact_id:
+                  x-names-record: archiveContact
                   type: [string, 'null']
                   format: uuid
                   description: >-
                     The contact to be introduced TO. Must be somebody the caller can see at this company; a contact they cannot read is `404`, the same answer a
                     direct read gives. Absent asks for somebody at the company instead.
                 via_user_id:
+                  x-names-record: false
                   type: string
                   format: uuid
                   description: >-
@@ -4467,6 +4482,7 @@ paths:
                     or it is `422`, because the draft would ask for an introduction the
                     colleague's connections cannot give.
                 deal_id:
+                  x-names-record: archiveDeal
                   type: [string, 'null']
                   format: uuid
                   description: >-
@@ -5110,6 +5126,7 @@ paths:
                     currently raise is a `204` that stores nothing; see this operation's
                     description for why those two answers differ.
                 project_id:
+                  x-names-record: archiveProject
                   type: string
                   format: uuid
                   description: |
@@ -5192,6 +5209,7 @@ paths:
               properties:
                 question: { $ref: '#/components/schemas/CompanyQuestion' }
                 project_id:
+                  x-names-record: archiveProject
                   type: [string, 'null']
                   format: uuid
                   description: >-
@@ -5271,6 +5289,7 @@ paths:
                   required: [contact_id]
                   properties:
                     contact_id:
+                      x-names-record: archiveContact
                       type: string
                       format: uuid
                       description: >-
@@ -5279,10 +5298,12 @@ paths:
                         an empty compose box is that it knows who it is writing to. Must be a
                         contact the caller can see on this account.
                     deal_id:
+                      x-names-record: archiveDeal
                       type: [string, 'null']
                       format: uuid
                       description: Which open deal the message is about. Absent draws on the account as a whole.
                     project_id:
+                      x-names-record: archiveProject
                       type: [string, 'null']
                       format: uuid
                       description: >-
@@ -6009,6 +6030,7 @@ paths:
   /finance/source/customers/{external_id}/link:
     parameters:
       - name: external_id
+        x-names-record: false
         in: path
         required: true
         description: The customer's id in the accounting source.
@@ -7546,7 +7568,7 @@ paths:
               type: object
               required: [target_id]
               properties:
-                target_id: { type: string, format: uuid, description: The surviving deal (B). This row (A) is archived. }
+                target_id: { type: string, format: uuid, description: The surviving deal (B). This row (A) is archived., x-names-record: archiveDeal }
       responses:
         '200':
           description: The surviving (target) deal after the merge.
@@ -7678,6 +7700,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: lineId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -8694,6 +8717,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: assessment_id
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -8730,6 +8754,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: assessment_id
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -9262,6 +9287,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: changeId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -10802,7 +10828,7 @@ paths:
               required: [entity_type, entity_id]
               properties:
                 entity_type: { type: string, enum: [contact, company, deal, lead, project] }
-                entity_id:   { type: string, format: uuid }
+                entity_id:   { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
                 replace_existing_of_type:
                   type: boolean
                   default: false
@@ -12668,7 +12694,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
   /scheduling/team-links/{page_id}:
     parameters:
-      - { name: page_id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: page_id, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: false }
     put:
       tags: [Activities]
       operationId: updateSchedulingTeamLink
@@ -12741,7 +12767,7 @@ paths:
                 items: { $ref: '#/components/schemas/SchedulingTeamRequest' }
   /scheduling/team-requests/{host_user_id}:
     parameters:
-      - { name: host_user_id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: host_user_id, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: false }
     put:
       tags: [Activities]
       operationId: answerSchedulingTeamRequest
@@ -12773,7 +12799,7 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
   /scheduling/team-links/{page_id}/answer:
     parameters:
-      - { name: page_id, in: path, required: true, schema: { type: string, format: uuid }, description: 'The `page_id` of a team request, from `GET /scheduling/team-requests`.' }
+      - { name: page_id, in: path, required: true, schema: { type: string, format: uuid }, description: 'The `page_id` of a team request, from `GET /scheduling/team-requests`.', x-names-record: false }
     put:
       tags: [Activities]
       operationId: answerSchedulingTeamLink
@@ -12979,7 +13005,7 @@ paths:
               type: object
               required: [start, end, links]
               properties:
-                host_user_id: { type: string, format: uuid }
+                host_user_id: { type: string, format: uuid, x-names-record: false }
                 start: { type: string, format: date-time }
                 end:   { type: string, format: date-time }
                 subject: { type: string }
@@ -13562,7 +13588,7 @@ paths:
 
   /public/rooms/threads/{threadId}/comments:
     parameters:
-      - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: threadId, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: false }
     post:
       tags: [Public]
       operationId: replyBuyerRoomThread
@@ -15547,6 +15573,7 @@ paths:
         required: true
         schema: { $ref: '#/components/schemas/AssignmentRecordType' }
       - name: record_id
+        x-names-record: [archiveCompany, archiveDeal, archiveProject]
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -17336,6 +17363,7 @@ paths:
     parameters:
     - $ref: '#/components/parameters/Id'
     - name: card_id
+      x-names-record: false
       in: path
       required: true
       schema: { type: string, pattern: '^[a-z0-9-]{1,32}$' }
@@ -17634,6 +17662,7 @@ paths:
   /analytics/sales-goals/{owner_id}/{year}:
     parameters: &salesGoalPath
     - name: owner_id
+      x-names-record: false
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -19803,7 +19832,7 @@ paths:
               additionalProperties: false
               required: [installation_id]
               properties:
-                installation_id: { type: string, format: uuid }
+                installation_id: { type: string, format: uuid, x-names-record: false }
       responses:
         '204': { description: The approved team is connected. }
         '400': { $ref: '#/components/responses/ValidationError' }
@@ -21318,6 +21347,7 @@ paths:
         The form version and, for an edit, the automation version must still match the
         review. Enabling handles future accepted submissions; it does not scan old leads.
         A paused linked policy keeps legacy handling stopped. No outbound mail is sent.
+        A save without `If-Match` answers `422` with `missing_if_match`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -21622,6 +21652,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: deliveryId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -23750,6 +23781,7 @@ paths:
   /company/site-reads/{readId}/messages:
     parameters:
       - name: readId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -23790,6 +23822,7 @@ paths:
   /company/site-reads/{readId}/confirm:
     parameters:
       - name: readId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -25578,7 +25611,7 @@ paths:
         and can stop the import later. Only an Outlook data file in the Unicode format is read.
         Each refusal stores nothing:
         `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
-        file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
+        file that is not a data file, `pst_ansi` for the older ANSI format, `pst_four_k_pages` for the newer 4K-page format, `pst_encrypted` for a
         password protected or encrypted file, `pst_damaged` for a file whose header or folder index
         cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
         import reads. Each detail says what to do next. `422` with `connector_unsupported` means
@@ -27971,6 +28004,7 @@ paths:
               type: object
               properties:
                 company_id:
+                  x-names-record: archiveCompany
                   type: string
                   format: uuid
                   description: Match to this visible, writable company instead of creating one.
@@ -29270,7 +29304,7 @@ paths:
 
   /dedupe/contact-cases/{contact_id}/preview:
     parameters:
-      - { name: contact_id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: contact_id, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: archiveContact }
     post:
       tags: [Contacts]
       operationId: previewContactCaseMerge
@@ -29300,7 +29334,7 @@ paths:
 
   /dedupe/contact-cases/{contact_id}/merge:
     parameters:
-      - { name: contact_id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: contact_id, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: archiveContact }
     post:
       tags: [Contacts]
       operationId: mergeContactCase
@@ -30815,6 +30849,7 @@ paths:
         schema: { type: string, enum: [contact, company, deal, lead, project, activity] }
       - $ref: '#/components/parameters/Id'
       - name: audit_id
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -31728,7 +31763,7 @@ paths:
 
   /retention/restrictions/{activityId}/release:
     parameters:
-      - { name: activityId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: activityId, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: archiveActivity }
     post:
       tags: [Compliance]
       operationId: releaseRestrictedActivity
@@ -31764,7 +31799,7 @@ paths:
         '503': { $ref: '#/components/responses/RetryLater' }
   /retention/restrictions/{activityId}/pin:
     parameters:
-      - { name: activityId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: activityId, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: archiveActivity }
     post:
       tags: [Compliance]
       operationId: pinActivityToFloor
@@ -31899,7 +31934,7 @@ paths:
   /retention/legal-holds/{entityType}/{recordId}/place:
     parameters:
       - { name: entityType, in: path, required: true, schema: { $ref: '#/components/schemas/HeldEntityType' } }
-      - { name: recordId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: recordId, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
     post:
       tags: [Compliance]
       operationId: placeLegalHold
@@ -31932,7 +31967,7 @@ paths:
   /retention/legal-holds/{entityType}/{recordId}/lift:
     parameters:
       - { name: entityType, in: path, required: true, schema: { $ref: '#/components/schemas/HeldEntityType' } }
-      - { name: recordId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: recordId, in: path, required: true, schema: { type: string, format: uuid }, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
     post:
       tags: [Compliance]
       operationId: liftLegalHold
@@ -32221,6 +32256,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: suppressionId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -32282,6 +32318,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: suppressionId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -32394,6 +32431,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: suppressionId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -32504,6 +32542,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: overrideId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -32596,7 +32635,7 @@ paths:
               type: object
               required: [purpose_id]
               properties:
-                purpose_id: { type: string, format: uuid }
+                purpose_id: { type: string, format: uuid, x-names-record: archiveConsentPurpose }
                 language:
                   allOf: [{ $ref: '#/components/schemas/MailLanguage' }]
                   description: |
@@ -32865,6 +32904,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: event_id
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -32932,6 +32972,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: event_id
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -34370,6 +34411,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: sessionId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -35128,6 +35170,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: userId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -36374,6 +36417,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: participantId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -36412,6 +36456,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: participantId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -36445,6 +36490,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: participantId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -36640,6 +36686,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: threadId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -36674,6 +36721,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: threadId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -37133,6 +37181,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: lineItemId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -37895,6 +37944,7 @@ paths:
   /brief/items/{itemId}/act:
     parameters:
       - name: itemId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -39086,6 +39136,7 @@ paths:
       x-mcp-tool: { verb: search_report_evidence, tier: auto_execute, scope: read, served_by: registry }
       parameters:
         - name: run_id
+          x-names-record: false
           in: path
           required: true
           schema: { type: string, format: uuid }
@@ -39132,6 +39183,7 @@ paths:
       x-mcp-tool: { verb: explain_report_run_cell, router: read_reports, action: report_run_cell_records, tier: auto_execute, scope: read, served_by: route }
       parameters:
         - name: run_id
+          x-names-record: false
           in: path
           required: true
           schema: { type: string, format: uuid }
@@ -39744,6 +39796,7 @@ paths:
   /brief/items/{itemId}/dismiss:
     parameters:
       - name: itemId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -39775,6 +39828,7 @@ paths:
   /brief/items/{itemId}/snooze:
     parameters:
       - name: itemId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -39821,6 +39875,7 @@ paths:
   /brief/items/{itemId}/unsnooze:
     parameters:
       - name: itemId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -39951,11 +40006,12 @@ paths:
               required: [entity_type, entity_id, file]
               properties:
                 contract_id:
+                  x-names-record: archiveContract
                   type: string
                   format: uuid
                   description: 'The agreement this document is about (CONTRACT-DDL-5). Optional: most client paper is about no particular agreement.'
                 entity_type: { type: string, enum: [contact, company, deal, activity, lead, project] }
-                entity_id: { type: string, format: uuid }
+                entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, archiveActivity, disqualifyLead, archiveProject] }
                 file: { type: string, format: binary }
                 reuse_identical:
                   type: boolean
@@ -40149,6 +40205,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: attachmentId
+        x-names-record: deleteAttachment
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -40953,6 +41010,7 @@ paths:
   /me/sessions/{sessionId}:
     parameters:
       - name: sessionId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -43699,6 +43757,7 @@ paths:
     parameters:
       - $ref: '#/components/parameters/Id'
       - name: approvalId
+        x-names-record: false
         in: path
         required: true
         schema: { type: string, format: uuid }
@@ -44196,6 +44255,7 @@ components:
       schema: { type: string, maxLength: 64 }
     BundleId:
       name: bundle_id
+      x-names-record: false
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -44884,8 +44944,8 @@ components:
         takes the product default on a first write, so a caller turning a
         transition on cannot silently reset a bar somebody set.
       properties:
-        from_stage_id: { type: string, format: uuid }
-        to_stage_id: { type: string, format: uuid }
+        from_stage_id: { type: string, format: uuid, x-names-record: archiveStage }
+        to_stage_id: { type: string, format: uuid, x-names-record: archiveStage }
         mode:
           type: string
           enum: [propose, auto]
@@ -45119,8 +45179,8 @@ components:
         different pipelines, which would be a rule describing a move no deal
         can make.
       properties:
-        from_stage_id: { type: string, format: uuid }
-        to_stage_id: { type: string, format: uuid }
+        from_stage_id: { type: string, format: uuid, x-names-record: archiveStage }
+        to_stage_id: { type: string, format: uuid, x-names-record: archiveStage }
 
     AssuranceReviewDeliveries:
       type: object
@@ -45363,7 +45423,7 @@ components:
       required: [provider, model_id, input_per_mtok, output_per_mtok, cache_read_per_mtok, cache_write_per_mtok]
       properties:
         provider: { type: string }
-        model_id: { type: string }
+        model_id: { type: string, x-names-record: false }
         lane:
           type: string
           enum: [chat, embeddings, decisions]
@@ -45405,7 +45465,7 @@ components:
       properties:
         field: { type: string, enum: [origin, company_name, candidate_company_key], x-extensible-enum: true }
         equals: { type: string }
-        owner_id: { type: string, format: uuid }
+        owner_id: { type: string, format: uuid, x-names-record: false }
 
     LeadRoutingConfig:
       type: object
@@ -45432,7 +45492,7 @@ components:
       required: [automation_id, automation_version, selected]
       additionalProperties: false
       properties:
-        automation_id: { type: string, format: uuid }
+        automation_id: { type: string, format: uuid, x-names-record: deleteAutomation }
         automation_version: { $ref: '#/components/schemas/RowVersion' }
         selected:
           type: array
@@ -45461,7 +45521,7 @@ components:
       required: [id, version]
       additionalProperties: false
       properties:
-        id: { type: string, format: uuid, description: Accepted website source note. }
+        id: { type: string, format: uuid, description: Accepted website source note., x-names-record: archiveActivity }
         version: { $ref: '#/components/schemas/RowVersion' }
     WebsiteInquiryPreviewRequest:
       type: object
@@ -45469,7 +45529,7 @@ components:
       additionalProperties: false
       properties:
         policy: { $ref: '#/components/schemas/WebsiteInquiryPolicy' }
-        automation_id: { type: string, format: uuid }
+        automation_id: { type: string, format: uuid, x-names-record: deleteAutomation }
         automation_version: { $ref: '#/components/schemas/RowVersion' }
         selected:
           type: array
@@ -45501,10 +45561,10 @@ components:
       additionalProperties: false
       required: [chat_account_id, mode, routing, coordinator_id, due_in_days, timezone]
       properties:
-        chat_account_id: { type: string, format: uuid, description: 'The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.' }
+        chat_account_id: { type: string, format: uuid, description: 'The Telegram Business, WhatsApp or Zalo OA account the plan belongs to.', x-names-record: [disconnectTelegramBusinessConnection, disconnectWhatsAppConnection, disconnectZaloOAConnection] }
         mode: { $ref: '#/components/schemas/WebsiteInquiryMode' }
         routing: { $ref: '#/components/schemas/LeadRoutingConfig' }
-        coordinator_id: { type: string, format: uuid, description: 'Reader-team member who gets the reply task when no colleague of the plan can take it.' }
+        coordinator_id: { type: string, format: uuid, description: 'Reader-team member who gets the reply task when no colleague of the plan can take it.', x-names-record: false }
         due_in_days: { type: integer, minimum: 1, maximum: 30, default: 1, description: 'Calendar days after the message; due at the end of that day in timezone.' }
         timezone: { type: string, description: 'Saved IANA timezone for calendar-day deadlines.' }
     ChatConversationHandlingRequest:
@@ -45515,7 +45575,7 @@ components:
         name: { x-single-line: true, type: string, minLength: 1, maxLength: 200 }
         policy: { $ref: '#/components/schemas/ChatConversationPolicy' }
         enabled: { type: boolean }
-        automation_id: { type: string, format: uuid }
+        automation_id: { type: string, format: uuid, x-names-record: deleteAutomation }
         automation_version: { $ref: '#/components/schemas/RowVersion' }
     ChatConversationHandling:
       type: object
@@ -45534,7 +45594,7 @@ components:
         name: { x-single-line: true, type: string, minLength: 1, maxLength: 200 }
         policy: { $ref: '#/components/schemas/WebsiteInquiryPolicy' }
         enabled: { type: boolean }
-        automation_id: { type: string, format: uuid }
+        automation_id: { type: string, format: uuid, x-names-record: deleteAutomation }
         automation_version: { $ref: '#/components/schemas/RowVersion' }
       additionalProperties: false
     WebsiteInquiryHandling:
@@ -45550,9 +45610,9 @@ components:
       required: [mode, recipient_id]
       properties:
         mode: { type: string, enum: [take, assign_and_follow_up] }
-        recipient_id: { type: string, format: uuid }
+        recipient_id: { type: string, format: uuid, x-names-record: false }
         record_type: { type: string, enum: [lead, contact], description: Required when applying; use the record type from the preview. }
-        record_id: { type: string, format: uuid, description: Required when applying; use the record ID from the preview. }
+        record_id: { type: string, format: uuid, description: Required when applying; use the record ID from the preview., x-names-record: [disqualifyLead, archiveContact] }
         record_version:
           $ref: '#/components/schemas/RowVersion'
           description: Required when applying the assignment. Use the version returned by its preview.
@@ -45599,10 +45659,10 @@ components:
       additionalProperties: false
       required: [form_id, mode, routing, coordinator_id, task_title, due_in_days, timezone]
       properties:
-        form_id: { type: string, format: uuid }
+        form_id: { type: string, format: uuid, x-names-record: archiveWebForm }
         mode: { $ref: '#/components/schemas/WebsiteInquiryMode' }
         routing: { $ref: '#/components/schemas/LeadRoutingConfig' }
-        coordinator_id: { type: string, format: uuid, description: 'Eligible colleague who can read unowned leads and receives inquiries needing review.' }
+        coordinator_id: { type: string, format: uuid, description: 'Eligible colleague who can read unowned leads and receives inquiries needing review.', x-names-record: false }
         task_title: { type: string, minLength: 1, maxLength: 200 }
         due_in_days: { type: integer, minimum: 1, maximum: 30, default: 1, description: 'Calendar days after receipt; due at the end of that day in timezone.' }
         timezone: { type: string, description: 'Saved IANA timezone for calendar-day deadlines.' }
@@ -45698,8 +45758,8 @@ components:
           items: { type: string, maxLength: 300 }
           description: Required, and only allowed, for a `browser` form.
         lead_origin: { type: [string, 'null'] }
-        owner_id: { type: [string, 'null'], format: uuid }
-        product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.' }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Omit it or send null to capture leads with no product.', x-names-record: archiveProduct }
         field_map:
           type: object
           maxProperties: 40
@@ -45717,6 +45777,7 @@ components:
       properties:
         notify_owner: { type: boolean, description: Tell the final active owner about accepted posts through their notification preference. Defaults to false. }
         handling_automation_id:
+          x-names-record: deleteAutomation
           type: [string, 'null']
           format: uuid
           description: 'Explicit conversion to a reviewed inquiry policy for this form. Clear only through a reviewed return to legacy handling.'
@@ -45727,8 +45788,8 @@ components:
           maxItems: 20
           items: { type: string, maxLength: 300 }
         lead_origin: { type: [string, 'null'] }
-        owner_id: { type: [string, 'null'], format: uuid }
-        product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.' }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        product_id: { type: [string, 'null'], format: uuid, description: 'The product every lead this form creates is interested in. Send null to stop naming one.', x-names-record: archiveProduct }
         field_map:
           type: object
           maxProperties: 40
@@ -45891,6 +45952,7 @@ components:
       properties:
         state: { type: string, enum: [active, paused] }
         owner_id:
+          x-names-record: false
           type: string
           format: uuid
           description: >-
@@ -46698,7 +46760,9 @@ components:
         every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
         request routes, and a seat's own credential routes. Background jobs wait instead of
         running; they do not fail. A license that was refused, or is past its expiry, locks the
-        installation the same way with `license_lapsed`, also with no grace period.
+        installation the same way with `license_lapsed`. For a license past its expiry, a
+        read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+        describes.
       required: [started_at, ends_at, ended]
       properties:
         started_at:
@@ -46724,7 +46788,7 @@ components:
 
         The two results are the server's, so a client cannot arrive at a different answer
         than the one the installation acts on. `in_grace` says the license is past its expiry
-        and the module still accepts it. The installation is locked from `expiry` on, as
+        and the module still accepts it. The installation refuses changes from `expiry` on, as
         `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
         warning opens as long before `expiry` as the grace period runs after it. The module
         reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -46770,8 +46834,8 @@ components:
           type: boolean
           description: |
             The license is past `expiry` and the grace period still accepts it. The
-            installation is locked all the same; the license check refuses the license
-            only after `grace_until`.
+            installation refuses changes all the same, read-only for 10 days and locked after
+            them; the license check refuses the license only after `grace_until`.
         renewal_due:
           type: boolean
           description: |
@@ -46917,7 +46981,7 @@ components:
           format: date
           description: Optional administrator authorization for a separate history import, starting at midnight UTC on this day. Omission keeps future capture only. The mailbox owner must still preview and explicitly start the import, so a shared mailbox, which has no owner, refuses it.
 
-        connection_id: { type: string, format: uuid }
+        connection_id: { type: string, format: uuid, x-names-record: false }
         containers:
           type: array
           maxItems: 200
@@ -47569,6 +47633,7 @@ components:
           writeOnly: true
           description: Slack only. The app signing secret used to verify channel notifications. Stored sealed with the client secret.
         client_id:
+          x-names-record: false
           type: string
           minLength: 1
           maxLength: 512
@@ -47596,6 +47661,7 @@ components:
             population nobody vetted, and an empty field says the same thing without an alias a
             reader has to know to interpret.
         config_id:
+          x-names-record: false
           type: string
           maxLength: 512
           description: >-
@@ -48813,6 +48879,7 @@ components:
       description: The word this connector files what it captures under.
       properties:
         tag_id:
+          x-names-record: archiveTag
           type: [string, 'null']
           format: uuid
           description: |
@@ -50078,6 +50145,7 @@ components:
         kind: { $ref: '#/components/schemas/CaptureExclusionKind' }
         value: { type: string, maxLength: 320, description: 'An email address, or a bare domain.' }
         connection_id:
+          x-names-record: false
           type: string
           format: uuid
           description: |
@@ -50333,6 +50401,7 @@ components:
             remains only so a client that still sends it keeps working.
         redirect_uri: { type: string, format: uri, description: 'App page to return to after OAuth consent (OAuth providers).' }
         connection_id:
+          x-names-record: false
           type: string
           format: uuid
           description: |
@@ -50468,9 +50537,9 @@ components:
       properties:
         provider: { type: string, enum: [imap, graph, gmail] }
         address: { type: string, format: email, maxLength: 320, description: The mailbox address. Reconnecting the same address reuses its mailbox. }
-        reader_team_id: { type: string, format: uuid }
+        reader_team_id: { type: string, format: uuid, x-names-record: false }
         mail_visibility: { type: string, enum: [held, shared, classified], description: 'Absent starts a new mailbox `held` and keeps a reconnected one as it is. `classified` is refused with `422`.' }
-        backup_owner_id: { type: [string, 'null'], format: uuid, description: 'The backup owner. It must be an active member of the reader team who can hold work (else `422` `backup_owner_not_in_reader_team`). Absent names none on a new mailbox and keeps a reconnected one''s.' }
+        backup_owner_id: { type: [string, 'null'], format: uuid, description: 'The backup owner. It must be an active member of the reader team who can hold work (else `422` `backup_owner_not_in_reader_team`). Absent names none on a new mailbox and keeps a reconnected one''s.', x-names-record: false }
         imap: { $ref: '#/components/schemas/ImapCredentials' }
         graph: { $ref: '#/components/schemas/SharedGraphCredentials' }
         gmail: { $ref: '#/components/schemas/SharedGmailCredentials' }
@@ -50479,8 +50548,8 @@ components:
       description: The customer's own Entra app registration, which reads the mailbox with application permission.
       required: [tenant_id, client_id, client_secret]
       properties:
-        tenant_id: { type: string, maxLength: 253, writeOnly: true, description: 'The directory (tenant) id, or a verified domain of the tenant. Never a multi-tenant alias.' }
-        client_id: { type: string, maxLength: 128, writeOnly: true, description: The application (client) id. }
+        tenant_id: { type: string, maxLength: 253, writeOnly: true, description: 'The directory (tenant) id, or a verified domain of the tenant. Never a multi-tenant alias.', x-names-record: false }
+        client_id: { type: string, maxLength: 128, writeOnly: true, description: The application (client) id., x-names-record: false }
         client_secret: { type: string, maxLength: 1024, writeOnly: true, description: 'A client secret of the app. Sealed to the vault; never returned.' }
     SharedGmailCredentials:
       type: object
@@ -50492,10 +50561,10 @@ components:
       type: object
       required: [confirm]
       properties:
-        reader_team_id: { type: string, format: uuid, description: 'The team that reads the mailbox from now on, its whole history included.' }
+        reader_team_id: { type: string, format: uuid, description: 'The team that reads the mailbox from now on, its whole history included.', x-names-record: false }
         mail_visibility: { type: string, enum: [held, shared, classified], description: '`classified` is refused with `422`.' }
         apply_to_history: { type: boolean, description: 'Also narrow mail already captured when the visibility moves to `held`. Absent or false leaves it as it is.' }
-        backup_owner_id: { type: [string, 'null'], format: uuid, description: 'The backup owner from now on. It must be an active member of the reader team who can hold work (else `422` `backup_owner_not_in_reader_team`). Null removes it; absent leaves it as it is.' }
+        backup_owner_id: { type: [string, 'null'], format: uuid, description: 'The backup owner from now on. It must be an active member of the reader team who can hold work (else `422` `backup_owner_not_in_reader_team`). Null removes it; absent leaves it as it is.', x-names-record: false }
         reply_enabled: { type: boolean, description: 'True lets every live member of the reader team send mail with this mailbox as its From address. The installation''s own grant must already allow it: an application permission to send for a Microsoft mailbox, a delegation that includes the send scope for a Google one. False ends it. An `imap` mailbox is refused with `422` `shared_mailbox_cannot_send`.' }
         confirm: { type: boolean, description: 'Must be true when the readers or the visibility change: such a change moves every message the mailbox captured to other readers.' }
     SharedMailboxHistoryImportRequest:
@@ -50549,6 +50618,7 @@ components:
         window: { type: string, enum: [none, 3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: 'Bounded mail-history window, up to ten years. The default UI selection is six months.' }
         folder_ids:
           type: array
+          x-names-record: false
           maxItems: 200
           items: { type: string, minLength: 1 }
           description: Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.
@@ -50632,6 +50702,7 @@ components:
         window: { type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], description: '`none` is expressed by never calling this op. Widen-only versus a prior run.' }
         folder_ids:
           type: array
+          x-names-record: false
           maxItems: 200
           items: { type: string, minLength: 1 }
           description: Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run.
@@ -50664,6 +50735,7 @@ components:
         file_ref: { type: string, description: 'From `uploadConnectorHistoryFile`.' }
         folder_ids:
           type: array
+          x-names-record: false
           items: { type: string }
           description: 'The folders to read, as the preview lists them. Absent or empty reads the default selection.'
     BackfillStatus:
@@ -50675,6 +50747,8 @@ components:
         backfill_id: { type: [string, 'null'], format: uuid }
         window: { type: [string, 'null'], enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m, null], x-extensible-enum: true }
         file_name: { type: [string, 'null'], description: 'Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.' }
+        file_ref: { type: [string, 'null'], description: 'Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`.' }
+        folder_ids: { type: array, items: { type: string }, description: 'Set with `file_ref`: the folders the run reads. Empty means the default selection.' }
         offered_windows:
           type: array
           items: { type: string, enum: [3m, 6m, 12m, 24m, 36m, 60m, 84m, 120m], x-extensible-enum: true }
@@ -51078,7 +51152,7 @@ components:
       type: object
       properties:
         note: { type: [string, 'null'], maxLength: 2000 }
-        previous_review_id: { type: [string, 'null'], format: uuid }
+        previous_review_id: { type: [string, 'null'], format: uuid, x-names-record: false }
 
     DecideLegalReviewRequest:
       type: object
@@ -51153,13 +51227,13 @@ components:
       type: object
       description: 'The caller''s corrections. An omitted field keeps the suggestion''s value.'
       properties:
-        existing_deal_id: { type: string, format: uuid, description: 'Link this evidence to a live deal at the same company instead of creating one. Requires permission to update that deal; cannot be combined with corrections.' }
+        existing_deal_id: { type: string, format: uuid, description: 'Link this evidence to a live deal at the same company instead of creating one. Requires permission to update that deal; cannot be combined with corrections.', x-names-record: archiveDeal }
         name: { x-single-line: true, type: string, minLength: 1, description: 'Without one the deal is named after the company.' }
         amount_minor: { type: integer, format: int64, minimum: 0 }
         no_amount: { type: boolean, description: 'Open the deal with no amount, dropping the one the suggestion proposed. Refused together with amount_minor or currency.' }
         currency: { type: string, pattern: '^[A-Z]{3}$' }
-        stage_id: { type: string, format: uuid, description: 'Any open stage; the deal opens in that stage''s pipeline.' }
-        owner_id: { type: string, format: uuid }
+        stage_id: { type: string, format: uuid, description: 'Any open stage; the deal opens in that stage''s pipeline.', x-names-record: archiveStage }
+        owner_id: { type: string, format: uuid, x-names-record: false }
         close_date: { type: string, format: date, description: 'A date the caller chose. Without one the deal carries the suggestion''s date, marked provisional.' }
       additionalProperties: false
     DismissDealSuggestionRequest:
@@ -51237,7 +51311,7 @@ components:
       required: [disposition]
       properties:
         disposition: { type: string, enum: [merge, not_a_duplicate] }
-        winner_id: { type: [string, 'null'], format: uuid, description: 'Required for merge: the surviving record, which must be one of the pair.' }
+        winner_id: { type: [string, 'null'], format: uuid, description: 'Required for merge: the surviving record, which must be one of the pair.', x-names-record: [archiveContact, archiveCompany] }
     DedupeEvidence:
       type: object
       description: One field of a pair's detection-time evidence.
@@ -51365,14 +51439,15 @@ components:
       properties:
         revision: { type: string, description: The case revision the reviewer looked at. }
         member_ids:
+          x-names-record: archiveContact
           type: array
           minItems: 2
           maxItems: 25
           uniqueItems: true
           description: The members the reviewer says are duplicates of one another. They must be connected by open pairs, and no two of them may carry a `not_a_duplicate` pair.
           items: { type: string, format: uuid }
-        survivor_id: { type: string, format: uuid, description: 'The record that remains. Its values win where two members disagree.' }
-        owner_id: { type: string, format: uuid, description: 'Who owns the remaining contact: the live owner of one of the selected members.' }
+        survivor_id: { type: string, format: uuid, description: 'The record that remains. Its values win where two members disagree.', x-names-record: archiveContact }
+        owner_id: { type: string, format: uuid, description: 'Who owns the remaining contact: the live owner of one of the selected members.', x-names-record: false }
         prefer: { $ref: '#/components/schemas/ContactCasePreference' }
     ContactCasePreference:
       type: object
@@ -52087,7 +52162,7 @@ components:
       additionalProperties: false
       required: [legalEntityId]
       properties:
-        legalEntityId: { type: string, format: uuid, description: 'A live entity from `listLegalEntities`.' }
+        legalEntityId: { type: string, format: uuid, description: 'A live entity from `listLegalEntities`.', x-names-record: archiveLegalEntity }
     UpdateBusinessChatCaptureRequest:
       type: object
       additionalProperties: false
@@ -52211,9 +52286,9 @@ components:
       type: object
       required: [oaId, appId, displayName, appSecret, oaSecretKey, accessToken, refreshToken, readerTeamId]
       properties:
-        readerTeamId: { type: string, format: uuid, description: 'The team that reads the account''s messages. The account''s seat starts `held`: only this team reads them until an admin shares them.' }
-        oaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
-        appId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
+        readerTeamId: { type: string, format: uuid, description: 'The team that reads the account''s messages. The account''s seat starts `held`: only this team reads them until an admin shares them.', x-names-record: false }
+        oaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
+        appId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
         displayName: { type: string, minLength: 1, maxLength: 200 }
         appSecret:
           type: string
@@ -52241,7 +52316,7 @@ components:
       required: [event_name, timestamp]
       additionalProperties: false
       properties:
-        app_id: { type: string }
+        app_id: { type: string, x-names-record: false }
         event_name: { type: string, description: 'For example `user_send_text` or `oa_send_text`.' }
         timestamp: { type: string, description: 'Milliseconds since the epoch, as the text the signature covers.' }
     ZaloWebhookReceipt:
@@ -52291,12 +52366,12 @@ components:
     ApproveTelegramBusinessConnectionRequest:
       type: object
       properties:
-        readerTeamId: { type: string, format: uuid, description: The team that reads the account's messages. }
+        readerTeamId: { type: string, format: uuid, description: The team that reads the account's messages., x-names-record: false }
     UpdateTelegramBusinessConnectionVisibilityRequest:
       type: object
       required: [mail_visibility, confirm]
       properties:
-        readerTeamId: { type: string, format: uuid, description: The team that reads the account. Omit to keep the current team. }
+        readerTeamId: { type: string, format: uuid, description: The team that reads the account. Omit to keep the current team., x-names-record: false }
         mail_visibility: { type: string, enum: [held, shared, classified], description: '`classified` is refused with `422`.' }
         confirm: { type: boolean, description: 'Must be true: the change decides what every reader of the seat sees.' }
     TelegramBusinessConnectionListResponse:
@@ -52376,9 +52451,9 @@ components:
       type: object
       required: [wabaId, phoneNumberId, displayPhoneNumber, accessToken, appSecret, readerTeamId]
       properties:
-        readerTeamId: { type: string, format: uuid, description: 'The team that reads the number''s messages. The number''s seat starts `held`: only this team reads them until an admin shares them.' }
-        wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
-        phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
+        readerTeamId: { type: string, format: uuid, description: 'The team that reads the number''s messages. The number''s seat starts `held`: only this team reads them until an admin shares them.', x-names-record: false }
+        wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
+        phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
         displayPhoneNumber: { type: string, minLength: 1, maxLength: 64 }
         accessToken:
           type: string
@@ -52423,7 +52498,7 @@ components:
       type: object
       required: [wabaId, accessToken]
       properties:
-        wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
+        wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
         accessToken:
           type: string
           minLength: 1
@@ -52452,9 +52527,9 @@ components:
       additionalProperties: false
       required: [wabaId, phoneNumberId, readerTeamId]
       properties:
-        wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
-        phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
-        readerTeamId: { type: string, format: uuid, description: The team that reads the number's messages. }
+        wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
+        phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
+        readerTeamId: { type: string, format: uuid, description: The team that reads the number's messages., x-names-record: false }
     WhatsAppSetupResult:
       type: object
       required: [subscribedNow, number, platform]
@@ -52531,13 +52606,13 @@ components:
           type: string
           enum: [url_verification, message.created, thread.replied, message.updated, message.deleted, channel.archived]
         challenge: { type: string, maxLength: 500, description: The value a URL check expects back. }
-        workspace_id: { type: string, description: The Dispact team; it must be the connected bot's team. }
+        workspace_id: { type: string, description: The Dispact team; it must be the connected bot's team., x-names-record: false }
         channel_slug: { type: string }
-        channel_id: { type: string, maxLength: 1024, description: Immutable channel identity when supported by the source. }
-        root_message_id: { type: string, maxLength: 1024, description: Immutable conversation root identity when supported by the source. }
+        channel_id: { type: string, maxLength: 1024, description: Immutable channel identity when supported by the source., x-names-record: false }
+        root_message_id: { type: string, maxLength: 1024, description: Immutable conversation root identity when supported by the source., x-names-record: false }
         seq: { type: integer, description: 'The highest message sequence of the burst. Margince reads the history itself and uses the notice only as a signal.' }
-        message_id: { type: string }
-        event_id: { type: string }
+        message_id: { type: string, x-names-record: false }
+        event_id: { type: string, x-names-record: false }
         ts: { type: string, format: date-time, description: When the burst's newest event happened. }
     DispactChannelEventReceipt:
       type: object
@@ -52697,7 +52772,7 @@ components:
       required: [record_type, record_id]
       properties:
         record_type: { $ref: '#/components/schemas/ChannelLinkRecordType' }
-        record_id: { type: string, format: uuid }
+        record_id: { type: string, format: uuid, x-names-record: [archiveCompany, archiveDeal, archiveProject] }
     MessengerContext:
       type: "object"
       additionalProperties: false
@@ -52734,6 +52809,7 @@ components:
       required: []
       properties:
         conversation_id:
+          x-names-record: false
           type: "string"
           maxLength: 1024
         members:
@@ -52747,9 +52823,9 @@ components:
       additionalProperties: false
       required: [conversation_id, message_ids]
       properties:
-        conversation_id: { type: string, minLength: 1, maxLength: 1024 }
-        root_id: { type: string, maxLength: 1024 }
-        message_ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 1024 } }
+        conversation_id: { type: string, minLength: 1, maxLength: 1024, x-names-record: false }
+        root_id: { type: string, maxLength: 1024, x-names-record: false }
+        message_ids: { type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 1024 }, x-names-record: false }
     MessengerOutcomeDraft:
       type: object
       additionalProperties: false
@@ -52859,9 +52935,11 @@ components:
         - "audience_key"
       properties:
         acknowledged_request_id:
+          x-names-record: false
           type: "string"
           format: "uuid"
         request_id:
+          x-names-record: false
           type: "string"
           format: "uuid"
         grant_version:
@@ -52870,9 +52948,11 @@ components:
           minimum: 1
           maximum: 9007199254740991
         conversation_id:
+          x-names-record: false
           type: "string"
           maxLength: 1024
         root_id:
+          x-names-record: false
           type: "string"
           maxLength: 1024
         text:
@@ -53041,10 +53121,10 @@ components:
       additionalProperties: false
       required: [link_id, action, acknowledged, delivery_ids]
       properties:
-        link_id: { type: string, format: uuid }
+        link_id: { type: string, format: uuid, x-names-record: unlinkChannel }
         action: { type: string, enum: [skip_unknown, restart_card] }
         acknowledged: { type: boolean }
-        delivery_ids: { type: array, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid } }
+        delivery_ids: { type: array, maxItems: 100, uniqueItems: true, items: { type: string, format: uuid }, x-names-record: false }
     ChannelSyncHealth:
       type: object
       additionalProperties: false
@@ -53184,6 +53264,7 @@ components:
       required: [mode]
       properties:
         root_id:
+          x-names-record: false
           type: string
           minLength: 1
           maxLength: 1024
@@ -53208,12 +53289,13 @@ components:
       additionalProperties: false
       minProperties: 1
       properties:
-        expected_link_id: { type: string, format: uuid }
+        expected_link_id: { type: string, format: uuid, x-names-record: unlinkChannel }
         expected_version: { type: integer, format: int64 }
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
         save_channel_updates: { type: boolean }
         send_crm_updates: { type: boolean }
         root_id:
+          x-names-record: false
           type: string
           minLength: 1
           maxLength: 1024
@@ -53545,6 +53627,7 @@ components:
         on_duplicate:
           $ref: '#/components/schemas/ImportOnDuplicate'
         context_tag_id:
+          x-names-record: archiveTag
           type: string
           format: uuid
           description: |
@@ -53577,7 +53660,7 @@ components:
       required: [type, id]
       properties:
         type: { type: string, enum: [contact], x-extensible-enum: true }
-        id:   { type: string, format: uuid }
+        id:   { type: string, format: uuid, x-names-record: [archiveContact] }
 
     ImportOnDuplicate:
       type: string
@@ -53834,6 +53917,7 @@ components:
         on_duplicate:   { $ref: '#/components/schemas/ImportOnDuplicate' }
         on_broken_link: { $ref: '#/components/schemas/ImportOnBrokenLink' }
         context_tag_id:
+          x-names-record: archiveTag
           type: [string, 'null']
           format: uuid
           description: 'The tag every created record is filed under; `null` files them under none.'
@@ -54084,6 +54168,7 @@ components:
       required: [recipient_user_id, kind]
       properties:
         recipient_user_id:
+          x-names-record: false
           type: string
           format: uuid
           description: |
@@ -54098,6 +54183,7 @@ components:
             The coach's own words, shown beneath the kind's headline. Optional: without one the
             notice still says what it is about, which is why the kind is closed and this is not.
         deal_id:
+          x-names-record: archiveDeal
           type: string
           format: uuid
           description: |
@@ -55471,6 +55557,7 @@ components:
         salutation: { $ref: '#/components/schemas/Salutation' }
         full_name: { x-single-line: true, type: string, maxLength: 120 }
         created_from_activity_id:
+          x-names-record: archiveActivity
           type: [string, 'null']
           format: uuid
           description: >-
@@ -55481,7 +55568,7 @@ components:
         first_name: { x-single-line: true, type: [string, 'null'], maxLength: 120 }
         last_name: { x-single-line: true, type: [string, 'null'], maxLength: 120 }
         title: { x-single-line: true, type: [string, 'null'], maxLength: 120 }
-        owner_id: { type: [string, 'null'], format: uuid }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         linkedin_url:
           type: [string, 'null']
           description: 'The contact''s LinkedIn profile link (https://www.linkedin.com/in/<name>). Writes the same stored value as `social.linkedin`; a request naming both with different profiles is refused with 422 `linkedin_url_conflicts_with_social`.'
@@ -55499,11 +55586,12 @@ components:
           maxItems: 25
           items: { $ref: '#/components/schemas/ContactPhoneInput' }
         source: { type: string, enum: [api, automation, capture, import, manual, webform], x-go-type: string, description: 'The channel this contact arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the contact''s id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.' }
-        source_id: { type: [string, 'null'], maxLength: 128, description: 'The id this contact has in source_system. Needs source_system, and the pair is unique: a second contact with the same pair is 409.' }
+        source_id: { type: [string, 'null'], maxLength: 128, description: 'The id this contact has in source_system. Needs source_system, and the pair is unique: a second contact with the same pair is 409.', x-names-record: false }
         source_system: { type: [string, 'null'], maxLength: 128, description: 'Which external system this record came from, when a caller imported it. The reserved mirror: namespace is refused on this wire except for a declared importer: a signed-in human holding import_run:create (an agent carrying those grants is still refused).' }
-        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.' }
+        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.', x-names-record: false }
         source_author_name: { type: [string, 'null'], maxLength: 200, description: 'The source system''s own spelling of who wrote this record. Same door as source_author_id: a declared importer only, beside a source_system. Kept when a seat is also named, so the name survives the seat.' }
         convert_lead_ids:
+          x-names-record: disqualifyLead
           type: array
           items: { type: string, format: uuid }
           description: |
@@ -55514,6 +55602,7 @@ components:
             whole write. An agent sending this field is refused with 422
             `convert_needs_a_human`: an agent converts with `promote_lead`.
         company_id:
+          x-names-record: archiveCompany
           type: [string, 'null']
           format: uuid
           description: An existing company this contact works at now. Not with `company_name`.
@@ -55547,6 +55636,7 @@ components:
         full_name: { x-single-line: true, type: string }
         title: { x-single-line: true, type: [string, 'null'] }
         company_id:
+          x-names-record: archiveCompany
           type: [string, 'null']
           format: uuid
           description: An existing employer. Wins over `company_name` when both arrive.
@@ -55562,6 +55652,7 @@ components:
         email: { type: [string, 'null'], maxLength: 254, format: email, description: 'Refused with 422 `email_names_no_one` when the local part names a sending system, as ContactEmailInput.email is.' }
         phone: { type: [string, 'null'] }
         convert_lead_ids:
+          x-names-record: disqualifyLead
           type: array
           items: { type: string, format: uuid }
           description: |
@@ -55595,6 +55686,7 @@ components:
       description: The employer to attach. Exactly one of `company_id` and `company_name`.
       properties:
         company_id:
+          x-names-record: archiveCompany
           type: [string, 'null']
           format: uuid
           description: An existing company to link.
@@ -55662,6 +55754,7 @@ components:
       required: [contact_ids]
       properties:
         contact_ids:
+          x-names-record: archiveContact
           type: array
           minItems: 1
           maxItems: 50
@@ -55867,7 +55960,7 @@ components:
         first_name: { x-single-line: true, type: [string, 'null'], maxLength: 120 }
         last_name: { x-single-line: true, type: [string, 'null'], maxLength: 120 }
         title: { x-single-line: true, type: [string, 'null'], maxLength: 120 }
-        owner_id: { type: [string, 'null'], format: uuid }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         visibility:
           type: string
           enum: [workspace, owner]
@@ -55934,6 +56027,7 @@ components:
             contract's own remedy for that was to visit the contact page, because the write
             existed on create and nowhere else.
         convert_lead_ids:
+          x-names-record: disqualifyLead
           type: array
           items: { type: string, format: uuid }
           description: |
@@ -56318,16 +56412,16 @@ components:
         industry: { type: [string, 'null'], maxLength: 2000, description: 'An industry code, or text the server can map to one. Text that names no code stores no code and is kept in the description.' }
         size_band: { type: [string, 'null'], enum: [null, '1-10', '11-50', '51-200', '201-500', '501-1000', '1001-5000', '5000+'] }
         address: { $ref: '#/components/schemas/Address' }
-        owner_id: { type: [string, 'null'], format: uuid }
-        parent_company_id: { type: [string, 'null'], format: uuid }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        parent_company_id: { type: [string, 'null'], format: uuid, x-names-record: archiveCompany }
         domains:
           type: array
           maxItems: 100
           items: { $ref: '#/components/schemas/CompanyDomainInput' }
         source: { type: string, enum: [api, automation, capture, import, manual, webform], x-go-type: string, description: 'The channel this company arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the company''s id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.' }
         source_system: { type: [string, 'null'], maxLength: 128, description: 'Which external system this record came from, when a caller imported it. The reserved mirror: namespace is refused on this wire except for a declared importer: a signed-in human holding import_run:create (an agent carrying those grants is still refused).' }
-        source_id: { type: [string, 'null'], maxLength: 128, description: 'The id this company has in source_system. Needs source_system, and the pair is unique: a second company with the same pair is 409. Look a company up by it with the `source_system` and `source_id` filters on `listCompanies`.' }
-        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.' }
+        source_id: { type: [string, 'null'], maxLength: 128, description: 'The id this company has in source_system. Needs source_system, and the pair is unique: a second company with the same pair is 409. Look a company up by it with the `source_system` and `source_id` filters on `listCompanies`.', x-names-record: false }
+        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.', x-names-record: false }
         source_author_name: { type: [string, 'null'], maxLength: 200, description: 'The source system''s own spelling of who wrote this record. Same door as source_author_id: a declared importer only, beside a source_system. Kept when a seat is also named, so the name survives the seat.' }
       additionalProperties: true
       x-extension: true
@@ -56348,9 +56442,10 @@ components:
         industry: { type: [string, 'null'], maxLength: 2000, description: 'An industry code, or text the server can map to one. Text that names no code stores no code and is kept in the description.' }
         size_band: { type: [string, 'null'], enum: [null, '1-10', '11-50', '51-200', '201-500', '501-1000', '1001-5000', '5000+'] }
         address: { $ref: '#/components/schemas/Address' }
-        owner_id: { type: [string, 'null'], format: uuid }
-        parent_company_id: { type: [string, 'null'], format: uuid }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        parent_company_id: { type: [string, 'null'], format: uuid, x-names-record: archiveCompany }
         assess_against_entity_id:
+          x-names-record: archiveLegalEntity
           type: [string, 'null']
           format: uuid
           description: |
@@ -57235,8 +57330,8 @@ components:
       required: [external_id, company_id]
       additionalProperties: false
       properties:
-        external_id: { type: string, minLength: 1, maxLength: 200 }
-        company_id: { type: string, format: uuid }
+        external_id: { type: string, minLength: 1, maxLength: 200, x-names-record: false }
+        company_id: { type: string, format: uuid, x-names-record: archiveCompany }
 
     ConfirmFinanceCustomerMatchesResponse:
       type: object
@@ -57249,7 +57344,7 @@ components:
       required: [company_id]
       additionalProperties: false
       properties:
-        company_id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid, x-names-record: archiveCompany }
 
     CustomerPayments:
       type: object
@@ -58813,7 +58908,7 @@ components:
         ended: { type: string, description: Corrected end as YYYY-MM or YYYY-MM-DD; empty clears an incorrect date. }
         action: { type: string, enum: [apply, resolve, dismiss], default: apply }
         key: { type: string, description: Episode key returned by the preview; required for resolve or dismiss. }
-        company_id: { type: string, format: uuid, description: Existing company explicitly selected by the user. }
+        company_id: { type: string, format: uuid, description: Existing company explicitly selected by the user., x-names-record: archiveCompany }
         domain: { type: string, description: Company website explicitly confirmed by the user; creates a missing company only after identity resolution. }
         employment_status: { type: string, enum: [current, former], description: Explicit user correction of this episode status. }
 
@@ -59523,7 +59618,7 @@ components:
         body:
           type: string
           description: What the claim says, in the reader's language.
-        source_activity_id: { type: string, format: uuid }
+        source_activity_id: { type: string, format: uuid, x-names-record: archiveActivity }
         source_quote:
           type: string
           description: The verbatim excerpt this was read from, never a summary of it.
@@ -60557,10 +60652,12 @@ components:
       required: [introducer_user_id, introduced_user_id, introduced_on, channel]
       properties:
         introducer_user_id:
+          x-names-record: false
           type: string
           format: uuid
           description: The colleague who made the introduction.
         introduced_user_id:
+          x-names-record: false
           type: string
           format: uuid
           description: The colleague who was introduced to the contact.
@@ -60587,12 +60684,14 @@ components:
       required: [introducer_user_id, route_type, internal_reason]
       properties:
         introducer_user_id:
+          x-names-record: false
           type: string
           format: uuid
           description: The colleague being asked.
         route_type:
           $ref: '#/components/schemas/ContactGraphRouteType'
         through_contact_id:
+          x-names-record: archiveContact
           type: string
           format: uuid
           description: >-
@@ -60637,6 +60736,7 @@ components:
           maxLength: 2000
           description: The colleague's words. Shown to the requester as given.
         suggested_user_id:
+          x-names-record: false
           type: string
           format: uuid
           description: 'Required for `suggest_other`: suggesting somebody else without naming them is not an answer.'
@@ -60649,6 +60749,7 @@ components:
       required: [version]
       properties:
         source_activity_id:
+          x-names-record: archiveActivity
           type: string
           format: uuid
           description: >-
@@ -60905,7 +61006,7 @@ components:
           type: string
           description: The record the claim is about. One ledger across all four, so a correction made on one screen binds on the others.
           enum: [company, contact, deal, lead]
-        subject_id: { type: string, format: uuid }
+        subject_id: { type: string, format: uuid, x-names-record: [archiveCompany, archiveContact, archiveDeal, disqualifyLead] }
         claim_kind:
           type: string
           enum: [profile_field, inferred_kpi, next_step, signal, research_claim]
@@ -61360,7 +61461,7 @@ components:
         Replaying the same accepted observation returns its original task.
       required: [deal_id, rule, policy_version, basis_fingerprint, checked_at]
       properties:
-        deal_id: { type: string, format: uuid }
+        deal_id: { type: string, format: uuid, x-names-record: archiveDeal }
         rule: { type: string }
         policy_version: { type: string }
         basis_fingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
@@ -62175,6 +62276,7 @@ components:
       additionalProperties: false
       properties:
         to_stage_id:
+          x-names-record: archiveStage
           type: string
           format: uuid
           description: The stage to move to. Its semantic decides whether the move is confirm-first.
@@ -62199,6 +62301,7 @@ components:
           type: integer
           description: The deal's version the move was decided on. A deal that has changed since is refused.
         approval_id:
+          x-names-record: false
           type: string
           format: uuid
           description: The approval a human gave this exact call, on its retry.
@@ -63294,7 +63397,7 @@ components:
       properties:
         name: { x-single-line: true, type: string, minLength: 1, maxLength: 120 }
         description: { type: [string, 'null'], maxLength: 20000 }
-        owner_id: { type: [string, 'null'], format: uuid, description: Defaults to the caller. }
+        owner_id: { type: [string, 'null'], format: uuid, description: Defaults to the caller., x-names-record: false }
         objective_metric: { $ref: '#/components/schemas/ReportingMetricID' }
         target_value: { type: [integer, 'null'], format: int64, minimum: 1 }
         deadline: { type: string, format: date }
@@ -63324,8 +63427,8 @@ components:
       required: [decision, deal_id, owner_id, review_on]
       properties:
         decision: { type: string, minLength: 1, maxLength: 500 }
-        deal_id: { type: string, format: uuid }
-        owner_id: { type: string, format: uuid }
+        deal_id: { type: string, format: uuid, x-names-record: archiveDeal }
+        owner_id: { type: string, format: uuid, x-names-record: false }
         review_on: { type: string, format: date }
         expected_result: { type: string, maxLength: 2000, description: The observable result the owner expects by the review date. }
       additionalProperties: false
@@ -63387,7 +63490,7 @@ components:
         year: { type: integer, minimum: 2000, maximum: 2200 }
         month: { type: integer, minimum: 1, maximum: 12, description: "Required with `period: month`." }
         scope_kind: { type: string, enum: [owner, team], description: "Absent reads the caller's own figures." }
-        scope_id: { type: string, format: uuid }
+        scope_id: { type: string, format: uuid, x-names-record: false }
         refresh: { type: boolean, description: "Ask the model again, whatever is kept." }
       additionalProperties: false
     SalesAssessment:
@@ -63600,7 +63703,7 @@ components:
       required: [record_type, record_id]
       properties:
         record_type: { type: string, enum: [lead, deal] }
-        record_id: { type: string, format: uuid }
+        record_id: { type: string, format: uuid, x-names-record: [disqualifyLead, archiveDeal] }
       additionalProperties: false
     SalesInitiativeMember:
       type: object
@@ -63659,7 +63762,7 @@ components:
       type: object
       required: [product_id]
       properties:
-        product_id: { type: string, format: uuid }
+        product_id: { type: string, format: uuid, x-names-record: archiveProduct }
         amount_minor: { type: [integer, 'null'], format: int64, minimum: 0, description: 'The value allocated to the product in the currency of the deal. Omit to name the product without an amount.' }
       additionalProperties: false
     ReplaceDealProductsRequest:
@@ -63742,7 +63845,7 @@ components:
         expected_revision: { type: integer, format: int64, minimum: 0 }
         replace_estimate: { type: boolean, description: 'Replace the value a human typed with the lines. Required while the deal holds one.' }
         currency: { type: string, pattern: '^[A-Z]{3}$', description: 'The currency of the lines. Defaults to the deal''s; required on a deal with none. Every line of a deal shares one.' }
-        product_id: { type: [string, 'null'], format: uuid }
+        product_id: { type: [string, 'null'], format: uuid, x-names-record: archiveProduct }
         description: { type: [string, 'null'], maxLength: 20000 }
         unit: { type: [string, 'null'], maxLength: 120 }
         quantity: { type: [number, 'null'], format: double, description: '> 0, up to 3 decimal places. Omit while unknown.' }
@@ -63845,12 +63948,12 @@ components:
         # and the refusal that keeps a project's last company on it. The server
         # refuses the kind here, and the enum says so before a caller tries.
         kind: { type: string, enum: [employment, deal_stakeholder, project_stakeholder, partner_of, referred_by, co_sell_with, works_with, billing_contact] }
-        contact_id: { type: [string, 'null'], format: uuid }
-        company_id: { type: [string, 'null'], format: uuid }
-        counterparty_company_id: { type: [string, 'null'], format: uuid }
-        counterparty_contact_id: { type: [string, 'null'], format: uuid }
-        deal_id: { type: [string, 'null'], format: uuid }
-        project_id: { type: [string, 'null'], format: uuid }
+        contact_id: { type: [string, 'null'], format: uuid, x-names-record: archiveContact }
+        company_id: { type: [string, 'null'], format: uuid, x-names-record: archiveCompany }
+        counterparty_company_id: { type: [string, 'null'], format: uuid, x-names-record: archiveCompany }
+        counterparty_contact_id: { type: [string, 'null'], format: uuid, x-names-record: archiveContact }
+        deal_id: { type: [string, 'null'], format: uuid, x-names-record: archiveDeal }
+        project_id: { type: [string, 'null'], format: uuid, x-names-record: archiveProject }
         role: { type: [string, 'null'] }
         # No `default`. The server decides this field when it is OMITTED — an
         # employment for somebody with no other current one becomes their
@@ -64243,10 +64346,10 @@ components:
         amount_minor: { type: [integer, 'null'], format: int64, minimum: 0, description: 'The deal''s one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.' }
         currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
         expected_arr_minor: { type: [integer, 'null'], format: int64, description: 'Expected annual recurring revenue in minor units of `currency`. Null means no recurring component, which is not zero.' }
-        pipeline_id: { type: string, format: uuid }
-        stage_id: { type: string, format: uuid }
-        company_id: { type: [string, 'null'], format: uuid }
-        partner_company_id: { type: [string, 'null'], format: uuid, description: 'The partner this deal is attributed to at birth. The company must have a live `partner` row (else 422 `not_a_partner`), and the caller must be able to read it.' }
+        pipeline_id: { type: string, format: uuid, x-names-record: archivePipeline }
+        stage_id: { type: string, format: uuid, x-names-record: archiveStage }
+        company_id: { type: [string, 'null'], format: uuid, x-names-record: archiveCompany }
+        partner_company_id: { type: [string, 'null'], format: uuid, description: 'The partner this deal is attributed to at birth. The company must have a live `partner` row (else 422 `not_a_partner`), and the caller must be able to read it.', x-names-record: archiveCompany }
         partner_attribution:
           type: [string, 'null']
           enum: [sourced, influenced, null]
@@ -64289,13 +64392,13 @@ components:
             An active key from `/acquisition-sources`. A retired key is refused for a NEW
             assignment (422 `acquisition_source_retired`) but a deal already holding one keeps it
             through unrelated edits. Null clears it.
-        project_id: { type: [string, 'null'], format: uuid, description: 'The body of work this deal belongs to; must name the same company as the deal.' }
-        owner_id: { type: [string, 'null'], format: uuid }
+        project_id: { type: [string, 'null'], format: uuid, description: 'The body of work this deal belongs to; must name the same company as the deal.', x-names-record: archiveProject }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         expected_close_date: { type: [string, 'null'], format: date, description: 'Deals are born open, so a date before today is rejected 422 (INV-CLOSE-PAST, formulas §11).' }
         source: { type: string, enum: [api, automation, capture, import, manual, webform], x-go-type: string, description: 'The channel this record arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the record''s id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.' }
         source_system: { type: [string, 'null'], maxLength: 128, description: 'Which external system this record came from, when a caller imported it. The reserved mirror: namespace is refused on this wire except for a declared importer: a signed-in human holding import_run:create (an agent carrying those grants is still refused).' }
-        source_id: { type: [string, 'null'], maxLength: 128, description: 'The id this deal has in source_system. Needs source_system, and the pair is unique: a second deal with the same pair is 409. Look a deal up by it with the `source_system` and `source_id` filters on `listDeals`.' }
-        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.' }
+        source_id: { type: [string, 'null'], maxLength: 128, description: 'The id this deal has in source_system. Needs source_system, and the pair is unique: a second deal with the same pair is 409. Look a deal up by it with the `source_system` and `source_id` filters on `listDeals`.', x-names-record: false }
+        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.', x-names-record: false }
         source_author_name: { type: [string, 'null'], maxLength: 200, description: 'The source system''s own spelling of who wrote this record. Same door as source_author_id: a declared importer only, beside a source_system. Kept when a seat is also named, so the name survives the seat.' }
       additionalProperties: true
       x-extension: true
@@ -64307,8 +64410,8 @@ components:
         amount_minor: { type: [integer, 'null'], format: int64, minimum: 0, description: 'The deal''s one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.' }
         currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
         expected_arr_minor: { type: [integer, 'null'], format: int64, description: 'Expected annual recurring revenue in minor units of `currency`. Null means no recurring component, which is not zero.' }
-        company_id: { type: [string, 'null'], format: uuid, description: 'The company this deal is for. Changing it is refused 422 (`deal_contracts_cross_company`) while contracts filed against the deal name another company, because a contract on a deal is visible through that deal alone. Archived contracts also count. Ask an administrator to correct the contract links before changing the company. An edit never changes a contract''s company; only a company merge does. Null clears the company and is not refused.' }
-        partner_company_id: { type: [string, 'null'], format: uuid, description: 'The partner who brought this deal. The company must have a live `partner` row (else 422 `not_a_partner`), and the caller must be able to read it. Null clears the attribution.' }
+        company_id: { type: [string, 'null'], format: uuid, description: 'The company this deal is for. Changing it is refused 422 (`deal_contracts_cross_company`) while contracts filed against the deal name another company, because a contract on a deal is visible through that deal alone. Archived contracts also count. Ask an administrator to correct the contract links before changing the company. An edit never changes a contract''s company; only a company merge does. Null clears the company and is not refused.', x-names-record: archiveCompany }
+        partner_company_id: { type: [string, 'null'], format: uuid, description: 'The partner who brought this deal. The company must have a live `partner` row (else 422 `not_a_partner`), and the caller must be able to read it. Null clears the attribution.', x-names-record: archiveCompany }
         partner_attribution:
           type: [string, 'null']
           enum: [sourced, influenced, null]
@@ -64351,8 +64454,8 @@ components:
             An active key from `/acquisition-sources`. A retired key is refused for a NEW
             assignment (422 `acquisition_source_retired`) but a deal already holding one keeps it
             through unrelated edits. Null clears it.
-        project_id: { type: [string, 'null'], format: uuid }
-        owner_id: { type: [string, 'null'], format: uuid }
+        project_id: { type: [string, 'null'], format: uuid, x-names-record: archiveProject }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         status: { type: string, enum: [open, won, lost], description: 'Refused 422 `set_by_advance`: closing a deal is `POST /deals/{id}/advance`.' }
         lost_reason: { type: [string, 'null'], description: 'Refused 422 `set_by_advance`; the reason travels with the advance to a lost stage.' }
         fx_rate_to_base: { type: [string, 'null'], description: 'Refused 422 `set_by_advance`; the rate is frozen by the advance that closes the deal.' }
@@ -64403,12 +64506,12 @@ components:
       type: object
       required: [pipeline_id]
       properties:
-        pipeline_id: { type: string, format: uuid, description: The live pipeline to move the deal to. It must differ from the deal's own. }
+        pipeline_id: { type: string, format: uuid, description: The live pipeline to move the deal to. It must differ from the deal's own., x-names-record: archivePipeline }
     AdvanceDealRequest:
       type: object
       required: [to_stage_id]
       properties:
-        to_stage_id: { type: string, format: uuid, description: Target stage (must belong to the deal's pipeline). }
+        to_stage_id: { type: string, format: uuid, description: Target stage (must belong to the deal's pipeline)., x-names-record: archiveStage }
         status: { type: string, enum: [open, won, lost], description: Set when advancing into a terminal stage. }
         lost_reason: { type: [string, 'null'], description: 'A free note on a loss. A move to a lost stage needs `lost_reason_code`, this note, or both.' }
         lost_reason_code:
@@ -64697,9 +64800,9 @@ components:
       x-extension: true
       required: [company_id, title]
       properties:
-        company_id: { type: string, format: uuid }
-        deal_id: { type: [string, 'null'], format: uuid }
-        project_id: { type: [string, 'null'], format: uuid }
+        company_id: { type: string, format: uuid, x-names-record: archiveCompany }
+        deal_id: { type: [string, 'null'], format: uuid, x-names-record: archiveDeal }
+        project_id: { type: [string, 'null'], format: uuid, x-names-record: archiveProject }
         contract_number: { type: [string, 'null'] }
         title: { x-single-line: true, type: string, minLength: 1 }
         value_minor: { type: [integer, 'null'], format: int64 }
@@ -64720,8 +64823,8 @@ components:
       x-extension: true
       description: 'Partial. Status is absent by design: it moves through changeContractStatus.'
       properties:
-        deal_id: { type: [string, 'null'], format: uuid }
-        project_id: { type: [string, 'null'], format: uuid }
+        deal_id: { type: [string, 'null'], format: uuid, x-names-record: archiveDeal }
+        project_id: { type: [string, 'null'], format: uuid, x-names-record: archiveProject }
         contract_number: { type: [string, 'null'] }
         title: { x-single-line: true, type: string, minLength: 1 }
         value_minor: { type: [integer, 'null'], format: int64 }
@@ -64771,8 +64874,8 @@ components:
         inherits, and a caller may not name one it cannot see.
       properties:
         title: { x-single-line: true, type: string, minLength: 1 }
-        deal_id: { type: [string, 'null'], format: uuid }
-        project_id: { type: [string, 'null'], format: uuid }
+        deal_id: { type: [string, 'null'], format: uuid, x-names-record: archiveDeal }
+        project_id: { type: [string, 'null'], format: uuid, x-names-record: archiveProject }
         contract_number: { type: [string, 'null'] }
         value_minor: { type: [integer, 'null'], format: int64 }
         currency: { type: [string, 'null'], minLength: 3, maxLength: 3 }
@@ -65248,19 +65351,19 @@ components:
       required: [name, company_id, source]
       properties:
         name: { x-single-line: true, type: string }
-        company_id: { type: string, format: uuid }
-        owner_id: { type: [string, 'null'], format: uuid }
+        company_id: { type: string, format: uuid, x-names-record: archiveCompany }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         description: { type: [string, 'null'] }
         started_at: { type: [string, 'null'], format: date }
         target_end_date: { type: [string, 'null'], format: date }
         source: { type: string, enum: [api, automation, capture, import, manual, webform], x-go-type: string, description: 'The channel this record arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the record''s id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.' }
-        source_id: { type: [string, 'null'], maxLength: 128, description: 'The id this project has in source_system. Needs source_system, and the pair is unique: a second project with the same pair is 409.' }
+        source_id: { type: [string, 'null'], maxLength: 128, description: 'The id this project has in source_system. Needs source_system, and the pair is unique: a second project with the same pair is 409.', x-names-record: false }
         source_system: { type: [string, 'null'], maxLength: 128, description: 'Which external system this record came from, when a caller imported it. The reserved mirror: namespace is refused on this wire except for a declared importer: a signed-in human holding import_run:create (an agent carrying those grants is still refused).' }
-        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.' }
+        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.', x-names-record: false }
         source_author_name: { type: [string, 'null'], maxLength: 200, description: 'The source system''s own spelling of who wrote this record. Same door as source_author_id: a declared importer only, beside a source_system. Kept when a seat is also named, so the name survives the seat.' }
         key: { type: [string, 'null'], maxLength: 24, description: 'The key the creator chose; omitted or null to have the server mint one. Read-only after create.' }
         phase: { type: [string, 'null'], enum: [initiative, pursuing, delivering, null], description: 'The phase the project starts in; initiative when omitted.' }
-        deal_id: { type: [string, 'null'], format: uuid, description: 'The deal this project comes from. The deal is pointed at the new project in the same transaction.' }
+        deal_id: { type: [string, 'null'], format: uuid, description: 'The deal this project comes from. The deal is pointed at the new project in the same transaction.', x-names-record: archiveDeal }
       additionalProperties: true
       x-extension: true
 
@@ -65275,7 +65378,7 @@ components:
       type: object
       required: [company_id]
       properties:
-        company_id: { type: string, format: uuid }
+        company_id: { type: string, format: uuid, x-names-record: archiveCompany }
         role:
           type: string
           description: 'What this company is to the project; defaults to `customer` when omitted.'
@@ -65315,7 +65418,7 @@ components:
         from filing.
       properties:
         name: { x-single-line: true, type: string }
-        owner_id: { type: [string, 'null'], format: uuid }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         description: { type: [string, 'null'] }
         started_at: { type: [string, 'null'], format: date }
         target_end_date: { type: [string, 'null'], format: date }
@@ -65334,8 +65437,8 @@ components:
       type: object
       required: [from_owner_id, to_owner_id]
       properties:
-        from_owner_id: { type: string, format: uuid }
-        to_owner_id: { type: string, format: uuid, description: 'An active user of your company (422 otherwise).' }
+        from_owner_id: { type: string, format: uuid, x-names-record: false }
+        to_owner_id: { type: string, format: uuid, description: 'An active user of your company (422 otherwise).', x-names-record: false }
 
     HandoverCounts:
       type: object
@@ -65364,7 +65467,7 @@ components:
       type: object
       required: [to_user_id]
       properties:
-        to_user_id: { type: string, format: uuid, description: 'The colleague who takes the work over.' }
+        to_user_id: { type: string, format: uuid, description: 'The colleague who takes the work over.', x-names-record: false }
 
     UserHandoverResult:
       type: object
@@ -65412,14 +65515,14 @@ components:
         due_intent: { $ref: '#/components/schemas/IntentTime' }
         subject: { type: string, minLength: 1, maxLength: 500, description: 'What has to be done, as one line.' }
         due_at: { type: string, format: date-time, description: 'When it is due. Optional.' }
-        assignee_id: { type: string, format: uuid, description: 'Who owes it. Defaults to the caller; must name a colleague the caller may hand work to.' }
+        assignee_id: { type: string, format: uuid, description: 'Who owes it. Defaults to the caller; must name a colleague the caller may hand work to.', x-names-record: false }
 
     BulkItem:
       type: object
       description: One selected record and the version the caller was shown.
       required: [id, version]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveActivity] }
         version: { type: integer, format: int64, description: 'The version the caller read. A record whose version has moved since is skipped as `changed_since_preview`.' }
 
     BulkChangePreviewRequest:
@@ -65433,12 +65536,12 @@ components:
           minItems: 1
           maxItems: 500
           items: { $ref: '#/components/schemas/BulkItem' }
-        owner_id: { type: string, format: uuid, description: 'The new owner. Required for `reassign_owner` and refused for every other verb.' }
-        list_id: { type: string, format: uuid, description: 'The Shortlist. Required for `add_to_list` and `remove_from_list` and refused for every other verb.' }
+        owner_id: { type: string, format: uuid, description: 'The new owner. Required for `reassign_owner` and refused for every other verb.', x-names-record: false }
+        list_id: { type: string, format: uuid, description: 'The Shortlist. Required for `add_to_list` and `remove_from_list` and refused for every other verb.', x-names-record: archiveList }
         note: { type: string, maxLength: 500, description: 'Why, for `add_to_list` and `remove_from_list`: recorded on every membership change the batch makes.' }
-        tag_id: { type: string, format: uuid, description: 'The tag. Required for `add_tag` and `remove_tag` and refused for every other verb.' }
+        tag_id: { type: string, format: uuid, description: 'The tag. Required for `add_tag` and `remove_tag` and refused for every other verb.', x-names-record: archiveTag }
         task: { $ref: '#/components/schemas/BulkTask' }
-        stage_id: { type: string, format: uuid, description: 'The open stage to move the deals to. Required for `move_stage` and refused for every other verb.' }
+        stage_id: { type: string, format: uuid, description: 'The open stage to move the deals to. Required for `move_stage` and refused for every other verb.', x-names-record: archiveStage }
 
     BulkChangeExecuteRequest:
       type: object
@@ -65451,12 +65554,12 @@ components:
           minItems: 1
           maxItems: 500
           items: { $ref: '#/components/schemas/BulkItem' }
-        owner_id: { type: string, format: uuid, description: 'The new owner. Required for `reassign_owner` and refused for every other verb.' }
-        list_id: { type: string, format: uuid, description: 'The Shortlist. Required for `add_to_list` and `remove_from_list` and refused for every other verb.' }
+        owner_id: { type: string, format: uuid, description: 'The new owner. Required for `reassign_owner` and refused for every other verb.', x-names-record: false }
+        list_id: { type: string, format: uuid, description: 'The Shortlist. Required for `add_to_list` and `remove_from_list` and refused for every other verb.', x-names-record: archiveList }
         note: { type: string, maxLength: 500, description: 'Why, for `add_to_list` and `remove_from_list`: recorded on every membership change the batch makes.' }
-        tag_id: { type: string, format: uuid, description: 'The tag. Required for `add_tag` and `remove_tag` and refused for every other verb.' }
+        tag_id: { type: string, format: uuid, description: 'The tag. Required for `add_tag` and `remove_tag` and refused for every other verb.', x-names-record: archiveTag }
         task: { $ref: '#/components/schemas/BulkTask' }
-        stage_id: { type: string, format: uuid, description: 'The open stage to move the deals to. Required for `move_stage` and refused for every other verb.' }
+        stage_id: { type: string, format: uuid, description: 'The open stage to move the deals to. Required for `move_stage` and refused for every other verb.', x-names-record: archiveStage }
         confirm_token: { type: string, description: 'The token a preview of exactly this selection returned. Required above 10 records.' }
 
     BulkSkipReason:
@@ -65617,7 +65720,7 @@ components:
       type: object
       required: [contact_id, role]
       properties:
-        contact_id: { type: string, format: uuid }
+        contact_id: { type: string, format: uuid, x-names-record: archiveContact }
         role:
           type: string
           enum: [champion, economic_buyer, blocker, influencer, user, sponsor, project_lead, delivery_lead, subject_matter_expert]
@@ -65671,7 +65774,7 @@ components:
       type: object
       required: [pipeline_id, name, position]
       properties:
-        pipeline_id: { type: string, format: uuid }
+        pipeline_id: { type: string, format: uuid, x-names-record: archivePipeline }
         name: { x-single-line: true, type: string, maxLength: 120 }
         position: { type: integer }
         semantic: { type: string, enum: [open, won, lost], default: open }
@@ -65955,6 +66058,7 @@ components:
       required: [name]
       properties:
         pipeline_id:
+          x-names-record: archivePipeline
           type: string
           format: uuid
           deprecated: true
@@ -65981,6 +66085,7 @@ components:
       required: [pipeline_ids]
       properties:
         pipeline_ids:
+          x-names-record: archivePipeline
           type: array
           items: { type: string, format: uuid }
           description: Every live pipeline, each exactly once, in the new order.
@@ -65991,6 +66096,7 @@ components:
       required: [stage_ids]
       properties:
         stage_ids:
+          x-names-record: archiveStage
           type: array
           items: { type: string, format: uuid }
           description: Every live stage of the pipeline, each exactly once, in the new order.
@@ -66058,10 +66164,10 @@ components:
       type: object
       required: [entity_type, entity_id]
       properties:
-        id: { type: string, format: uuid }
-        activity_id: { type: string, format: uuid }
+        id: { type: string, format: uuid, x-names-record: false }
+        activity_id: { type: string, format: uuid, x-names-record: archiveActivity }
         entity_type: { type: string, enum: [contact, company, deal, lead, project], x-extensible-enum: true }
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
         deal_relevance:
           type: string
           enum: [relevant, unrelated, uncertain]
@@ -66109,10 +66215,10 @@ components:
         `relinkActivity`.
       required: [entity_type, entity_id]
       properties:
-        activity_id: { type: string, format: uuid, description: 'A message of the conversation to move; it always moves with it.' }
+        activity_id: { type: string, format: uuid, description: 'A message of the conversation to move; it always moves with it.', x-names-record: archiveActivity }
         thread_key: { type: string, minLength: 1, maxLength: 512, deprecated: true, description: 'Ignored. The conversation is the one `activity_id` belongs to, because a thread key alone does not say whose conversation it is.' }
         entity_type: { $ref: '#/components/schemas/RelinkDestinationType' }
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
         replace_existing_of_type:
           type: boolean
           default: false
@@ -66126,6 +66232,7 @@ components:
       required: [leads, owner_id]
       properties:
         owner_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -66144,7 +66251,7 @@ components:
       type: object
       required: [id]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, x-names-record: disqualifyLead }
         version:
           type: integer
           format: int64
@@ -66197,12 +66304,13 @@ components:
       required: [activity_ids, entity_type, entity_id]
       properties:
         activity_ids:
+          x-names-record: archiveActivity
           type: array
           minItems: 1
           maxItems: 500
           items: { type: string, format: uuid }
         entity_type: { $ref: '#/components/schemas/RelinkDestinationType' }
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
         replace_existing_of_type:
           type: boolean
           default: false
@@ -66237,7 +66345,7 @@ components:
       required: [entity_type, entity_id]
       properties:
         entity_type: { type: string, enum: [contact, company, deal, lead, project], x-extensible-enum: true }
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
 
     PublicSchedulingProfile:
       type: object
@@ -66274,7 +66382,7 @@ components:
           description: The installation's privacy page, falling back to its privacy contact. Absent when neither is stated.
         enabled: { type: boolean }
         provider: { type: string, enum: ['', gcal, graphcal], x-extensible-enum: true }
-        calendar_id: { type: string, maxLength: 512 }
+        calendar_id: { type: string, maxLength: 512, x-names-record: false }
         blocking_calendars: { type: array, maxItems: 10, items: { type: string, maxLength: 512 } }
         duration_minutes: { type: integer, minimum: 15, maximum: 480 }
         offered_lengths:
@@ -66324,7 +66432,7 @@ components:
       type: object
       required: [user_id]
       properties:
-        user_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid, x-names-record: false }
         name: { type: string, readOnly: true }
         state:
           type: string
@@ -66400,7 +66508,7 @@ components:
       required: [contact_id, attendee_email, start, end, subject, location, description]
       properties:
         start_intent: { $ref: '#/components/schemas/IntentTime' }
-        contact_id: { type: string, format: uuid }
+        contact_id: { type: string, format: uuid, x-names-record: archiveContact }
         attendee_email: { type: string, format: email }
         start: { type: string, format: date-time, description: 'The booked instant. A start_intent, when sent, replaces it, and end moves with it so the meeting keeps its length.' }
         end: { type: string, format: date-time }
@@ -66427,7 +66535,7 @@ components:
       required: [entity_type, entity_id]
       properties:
         entity_type: { type: string, enum: [contact, company, deal, lead, project], description: The kind of record the meeting is filed on. }
-        entity_id:   { type: string, format: uuid }
+        entity_id:   { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
     MeetingAvailability:
       type: object
       required: [slots, truncated]
@@ -66445,7 +66553,7 @@ components:
       type: object
       required: [contact_id, attendee_email, subject, location, description, duration_minutes, options]
       properties:
-        contact_id: { type: string, format: uuid }
+        contact_id: { type: string, format: uuid, x-names-record: archiveContact }
         attendee_email: { type: string, format: email }
         subject: { type: string, minLength: 1, maxLength: 200 }
         location: { type: string, maxLength: 1000 }
@@ -67399,7 +67507,7 @@ components:
         body: { type: [string, 'null'] }
         due_at: { type: [string, 'null'], format: date-time }
         due_has_time: { type: boolean }
-        assignee_id: { type: [string, 'null'], format: uuid }
+        assignee_id: { type: [string, 'null'], format: uuid, x-names-record: false }
 
     CreateTaskRequest:
       type: object
@@ -67409,6 +67517,7 @@ components:
         due_intent: { $ref: '#/components/schemas/IntentTime' }
         recommendation: { $ref: '#/components/schemas/RecommendationReceipt' }
         source_activity_id:
+          x-names-record: archiveActivity
           type: string
           format: uuid
           description: >-
@@ -67417,6 +67526,7 @@ components:
             its audience and inherits its visible links when no links are supplied.
             This reference does not accept or settle a request.
         request_activity_id:
+          x-names-record: archiveActivity
           type: string
           format: uuid
           description: >-
@@ -67431,7 +67541,7 @@ components:
         body: { type: [string, 'null'], description: 'Detail, if one line is not enough.' }
         due_at: { type: [string, 'null'], format: date-time, description: 'When it is due. Optional: a task without a date is still a task.' }
         due_has_time: { type: boolean, description: 'True when `due_at` names an agreed time of day, such as a callback hour. Left out or false, the task is due by the end of the day `due_at` falls on, and only the date is shown. Sent only together with `due_at`. True sets the reminder to `due_at` when the request names no `remind_at`.' }
-        assignee_id: { type: [string, 'null'], format: uuid, description: 'Who owes it. Defaults to the caller.' }
+        assignee_id: { type: [string, 'null'], format: uuid, description: 'Who owes it. Defaults to the caller.', x-names-record: false }
         task_type:
           allOf: [{ $ref: '#/components/schemas/TaskType' }]
           description: 'The kind of work, which decides its one button.'
@@ -67443,7 +67553,7 @@ components:
             required: [entity_type, entity_id]
             properties:
               entity_type: { type: string, enum: [contact, company, deal, lead, project], x-extensible-enum: true }
-              entity_id: { type: string, format: uuid }
+              entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
         source: { type: string, maxLength: 128, enum: [api, automation, capture, import, manual, webform], x-extensible-enum: true, x-go-type: string, description: 'The channel this task arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. Any other value is 422 `invalid_source`.' }
       additionalProperties: false
     ActivityDealFilingRecordType:
@@ -67455,8 +67565,9 @@ components:
       required: [record_type, record_id]
       properties:
         record_type: { $ref: '#/components/schemas/ActivityDealFilingRecordType' }
-        record_id: { type: string, format: uuid }
+        record_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany] }
         deal_id:
+          x-names-record: archiveDeal
           type: string
           format: uuid
           description: Explicitly selected deal; omitted for automatic filing.
@@ -67508,6 +67619,7 @@ components:
             several open deals remain unfiled. Existing deal links stay.
         recommendation: { $ref: '#/components/schemas/RecommendationReceipt' }
         source_activity_id:
+          x-names-record: archiveActivity
           type: string
           format: uuid
           description: >-
@@ -67517,6 +67629,7 @@ components:
             the task whose outcome is being recorded; a meeting transcript naming one needs
             `meeting_status`. This reference alone does not complete that task or accept a request.
         records_meeting_id:
+          x-names-record: archiveActivity
           type: string
           format: uuid
           description: >-
@@ -67535,6 +67648,7 @@ components:
             transaction. The task inherits the source links and audience. Replaying a source
             identity returns the original activity without adding another task.
         request_activity_id:
+          x-names-record: archiveActivity
           type: string
           format: uuid
           description: >-
@@ -67573,8 +67687,9 @@ components:
         due_at: { type: [string, 'null'], format: date-time }
         due_has_time: { type: boolean, description: 'Task only. True: `due_at` is a time of day; `remind_at` defaults to it.' }
         remind_at: { type: [string, 'null'], format: date-time, description: 'Task only. When the reminder comes due. From that instant, for up to 30 days, the task leads its assignee''s own Worklist with the reason `reminder_due`, and `GET /v1/activities?reminder_due=true` lists it for them. Nobody else is reminded, and a task with no assignee reminds nobody. Moving `due_at` on a task whose reminder has passed clears this field, unless the same patch names it.' }
-        assignee_id: { type: [string, 'null'], format: uuid }
+        assignee_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         host_user_id:
+          x-names-record: false
           type: string
           format: uuid
           description: >-
@@ -67588,6 +67703,7 @@ components:
             with the caller. A meeting nobody here hosted is a state imports reach, not
             one a human logging their own day can assert.
         attendee_user_ids:
+          x-names-record: false
           type: array
           maxItems: 25
           items: { type: string, format: uuid }
@@ -67599,6 +67715,7 @@ components:
             active member of your company returns `422 code: not_a_colleague`, and more
             than 25 ids return `422 code: too_many_attendees`.
         sender_contact_id:
+          x-names-record: archiveContact
           type: string
           format: uuid
           description: >-
@@ -67629,9 +67746,9 @@ components:
             meeting happened: a start in the past is not attendance, so such a meeting still asks
             for its outcome.
         source_system: { type: [string, 'null'] }
-        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.' }
+        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.', x-names-record: false }
         source_author_name: { type: [string, 'null'], maxLength: 200, description: 'The source system''s own spelling of who wrote this record. Same door as source_author_id: a declared importer only, beside a source_system. Kept when a seat is also named, so the name survives the seat.' }
-        source_id: { type: [string, 'null'] }
+        source_id: { type: [string, 'null'], x-names-record: false }
         links:
           type: array
           items:
@@ -67639,7 +67756,7 @@ components:
             required: [entity_type, entity_id]
             properties:
               entity_type: { type: string, enum: [contact, company, deal, lead, project] }
-              entity_id: { type: string, format: uuid }
+              entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
         source: { type: string, maxLength: 128, enum: [api, automation, capture, import, manual, webform], x-go-type: string, description: 'The channel this activity arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the activity''s id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.' }
         raw:
           type: [object, 'null']
@@ -67667,6 +67784,7 @@ components:
             to: { type: array, items: { type: string } }
             cc: { type: array, items: { type: string } }
         rfc_message_id:
+          x-names-record: false
           type: [string, 'null']
           description: >-
             This message's RFC 5322 Message-ID, angle brackets optional. Email only.
@@ -67680,6 +67798,7 @@ components:
             same root a captured message takes when it starts a thread. A mail
             logged by hand with neither starts a conversation of its own.
         in_reply_to_activity_id:
+          x-names-record: archiveActivity
           type: [string, 'null']
           format: uuid
           description: >-
@@ -67751,6 +67870,7 @@ components:
             identifies a row: the lanes mint ids independently, so an id alone can name a
             row in a lane the caller was not looking at.
         row_id:
+          x-names-record: [archiveActivity, archiveDeal, archiveContact]
           type: string
           description: |
             The row's own id within that lane. A string rather than a uuid: most rows
@@ -67776,6 +67896,7 @@ components:
       required: [activity_id, preparation_revision]
       properties:
         activity_id:
+          x-names-record: archiveActivity
           type: string
           format: uuid
           description: The meeting, as the Worklist row or `prep_for_meeting` names it.
@@ -67840,6 +67961,7 @@ components:
       required: [contact_ids]
       properties:
         contact_ids:
+          x-names-record: archiveContact
           type: array
           minItems: 1
           maxItems: 50
@@ -67908,9 +68030,9 @@ components:
       required: [from_type, from_id, to_type, to_id, link_type]
       properties:
         from_type: { $ref: '#/components/schemas/LinkedRecordType' }
-        from_id: { type: string, format: uuid }
+        from_id: { type: string, format: uuid, x-names-record: [archiveDeal, archiveCompany, archiveContact] }
         to_type: { $ref: '#/components/schemas/LinkedRecordType' }
-        to_id: { type: string, format: uuid }
+        to_id: { type: string, format: uuid, x-names-record: [archiveDeal, archiveCompany, archiveContact] }
         link_type: { type: string, maxLength: 68 }
 
     RecordLink:
@@ -67998,6 +68120,7 @@ components:
       additionalProperties: false
       properties:
         deal_id:
+          x-names-record: archiveDeal
           type: string
           format: uuid
           description: The deal the message is not about. Leave it out to answer "none of them".
@@ -68007,6 +68130,7 @@ components:
       required: [deal_id, deal_relevance]
       properties:
         deal_id:
+          x-names-record: archiveDeal
           type: string
           format: uuid
           description: The deal whose link to the activity is judged.
@@ -68109,7 +68233,7 @@ components:
       required: [subject_type, subject_id]
       properties:
         subject_type: { type: string, enum: [user, team], x-extensible-enum: true }
-        subject_id: { type: string, format: uuid }
+        subject_id: { type: string, format: uuid, x-names-record: false }
 
     SetActivityAudienceRequest:
       type: object
@@ -68165,7 +68289,7 @@ components:
             `occurred_at` too, or the stored noon would read as a real 12:00, and is refused with 422.
         due_at: { type: [string, 'null'], format: date-time }
         due_has_time: { type: boolean, description: 'Task only. True: `due_at` is a time of day, and the reminder moves to it unless `remind_at` is sent. A `due_at` sent without it is a day, which ends a reminder that sat on the old time. Sent only with `due_at`.' }
-        assignee_id: { type: [string, 'null'], format: uuid }
+        assignee_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         remind_at: { type: [string, 'null'], format: date-time, description: 'Task only. When the reminder comes due. From that instant, for up to 30 days, the task leads its assignee''s own Worklist with the reason `reminder_due`, and `GET /v1/activities?reminder_due=true` lists it for them. Nobody else is reminded, and a task with no assignee reminds nobody. Moving `due_at` on a task whose reminder has passed clears this field, unless the same patch names it.' }
         is_done: { type: boolean, description: 'Completing a task writes one audit row + an `activity.updated` event carrying the `is_done` delta (there is no separate `task.*` family).' }
         call_outcome:
@@ -68277,7 +68401,7 @@ components:
       type: object
       required: [contract_id]
       properties:
-        contract_id: { type: string, format: uuid }
+        contract_id: { type: string, format: uuid, x-names-record: archiveContract }
 
     UpdateAttachmentMetadataRequest:
       type: object
@@ -68295,7 +68419,7 @@ components:
         title: { type: [string, 'null'] }
         doc_state: { type: string, enum: [draft, current, final, superseded] }
         pinned: { type: boolean }
-        supersedes_id: { type: [string, 'null'], format: uuid }
+        supersedes_id: { type: [string, 'null'], format: uuid, x-names-record: deleteAttachment }
 
     Attachment:
       type: object
@@ -68418,7 +68542,7 @@ components:
       required: [entity_type, entity_id, url]
       properties:
         entity_type: { type: string, enum: [contact, company, deal, activity, lead, project] }
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, archiveActivity, disqualifyLead, archiveProject] }
         url:
           type: string
           maxLength: 2048
@@ -68432,6 +68556,7 @@ components:
           enum: [contract, offer, legal, other]
           description: What the document is. Absent leaves it uncategorized, as an upload is.
         contract_id:
+          x-names-record: archiveContract
           type: string
           format: uuid
           description: The agreement this document is about, as on the upload.
@@ -68576,6 +68701,7 @@ components:
       required: [extraction_id, channel_provider]
       properties:
         extraction_id:
+          x-names-record: false
           type: string
           format: uuid
           description: The `chat_capture` reading the caller was shown.
@@ -68616,6 +68742,7 @@ components:
       required: [extraction_id, field_keys]
       properties:
         extraction_id:
+          x-names-record: false
           type: string
           format: uuid
           description: |
@@ -69031,26 +69158,32 @@ components:
         engine resolves the send from its origin instead.
       properties:
         activity_id:
+          x-names-record: archiveActivity
           type: [string, 'null']
           format: uuid
           description: The inbound message this send answers.
         deal_id:
+          x-names-record: archiveDeal
           type: [string, 'null']
           format: uuid
           description: The live opportunity this send moves along.
         invoice_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: The invoice or payment event this send is about.
         contract_id:
+          x-names-record: archiveContract
           type: [string, 'null']
           format: uuid
           description: The live contract whose notice this send carries.
         consent_event_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: The recorded consent this send relies on.
         basis_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: A recorded communication basis this send relies on.
@@ -69076,6 +69209,7 @@ components:
       required: [subject, body, to]
       properties:
         from_connection_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -69096,6 +69230,7 @@ components:
             receives the words. The sender's signature and the unsubscribe footer are
             appended to BOTH parts by the server, in each part's own syntax.
         attachment_ids:
+          x-names-record: deleteAttachment
           type: array
           maxItems: 10
           items: { type: string, format: uuid }
@@ -69145,6 +69280,7 @@ components:
             `draft_signal` corpus source. Omit for independently composed mail; no voice-learning
             outcome is inferred without a valid reference.
         replaces_scheduled_send_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -69158,6 +69294,7 @@ components:
             `consent_not_granted` with the refused recipients, and no exception can be recorded
             for it.
         mail_draft_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -69534,7 +69671,7 @@ components:
       required: [anchor_type, anchor_id]
       properties:
         anchor_type: { $ref: '#/components/schemas/MailDraftAnchorType' }
-        anchor_id: { type: string, format: uuid }
+        anchor_id: { type: string, format: uuid, x-names-record: [archiveActivity, archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
 
     MailDraftEditorState:
       type: object
@@ -69576,7 +69713,7 @@ components:
       properties:
         editor_state: { $ref: '#/components/schemas/MailDraftEditorState' }
         anchor_type: { $ref: '#/components/schemas/MailDraftAnchorType' }
-        anchor_id: { type: string, format: uuid }
+        anchor_id: { type: string, format: uuid, x-names-record: [archiveActivity, archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
         to: { type: array, maxItems: 100, items: { type: string, maxLength: 320 } }
         cc: { type: array, maxItems: 100, items: { type: string, maxLength: 320 } }
         bcc: { type: array, maxItems: 100, items: { type: string, maxLength: 320 } }
@@ -69586,6 +69723,7 @@ components:
           type: [string, 'null']
           description: The editor's markup beside the plain body, so reopening restores the formatting.
         attachment_ids:
+          x-names-record: deleteAttachment
           type: array
           maxItems: 10
           items: { type: string, format: uuid }
@@ -69613,6 +69751,7 @@ components:
           type: [string, 'null']
           description: The IANA zone name `scheduled_at` was picked in. Required with `scheduled_at`.
         from_connection_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -69811,6 +69950,7 @@ components:
           type: string
           description: The draft's markup beside the plain text. Its visible text is read for an offer as the send reads it.
         attachment_ids:
+          x-names-record: deleteAttachment
           type: array
           maxItems: 10
           items: { type: string, format: uuid }
@@ -69880,6 +70020,7 @@ components:
           type: string
           description: The draft's markup beside the plain text. Its visible text is read for an offer as the send reads it.
         attachment_ids:
+          x-names-record: deleteAttachment
           type: array
           maxItems: 10
           items: { type: string, format: uuid }
@@ -69913,7 +70054,7 @@ components:
         entity_type:
           type: string
           enum: [contact, lead]
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, disqualifyLead] }
         stated_country:
           allOf: [{ $ref: '#/components/schemas/StatedCountry' }]
           description: |
@@ -70187,6 +70328,7 @@ components:
         otherwise have supplied: the records this new conversation belongs to.
       properties:
         from_connection_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -70203,6 +70345,7 @@ components:
             receives the words. The sender's signature and the unsubscribe footer are
             appended to BOTH parts by the server, in each part's own syntax.
         attachment_ids:
+          x-names-record: deleteAttachment
           type: array
           maxItems: 10
           items: { type: string, format: uuid }
@@ -70255,6 +70398,7 @@ components:
             Opaque reference returned by the drafting operation, exactly as on `send_email`.
             Omit for independently composed mail.
         replaces_scheduled_send_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -70268,6 +70412,7 @@ components:
             `consent_not_granted` with the refused recipients, and no exception can be recorded
             for it.
         mail_draft_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -70449,6 +70594,7 @@ components:
             only where the record supports no category on its own. An unknown or archived
             key authorizes nothing.
         attachment_ids:
+          x-names-record: deleteAttachment
           type: array
           maxItems: 10
           items: { type: string, format: uuid }
@@ -70677,8 +70823,9 @@ components:
         company_name: { x-single-line: true, type: [string, 'null'] }
         industry: { type: [string, 'null'], maxLength: 2000, description: 'An industry code, or text the server maps to one, as it maps a company''s industry. Text that names no code is `422` `not_a_known_value`.' }
         candidate_company_key: { type: [string, 'null'] }
-        project_id: { type: [string, 'null'], format: uuid }
+        project_id: { type: [string, 'null'], format: uuid, x-names-record: archiveProject }
         partner_company_id:
+          x-names-record: archiveCompany
           type: [string, 'null']
           format: uuid
           description: |
@@ -70687,6 +70834,7 @@ components:
             `reference_not_found`; a readable company with no live partner program is 422
             `not_a_partner`.
         contact_id:
+          x-names-record: archiveContact
           type: [string, 'null']
           format: uuid
           deprecated: true
@@ -70694,12 +70842,12 @@ components:
             Older clients may still send this field. The request is refused with 409
             `contact_holds_email`; open a deal when a contact has a new opportunity.
         status: { type: string, enum: [new, contacted, engaged, promoted, disqualified], default: new, description: 'The activity-driven ladder: new → contacted (your company reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.' }
-        owner_id: { type: [string, 'null'], format: uuid }
-        product_id: { type: string, format: uuid, description: 'The product the lead is interested in. Omit it when nobody knows yet.' }
+        owner_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        product_id: { type: string, format: uuid, description: 'The product the lead is interested in. Omit it when nobody knows yet.', x-names-record: archiveProduct }
         source_system: { type: [string, 'null'] }
-        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.' }
+        source_author_id: { type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer (a signed-in human holding import_run:create), only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.', x-names-record: false }
         source_author_name: { type: [string, 'null'], maxLength: 200, description: 'The source system''s own spelling of who wrote this record. Same door as source_author_id: a declared importer only, beside a source_system. Kept when a seat is also named, so the name survives the seat.' }
-        source_id: { type: [string, 'null'] }
+        source_id: { type: [string, 'null'], x-names-record: false }
         source: { type: string, enum: [api, automation, capture, import, manual, webform], x-go-type: string, description: 'The channel this lead arrived by. Optional: the server writes `manual` when none is sent, and an integration sends `api`. The other system and the lead''s id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`. Never scored; send `origin` for where the lead came from.' }
         origin: { type: [string, 'null'], description: 'Where the lead came from: an ACTIVE key from `/lead-origins` (422 `unknown_lead_origin` or `inactive_lead_origin` otherwise). Omit for an unclassified lead, which scores neutral.' }
         origin_detail: { type: [string, 'null'], maxLength: 500, description: 'A short note beside `origin`.' }
@@ -70722,16 +70870,17 @@ components:
         company_name: { x-single-line: true, type: [string, 'null'] }
         industry: { type: [string, 'null'], maxLength: 2000, description: 'An industry code, or text the server maps to one, as it maps a company''s industry. Text that names no code is `422` `not_a_known_value`. Null clears it.' }
         candidate_company_key: { type: [string, 'null'], description: 'Loose ABM routing key. Format: lowercased registrable domain when known (`acme.com`), else a slug of company_name. Never a company FK.' }
-        project_id: { type: [string, 'null'], format: uuid, description: 'The body of work this lead belongs to; carries no same-company guard, also for a lead linked to a company.' }
+        project_id: { type: [string, 'null'], format: uuid, description: 'The body of work this lead belongs to; carries no same-company guard, also for a lead linked to a company.', x-names-record: archiveProject }
         status: { type: string, enum: [new, contacted, engaged], description: 'A human may place an open lead on any open step, forwards or back; the system only ever moves forwards.' }
         source: { type: string, minLength: 1, deprecated: true, description: 'Deprecated and read-only. How the row reached Margince, which Margince writes. Sending the stored value is accepted; any other value is 422 on `source`. Set `origin` to say where the lead came from.' }
-        partner_company_id: { type: [string, 'null'], format: uuid, description: 'The partner that referred the lead: a live partner company the caller can read (422 `not_a_partner` otherwise). Null clears it. Refused with 409 `partner_already_accepted` once the lead was accepted for its partner.' }
+        partner_company_id: { type: [string, 'null'], format: uuid, description: 'The partner that referred the lead: a live partner company the caller can read (422 `not_a_partner` otherwise). Null clears it. Refused with 409 `partner_already_accepted` once the lead was accepted for its partner.', x-names-record: archiveCompany }
         origin: { type: [string, 'null'], description: 'Where the lead came from: an ACTIVE key from `/lead-origins`, or the key the lead already carries (a retired key is 422 only for a new value). Changing it recomputes the score. Null clears it, and the lead scores neutral.' }
         origin_detail: { type: [string, 'null'], maxLength: 500, description: 'A short note beside `origin`. Null clears it.' }
         score: { type: [integer, 'null'], minimum: 0, maximum: 100, description: 'Manual human score override (formulas §3.1, AC-S1). Omit to keep the computed lead-local score. Setting it REQUIRES `score_override_reason`; passing null clears the override and resumes recompute.' }
         score_override_reason: { type: [string, 'null'], minLength: 1, description: 'Written reason for the Commercial Judgment override. REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared.' }
-        product_id: { type: [string, 'null'], format: uuid, description: 'The product the lead is interested in. Send null to clear it.' }
+        product_id: { type: [string, 'null'], format: uuid, description: 'The product the lead is interested in. Send null to clear it.', x-names-record: archiveProduct }
         owner_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -70796,7 +70945,7 @@ components:
       required: [company_id]
       additionalProperties: false
       properties:
-        company_id: { type: string, format: uuid, description: The company to link. The caller must be able to open it. }
+        company_id: { type: string, format: uuid, description: The company to link. The caller must be able to open it., x-names-record: archiveCompany }
 
     PromoteLeadRequest:
       type: object
@@ -70814,11 +70963,12 @@ components:
           type: object
           description: Which inbound email/meeting (or human) triggered promotion; recorded in audit.
           properties:
-            activity_id: { type: [string, 'null'], format: uuid }
+            activity_id: { type: [string, 'null'], format: uuid, x-names-record: archiveActivity }
             note: { type: [string, 'null'] }
         deal:
           $ref: '#/components/schemas/QualifyDealRequest'
         existing_deal_id:
+          x-names-record: archiveDeal
           type: string
           format: uuid
           description: Link an open, writable deal of the resolved employer instead of opening one. Mutually exclusive with deal.
@@ -70843,8 +70993,8 @@ components:
         and its company is the contact's resolved employer when one exists. The deal's id lands
         on the lead as `qualified_deal_id`; a deal failure rolls the whole promotion back.
       properties:
-        pipeline_id: { type: [string, 'null'], format: uuid }
-        stage_id: { type: [string, 'null'], format: uuid }
+        pipeline_id: { type: [string, 'null'], format: uuid, x-names-record: archivePipeline }
+        stage_id: { type: [string, 'null'], format: uuid, x-names-record: archiveStage }
         name: { x-single-line: true, type: [string, 'null'], description: 'Defaults to the lead''s company name, else its full name, else its email, else `Qualified lead`.' }
         amount_minor: { type: [integer, 'null'], format: int64 }
         currency: { type: [string, 'null'], description: 'ISO-4217; required with amount_minor.' }
@@ -71061,8 +71211,8 @@ components:
             a client built before this field keeps working. That client cannot tell a swap to another
             template at the same version; its answers are still checked against the live questions,
             and an answer to a question the live template does not ask is refused 422.
-        closing_occurrence_id: { type: string, format: uuid, description: 'The closing being reviewed. Must be the one the deal is on now, else 409.' }
-        submission_id: { type: string, format: uuid, description: 'The client''s own id for this submission. Retrying with the same id returns the review that already exists rather than writing a second one; a deliberate second review uses a new id.' }
+        closing_occurrence_id: { type: string, format: uuid, description: 'The closing being reviewed. Must be the one the deal is on now, else 409.', x-names-record: false }
+        submission_id: { type: string, format: uuid, description: 'The client''s own id for this submission. Retrying with the same id returns the review that already exists rather than writing a second one; a deliberate second review uses a new id.', x-names-record: false }
         choice_answers: { type: object, additionalProperties: { type: array, items: { type: string } }, description: 'Selected options by question key; values must belong to the frozen question vocabulary.' }
         answers: { type: object, additionalProperties: { type: string }, description: 'Keyed by question key. An answer to a question the template does not ask is refused 422, because the frozen questions beside it could not explain it.' }
         body: { type: [string, 'null'], description: 'Free prose for the note itself, beside the structured answers. Optional: the answers are the review.' }
@@ -71236,7 +71386,7 @@ components:
             required: [id, version]
             additionalProperties: false
             properties:
-              id: { type: string, format: uuid }
+              id: { type: string, format: uuid, x-names-record: false }
               version: { type: integer, format: int64, minimum: 1 }
 
     ApplyLegacyLossReasonsResponse:
@@ -71403,8 +71553,8 @@ components:
       required: [subject_kind, subject_id, role_id]
       properties:
         subject_kind: { $ref: '#/components/schemas/AssignmentSubjectKind' }
-        subject_id: { type: string, format: uuid }
-        role_id: { type: string, format: uuid }
+        subject_id: { type: string, format: uuid, x-names-record: false }
+        role_id: { type: string, format: uuid, x-names-record: false }
 
     UpdateRecordAssignmentRequest:
       type: object
@@ -71413,8 +71563,8 @@ components:
         role may change. Omitted fields are left alone.
       properties:
         subject_kind: { $ref: '#/components/schemas/AssignmentSubjectKind' }
-        subject_id: { type: string, format: uuid }
-        role_id: { type: string, format: uuid }
+        subject_id: { type: string, format: uuid, x-names-record: false }
+        role_id: { type: string, format: uuid, x-names-record: false }
 
     LeadOrigin:
       type: object
@@ -71547,6 +71697,7 @@ components:
         first_response_enabled: { type: boolean }
         first_response_target_minutes: { type: integer, minimum: 15, maximum: 10080 }
         unassigned_escalation_user_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: |
@@ -71566,7 +71717,7 @@ components:
       type: object
       description: Why the lead is closed. Both fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
       properties:
-        reason_id: { type: [string, 'null'], format: uuid, description: 'An ACTIVE lead_disqualify_reason; 422 otherwise.' }
+        reason_id: { type: [string, 'null'], format: uuid, description: 'An ACTIVE lead_disqualify_reason; 422 otherwise.', x-names-record: false }
         note: { type: [string, 'null'] }
 
     # ---- Explain This Score (AC-S7, ADR-0105) ----
@@ -71844,6 +71995,7 @@ components:
       properties:
         source_quote: { $ref: '#/components/schemas/SourceQuoteProof' }
         buyer_contact_id:
+          x-names-record: archiveContact
           type: string
           format: uuid
           description: The buyer identified among the cited source’s verified participants.
@@ -71855,7 +72007,7 @@ components:
 
         snippet: { type: string }
         source_type: { type: [string, 'null'], enum: [activity, deal, signal, relationship, page, contract, null], x-extensible-enum: true }
-        source_id: { type: [string, 'null'] }
+        source_id: { type: [string, 'null'], x-names-record: [archiveActivity, archiveDeal, archiveSignal, archiveRelationship, archiveContract] }
         lifecycle_scope:
           type: string
           enum: [company, workstream, unknown]
@@ -71888,6 +72040,7 @@ components:
       description: One rep's statement about one recipient, answering one refusal.
       properties:
         subject_id:
+          x-names-record: [archiveContact, disqualifyLead]
           type: string
           format: uuid
           description: |
@@ -71981,7 +72134,7 @@ components:
           type: [string, 'null']
           enum: [deal, company, contact, project, null]
           description: 'Subject record, both entity fields together or neither: with a subject the signal enters `resolved`; without one it enters `unresolved` (a raw item needing a raw_ref for POST /signals/{id}/resolve).'
-        entity_id: { type: [string, 'null'], format: uuid }
+        entity_id: { type: [string, 'null'], format: uuid, x-names-record: [archiveDeal, archiveCompany, archiveContact, archiveProject] }
         severity: { type: string, enum: [info, warn, urgent], default: info }
         summary: { type: string }
         evidence:
@@ -72306,8 +72459,8 @@ components:
         definition: { type: [object, 'null'], additionalProperties: true }
         purpose: { type: [string, 'null'] }
         sharing: { type: string, enum: [private, team, workspace], default: team }
-        team_id: { type: [string, 'null'], format: uuid }
-        steward_id: { type: [string, 'null'], format: uuid }
+        team_id: { type: [string, 'null'], format: uuid, x-names-record: false }
+        steward_id: { type: [string, 'null'], format: uuid, x-names-record: false }
 
     UpdateListRequest:
       type: object
@@ -72318,15 +72471,15 @@ components:
         purpose: { type: [string, 'null'], description: 'Null removes the purpose.' }
         definition: { type: object, additionalProperties: true, description: 'A Live List''s new filter tree.' }
         sharing: { type: string, enum: [private, team, workspace] }
-        team_id: { type: [string, 'null'], format: uuid, description: 'Null shares a team list with the teams of its owner.' }
-        steward_id: { type: string, format: uuid }
+        team_id: { type: [string, 'null'], format: uuid, description: 'Null shares a team list with the teams of its owner.', x-names-record: false }
+        steward_id: { type: string, format: uuid, x-names-record: false }
 
     ListMemberChangeRequest:
       type: object
       required: [entity_type, entity_id]
       properties:
         entity_type: { $ref: '#/components/schemas/FilterResource' }
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
         note: { type: [string, 'null'], maxLength: 500, description: 'Why, in the words of whoever made the change.' }
 
     ListListResponse:
@@ -72571,7 +72724,7 @@ components:
         and for a lead the lead's own address.
       properties:
         entity_type: { type: string, enum: [contact, company, deal, lead, project, activity] }
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject, archiveActivity] }
     Rewrite:
       type: object
       required: [subject, body, language, ai_disclosure]
@@ -73048,6 +73201,7 @@ components:
       required: [into_tag_id]
       properties:
         into_tag_id:
+          x-names-record: archiveTag
           type: string
           format: uuid
           description: The tag that survives. Must be live, and must not be this tag.
@@ -73103,7 +73257,7 @@ components:
       required: [entity_type, entity_id]
       properties:
         entity_type: { type: string, enum: [contact, company, deal, lead, project] }
-        entity_id: { type: string, format: uuid }
+        entity_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
 
     RemovalUndo:
       type: object
@@ -73113,6 +73267,7 @@ components:
       required: [audit_id]
       properties:
         audit_id:
+          x-names-record: false
           type: string
           format: uuid
           description: >-
@@ -73491,7 +73646,8 @@ components:
           description: |
             Whose figures the report counts: one `owner`, one `team`, or the whole `workspace`, with `id`
             naming the owner or team. `managed_teams` is only ever answered, when a request names no scope.
-        id: &id002
+        id:
+          x-names-record: false
           type: string
           format: uuid
         label:
@@ -73540,7 +73696,7 @@ components:
       properties:
         scope:
           $ref: '#/components/schemas/ReportingScope'
-        pipeline_id: *id002
+        pipeline_id: { type: string, format: uuid, x-names-record: archivePipeline }
         period:
           type: string
           enum:
@@ -73584,8 +73740,10 @@ components:
           allOf: [{ $ref: '#/components/schemas/ReportingWindow' }]
           description: The expected-close window `close_window=custom` names, at most twelve months long.
         product_id:
+          x-names-record: archiveProduct
           allOf: [{ $ref: '#/components/schemas/ReportingProductId' }]
         initiative_id:
+          x-names-record: false
           allOf: [{ $ref: '#/components/schemas/ReportingInitiativeId' }]
         country:
           $ref: '#/components/schemas/ReportingCountry'
@@ -73678,6 +73836,7 @@ components:
             $ref: '#/components/schemas/AnalyticsMeasure'
         limit: { type: integer, minimum: 1, maximum: 1000, description: "The rows the card shows; 100 when absent." }
         saved_question_id:
+          x-names-record: false
           type: string
           format: uuid
           description: Sent on a save to bind the card to this saved question. Never served back.
@@ -73750,6 +73909,7 @@ components:
       required: [id, kind, width]
       properties:
         id:
+          x-names-record: false
           type: string
           pattern: '^[a-z0-9-]{1,32}$'
           description: A short id the client mints. Unique within the report, so one chart kind can be placed twice.
@@ -73787,7 +73947,7 @@ components:
         period_kind: {type: string}
         scope:
           $ref: '#/components/schemas/ReportingScope'
-        pipeline_id: *id002
+        pipeline_id: { type: string, format: uuid }
         only_live_pipeline:
           type: string
           format: uuid
@@ -73837,7 +73997,7 @@ components:
           type: string
         member_ids:
           type: array
-          items: *id002
+          items: { type: string, format: uuid }
         fiscal_year_start_month:
           type: integer
           minimum: 1
@@ -74405,7 +74565,7 @@ components:
           - private
           - team
           - workspace
-        audience_team_id: *id002
+        audience_team_id: { type: string, format: uuid, x-names-record: false }
         selection:
           $ref: '#/components/schemas/ReportingSelection'
     ReportingReport:
@@ -74430,8 +74590,8 @@ components:
         can_manage:
           type: boolean
           description: Whether the current human may manage this report, before individual object-action grants.
-        id: *id002
-        owner_id: *id002
+        id: { type: string, format: uuid }
+        owner_id: { type: string, format: uuid }
         name:
           type: string
         description:
@@ -74444,7 +74604,7 @@ components:
           - team
           - workspace
           x-extensible-enum: true
-        audience_team_id: *id002
+        audience_team_id: { type: string, format: uuid }
         selection:
           $ref: '#/components/schemas/ReportingSelection'
         revision:
@@ -74482,7 +74642,7 @@ components:
           x-extensible-enum: true
           description: The draft, the revision readers see, or one published before it.
         created_at: *id001
-        created_by: *id002
+        created_by: { type: string, format: uuid }
     ReportingReportRevisionList:
       type: object
       additionalProperties: false
@@ -74509,7 +74669,7 @@ components:
           $ref: '#/components/schemas/ReportingMetricID'
         scope:
           $ref: '#/components/schemas/ReportingScope'
-        pipeline_id: *id002
+        pipeline_id: { type: string, format: uuid, x-names-record: archivePipeline }
         period_kind:
           type: string
           enum:
@@ -74546,7 +74706,7 @@ components:
           description: All definitions including the current revision, returned in revision order on the individual target read.
         allocated_value: {type: integer, format: int64}
         allocation_difference: {type: integer, format: int64}
-        id: *id002
+        id: { type: string, format: uuid }
         definition:
           $ref: '#/components/schemas/ReportingTargetInput'
         interval:
@@ -74881,10 +75041,11 @@ components:
       - pipeline_id
       - stage_ids
       properties:
-        pipeline_id: *id002
+        pipeline_id: { type: string, format: uuid, x-names-record: archivePipeline }
         stage_ids:
+          x-names-record: archiveStage
           type: array
-          items: *id002
+          items: { type: string, format: uuid }
           minItems: 1
     ReportingCaptureContext:
       type: object
@@ -74894,7 +75055,7 @@ components:
       properties:
         scope:
           $ref: '#/components/schemas/ReportingScope'
-        pipeline_id: *id002
+        pipeline_id: { type: string, format: uuid, x-names-record: archivePipeline }
     ReportingFrameworkInput:
       type: object
       additionalProperties: false
@@ -74992,9 +75153,9 @@ components:
       - version
       - next_due_at
       properties:
-        id: *id002
-        report_id: *id002
-        owner_id: *id002
+        id: { type: string, format: uuid }
+        report_id: { type: string, format: uuid }
+        owner_id: { type: string, format: uuid }
         definition:
           $ref: '#/components/schemas/ReportingScheduleInput'
         timezone:
@@ -75016,8 +75177,8 @@ components:
       - intended_due_at
       - attempt
       properties:
-        id: *id002
-        report_id: *id002
+        id: { type: string, format: uuid }
+        report_id: { type: string, format: uuid }
         report_revision:
           type: integer
           format: int64
@@ -75033,7 +75194,7 @@ components:
           - skipped
           x-extensible-enum: true
         intended_due_at: *id001
-        edition_id: *id002
+        edition_id: { type: string, format: uuid }
         reason:
           type: string
         attempt:
@@ -75054,8 +75215,8 @@ components:
       - withheld
       properties:
         expired: { type: boolean, description: Retention removed the readings; dated metadata remains. }
-        id: *id002
-        report_id: *id002
+        id: { type: string, format: uuid }
+        report_id: { type: string, format: uuid }
         report_revision:
           type: integer
           format: int64
@@ -75132,10 +75293,10 @@ components:
             date, so a client draws no time. Absent on a row that is not an activity's, whose time is an instant.
         owner_label: { type: string }
         stage_label: { type: string }
-        owner_id: *id002
+        owner_id: { type: string, format: uuid }
         source_type:
           type: string
-        source_id: *id002
+        source_id: { type: string, format: uuid }
         restricted: *id004
     ReportingEvidence:
       type: object
@@ -75312,10 +75473,12 @@ components:
           additionalProperties: true
           description: The canonical §13.5 predicate tree (nested and/or groups over typed leaves). Required with `object`.
         view_id:
+          x-names-record: archiveSavedView
           type: string
           format: uuid
           description: Export the filter state of one of the caller's saved views. Mutually exclusive with object/list_id.
         list_id:
+          x-names-record: archiveList
           type: string
           format: uuid
           description: Export the members of a list the caller may find (a Live List's as its filter selects them now, a Shortlist's as they were chosen) that the caller may see. Mutually exclusive with object/view_id.
@@ -75333,10 +75496,12 @@ components:
         email: { type: string, format: email, description: 'May change only before the account has been used to sign in. A new address holds at most 254 characters; an unchanged stored address may be longer.' }
         role: { type: string, description: Omit to keep the current roles. }
         team_ids:
+          x-names-record: false
           type: array
           maxItems: 2000
           items: { type: string, format: uuid }
         legal_entity_id:
+          x-names-record: archiveLegalEntity
           type: string
           format: uuid
           description: >-
@@ -75444,14 +75609,14 @@ components:
       additionalProperties: false
       required: [to_user_id, preview_token]
       properties:
-        to_user_id: { type: string, format: uuid }
+        to_user_id: { type: string, format: uuid, x-names-record: false }
         preview_token: { type: string, minLength: 1 }
     RemoveMemberRequest:
       type: object
       additionalProperties: false
       required: [preview_token]
       properties:
-        to_user_id: { type: string, format: uuid }
+        to_user_id: { type: string, format: uuid, x-names-record: false }
         preview_token: { type: string, minLength: 1 }
 
     InviteEmailHandoff:
@@ -75780,6 +75945,7 @@ components:
             because the set-password link goes to an address the caller chooses.
             `listAssignableRoles` names the roles this caller may hand out.
         team_ids:
+          x-names-record: false
           type: array
           maxItems: 20
           items: { type: string, format: uuid }
@@ -75789,6 +75955,7 @@ components:
             records; the access preview says what a given role + teams will see before the invite
             is sent.
         legal_entity_id:
+          x-names-record: archiveLegalEntity
           type: string
           format: uuid
           description: >-
@@ -76046,10 +76213,26 @@ components:
         license_lapsed:
           type: boolean
           description: >
-            True when this installation's license was refused or is past its expiry. There is no
-            grace period. The installation is locked as `trial_ended` describes, and refused
-            changes answer `license_lapsed`, until a valid license is configured. Every seat gets
-            it. Absent while the license is valid or the installation runs on its trial.
+            True when this installation's license was refused or is past its expiry. Every change
+            the lock refuses answers `license_lapsed` until a valid license is configured. Every
+            seat gets it. Absent while the license is valid or the installation runs on its
+            trial. While `license_read_only_until` is present the installation is read-only;
+            without it, it is locked as `trial_ended` describes.
+        license_read_only_until:
+          type: string
+          format: date-time
+          description: >
+            Present while a license past its expiry leaves the installation read-only: for 10
+            days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is
+            the first instant the installation locks fully. Until then every seat reads records
+            and makes data exports. Every other change is refused with `license_lapsed`, except
+            the routes the lock always admits: the license routes, data-subject requests and a
+            recipient's own preferences. A read seat's change is refused with
+            `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`.
+            Agent tools that only read answer, and every other tool call is refused with
+            `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that
+            deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused
+            license has no such period. Every seat gets it.
         reader_rendering_available:
           type: boolean
           description: Whether this human caller may use the configured activity reader-rendering lane. Absent or false keeps generated text original until an explicit request.
@@ -76196,6 +76379,7 @@ components:
           x-extensible-enum: true
           description: Optional chosen scope; team content is checked against live team-review authority at delivery.
         routine_mail_team_id:
+          x-names-record: false
           type: string
           format: uuid
           description: >
@@ -76956,6 +77140,7 @@ components:
       required: [outcome]
       properties:
         deal_id:
+          x-names-record: archiveDeal
           type: string
           format: uuid
           description: For fixed_record on an unlinked signal, file its source evidence on this deal at the same company and settle the signal in the same transaction.
@@ -77308,7 +77493,7 @@ components:
           format: date
           description: A day inside the period being called. Omitted means today's period.
         scope_kind: { type: string, enum: [workspace, team, owner], default: workspace }
-        scope_id: { type: string, format: uuid }
+        scope_id: { type: string, format: uuid, x-names-record: false }
         amount_minor: { type: integer, format: int64, minimum: 0 }
         currency: { type: string }
         note:
@@ -77365,12 +77550,14 @@ components:
           description: Which reading the link opens.
         scope_kind: { type: string, enum: [workspace, team, owner], default: workspace }
         scope_id:
+          x-names-record: false
           type: string
           format: uuid
           description: >-
             Whose forecast, for a team or owner scope. Refused with the `workspace` scope,
             which names no subject.
         snapshot_id:
+          x-names-record: false
           type: string
           format: uuid
           description: >-
@@ -77675,6 +77862,7 @@ components:
             A scope wider than the caller may measure is REFUSED rather than narrowed, so an answer
             never quietly means something other than what was asked.
         scope_id:
+          x-names-record: false
           type: string
           format: uuid
           description: The team or seat to measure, for `scope_kind` `team` or `owner`.
@@ -78088,6 +78276,7 @@ components:
         metric_ref: { $ref: '#/components/schemas/ReportMetricReference' }
         edition_ref: { $ref: '#/components/schemas/ReportEditionReference' }
         run_id:
+          x-names-record: false
           type: string
           format: uuid
           description: The saved run. Resolved under the reading caller's own authority.
@@ -78115,7 +78304,7 @@ components:
       additionalProperties: false
       required: [edition_id, metric]
       properties:
-        edition_id: { type: string, format: uuid }
+        edition_id: { type: string, format: uuid, x-names-record: false }
         metric: { $ref: '#/components/schemas/ReportingMetricID' }
     RenderedReport:
       type: object
@@ -78330,7 +78519,7 @@ components:
       required: [type, id]
       properties:
         type: { type: string, enum: [deal, lead, contact, company, project], x-extensible-enum: true }
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, x-names-record: [archiveDeal, disqualifyLead, archiveContact, archiveCompany, archiveProject] }
     NewWeeklyPlanCommitment:
       type: object
       additionalProperties: false
@@ -79473,7 +79662,7 @@ components:
       additionalProperties: false
       required: [id, version, action, reason]
       properties:
-        id: {type: string, format: uuid}
+        id: {type: string, format: uuid, x-names-record: archiveActivity }
         source: {type: string, enum: [task, approval, suggestion, verdict, settlement], x-extensible-enum: true}
         before_verdict: {type: string, enum: [asks_us, informs_us], x-extensible-enum: true}
         after_verdict: {type: string, enum: [asks_us, informs_us], x-extensible-enum: true}
@@ -79504,7 +79693,7 @@ components:
       additionalProperties: false
       required: [task_id, step, action, version]
       properties:
-        task_id: {type: string, minLength: 1, maxLength: 200}
+        task_id: {type: string, minLength: 1, maxLength: 200, x-names-record: false }
         step: {type: string, minLength: 1, maxLength: 100}
         action: {type: string, enum: [pause, resume, retry, estimate]}
         version: {type: integer, format: int64, minimum: 1}
@@ -80171,6 +80360,7 @@ components:
             or empty means every kind. An unknown kind, or kinds on another object's field, is
             refused with a 422.
         pipeline_ids:
+          x-names-record: archivePipeline
           type: array
           items: { type: string, format: uuid }
           description: >-
@@ -80203,6 +80393,7 @@ components:
           type: array
           items: { type: string, enum: [call, email, meeting, message, note, task] }
         pipeline_ids:
+          x-names-record: archivePipeline
           type: array
           items: { type: string, format: uuid }
 
@@ -80420,7 +80611,7 @@ components:
       required: [kind]
       properties:
         kind: { type: string, enum: [owner, team, workspace], description: 'Whose figures the report covers: one owner, one team, or the whole company. id names the owner or team.' }
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, x-names-record: false }
 
     RunReportRequest:
       type: object
@@ -81524,7 +81715,7 @@ components:
             it as the connect step being next.
         source_mode: { type: [string, 'null'], enum: [website, manual, null] }
         website_url: { type: [string, 'null'], format: uri }
-        site_read_id: { type: [string, 'null'], format: uuid }
+        site_read_id: { type: [string, 'null'], format: uuid, x-names-record: false }
         company_draft: { $ref: '#/components/schemas/OnboardingCompanyDraft' }
         selected_fact_keys:
           type: array
@@ -81665,7 +81856,7 @@ components:
             `/installation/jurisdiction`. Left out, it is the `country`, and a country no pack
             covers answers `invalid_jurisdiction`.
         address: { $ref: '#/components/schemas/LegalEntityAddress' }
-        vat_id: { type: string, maxLength: 200 }
+        vat_id: { type: string, maxLength: 200, x-names-record: false }
         register_court: { type: string, maxLength: 200 }
         register_number: { type: string, maxLength: 200 }
         default_language: { type: string, description: 'ISO 639-1, for example `de`.' }
@@ -81684,7 +81875,7 @@ components:
         country: { type: string }
         jurisdiction: { type: string, description: 'One of `available` of `/installation/jurisdiction`. The default entity refuses it.' }
         address: { $ref: '#/components/schemas/LegalEntityAddress' }
-        vat_id: { type: string, maxLength: 200 }
+        vat_id: { type: string, maxLength: 200, x-names-record: false }
         register_court: { type: string, maxLength: 200 }
         register_number: { type: string, maxLength: 200 }
         default_language: { type: string }
@@ -81712,7 +81903,7 @@ components:
       type: object
       required: [user_id]
       properties:
-        user_id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid, x-names-record: false }
     ProductTranslation:
       type: object
       required: [language, name, version, updated_at]
@@ -82326,7 +82517,7 @@ components:
       additionalProperties: false
       required: [clarify_id, field, value]
       properties:
-        clarify_id: { type: string }
+        clarify_id: { type: string, x-names-record: false }
         field: { type: string }
         value: { type: string }
 
@@ -83672,7 +83863,7 @@ components:
       type: object
       required: [legal_entity_id, customer_group, collection_channel, notice_text, effective_from, purpose_ids]
       properties:
-        legal_entity_id: { type: string, format: uuid }
+        legal_entity_id: { type: string, format: uuid, x-names-record: archiveLegalEntity }
         customer_group: { type: string, minLength: 1, maxLength: 500 }
         collection_channel: { type: string, minLength: 1, maxLength: 200 }
         notice_text: { type: string, minLength: 1, maxLength: 4000 }
@@ -83681,6 +83872,7 @@ components:
         evidence_reference: { type: [string, 'null'], maxLength: 500 }
         evidence_dated_at: { type: [string, 'null'], format: date-time }
         purpose_ids:
+          x-names-record: archiveConsentPurpose
           type: array
           minItems: 1
           maxItems: 50
@@ -83899,6 +84091,7 @@ components:
       required: [activity_ids]
       properties:
         activity_ids:
+          x-names-record: archiveActivity
           type: array
           minItems: 1
           maxItems: 100
@@ -84054,7 +84247,7 @@ components:
       type: object
       required: [purpose_id, new_state]
       properties:
-        purpose_id: { type: string, format: uuid }
+        purpose_id: { type: string, format: uuid, x-names-record: archiveConsentPurpose }
         new_state: { type: string, enum: [granted, withdrawn] }
         lawful_basis: { type: [string, 'null'] }
         source: { type: [string, 'null'] }
@@ -84087,7 +84280,7 @@ components:
       additionalProperties: false
       required: [to_id]
       properties:
-        to_id: { type: string, format: uuid, description: The colleague the record is offered to. }
+        to_id: { type: string, format: uuid, description: The colleague the record is offered to., x-names-record: false }
         note: { type: string, maxLength: 500, description: 'A line for the colleague, shown on the card.' }
     OwnershipOfferCandidates:
       type: object
@@ -84169,9 +84362,9 @@ components:
       required: [record_type, record_id, subject_type, subject_id, access]
       properties:
         record_type: { type: string, enum: [deal, contact, company, lead, project] }
-        record_id: { type: string, format: uuid }
+        record_id: { type: string, format: uuid, x-names-record: [archiveDeal, archiveContact, archiveCompany, disqualifyLead, archiveProject] }
         subject_type: &record_grant_subject_type { type: string, enum: [user, team] }
-        subject_id: &record_grant_subject_id { type: string, format: uuid }
+        subject_id: &record_grant_subject_id { type: string, format: uuid, x-names-record: false }
         access: &record_grant_access { type: string, enum: [read, write] }
         reason: &record_grant_reason { type: [string, 'null'] }
         expires_at: &record_grant_expires_at { type: [string, 'null'], format: date-time }
@@ -85097,7 +85290,7 @@ components:
       required: [kind, id]
       properties:
         kind: { type: string, enum: [acquisition, activity], x-extensible-enum: true }
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, x-names-record: [archiveActivity] }
 
     NoticeSourceEvidence:
       type: object
@@ -85145,7 +85338,7 @@ components:
       type: object
       required: [owner_user_id]
       properties:
-        owner_user_id: { type: string, format: uuid }
+        owner_user_id: { type: string, format: uuid, x-names-record: false }
 
     ExcuseNoticeCase:
       type: object
@@ -85212,7 +85405,7 @@ components:
             An earlier deadline than the one the server computes from `received_at`. Absent takes
             the computed deadline. A date LATER than the computed deadline is refused with 422
             naming `due_at`; an earlier one is stored with `due_overridden: true`.
-        assignee_id: { type: [string, 'null'], format: uuid }
+        assignee_id: { type: [string, 'null'], format: uuid, x-names-record: false }
 
     RequestDeadline:
       type: object
@@ -85348,7 +85541,7 @@ components:
       description: 'A sparse patch: an absent field is left as it is, and an explicit null clears a nullable one.'
       properties:
         status: { type: string, enum: [open, in_progress, fulfilled, rejected] }
-        assignee_id: { type: [string, 'null'], format: uuid, description: 'null hands the request back to the unassigned pool.' }
+        assignee_id: { type: [string, 'null'], format: uuid, description: 'null hands the request back to the unassigned pool.', x-names-record: false }
         resolution:
           type: [string, 'null']
           description: |
@@ -85409,6 +85602,7 @@ components:
       required: [policy_version]
       properties:
         purpose_id:
+          x-names-record: archiveConsentPurpose
           type: string
           format: uuid
           description: |
@@ -85452,6 +85646,7 @@ components:
           required: [purpose_id, policy_version, wording]
           properties:
             purpose_id:
+              x-names-record: archiveConsentPurpose
               type: string
               format: uuid
               description: |
@@ -85902,6 +86097,7 @@ components:
         params: { type: [object, 'null'], additionalProperties: true }
         status: { type: [string, 'null'], enum: [enabled, paused, null] }
         owner_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: >-
@@ -86637,8 +86833,9 @@ components:
         and releases are never copied. Without a source, `title` is required.
       required: [deal_id, source]
       properties:
-        deal_id: { type: string, format: uuid }
+        deal_id: { type: string, format: uuid, x-names-record: archiveDeal }
         source_room_id:
+          x-names-record: archiveDealRoom
           type: string
           format: uuid
           description: |
@@ -86647,6 +86844,7 @@ components:
         title: { x-single-line: true, type: string, minLength: 1 }
         welcome_message: { type: [string, 'null'] }
         steward_user_id:
+          x-names-record: false
           type: [string, 'null']
           format: uuid
           description: Defaults to the deal's owner when omitted.
@@ -86671,7 +86869,7 @@ components:
       properties:
         title: { x-single-line: true, type: string, minLength: 1 }
         welcome_message: { type: [string, 'null'] }
-        steward_user_id: { type: [string, 'null'], format: uuid }
+        steward_user_id: { type: [string, 'null'], format: uuid, x-names-record: false }
       additionalProperties: false
 
     SetDealRoomExpiryRequest:
@@ -86971,7 +87169,7 @@ components:
       type: object
       required: [attachment_id, group_key, source]
       properties:
-        attachment_id: { type: string, format: uuid, description: "An attachment filed on this room's deal." }
+        attachment_id: { type: string, format: uuid, description: "An attachment filed on this room's deal.", x-names-record: deleteAttachment }
         group_key: { $ref: '#/components/schemas/DealRoomDocumentGroup' }
         title:
           x-single-line: true
@@ -87076,6 +87274,7 @@ components:
       required: [body]
       properties:
         document_id:
+          x-names-record: removeDealRoomDocument
           type: [string, 'null']
           format: uuid
           description: The room document the thread is about. Omit for a room-level exchange.
@@ -87085,6 +87284,7 @@ components:
           description: Only with a document. Marks the thread as one the seller still owes an answer on.
         source: { type: string, maxLength: 128, description: 'Provenance. A user''s client names it on the seller edge. An agent that omits it records `agent`, and a buyer''s comment always records the credential.' }
         request_id:
+          x-names-record: false
           type: string
           format: uuid
           description: |
@@ -87108,6 +87308,7 @@ components:
         body: { type: string, minLength: 1 }
         source: { type: string, maxLength: 128, description: 'Provenance. A user''s client names it on the seller edge. An agent that omits it records `agent`, and a buyer''s comment always records the credential.' }
         request_id:
+          x-names-record: false
           type: string
           format: uuid
           description: |
@@ -87411,7 +87612,7 @@ components:
       required: [quantity]
       properties:
         position: { type: [integer, 'null'], minimum: 1, description: Defaults to the next free position. }
-        product_id: { type: [string, 'null'], format: uuid }
+        product_id: { type: [string, 'null'], format: uuid, x-names-record: archiveProduct }
         description: { type: [string, 'null'] }
         unit: { type: [string, 'null'], description: "A unit key (`piece`, `hour`, `day`, `month`, `flat_fee`), or any other unit as typed text. A known spelling such as `Stunde` or `hours` is stored as its key. Defaults to the product's unit, else `piece`." }
         quantity: { type: number, format: double, description: '> 0, up to 3 decimal places.' }
@@ -87444,12 +87645,13 @@ components:
       required: [currency, source]
       properties:
         currency: { type: string, pattern: '^[A-Z]{3}$' }
-        buyer_company_id: { type: [string, 'null'], format: uuid, description: Defaults to the deal's company. }
+        buyer_company_id: { type: [string, 'null'], format: uuid, description: Defaults to the deal's company., x-names-record: archiveCompany }
         valid_until: { type: [string, 'null'], format: date }
         intro_text: { type: [string, 'null'] }
         terms_text: { type: [string, 'null'] }
-        template_id: { type: [string, 'null'], format: uuid, description: Optional offer_template to render with; unset falls back to your company's default template for the offer's locale. }
+        template_id: { type: [string, 'null'], format: uuid, description: Optional offer_template to render with; unset falls back to your company's default template for the offer's locale., x-names-record: archiveOfferTemplate }
         legal_entity_id:
+          x-names-record: archiveLegalEntity
           type: string
           format: uuid
           description: |
@@ -87487,12 +87689,13 @@ components:
             Remove the lines and re-enter them in the new currency, or start a new offer in it.
             Changing the currency on a draft with no priced lines is free, and re-sending the
             currency the offer already holds is not a change.
-        buyer_company_id: { type: [string, 'null'], format: uuid }
+        buyer_company_id: { type: [string, 'null'], format: uuid, x-names-record: archiveCompany }
         valid_until: { type: [string, 'null'], format: date }
-        template_id: { type: [string, 'null'], format: uuid }
+        template_id: { type: [string, 'null'], format: uuid, x-names-record: archiveOfferTemplate }
         intro_text: { type: [string, 'null'] }
         terms_text: { type: [string, 'null'] }
         legal_entity_id:
+          x-names-record: archiveLegalEntity
           type: string
           format: uuid
           description: The legal entity that issues the offer. An unknown or archived entity is refused as 422.
@@ -89146,6 +89349,7 @@ components:
       required: [item_id, finding, cited_evidence]
       properties:
         item_id:
+          x-names-record: false
           type: string
           format: uuid
           description: A brief item belonging to the caller's own current run. Anything else refuses.
@@ -92779,12 +92983,13 @@ components:
       type: object
       required: [deal_id, version, audit_log_ids]
       properties:
-        deal_id: { type: string, format: uuid }
+        deal_id: { type: string, format: uuid, x-names-record: archiveDeal }
         version:
           type: integer
           format: int64
           description: The deal's version as the caller read it. A deal changed since is refused, as the single Undo's If-Match is.
         audit_log_ids:
+          x-names-record: false
           type: array
           minItems: 1
           maxItems: 50

@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { Checkbox } from "../../design-system/atoms";
+import { Button, Checkbox } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 
@@ -14,6 +15,9 @@ type Folder = components["schemas"]["BackfillFolder"];
 export function FolderChoice({
   folders,
   partial = false,
+  failed = false,
+  retrying = false,
+  onRetry,
   picked,
   disabled,
   onChange,
@@ -21,12 +25,30 @@ export function FolderChoice({
   folders: readonly Folder[];
   /** The mailbox has more folders than the list reached. */
   partial?: boolean;
+  /** The listing could not be read: say so and offer `onRetry`, because an
+   *  empty list means the mailbox has none. */
+  failed?: boolean;
+  retrying?: boolean;
+  onRetry?: () => void;
   picked: readonly string[];
   disabled: boolean;
   onChange: (ids: string[]) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  if ((failed || retrying) && folders.length === 0) {
+    return (
+      <ErrorLine
+        actions={
+          <Button onClick={onRetry} disabled={retrying}>
+            {t("backfill.foldersRetry")}
+          </Button>
+        }
+      >
+        {t("backfill.foldersFailed")}
+      </ErrorLine>
+    );
+  }
   if (folders.length === 0) return null;
   const toggle = (id: string) =>
     onChange(

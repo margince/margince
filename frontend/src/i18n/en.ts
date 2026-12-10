@@ -13549,6 +13549,9 @@ export const en = {
     "Tick the folders to read besides Inbox and Sent Items. With no box ticked, the import reads the folders your administrator set. Ticking one replaces them.",
   "backfill.foldersPartial":
     "This list is cut short: the mailbox has more folders than could be read, so a folder you look for may be missing.",
+  "backfill.foldersFailed":
+    "The folder list could not be loaded. With no folder picked, the import reads the folders your administrator set. Try again to choose folders.",
+  "backfill.foldersRetry": "Try again",
   "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
@@ -13638,6 +13641,8 @@ export const en = {
     "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
   "backfill.pstError.ansi":
     "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
+  "backfill.pstError.fourK":
+    "This file uses the newer 4K-page format, which is not read yet. In Outlook, create a new data file in the Unicode format, copy the mail into it and export that.",
   "backfill.pstError.encrypted":
     "This file is password protected or encrypted. Remove the protection in Outlook and export it again.",
   "backfill.pstError.damaged":
@@ -14549,9 +14554,11 @@ export const en = {
     "A message arrived {time}, no reply from the app filed yet",
   "addChannel.whatsapp.echoAsk":
     "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoAppLink": "Open WhatsApp Web",
   "addChannel.whatsapp.echoMissing":
     "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
   "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoAppLink": "Open OA Admin chat",
   "addChannel.zalo.echoMissing":
     "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
@@ -14634,6 +14641,7 @@ export const en = {
     "A check with this number’s verify token reached Margince on {time}",
   "addChannel.whatsapp.verifiedHelp":
     "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.webhookAgain": "Enter the webhook in Meta again",
   "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
@@ -18584,7 +18592,15 @@ export const en = {
   "license.locked.pageTitle": "License not valid",
   "license.locked.title": "Your Margince license is no longer valid",
   "license.locked.body":
-    "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. Your data stays as it is, and nothing is deleted.",
+    "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. An expired license leaves Margince read-only for 10 days before it locks. Your data stays as it is, and nothing is deleted.",
+  "license.readOnly.title": "Your Margince license has expired",
+  "license.readOnly.body":
+    "Margince is read-only: you can open records and export data, but not change them. On {date}, Margince locks.",
+  "license.readOnly.admin":
+    "Renew the license with the Margince team, then set the new key and check it in {tab}. Margince unlocks after the check, and background work starts again within about 15 minutes.",
+  "license.readOnly.member": "Ask your admin to renew the license.",
+  "license.readOnly.refused":
+    "Margince is read-only because its license has expired. A renewed license ends this.",
   "license.locked.graceUntil":
     "The license expired on {expiry}. Its grace period ends on {graceUntil}, and after that day the license check refuses it.",
   "common.licenseLapsed":
@@ -20573,7 +20589,9 @@ export const en = {
   "inquiry.review": "Review handling",
   "inquiry.stillNeeded": "Required: {fields}",
   "inquiry.pausedConversionWarning":
-    "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
+    "Saving this plan replaces the old lead handling for this form. While the plan is paused, new submissions get no automatic task.",
+  "inquiry.save": "Save",
+  "inquiry.pause": "Pause this handling",
   "inquiry.savePaused": "Save paused",
   "chatplan.menu": "Conversation handling",
   "chatplan.defaultName": "Conversation handling · {name}",
@@ -20585,6 +20603,18 @@ export const en = {
   "chatplan.dueDays": "Calendar days after the message",
   "chatplan.readersOnly":
     "Only members of the reader team {team} can be picked.",
+  "chatplan.factOne":
+    "New conversations go to the customer’s owner, or else to {name}",
+  "chatplan.factRotate_one":
+    "New conversations go to the customer’s owner, or else to {count} colleague in turn",
+  "chatplan.factRotate_other":
+    "New conversations go to the customer’s owner, or else rotate between {count} colleagues",
+  "chatplan.factCoordinator":
+    "New conversations go to the customer’s owner, or else {name} reviews them first",
+  "chatplan.factUnavailable":
+    "Conversation handling names a colleague who is no longer available",
+  "chatplan.factPaused": "Conversation handling paused",
+  "chatplan.factNone": "No conversation handling",
   "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":

@@ -19,7 +19,7 @@ import {
 } from "../features/settings/license";
 import { formatDate } from "../format/format";
 import { useLocale, useT } from "../i18n";
-import { useCan, useCanWrite } from "../lib/capability";
+import { useCan, useCanWriteWhileLocked } from "../lib/capability";
 import {
   LICENSE_ENTITLEMENT_KEY,
   useLicenseEntitlement,
@@ -142,7 +142,7 @@ function GraceEnd({
 function LicenseKeyHelp() {
   const t = useT();
   const heading = useId();
-  const canCheck = useCanWrite("installation_settings", "update");
+  const canCheck = useCanWriteWhileLocked("installation_settings", "update");
   const check = useLicenseCheck();
   return (
     <section className="trialended-key" aria-labelledby={heading}>

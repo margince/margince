@@ -22,6 +22,7 @@ import (
 var (
 	ErrNotPST    = errors.New("pstfile: not an Outlook data file")
 	ErrANSI      = errors.New("pstfile: only the 64-bit Unicode format is supported")
+	ErrFourK     = errors.New("pstfile: the 4K-page format is not supported")
 	ErrEncrypted = errors.New("pstfile: file is password protected or encrypted")
 	ErrDamaged   = errors.New("pstfile: file is damaged")
 	ErrTooLarge  = errors.New("pstfile: file exceeds an import limit")
@@ -86,6 +87,13 @@ type Reader struct {
 func damaged(where, what string) error {
 	return fmt.Errorf("%w: %s: %s", ErrDamaged, where, what)
 }
+
+// errShared tags damage to a structure many messages go through, such as the
+// B-trees. Such damage refuses the file, while damage inside one message only
+// fails that message.
+var errShared = errors.New("shared structure")
+
+func shared(err error) error { return fmt.Errorf("%w: %w", errShared, err) }
 
 // Open validates the header and the message store, and refuses files the
 // reader does not support before any folder is walked.

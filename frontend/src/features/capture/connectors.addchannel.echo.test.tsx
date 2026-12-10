@@ -94,6 +94,11 @@ describe("the reply from the provider's app", () => {
     expect(
       within(list).getByText(en["addChannel.whatsapp.echoAsk"]),
     ).toBeVisible();
+    expect(
+      within(list).getByRole("link", {
+        name: new RegExp(en["addChannel.whatsapp.echoAppLink"]),
+      }),
+    ).toHaveAttribute("href", "https://web.whatsapp.com/");
     // An echo older than the step is not the reply it asks for.
     expect(
       within(list).queryByText(/^Reply sent .* and filed$/),
@@ -154,17 +159,33 @@ describe("the reply from the provider's app", () => {
     ).toBeVisible();
   });
 
-  it("never takes an echo sent before the test message for the reply", async () => {
+  it("takes an echo sent after the step began, which proves app replies come back", async () => {
     const server = fakeServer({ whatsapp: [number] });
     const { poll } = mountOnTestMessage(server, "whatsapp", "wa-1");
     const list = await testMessageList();
     updateAccount(server, "whatsapp", { lastEchoAt: ECHO_BEFORE_TEST });
     await poll();
     await fileTheTestMessage(server, "whatsapp", poll);
-    expect(within(list).getByText(en["addChannel.echo.title"])).toBeVisible();
     expect(
-      within(list).queryByText(/^Reply sent .* and filed$/),
-    ).not.toBeInTheDocument();
+      await within(list).findByText(/^Reply sent .* and filed$/),
+    ).toBeVisible();
+  });
+
+  it("ticks when the test message and the reply land in one read", async () => {
+    // A tab in the background polls nothing, so its first read after the
+    // reply takes the reply's receipt for the test message's.
+    const server = fakeServer({ whatsapp: [number] });
+    const { poll } = mountOnTestMessage(server, "whatsapp", "wa-1");
+    const list = await testMessageList();
+    updateAccount(server, "whatsapp", {
+      lastReceivedAt: REPLY_RECEIVED,
+      lastProcessedAt: REPLY_RECEIVED,
+      lastEchoAt: REPLY_SENT,
+    });
+    await poll();
+    expect(
+      await within(list).findByText(/^Reply sent .* and filed$/),
+    ).toBeVisible();
   });
 
   it("says a message arrived and why it was not filed, without calling it the reply", async () => {
@@ -213,13 +234,18 @@ describe("the reply from the provider's app", () => {
     ).toBeVisible();
   });
 
-  it("asks a Zalo OA for its reply in OA Admin and names Zalo's events", async () => {
+  it("asks a Zalo OA for its reply in OA Admin, links it, and names Zalo's events", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const server = fakeServer({ zalo: [oa] });
     const { poll } = mountOnTestMessage(server, "zalo", "oa-1", true);
     const list = await testMessageList();
     await fileTheTestMessage(server, "zalo", poll);
     expect(within(list).getByText(en["addChannel.zalo.echoAsk"])).toBeVisible();
+    expect(
+      within(list).getByRole("link", {
+        name: new RegExp(en["addChannel.zalo.echoAppLink"]),
+      }),
+    ).toHaveAttribute("href", "https://oa.zalo.me/chat");
     await act(() => vi.advanceTimersByTimeAsync(ECHO_WAIT_MS));
     expect(
       await within(list).findByText(en["addChannel.zalo.echoMissing"], {

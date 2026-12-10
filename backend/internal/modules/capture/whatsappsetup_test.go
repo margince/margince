@@ -79,3 +79,26 @@ func TestTheSetupNamesTheNumbersPlatformFromPlatformTypeAndIsOnBizApp(t *testing
 		}
 	}
 }
+
+func TestOnlyAnAnswerMadeWithTheTokenCountsAsMetaAcceptingIt(t *testing.T) {
+	subscription := errors.New("whatsapp: subscribing the app was refused")
+	var answered error = &tokenAcceptedError{subscription}
+	for name, tc := range map[string]struct {
+		check    error
+		accepted bool
+	}{
+		"the check passed":             {nil, true},
+		"a later step failed":          {answered, true},
+		"a later step failed, wrapped": {fmt.Errorf("checking the number: %w", answered), true},
+		"meta never answered":          {subscription, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := metaAcceptedToken(tc.check); got != tc.accepted {
+				t.Fatalf("metaAcceptedToken(%v) = %v, want %v", tc.check, got, tc.accepted)
+			}
+		})
+	}
+	if !errors.Is(answered, subscription) {
+		t.Fatal("a check Meta answered hid the step that failed")
+	}
+}

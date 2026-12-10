@@ -151,8 +151,10 @@ copy.
 
 A send whose outcome was lost wrote no id. Its copy then matches on the reply's words. It matches only
 within 5 minutes of the moment the send started (`businessReplyInFlightFor`). So the same words typed
-later are a new message. The copy takes the first such delivery sent. It writes its own id onto that
-delivery, so a second copy with the same words cannot take it too.
+later are a new message.
+
+The copy takes the first such delivery sent. It writes its own id onto that delivery and marks it sent. A
+second copy with the same words then cannot take it too, and no one is asked to send it again.
 
 A reply the provider took closes the conversation's reply task, dated when it was sent. That holds when
 the receipt could not be written as well (`ParkTransmitted`), because the customer has the message. A

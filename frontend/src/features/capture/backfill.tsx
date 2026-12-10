@@ -20,6 +20,7 @@ import {
 } from "../../mail-history/window-picker";
 import { RunView } from "./backfillrunview";
 import { FolderChoice } from "./folderchoice";
+import { useHistoryFile } from "./history-file";
 import { HistoryFileImport } from "./historyfile";
 import { InternalMailHistoryChoice } from "./internalmailhistorychoice";
 import "../../components/backfill.css";
@@ -74,6 +75,7 @@ export function ImportPastEmailDialog({
   connectionId,
   initial,
   baseline,
+  fileFirst,
   open,
   onClose,
 }: Readonly<{
@@ -82,6 +84,8 @@ export function ImportPastEmailDialog({
   connectionId?: string;
   initial?: BackfillStatus;
   baseline?: ReactNode;
+  /** Opens on the Outlook data file step instead of the window pick. */
+  fileFirst?: boolean;
   open: boolean;
   onClose: () => void;
 }>) {
@@ -98,6 +102,7 @@ export function ImportPastEmailDialog({
           connectionId={connectionId}
           initial={initial}
           baseline={baseline}
+          fileFirst={fileFirst}
           onClose={onClose}
         />
       )}
@@ -121,15 +126,36 @@ function internalHistoryOffer(
   return { internalOffer, includeInternal };
 }
 
+// A refused continuation belongs to the file it named, and a refused window
+// start to a window run. A later run of the other kind must not show either.
+export function resumeErrorOf(
+  start: { error: unknown; isError: boolean },
+  startFile: {
+    error: unknown;
+    isError: boolean;
+    variables?: { fileRef: string };
+  },
+  fileRef: string | null | undefined,
+  t: ReturnType<typeof useT>,
+): string | null {
+  const own = startFile.isError && startFile.variables?.fileRef === fileRef;
+  // A window start's refusal says nothing about a file run.
+  const failed = own ? startFile : fileRef ? null : start;
+  return failed?.isError ? problemMessageOf(failed.error, t) : null;
+}
+
 export function BackfillPanel({
   provider,
   connectionId,
   initial,
   onClose,
   baseline,
+  fileFirst = false,
 }: {
   provider: Provider;
   connectionId?: string;
+  /** Opens on the Outlook data file step, as the account menu's item asks. */
+  fileFirst?: boolean;
   // The run row already embedded in GET /connectors (CaptureConnection.
   // backfill): seeds the first render so a live run shows immediately.
   initial?: BackfillStatus;
@@ -149,7 +175,12 @@ export function BackfillPanel({
   const { status, preview, start, cancel, window, setWindow } = importRun;
   const [internalConsent, setInternalConsent] = useState<string | null>(null);
   // The Outlook data file path, in place of the window pick.
-  const [fileMode, setFileMode] = useState(false);
+  const [fileMode, setFileMode] = useState(fileFirst);
+  // A failed file import starts again with the file it already stored.
+  const { start: startFile } = useHistoryFile(
+    { provider, id: connectionId },
+    () => {},
+  );
   const { internalOffer, includeInternal } = internalHistoryOffer(
     preview,
     window,
@@ -175,7 +206,7 @@ export function BackfillPanel({
   }
 
   const run = status.data;
-  if (importRun.isSetup && fileMode) {
+  if (fileMode) {
     return (
       <HistoryFileImport
         mailbox={{ provider, id: connectionId }}
@@ -216,6 +247,9 @@ export function BackfillPanel({
           <FolderChoice
             folders={importRun.folders}
             partial={importRun.foldersPartial}
+            failed={importRun.foldersFailed}
+            retrying={importRun.foldersRetrying}
+            onRetry={importRun.retryFolders}
             picked={importRun.folderIds}
             disabled={start.isPending}
             onChange={importRun.setFolderIds}
@@ -247,9 +281,16 @@ export function BackfillPanel({
       cancelError={cancel.isError ? problemMessageOf(cancel.error, t) : null}
       onCancel={() => cancel.mutate()}
       onRestart={() => importRun.restart(run)}
-      onResume={() => importRun.resume(run)}
-      resuming={start.isPending}
-      resumeError={start.isError ? problemMessageOf(start.error, t) : null}
+      onResume={() =>
+        run.file_ref
+          ? startFile.mutate({
+              fileRef: run.file_ref,
+              folderIds: run.folder_ids ?? [],
+            })
+          : importRun.resume(run)
+      }
+      resuming={start.isPending || startFile.isPending}
+      resumeError={resumeErrorOf(start, startFile, run.file_ref, t)}
     />
   );
 }

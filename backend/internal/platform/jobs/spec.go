@@ -259,6 +259,10 @@ type Spec struct {
 	// waiver: the census compares this list against the compiled struct, so a
 	// field nobody declared fails there rather than passing unnoticed.
 	Args []ArgField
+	// InboundCapture marks a kind that brings mail and calendar events in. It
+	// runs through a lapsed license's read-only period, while every other kind
+	// waits.
+	InboundCapture bool
 }
 
 // clone is one declaration a caller cannot reach the table through. A Spec is

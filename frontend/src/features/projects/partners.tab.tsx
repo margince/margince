@@ -10,6 +10,7 @@ import { useT } from "../../i18n";
 import { useWriteRefusal } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
 import { useMe } from "../../lib/session";
+import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
 import { PartnerCommissions } from "./partnercommissions";
 import { PartnerDeals } from "./partnerdeals";
 import { PartnerDetail, PartnerForm } from "./partners.form";
@@ -43,6 +44,7 @@ export function PartnerTab({
   // Every partner write needs the company grant; the tier alone also needs
   // the partner grant, which the form asks for itself.
   const writeRefusal = useWriteRefusal("company", "update", {
+    license: t(WRITE_BLOCK_REFUSAL.license),
     seat: t("settings.seatRefused"),
     grant: t("partner.writeRefused"),
   });

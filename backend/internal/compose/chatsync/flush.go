@@ -243,7 +243,7 @@ func (w *Flusher) refreshCard(ctx context.Context, chat chatlinks.Chat, link cha
 	if link.RootID != "" || link.CardPaused {
 		return nil
 	}
-	text := chatCardText(record, w.Origin)
+	text := chatCardText(record, w.Origin, link.Provider)
 	fingerprint := chatFingerprint(text)
 	if link.CardMessageID != "" && fingerprint == link.CardFingerprint {
 		return nil

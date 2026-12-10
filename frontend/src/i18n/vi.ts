@@ -13281,6 +13281,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Hộp thư đến và Thư đã gửi luôn được đọc. Chọn thêm thư mục nếu muốn. Nếu không chọn, việc nhập đọc các thư mục quản trị viên đã đặt; chọn thư mục sẽ thay thế chúng. Số lượng bên dưới theo lựa chọn của bạn.",
   "backfill.foldersPartial":
     "Danh sách này chưa đầy đủ: hộp thư có nhiều thư mục hơn số đọc được, nên thư mục bạn tìm có thể không có ở đây.",
+  "backfill.foldersFailed":
+    "Không tải được danh sách thư mục. Nếu không chọn thư mục nào, việc nhập đọc các thư mục quản trị viên đã đặt. Hãy thử lại để chọn thư mục.",
+  "backfill.foldersRetry": "Thử lại",
   "backfill.folderOption": "{path} · {size} tổng cộng",
   "backfill.costFloorNote": "Chi phí có thể cao hơn nếu có nhiều email hơn.",
   "backfill.window3m": "3 tháng",
@@ -13364,6 +13367,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đây không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst xuất từ Outlook.",
   "backfill.pstError.ansi":
     "Đây là tệp ANSI cũ, chỉ định dạng Unicode được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới, sao chép email vào đó rồi xuất tệp này.",
+  "backfill.pstError.fourK":
+    "Tệp này dùng định dạng trang 4K mới hơn, hiện chưa được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới ở định dạng Unicode, sao chép email vào đó rồi xuất tệp này.",
   "backfill.pstError.encrypted":
     "Tệp này được bảo vệ bằng mật khẩu hoặc đã mã hóa. Hãy gỡ bảo vệ trong Outlook rồi xuất lại.",
   "backfill.pstError.damaged":
@@ -14272,9 +14277,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
   "addChannel.whatsapp.echoAsk":
     "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
+  "addChannel.whatsapp.echoAppLink": "Mở WhatsApp Web",
   "addChannel.whatsapp.echoMissing":
     "Meta chỉ gửi tin trả lời từ ứng dụng khi webhook của ứng dụng Meta đăng ký smb_message_echoes. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi trả lời lại.",
   "addChannel.zalo.echoAsk": "Trong OA Admin chat, hãy trả lời tin nhắn thử.",
+  "addChannel.zalo.echoAppLink": "Mở OA Admin chat",
   "addChannel.zalo.echoMissing":
     "Zalo chỉ gửi tin trả lời từ OA Admin khi webhook của ứng dụng Zalo bật các sự kiện cho tin nhắn OA gửi, như oa_send_text. Hãy bật chúng tại Webhook trong Zalo for Developers, rồi trả lời lại.",
   "addChannel.bot.choice":
@@ -14357,6 +14364,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một lượt kiểm tra với mã xác minh của số này đã đến Margince lúc {time}",
   "addChannel.whatsapp.verifiedHelp":
     "Margince đã trả lời lượt kiểm tra. Meta gửi một lượt khi lưu Callback URL, và chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
+  "addChannel.whatsapp.webhookAgain": "Nhập lại webhook trong Meta",
   "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
@@ -18260,7 +18268,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "license.locked.pageTitle": "Giấy phép không hợp lệ",
   "license.locked.title": "Giấy phép Margince của bạn không còn hiệu lực",
   "license.locked.body":
-    "Giấy phép đã hết hạn hoặc bị từ chối, nên Margince đang bị khóa và tác vụ nền đang tạm dừng cho đến khi có giấy phép hợp lệ. Dữ liệu của bạn vẫn được giữ nguyên, không có gì bị xóa.",
+    "Giấy phép đã hết hạn hoặc bị từ chối, nên Margince đang bị khóa và tác vụ nền đang tạm dừng cho đến khi có giấy phép hợp lệ. Khi giấy phép hết hạn, Margince chỉ cho phép xem trong 10 ngày rồi mới khóa. Dữ liệu của bạn vẫn được giữ nguyên, không có gì bị xóa.",
+  "license.readOnly.title": "Giấy phép Margince của bạn đã hết hạn",
+  "license.readOnly.body":
+    "Margince đang ở chế độ chỉ xem: bạn có thể mở hồ sơ và xuất dữ liệu, nhưng không thể thay đổi. Margince sẽ khóa vào {date}.",
+  "license.readOnly.admin":
+    "Gia hạn giấy phép với đội ngũ Margince, sau đó đặt khóa mới và kiểm tra trong {tab}. Margince mở khóa sau khi kiểm tra, và các tác vụ nền chạy lại sau khoảng 15 phút.",
+  "license.readOnly.member": "Liên hệ quản trị viên để gia hạn giấy phép.",
+  "license.readOnly.refused":
+    "Margince đang ở chế độ chỉ xem vì giấy phép đã hết hạn. Gia hạn giấy phép sẽ kết thúc tình trạng này.",
   "license.locked.graceUntil":
     "Giấy phép đã hết hạn vào {expiry}. Thời gian ân hạn kết thúc vào {graceUntil}, sau ngày đó bước kiểm tra giấy phép sẽ từ chối giấy phép này.",
   "common.licenseLapsed":
@@ -20260,7 +20276,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.review": "Xem lại cách xử lý",
   "inquiry.stillNeeded": "Bắt buộc: {fields}",
   "inquiry.pausedConversionWarning":
-    "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Nếu lưu ở trạng thái tạm dừng, yêu cầu mới sẽ chưa có việc tự động cho đến khi bạn bật kế hoạch.",
+    "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Khi kế hoạch đang tạm dừng, yêu cầu mới sẽ không có việc tự động.",
+  "inquiry.save": "Lưu",
+  "inquiry.pause": "Tạm dừng cách xử lý này",
   "inquiry.savePaused": "Lưu và tạm dừng",
   "chatplan.menu": "Xử lý cuộc trò chuyện",
   "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
@@ -20271,6 +20289,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhận việc trả lời khi cả đồng nghiệp phụ trách khách hàng lẫn các đồng nghiệp đã chọn đều không nhận được. Nếu điều phối viên cũng không nhận được, việc sẽ ở hàng chưa giao.",
   "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
   "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
+  "chatplan.factOne":
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì cho {name}",
+  "chatplan.factRotate_one":
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì luân phiên giữa {count} đồng nghiệp",
+  "chatplan.factRotate_other":
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì luân phiên giữa {count} đồng nghiệp",
+  "chatplan.factCoordinator":
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì {name} xem trước",
+  "chatplan.factUnavailable":
+    "Cách xử lý cuộc trò chuyện có đồng nghiệp không còn khả dụng",
+  "chatplan.factPaused": "Cách xử lý cuộc trò chuyện đang tạm dừng",
+  "chatplan.factNone": "Chưa có cách xử lý cuộc trò chuyện",
   "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":
