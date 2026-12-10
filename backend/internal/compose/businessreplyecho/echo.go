@@ -36,14 +36,19 @@ func New(now func() time.Time) capture.BusinessReplyEcho {
 			return ids.ActivityID{}, false, err
 		}
 		if !send.Unnumbered.IsZero() {
-			err := comms.NumberBusinessReplyTx(ctx, tx, send.Unnumbered, providerMessageID, copiedAt)
-			if errors.Is(err, apperrors.ErrConflict) {
-				err = fmt.Errorf("%w: %w", capture.ErrBusinessReplyCopyRaced, err)
-			}
-			if err != nil {
+			if err := copyRaced(comms.NumberBusinessReplyTx(ctx, tx, send.Unnumbered, providerMessageID, copiedAt)); err != nil {
 				return ids.ActivityID{}, false, err
 			}
 		}
 		return send.Activity, false, nil
 	}
+}
+
+// copyRaced names a reply another copy already numbered, so the job files this
+// copy again and the account is not marked failing.
+func copyRaced(err error) error {
+	if errors.Is(err, apperrors.ErrConflict) {
+		return fmt.Errorf("%w: %w", capture.ErrBusinessReplyCopyRaced, err)
+	}
+	return err
 }

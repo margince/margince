@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 func retainedChatJob(t *testing.T, c *telegramEnv, runner *jobs.Runner, source string, args func(ids.UUID) river.JobArgs) ids.UUID {
@@ -123,5 +124,36 @@ func TestWhatsAppPermissionFailureDoesNotRejectItsCredentials(t *testing.T) {
 	row := result.Data[0]
 	if row.Status != "connected" || row.LastErrorClass == nil || *row.LastErrorClass != "forbidden" {
 		t.Fatalf("permission refusal: %+v", row)
+	}
+}
+
+func TestWhatsAppRejectedCredentialsAskForReauthorizationOnce(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	n := c.connectNumber(t, "7033")
+	if err := database.WithTx(c.adminCtx(t), c.Pool, func(tx pgx.Tx) error {
+		for range 2 {
+			if err := capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(n.id), connector.ErrAuthRejected); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var result crmcontracts.WhatsAppConnectionListResponse
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &result); status != http.StatusOK || len(result.Data) != 1 {
+		t.Fatalf("list = %d", status)
+	}
+	if row := result.Data[0]; row.Status != "reauth_required" || row.LastErrorClass == nil {
+		t.Fatalf("rejected credentials: %+v", row)
+	}
+	var audits int
+	if err := c.Owner.QueryRow(context.Background(),
+		`SELECT count(*) FROM audit_log WHERE entity_id=$1 AND after->>'status'='reauth_required'`, n.id).Scan(&audits); err != nil {
+		t.Fatal(err)
+	}
+	if audits != 1 {
+		t.Fatalf("reauthorization audits = %d, want 1", audits)
 	}
 }
