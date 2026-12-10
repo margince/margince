@@ -758,7 +758,9 @@ describe("archived lists", () => {
         name: en["filters.library.showArchivedLists"],
       }),
     );
-    expect(await screen.findByRole("button", SHOW_ARCHIVED)).toHaveFocus();
+    expect(
+      await screen.findByRole("button", { name: en["list.showArchived"] }),
+    ).toHaveFocus();
     expect(
       await screen.findAllByText(en["filters.library.loading"]),
     ).not.toHaveLength(0);
