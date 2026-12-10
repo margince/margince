@@ -296,6 +296,18 @@ func TestTryAgainNowIsRefusedWhileAnAttemptRunsAndAfterTheMessageIsStopped(t *te
 	}
 }
 
+func TestTryAgainNowQueuesAnAttemptWhenTheRunnerDiscardedTheJob(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.e.WsExec(t, `UPDATE river_job SET state = 'discarded', finalized_at = now() WHERE kind = $1`, sendJobKind)
+	if _, err := f.svc.RetryNow(f.rep, f.scheduled); err != nil {
+		t.Fatalf("RetryNow with no job left: %v", err)
+	}
+	if n := f.e.WsCount(t, `SELECT count(*) FROM river_job WHERE kind = $1 AND state::text = 'available'`, sendJobKind); n != 1 {
+		t.Errorf("%d available send jobs after Try again now, want the one it queued", n)
+	}
+}
+
 func TestAnotherUsersFiredMessageAnswersNotFound(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)

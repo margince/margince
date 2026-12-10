@@ -26,11 +26,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// DeliveryJobs moves the queued attempt of one delivery. Each reports whether
-// an attempt was queued: a running attempt is neither.
+// DeliveryJobs moves the queued attempt of one delivery. RunNowTx and CancelTx
+// report whether an attempt was queued: a running attempt is neither.
 type DeliveryJobs interface {
 	RunNowTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID) (bool, error)
 	CancelTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID) (bool, error)
+	RunningTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID) (bool, error)
+	EnqueueTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error
 }
 
 // TransmitLeases takes the lease a provider handover holds for a delivery.
@@ -55,19 +57,30 @@ func (s Service) RetryNow(ctx context.Context, id ids.UUID) (activities.Schedule
 		if err != nil {
 			return err
 		}
-		moved, err := s.Jobs.RunNowTx(ctx, tx, delivery)
-		if err != nil {
-			return err
-		}
-		if !moved {
-			return activities.ErrAttemptRunning
-		}
-		return nil
+		return runAttemptNow(ctx, tx, s.Jobs, delivery)
 	})
 	if err != nil {
 		return activities.ScheduledSend{}, err
 	}
 	return s.Sends.GetScheduledSend(ctx, id)
+}
+
+// runAttemptNow runs a waiting delivery's next attempt at once. A delivery whose
+// job the runner discarded while it still waits has no attempt left to move,
+// so it gets a new one. A running attempt is the retry, and nothing is queued.
+func runAttemptNow(ctx context.Context, tx pgx.Tx, jobs DeliveryJobs, delivery ids.UUID) error {
+	moved, err := jobs.RunNowTx(ctx, tx, delivery)
+	if err != nil || moved {
+		return err
+	}
+	running, err := jobs.RunningTx(ctx, tx, delivery)
+	if err != nil {
+		return err
+	}
+	if running {
+		return activities.ErrAttemptRunning
+	}
+	return jobs.EnqueueTx(ctx, tx, delivery)
 }
 
 // CancelSending stops a delivery no attempt has handed to the provider. It
@@ -82,6 +95,10 @@ func (s Service) CancelSending(ctx context.Context, id ids.UUID) (activities.Sch
 	if current.Status != activities.ScheduledStatusReleased || current.CurrentDeliveryID.IsZero() {
 		return activities.ScheduledSend{}, activities.ErrSendNotWaiting
 	}
+	draft, err := s.Sends.PrepareWithdrawal(ctx, current)
+	if err != nil {
+		return activities.ScheduledSend{}, err
+	}
 	release, held, err := s.Leases.TryHoldTransmitLease(ctx, current.CurrentDeliveryID)
 	if err != nil {
 		return activities.ScheduledSend{}, fmt.Errorf("stopping a delivery: taking its transmit lease: %w", err)
@@ -92,7 +109,7 @@ func (s Service) CancelSending(ctx context.Context, id ids.UUID) (activities.Sch
 	defer release(ctx)
 	leased := current.CurrentDeliveryID
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		return s.Sends.WithdrawUndeliveredTx(ctx, tx, id, func(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error {
+		return s.Sends.WithdrawUndeliveredTx(ctx, tx, draft, func(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error {
 			// "Send again" may have replaced the delivery since the lease was
 			// taken. The lease covers only the one it names.
 			if delivery != leased {

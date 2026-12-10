@@ -22441,16 +22441,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.unconfirmed": "Chưa xác nhận. {outcome}",
   "sched.status.notSent": "Ch\u01b0a g\u1eedi",
   "sched.notSentYet":
-    "Ch\u01b0a g\u1eedi \u0111\u01b0\u1ee3c. Margince \u0111ang th\u1eed l\u1ea1i (l\u1ea7n {attempt}/{max}).",
-  "sched.notSentYetFirst":
-    "Ch\u01b0a g\u1eedi. Margince s\u1eafp th\u1eed g\u1eedi.",
-  "sched.status.notSentYet": "Ch\u01b0a g\u1eedi \u0111\u01b0\u1ee3c",
+    "Chưa gửi. Margince sẽ thử lại (đã thử {attempt}/{max} lần).",
+  "sched.notSentYetFirst": "Chưa gửi. Lần thử đầu tiên đang chờ.",
+  "sched.status.notSentYet": "Chưa gửi",
   "sched.retryNow": "Th\u1eed l\u1ea1i ngay",
   "sched.retryNowFor": "Th\u1eed l\u1ea1i ngay: {subject}",
   "sched.cancelSending": "H\u1ee7y g\u1eedi",
   "sched.cancelSendingFor": "H\u1ee7y g\u1eedi: {subject}",
   "sched.retryingNow":
-    "\u0110ang th\u1eed l\u1ea1i ngay. D\u00f2ng n\u00e0y cho bi\u1ebft k\u1ebft qu\u1ea3.",
+    "Lần thử tiếp theo đã vào hàng và chạy ngay. Dòng này cho biết kết quả.",
   "sched.sendingCancelled":
     "\u0110\u00e3 d\u1eebng. Th\u01b0 \u0111\u00e3 quay v\u1ec1 b\u1ea3n nh\u00e1p c\u1ee7a b\u1ea1n.",
   "sched.sendAgain": "G\u1eedi l\u1ea1i",

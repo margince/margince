@@ -24,9 +24,9 @@ import {
  * Says which scheduled entry a message came from, so a sender comparing it
  * with a similar held message can tell the two apart. A parked delivery did
  * not leave, so its line says the message was not sent, unless the provider
- * may have taken it. A delivery still trying says so, and offers to try again
- * now, and to stop it until an attempt began the handover. The queue lists only the sender's own entries, so a
- * message anyone else reads draws nothing.
+ * may have taken it. A delivery still trying says so, and offers the verbs the
+ * server allows. The queue lists only the sender's own entries, so a message
+ * anyone else reads draws nothing.
  */
 export function ScheduledOrigin({
   activityId,
@@ -43,7 +43,9 @@ export function ScheduledOrigin({
     return (
       <div>
         <UndeliveredLine send={entry} className="t-caption" />
-        <UndeliveredVerbs send={entry} subject={entry.subject} />
+        {offersTryAgain(entry) && (
+          <UndeliveredVerbs send={entry} subject={entry.subject} />
+        )}
       </div>
     );
   }

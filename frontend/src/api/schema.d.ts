@@ -49880,7 +49880,8 @@ export interface components {
             /**
              * @description Someone gave this message a send time. False for a refused message that was held so
              *     "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
-             *     screen lists only timed messages, plus any message whose delivery gave up.
+             *     screen lists timed messages. Of the untimed ones it lists only those still held and those
+             *     whose delivery gave up, both under Needs attention.
              */
             timed?: boolean;
             /**
@@ -49914,8 +49915,9 @@ export interface components {
              */
             delivery_handover_started?: boolean;
             /**
-             * @description The sentence the delivery recorded for its latest failed attempt, present only while
-             *     `delivery_status` is `in_progress`.
+             * @description The latest sentence the delivery recorded, present only while `delivery_status` is
+             *     `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+             *     such as a sending pace that holds it back for now.
              */
             delivery_last_fault?: string | null;
             /**
@@ -49923,6 +49925,17 @@ export interface components {
              *     was sent again, for a message an agent wrote, and for any caller but its human sender.
              */
             can_send_again?: boolean;
+            /**
+             * @description The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+             *     on it, also after the handover started. False for a message an agent wrote, a channel
+             *     reply, and any message that is not waiting.
+             */
+            can_retry_delivery?: boolean;
+            /**
+             * @description `can_retry_delivery` holds and no attempt began the handover
+             *     (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+             */
+            can_cancel_delivery?: boolean;
             /**
              * Format: date-time
              * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.

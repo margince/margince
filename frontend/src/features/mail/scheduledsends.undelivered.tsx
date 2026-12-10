@@ -7,7 +7,7 @@ import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { isTimelineRead } from "../../lib/activitykeys";
+import { emailPresentationKey, isTimelineRead } from "../../lib/activitykeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
 
@@ -25,18 +25,20 @@ export function isUndelivered(send: ScheduledSend): boolean {
 }
 
 /**
- * A fired mail message whose delivery still waits for another attempt. Try
- * again stays offered after the handover started: the next attempt asks the
- * provider whether the message already arrived before it sends.
+ * The server lets the caller try this message again now. That stays true after
+ * the handover started, because the next attempt first looks for a sent copy.
+ * A message an agent wrote and a channel reply offer nothing.
  */
 export function offersTryAgain(send: ScheduledSend): boolean {
-  return (
-    isUndelivered(send) ||
-    (send.status === "released" &&
-      send.delivery_status === "in_progress" &&
-      send.delivery_handover_started === true &&
-      !send.channel_provider)
-  );
+  return send.can_retry_delivery === true;
+}
+
+/**
+ * The server lets the caller stop this message: no attempt began the handover,
+ * so the provider cannot hold it yet.
+ */
+export function offersCancel(send: ScheduledSend): boolean {
+  return send.can_cancel_delivery === true;
 }
 
 /**
@@ -85,6 +87,11 @@ export function UndeliveredVerbs({
     void queryClient.invalidateQueries({
       predicate: (query) => isTimelineRead(query.queryKey),
     });
+    if (send.activity_id) {
+      void queryClient.invalidateQueries({
+        queryKey: emailPresentationKey(send.activity_id),
+      });
+    }
   };
   const retry = useMutation({
     mutationFn: async () =>
@@ -120,7 +127,7 @@ export function UndeliveredVerbs({
         <span aria-hidden>{t("sched.retryNow")}</span>
         <span className="sr-only">{t("sched.retryNowFor", { subject })}</span>
       </Button>
-      {isUndelivered(send) && (
+      {offersCancel(send) && (
         <Button
           variant="danger"
           pending={stop.isPending}

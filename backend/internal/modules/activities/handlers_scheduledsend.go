@@ -223,7 +223,8 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 }
 
 // withDelivery puts the fired message's delivery on the wire: its state, why
-// it parked, when it was sent, and whether it may be sent again.
+// it parked and when it was sent. It also says which delivery verbs the
+// sender may use.
 func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	if row.DeliveryStatus != "" {
 		state := crmcontracts.ScheduledSendDeliveryStatus(row.DeliveryStatus)
@@ -235,6 +236,8 @@ func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	}
 	out.SentAt = row.SentAt
 	out.CanSendAgain = &row.CanSendAgain
+	out.CanRetryDelivery = new(waitingRefusal(row) == nil)
+	out.CanCancelDelivery = new(stopRefusal(row) == nil)
 	if !row.DeliveryHasState {
 		return
 	}
