@@ -25,6 +25,21 @@ export function isUndelivered(send: ScheduledSend): boolean {
 }
 
 /**
+ * A fired mail message whose delivery still waits for another attempt. Try
+ * again stays offered after the handover started: the next attempt asks the
+ * provider whether the message already arrived before it sends.
+ */
+export function offersTryAgain(send: ScheduledSend): boolean {
+  return (
+    isUndelivered(send) ||
+    (send.status === "released" &&
+      send.delivery_status === "in_progress" &&
+      send.delivery_handover_started === true &&
+      !send.channel_provider)
+  );
+}
+
+/**
  * A message its sender stopped before it left. The saved copy was archived and
  * the words are back in the sender's drafts, so there is no sent copy to open.
  */
@@ -54,9 +69,9 @@ export function UndeliveredLine({
 }
 
 /**
- * Try again now and Cancel sending for a message that has not left. Both
- * answer with a sentence the server wrote when the message is already on its
- * way. Stopping archives the saved copy, so the timelines read again.
+ * Try again now, and Cancel sending while no attempt began the handover. Once
+ * the provider may hold the message, stopping it would archive a sent mail.
+ * Stopping archives the saved copy, so the timelines read again.
  */
 export function UndeliveredVerbs({
   send,
@@ -105,16 +120,18 @@ export function UndeliveredVerbs({
         <span aria-hidden>{t("sched.retryNow")}</span>
         <span className="sr-only">{t("sched.retryNowFor", { subject })}</span>
       </Button>
-      <Button
-        variant="danger"
-        pending={stop.isPending}
-        onClick={() => stop.mutate()}
-      >
-        <span aria-hidden>{t("sched.cancelSending")}</span>
-        <span className="sr-only">
-          {t("sched.cancelSendingFor", { subject })}
-        </span>
-      </Button>
+      {isUndelivered(send) && (
+        <Button
+          variant="danger"
+          pending={stop.isPending}
+          onClick={() => stop.mutate()}
+        >
+          <span aria-hidden>{t("sched.cancelSending")}</span>
+          <span className="sr-only">
+            {t("sched.cancelSendingFor", { subject })}
+          </span>
+        </Button>
+      )}
     </div>
   );
 }

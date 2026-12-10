@@ -70072,8 +70072,9 @@ type ScheduledSend struct {
 	DeliveryAttempts *int `json:"delivery_attempts,omitempty"`
 
 	// DeliveryHandoverStarted True once an attempt began handing the message to the provider, so it may already be on
-	// its way. While it is false and `delivery_status` is `in_progress`, the message has not
-	// left and `cancelScheduledSendDelivery` can still stop it.
+	// its way. It stays true after a failure that does not prove the message stayed behind;
+	// `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+	// `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
 	DeliveryHandoverStarted *bool `json:"delivery_handover_started,omitempty"`
 
 	// DeliveryLastFault The sentence the delivery recorded for its latest failed attempt, present only while

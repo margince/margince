@@ -179,10 +179,28 @@ func (s *Store) ParkTransmitted(ctx context.Context, id ids.UUID, reason, provid
 // Guarded on status = 'pending' like every other transition here: a stale
 // attempt that lost a race to one which already closed the row reports
 // ErrTerminal rather than marking a finished delivery live again.
+//
+// The same write stamps the handover marker: a send in flight has begun its handover.
 func (s *Store) MarkInFlight(ctx context.Context, id ids.UUID) error {
 	return s.update(ctx, `
-		UPDATE comms_outbound SET inflight_at = $2
+		UPDATE comms_outbound SET inflight_at = $2, handover_at = $2
 		 WHERE id = $1 AND status = 'pending'`, id, s.now().UTC())
+}
+
+// MarkHandover records, committed before the provider call, that the message
+// may leave from here on. A sender's cancel is refused while it stands.
+func (s *Store) MarkHandover(ctx context.Context, id ids.UUID) error {
+	return s.update(ctx, `
+		UPDATE comms_outbound SET handover_at = $2
+		 WHERE id = $1 AND status = 'pending'`, id, s.now().UTC())
+}
+
+// ClearHandover retracts the handover marker once the provider's answer to
+// this attempt proves the message did not leave (provesNothingLeft).
+func (s *Store) ClearHandover(ctx context.Context, id ids.UUID) error {
+	return s.update(ctx, `
+		UPDATE comms_outbound SET handover_at = NULL
+		 WHERE id = $1 AND status = 'pending'`, id)
 }
 
 // ClearInFlight retracts the marker, and its caller is the one place that may:

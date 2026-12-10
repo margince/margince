@@ -45,6 +45,18 @@ export const RetryOrCancel: Story = {
   ),
 };
 
+/** Once an attempt began the handover, only Try again now is offered. */
+export const RetryAfterHandover: Story = {
+  render: () => (
+    <StoryProviders>
+      <UndeliveredVerbs
+        send={{ ...undelivered, delivery_handover_started: true }}
+        subject={undelivered.subject}
+      />
+    </StoryProviders>
+  ),
+};
+
 /** A message before its first attempt says only that it has not left. */
 export const FirstAttempt: Story = {
   render: () => (

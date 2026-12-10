@@ -8013,7 +8013,9 @@ export interface paths {
          * Try the delivery of a fired message again now.
          * @description Moves the delivery's queued attempt to run now instead of at its next retry time. It queues
          *     no second attempt, and the attempt passes the same send checks as any other. Only the human
-         *     sender may ask.
+         *     sender may ask. It may also ask once an attempt started the handover
+         *     (`delivery_handover_started`): the attempt first asks the provider whether the message
+         *     already arrived, so it does not send it twice.
          *
          *     It answers 409 when no attempt is queued: the delivery is sent, parked, canceled or being
          *     attempted right now. Another user's message answers 404.
@@ -49906,8 +49908,9 @@ export interface components {
             delivery_max_attempts?: number;
             /**
              * @description True once an attempt began handing the message to the provider, so it may already be on
-             *     its way. While it is false and `delivery_status` is `in_progress`, the message has not
-             *     left and `cancelScheduledSendDelivery` can still stop it.
+             *     its way. It stays true after a failure that does not prove the message stayed behind;
+             *     `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+             *     `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
              */
             delivery_handover_started?: boolean;
             /**

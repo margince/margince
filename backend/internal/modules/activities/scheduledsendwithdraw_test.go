@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestAFiredMessageIsStoppedOnlyWhileItsDeliveryWaitsAndHasNotBegunTheHandover(t *testing.T) {
+func TestAFiredMessageIsStoppedOnlyBeforeTheHandoverAndTriedAgainAfterIt(t *testing.T) {
 	t.Parallel()
 	waiting := ScheduledSend{Status: ScheduledStatusReleased, DeliveryStatus: "in_progress", PrincipalKind: "human"}
 	agentWrote := waiting
@@ -18,20 +18,24 @@ func TestAFiredMessageIsStoppedOnlyWhileItsDeliveryWaitsAndHasNotBegunTheHandove
 	channelReply := waiting
 	channelReply.frozen.ChannelProvider = "zalo"
 	for name, tc := range map[string]struct {
-		row  ScheduledSend
-		want error
+		row       ScheduledSend
+		wantStop  error
+		wantRetry error
 	}{
-		"a delivery that waits for another attempt": {waiting, nil},
-		"an attempt began the handover":             {handedOver, ErrSendOnItsWay},
-		"the provider confirmed it":                 {ScheduledSend{Status: ScheduledStatusSent, DeliveryStatus: "sent"}, ErrSendNotWaiting},
-		"the delivery gave up":                      {ScheduledSend{Status: ScheduledStatusReleased, DeliveryStatus: "parked"}, ErrSendNotWaiting},
-		"the sender already stopped it":             {ScheduledSend{Status: ScheduledStatusCancelled, DeliveryStatus: "in_progress"}, ErrSendNotWaiting},
-		"it has not fired":                          {ScheduledSend{Status: ScheduledStatusScheduled}, ErrSendNotWaiting},
-		"a channel reply":                           {channelReply, ErrSendNotWaiting},
-		"a message an agent wrote":                  {agentWrote, ErrSendNotWaiting},
+		"a delivery that waits for another attempt": {waiting, nil, nil},
+		"an attempt began the handover":             {handedOver, ErrSendOnItsWay, nil},
+		"the provider confirmed it":                 {ScheduledSend{Status: ScheduledStatusSent, DeliveryStatus: "sent"}, ErrSendNotWaiting, ErrSendNotWaiting},
+		"the delivery gave up":                      {ScheduledSend{Status: ScheduledStatusReleased, DeliveryStatus: "parked"}, ErrSendNotWaiting, ErrSendNotWaiting},
+		"the sender already stopped it":             {ScheduledSend{Status: ScheduledStatusCancelled, DeliveryStatus: "in_progress"}, ErrSendNotWaiting, ErrSendNotWaiting},
+		"it has not fired":                          {ScheduledSend{Status: ScheduledStatusScheduled}, ErrSendNotWaiting, ErrSendNotWaiting},
+		"a channel reply":                           {channelReply, ErrSendNotWaiting, ErrSendNotWaiting},
+		"a message an agent wrote":                  {agentWrote, ErrSendNotWaiting, ErrSendNotWaiting},
 	} {
-		if got := waitingRefusal(tc.row); !errors.Is(got, tc.want) {
-			t.Errorf("%s: refusal = %v, want %v", name, got, tc.want)
+		if got := stopRefusal(tc.row); !errors.Is(got, tc.wantStop) {
+			t.Errorf("%s: stop refusal = %v, want %v", name, got, tc.wantStop)
+		}
+		if got := waitingRefusal(tc.row); !errors.Is(got, tc.wantRetry) {
+			t.Errorf("%s: retry refusal = %v, want %v", name, got, tc.wantRetry)
 		}
 	}
 }

@@ -15,6 +15,7 @@ import {
 } from "./scheduledqueue";
 import {
   isUndelivered,
+  offersTryAgain,
   UndeliveredLine,
   UndeliveredVerbs,
 } from "./scheduledsends.undelivered";
@@ -24,7 +25,7 @@ import {
  * with a similar held message can tell the two apart. A parked delivery did
  * not leave, so its line says the message was not sent, unless the provider
  * may have taken it. A delivery still trying says so, and offers to try again
- * now or stop. The queue lists only the sender's own entries, so a
+ * now, and to stop it until an attempt began the handover. The queue lists only the sender's own entries, so a
  * message anyone else reads draws nothing.
  */
 export function ScheduledOrigin({
@@ -49,7 +50,7 @@ export function ScheduledOrigin({
   // Nobody picked a time for a message sent anyway, so it came from no
   // scheduled entry. Only a delivery that gave up is still worth a line.
   if (entry.timed === false && entry.delivery_status !== "parked") return null;
-  return (
+  const line = (
     <p className="t-caption">
       {t(originKey(entry.delivery_status, entry.delivery_reason_code), {
         when: formatDateTime(entry.scheduled_at, locale, readerZone),
@@ -57,6 +58,13 @@ export function ScheduledOrigin({
       <ZoneAside send={entry} readerZone={readerZone} />{" "}
       <AppLink href={`#/${SCHEDULED_SCREEN}`}>{t("sched.openQueue")}</AppLink>
     </p>
+  );
+  if (!offersTryAgain(entry)) return line;
+  return (
+    <div>
+      {line}
+      <UndeliveredVerbs send={entry} subject={entry.subject} />
+    </div>
   );
 }
 

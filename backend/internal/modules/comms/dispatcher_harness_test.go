@@ -52,6 +52,9 @@ type fakeStore struct {
 	// transmission, and a retraction only on a definite answer.
 	marked  int
 	cleared int
+	// handedOver is the handover marker as the row holds it. A sender's cancel
+	// is admitted only while it is false.
+	handedOver bool
 
 	// Per-transition faults. ErrTerminal from any of them is the benign
 	// no-op the store documents: a newer attempt already closed the row.
@@ -114,6 +117,22 @@ func (f *fakeStore) MarkInFlight(_ context.Context, _ ids.UUID) error {
 	f.marked++
 	at := testNow
 	f.delivery.InFlightAt = &at
+	f.handedOver = true
+	return nil
+}
+
+// MarkHandover shares markErr with MarkInFlight: both are the one write the
+// dispatcher commits before the wire.
+func (f *fakeStore) MarkHandover(_ context.Context, _ ids.UUID) error {
+	if f.markErr != nil {
+		return f.markErr
+	}
+	f.handedOver = true
+	return nil
+}
+
+func (f *fakeStore) ClearHandover(_ context.Context, _ ids.UUID) error {
+	f.handedOver = false
 	return nil
 }
 

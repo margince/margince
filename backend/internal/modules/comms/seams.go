@@ -45,6 +45,10 @@ type deliveryStore interface {
 	// guarantee is WHEN the dispatcher calls them (sendseam.go).
 	MarkInFlight(ctx context.Context, id ids.UUID) error
 	ClearInFlight(ctx context.Context, id ids.UUID) error
+	// The handover marker, set for every seam before the provider call. A
+	// sender may cancel a delivery only while it is absent.
+	MarkHandover(ctx context.Context, id ids.UUID) error
+	ClearHandover(ctx context.Context, id ids.UUID) error
 	// ClearPayloadRef retires a controller message's one-time link material
 	// once the message can no longer be sent. The row stays: it is still the
 	// record that a message went out, and what must not survive is a live

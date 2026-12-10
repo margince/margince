@@ -91,7 +91,34 @@ func (d *Dispatcher) authorizedHandoff(ctx context.Context, del Delivery, seam s
 	if err != nil && bounded.Err() != nil {
 		err = errors.Join(err, connector.ErrSendOutcomeUnknown)
 	}
+	if provesNothingLeft(err) {
+		d.retractHandover(ctx, del)
+	}
 	return receipt, outcomeUndecided, 0, err
+}
+
+// provesNothingLeft reports whether the provider's answer to the wire call
+// proves the message did not leave. Any other failure may follow a request the
+// provider already accepted. Then the handover marker stays, Cancel stays
+// refused, and a retry's prior-send lookup settles it.
+func provesNothingLeft(err error) bool {
+	if err == nil || errors.Is(err, connector.ErrSendOutcomeUnknown) {
+		return false
+	}
+	return errors.Is(err, connector.ErrAuthRejected) ||
+		errors.Is(err, connector.ErrRateLimited) ||
+		errors.Is(err, connector.ErrRecipientUnreachable) ||
+		errors.Is(err, connector.ErrFilesNotCarried)
+}
+
+// retractHandover clears the marker this attempt set. A failed write only
+// refuses a cancel that was safe. So it is logged, and the provider's answer
+// still decides the disposition.
+func (d *Dispatcher) retractHandover(ctx context.Context, del Delivery) {
+	if err := d.store.ClearHandover(ctx, del.ID); err != nil && !errors.Is(err, ErrTerminal) {
+		slog.ErrorContext(ctx, "comms: a refused send's handover marker could not be cleared; its sender cannot cancel it",
+			"delivery_id", del.ID, "err", err)
+	}
 }
 
 // recheckBeforeWire is the last question before the wire. It asks again whether

@@ -6,7 +6,7 @@ The 1 table owned by `comms`, as the migrations build them. [Back to the entity 
 
 ## comms_outbound
 
-51 columns · primary key `(id)` · referenced by 6 foreign keys
+52 columns · primary key `(id)` · referenced by 6 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -31,6 +31,7 @@ The 1 table owned by `comms`, as the migrations build them. [Back to the entity 
 | `execution_authority` | `text`, default `'supported'::text` | yes | One of `supported`, `instruction`. |
 | `from_address` | `text` |  |  |
 | `from_name` | `text` |  |  |
+| `handover_at` | `timestamp with time zone` |  |  |
 | `html_body` | `text` |  |  |
 | `in_reply_to` | `text` |  |  |
 | `inflight_at` | `timestamp with time zone` |  |  |
