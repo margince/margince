@@ -5,8 +5,8 @@
 # Each ceiling is about 1.2x the slowest of four green CI runs, so runner noise
 # does not fail a PR that left the package alone.
 #
-# An entry is called stale only once four runs, this one and three earlier
-# ones, each come in 2.5x under the budget, so one fast runner result cannot
+# An entry is called stale only once at least four runs measured it and the
+# slowest of them came in 2.5x under the budget, so one fast runner result cannot
 # remove a waiver from a package that still varies enough to pass its ceiling
 # on another run. A third field `covered` means only a run with a coverage tail
 # counts, as its ceiling was set under one.

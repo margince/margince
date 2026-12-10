@@ -28,6 +28,8 @@ if [[ "$1" == api ]]; then
   exit
 fi
 # gh run download <run> --repo R --name N --dir D
+# Run 7 extracts its log and then fails, as a checksum error after the write does.
+if [[ "$3" == 7 ]]; then mkdir -p "$9" && cp "$STUB_LOGS/1.log" "$9/check-backend.log"; exit 1; fi
 [[ -f "$STUB_LOGS/$3.log" ]] || { echo "no artifact" >&2; exit 1; }
 mkdir -p "$9" && cp "$STUB_LOGS/$3.log" "$9/check-backend.log"
 STUB
@@ -74,6 +76,8 @@ grep -q 'run download 2 ' "$STUB_CALLS" && fail "a fork's run was downloaded"
 STUB_LIST=FAIL run || fail "a failed listing called the entry stale, or failed the gate"
 
 STUB_RUNS="1 2 6" run || fail "a run whose download failed counted toward a stale verdict"
+
+STUB_RUNS="1 2 7" run || fail "a download that failed after writing its log counted toward a stale verdict"
 
 STUB_RUNS="1 2 100" run || fail "this run's own log counted as an earlier run"
 

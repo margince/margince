@@ -38,8 +38,10 @@ for leg_dir in "$logs_dir"/*/; do
     continue
   }
   for run in $runs; do
-    gh run download "$run" --repo "$repo" --name "$name" --dir "$earlier/$run-$name" ||
+    if ! gh run download "$run" --repo "$repo" --name "$name" --dir "$earlier/$run-$name"; then
       echo "::warning::Could not download $name of run $run; it does not count toward a stale verdict." >&2
+      rm -rf "${earlier:?}/$run-$name"
+    fi
   done
 done
 

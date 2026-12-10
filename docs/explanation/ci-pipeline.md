@@ -325,7 +325,7 @@ The rule it exists to hold: **a skip is not a pass on `merge_group`**. GitHub co
 check as passing. So checks required one by one could pass on a run that did nothing. The classifier
 skips the jobs, and the ruleset reads the skips as green. The aggregate refuses any result other than
 `success` on `merge_group`, except an `integration` skip that `changes` reports in `integration_proven`.
-The job also runs the test budget (four runs decide a stale waiver), so the verdict waits for one runner less.
+The job also runs the test budget (a stale waiver needs four fast runs, none slow), so the verdict waits for one runner less.
 
 On `pull_request` it admits `skipped`. There the classifier is doing its job, and the queue lane covers the rest when the queue is on. A draft run passes only while the PR is still a draft.
 
