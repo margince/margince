@@ -32,8 +32,8 @@ type folderPickHistory struct {
 	walked [][]connector.BackfillFolder
 }
 
-// The registry finds both seams by type assertion. A signature that drifts from
-// the port must fail to compile, not read as "no folders offered".
+// The registry finds both seams by type assertion. A signature that drifts
+// from the port must fail to compile, not be silently skipped.
 var (
 	_ connector.BackfillFolderLister = (*folderPickHistory)(nil)
 	_ connector.Backfiller           = (*folderPickHistory)(nil)

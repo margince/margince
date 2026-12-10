@@ -22,8 +22,6 @@ import (
 // their subfolders.
 var neverOffered = [...]string{"junkemail", "deleteditems", "drafts"}
 
-var _ connector.BackfillFolderLister = (*Connector)(nil)
-
 // ListBackfillFolders offers the mailbox's folders for a history import, or
 // none unless the installation allows picking (FolderPickable). Inbox and Sent
 // Items are read anyway and are not listed. The bool says the walk stopped at
