@@ -177,7 +177,6 @@ export function fieldControl(
         {...control}
         value={value}
         placeholder={field.placeholder}
-        rows={3}
         maxLength={field.maxLength}
         onChange={(event) => setValue(event.target.value)}
       />

@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/graphconn"
@@ -52,7 +53,13 @@ type Connector struct {
 	// historyFolders is what a history import counts and walks and the standing
 	// sync reads; nil is the synced folders alone.
 	historyFolders []string
-	owner          string // used only by Normalize (the test-guarded pure mapping); never set by Sync
+	// pickable says the installation lets a mailbox owner pick the folders a
+	// history import reads (FolderPickable).
+	pickable bool
+	// subtrees keeps each mailbox's resolved history folders across the pages
+	// of one import, so a page does not re-walk Archive's subfolders.
+	subtrees *subtreeCache
+	owner    string // used only by Normalize (the test-guarded pure mapping); never set by Sync
 	// now anchors the initial-sync window; a field so tests pin the clock.
 	now func() time.Time
 	// bounces records the delivery reports this mailbox receives against the
@@ -118,6 +125,8 @@ func (c *Connector) WithBackfillTuning(t connector.BackfillTuning) *Connector {
 func (c *Connector) WithHistoryFolders(extra []string) *Connector {
 	copied := *c
 	copied.historyFolders = HistoryFolders(extra)
+	copied.pickable = slices.Contains(extra, FolderPickable)
+	copied.subtrees = &subtreeCache{}
 	return &copied
 }
 
@@ -128,18 +137,19 @@ func (c *Connector) WithHistoryFolders(extra []string) *Connector {
 // may be resolved per call, which building a consent URL cannot report a failure
 // from. The transport holds the wider OAuth surface.
 func New(oauth Authorizer, api API) *Connector {
-	return &Connector{oauth: oauth, api: api, now: time.Now}
+	return &Connector{oauth: oauth, api: api, now: time.Now, subtrees: &subtreeCache{}}
 }
 
 var (
-	_ connector.Connector           = (*Connector)(nil)
-	_ connector.Backfiller          = (*Connector)(nil)
-	_ connector.Watcher             = (*Connector)(nil)
-	_ connector.GrantedScoper       = (*Connector)(nil)
-	_ connector.AccountLabeler      = (*Connector)(nil)
-	_ connector.CredentialRotator   = (*Connector)(nil)
-	_ connector.SharedMailboxReader = (*Connector)(nil)
-	_ connector.SharedMailboxSender = (*Connector)(nil)
+	_ connector.BackfillFolderLister = (*Connector)(nil)
+	_ connector.Connector            = (*Connector)(nil)
+	_ connector.Backfiller           = (*Connector)(nil)
+	_ connector.Watcher              = (*Connector)(nil)
+	_ connector.GrantedScoper        = (*Connector)(nil)
+	_ connector.AccountLabeler       = (*Connector)(nil)
+	_ connector.CredentialRotator    = (*Connector)(nil)
+	_ connector.SharedMailboxReader  = (*Connector)(nil)
+	_ connector.SharedMailboxSender  = (*Connector)(nil)
 )
 
 // cursorState is the persisted incremental watermark: Graph's deltaLink, plus
@@ -326,7 +336,7 @@ func (c *Connector) syncWith(
 	// a no-op. Inbox-first left exactly those messages permanently unattested,
 	// which is the T1 evidence this change exists to collect.
 	start.Email = owner
-	for _, folder := range c.historyFolderList() {
+	for _, folder := range c.historyFolderList(ctx) {
 		if folder == FolderArchive && !c.archiveExists(ctx, access) {
 			continue
 		}

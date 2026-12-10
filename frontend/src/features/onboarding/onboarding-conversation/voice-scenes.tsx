@@ -287,7 +287,6 @@ export function VoiceCollectScene({
                 <textarea
                   ref={pasteField}
                   className="ob-voice-paste-area"
-                  rows={5}
                   value={pasteText}
                   placeholder={t("ob.conv.voice.composer")}
                   aria-label={t("ob.conv.voice.composer")}

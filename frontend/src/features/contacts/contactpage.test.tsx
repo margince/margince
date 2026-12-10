@@ -376,7 +376,7 @@ describe("the header's writing verb", () => {
       expect((await leadVerb("Message on Zalo OA")).disabled).toBe(false);
     });
     const lead = await leadVerb("Message on Zalo OA");
-    expect(lead.querySelector(".lucide-message-square")).toBeTruthy();
+    expect(lead.querySelector('[data-action="message"]')).toBeTruthy();
     expect(lead.querySelector(".lucide-mail")).toBeNull();
     expect(lead.querySelector(".verb-word")?.textContent).toBe("Message");
   });
@@ -600,8 +600,8 @@ describe("the contact's LinkedIn in the details", () => {
       social: { linkedin: "https://www.linkedin.com/in/dana-buyer" },
     },
   };
-  // The left column draws the contact's name on LinkedIn's logo, not the path.
-  const openProfile = `${view.contact.full_name} on LinkedIn`;
+  // The reach row names the profile by its path, beside LinkedIn's mark.
+  const openProfile = "in/dana-buyer";
 
   it("opens the profile it names", async () => {
     mount("overview", withLinkedin);
@@ -623,10 +623,9 @@ describe("the contact's LinkedIn in the details", () => {
   it("says nothing in the head about a profile", async () => {
     mount("overview", withLinkedin);
 
+    await recordDetails();
     const header = await recordHeader();
-    expect(within(header).queryByRole("link", { name: openProfile })).toBe(
-      null,
-    );
+    expect(header.querySelector('a[href*="linkedin.com"]')).toBeNull();
   });
 
   it("falls back to plain text when the recorded value is not a web address", async () => {
@@ -639,7 +638,7 @@ describe("the contact's LinkedIn in the details", () => {
 
     const aside = await recordDetails();
     expect(within(aside).getByText("in/dana-buyer")).toBeTruthy();
-    expect(within(aside).queryByRole("link", { name: openProfile })).toBe(null);
+    expect(within(aside).queryByRole("link", { name: openProfile })).toBeNull();
   });
 
   it("refuses to put another host under the word LinkedIn", async () => {
@@ -656,7 +655,8 @@ describe("the contact's LinkedIn in the details", () => {
     const aside = await recordDetails();
     const row = within(aside)
       .getByText("https://attacker.example/login")
-      .closest(".factlist-row");
+      .closest(".recorddetails-reachrow");
+    expect(row).toBeTruthy();
     expect(row?.querySelector("a")).toBeNull();
   });
 
@@ -758,20 +758,16 @@ describe("a live contact that is not the viewer's to change", () => {
   const sentence =
     "You cannot edit this contact. Ask the owner to hand it over or share it, or ask an administrator.";
 
-  it("says so once, and refuses Share from that sentence", async () => {
+  it("says why, and offers no Share", async () => {
     const user = userEvent.setup();
     mount("overview", notMine);
 
-    expect(await screen.findByText(sentence)).toBeTruthy();
+    expect((await screen.findAllByText(sentence)).length).toBeGreaterThan(0);
     await user.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    const share = await screen.findByTestId("share-record");
-    expect(share.hasAttribute("disabled")).toBe(true);
-    expect(
-      document.getElementById(share.getAttribute("aria-describedby") ?? "")
-        ?.textContent,
-    ).toBe(sentence);
+    await screen.findByRole("button", { name: en["record.copyLink"] });
+    expect(screen.queryByTestId("share-record")).toBeNull();
   });
 
   it("refuses the upload on the Documents tab from the same sentence", async () => {
@@ -877,9 +873,7 @@ describe("the consent panel names the purpose behind each answer", () => {
 //
 // An import runs as one administrator, so `captured_by` names that seat on
 // every row it wrote. That is true and useless as a statement about
-// authorship. The author field knows, so the details prefer it. The timeline
-// on this page already reads "Logged in HubSpot by …" while the details said
-// "Typed by you", and the two disagreed side by side.
+// authorship. The author field knows, so the details prefer it.
 describe("a contact imported from somewhere else", () => {
   it("names who wrote it there, not the seat that ran the import", async () => {
     mount("research", {
@@ -891,9 +885,10 @@ describe("a contact imported from somewhere else", () => {
       },
     });
 
+    // The Research tab and the column's folded More details both carry the row.
     expect(
-      await screen.findByText("Logged in HubSpot by Mutaz Suleiman"),
-    ).toBeTruthy();
-    expect(screen.queryByText(en["trust.typedByYou"])).toBeNull();
+      (await screen.findAllByText("Mutaz Suleiman, in HubSpot")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(en["trust.addedByYouImported"])).toBeNull();
   });
 });

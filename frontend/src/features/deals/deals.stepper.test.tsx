@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
@@ -113,8 +113,16 @@ function mount(current: Deal) {
   );
 }
 
+// The ladder opens from the stage chip in the deal's head.
+async function openLadder(current = "Qualify") {
+  fireEvent.click(
+    await screen.findByRole("button", { name: `Stage: ${current}` }),
+  );
+}
+
 // The step a reader would press: never the current stage, which is a marker.
-function proposalStep() {
+async function proposalStep(current?: string) {
+  await openLadder(current);
   return screen.findByRole("button", { name: "Proposal" });
 }
 
@@ -153,6 +161,7 @@ it("names the page's own sentence on an archived deal", async () => {
 it("draws a colleague's deal as stage names, with no move and no way out", async () => {
   mount(deal({ owner_id: "u-else", writable: false }));
 
+  await openLadder();
   expect(await screen.findByText("Proposal")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Proposal" })).toBeNull();
   expect(screen.queryByText("Won")).toBeNull();
@@ -166,7 +175,7 @@ it("draws its own sentence on a closed deal, and points at the way back", async 
     deal({ status: "won", stage_id: "s3", closed_at: "2026-07-01T00:00:00Z" }),
   );
 
-  const step = await proposalStep();
+  const step = await proposalStep("Won");
   expect(step.hasAttribute("disabled")).toBe(true);
   expect(reasonOf(step)).toBe(englishCopy["deal.closedTakesNoStage"]);
 });
@@ -188,6 +197,7 @@ it("offers the move, unexplained, on a live deal the viewer may change", async (
 it("draws a deal on a retired pipeline with its own stages and no move", async () => {
   mount(deal({ pipeline_id: "p2", stage_id: "r1" }));
 
+  await openLadder("Intro");
   const pilot = await screen.findByRole("button", { name: "Pilot" });
   expect(pilot.hasAttribute("disabled")).toBe(true);
   expect(reasonOf(pilot)).toBe(englishCopy["deal.pipelineRetired"]);

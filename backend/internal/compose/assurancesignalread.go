@@ -152,7 +152,7 @@ func assuranceSignalExceptions(ctx context.Context, tx pgx.Tx, owners []ids.UUID
 	}
 	var args []any
 	arg := func(value any) int { args = append(args, value); return len(args) }
-	signalScope, err := auth.SignalScopeClause(ctx, "signal_subject", arg)
+	signalScope, err := auth.SignalScopeClauseCitesGated(ctx, "signal_subject", arg)
 	if err != nil {
 		return nil, err
 	}

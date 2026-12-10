@@ -74,7 +74,7 @@ export const Default: Story = { render: () => <Action /> };
 async function openList(canvasElement: HTMLElement) {
   await userEvent.click(
     await within(canvasElement).findByRole("button", {
-      name: englishCopy["project.assignOwner"],
+      name: englishCopy["ownerPick.change"],
     }),
   );
   return within(await screen.findByRole("dialog"));

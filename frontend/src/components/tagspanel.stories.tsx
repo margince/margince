@@ -7,7 +7,7 @@ import { jsonResponse } from "../testing/story-utils";
 import { Served } from "./tagspanel.testkit";
 
 // Taking a tag off a record runs at once, with the toast's Undo as the way
-// back. The panel's read states are in companyrailtags.stories.tsx.
+// back. The panel's read states are in tagspanel.states.stories.tsx.
 
 const meta: Meta = {
   title: "Records/Record 360/Tag removal",

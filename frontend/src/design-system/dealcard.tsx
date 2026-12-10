@@ -271,6 +271,7 @@ function DealCardTitle({
         <Avatar
           name={deal.company}
           identity={deal.companyId}
+          kind="company"
           src={deal.companyLogoUrl}
         />
       )}
@@ -424,6 +425,7 @@ export function DealCard({
             <OverflowMenu
               inline
               label={t("record.moreActionsFor", { subject: deal.name })}
+              glyphs="action"
             >
               {menu}
             </OverflowMenu>

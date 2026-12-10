@@ -130,6 +130,7 @@ describe("the Mine empty note", () => {
     refetch: () => {},
     hasMore: false,
     loadMore: () => {},
+    loadingMore: false,
   });
   const note = (query: Partial<ListQuery>) =>
     mineEmptyLine({

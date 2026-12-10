@@ -120,6 +120,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A task with only a date must read as its picked day for readers east and west of the picker and the company; only named zones apart from the runner's tell that from the instant's own day.",
   },
   {
+    file: "features/mail/scheduledmoment.stories.tsx",
+    why: "The zone aside shows only when a message was set in a zone other than the reader's, so the fixture names both zones.",
+  },
+  {
     file: "features/privacy/legalreviewpack.tasks.test.tsx",
     why: "A task with only a date must read as its picked day for readers east and west of the picker and the company; only named zones apart from the runner's tell that from the instant's own day.",
   },
@@ -300,8 +304,8 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The custom period marks today in the workspace zone; only a zone behind every viewer's own makes that day differ from the machine's.",
   },
   {
-    file: "features/companies/company360-strip.test.tsx",
-    why: "The last-contact day count follows the zone its date is drawn in; the case pins UTC+7 where a UTC count is a day off.",
+    file: "features/companies/companyfocusmap.test.ts",
+    why: "The last-contact day count follows the zone its date is drawn in; the case pins UTC+7 where a UTC count is a day off, and UTC+14 where a day entry's stored noon is already the next date.",
   },
   {
     file: "format/format.calendar-days.test.ts",
@@ -430,10 +434,6 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/booking/booking-picker.test.ts",
     why: "The week grid's empty working days depend on the host's zone against the reader's, so the test pins both to make them disagree.",
-  },
-  {
-    file: "features/companies/companies.thread.test.tsx",
-    why: "The account page's email drawer must date a message in the record zone, so the test pins one fourteen hours off UTC that a drawer dated in the viewer's zone cannot match.",
   },
   {
     file: "features/contacts/contactmeetings.test.tsx",
@@ -832,10 +832,6 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/contacts/contactmemory.test.tsx",
     why: "A day entry's noon UTC is the next date in UTC+14; only that zone shows the card prints the date the entry names.",
-  },
-  {
-    file: "features/companies/company360lasttouch.stories.tsx",
-    why: "A day entry's noon UTC is the next date in UTC+14; only that zone shows the tile counts from and names the date the entry holds.",
   },
   {
     file: "components/meetingsheld.stories.tsx",

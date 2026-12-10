@@ -171,7 +171,6 @@ function ThreadRow({
             {(control) => (
               <Textarea
                 {...control}
-                rows={2}
                 value={reply}
                 onChange={(event) => setReply(event.target.value)}
               />
@@ -307,7 +306,6 @@ export function ThreadComposer({
         {(control) => (
           <Textarea
             {...control}
-            rows={3}
             value={body}
             onChange={(event) => setBody(event.target.value)}
           />

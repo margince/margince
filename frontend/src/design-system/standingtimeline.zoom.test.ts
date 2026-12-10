@@ -35,9 +35,22 @@ describe("where a zoom starts the axis", () => {
 });
 
 describe("the zoom a line opens at", () => {
-  it("is a quarter while every event falls in it, however recent", () => {
-    expect(defaultZoom(today, [instant("2026-11-02")])).toBe("quarter");
-    expect(defaultZoom(today, [])).toBe("quarter");
+  it("is a month while every event and logged item falls in the last month", () => {
+    expect(defaultZoom(today, [instant("2026-11-02")])).toBe("month");
+    expect(defaultZoom(today, [])).toBe("month");
+  });
+
+  it("is a quarter once an event or a logged item is older than a month", () => {
+    expect(defaultZoom(today, [instant("2026-09-15")])).toBe("quarter");
+    expect(defaultZoom(today, [], [instant("2026-09-15")])).toBe("quarter");
+  });
+
+  it("is All time for a record younger than its zoom, its whole history on hand", () => {
+    const begun = [instant("2026-09-15")];
+    expect(defaultZoom(today, [], begun, true)).toBe("all");
+    expect(defaultZoom(today, [], [instant("2026-06-01")], true)).toBe(
+      "quarter",
+    );
   });
 
   it("widens to a year, then to All time, to hold the earliest event", () => {
@@ -46,6 +59,6 @@ describe("the zoom a line opens at", () => {
   });
 
   it("is not widened by a date ahead", () => {
-    expect(defaultZoom(today, [instant("2029-08-29")])).toBe("quarter");
+    expect(defaultZoom(today, [instant("2029-08-29")])).toBe("month");
   });
 });

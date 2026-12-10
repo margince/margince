@@ -4,7 +4,6 @@ import type { OccurredPrecision } from "../format/activitywhen";
 import { formatNumber } from "../format/format";
 import {
   type Locale,
-  translate,
   translatePlural,
   useLocale,
   usePlural,
@@ -15,7 +14,8 @@ import { valueFor } from "../lib/labelfor";
 import { Badge } from "./atoms";
 import { moveLabel } from "./emailentry";
 import type { ContactOn } from "./participants";
-import type { Provenance } from "./trust";
+import { provenanceLabel } from "./provenance";
+import { type Provenance, ProvenanceTag } from "./trust";
 import "./composed.css";
 
 /**
@@ -32,9 +32,6 @@ export type TimelineGroup = {
   entries: TimelineEntry[];
   /** This group may continue past what the page holds. */
   partial: boolean;
-  newerPart?: string;
-  olderPart?: string;
-  threadEntries?: readonly TimelineEntry[];
 };
 
 type EmailSummary = components["schemas"]["EmailSummary"];
@@ -73,6 +70,8 @@ export type TimelineEntry = {
     | "signal";
   title: string;
   isDone?: boolean;
+  // An open task past its due moment, as the caller's clock and zone read it.
+  overdue?: boolean;
   // A task's holder and due day, drawn by the caller, which can name a member.
   terms?: ReactNode;
   atIso: string;
@@ -311,10 +310,6 @@ export function sideClass(entry: TimelineEntry): string {
   return side === "theirs" ? "tl-in" : "";
 }
 
-export function noteClass(entry: TimelineEntry): string {
-  return entry.kind === "note" ? "tl-note" : "";
-}
-
 // A conversation is an exchange somebody can answer: mail, or a message on a
 // connected transport. Calls, meetings and notes are events and asides. There
 // is one spelling: the Conversations cut and the whose-move flag both ask it.
@@ -366,31 +361,17 @@ export function MoveFlag({ entry }: Readonly<{ entry: TimelineEntry }>) {
 // kinds can hold one member. A thread can have its other messages on another
 // page, and a sender can attest a single message as a bulk send. The plural
 // forms rendered "1 messages" and "sent to 1 contacts" for it.
-// A thread also says how many messages each side wrote. Four from them and
-// five from the team then never read as nine from one contact.
 export function groupCountLabel(group: TimelineGroup, locale: Locale): string {
-  const entries = group.threadEntries ?? group.entries;
-  const count = entries.length;
+  const count = group.entries.length;
   const base = {
     bulk: "timeline.group.bulk",
     newsletters: "timeline.group.newsletters",
     thread: "timeline.group.thread",
     single: "timeline.group.thread",
   } as const satisfies Record<TimelineGroup["kind"], string>;
-  const total = translatePlural(locale, base[group.kind], count, {
+  return translatePlural(locale, base[group.kind], count, {
     count: formatNumber(count, locale),
   });
-  if (group.kind !== "thread") {
-    return total;
-  }
-  const { theirs, ours } = threadSides(entries);
-  if (theirs + ours === 0) {
-    return total;
-  }
-  return `${total} · ${translate(locale, "timeline.group.sides", {
-    theirs: formatNumber(theirs, locale),
-    ours: formatNumber(ours, locale),
-  })}`;
 }
 
 // threadSides counts the messages a human wrote on each side.
@@ -428,7 +409,7 @@ export function automaticLabel(entry: TimelineEntry): MessageKey | undefined {
 }
 
 // AutomaticFlag says a row is not a human's message, so it is not read as
-// the contact writing.
+// the contact writing. Words in the meta line: it qualifies who, not a state.
 export function AutomaticFlag({ entry }: Readonly<{ entry: TimelineEntry }>) {
   const t = useT();
   // A relay send's own tag already says Margince sent it, and for whom.
@@ -436,7 +417,29 @@ export function AutomaticFlag({ entry }: Readonly<{ entry: TimelineEntry }>) {
     return null;
   }
   const label = automaticLabel(entry);
-  return label ? <Badge>{t(label)}</Badge> : null;
+  return label ? <span className="tl-head-part">{t(label)}</span> : null;
+}
+
+// SourceWords is where a row came from, in the meta line's words. A human's
+// own entry is the default and says nothing; a model's or a relay's keeps its tag.
+export function SourceWords({
+  provenance,
+}: Readonly<{ provenance: Provenance }>) {
+  const t = useT();
+  if (
+    provenance.kind === "agent" ||
+    (provenance.kind === "system" && provenance.relay)
+  ) {
+    return <ProvenanceTag provenance={provenance} />;
+  }
+  if (provenance.kind === "human" && !provenance.author) {
+    return null;
+  }
+  return (
+    <span className="tl-head-part">
+      {provenanceLabel(provenance, t, undefined)}
+    </span>
+  );
 }
 
 // AiAssistedFlag marks words a model rewrote, as every AI-written text is marked.
@@ -478,13 +481,12 @@ export function CopiesFlag({ entry }: Readonly<{ entry: TimelineEntry }>) {
   ) : null;
 }
 
+// Open is a task's default, so only Completed and Overdue earn a chip.
 export function TaskStateFlag({ entry }: Readonly<{ entry: TimelineEntry }>) {
   const t = useT();
-  if (entry.kind !== "task" || entry.withheld || entry.isDone === undefined)
-    return null;
-  return (
-    <Badge tone={entry.isDone ? "success" : "default"}>
-      {t(entry.isDone ? "tasks.isDone" : "tasks.isOpen")}
-    </Badge>
-  );
+  if (entry.kind !== "task" || entry.withheld) return null;
+  if (entry.isDone) return <Badge tone="success">{t("tasks.isDone")}</Badge>;
+  return entry.overdue ? (
+    <Badge tone="danger">{t("co.next.overdue")}</Badge>
+  ) : null;
 }

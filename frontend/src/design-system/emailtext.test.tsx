@@ -3,13 +3,20 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { EmailReading, EmailText } from "./emailtext";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const ACTIVITY = "01a05500-0000-7000-8000-0000000000a1";
 
 function text(body: string, subject: string) {
   render(
@@ -45,6 +52,53 @@ describe("an email's text", () => {
 
     expect(screen.getByText(/Can we meet on Tuesday/)).toBeVisible();
     expect(screen.queryByText(en["email.detail.showQuoted"])).toBeNull();
+  });
+
+  it("keeps the keyboard on the press when the rendering ends in another paragraph", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              activity_id: ACTIVITY,
+              source_language: "de",
+              target_language: "en",
+              body: "Tuesday works.",
+              unchanged: false,
+              model_used: "stub-model",
+              generated_at: "2026-11-04T09:00:00Z",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
+      ),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <EmailReading
+            activityId={ACTIVITY}
+            language="de"
+            body={"Dienstag passt.\n\n--\nAnna Schmidt"}
+            subject="Termin"
+          />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    const press = screen.getByRole("button", {
+      name: en["readerRendering.show"],
+    });
+    expect(press.closest(".emailtext__signoff")).not.toBeNull();
+    press.focus();
+
+    await user.keyboard("{Enter}");
+
+    const back = await screen.findByRole("button", {
+      name: en["readerRendering.showOriginal"],
+    });
+    expect(back.closest(".emailtext__main")).not.toBeNull();
+    expect(back).toHaveFocus();
   });
 
   it("says there is no text for an empty body, and offers no rendering control", () => {

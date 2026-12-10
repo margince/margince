@@ -56,6 +56,26 @@ describe("OverflowMenu", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("speaks a glyph trigger's name once, though its tip shows it", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(
+      <LocaleProvider initial="en">
+        <OverflowMenu label="More actions">
+          <Button>Merge with…</Button>
+        </OverflowMenu>
+      </LocaleProvider>,
+    );
+
+    await user.tab();
+
+    const trigger = screen.getByRole("button", { name: "More actions" });
+    expect(trigger).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "More actions",
+    );
+    expect(trigger).toHaveAccessibleDescription("");
+  });
+
   it("stays open while a nested list opens, then closes and refocuses its trigger on a pick", async () => {
     const user = userEvent.setup({ delay: null });
     render(

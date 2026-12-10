@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Ellipsis } from "lucide-react";
+import { CalendarPlus, Ellipsis, Mail, NotebookPen } from "lucide-react";
 import { expect, screen, userEvent, within } from "storybook/test";
 import { Badge, Button } from "./atoms";
 import { Panel, PanelBody } from "./panel";
@@ -44,10 +44,18 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+// The head draws each verb as its glyph in a round face, named for a screen reader.
 const verbs = (
   <>
-    <Button onClick={() => {}}>Log activity</Button>
-    <Button onClick={() => {}}>Add task</Button>
+    <Button iconOnly aria-label="Write email" onClick={() => {}}>
+      <Mail aria-hidden="true" />
+    </Button>
+    <Button iconOnly aria-label="Log activity" onClick={() => {}}>
+      <NotebookPen aria-hidden="true" />
+    </Button>
+    <Button iconOnly aria-label="Add task" onClick={() => {}}>
+      <CalendarPlus aria-hidden="true" />
+    </Button>
     <Button iconOnly aria-label="More actions" onClick={() => {}}>
       <Ellipsis aria-hidden="true" />
     </Button>
@@ -80,13 +88,11 @@ const details = (
         ],
       },
     ]}
-    footnote="View only. Ask Lena Fischer to share it."
   />
 );
 
-// The record every page draws: the head over its details on the left, the tabs
-// over the feed on the right. The pane in the feed rests on its hairline alone;
-// only the two cards carry a shadow.
+// The record every page draws. Its facts share one line under the name, and
+// the best way in is the quiet line under the pills.
 export const Default: Story = {
   args: {
     name: "Brandt Automotive GmbH",
@@ -105,6 +111,15 @@ export const Default: Story = {
         <Badge tone="success">Customer</Badge>
         <Badge>Shared</Badge>
       </>
+    ),
+    meta: (
+      <span>
+        Best route{" "}
+        <a className="entity-link" href="#/contacts/c-1">
+          Anna Brandt
+        </a>
+        , of 3 contacts here
+      </span>
     ),
     actions: verbs,
     aside: details,
@@ -152,8 +167,8 @@ export const WithTimeline: Story = {
   },
 };
 
-// A long German name wraps beside the mark for up to three lines and is cut
-// after that. The verbs share the card's width whatever the words.
+// A long German name wraps under the mark for up to three lines and is cut
+// after that. A worded verb with no glyph keeps its words in the row.
 export const LongGermanName: Story = {
   args: {
     ...Default.args,
@@ -178,6 +193,62 @@ export const Bare: Story = {
     identity: "o-new",
     zone: "Europe/Berlin",
     children: <p>Nothing logged yet.</p>,
+  },
+};
+
+// The move a lead's page names is its one filled verb, the full width under
+// the round verbs.
+export const WithPrimaryVerb: Story = {
+  args: {
+    ...Default.args,
+    actions: (
+      <>
+        <Button variant="primary" onClick={() => {}}>
+          Qualify
+        </Button>
+        {verbs}
+      </>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the filled verb sits under the round verbs
+    const primary = within(canvasElement).getByRole("button", {
+      name: "Qualify",
+    });
+    const round = within(canvasElement).getByRole("button", {
+      name: "Write email",
+    });
+    await expect(
+      primary.getBoundingClientRect().top >=
+        round.getBoundingClientRect().bottom,
+    ).toBe(true);
+  },
+};
+
+// A full-width column under 900px of row lays the profile out as a row: the
+// mark, the lines beside it, the verbs at the end.
+export const Wide: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 820 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: { ...Default.args },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the name stands beside the mark and the verbs after it
+    await within(canvasElement).findByText("The open tab's feed.");
+    const box = (selector: string) => {
+      const found = canvasElement.querySelector(selector);
+      if (!found) throw new Error(`no ${selector}`);
+      return found.getBoundingClientRect();
+    };
+    const mark = box(".record-split-head .avatar");
+    const name = box(".record-split-name");
+    const verbRow = box(".record-split-verbs");
+    await expect(name.left >= mark.right).toBe(true);
+    await expect(verbRow.left >= name.left).toBe(true);
   },
 };
 

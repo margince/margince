@@ -439,7 +439,6 @@ function QuestionCard({
             {(control) => (
               <Textarea
                 {...control}
-                rows={4}
                 disabled={disabled}
                 value={(question.options ?? []).join("\n")}
                 onChange={(event) => {

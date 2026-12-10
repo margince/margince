@@ -14,9 +14,8 @@ import { formatNumber } from "../../format/format";
 import { useLocale } from "../../i18n";
 import { roleOf } from "../../lib/provider-status";
 
-// Small pieces the rail's own sections draw off — a leaf so companyrail.tsx
-// and companyrailtags.tsx do not import each other, the same no-cycle shape
-// companylookups.ts already keeps for companies.tsx/company360.tsx.
+// Small pieces the company page's sections draw off, kept in a leaf so the
+// files that import them do not import each other.
 
 // A collapsible section's summary: the name, plus how many rows it carries.
 // Still drawn by the signals disclosure, the one section left inside a

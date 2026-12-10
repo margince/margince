@@ -412,8 +412,7 @@ export function ComposeBody({
         label={t("compose.body")}
         placeholder={t("compose.bodyPlaceholder")}
         labels={richTextLabels}
-        rows={8}
-        grow
+        fillRows={8}
         disabled={frozen}
         actions={attach}
         footIn={marksIn}

@@ -117,7 +117,7 @@ var predicateDealReads = gatekit.Waive(map[string]string{
 	"internal/modules/projects/delivery.go:lockedDealProject":                        "reads a won deal's `project_id` under its lock so delivery starts against the right project, or mints one. One id, inside StartDeliveryForWonDeal's own write",
 	"internal/modules/signals/warmroom.go:RouteInEdges":                              "`SELECT d.id FROM deal d WHERE d.company_id = $1` inside an EXISTS — whether the account has live business, which decides which CONTACTS are offered as a route in. It asks auth.Require(contact, read) itself and the projection is contacts; no deal column is selected",
 	"internal/modules/webhooks/deliveryvisibility.go:dealWorkedBy":                   "the delivery visibility probe: an EXISTS under auth.OwnerScopeClauseFor that answers ErrNotFound for a deal outside the subscriber's own work. A refusal, and the one that keeps a webhook from carrying a deal its owner may not read",
-	"internal/platform/auth/signalscope.go:SignalScopeClause":                        "the signal row-scope clause itself, which resolves a signal about a deal to the deal's own visibility. It is a clause rather than a read: it only ever narrows the signals a caller is shown",
+	"internal/platform/auth/signalscope.go:signalScope":                              "the signal row-scope clause itself, which resolves a signal about a deal to the deal's own visibility. It is a clause rather than a read: it only ever narrows the signals a caller is shown",
 })
 
 // lifecycleDealReads: sweeps, scans, stamps, lawful-processing exports and

@@ -6,7 +6,7 @@ import { Fragment, type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
-import { OverflowMenu } from "../../design-system/overflowmenu";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,
   PanelBody,
@@ -398,53 +398,78 @@ function BusinessAccountRow({
         )}
         action={action}
         menu={
-          <OverflowMenu label={menuLabel} pending={writing}>
-            {onReaders && (
-              <Button aria-haspopup="dialog" onClick={onReaders}>
-                {t("connectors.tgbiz.changeReaders")}
-              </Button>
-            )}
-            {onPlan && (
-              <Button aria-haspopup="dialog" onClick={onPlan}>
-                {t("chatplan.menu")}
-              </Button>
-            )}
-            {onCredentials && !credentialsFirst && (
-              <Button aria-haspopup="dialog" onClick={onCredentials}>
-                {t("connectors.business.replaceCredentials")}
-              </Button>
-            )}
-            {/* Resume is the row's action unless credentials hold that place. */}
-            {capture && (capturing || credentialsFirst) && (
-              <CaptureButton
-                toggle={capture}
-                id={account.id}
-                enabled={!capturing}
-                focus={captureFocus}
-              />
-            )}
-            {Check && canManage && (
-              <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
-                {t("connectors.whatsapp.checkSetup")}
-              </Button>
-            )}
-            <Button aria-haspopup="dialog" onClick={onSetup}>
-              {t("connectors.business.setup")}
-            </Button>
-            {onRetry && (
-              <Button onClick={onRetry}>
-                {t("connectors.business.retryEvents")}
-              </Button>
-            )}
-            {onDisconnect && (
+          <OverflowMenu label={menuLabel} pending={writing} glyphs="action">
+            <MenuGroup>
+              {onReaders && (
+                <Button
+                  action="visibility"
+                  aria-haspopup="dialog"
+                  onClick={onReaders}
+                >
+                  {t("connectors.tgbiz.changeReaders")}
+                </Button>
+              )}
+              {onPlan && (
+                <Button
+                  action="changeSettings"
+                  aria-haspopup="dialog"
+                  onClick={onPlan}
+                >
+                  {t("chatplan.menu")}
+                </Button>
+              )}
+              {onCredentials && !credentialsFirst && (
+                <Button
+                  action="credentials"
+                  aria-haspopup="dialog"
+                  onClick={onCredentials}
+                >
+                  {t("connectors.business.replaceCredentials")}
+                </Button>
+              )}
+              {/* Resume is the row's action unless credentials hold that place. */}
+              {capture && (capturing || credentialsFirst) && (
+                <CaptureButton
+                  toggle={capture}
+                  id={account.id}
+                  enabled={!capturing}
+                  focus={captureFocus}
+                />
+              )}
+              {Check && canManage && (
+                <Button
+                  action="review"
+                  aria-haspopup="dialog"
+                  onClick={() => setChecking(true)}
+                >
+                  {t("connectors.whatsapp.checkSetup")}
+                </Button>
+              )}
               <Button
-                variant="danger"
+                action="setupGuide"
                 aria-haspopup="dialog"
-                onClick={onDisconnect}
+                onClick={onSetup}
               >
-                {t("connectors.disconnect")}
+                {t("connectors.business.setup")}
               </Button>
-            )}
+              {onRetry && (
+                <Button action="retry" onClick={onRetry}>
+                  {t("connectors.business.retryEvents")}
+                </Button>
+              )}
+            </MenuGroup>
+            <MenuGroup>
+              {onDisconnect && (
+                <Button
+                  action="disconnect"
+                  variant="danger"
+                  aria-haspopup="dialog"
+                  onClick={onDisconnect}
+                >
+                  {t("connectors.disconnect")}
+                </Button>
+              )}
+            </MenuGroup>
           </OverflowMenu>
         }
       >
