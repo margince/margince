@@ -236,7 +236,8 @@ func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	}
 	out.SentAt = row.SentAt
 	out.CanSendAgain = &row.CanSendAgain
-	out.CanChangeDelivery = new(waitingRefusal(row) == nil)
+	out.CanRetryDelivery = new(waitingRefusal(row) == nil)
+	out.CanCancelDelivery = new(stopRefusal(row) == nil)
 	if !row.DeliveryHasState {
 		return
 	}

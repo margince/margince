@@ -44734,8 +44734,9 @@ components:
           type: boolean
           description: |-
             True once an attempt began handing the message to the provider, so it may already be on
-            its way. While it is false and `delivery_status` is `in_progress`, the message has not
-            left and `cancelScheduledSendDelivery` can still stop it.
+            its way. It stays true after a failure that does not prove the message stayed behind;
+            `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+            `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
         delivery_last_fault:
           type: [string, 'null']
           description: |-
@@ -44747,12 +44748,17 @@ components:
           description: |-
             The caller may send the parked message again with `sendScheduledSendAgain`. False once it
             was sent again, for a message an agent wrote, and for any caller but its human sender.
-        can_change_delivery:
+        can_retry_delivery:
           type: boolean
           description: |-
-            The message waits for another delivery attempt that has not begun the handover, so
-            `retryScheduledSendDelivery` and `cancelScheduledSendDelivery` may act on it. False for a
-            message an agent wrote, a channel reply, and any message that is not waiting.
+            The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+            on it, also after the handover started. False for a message an agent wrote, a channel
+            reply, and any message that is not waiting.
+        can_cancel_delivery:
+          type: boolean
+          description: |-
+            `can_retry_delivery` holds and no attempt began the handover
+            (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
         sent_at:
           type: [string, 'null']
           format: date-time

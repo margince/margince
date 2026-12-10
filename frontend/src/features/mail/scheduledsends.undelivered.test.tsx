@@ -35,17 +35,23 @@ const FIRED = {
   delivery_attempts: 3,
   delivery_max_attempts: 10,
   delivery_handover_started: false,
-  can_change_delivery: true,
+  can_retry_delivery: true,
+  can_cancel_delivery: true,
 };
 
 const HANDED_OVER = {
   ...FIRED,
   delivery_handover_started: true,
-  can_change_delivery: false,
+  can_retry_delivery: true,
+  can_cancel_delivery: false,
 };
 
 // An agent wrote it, so its seat reads where it stands but may not change it.
-const AGENT_WROTE = { ...FIRED, can_change_delivery: false };
+const AGENT_WROTE = {
+  ...FIRED,
+  can_retry_delivery: false,
+  can_cancel_delivery: false,
+};
 
 type Call = { method: string; path: string };
 
@@ -127,18 +133,35 @@ it("names no attempt before the first one has started", async () => {
   expect(await screen.findByText(en["sched.notSentYetFirst"])).toBeTruthy();
 });
 
-it("keeps the handed-over line, and offers no action, once the handover started", async () => {
+it("keeps the handed-over line, and offers only Try again, once the handover started", async () => {
   stubQueue([HANDED_OVER]);
   mountWith(<ScheduledSendsScreen />);
   expect(await screen.findByText(en["sched.sending"])).toBeTruthy();
   expect(screen.queryByText(attemptLine)).toBeNull();
   expect(
-    screen.queryByRole("button", { name: new RegExp(en["sched.retryNow"]) }),
-  ).toBeNull();
+    screen.getByRole("button", {
+      name: `${en["sched.retryNow"]}: The renewal quote`,
+    }),
+  ).toBeTruthy();
   expect(
     screen.queryByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),
     }),
+  ).toBeNull();
+});
+
+it("offers no action on a channel reply once the handover started", async () => {
+  stubQueue([
+    {
+      ...HANDED_OVER,
+      channel_provider: "telegram",
+      can_retry_delivery: false,
+    },
+  ]);
+  mountWith(<ScheduledSendsScreen />);
+  expect(await screen.findByText(en["sched.sending"])).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: new RegExp(en["sched.retryNow"]) }),
   ).toBeNull();
 });
 
@@ -226,13 +249,18 @@ it("says on the thread's origin line that the message has not left, with both ac
   ).toBeTruthy();
 });
 
-it("keeps the sent-from line on the thread once the handover started", async () => {
+it("keeps the sent-from line on the thread, with only Try again, once the handover started", async () => {
   stubQueue([HANDED_OVER]);
   mountWith(<ScheduledOrigin activityId={COPY} />);
   expect(
     await screen.findByText(/^Sent from the scheduled email for/),
   ).toBeTruthy();
   expect(screen.queryByText(attemptLine)).toBeNull();
+  expect(
+    screen.getByRole("button", {
+      name: `${en["sched.retryNow"]}: The renewal quote`,
+    }),
+  ).toBeTruthy();
   expect(
     screen.queryByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),

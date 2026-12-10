@@ -25,11 +25,20 @@ export function isUndelivered(send: ScheduledSend): boolean {
 }
 
 /**
- * The server lets the caller try this message again now or stop it. A message
- * an agent wrote and a channel reply read as not sent yet, but offer neither.
+ * The server lets the caller try this message again now. That stays true after
+ * the handover started, because the next attempt first looks for a sent copy.
+ * A message an agent wrote and a channel reply offer nothing.
  */
-export function offersDeliveryVerbs(send: ScheduledSend): boolean {
-  return send.can_change_delivery === true;
+export function offersTryAgain(send: ScheduledSend): boolean {
+  return send.can_retry_delivery === true;
+}
+
+/**
+ * The server lets the caller stop this message: no attempt began the handover,
+ * so the provider cannot hold it yet.
+ */
+export function offersCancel(send: ScheduledSend): boolean {
+  return send.can_cancel_delivery === true;
 }
 
 /**
@@ -62,9 +71,9 @@ export function UndeliveredLine({
 }
 
 /**
- * Try again now and Cancel sending for a message that has not left. Both
- * answer with a sentence the server wrote when the message is already on its
- * way. Stopping archives the saved copy, so the timelines read again.
+ * Try again now, and Cancel sending while no attempt began the handover. Once
+ * the provider may hold the message, stopping it would archive a sent mail.
+ * Stopping archives the saved copy, so the timelines read again.
  */
 export function UndeliveredVerbs({
   send,
@@ -118,16 +127,18 @@ export function UndeliveredVerbs({
         <span aria-hidden>{t("sched.retryNow")}</span>
         <span className="sr-only">{t("sched.retryNowFor", { subject })}</span>
       </Button>
-      <Button
-        variant="danger"
-        pending={stop.isPending}
-        onClick={() => stop.mutate()}
-      >
-        <span aria-hidden>{t("sched.cancelSending")}</span>
-        <span className="sr-only">
-          {t("sched.cancelSendingFor", { subject })}
-        </span>
-      </Button>
+      {offersCancel(send) && (
+        <Button
+          variant="danger"
+          pending={stop.isPending}
+          onClick={() => stop.mutate()}
+        >
+          <span aria-hidden>{t("sched.cancelSending")}</span>
+          <span className="sr-only">
+            {t("sched.cancelSendingFor", { subject })}
+          </span>
+        </Button>
+      )}
     </div>
   );
 }

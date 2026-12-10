@@ -312,6 +312,32 @@ func TestCancelSendingLeavesEverythingAloneWhenTheSenderHoldsADraftThere(t *test
 	}
 }
 
+// The marker is written by the dispatcher's own store method, as an attempt
+// that reached the provider and lost its answer leaves it.
+func TestAHandedOverMessageOffersTryAgainButNotCancel(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	delivery := ids.MustParse(f.e.WsScalar(t, `SELECT id::text FROM comms_outbound`))
+	worker := compose.SendWorkerContext(context.Background(), f.e.WS)
+	if err := compose.NewMailDeliveryStore(f.e.Pool, nil).MarkHandover(worker, delivery); err != nil {
+		t.Fatalf("marking the handover: %v", err)
+	}
+	f.e.WsExec(t, `UPDATE river_job SET state = 'retryable', attempt = 1, scheduled_at = now() + interval '3 hours' WHERE kind = $1`, sendJobKind)
+
+	if row := f.read(t); !row.DeliveryHandoverStarted || row.DeliveryStatus != "in_progress" {
+		t.Fatalf("row reads handover %v, status %q, want a handover started on a delivery still in progress", row.DeliveryHandoverStarted, row.DeliveryStatus)
+	}
+	if _, err := f.svc.CancelSending(f.rep, f.scheduled); !errors.Is(err, activities.ErrSendOnItsWay) {
+		t.Fatalf("CancelSending after the handover = %v, want the on-its-way refusal", err)
+	}
+	if got := f.e.WsScalar(t, `SELECT status FROM comms_outbound WHERE id = $1`, delivery); got != "pending" {
+		t.Errorf("delivery = %q after a refused cancel, want pending", got)
+	}
+	if _, err := f.svc.RetryNow(f.rep, f.scheduled); err != nil {
+		t.Fatalf("RetryNow after the handover = %v, want the queued attempt moved to now", err)
+	}
+}
+
 func TestTryAgainNowMovesTheQueuedJobAndQueuesNoSecondOne(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)

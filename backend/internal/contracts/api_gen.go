@@ -70056,10 +70056,14 @@ type ScheduledSend struct {
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
 
-	// CanChangeDelivery The message waits for another delivery attempt that has not begun the handover, so
-	// `retryScheduledSendDelivery` and `cancelScheduledSendDelivery` may act on it. False for a
-	// message an agent wrote, a channel reply, and any message that is not waiting.
-	CanChangeDelivery *bool `json:"can_change_delivery,omitempty"`
+	// CanCancelDelivery `can_retry_delivery` holds and no attempt began the handover
+	// (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+	CanCancelDelivery *bool `json:"can_cancel_delivery,omitempty"`
+
+	// CanRetryDelivery The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+	// on it, also after the handover started. False for a message an agent wrote, a channel
+	// reply, and any message that is not waiting.
+	CanRetryDelivery *bool `json:"can_retry_delivery,omitempty"`
 
 	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
 	// was sent again, for a message an agent wrote, and for any caller but its human sender.
@@ -70086,8 +70090,9 @@ type ScheduledSend struct {
 	DeliveryAttempts *int `json:"delivery_attempts,omitempty"`
 
 	// DeliveryHandoverStarted True once an attempt began handing the message to the provider, so it may already be on
-	// its way. While it is false and `delivery_status` is `in_progress`, the message has not
-	// left and `cancelScheduledSendDelivery` can still stop it.
+	// its way. It stays true after a failure that does not prove the message stayed behind;
+	// `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+	// `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
 	DeliveryHandoverStarted *bool `json:"delivery_handover_started,omitempty"`
 
 	// DeliveryLastFault The latest sentence the delivery recorded, present only while `delivery_status` is

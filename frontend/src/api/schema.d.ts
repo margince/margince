@@ -8013,7 +8013,9 @@ export interface paths {
          * Try the delivery of a fired message again now.
          * @description Moves the delivery's queued attempt to run now instead of at its next retry time. It queues
          *     no second attempt, and the attempt passes the same send checks as any other. Only the human
-         *     sender may ask.
+         *     sender may ask. It may also ask once an attempt started the handover
+         *     (`delivery_handover_started`): the attempt first asks the provider whether the message
+         *     already arrived, so it does not send it twice.
          *
          *     It answers 409 when no attempt is queued: the delivery is sent, parked, canceled or being
          *     attempted right now. Another user's message answers 404.
@@ -49907,8 +49909,9 @@ export interface components {
             delivery_max_attempts?: number;
             /**
              * @description True once an attempt began handing the message to the provider, so it may already be on
-             *     its way. While it is false and `delivery_status` is `in_progress`, the message has not
-             *     left and `cancelScheduledSendDelivery` can still stop it.
+             *     its way. It stays true after a failure that does not prove the message stayed behind;
+             *     `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+             *     `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
              */
             delivery_handover_started?: boolean;
             /**
@@ -49923,11 +49926,16 @@ export interface components {
              */
             can_send_again?: boolean;
             /**
-             * @description The message waits for another delivery attempt that has not begun the handover, so
-             *     `retryScheduledSendDelivery` and `cancelScheduledSendDelivery` may act on it. False for a
-             *     message an agent wrote, a channel reply, and any message that is not waiting.
+             * @description The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+             *     on it, also after the handover started. False for a message an agent wrote, a channel
+             *     reply, and any message that is not waiting.
              */
-            can_change_delivery?: boolean;
+            can_retry_delivery?: boolean;
+            /**
+             * @description `can_retry_delivery` holds and no attempt began the handover
+             *     (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+             */
+            can_cancel_delivery?: boolean;
             /**
              * Format: date-time
              * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.

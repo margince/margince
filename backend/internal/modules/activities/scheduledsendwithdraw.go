@@ -77,7 +77,7 @@ func (s *Store) PrepareWithdrawal(ctx context.Context, row ScheduledSend) (Withd
 	if err := requireHumanSender(ctx); err != nil {
 		return WithdrawnDraft{}, err
 	}
-	if err := waitingRefusal(row); err != nil {
+	if err := stopRefusal(row); err != nil {
 		return WithdrawnDraft{}, err
 	}
 	anchor, ok := draftPlaceOf(row)
@@ -101,12 +101,12 @@ func (s *Store) PrepareWithdrawal(ctx context.Context, row ScheduledSend) (Withd
 // sender's draft. Only the human sender reaches it.
 //
 // A message whose handover has started is refused, because the provider may
-// already have it (waitingRefusal).
+// already have it (stopRefusal).
 func (s *Store) WithdrawUndeliveredTx(ctx context.Context, tx pgx.Tx, draft WithdrawnDraft, stop DeliveryStop) error {
 	if err := requireHumanSender(ctx); err != nil {
 		return err
 	}
-	row, delivery, err := lockWaitingDeliveryTx(ctx, tx, draft.send)
+	row, delivery, err := lockWaitingDeliveryTx(ctx, tx, draft.send, stopRefusal)
 	if err != nil {
 		return err
 	}
@@ -127,18 +127,19 @@ func requireHumanSender(ctx context.Context) error {
 }
 
 // WaitingDeliveryTx names the delivery of a fired message that waits for
-// another attempt, for the sender who asks to run it now. It refuses a message
-// whose handover has started, because a second attempt could repeat it.
+// another attempt, for the sender who asks to run it now. It admits a message
+// whose handover has started. That attempt first asks the provider whether the
+// message already arrived, or parks where the provider cannot tell.
 func (s *Store) WaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (ids.UUID, error) {
 	if err := requireHumanSender(ctx); err != nil {
 		return ids.UUID{}, err
 	}
-	_, delivery, err := lockWaitingDeliveryTx(ctx, tx, id)
+	_, delivery, err := lockWaitingDeliveryTx(ctx, tx, id, waitingRefusal)
 	return delivery, err
 }
 
-// waitingRefusal says why a message's delivery cannot be stopped or hurried, or
-// nil when it waits for another attempt that has not begun the handover.
+// waitingRefusal says why a message's delivery cannot be hurried, or nil when
+// it waits for another attempt.
 func waitingRefusal(row ScheduledSend) error {
 	if row.Status != ScheduledStatusReleased || row.DeliveryStatus != "in_progress" || row.frozen.ChannelProvider != "" {
 		return ErrSendNotWaiting
@@ -147,6 +148,15 @@ func waitingRefusal(row ScheduledSend) error {
 	if row.PrincipalKind != string(principal.PrincipalHuman) {
 		return ErrSendNotWaiting
 	}
+	return nil
+}
+
+// stopRefusal says why a message's delivery cannot be stopped, or nil when it
+// waits for another attempt and no attempt began the handover.
+func stopRefusal(row ScheduledSend) error {
+	if err := waitingRefusal(row); err != nil {
+		return err
+	}
 	if row.DeliveryHandoverStarted {
 		return ErrSendOnItsWay
 	}
@@ -154,9 +164,9 @@ func waitingRefusal(row ScheduledSend) error {
 }
 
 // lockWaitingDeliveryTx locks a fired message the caller sent and returns it
-// with its current delivery. It refuses when that delivery is not waiting for
-// another attempt. A message that is not the caller's answers 404.
-func lockWaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (ScheduledSend, ids.UUID, error) {
+// with its current delivery, unless refuse turns the locked row away. A message
+// that is not the caller's answers 404.
+func lockWaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID, refuse func(ScheduledSend) error) (ScheduledSend, ids.UUID, error) {
 	if _, err := readScheduledSendTx(ctx, tx, id); err != nil {
 		return ScheduledSend{}, ids.UUID{}, err
 	}
@@ -167,7 +177,7 @@ func lockWaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (Schedul
 	if err != nil {
 		return ScheduledSend{}, ids.UUID{}, err
 	}
-	if err := waitingRefusal(row); err != nil {
+	if err := refuse(row); err != nil {
 		return ScheduledSend{}, ids.UUID{}, err
 	}
 	var delivery ids.UUID

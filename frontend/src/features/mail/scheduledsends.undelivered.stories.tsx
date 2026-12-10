@@ -6,7 +6,7 @@ import { browserZone } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import type { ScheduledSend } from "./scheduledqueue";
 import {
-  offersDeliveryVerbs,
+  offersTryAgain,
   UndeliveredLine,
   UndeliveredVerbs,
 } from "./scheduledsends.undelivered";
@@ -28,7 +28,8 @@ const undelivered: ScheduledSend = {
   delivery_handover_started: false,
   delivery_attempts: 2,
   delivery_max_attempts: 5,
-  can_change_delivery: true,
+  can_retry_delivery: true,
+  can_cancel_delivery: true,
   scheduled_at: "2026-08-20T09:00:00Z",
   scheduled_tz: browserZone(),
   subject: "The renewal quote",
@@ -48,14 +49,34 @@ export const RetryOrCancel: Story = {
   ),
 };
 
+/** Once an attempt began the handover, only Try again now is offered. */
+export const RetryAfterHandover: Story = {
+  render: () => (
+    <StoryProviders>
+      <UndeliveredVerbs
+        send={{
+          ...undelivered,
+          delivery_handover_started: true,
+          can_cancel_delivery: false,
+        }}
+        subject={undelivered.subject}
+      />
+    </StoryProviders>
+  ),
+};
+
 /** A message an agent wrote says it has not left, and offers its seat no action. */
 export const AgentWritten: Story = {
   render: () => {
-    const agentWrote = { ...undelivered, can_change_delivery: false };
+    const agentWrote = {
+      ...undelivered,
+      can_retry_delivery: false,
+      can_cancel_delivery: false,
+    };
     return (
       <StoryProviders>
         <UndeliveredLine send={agentWrote} />
-        {offersDeliveryVerbs(agentWrote) && (
+        {offersTryAgain(agentWrote) && (
           <UndeliveredVerbs send={agentWrote} subject={agentWrote.subject} />
         )}
       </StoryProviders>
