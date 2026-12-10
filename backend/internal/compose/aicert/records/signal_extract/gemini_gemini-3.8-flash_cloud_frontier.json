@@ -6,10 +6,10 @@
   "prompt_version": "p747f0da34402b8576d9828349528836b",
   "corpus_version": "v1",
   "verdict": "certified",
-  "runs": 177,
-  "passed": 176,
-  "reliability": 0.9943502824858758,
-  "reported_accepted": 176,
+  "runs": 174,
+  "passed": 173,
+  "reliability": 0.9942528735632183,
+  "reported_accepted": 173,
   "reported_wrong_answer": 1,
   "reported_invalid": 0,
   "reported_abstained": 0,
@@ -17,22 +17,23 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 96,
-  "judge_score_min": 42,
-  "latency_p50": 3601,
-  "latency_p95": 7647,
-  "mean_tokens": 4509,
-  "mean_tokens_in": 4294,
-  "mean_tokens_out": 214,
+  "judge_score_p50": 95,
+  "judge_score_min": 40,
+  "latency_p50": 3587,
+  "latency_p95": 8182,
+  "mean_tokens": 4526,
+  "mean_tokens_in": 4313,
+  "mean_tokens_out": 212,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 4023,
+  "est_cost_microusd": 4029,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
-  "ran_at": "2026-12-10T10:15:33Z",
+  "thinking_level": "low",
+  "ran_at": "2026-12-10T12:40:47Z",
   "scenarios": [
     {
       "scenario": "ambiguous_termination_scope",
@@ -58,9 +59,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
-        95,
-        88
+        85,
+        88,
+        85
       ],
       "bands": {
         "certified_min": 70,
@@ -82,9 +83,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        93,
-        90,
-        95
+        95,
+        95,
+        90
       ],
       "bands": {
         "certified_min": 70,
@@ -108,9 +109,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        82,
         88,
-        93
+        93,
+        90
       ],
       "bands": {
         "certified_min": 70,
@@ -135,9 +136,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
-        96,
-        96
+        95,
+        93,
+        82
       ],
       "bands": {
         "certified_min": 70,
@@ -162,9 +163,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        92,
         96,
-        96
+        96,
+        95
       ],
       "bands": {
         "certified_min": 70,
@@ -230,13 +231,10 @@
       "stamp": "3998ecc6bb94076c025447dd5f28653d5a61d86e7d980c300f908fd2ad2cbafd478aec2a7040819249285f9a31b754db441b49f87316da9d65a6f4cf6a145ac50e0743c06368b093424a18945c77070e0872aa5a8df5acd91535e8291296d7a8",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 6,
-      "passed": 6,
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
-        80,
-        96,
-        62,
-        96,
+        88,
         82,
         95
       ],
@@ -246,7 +244,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 6,
+      "reported_accepted": 3,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
@@ -263,7 +261,7 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
+        97,
         96,
         96
       ],
@@ -290,9 +288,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
         95,
-        96
+        93,
+        95
       ],
       "bands": {
         "certified_min": 70,
@@ -318,11 +316,11 @@
       "passed": 5,
       "judge_scores": [
         90,
-        42,
+        40,
+        95,
         93,
-        90,
-        93,
-        92
+        92,
+        95
       ],
       "bands": {
         "certified_min": 70,
@@ -360,7 +358,7 @@
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0,
-      "answer_confidence_min": 0.95,
+      "answer_confidence_min": 0.9,
       "answer_confidence_max": 0.95
     },
     {
@@ -503,9 +501,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
+        93,
         90,
-        90,
-        92
+        82
       ],
       "bands": {
         "certified_min": 70,
@@ -527,7 +525,7 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
+        97,
         96,
         97
       ],
@@ -554,7 +552,7 @@
       "passed": 3,
       "judge_scores": [
         98,
-        97,
+        100,
         97
       ],
       "bands": {
@@ -577,8 +575,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        98,
-        98,
+        100,
+        97,
         98
       ],
       "bands": {
@@ -625,9 +623,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        93,
         95,
-        95
+        95,
+        92
       ],
       "bands": {
         "certified_min": 70,
@@ -651,9 +649,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
-        95,
-        93
+        90,
+        96,
+        95
       ],
       "bands": {
         "certified_min": 70,
@@ -677,9 +675,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
+        96,
         93,
-        95
+        93
       ],
       "bands": {
         "certified_min": 70,
@@ -744,9 +742,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
         96,
-        95
+        92,
+        96
       ],
       "bands": {
         "certified_min": 70,
@@ -770,9 +768,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        88,
         96,
-        96
+        96,
+        95
       ],
       "bands": {
         "certified_min": 70,
@@ -842,8 +840,8 @@
       "passed": 3,
       "judge_scores": [
         90,
-        95,
-        96
+        93,
+        93
       ],
       "bands": {
         "certified_min": 70,
@@ -987,7 +985,7 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
+        95,
         96,
         96
       ],
@@ -1028,7 +1026,7 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
+        97,
         96,
         96
       ],
@@ -1054,8 +1052,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
-        93,
+        81,
+        90,
         96
       ],
       "bands": {
@@ -1078,9 +1076,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
+        95,
         93,
-        95
+        93
       ],
       "bands": {
         "certified_min": 70,
@@ -1102,8 +1100,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        97,
-        97,
+        98,
+        98,
         100
       ],
       "bands": {
@@ -1171,8 +1169,8 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
         90,
+        96,
         93
       ],
       "bands": {
@@ -1195,7 +1193,7 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
+        93,
         90,
         96
       ],
