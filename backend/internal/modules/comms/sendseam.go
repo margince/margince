@@ -97,12 +97,9 @@ func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, e
 			return sender.SendMessage(wire, auth, connector.ChannelMessage{
 				ActivityID: del.ActivityID,
 				// Account IDs remain stable when a username changes owners.
-				Recipient: connector.ChannelIdentity{
-					Provider:      del.Provider,
-					ChannelUserID: del.ChannelRecipient(),
-				},
-				Body:    del.Body,
-				ReplyTo: del.InReplyTo,
+				Recipient: del.ChannelIdentity(),
+				Body:      del.Body,
+				ReplyTo:   del.InReplyTo,
 				// A delivery keeps its idempotency key across retries.
 				IdempotencyKey: del.ID.String(),
 				Attempt:        transmissionsBefore(del),

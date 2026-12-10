@@ -263,16 +263,12 @@ type BusinessChannelResolver interface {
 // question once for both transports instead of branching before a default-deny
 // check.
 //
-// A channel delivery reaches exactly one subject: the channel has no Cc, and
-// the provider plus the recipient's account id ARE the resolution key
-// (connector.ChannelIdentity). The username is deliberately absent — a handle
-// can be released and re-claimed, so nothing may resolve or authorize on it.
+// A channel delivery reaches one subject, keyed by provider, account scope and
+// user id. A username can be re-claimed, so nothing authorizes on it.
 func consentRecipients(del Delivery) []connector.Recipient {
 	if del.IsChannel() {
-		return []connector.Recipient{{Channel: &connector.ChannelIdentity{
-			Provider:      del.Provider,
-			ChannelUserID: del.ChannelRecipient(),
-		}}}
+		recipient := del.ChannelIdentity()
+		return []connector.Recipient{{Channel: &recipient}}
 	}
 	return connector.EmailRecipients(addressees(del))
 }

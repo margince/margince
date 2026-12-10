@@ -99,17 +99,17 @@ func (s *Store) StageChannelTx(ctx context.Context, tx pgx.Tx, in StageChannelIn
 	id := ids.NewV7()
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO comms_outbound
-		  (id, activity_id, user_id, provider, channel_user_id,
+		  (id, activity_id, user_id, provider, channel_user_id, channel_account_scope,
 		   body, consent_purpose, in_reply_to,
 		   message_id, recipients, cc, subject, references_chain,
 		   status, created_at, attachments, connection_id)
-		VALUES (@id, @activity, @user, @provider, @recipient,
+		VALUES (@id, @activity, @user, @provider, @recipient, @scope,
 		        @body, @purpose, NULLIF(@reply_to, ''),
 		        NULL, NULL, NULL, NULL, NULL,
 		        'pending', @created, @files, @connection)`,
 		pgx.StrictNamedArgs{
 			"id": id, "activity": in.ActivityID, "user": userID, "provider": in.Provider,
-			"recipient": in.Recipient.ChannelUserID, "body": in.Body, "purpose": in.ConsentPurpose,
+			"recipient": in.Recipient.ChannelUserID, "scope": in.Recipient.AccountScope, "body": in.Body, "purpose": in.ConsentPurpose,
 			"reply_to": in.ReplyTo, "created": s.now().UTC(), "files": files, "connection": nullableID(in.ConnectionID),
 		}); err != nil {
 		return ids.UUID{}, fmt.Errorf("comms: staging channel delivery: %w", err)
