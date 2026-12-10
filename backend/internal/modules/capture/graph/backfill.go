@@ -266,7 +266,8 @@ func (c *Connector) historyFolderRefs(ctx context.Context, access string) ([]con
 const pickedLabel = "folder:"
 
 // pickedRefs looks each picked folder up again, as it may have moved since the
-// preview. One deleted since is walked past with a warning; the rest holds.
+// preview. One deleted since, or moved under an excluded folder, is walked past
+// with a warning; the rest holds.
 func (c *Connector) pickedRefs(ctx context.Context, access string) ([]connector.NamedContainer, error) {
 	var out []connector.NamedContainer
 	for _, picked := range connector.BackfillFoldersFrom(ctx) {
@@ -277,6 +278,14 @@ func (c *Connector) pickedRefs(ctx context.Context, access string) ([]connector.
 		}
 		if err != nil {
 			return nil, err
+		}
+		moved, err := c.underExcluded(ctx, access, id)
+		if err != nil {
+			return nil, err
+		}
+		if moved {
+			slog.WarnContext(ctx, "graph: a picked history folder now sits under an excluded folder", "folder", picked.Path)
+			continue
 		}
 		out = append(out, connector.NamedContainer{ID: id, Name: pickedLabel + picked.Path})
 	}

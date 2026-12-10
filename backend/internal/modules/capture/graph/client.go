@@ -184,7 +184,10 @@ type API interface {
 	// ListFolders returns the mailbox's folders, for the exclusion picker.
 	ListFolders(ctx context.Context, accessToken string) ([]connector.NamedContainer, bool, error)
 	// ListHistoryFolders returns the tree with parents and sizes, for the history picker.
-	ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, error)
+	ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, bool, error)
+	// FolderParent answers the id of a folder's parent, or errFolderAbsent when
+	// the folder (or the mailbox root above it) is not there.
+	FolderParent(ctx context.Context, accessToken, folderID string) (string, error)
 	// ListChildFolders returns the folders below one folder, named by their
 	// path under it. Its bool says the listing stopped short.
 	ListChildFolders(ctx context.Context, accessToken, parentID string) ([]connector.NamedContainer, bool, error)
@@ -448,6 +451,20 @@ func (a *httpAPI) FolderID(ctx context.Context, accessToken, wellKnown string) (
 		return "", fmt.Errorf("graph: the mailbox reported no %s folder id: %w", wellKnown, ErrUnreachable)
 	}
 	return out.ID, nil
+}
+
+// FolderParent reads one folder's parentFolderId. A move keeps the folder's id,
+// so the parent is the only place a move under another folder shows.
+func (a *httpAPI) FolderParent(ctx context.Context, accessToken, folderID string) (string, error) {
+	var out struct {
+		Parent string `json:"parentFolderId"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+	}
+	q := url.Values{paramSelect: {"parentFolderId"}}
+	status, err := a.get(ctx, accessToken, a.root()+"/mailFolders/"+url.PathEscape(folderID)+"?"+q.Encode(), nil, &out)
+	if status == http.StatusNotFound {
+		return "", fmt.Errorf("graph: %s: %w: %w", folderID, err, errFolderAbsent)
+	}
+	return out.Parent, err
 }
 
 // pageSize is the $top a listing asks for: want, or the client's cap below it.
