@@ -52,7 +52,10 @@ type Connector struct {
 	// historyFolders is what a history import counts and walks and the standing
 	// sync reads; nil is the synced folders alone.
 	historyFolders []string
-	owner          string // used only by Normalize (the test-guarded pure mapping); never set by Sync
+	// subtrees keeps each mailbox's resolved history folders across the pages
+	// of one import, so a page does not re-walk Archive's subfolders.
+	subtrees *subtreeCache
+	owner    string // used only by Normalize (the test-guarded pure mapping); never set by Sync
 	// now anchors the initial-sync window; a field so tests pin the clock.
 	now func() time.Time
 	// bounces records the delivery reports this mailbox receives against the
@@ -118,6 +121,7 @@ func (c *Connector) WithBackfillTuning(t connector.BackfillTuning) *Connector {
 func (c *Connector) WithHistoryFolders(extra []string) *Connector {
 	copied := *c
 	copied.historyFolders = HistoryFolders(extra)
+	copied.subtrees = &subtreeCache{}
 	return &copied
 }
 
@@ -128,7 +132,7 @@ func (c *Connector) WithHistoryFolders(extra []string) *Connector {
 // may be resolved per call, which building a consent URL cannot report a failure
 // from. The transport holds the wider OAuth surface.
 func New(oauth Authorizer, api API) *Connector {
-	return &Connector{oauth: oauth, api: api, now: time.Now}
+	return &Connector{oauth: oauth, api: api, now: time.Now, subtrees: &subtreeCache{}}
 }
 
 var (

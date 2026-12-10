@@ -18,9 +18,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/sync/semaphore"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/margince/margince/backend/internal/modules/capture/graphconn"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
@@ -149,7 +151,7 @@ func (c *Connector) backfillPageWith(
 	// folders' opaque ids first and steps over mail filed anywhere else. Sent
 	// Items is also the proof the owner sent a message. Without it the page
 	// would store its mail as unattested for good, so a failure stops the page.
-	folders, err := c.historyFolderIDs(ctx, access)
+	folders, err := c.historyFolderIDs(ctx, access, owner)
 	if err != nil {
 		return connector.BackfillPageResult{}, err
 	}
@@ -269,18 +271,90 @@ func folderLabel(name string) string {
 	return name
 }
 
-// historyFolderIDs maps each history folder's opaque id to its name.
-func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
-	// A short listing was already reported as a floor by the preview.
-	list, _, err := c.historyFolderRefs(ctx, access)
+// folderListingBudget bounds a listing no single caller owns, so a stalled
+// Graph call cannot hold every waiter of the mailbox.
+const folderListingBudget = 2 * time.Minute
+
+// subtreeTTL bounds how long a page reuses a mailbox's resolved folders. It
+// outlasts an import's pages and still picks up a folder made since.
+const subtreeTTL = 15 * time.Minute
+
+// subtreeCache holds the resolved history folders of each mailbox. The lock
+// guards only the map; a listing runs outside it, one at a time per mailbox.
+type subtreeCache struct {
+	mu     sync.Mutex
+	by     map[string]cachedSubtree
+	flight singleflight.Group
+}
+
+type cachedSubtree struct {
+	ids map[string]string
+	at  time.Time
+}
+
+// errFoldersIncomplete stops a page whose folder listing ran out of budget, so
+// the import never finishes without the messages of the folders it missed.
+var errFoldersIncomplete = errors.New("graph: the Archive subfolder listing is incomplete")
+
+// historyFolderIDs maps each history folder's opaque id to its name, resolved
+// once per mailbox for subtreeTTL. An incomplete listing is an error and is not
+// kept.
+func (c *Connector) historyFolderIDs(ctx context.Context, access, owner string) (map[string]string, error) {
+	cache := c.subtrees
+	if cache == nil {
+		cache = &subtreeCache{}
+	}
+	if ids, ok := cache.fresh(owner, c.now()); ok {
+		return ids, nil
+	}
+	v, err, _ := cache.flight.Do(owner, func() (any, error) {
+		// A caller that waited out a finished listing finds it kept here.
+		if ids, ok := cache.fresh(owner, c.now()); ok {
+			return ids, nil
+		}
+		// Waiters share this listing, so one caller's cancel must not fail them.
+		listCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), folderListingBudget)
+		defer stop()
+		list, partial, err := c.historyFolderRefs(listCtx, access)
+		if err != nil {
+			return nil, err
+		}
+		if partial {
+			return nil, errFoldersIncomplete
+		}
+		out := make(map[string]string, len(list))
+		for _, folder := range list {
+			out[folder.ID] = folder.Name
+		}
+		cache.store(owner, out, c.now())
+		return out, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string]string, len(list))
-	for _, folder := range list {
-		out[folder.ID] = folder.Name
+	return v.(map[string]string), nil //nolint:forcetypeassert // Do returns what the func above returned
+}
+
+func (s *subtreeCache) fresh(owner string, now time.Time) (map[string]string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	hit, ok := s.by[owner]
+	return hit.ids, ok && now.Sub(hit.at) < subtreeTTL
+}
+
+// store keeps the result and drops every expired entry, so the map stays bounded.
+func (s *subtreeCache) store(owner string, ids map[string]string, now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.by == nil {
+		s.by = map[string]cachedSubtree{}
 	}
-	return out, nil
+	for k, v := range s.by {
+		if now.Sub(v.at) >= subtreeTTL {
+			delete(s.by, k)
+		}
+	}
+	s.by[owner] = cachedSubtree{ids: ids, at: now}
 }
 
 // backfillOne settles one listed message from its fetched MIME. Its bool is the

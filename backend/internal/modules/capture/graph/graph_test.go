@@ -86,6 +86,7 @@ type fakeAPI struct {
 	// archiveKids is what ListChildFolders answers for Archive, cut or not.
 	archiveKids    []connector.NamedContainer
 	archiveKidsCut bool
+	childListings  int
 	deltaIDs       []string
 	deltaLink      string
 	deltaErr       error
@@ -387,6 +388,7 @@ func (f *fakeAPI) ListChildFolders(_ context.Context, _, parentID string) ([]con
 	if parentID != archiveFolderID {
 		return nil, false, nil
 	}
+	f.childListings++
 	return f.archiveKids, f.archiveKidsCut, nil
 }
 
