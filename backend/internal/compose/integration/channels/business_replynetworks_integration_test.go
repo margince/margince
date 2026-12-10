@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 // networkSend is one message a network's send endpoint took.
@@ -128,7 +129,7 @@ func TestAReadersReplyGoesOutFromTheWhatsAppNumber(t *testing.T) {
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.replyRegistry(api)})
 	startTelegramWorker(t, runner)
 	n := c.connectNumber(t, "7101")
-	c.deliverWA(t, n, waInboundAt(n.phoneID, "wamid.Q1", "Do you deliver on Saturday?", time.Now().Add(-time.Hour)))
+	c.deliverWA(t, n, waInboundAt(n.phoneID, "wamid.Q1", "Do you deliver on Saturday?", clocktest.Now(t).Add(-time.Hour)))
 	awaitWA(t, sub)
 	asked, _ := c.waFiled(t, "wamid.Q1")
 	c.grantConsent(t, asked.contact, "transactional")
@@ -168,7 +169,7 @@ func TestAWhatsAppReplyPastTheDayWindowIsRefusedWithItsReason(t *testing.T) {
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.replyRegistry(api)})
 	startTelegramWorker(t, runner)
 	n := c.connectNumber(t, "7102")
-	c.deliverWA(t, n, waInboundAt(n.phoneID, "wamid.Q2", "question", time.Now().Add(-25*time.Hour)))
+	c.deliverWA(t, n, waInboundAt(n.phoneID, "wamid.Q2", "question", clocktest.Now(t).Add(-25*time.Hour)))
 	awaitWA(t, sub)
 	filed, _ := c.waFiled(t, "wamid.Q2")
 	c.grantConsent(t, filed.contact, "transactional")
@@ -201,7 +202,7 @@ func TestAMessageFromBeforeAReconnectIsRepliedToThroughTheLiveLink(t *testing.T)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.replyRegistry(api)})
 	startTelegramWorker(t, runner)
 	first := c.connectNumber(t, "7103")
-	c.deliverWA(t, first, waInboundAt(first.phoneID, "wamid.Q3", "Is it in stock?", time.Now().Add(-time.Hour)))
+	c.deliverWA(t, first, waInboundAt(first.phoneID, "wamid.Q3", "Is it in stock?", clocktest.Now(t).Add(-time.Hour)))
 	awaitWA(t, sub)
 	asked, _ := c.waFiled(t, "wamid.Q3")
 	c.grantConsent(t, asked.contact, "transactional")
@@ -237,7 +238,7 @@ func TestAReadersReplyGoesOutFromTheZaloOAWithinTwoDays(t *testing.T) {
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.replyRegistry(api)})
 	startTelegramWorker(t, runner)
 	oa := c.connectOA(t, "4318826401")
-	wrote := time.Now().Add(-30 * time.Hour).Truncate(time.Millisecond)
+	wrote := clocktest.Now(t).Add(-30 * time.Hour).Truncate(time.Millisecond)
 	body, timestamp := zaloInboundAt(oa.oaID, "zq-1", "Còn hàng không?", wrote)
 	c.deliverZaloAt(t, oa, body, timestamp)
 	awaitZalo(t, sub)
