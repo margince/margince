@@ -51,8 +51,8 @@ export const RECORD_TYPE_LABEL: Record<ListRecordType, MessageKey> = {
 
 /**
  * What a list is, in the reader's words rather than the wire's. A Live List
- * keeps itself current, so it wears info's tint; `quiet` drops its breathing
- * dot in a row, where nothing else moves.
+ * keeps itself current, so it wears info's tint. `quiet` drops its breathing
+ * dot in a row, where nothing else moves, and wraps a long label.
  */
 export function ListKindBadge({
   list,
@@ -61,13 +61,15 @@ export function ListKindBadge({
   const t = useT();
   if (list.list_type !== "dynamic") {
     return quiet ? (
-      <Badge job="category">{t("lists.kind.shortlist")}</Badge>
+      <Badge job="category" wrap>
+        {t("lists.kind.shortlist")}
+      </Badge>
     ) : (
       <Badge>{t("lists.kind.shortlist")}</Badge>
     );
   }
   return quiet ? (
-    <Badge job="category" tone="info">
+    <Badge job="category" tone="info" wrap>
       {t("lists.kind.live")}
     </Badge>
   ) : (
@@ -201,17 +203,21 @@ function LibraryName({
 }>) {
   const t = useT();
   const name = nameOf(item);
-  const nameTip = useTruncationTooltipAround<HTMLSpanElement>(name);
-  const captionTip = useTruncationTooltip<HTMLSpanElement>(caption);
+  const {
+    ref: nameRef,
+    trigger: nameTrigger,
+    tip: nameTip,
+  } = useTruncationTooltipAround<HTMLSpanElement>(name);
+  const {
+    ref: captionRef,
+    trigger: captionTrigger,
+    tip: captionTip,
+  } = useTruncationTooltip<HTMLSpanElement>(caption);
   return (
     <span className="library-name-cell">
       <TypeGlyph type={typeOf(item)} />
       <span className="library-name-line">
-        <span
-          className="library-name-clip"
-          ref={nameTip.ref}
-          {...nameTip.trigger}
-        >
+        <span className="library-name-clip" ref={nameRef} {...nameTrigger}>
           {href ? (
             <AppLink className="library-name" href={href}>
               {name}
@@ -219,7 +225,7 @@ function LibraryName({
           ) : (
             <span className="library-name">{name}</span>
           )}
-          {nameTip.tip}
+          {nameTip}
         </span>
         {item.kind === "list" && <ListHealthBadge list={item.list} />}
         {isArchived(item) && <Badge job="status">{t("record.archived")}</Badge>}
@@ -227,11 +233,11 @@ function LibraryName({
       {caption && (
         <span
           className="t-caption library-caption"
-          ref={captionTip.ref}
-          {...captionTip.trigger}
+          ref={captionRef}
+          {...captionTrigger}
         >
           {caption}
-          {captionTip.tip}
+          {captionTip}
         </span>
       )}
     </span>
@@ -243,7 +249,9 @@ function LibraryKind({ item }: Readonly<{ item: LibraryItem }>) {
   return item.kind === "list" ? (
     <ListKindBadge list={item.list} quiet />
   ) : (
-    <Badge job="category">{t("filters.library.kindView")}</Badge>
+    <Badge job="category" wrap>
+      {t("filters.library.kindView")}
+    </Badge>
   );
 }
 
@@ -306,8 +314,10 @@ function LibraryRecords({ item }: Readonly<{ item: LibraryItem }>) {
   }
   return (
     <span className="library-records t-num">
+      <span>
+        <ListRecordsCount list={item.list} />
+      </span>
       {item.list.list_type === "dynamic" && <ListPulseBadge list={item.list} />}
-      <ListRecordsCount list={item.list} />
     </span>
   );
 }

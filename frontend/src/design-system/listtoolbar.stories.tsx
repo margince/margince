@@ -103,8 +103,8 @@ export const FiltersPhone: Story = {
   args: { initialFilters: { stage: "qualified", owner: "u1" } },
 };
 
-// Alone on a bare list's toolbar: as wide as its words, with no check in
-// either state, so pressing it moves nothing but the On or Off word.
+// Alone on a bare list's toolbar it is as wide as its words. It draws no check
+// in either state, so a press changes only the On or Off word.
 export const ArchivedSwitchAloneOff: Story = {
   render: () => <ArchivedAlone initial={false} />,
 };

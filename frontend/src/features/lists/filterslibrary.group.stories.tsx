@@ -19,7 +19,7 @@ import {
 } from "../../testing/story-utils";
 import { LibraryGroupPanel } from "./filterslibrary.group";
 import type { LibraryReads } from "./filterslibrary.reads";
-import { type LibraryItem, libraryItems } from "./library";
+import { type CutShortRead, type LibraryItem, libraryItems } from "./library";
 
 // One group of the library: its rows run edge to edge in the panel. What its
 // reads have not answered yet stands in a padded band of its own.
@@ -77,7 +77,8 @@ const ANSWERED: LibraryReads = {
   viewsTruncated: false,
   listsTruncated: false,
   countable: true,
-  limit: "200",
+  viewsLimit: 0,
+  listsLimit: 0,
   retryViews: fn(),
   retryLists: fn(),
 };
@@ -97,7 +98,7 @@ function group(
   rows: readonly LibraryItem[],
   reads: LibraryReads,
   which: "mine" | "shared" = "mine",
-  truncatedNote = false,
+  cutShort: readonly CutShortRead[] = [],
 ) {
   installFetchStub({
     "GET /me": listsMe(true, [TEAM_ID]),
@@ -112,7 +113,7 @@ function group(
           reads={reads}
           narrowed={false}
           captionOf={captionOf}
-          truncatedNote={truncatedNote}
+          cutShort={cutShort}
           returnFocusTo={() => null}
         />
       </div>
@@ -136,14 +137,23 @@ export const RowsPhone: Story = {
   render: () => group(ROWS, ANSWERED),
 };
 
-// The server stopped at its cap: the count is a floor and the foot says so.
+// Both reads stopped at their cap in the one group drawn. The count is a
+// floor, and the foot names each read and where it stopped.
 export const Truncated: Story = {
   render: () =>
     group(
       ROWS,
-      { ...ANSWERED, truncated: true, viewsTruncated: true, countable: false },
+      {
+        ...ANSWERED,
+        truncated: true,
+        viewsTruncated: true,
+        listsTruncated: true,
+        viewsLimit: 200,
+        listsLimit: 200,
+        countable: false,
+      },
       "mine",
-      true,
+      ["views", "lists"],
     ),
 };
 

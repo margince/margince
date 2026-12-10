@@ -22332,17 +22332,26 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.noTypeHits.leads":
     "Chưa có chế độ xem hay danh sách lead nào.",
   "filters.library.noTypeHits.projects": "Chưa có danh sách dự án nào.",
-  "filters.library.truncated":
-    "Đang hiển thị {limit} mục đầu tiên. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.truncatedViews_one":
+    "Đang hiển thị {count} chế độ xem đã lưu đầu tiên. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.truncatedViews_other":
+    "Đang hiển thị {count} chế độ xem đã lưu đầu tiên. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.truncatedLists_one":
+    "Đang hiển thị {count} danh sách đầu tiên. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.truncatedLists_other":
+    "Đang hiển thị {count} danh sách đầu tiên. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.readsFailed": "Không thể tải chế độ xem đã lưu và danh sách",
+  "filters.library.readFailedCause":
+    "Máy chủ không thể phản hồi. Hãy thử lại sau giây lát, và liên hệ quản trị viên nếu lỗi vẫn tiếp diễn.",
   "filters.library.listsFailed": "Không thể tải danh sách",
   "filters.library.viewsFailed": "Không thể tải chế độ xem đã lưu",
   "filters.library.firstRunTitle":
     "Chưa có chế độ xem hay danh sách nào được lưu",
   "filters.library.firstRunBody":
-    "Bắt đầu với Bộ lọc mới để tìm hồ sơ theo các trường. Giữ kết quả theo một trong ba cách:",
+    "Bộ lọc tìm hồ sơ theo các trường. Giữ kết quả theo một trong ba cách:",
   "filters.library.viewsEmptyTitle": "Chưa có chế độ xem đã lưu",
   "filters.library.viewsEmptyBody":
-    "Bắt đầu với Bộ lọc mới để tìm hồ sơ theo các trường. Giữ kết quả thành chế độ xem đã lưu:",
+    "Bộ lọc tìm hồ sơ theo các trường. Giữ kết quả thành chế độ xem đã lưu:",
   "filters.objectLabel": "Loại hồ sơ",
   "filters.tab.contacts": "Liên hệ",
   "filters.tab.companies": "C\u00f4ng ty",

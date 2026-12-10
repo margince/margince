@@ -7,7 +7,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
-import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { type FilterResource, useFilterVocabulary } from "../../lib/filterdata";
@@ -63,8 +62,9 @@ export type LibraryReads = Readonly<{
   listsTruncated: boolean;
   /** Every read answered in full, so a count is the whole figure. */
   countable: boolean;
-  /** How many rows a truncated read stopped at, formatted. */
-  limit: string;
+  /** How many rows each read stopped at; 0 for a read that answered in full. */
+  viewsLimit: number;
+  listsLimit: number;
   retryViews: () => void;
   retryLists: () => void;
 }>;
@@ -136,7 +136,8 @@ export function useLibraryReads(
     viewsTruncated: viewsCut > 0,
     listsTruncated: listsCut > 0,
     countable: settled && !failed && !truncated && !listsHeld,
-    limit: formatNumber(Math.max(viewsCut, listsCut), locale),
+    viewsLimit: viewsCut,
+    listsLimit: listsCut,
     retryViews: () => void views.refetch(),
     retryLists: () => void listRead.refetch(),
   };
@@ -165,7 +166,7 @@ function useServerSearch(cut: LibraryCut, capped: boolean) {
 }
 
 /** `value` once it has held still as long as the list search waits. */
-function usePaused(value: string): string {
+export function usePaused(value: string): string {
   const [paused, setPaused] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => setPaused(value), SEARCH_DEBOUNCE_MS);

@@ -244,6 +244,18 @@ describe("with lists on", () => {
       screen.getByRole("button", { name: en["lists.newShortlist"] }),
     ).toBeInTheDocument();
   });
+
+  it("starts the first filter in one press on the record type it is over", async () => {
+    const { wrapper } = mountFilters({ listsOn: true });
+    const user = userEvent.setup();
+    render(<FiltersScreen />, { wrapper });
+    await screen.findByText(en["filters.library.firstRunTitle"]);
+    expect(screen.getByText(en["filters.library.whichRecords"])).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: en["filters.tab.companies"] }),
+    );
+    expect(window.location.hash).toBe("#/filters/companies");
+  });
 });
 
 describe("with lists off", () => {
@@ -369,6 +381,7 @@ describe("the cut", () => {
     );
     expect(screen.getByText(BERLIN.name)).toBeInTheDocument();
     expect(window.location.hash).not.toContain("q=");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
   });
 
   it("says a pill holds nothing, and Show all brings the rows back", async () => {
@@ -381,6 +394,7 @@ describe("the cut", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: en["list.showAll"] }));
     expect(screen.getByText(BERLIN.name)).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveFocus();
   });
 
   it("says a search under a pill found nothing, and one verb clears both", async () => {
@@ -399,9 +413,10 @@ describe("the cut", () => {
     );
     expect(screen.getByText(BERLIN.name)).toBeInTheDocument();
     expect(window.location.hash).not.toMatch(/q=|type=/);
+    expect(screen.getByRole("searchbox")).toHaveFocus();
   });
 
-  it("draws the search and types at once, and the archived toggle once the lists answer", async () => {
+  it("draws the search, types and archived toggle at once, before the lists answer", async () => {
     const { wrapper } = mountFilters({
       listsOn: true,
       views: [BERLIN],
@@ -414,13 +429,11 @@ describe("the cut", () => {
     expect(
       screen.getByRole("group", { name: en["filters.objectLabel"] }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", SHOW_ARCHIVED)).toBeNull();
+    const toggle = screen.getByRole("button", SHOW_ARCHIVED);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
     lists.answer();
     expect(await screen.findByText(liveList.name)).toBeInTheDocument();
-    expect(screen.getByRole("button", SHOW_ARCHIVED)).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    expect(screen.getByRole("button", SHOW_ARCHIVED)).toBe(toggle);
   });
 
   it("is restored from the address, so Back returns to it", async () => {
@@ -486,23 +499,30 @@ describe("a read that fails", () => {
     ).toBeInTheDocument();
   });
 
-  it("gives each failed read its own notice and Retry, and draws no empty group", async () => {
-    const { wrapper } = mountFilters({
+  it("says both failed reads in one notice whose Retry asks both again, and draws no empty group", async () => {
+    const { seen, wrapper } = mountFilters({
       listsOn: true,
       listsFail: true,
       viewsFail: true,
     });
+    const user = userEvent.setup();
     render(<FiltersScreen />, { wrapper });
     expect(
-      await screen.findByText(en["filters.library.viewsFailed"]),
+      await screen.findByText(en["filters.library.readsFailed"]),
     ).toBeInTheDocument();
+    expect(screen.queryByText(en["filters.library.viewsFailed"])).toBeNull();
+    expect(screen.queryByText(en["filters.library.listsFailed"])).toBeNull();
     expect(
-      await screen.findByText(en["filters.library.listsFailed"]),
+      screen.getByText(en["filters.library.readFailedCause"]),
     ).toBeInTheDocument();
-    expect(
-      screen.getAllByRole("button", { name: en["common.retry"] }),
-    ).toHaveLength(2);
     expect(screen.queryByRole("region")).toBeNull();
+    const views = reads(seen, "/views").length;
+    const lists = reads(seen, "/lists").length;
+    await user.click(screen.getByRole("button", { name: en["common.retry"] }));
+    await vi.waitFor(() => {
+      expect(reads(seen, "/views").length).toBeGreaterThan(views);
+      expect(reads(seen, "/lists").length).toBeGreaterThan(lists);
+    });
     expect(screen.queryByText(en["filters.library.firstRunTitle"])).toBeNull();
   });
 
@@ -539,7 +559,10 @@ describe("a read the server cut short", () => {
       listsCap: 1,
     });
     render(<FiltersScreen />, { wrapper });
-    const caption = en["filters.library.truncated"].replace("{limit}", "1");
+    const caption = en["filters.library.truncatedLists_one"].replace(
+      "{count}",
+      "1",
+    );
     expect(await screen.findByText(caption)).toBeInTheDocument();
     const uncounted = () =>
       screen.getByRole("button", { name: en["filters.library.all"] });
@@ -735,6 +758,7 @@ describe("archived lists", () => {
         name: en["filters.library.showArchivedLists"],
       }),
     );
+    expect(await screen.findByRole("button", SHOW_ARCHIVED)).toHaveFocus();
     expect(
       await screen.findAllByText(en["filters.library.loading"]),
     ).not.toHaveLength(0);

@@ -256,14 +256,12 @@ export function cutLibrary(
 
 export type PillCounts = Readonly<Record<CoreLibraryType | "all", number>>;
 
-/**
- * How many rows each pill holds, ignoring the search so a pill keeps saying
- * what pressing it would show. Absent while `partial`, a read still out,
- * refused or stopped at its cap: the number would be a floor printed as a count.
- */
+/** Counted under the search, so a pill reads 0 before it is pressed onto
+ * nothing. Absent while `partial`: the number would be a floor. */
 export function pillCounts(
   items: readonly LibraryItem[],
-  archived: boolean,
+  cut: LibraryCut,
+  captionOf: (item: LibraryItem) => string,
   partial: boolean,
 ): PillCounts | undefined {
   if (partial) {
@@ -277,14 +275,12 @@ export function pillCounts(
     leads: 0,
     projects: 0,
   };
-  for (const item of items) {
-    if (archived || !isArchived(item)) {
-      counts.all += 1;
-      // An extension's kind has no pill, so it counts under All alone.
-      const type = typeOf(item);
-      if (!isExtensionEntityKind(type)) {
-        counts[type] += 1;
-      }
+  for (const item of cutLibrary(items, { ...cut, type: "all" }, captionOf)) {
+    counts.all += 1;
+    // An extension's kind has no pill, so it counts under All alone.
+    const type = typeOf(item);
+    if (!isExtensionEntityKind(type)) {
+      counts[type] += 1;
     }
   }
   return counts;
@@ -329,4 +325,22 @@ export function hiddenBy(cut: LibraryCut): "search" | "type" | "both" | null {
     return "search";
   }
   return typed ? "type" : null;
+}
+
+export type CutShortRead = "views" | "lists";
+
+/** Each cut-short read is said once: the saved views under the first group
+ * drawn, where they file, and the lists under the last. */
+export function cutShortNotes(
+  groups: readonly LibraryGroup[],
+  cutShort: Readonly<Record<CutShortRead, boolean>>,
+): (group: LibraryGroup) => CutShortRead[] {
+  const home: Record<CutShortRead, LibraryGroup | undefined> = {
+    views: groups.at(0),
+    lists: groups.at(-1),
+  };
+  return (group) =>
+    (["views", "lists"] as const).filter(
+      (read) => cutShort[read] && home[read] === group,
+    );
 }

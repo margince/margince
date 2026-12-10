@@ -8,7 +8,7 @@ import { formatNumber } from "../../format/format";
 import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { LibraryReads } from "./filterslibrary.reads";
-import type { LibraryItem } from "./library";
+import type { CutShortRead, LibraryItem } from "./library";
 import { LibraryTable, type LibraryTableGroup } from "./listlibrary";
 
 const GROUP_TITLE: Record<LibraryTableGroup, MessageKey> = {
@@ -25,7 +25,7 @@ export function LibraryGroupPanel({
   reads,
   narrowed,
   captionOf,
-  truncatedNote,
+  cutShort,
   returnFocusTo,
 }: Readonly<{
   group: LibraryTableGroup;
@@ -33,11 +33,13 @@ export function LibraryGroupPanel({
   reads: LibraryReads;
   narrowed: boolean;
   captionOf: (item: LibraryItem) => string;
-  /** This group's foot says the library stopped at the server's cap. */
-  truncatedNote: boolean;
+  /** The reads this group's foot says the server stopped at its cap. */
+  cutShort: readonly CutShortRead[];
   returnFocusTo: () => HTMLElement | null;
 }>) {
   const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
   const title = t(GROUP_TITLE[group]);
   const listsHere = group !== "views";
   const read = reads.readOf(group === "shared" ? "shared" : "mine");
@@ -60,10 +62,20 @@ export function LibraryGroupPanel({
         )
       }
       footer={
-        truncatedNote && (
-          <p className="t-caption">
-            {t("filters.library.truncated", { limit: reads.limit })}
-          </p>
+        cutShort.length > 0 && (
+          <div className="library-notes">
+            {cutShort.map((read) => {
+              const limit =
+                read === "views" ? reads.viewsLimit : reads.listsLimit;
+              return (
+                <p key={read} className="t-caption">
+                  {plural(CUT_SHORT_NOTE[read], limit, {
+                    count: formatNumber(limit, locale),
+                  })}
+                </p>
+              );
+            })}
+          </div>
         )
       }
     >
@@ -94,6 +106,11 @@ export function LibraryGroupPanel({
   );
 }
 
+const CUT_SHORT_NOTE: Record<CutShortRead, PluralBase> = {
+  views: "filters.library.truncatedViews",
+  lists: "filters.library.truncatedLists",
+};
+
 const COUNT_NOUN: Record<
   "items" | "views",
   Record<"whole" | "floor", PluralBase>
@@ -108,26 +125,37 @@ const COUNT_NOUN: Record<
   },
 };
 
-/** The group's row count, said with its noun; a read cut short makes it a floor. */
+/** A row count said with its noun; a read cut short makes it a floor. */
+export function useCountSaid(): (
+  count: number,
+  floor: boolean,
+  viewsOnly: boolean,
+) => string {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (count, floor, viewsOnly) =>
+    plural(
+      COUNT_NOUN[viewsOnly ? "views" : "items"][
+        readsAsFloor(floor, count) ? "floor" : "whole"
+      ],
+      count,
+      { count: formatNumber(count, locale) },
+    );
+}
+
+/** The group's row count: the figure for the eye, the sentence for the ear. */
 function GroupCount({
   count,
   floor,
   viewsOnly,
 }: Readonly<{ count: number; floor: boolean; viewsOnly: boolean }>) {
-  const plural = usePlural();
   const { locale } = useLocale();
-  const figure = formatNumber(count, locale);
-  const noun = COUNT_NOUN[viewsOnly ? "views" : "items"];
-  const said = plural(
-    noun[readsAsFloor(floor, count) ? "floor" : "whole"],
-    count,
-    {
-      count: figure,
-    },
-  );
+  const said = useCountSaid()(count, floor, viewsOnly);
   return (
     <Badge job="count">
-      <span aria-hidden="true">{floorFigure(figure, floor, count)}</span>
+      <span aria-hidden="true">
+        {floorFigure(formatNumber(count, locale), floor, count)}
+      </span>
       <span className="sr-only">{said}</span>
     </Badge>
   );

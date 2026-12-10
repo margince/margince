@@ -22642,16 +22642,25 @@ export const en = {
   "filters.library.noTypeHits.deals": "No deal views or lists.",
   "filters.library.noTypeHits.leads": "No lead views or lists.",
   "filters.library.noTypeHits.projects": "No project lists.",
-  "filters.library.truncated":
-    "Showing the first {limit}. Search to find the rest.",
+  "filters.library.truncatedViews_one":
+    "Showing the first {count} saved view. Search to find the rest.",
+  "filters.library.truncatedViews_other":
+    "Showing the first {count} saved views. Search to find the rest.",
+  "filters.library.truncatedLists_one":
+    "Showing the first {count} list. Search to find the rest.",
+  "filters.library.truncatedLists_other":
+    "Showing the first {count} lists. Search to find the rest.",
+  "filters.library.readsFailed": "Saved views and lists did not load",
+  "filters.library.readFailedCause":
+    "The server could not answer. Retry in a moment, and ask your admin if it keeps failing.",
   "filters.library.listsFailed": "Lists did not load",
   "filters.library.viewsFailed": "Saved views did not load",
   "filters.library.firstRunTitle": "No saved views or lists yet",
   "filters.library.firstRunBody":
-    "Start with New filter to find records by their fields. Keep what it finds in one of three ways:",
+    "A filter finds records by their fields. Keep what it finds in one of three ways:",
   "filters.library.viewsEmptyTitle": "No saved views yet",
   "filters.library.viewsEmptyBody":
-    "Start with New filter to find records by their fields. Keep what it finds as a saved view:",
+    "A filter finds records by their fields. Keep what it finds as a saved view:",
   "filters.objectLabel": "Record type",
   "filters.tab.contacts": "Contacts",
   "filters.tab.companies": "Companies",

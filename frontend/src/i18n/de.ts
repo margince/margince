@@ -22948,18 +22948,28 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.noTypeHits.deals": "Keine Ansichten oder Listen für Deals.",
   "filters.library.noTypeHits.leads": "Keine Ansichten oder Listen für Leads.",
   "filters.library.noTypeHits.projects": "Keine Listen für Projekte.",
-  "filters.library.truncated":
-    "Die ersten {limit} werden angezeigt. Suche, um den Rest zu finden.",
+  "filters.library.truncatedViews_one":
+    "Nur {count} gespeicherte Ansicht wird angezeigt. Suche, um den Rest zu finden.",
+  "filters.library.truncatedViews_other":
+    "Nur die ersten {count} gespeicherten Ansichten werden angezeigt. Suche, um den Rest zu finden.",
+  "filters.library.truncatedLists_one":
+    "Nur {count} Liste wird angezeigt. Suche, um den Rest zu finden.",
+  "filters.library.truncatedLists_other":
+    "Nur die ersten {count} Listen werden angezeigt. Suche, um den Rest zu finden.",
+  "filters.library.readsFailed":
+    "Die gespeicherten Ansichten und Listen konnten nicht geladen werden",
+  "filters.library.readFailedCause":
+    "Der Server konnte nicht antworten. Versuche es gleich noch einmal und frage deinen Admin, wenn es weiter fehlschlägt.",
   "filters.library.listsFailed": "Die Listen konnten nicht geladen werden",
   "filters.library.viewsFailed":
     "Die gespeicherten Ansichten konnten nicht geladen werden",
   "filters.library.firstRunTitle":
     "Noch keine gespeicherten Ansichten oder Listen",
   "filters.library.firstRunBody":
-    "Mit Neuer Filter findest du Datensätze über ihre Felder. Behalte, was er findet, auf eine von drei Arten:",
+    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, auf eine von drei Arten:",
   "filters.library.viewsEmptyTitle": "Noch keine gespeicherten Ansichten",
   "filters.library.viewsEmptyBody":
-    "Mit Neuer Filter findest du Datensätze über ihre Felder. Behalte, was er findet, als gespeicherte Ansicht:",
+    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, als gespeicherte Ansicht:",
   "filters.objectLabel": "Datensatztyp",
   "filters.tab.contacts": "Kontakte",
   "filters.tab.companies": "Unternehmen",

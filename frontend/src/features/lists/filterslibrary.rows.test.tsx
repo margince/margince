@@ -72,7 +72,7 @@ describe("a row", () => {
     ).toHaveAttribute("href", `/#/lists/${LIVE_ID}`);
   });
 
-  it("says each row's kind in a quiet badge, tints a Live List without a live dot, and counts only a list's records", async () => {
+  it("says each row's kind in a quiet badge that wraps a long label, tints a Live List without a live dot, and counts only a list's records", async () => {
     const { wrapper } = mountFilters({
       listsOn: true,
       views: [BERLIN],
@@ -83,7 +83,7 @@ describe("a row", () => {
     expect(
       within(view).getByText(en["filters.library.kindView"]).closest(".badge")
         ?.className,
-    ).toBe("badge badge-category");
+    ).toBe("badge badge-category badge-wrap");
     // A saved view is counted when it is opened, never here.
     expect(view.querySelector(".library-records")).toBeNull();
     const list = await rowOf(liveList.name);
@@ -92,12 +92,12 @@ describe("a row", () => {
     const live = within(list)
       .getByText(en["lists.kind.live"])
       .closest(".badge");
-    expect(live?.className).toBe("badge badge-info badge-category");
+    expect(live?.className).toBe("badge badge-info badge-category badge-wrap");
     expect(live?.querySelector(".badge-live-dot")).toBeNull();
     const chosen = within(await rowOf(shortlist.name))
       .getByText(en["lists.kind.shortlist"])
       .closest(".badge");
-    expect(chosen?.className).toBe("badge badge-category");
+    expect(chosen?.className).toBe("badge badge-category badge-wrap");
     expect(within(list).getByText("42 companies")).toBeInTheDocument();
     expect(
       within(list).getByText("42 companies you can see"),

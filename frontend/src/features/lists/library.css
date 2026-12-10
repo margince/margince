@@ -33,14 +33,39 @@
   align-items: center;
   gap: var(--space-2);
   margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+/* A phone keeps the archived toggle at the end of the pills' row, and the
+   pills wrap beside it rather than pushing it onto a row of its own. */
+@media (max-width: 720px) {
+  .library-toolbar > .input-icon {
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+  .library-toolbar > .filterpills {
+    flex: 1 1 0;
+  }
+  .library-archived {
+    flex-direction: column;
+    align-items: flex-end;
+    align-self: flex-start;
+  }
 }
 
 .library-types {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
   gap: var(--gapActions);
   margin-block-start: var(--space-2);
+}
+
+.library-types-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.library-types-row {
+  flex-wrap: wrap;
 }
 
 .library-glyph {
@@ -100,14 +125,14 @@
   border-bottom-color: var(--borderSubtle);
 }
 
-/* Plain percentages below 64rem: a table cell reads a width mixing a length
-   and a percentage as auto. */
+/* Fixed facts at every unfolded width, sized to their widest English label;
+   a longer one wraps. Not percentages: they starve the name at tablet widths. */
 @container table-fold (width >= 36rem) {
   .library-pane .table {
-    --libraryKind: 19%;
-    --libraryRecords: 19%;
-    --libraryWho: 21%;
     table-layout: fixed;
+  }
+  .library-pane .table :is(th, td):not(:first-child, :last-child) {
+    padding-inline: var(--space-2);
   }
   .library-pane .table th {
     box-sizing: border-box;
@@ -116,28 +141,19 @@
     inline-size: auto;
   }
   .library-pane .table th:nth-child(2):not(:last-child) {
-    inline-size: var(--libraryKind);
+    inline-size: 6.5rem;
   }
   .library-pane .table th:nth-child(3):not(:last-child) {
-    inline-size: var(--libraryRecords);
+    inline-size: 8.5rem;
   }
   .library-pane .table th:nth-child(4):not(:last-child) {
-    inline-size: var(--libraryWho);
+    inline-size: 8rem;
   }
   .library-pane .table th:last-child {
     inline-size: var(--libraryMore);
   }
   .library-pane .table td:not(.datatable-grow) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-@container table-fold (width >= 64rem) {
-  .library-pane .table {
-    --libraryKind: 11rem;
-    --libraryRecords: 11rem;
-    --libraryWho: 13rem;
+    overflow-wrap: break-word;
   }
 }
 
@@ -187,8 +203,10 @@ tbody tr:has(> td .library-name) {
   gap: var(--space-2);
 }
 
+/* The name keeps a floor; past it a health badge gives way to an ellipsis. */
 .library-name-line > .badge {
   flex: none;
+  max-inline-size: calc(100% - min(8rem, 50%) - var(--space-2));
 }
 
 .library-name-clip,
@@ -201,7 +219,7 @@ tbody tr:has(> td .library-name) {
 
 .library-name-clip {
   flex: 0 1 auto;
-  min-inline-size: 0;
+  min-inline-size: min(8rem, 50%);
 }
 
 /* Neutral ink, not the accent: every row is a link, and an accent on each
@@ -241,11 +259,17 @@ a.library-name:focus-visible::after {
   z-index: 1;
 }
 
+/* A figure wraps, never clips: the pulse sits under the count. */
 .library-records {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.library-notes {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .library-more {
@@ -254,7 +278,7 @@ a.library-name:focus-visible::after {
   display: inline-flex;
 }
 
-.empty-body > .library-firstrun-foot {
+.empty-action > .library-firstrun-foot {
   margin-block: var(--space-4) 0;
 }
 

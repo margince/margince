@@ -118,7 +118,7 @@ describe("the merged library", () => {
       [],
     );
     expect(items.map(typeOf)).toEqual(["projects"]);
-    expect(pillCounts(items, false, false)?.projects).toBe(1);
+    expect(pillCounts(items, ALL, () => "", false)?.projects).toBe(1);
     expect(groupOf(items[0], READER_ID)).toBe("mine");
   });
 
@@ -245,7 +245,7 @@ describe("the pill counts", () => {
   const items = libraryItems([view], [mineList, liveList, archivedList]);
 
   it("count each record type, archived lists only once asked for", () => {
-    expect(pillCounts(items, false, false)).toEqual({
+    expect(pillCounts(items, ALL, captionOf, false)).toEqual({
       all: 3,
       contacts: 1,
       companies: 2,
@@ -253,11 +253,26 @@ describe("the pill counts", () => {
       leads: 0,
       projects: 0,
     });
-    expect(pillCounts(items, true, false)?.companies).toBe(3);
+    expect(
+      pillCounts(items, { ...ALL, archived: true }, captionOf, false)
+        ?.companies,
+    ).toBe(3);
+  });
+
+  it("count only what the search leaves, whichever pill is pressed", () => {
+    const searched = { ...ALL, q: "dinner", type: "contacts" as const };
+    expect(pillCounts(items, searched, captionOf, false)).toEqual({
+      all: 1,
+      contacts: 0,
+      companies: 1,
+      deals: 0,
+      leads: 0,
+      projects: 0,
+    });
   });
 
   it("say nothing while a read is short of the whole", () => {
-    expect(pillCounts(items, false, true)).toBeUndefined();
+    expect(pillCounts(items, ALL, captionOf, true)).toBeUndefined();
   });
 });
 
