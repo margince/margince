@@ -35,7 +35,7 @@ func TestEveryEvidenceIDSurvivesTheRoundTrip(t *testing.T) {
 		BasisID:        ids.NewV7(),
 		AuthoredOffer:  true,
 	}
-	raw, err := evidenceJSON(in, "")
+	raw, err := evidenceJSON(in, "", nil)
 	if err != nil {
 		t.Fatalf("rendering: %v", err)
 	}
@@ -103,7 +103,7 @@ func TestAnUnusableEvidenceColumnYieldsNoEvidenceRatherThanAnError(t *testing.T)
 // An empty Evidence renders as the column's own default rather than as a row of
 // nulls, so a decision taken on no named record reads as one.
 func TestNoEvidenceRendersAsTheEmptyObject(t *testing.T) {
-	raw, err := evidenceJSON(commsauthz.Evidence{}, "")
+	raw, err := evidenceJSON(commsauthz.Evidence{}, "", nil)
 	if err != nil {
 		t.Fatalf("rendering: %v", err)
 	}
@@ -114,12 +114,29 @@ func TestNoEvidenceRendersAsTheEmptyObject(t *testing.T) {
 
 func TestFooterDecisionEvidenceStoresADigestRatherThanTheDisplayedText(t *testing.T) {
 	in := commsauthz.Evidence{FooterDigest: "digest", FooterPreview: []string{"Company footer text"}, FooterFindings: []commsauthz.FooterFinding{{Kind: "objection_route"}}}
-	raw, err := evidenceJSON(in, "")
+	raw, err := evidenceJSON(in, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := evidenceFrom(raw, "")
 	if got.FooterDigest != in.FooterDigest || len(got.FooterPreview) != 0 || len(got.FooterFindings) != 1 {
 		t.Fatalf("stored footer evidence = %+v", got)
+	}
+}
+
+// The staged body's footer reads back as written, and a row written before it
+// was recorded reads as unrecorded rather than as "no footer".
+func TestTheStagedFooterSurvivesTheRoundTrip(t *testing.T) {
+	for _, carried := range []bool{true, false} {
+		raw, err := evidenceJSON(commsauthz.Evidence{}, "", &carried)
+		if err != nil {
+			t.Fatalf("rendering: %v", err)
+		}
+		if got, recorded := stagedFooterFrom(raw); got != carried || !recorded {
+			t.Errorf("footer %v read back as %v (recorded %v)", carried, got, recorded)
+		}
+	}
+	if _, recorded := stagedFooterFrom([]byte(`{}`)); recorded {
+		t.Error("a row without the key read as recorded")
 	}
 }
