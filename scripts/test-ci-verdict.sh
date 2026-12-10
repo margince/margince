@@ -16,11 +16,13 @@ verdict="$root/scripts/ci-verdict.sh"
 failures=0
 
 # case_is <name> <event> <needs-json> <expected-exit> [substring the output must carry]
-# PROVEN, when set, is passed as CI_VERDICT_PROVEN.
+# PROVEN, DRAFT and DRAFT_NOW, when set, are passed as CI_VERDICT_PROVEN,
+# CI_VERDICT_DRAFT and CI_VERDICT_DRAFT_NOW.
 case_is() {
 	local name="$1" event="$2" needs="$3" want="$4" must_say="${5:-}"
 	local out status=0
-	out="$(CI_VERDICT_EVENT="$event" CI_VERDICT_NEEDS="$needs" CI_VERDICT_PROVEN="${PROVEN:-}" "$verdict" 2>&1)" || status=$?
+	out="$(CI_VERDICT_EVENT="$event" CI_VERDICT_NEEDS="$needs" CI_VERDICT_PROVEN="${PROVEN:-}" \
+		CI_VERDICT_DRAFT="${DRAFT:-}" CI_VERDICT_DRAFT_NOW="${DRAFT_NOW:-}" "$verdict" 2>&1)" || status=$?
 	if [[ "$status" -ne "$want" ]]; then
 		echo "FAIL: $name — expected exit $want, got $status" >&2
 		printf '%s\n' "$out" >&2
@@ -81,6 +83,15 @@ case_is "pr rejects a failure" pull_request "$one_fail" 1 "$probe_job"
 # A cancelled job proved nothing either, on either event.
 case_is "queue rejects a cancellation" merge_group "$one_cancel" 1 "$probe_job"
 case_is "pr rejects a cancellation" pull_request "$one_cancel" 1 "$probe_job"
+
+# A draft skips every gate. The payload's draft flag is a snapshot, so the skip
+# passes only while the pull request is still a draft when the verdict runs.
+all_skipped='{"changes":{"result":"skipped"},"deterministic-gates":{"result":"skipped"}}'
+DRAFT=true DRAFT_NOW=true case_is "pr admits a draft's skips" pull_request "$all_skipped" 0
+DRAFT=true DRAFT_NOW=false case_is "pr rejects a draft run once the pr is ready" pull_request "$all_skipped" 1 "ready now"
+DRAFT=true case_is "pr rejects a draft run whose state now is unknown" pull_request "$all_skipped" 1 "CI_VERDICT_DRAFT_NOW"
+DRAFT=false case_is "pr ready at the event needs no second read" pull_request "$all_skipped" 0
+DRAFT=true DRAFT_NOW=false case_is "queue ignores the pull request draft flags" merge_group "$all_green" 0
 
 # A verdict over zero jobs is the failure mode this repo already guards against
 # in check-ci-doc-parity.sh: it passes while comparing nothing.

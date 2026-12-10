@@ -202,8 +202,9 @@ What follows from this:
 - A **PR into `develop`** skips `integration`, `uat`, `live-boot`, `images`, `sonarcloud` and `story-plays`, plus the
   test-input census. The `full_lane` output of `changes` is false only there. The `develop` into `main`
   pull request runs them under the usual path filters: [land-through-develop.md](../how-to/land-through-develop.md).
-- **A draft PR runs nothing** until marked ready (`draft == false` guards every job). That is because the
-  many agents push many commits while the work is not done.
+- **A draft PR runs nothing** until marked ready (`draft == false` guards every job), since agents push many
+  commits before the work is done. That flag comes from the event payload. So `ci` reads the draft state again,
+  and fails a draft run once the PR is ready. Its message says how to start a new run.
 - `craft-residue` and `secret-scan` are the exceptions: both run on **every** change that is not a
   draft, docs too. A leaked `CRAFT-FIX`/`CRAFT-DISPUTE` marker, or a credential typed into code, can land
   in any file type. So neither can be gated on the scope classifier.
@@ -326,8 +327,7 @@ skips the jobs, and the ruleset reads the skips as green. The aggregate refuses 
 `success` on `merge_group`, except an `integration` skip that `changes` reports in `integration_proven`.
 The job also runs the test budget, so the verdict waits for one runner less.
 
-On `pull_request` it admits `skipped`. There the classifier is doing its job, and the queue lane covers
-the rest when the queue is on.
+On `pull_request` it admits `skipped`. There the classifier is doing its job, and the queue lane covers the rest when the queue is on.
 
 The job runs with `if: always()`. An aggregate that is skipped, together with a failed job before it, would
 report a **green** required check.
