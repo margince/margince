@@ -8,9 +8,8 @@ import type { SetupStep } from "../lib/setup-checklist";
 import { StoryProviders } from "../testing/story-utils";
 import { PermissionsLink, SetupSteps } from "./setup-steps";
 
-// The setup steps as the top bar reminder and the settings home draw them:
-// mail and calendar as one step speaking for the open half, then the note on
-// what Margince reads and writes.
+// The setup steps as the top bar reminder and the settings home draw them.
+// Mail and calendar are one step that speaks for the open half.
 
 function step(fields: Partial<SetupStep> & Pick<SetupStep, "id">): SetupStep {
   return {
