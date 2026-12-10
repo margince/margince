@@ -16102,6 +16102,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shared-mailboxes/{id}/backfill/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+         * @description The first half of importing a `.pst` file as a connected shared mailbox's past email, as
+         *     `uploadConnectorHistoryFile` does for a member's own mailbox: the same reader, the same
+         *     refusals and the same preview. The stored file is the admin's, one at a time, and a new
+         *     upload replaces the last. `409 backfill_running` means a history import is live on the
+         *     mailbox, or a file import on any mailbox of that admin. `422` with `connector_unsupported`
+         *     means the mailbox is not an Outlook one.
+         *
+         *     Admin only, in a signed-in session.
+         */
+        post: operations["uploadSharedMailboxHistoryFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shared-mailboxes/{id}/backfill/file/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start importing an uploaded .pst file as a shared mailbox's past email.
+         * @description Creates a history run for the shared mailbox that reads the stored file, as
+         *     `startConnectorHistoryFile` does for a member's own mailbox. Every message goes through the
+         *     same capture path as any history import. Progress and cancel are the shared mailbox's
+         *     history run. `422` with `folder_unknown` or `file_missing` and `409 backfill_running` read
+         *     as on the member's start.
+         *
+         *     Admin only, in a signed-in session.
+         */
+        post: operations["startSharedMailboxHistoryFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shared-mailboxes/{id}/history-import/preview": {
         parameters: {
             query?: never;
@@ -96578,6 +96637,77 @@ export interface operations {
         };
         responses: {
             /** @description The import is queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    uploadSharedMailboxHistoryFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The .pst file.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The file's folders and what a default import would read. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryFilePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    startSharedMailboxHistoryFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartHistoryFileRequest"];
+            };
+        };
+        responses: {
+            /** @description The file import is queued. */
             202: {
                 headers: {
                     [name: string]: unknown;
