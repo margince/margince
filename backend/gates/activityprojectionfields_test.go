@@ -127,25 +127,14 @@ func writersOfAudienceReason(t *testing.T) map[string]bool {
 func testExists(t *testing.T, name string) bool {
 	t.Helper()
 	needle := "func " + name + "("
-	var found bool
-	err := gatekit.WalkDir("..", func(path string, d os.DirEntry, err error) error {
+	for _, path := range sourceFilesEndingIn(t, "_test.go") {
+		src, err := gatekit.ReadText(path)
 		if err != nil {
-			return err
-		}
-		if found || d.IsDir() || !strings.HasSuffix(path, "_test.go") {
-			return nil
-		}
-		src, readErr := gatekit.ReadText(path)
-		if readErr != nil {
-			return readErr
+			t.Fatalf("reading %s for %s: %v", path, name, err)
 		}
 		if strings.Contains(src, needle) {
-			found = true
+			return true
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("walking the tree for %s: %v", name, err)
 	}
-	return found
+	return false
 }
