@@ -50,22 +50,29 @@ func (b *Bot) Me(ctx context.Context) (chatwire.Bot, error) {
 
 // Channel retains native channel identity independently of its mutable display name.
 func (b *Bot) Channel(ctx context.Context, id string) (chatwire.Channel, error) {
-	raw, err := b.client.call(ctx, http.MethodGet, "conversations.info?"+url.Values{channelKey: {id}}.Encode(), nil)
+	ch, err := b.nativeChannel(ctx, id)
 	if err != nil {
-		return chatwire.Channel{}, botFailure(err)
+		return chatwire.Channel{}, err
 	}
-	var response struct {
-		Channel channel `json:"channel"`
-	}
-	if json.Unmarshal(raw, &response) != nil || response.Channel.ID != id {
-		return chatwire.Channel{}, chatwire.ErrUnreachable
-	}
-	ch := response.Channel
 	if ch.IM || ch.MPIM {
 		return chatwire.Channel{}, chatwire.ErrRequestRejected
 	}
 	posting := ch.Private
 	return chatwire.Channel{PostingAllowed: &posting, Slug: ch.ID, Name: ch.Name, IsPrivate: ch.Private, IsArchived: ch.Archived, BotIsMember: ch.Member}, nil
+}
+
+func (b *Bot) nativeChannel(ctx context.Context, id string) (channel, error) {
+	raw, err := b.client.call(ctx, http.MethodGet, "conversations.info?"+url.Values{channelKey: {id}}.Encode(), nil)
+	if err != nil {
+		return channel{}, botFailure(err)
+	}
+	var response struct {
+		Channel channel `json:"channel"`
+	}
+	if json.Unmarshal(raw, &response) != nil || response.Channel.ID != id {
+		return channel{}, chatwire.ErrUnreachable
+	}
+	return response.Channel, nil
 }
 
 // Channels lists native rooms available to the current credential.
@@ -127,14 +134,18 @@ func (b *Bot) CreateChannel(ctx context.Context, key, name string) (chatwire.Cha
 			break
 		}
 	}
+	nativeName := strings.Trim(slug.String(), "-") + "-" + hex.EncodeToString(digest[:6])
 	body, err := json.Marshal(struct {
 		Name    string `json:"name"`
 		Private bool   `json:"is_private"`
-	}{Name: strings.Trim(slug.String(), "-") + "-" + hex.EncodeToString(digest[:6]), Private: true})
+	}{Name: nativeName, Private: true})
 	if err != nil {
 		return chatwire.Channel{}, chatwire.ErrRequestRejected
 	}
 	raw, err := b.client.call(ctx, http.MethodPost, "conversations.create", body)
+	if errors.Is(botFailure(err), chatwire.ErrNameTaken) {
+		return b.unusedChannel(ctx, nativeName)
+	}
 	if err != nil {
 		return chatwire.Channel{}, botFailure(err)
 	}
@@ -147,12 +158,66 @@ func (b *Bot) CreateChannel(ctx context.Context, key, name string) (chatwire.Cha
 	return b.Channel(ctx, response.Channel.ID)
 }
 
+// A failed creation may leave a private room with just the bot. Rooms that
+// already carried a conversation require the normal existing-channel review.
+func (b *Bot) unusedChannel(ctx context.Context, name string) (chatwire.Channel, error) {
+	rooms, err := b.Channels(ctx)
+	if err != nil {
+		return chatwire.Channel{}, err
+	}
+	for _, room := range rooms {
+		if room.Name != name || !room.IsPrivate {
+			continue
+		}
+		ch, err := b.nativeChannel(ctx, room.Slug)
+		if err != nil {
+			return chatwire.Channel{}, err
+		}
+		if !ch.isOriginalPrivateRoom(name, b.client.user) {
+			break
+		}
+		audience, err := b.Audience(ctx, ch.ID)
+		if err != nil {
+			return chatwire.Channel{}, err
+		}
+		if len(audience.Members) != 1 || audience.Members[0].ID != b.client.user {
+			break
+		}
+		page, err := b.readMessages(ctx, historyMethod, url.Values{channelKey: {ch.ID}})
+		if err != nil {
+			return chatwire.Channel{}, err
+		}
+		if !page.onlyBotJoin(b.client.user) {
+			break
+		}
+		return room, nil
+	}
+	return chatwire.Channel{}, chatwire.ErrNameTaken
+}
+
+func (ch channel) isOriginalPrivateRoom(name, bot string) bool {
+	return ch.Creator == bot && ch.Name == name && len(ch.PreviousNames) == 0 && ch.Private && ch.Member &&
+		!ch.Archived && !ch.IM && !ch.MPIM && !ch.Shared && !ch.External && !ch.PendingExternal
+}
+
+func (page botMessagePage) onlyBotJoin(bot string) bool {
+	if page.Messages == nil || page.More || page.Metadata.Next != "" {
+		return false
+	}
+	for _, message := range page.Messages {
+		if message.User != bot || (message.Subtype != "group_join" && message.Subtype != "channel_join") || message.Replies != 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // AddMembers reports native membership changes separately from unresolved addresses.
 func (b *Bot) AddMembers(ctx context.Context, id string, emails []string) (chatwire.MemberResult, error) {
 	out := chatwire.MemberResult{}
 	for _, email := range emails {
 		member, err := b.client.ResolvePerson(ctx, email)
-		if errors.Is(err, messaging.ErrUnavailable) {
+		if refusal, ok := errors.AsType[*apiRefusal](err); ok && (refusal.code == "user_not_found" || refusal.code == "users_not_found") {
 			out.NotInChat = append(out.NotInChat, email)
 			continue
 		}
@@ -171,6 +236,10 @@ func (b *Bot) AddMembers(ctx context.Context, id string, emails []string) (chatw
 			return out, chatwire.ErrRequestRejected
 		}
 		if _, err = b.client.call(ctx, http.MethodPost, "conversations.invite", body); err != nil {
+			if refusal, ok := errors.AsType[*apiRefusal](err); ok && refusal.code == errorAlreadyInChannel {
+				out.AlreadyMember = append(out.AlreadyMember, email)
+				continue
+			}
 			return out, botFailure(err)
 		}
 		out.Added = append(out.Added, email)
@@ -274,6 +343,9 @@ func botFailure(err error) error {
 		return errors.Join(chatwire.ErrNotMember, err)
 	}
 	if refusal, ok := errors.AsType[*apiRefusal](err); ok {
+		if refusal.code == errorNameTaken {
+			return errors.Join(chatwire.ErrNameTaken, err)
+		}
 		if refusal.code == errorNotInChannel {
 			return errors.Join(chatwire.ErrNotMember, err)
 		}
