@@ -256,6 +256,7 @@ describe("importing an Outlook data file", () => {
 
   it.each([
     [422, "pst_ansi", "backfill.pstError.ansi"],
+    [422, "pst_four_k_pages", "backfill.pstError.fourK"],
     [422, "pst_encrypted", "backfill.pstError.encrypted"],
     [422, "pst_not_a_pst", "backfill.pstError.notPst"],
     [422, "pst_damaged", "backfill.pstError.damaged"],

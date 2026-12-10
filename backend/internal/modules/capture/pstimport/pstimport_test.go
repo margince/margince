@@ -125,6 +125,27 @@ func TestAnUnreadableMessageIsASkipNotAFault(t *testing.T) {
 	eq(t, 1, res.Skipped)
 }
 
+type progressRec struct{ scanned, captured, skipped int }
+
+func (p *progressRec) Observed(_ context.Context, scanned, captured, skipped int) {
+	p.scanned, p.captured, p.skipped = scanned, captured, skipped
+}
+
+func TestADamagedMessageIsCountedAsFailedAndTheRestStillRead(t *testing.T) {
+	r, plan := file(2)
+	r.mail[1][0] = pstimport.Message{FolderPath: "Top/Inbox", Damaged: errors.New("bad node")}
+	rec := &progressRec{}
+	ctx := connector.WithBackfillProgress(t.Context(), rec)
+	res, err := pstimport.Page(ctx, r, plan, mb, "", &fakeSink{})
+	noErr(t, err)
+	// The live tally keeps scanned - captured = skipped, failures included.
+	eq(t, rec.scanned-rec.captured, rec.skipped)
+	eq(t, 3, res.Scanned)
+	eq(t, 1, res.Failed)
+	eq(t, 2, res.Captured)
+	eq(t, res.Scanned-res.Captured, res.Skipped+res.Failed)
+}
+
 func TestAForeignTokenFailsTheRun(t *testing.T) {
 	r, plan := file(1)
 	_, err := pstimport.Page(t.Context(), r, plan, mb, "garbage", &fakeSink{})

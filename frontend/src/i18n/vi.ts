@@ -13364,6 +13364,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đây không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst xuất từ Outlook.",
   "backfill.pstError.ansi":
     "Đây là tệp ANSI cũ, chỉ định dạng Unicode được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới, sao chép email vào đó rồi xuất tệp này.",
+  "backfill.pstError.fourK":
+    "Tệp này dùng định dạng trang 4K mới hơn, hiện chưa được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới ở định dạng Unicode, sao chép email vào đó rồi xuất tệp này.",
   "backfill.pstError.encrypted":
     "Tệp này được bảo vệ bằng mật khẩu hoặc đã mã hóa. Hãy gỡ bảo vệ trong Outlook rồi xuất lại.",
   "backfill.pstError.damaged":
