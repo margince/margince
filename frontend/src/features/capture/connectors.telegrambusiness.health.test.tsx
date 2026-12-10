@@ -113,7 +113,10 @@ describe("why a Telegram Business account is held up", () => {
       }),
     ).toBeVisible();
     expect(
-      within(row).queryByText(/Replace credentials/),
+      within(row).queryByText(
+        englishCopy["connectors.business.replaceCredentials"],
+        { exact: false },
+      ),
     ).not.toBeInTheDocument();
   });
 
