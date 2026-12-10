@@ -14554,9 +14554,11 @@ export const en = {
     "A message arrived {time}, no reply from the app filed yet",
   "addChannel.whatsapp.echoAsk":
     "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoAppLink": "Open WhatsApp Web",
   "addChannel.whatsapp.echoMissing":
     "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
   "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoAppLink": "Open OA Admin chat",
   "addChannel.zalo.echoMissing":
     "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
@@ -14639,6 +14641,7 @@ export const en = {
     "A check with this number’s verify token reached Margince on {time}",
   "addChannel.whatsapp.verifiedHelp":
     "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.webhookAgain": "Enter the webhook in Meta again",
   "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
@@ -20586,7 +20589,9 @@ export const en = {
   "inquiry.review": "Review handling",
   "inquiry.stillNeeded": "Required: {fields}",
   "inquiry.pausedConversionWarning":
-    "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
+    "Saving this plan replaces the old lead handling for this form. While the plan is paused, new submissions get no automatic task.",
+  "inquiry.save": "Save",
+  "inquiry.pause": "Pause this handling",
   "inquiry.savePaused": "Save paused",
   "chatplan.menu": "Conversation handling",
   "chatplan.defaultName": "Conversation handling · {name}",
@@ -20598,6 +20603,18 @@ export const en = {
   "chatplan.dueDays": "Calendar days after the message",
   "chatplan.readersOnly":
     "Only members of the reader team {team} can be picked.",
+  "chatplan.factOne":
+    "New conversations go to the customer’s owner, or else to {name}",
+  "chatplan.factRotate_one":
+    "New conversations go to the customer’s owner, or else to {count} colleague in turn",
+  "chatplan.factRotate_other":
+    "New conversations go to the customer’s owner, or else rotate between {count} colleagues",
+  "chatplan.factCoordinator":
+    "New conversations go to the customer’s owner, or else {name} reviews them first",
+  "chatplan.factUnavailable":
+    "Conversation handling names a colleague who is no longer available",
+  "chatplan.factPaused": "Conversation handling paused",
+  "chatplan.factNone": "No conversation handling",
   "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":

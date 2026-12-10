@@ -15,7 +15,10 @@ import {
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import { ConversationHandlingDialog } from "./connectors.conversationhandling";
+import {
+  ConversationHandlingDialog,
+  withHandling,
+} from "./connectors.conversationhandling";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -112,16 +115,34 @@ it("offers only the reader team and saves the plan against its version", async (
     screen.queryByRole("option", { name: "Otto Outside" }),
   ).not.toBeInTheDocument();
   await user.keyboard("{Escape}");
-  await user.click(screen.getByRole("button", { name: "Save paused" }));
+  await user.click(screen.getByRole("button", { name: en["inquiry.save"] }));
   await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
   expect(write.mock.calls[0]?.[0]).toEqual({
     name: plan.name,
     policy,
-    enabled: false,
+    enabled: true,
     automation_id: plan.id,
     automation_version: 3,
   });
   expect(closed).toHaveBeenCalledOnce();
+});
+
+it("keeps a handling that is on unless Pause is pressed", async () => {
+  const write = serve(plan);
+  const user = userEvent.setup();
+  renderWithQueryClient(
+    <ConversationHandlingDialog account={account} onClose={vi.fn()} />,
+  );
+  await screen.findByRole("button", { name: en["inquiry.pause"] });
+  expect(
+    screen.queryByRole("button", { name: en["inquiry.enable"] }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: en["inquiry.savePaused"] }),
+  ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: en["inquiry.pause"] }));
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(write.mock.calls[0]?.[0]).toMatchObject({ enabled: false });
 });
 
 it("names what a new plan still needs instead of saving it", async () => {
@@ -153,15 +174,24 @@ it("saves against the version its draft was read at after a refetch brings a new
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  await screen.findByRole("button", { name: "Save paused" });
+  await screen.findByRole("button", { name: en["inquiry.save"] });
   current = { ...plan, version: 4, params: { ...policy, due_in_days: 5 } };
   await client.refetchQueries({
     queryKey: ["conversation-handling", account.id],
   });
-  await user.click(screen.getByRole("button", { name: "Save paused" }));
+  await user.click(screen.getByRole("button", { name: en["inquiry.save"] }));
   await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
   expect(write.mock.calls[0]?.[0]).toMatchObject({
     policy,
     automation_version: 3,
   });
+});
+
+it("puts the handling line after a row's facts, or alone on a row with none", () => {
+  expect(withHandling("Read by Sales", undefined)).toBe("Read by Sales");
+  expect(withHandling("Read by Sales", "One owner")).toBe(
+    "Read by Sales · One owner",
+  );
+  expect(withHandling(null, "One owner")).toBe("One owner");
+  expect(withHandling(null, undefined)).toBeNull();
 });

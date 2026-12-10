@@ -4,14 +4,16 @@ import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 
-/** The … menu of a messaging account row. Every provider lists its items in
- *  one order, so a reader finds Check setup and the setup guide in one place. */
+/** The … menu of every messaging row: bot, number, Official Account and
+ *  business account alike. One order for all of them: the checks first, then
+ *  the account's settings, then the retry, with Disconnect apart. */
 export function MessagingRowMenu({
   label,
   pending,
   onReaders,
   onPlan,
   onCredentials,
+  credentialsLabel = "connectors.business.replaceCredentials",
   capture,
   check,
   onSetup,
@@ -23,6 +25,8 @@ export function MessagingRowMenu({
   onReaders?: () => void;
   onPlan?: () => void;
   onCredentials?: () => void;
+  /** What replacing the credentials is called: a bot replaces its token. */
+  credentialsLabel?: MessageKey;
   /** The pause or resume item, when the row's own action is not that. */
   capture?: ReactNode;
   check?: { label: MessageKey; open: () => void };
@@ -34,6 +38,25 @@ export function MessagingRowMenu({
   return (
     <OverflowMenu label={label} pending={pending} glyphs="action">
       <MenuGroup>
+        {check && (
+          <Button action="review" aria-haspopup="dialog" onClick={check.open}>
+            {t(check.label)}
+          </Button>
+        )}
+        {onSetup && (
+          <Button action="setupGuide" aria-haspopup="dialog" onClick={onSetup}>
+            {t("connectors.business.setup")}
+          </Button>
+        )}
+        {onCredentials && (
+          <Button
+            action="credentials"
+            aria-haspopup="dialog"
+            onClick={onCredentials}
+          >
+            {t(credentialsLabel)}
+          </Button>
+        )}
         {onReaders && (
           <Button
             action="visibility"
@@ -52,26 +75,7 @@ export function MessagingRowMenu({
             {t("chatplan.menu")}
           </Button>
         )}
-        {onCredentials && (
-          <Button
-            action="credentials"
-            aria-haspopup="dialog"
-            onClick={onCredentials}
-          >
-            {t("connectors.business.replaceCredentials")}
-          </Button>
-        )}
         {capture}
-        {check && (
-          <Button action="review" aria-haspopup="dialog" onClick={check.open}>
-            {t(check.label)}
-          </Button>
-        )}
-        {onSetup && (
-          <Button action="setupGuide" aria-haspopup="dialog" onClick={onSetup}>
-            {t("connectors.business.setup")}
-          </Button>
-        )}
         {onRetry && (
           <Button action="retry" onClick={onRetry}>
             {t("connectors.business.retryEvents")}

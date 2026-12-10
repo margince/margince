@@ -14672,9 +14672,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
   "addChannel.whatsapp.echoAsk":
     "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoAppLink": "WhatsApp Web öffnen",
   "addChannel.whatsapp.echoMissing":
     "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
   "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoAppLink": "OA-Admin-Chat öffnen",
   "addChannel.zalo.echoMissing":
     "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
@@ -14760,6 +14762,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Prüfung mit dem Verify token dieser Nummer hat Margince am {time} erreicht",
   "addChannel.whatsapp.verifiedHelp":
     "Margince hat die Prüfung beantwortet. Meta sendet eine, wenn die Callback-URL gespeichert wird, und Nachrichten erst, wenn das Feld messages abonniert ist.",
+  "addChannel.whatsapp.webhookAgain": "Webhook erneut in Meta eintragen",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
@@ -20843,7 +20846,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.review": "Bearbeitung prüfen",
   "inquiry.stillNeeded": "Erforderlich: {fields}",
   "inquiry.pausedConversionWarning":
-    "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Mit „Pausiert speichern“ bleibt der Plan aus: Neue Anfragen erhalten erst nach dem Einschalten automatisch eine Aufgabe.",
+    "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Solange der Plan pausiert ist, erhalten neue Anfragen keine automatische Aufgabe.",
+  "inquiry.save": "Speichern",
+  "inquiry.pause": "Diese Bearbeitung pausieren",
   "inquiry.savePaused": "Pausiert speichern",
   "chatplan.menu": "Gesprächsbearbeitung",
   "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
@@ -20855,6 +20860,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.dueDays": "Kalendertage nach der Nachricht",
   "chatplan.readersOnly":
     "Nur Mitglieder des Leserkreises {team} sind wählbar.",
+  "chatplan.factOne":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst an {name}",
+  "chatplan.factRotate_one":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst der Reihe nach an {count} Teammitglied",
+  "chatplan.factRotate_other":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst wechselnd an {count} Teammitglieder",
+  "chatplan.factCoordinator":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst prüft {name} sie zuerst",
+  "chatplan.factUnavailable":
+    "Die Gesprächsbearbeitung nennt ein Teammitglied, das nicht mehr verfügbar ist",
+  "chatplan.factPaused": "Gesprächsbearbeitung pausiert",
+  "chatplan.factNone": "Keine Gesprächsbearbeitung",
   "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":
