@@ -169,13 +169,10 @@ it("withdraws an invitation by archiving it, then reads the list and the timelin
   const row = (await screen.findByText("Project discovery")).closest("article");
   if (!row) throw new Error("Each proposal is drawn as its own card");
   client.setQueryData(["contact360", "p-1"], view);
-  // The rare verb is folded into the row's own menu.
+  // The rare verb is a glyph beside the row's worded verbs.
   await user.click(
-    within(row).getByRole("button", {
-      name: "More actions for Project discovery",
-    }),
+    within(row).getByRole("button", { name: "Withdraw, Project discovery" }),
   );
-  await user.click(await screen.findByRole("button", { name: "Withdraw" }));
   const dialog = await screen.findByRole("dialog");
   expect(
     within(dialog).getByText(englishCopy["contact.meetings.withdrawTitle"]),
@@ -222,11 +219,8 @@ it("takes a withdrawn invitation's files out of the contact's Documents count", 
   const row = (await screen.findByText("Project discovery")).closest("article");
   if (!row) throw new Error("Each proposal is drawn as its own card");
   await user.click(
-    within(row).getByRole("button", {
-      name: "More actions for Project discovery",
-    }),
+    within(row).getByRole("button", { name: "Withdraw, Project discovery" }),
   );
-  await user.click(await screen.findByRole("button", { name: "Withdraw" }));
   await user.click(
     within(await screen.findByRole("dialog")).getByRole("button", {
       name: englishCopy["contact.meetings.withdrawConfirm"],
@@ -235,19 +229,18 @@ it("takes a withdrawn invitation's files out of the contact's Documents count", 
   await docs.shows(1);
 });
 
-it("returns focus to the proposal's menu when the withdrawal is cancelled", async () => {
+it("returns focus to the proposal's Withdraw when the withdrawal is cancelled", async () => {
   const user = userEvent.setup();
   mount(() => [proposed]);
   const row = (await screen.findByText("Project discovery")).closest("article");
   if (!row) throw new Error("Each proposal is drawn as its own card");
-  const menu = within(row).getByRole("button", {
-    name: "More actions for Project discovery",
+  const withdraw = within(row).getByRole("button", {
+    name: "Withdraw, Project discovery",
   });
-  await user.click(menu);
-  await user.click(await screen.findByRole("button", { name: "Withdraw" }));
+  await user.click(withdraw);
   const dialog = await screen.findByRole("dialog");
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-  await waitFor(() => expect(document.activeElement).toBe(menu));
+  await waitFor(() => expect(document.activeElement).toBe(withdraw));
 });
 
 it("resends an invitation through the composer with the email it was sent with", async () => {

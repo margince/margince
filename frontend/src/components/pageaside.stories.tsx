@@ -42,8 +42,8 @@ type Story = StoryObj<typeof PageAsideToggle>;
 function contextCards() {
   return (
     <>
-      <Panel title={en["co.overview.allDeals"]}>
-        <PanelBody>{en["co.overview.noWork"]}</PanelBody>
+      <Panel title={en["co.overview.allContacts"]}>
+        <PanelBody>{en["co.overview.noEconomicBuyer"]}</PanelBody>
       </Panel>
       <Panel title={en["co.overview.otherOpen"]}>
         <PanelBody>{en["co.next.empty"]}</PanelBody>

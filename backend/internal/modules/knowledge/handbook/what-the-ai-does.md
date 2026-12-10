@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/contactbrief/service.go backend/internal/compose/companybrief/service.go frontend/src/components/logactivity.polish.tsx backend/internal/compose/rewrite frontend/src/design-system/provenance.tsx frontend/src/design-system/readerrendering.tsx backend/internal/compose/readerrendering frontend/src/app/ai-activity.ts frontend/src/app/agentrail.tsx frontend/src/features/voice-knowledge/documentextraction.tsx backend/internal/modules/aiactivity backend/internal/modules/ai backend/internal/platform/providerhealthstore backend/internal/compose/projecthealthscan.go frontend/src/design-system/transcriptread.tsx backend/internal/compose/transcriptsummary -->
+<!-- describes: backend/internal/compose/contactbrief/service.go backend/internal/compose/companybrief/service.go frontend/src/components/logactivity.polish.tsx backend/internal/compose/rewrite frontend/src/design-system/provenance.tsx frontend/src/components/addedby.tsx frontend/src/lib/addedby.ts frontend/src/design-system/readerrendering.tsx backend/internal/compose/readerrendering frontend/src/app/ai-activity.ts frontend/src/app/agentrail.tsx frontend/src/features/voice-knowledge/documentextraction.tsx backend/internal/modules/aiactivity backend/internal/modules/ai backend/internal/platform/providerhealthstore backend/internal/compose/projecthealthscan.go frontend/src/design-system/transcriptread.tsx backend/internal/compose/transcriptsummary -->
 # What the AI does, and what it does not
 
 What the AI makes for you, and how to read it. The rules that limit it (the
@@ -51,9 +51,9 @@ Margince shows each field it found with the text it read it from. Choose **Accep
 Also called: extract from contract, read a PDF, parse an offer.
 
 ### Can I read a note or an email in my own language?
-Yes. Under a task, note, email, meeting or call written in another language, choose **Show in my language**. Margince shows what the text says in the language you set for yourself. Names, amounts, dates, links, promises and open questions stay as they were. It is marked as written by AI, and **Show original** brings the original back.
+Yes. After the last word of a task, note, email, meeting or call written in another language, choose **Translate**. Margince shows what the text says in the language you set for yourself, in the same place. Names, amounts, dates, links, promises and open questions stay as they were. An AI mark stands before **See original**, which brings the original back.
 
-The button also shows when Margince cannot tell which language a text is in. If the text is already in your language, it says so. Nothing is saved: the version in your language is for you, and nobody else sees it. A text that is too long is refused with that reason; read the original instead.
+**Translate** also shows when Margince cannot tell which language a text is in. If the text is already in your language, it says so. Nothing is saved: the version in your language is for you, and nobody else sees it. A text that is too long is refused with that reason; read the original instead.
 
 A task the AI generated can show in your language automatically when it becomes visible. This
 uses the same tool and keeps the original task as it was.
@@ -154,14 +154,13 @@ over it.
 
 ## Who did what: the trust marks
 
-Where Margince can say who put a value there, it does. On a contact or a company, the **Entered by** row shows who or what entered the record. The trust marks are:
+Where Margince can say who put a value there, it does. On a contact, company, lead, deal or project, the **Added by** row says who or what added the record. It also says how: "You, typed in", "{colleague}, by import", "Web form" or "Capture from Gmail". When there is more to say, such as the import it came from, choose the value to read it. On other values, the trust marks are:
 
 - "Typed by a person", "Typed by you", "Typed by a buyer", or the colleague's
   name
 - "Automated by {agent}", or "Automated by an agent" when the passport has no
   name to show
-- "Made by {agent} for {colleague}" on a contact, company, deal or activity an
-  agent made. It names the tool, such as Claude, and the colleague the agent
+- "Made by {agent} for {colleague}" on an activity an agent made. It names the tool, such as Claude, and the colleague the agent
   worked for. It reads "Made by an agent for {colleague}" when the tool is not
   recorded. Without the colleague it reads "Automated by {agent}" or "Automated by an agent".
 - "System task: {job}", naming the job in words such as "Mail participant
@@ -173,8 +172,8 @@ Where Margince can say who put a value there, it does. On a contact or a company
   installation's own address, such as a privacy notice. It reads plain "Sent by Margince" when no
   member is named, and "From {address}" follows when Margince has that address.
 - "Via {connector}": it came from a connected mailbox, named as you know it, such as "Via Gmail"
-- "Imported from {upload}": a CSV import created the company, contact or lead,
-  and {upload} is the name you set for the upload. An upload named after a
+- "Imported from {upload}": a CSV import created it, and {upload} is the name
+  you set for the upload. An upload named after a
   system you use reads as that system, such as "Imported from HubSpot". It reads
   plain "Imported" when the upload has no name.
 - On a field change an agent made, the name of your own agent passport. A

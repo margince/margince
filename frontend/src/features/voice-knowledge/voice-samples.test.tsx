@@ -205,11 +205,8 @@ describe("VoiceSamples", () => {
     render(<VoiceSamples profileId="vp-1" canEdit onChanged={() => {}} />);
 
     await user.click(
-      await screen.findByRole("button", { name: "Actions for Q3 proposal" }),
-    );
-    await user.click(
-      screen.getByRole("button", {
-        name: englishCopy["settings.voice.removeSource"],
+      await screen.findByRole("button", {
+        name: `${englishCopy["settings.voice.removeSource"]}, Q3 proposal`,
       }),
     );
     const dialog = within(screen.getByRole("dialog"));
@@ -244,7 +241,9 @@ describe("VoiceSamples", () => {
 
     await tableRowCells("Current samples", "Q3 proposal");
     expect(
-      screen.queryByRole("button", { name: /^Actions for / }),
+      screen.queryByRole("button", {
+        name: new RegExp(`^${englishCopy["settings.voice.removeSource"]}, `),
+      }),
     ).not.toBeInTheDocument();
   });
 });
@@ -274,10 +273,7 @@ describe("VoiceHistory", () => {
     render(<VoiceHistory profileId="vp-1" canEdit onChanged={() => {}} />);
 
     await user.click(
-      await screen.findByRole("button", { name: "Actions for Version 1" }),
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Roll back to version 1" }),
+      await screen.findByRole("button", { name: "Roll back to version 1" }),
     );
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText("Roll back to version 1?")).toBeInTheDocument();
@@ -296,23 +292,20 @@ describe("VoiceHistory", () => {
     );
   });
 
-  it("returns focus to the menu when the rollback is called off", async () => {
+  it("returns focus to the row's roll-back glyph when the rollback is called off", async () => {
     stubApi();
     const user = userEvent.setup();
     render(<VoiceHistory profileId="vp-1" canEdit onChanged={() => {}} />);
 
-    const menu = await screen.findByRole("button", {
-      name: "Actions for Version 1",
+    const rollBack = await screen.findByRole("button", {
+      name: "Roll back to version 1",
     });
-    await user.click(menu);
-    await user.click(
-      screen.getByRole("button", { name: "Roll back to version 1" }),
-    );
+    await user.click(rollBack);
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
         name: "Cancel",
       }),
     );
-    await waitFor(() => expect(document.activeElement).toBe(menu));
+    await waitFor(() => expect(document.activeElement).toBe(rollBack));
   });
 });

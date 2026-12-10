@@ -131,3 +131,29 @@
   overflow: visible;
   white-space: pre-line;
 }
+
+/* The key facts: two to a line, each term a quiet caption over its value, so a
+   glance down the column reads values first. A card value takes the line. */
+.factlist-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.factlist-grid .factlist-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0;
+  border-top: none;
+  min-inline-size: 0;
+}
+.factlist-grid .factlist-row-block {
+  grid-column: 1 / -1;
+}
+.factlist-grid .factlist-term {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  hyphens: auto;
+}
+.factlist-grid .factlist-value {
+  color: var(--textPrimary);
+}

@@ -2,16 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../api/schema";
-import type {
-  StandingCitation,
-  StandingSources,
-} from "../design-system/howitstands";
+import type { StandingCitation } from "../design-system/standingcitations";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
 import { activityDay } from "../format/activitywhen";
 import { formatDayMonth } from "../format/format.dates";
 import type { Locale, Translator } from "../i18n";
 import { labelFor } from "./labelfor";
 import type { SourceOpenerFor } from "./opensource";
+import type { StandingSources } from "./standingverdict";
 
 type StandingLine = components["schemas"]["StandingLine"];
 type Activity = components["schemas"]["Activity"];

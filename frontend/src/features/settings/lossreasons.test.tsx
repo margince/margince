@@ -147,10 +147,11 @@ it("says a rename to a taken name on the field", async () => {
   render(<LossReasonsCard />);
   await user.click(
     await screen.findByRole("button", {
-      name: en["table.rowActions"].replace("{name}", "No decision"),
+      name: en["table.rowVerb"]
+        .replace("{verb}", en["leadSources.rename"])
+        .replace("{name}", "No decision"),
     }),
   );
-  await user.click(screen.getByRole("button", { name: "Rename" }));
   const dialog = within(await screen.findByRole("dialog"));
   const field = dialog.getByLabelText(en["lossReasons.labelField"]);
   expect(field).toHaveAttribute("data-character-limit", "120");

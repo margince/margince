@@ -121,19 +121,24 @@
    * carries a mark on a dark card. */
   --teal: #0e7490;
   --tealText: #0d6882;
-  /* The monogram mesh, as OKLCh lightness and chroma: Avatar passes only hues
-   * and positions, so one record keeps its composition in both themes and only
-   * these move. Chroma sits under the sRGB edge at every allowed hue, and the
-   * ink clears 4.5:1 on the darkest point of the ground — avatarmesh.test.ts
-   * measures both from these declarations (worst case 5.3:1). */
-  --avatarGroundL: 0.94;
-  --avatarGroundC: 0.028;
-  --avatarBlobAL: 0.865;
-  --avatarBlobAC: 0.065;
-  --avatarBlobBL: 0.9;
-  --avatarBlobBC: 0.05;
-  --avatarInkL: 0.43;
-  --avatarInkC: 0.07;
+  /* A chip with no picture: tone (identity, not state) and an ink at 4.5:1 on
+   * it (avatarfallback.test.ts). */
+  --avatarLilacGround: #e8c9f2;
+  --avatarLilacInk: #55325f;
+  --avatarRoseGround: #fcc3d8;
+  --avatarRoseInk: #662b45;
+  --avatarPeachGround: #fecfa7;
+  --avatarPeachInk: #653400;
+  --avatarButterGround: #fae69d;
+  --avatarButterInk: #534000;
+  --avatarSageGround: #cde7ae;
+  --avatarSageInk: #334c00;
+  --avatarMintGround: #abe9cd;
+  --avatarMintInk: #005135;
+  --avatarSkyGround: #b2dffa;
+  --avatarSkyInk: #014867;
+  --avatarStoneGround: #d4dbd8;
+  --avatarStoneInk: #34473f;
   --bgInkField: #13231d;
   /* The dark ink field: the one dark-green plate, the same in BOTH themes, for
    * what passes over the page (a toast, the capture chip, a tooltip, a docked
@@ -363,10 +368,8 @@
      [Cancel][Save] pair was therefore never the same height, and a button beside
      a field never sat on the field's own line. The height is a floor rather than
      a fixed value, so a control whose label wraps grows instead of clipping —
-     nothing here assumes a one-line label. 32px is the height at every input,
-     a finger's included: it clears WCAG 2.5.8's 24px target with room, and a
-     control that changed size under a touchscreen was one more thing that had
-     to be remembered on every surface and was not.
+     nothing here assumes a one-line label. The token is 32px for every pointer;
+     under a coarse pointer every control floors at 44px over it with `max()`.
 
      There is no small rung any more. It existed for dense rows and for icon
      affordances, and a second height is a second answer to "how tall is a
@@ -394,31 +397,12 @@
      so a pressed one sits centred in a control that measures --controlHeight. */
   --segmentPaddingY: 3px;
 
-  /* A TEXT INPUT is taller than a button, and that is the one place the two
-     part company: a button is a verb you hit, an input is a place you put
-     something, and the room inside it is what says so. Stated as three tokens
-     rather than one height so a field that has to grow (a textarea, a token
-     input) keeps the same insets while its line count changes.
-
-     The parts are --fontBody's 20px line, --inputPaddingY above and below, and
-     a 1px edge on each side: 38px. The height is 40, and the 2px is CHOSEN —
-     breathing room above what the parts sum to, so a descender, a taller
-     script, or a browser rounding the line box a hair upward has somewhere to
-     go instead of pressing on the edge. A height equal to the sum is an input
-     that looks correct in the one font it was measured in.
-
-     So the height is a floor rather than a total, and type-tokens.test.ts holds
-     the parts INSIDE it rather than equal to it: what breaks something is
-     padding taller than the height, which clips the text being typed, and that
-     stays true whatever the margin is set to.
-
-     The select's TRIGGER takes this height too: it holds a closed face rather
-     than a caret, but it stands in a form column where a text box would, and a
-     trigger 8px shorter than the field above it is the ragged form column this
-     height was bought to end. Every BUTTON stays on --controlHeight. */
-  --inputHeight: 40px;
+  /* A field stands at the control height: a 20px line, 4px above and below, a
+     1px edge and 2px to spare. Its own tokens, so a field that grows keeps the
+     same insets. */
+  --inputHeight: var(--controlHeight);
   --inputPaddingX: 6px;
-  --inputPaddingY: var(--space-2);
+  --inputPaddingY: var(--space-1);
   /* The gap between a field's label and the control it names. Off the 4px scale
      because a name and the box under it are ONE object: at a rung's distance the
      pair reads as two things stacked, and the label starts belonging to whatever
@@ -661,7 +645,7 @@
   --fontDisplayLarge:
     var(--fontWeightBold) clamp(2.75rem, 5.4vw, 4.25rem) / 1.05
     var(--fontFamilyHeading);
-  /* A figure under the full-window greeting, and the HowItStands verdict. */
+  /* A figure under the full-window greeting. */
   --fontDisplayMedium:
     var(--fontWeightBold) clamp(2.125rem, 4vw, 3.25rem) / 1.05
     var(--fontFamilyHeading);
@@ -682,6 +666,12 @@
   /* The line under the full-window greeting. The line is tall enough for a
      record chip to sit in it without pushing the next line down. */
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
+
+  /* The Focus card's state light: how much stronger its glow is in this
+     theme (dark needs more to read on the dark pane), and the tint of the
+     signal the state rests on. */
+  --focusGlowScale: 1;
+  --focusCauseTint: 8%;
 
   /* Material overlays, NOT part of the §2 Ledger-Green canon and deliberately
    * not pinned by tokens.test.ts's canonical map: a highlight and a scrim are
@@ -793,6 +783,13 @@
      a reading order made briefly visible, not a sequence anyone waits through —
      six blocks are all moving within a fifth of a second. */
   --stagger-enter: 40ms;
+  /* A line drawn across a card: the Focus card's edge growing from its centre,
+     its timeline's axis left to right. Longer than a move because it crosses
+     the card's whole width, and a line across it in 200ms reads as a flash. */
+  --dur-draw: 400ms;
+  /* One cycle of a skeleton's sheen: a slow pass over the first two thirds,
+     then a rest, so a long read is never a strobe. */
+  --dur-sheen: 2400ms;
 
   /* Deceleration, for anything that ARRIVES and settles — it leaves fast and
      lands slow, which is what makes a panel read as coming to rest rather than
@@ -830,6 +827,8 @@
 
 /* Dark palette. --bgInkField is absent: it is one dark plate in both themes. */
 [data-theme="dark"] {
+  --focusGlowScale: 1.57;
+  --focusCauseTint: 12%;
   --bgPage: #111816;
   --bgElevated: #19211f;
   --bgInset: #252c2a;
@@ -884,15 +883,24 @@
      9.37:1 on --warningText, 6.86:1 on --dangerText and 7.04:1 on
      --discoveryText; white would give 2.42:1 on the red. */
   --textOnStatusControl: #04240f;
-  /* Dark: a deeper, muted ground and a pale ink of the same hue. */
-  --avatarGroundL: 0.32;
-  --avatarGroundC: 0.045;
-  --avatarBlobAL: 0.4;
-  --avatarBlobAC: 0.065;
-  --avatarBlobBL: 0.36;
-  --avatarBlobBC: 0.055;
-  --avatarInkL: 0.9;
-  --avatarInkC: 0.045;
+  /* Dark: lower, muted grounds that sit on the pane without glowing, in the
+     light hue order. */
+  --avatarLilacGround: #553d5d;
+  --avatarLilacInk: #f3e0fa;
+  --avatarRoseGround: #633849;
+  --avatarRoseInk: #ffdde9;
+  --avatarPeachGround: #654529;
+  --avatarPeachInk: #fce3cd;
+  --avatarButterGround: #5e5225;
+  --avatarButterInk: #f0e8ca;
+  --avatarSageGround: #43532f;
+  --avatarSageInk: #e0edd1;
+  --avatarMintGround: #275542;
+  --avatarMintInk: #d0f1e1;
+  --avatarSkyGround: #234d63;
+  --avatarSkyInk: #cfedff;
+  --avatarStoneGround: #444947;
+  --avatarStoneInk: #e2eae6;
 
   --textPrimary: #e1e8e6;
   --textSecondary: #adb9b6;
@@ -1000,6 +1008,8 @@
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --focusGlowScale: 1.57;
+    --focusCauseTint: 12%;
     --bgPage: #111816;
     --bgElevated: #19211f;
     --bgInset: #252c2a;
@@ -1037,14 +1047,22 @@
     --textOnAccentControl: #062d26;
     --textOnStatusControl: #04240f;
 
-    --avatarGroundL: 0.32;
-    --avatarGroundC: 0.045;
-    --avatarBlobAL: 0.4;
-    --avatarBlobAC: 0.065;
-    --avatarBlobBL: 0.36;
-    --avatarBlobBC: 0.055;
-    --avatarInkL: 0.9;
-    --avatarInkC: 0.045;
+    --avatarLilacGround: #553d5d;
+    --avatarLilacInk: #f3e0fa;
+    --avatarRoseGround: #633849;
+    --avatarRoseInk: #ffdde9;
+    --avatarPeachGround: #654529;
+    --avatarPeachInk: #fce3cd;
+    --avatarButterGround: #5e5225;
+    --avatarButterInk: #f0e8ca;
+    --avatarSageGround: #43532f;
+    --avatarSageInk: #e0edd1;
+    --avatarMintGround: #275542;
+    --avatarMintInk: #d0f1e1;
+    --avatarSkyGround: #234d63;
+    --avatarSkyInk: #cfedff;
+    --avatarStoneGround: #444947;
+    --avatarStoneInk: #e2eae6;
 
     --textPrimary: #e1e8e6;
     --textSecondary: #adb9b6;
@@ -1092,20 +1110,4 @@
     --tagLime: #a3e635;
     --tagOrange: #fb923c;
   }
-}
-
-/* The monogram mesh's colours, assembled on the chip because the hues are its
- * own inline numbers: a custom property resolves where it is declared, so a
- * :root token could never see them. Only the numbers above change per theme. */
-:where(.avatar-mesh) {
-  --avatarGround: oklch(
-    var(--avatarGroundL) var(--avatarGroundC) var(--avatar-hue-base)
-  );
-  --avatarBlobA: oklch(
-    var(--avatarBlobAL) var(--avatarBlobAC) var(--avatar-hue-a)
-  );
-  --avatarBlobB: oklch(
-    var(--avatarBlobBL) var(--avatarBlobBC) var(--avatar-hue-b)
-  );
-  --avatarInk: oklch(var(--avatarInkL) var(--avatarInkC) var(--avatar-hue-a));
 }

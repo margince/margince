@@ -131,10 +131,10 @@ function OverviewVerbs({
   const exporting = useReportingExport({ evaluation });
   return (
     <>
-      <OverflowMenu label={t("list.headActions")}>
+      <OverflowMenu label={t("list.headActions")} glyphs="action">
         {exporting.button}
         {canSave && (
-          <Button onClick={onCustomize} disabled={!ready}>
+          <Button action="edit" onClick={onCustomize} disabled={!ready}>
             {t("reporting.customize")}
           </Button>
         )}
@@ -158,8 +158,8 @@ function OverviewVerbsBefore({
   if (!canSave) return null;
   return (
     <>
-      <OverflowMenu label={t("list.headActions")}>
-        <Button onClick={onCustomize} disabled>
+      <OverflowMenu label={t("list.headActions")} glyphs="action">
+        <Button action="edit" onClick={onCustomize} disabled>
           {t("reporting.customize")}
         </Button>
       </OverflowMenu>

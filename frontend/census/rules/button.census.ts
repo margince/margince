@@ -15,7 +15,7 @@ import { rulesOfText } from "../../scripts/lib/css-rules";
 import type { CensusFile, CensusRule } from "../tree";
 
 // The pairs written today. Pinned, so a pair deleted on both sides fails.
-export const PAIRS = 28;
+export const PAIRS = 32;
 
 /** `.btn-bare` alone ties with `.btn`, so every mention is `.btn.btn-bare`. */
 export function namesLoneBare(selector: string): boolean {

@@ -4,6 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useSyncExternalStore } from "react";
 import type { components } from "../api/schema";
+import { avatarKindOf } from "../design-system/avatarfallback";
 import type { Translator } from "../i18n";
 import { ENTITY } from "../lib/entity";
 import { healthScope } from "../lib/healthscopekey";
@@ -86,7 +87,12 @@ export function recentCommand(
         : undefined,
     mark:
       entry.kind === "record" && searchHitHasCard(entry.entity_type)
-        ? { identity: entry.id, name: entry.label, logo: entry.logo }
+        ? {
+            identity: entry.id,
+            name: entry.label,
+            logo: entry.logo,
+            kind: avatarKindOf(entry.entity_type),
+          }
         : undefined,
   };
 }

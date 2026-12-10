@@ -14,7 +14,7 @@ import {
 import { LeadScreen } from "./leads";
 import { SIGNAL_CATALOG } from "./leadsignals.fixture";
 
-// The rows a lead changes through a picker of their own: project and product in About, tags in Registration.
+// The rows a lead changes through a picker of their own: project and product in About, tags in More details.
 
 const meta: Meta = {
   title: "Records/Leads/About flows",
@@ -80,12 +80,12 @@ async function openSection(name: string) {
   return { user, dialog };
 }
 
-// Registration reads the lead's tags, and Tags opens their own editor.
+// More details reads the lead's tags, and Tags opens their own editor.
 export const TagsFlow: Story = {
   render: () => <Page />,
   play: async () => {
     // state: each dialog opens on a press, and the page fades in
-    const { user, dialog } = await openSection("Registration");
+    const { user, dialog } = await openSection("More details");
     const reading = await dialog.findByText("Fleet");
     await waitFor(() => expect(reading).toBeVisible());
     await user.click(dialog.getByRole("button", { name: "Change Tags" }));

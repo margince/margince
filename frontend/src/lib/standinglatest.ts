@@ -3,7 +3,7 @@
 
 import type { components } from "../api/schema";
 import { writtenAsMarkdown } from "../design-system/activitytimeline";
-import type { StandingLatest } from "../design-system/howitstands";
+import type { FocusEvidence } from "../design-system/focuscard";
 import { markdownLines } from "../design-system/markdown-text";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
 import { isTranscriptActivity } from "../design-system/transcriptread";
@@ -11,10 +11,25 @@ import { activityDay, activityHasHappened } from "../format/activitywhen";
 import { formatDayMonth } from "../format/format.dates";
 import type { Locale, Translator } from "../i18n";
 import { labelFor } from "./labelfor";
-import { messageDetail, NOT_HELD } from "./standingmarks";
+import { messageDetail, NOT_HELD, readerOpens } from "./standingmarks";
 import { displayedBody, displayedSubject } from "./systemdisplay";
 
 type Activity = components["schemas"]["Activity"];
+
+/** The newest thing said on a record, in the words of the row that said it. */
+export type StandingLatest = Readonly<{
+  id: string;
+  // Margince wrote it, so the line wears the indigo source badge.
+  byMargince: boolean;
+  kind: string;
+  // Who it was from or to, when the row names them.
+  detail?: string;
+  when: string;
+  // Its words; absent, the evidence is its byline alone.
+  text?: string;
+  // Opens the record's History, where the whole row is.
+  onOpen?: () => void;
+}>;
 
 // Mail a machine sent on its own says nothing about where the record stands.
 // Margince's own notes do: they carry the reason for a change it made.
@@ -55,9 +70,23 @@ export function latestWord(
   if (!newest) {
     return undefined;
   }
-  const { row, text } = newest;
-  const { t, locale, zone } = words;
+  return latestOf(newest.row, newest.text, words);
+}
+
+type LatestWords = Readonly<{
+  t: Translator;
+  locale: Locale;
+  zone: string;
+  onOpen?: () => void;
+}>;
+
+function latestOf(
+  row: Activity,
+  text: string | undefined,
+  { t, locale, zone, onOpen }: LatestWords,
+): StandingLatest {
   return {
+    id: row.id,
     byMargince: row.automatic_kind === "product",
     kind: t(labelFor(ACTIVITY_KIND_LABEL, row.kind)),
     detail: messageDetail(row, t) ?? colleagueName(row),
@@ -69,8 +98,81 @@ export function latestWord(
       formatDayMonth,
     ),
     text,
-    onOpen: words.onOpen,
+    onOpen,
   };
+}
+
+/**
+ * One row the card names as its evidence, in the shape of the newest word. Who,
+ * what and when make the byline; its own words, else its subject, the quote.
+ * A row this reader may not open is no evidence to them.
+ */
+export function rowEvidence(
+  row: Activity,
+  words: LatestWords,
+): FocusEvidence | undefined {
+  if (!readerOpens(row)) {
+    return undefined;
+  }
+  const text = saidIn(row) ?? (displayedSubject(row)?.trim() || undefined);
+  return evidenceOf(latestOf(row, text, words));
+}
+
+/** The newest word as a Focus card's evidence: what said it and when, then
+ *  its words. */
+export function latestEvidence(
+  latest: StandingLatest | undefined,
+): FocusEvidence | undefined {
+  return latest ? evidenceOf(latest) : undefined;
+}
+
+function evidenceOf(latest: StandingLatest): FocusEvidence {
+  return {
+    head: [latest.kind, latest.detail, latest.when].filter(Boolean).join(" · "),
+    quote: latest.text,
+    byMargince: latest.byMargince,
+    activityId: latest.id,
+    onOpen: latest.onOpen,
+  };
+}
+
+/**
+ * The rows a record's evidence may quote. A message from them the server did
+ * not count as theirs (no sender on file) is left out. So the quote never
+ * dates a reply later than the served `last_inbound_at` beside it.
+ */
+export function heardRows(
+  rows: readonly Activity[] | undefined,
+  lastInboundAt: string | null | undefined,
+): Activity[] {
+  const heard = lastInboundAt
+    ? Date.parse(lastInboundAt)
+    : Number.NEGATIVE_INFINITY;
+  return (rows ?? []).filter(
+    (row) =>
+      (row.email_summary?.direction ?? row.direction) !== "inbound" ||
+      Date.parse(row.occurred_at) <= heard,
+  );
+}
+
+/**
+ * The newest thing said on a contact or company, as its Focus card's
+ * evidence. A message no sender is on file for is left out (`heardRows`).
+ */
+export function saidEvidence(
+  rows: readonly Activity[] | undefined,
+  record: Readonly<{ as_of: string; last_inbound_at?: string | null }>,
+  words: Readonly<{ t: Translator; locale: Locale; zone: string }>,
+  onOpen?: () => void,
+): FocusEvidence | undefined {
+  return latestEvidence(
+    latestWord(heardRows(rows, record.last_inbound_at), {
+      ...words,
+      record: words.zone,
+      asOf: record.as_of,
+      onOpen,
+    }),
+  );
 }
 
 // The words a row says about the record, or undefined when it says none.
@@ -78,7 +180,7 @@ function saidIn(row: Activity): string | undefined {
   if (
     row.kind === "task" ||
     row.archived_at ||
-    row.content_state === "withheld" ||
+    !readerOpens(row) ||
     ["other", "noise"].includes(row.capture_label ?? "") ||
     SAYS_NOTHING.has(row.automatic_kind ?? "")
   ) {

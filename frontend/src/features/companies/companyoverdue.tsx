@@ -41,6 +41,34 @@ export function OverdueWarning({
   const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const { title, lines } = overdueWords(reading, { t, plural, locale, zone });
+  return (
+    <Callout
+      tone={reading.asOf ? "info" : "warning"}
+      kind="standing"
+      title={title}
+    >
+      {lines.length > 0 ? lines.join(" ") : undefined}
+    </Callout>
+  );
+}
+
+/** The warning's title and the lines under it, which the band and the
+ *  Overview's Focus card both say. */
+export function overdueWords(
+  reading: OverdueReading,
+  {
+    t,
+    plural,
+    locale,
+    zone,
+  }: Readonly<{
+    t: ReturnType<typeof useT>;
+    plural: PluralTranslator;
+    locale: Locale;
+    zone: string;
+  }>,
+): Readonly<{ title: string; lines: string[] }> {
   const lines: string[] = [];
   if (reading.asOf) {
     lines.push(
@@ -64,15 +92,7 @@ export function OverdueWarning({
       }),
     );
   }
-  return (
-    <Callout
-      tone={reading.asOf ? "info" : "warning"}
-      kind="standing"
-      title={warningTitle(reading, locale, t, plural)}
-    >
-      {lines.length > 0 ? lines.join(" ") : undefined}
-    </Callout>
-  );
+  return { title: warningTitle(reading, locale, t, plural), lines };
 }
 
 // An older server sends the amount without a count, and the title then names

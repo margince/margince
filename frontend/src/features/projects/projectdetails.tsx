@@ -2,41 +2,41 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { useEmployerSummary } from "../../components/contactemployersummary";
+import { AddedBy } from "../../components/addedby";
+import { CompanyPeekLink } from "../../components/companypeek";
 import {
-  type ObjectCustomFields,
   useCustomFieldDisplay,
   useCustomFieldLabel,
   useObjectCustomFields,
 } from "../../components/customfields.form";
-import { EntityRef, OwnerName } from "../../components/entityref";
+import { OwnerName } from "../../components/entityref";
 import { useSectionEdit } from "../../components/sectionedit";
-import { useViewOnlyAccess } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
-import { RecordCard } from "../../design-system/recordcard";
+import { useLineClamped } from "../../design-system/lineclamp";
 import {
   type DetailRow,
   RecordDetails,
 } from "../../design-system/recorddetails";
 import { sectionState } from "../../design-system/surfacestate";
-import { LIFECYCLE_LABELS } from "../../format/companylifecycle";
+import { calendarDaysUntil } from "../../format/daysuntil";
 import { formatNumber } from "../../format/format";
-import { formatDateAbbrev } from "../../format/format.dates";
-import { industryWords } from "../../format/industry";
-import { useLocale, usePlural, useT } from "../../i18n";
-import { labelFor } from "../../lib/labelfor";
+import {
+  formatDateAbbrev,
+  formatDayMonthNearYear,
+} from "../../format/format.dates";
+import { relativeTimeFormat } from "../../format/formatters";
+import { type Locale, useLocale, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useProjectEdit } from "./projectedit";
-import { PHASE_LABEL, type Project } from "./projects.form";
+import type { Project } from "./projects.form";
 import { timeUsed } from "./projectstanding";
 
-// What a project is, in the details column of its page. About holds the
-// account, the phase and the dates. Ownership holds the owner and who it is
-// shared with. The details also carry the one rule a reader meets before
-// closing it. The head's lines name the account and how far the work has run.
+// What a project is, under its name. The head's lines name the account and how
+// far the work has run; the details column holds the dates and the owner.
 
 type Project360 = components["schemas"]["Project360"];
 
@@ -61,13 +61,7 @@ function CompanyRef({ view }: Readonly<{ view: Project360 }>) {
       <span data-testid="project-company-none">{t("project.noCustomer")}</span>
     );
   }
-  return (
-    <EntityRef
-      kind="company"
-      id={view.project.company_id}
-      name={company?.name}
-    />
-  );
+  return <CompanyPeekLink companyId={view.project.company_id} />;
 }
 
 /** The head's lines under the name: the account, then Day N of M. */
@@ -127,105 +121,23 @@ export function ProjectSharedPill({
 }: Readonly<{ projectId: string }>) {
   const t = useT();
   const grants = useProjectGrants(projectId).data;
-  return grants ? <Badge>{t("project.shared")}</Badge> : null;
+  return grants ? <Badge job="category">{t("project.shared")}</Badge> : null;
 }
 
-// The account as a card: its mark, name and lifecycle, and what it is.
-// Withheld and absent are different answers, as in the head's line.
-function CompanyCardRow({ view }: Readonly<{ view: Project360 }>) {
-  const t = useT();
-  const companyId = view.project.company_id;
-  const company = view.company;
-  const state = sectionState(
-    view,
-    "company",
-    Boolean(company),
-    company ? 1 : 0,
-  );
-  if (state === "withheld") {
-    return (
-      <span data-testid="project-company-withheld">{t("state.withheld")}</span>
-    );
-  }
-  if (!companyId) {
-    return (
-      <span data-testid="project-company-none">
-        {t("project.noCustomerSet")}
-      </span>
-    );
-  }
-  if (!company) {
-    return <span>{t("field.unset")}</span>;
-  }
-  return <CompanyCard companyId={companyId} name={company.name} />;
-}
-
-// A part of the line the reader may not read drops rather than reading empty.
-function CompanyCard({
-  companyId,
-  name,
-}: Readonly<{ companyId: string; name: string }>) {
-  const t = useT();
-  const summary = useEmployerSummary(companyId).data;
-  const lifecycle =
-    summary?.status && summary.status !== "unknown"
-      ? t(labelFor(LIFECYCLE_LABELS, summary.status))
-      : undefined;
-  const facts = [
-    lifecycle,
-    summary?.industry ? industryWords(t, summary.industry) : undefined,
-    summary?.address?.city,
-  ].filter(Boolean);
-  return (
-    <RecordCard
-      kind="company"
-      name={name}
-      href={`#/companies/${companyId}`}
-      identity={companyId}
-      logo={summary?.logo_url}
-      position={facts.length > 0 ? facts.join(" · ") : undefined}
-      aside={
-        <>
-          {lifecycle && <Badge wrap>{lifecycle}</Badge>}
-          {summary?.archived_at && (
-            <Badge tone="warning">{t("record.archived")}</Badge>
-          )}
-        </>
-      }
-    />
-  );
-}
-
-/** The details column: About, Ownership, the empty fields and the footnote. */
+/** The details column: the key facts, the owner, and how it was recorded. */
 export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
   const t = useT();
-  const cf = useObjectCustomFields("project");
-  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const display = useCustomFieldDisplay();
-  const fieldLabel = useCustomFieldLabel();
-  const grants = useProjectGrants(view.project.id);
   const project = view.project;
-  const unset = t("field.unset");
-  const day = (date: string | null | undefined) =>
-    date ? formatDateAbbrev(date, locale, zone) : unset;
-  const closed = project.phase === "closed";
   const edits = useSectionEdits(project);
-  const access = useViewOnlyAccess("project", project);
-  const about: DetailRow[] = [
-    {
-      key: "company",
-      term: t("project.company"),
-      value: <CompanyCardRow view={view} />,
-      block: true,
-      empty: !project.company_id,
-    },
-    {
-      key: "phase",
-      term: t("project.phaseLabel"),
-      value: t(labelFor(PHASE_LABEL, project.phase)),
-    },
+  const moreRows = useMoreRows(project);
+  // Counted from the instant the page was read, as the head's day line is.
+  const asOf = new Date(view.as_of);
+  const day = (value: string | null | undefined) =>
+    value ? dayReading(value, locale, zone, asOf) : null;
+  const closed = project.phase === "closed";
+  const facts: DetailRow[] = [
     {
       key: "started",
       term: t("project.started"),
@@ -249,72 +161,123 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
           {
             key: "reason",
             term: t("project.aside.closedReason"),
-            value: project.closed_reason || unset,
+            value: project.closed_reason,
             empty: !project.closed_reason,
           },
         ]
       : []),
-    // Prose, not a line: the full width, with the writer's line breaks.
     {
       key: "description",
       term: t("project.description"),
-      value: project.description || unset,
-      block: Boolean(project.description),
+      value: project.description && (
+        <ProjectDescription text={project.description} />
+      ),
+      block: true,
       empty: !project.description,
     },
-    ...customFieldRows(cf, project, display, unset, fieldLabel),
   ];
-  const ownership: DetailRow[] = [
+  const team: DetailRow[] = [
     {
       key: "owner",
       term: t("project.owner"),
-      value: (
-        <OwnerName ownerId={project.owner_id} unowned={t("list.unowned")} />
+      value: project.owner_id && (
+        <OwnerName
+          ownerId={project.owner_id}
+          unowned={t("list.unowned")}
+          face
+        />
       ),
+      empty: !project.owner_id,
     },
   ];
-  if (grants.data !== undefined) {
-    ownership.push({
-      key: "visible",
-      term: t("record.details.visibleTo"),
-      value:
-        grants.data === 0
-          ? t("record.details.notShared")
-          : plural("project.visibility.sharedWith", grants.data, {
-              count: formatNumber(grants.data, locale),
-            }),
-    });
-  }
   return (
     <>
       <RecordDetails
         sections={[
           {
-            key: "about",
+            key: "facts",
             label: t("record.details.about"),
-            edit: edits.about,
-            rows: about,
+            edit: edits.facts,
+            rows: facts,
           },
           {
-            key: "ownership",
-            label: t("record.details.ownership"),
-            edit: edits.ownership,
-            rows: ownership,
+            key: "team",
+            tier: "team",
+            label: t("record.details.team"),
+            edit: edits.team,
+            rows: team,
+            empty: t("record.team.empty"),
+          },
+          {
+            key: "more",
+            tier: "more",
+            label: t("record.details.more"),
+            rows: moreRows,
           },
         ]}
-        footnote={closed ? undefined : t("project.aside.closeNote")}
-        access={access}
       />
       {edits.element}
     </>
   );
 }
 
-// The other rows stay readings; Edit project holds the custom fields.
+// "in 14 days · 16 Dec", "3 months ago · 4 Sep": how far off first, then the
+// day. Past six weeks a count of days stops reading as a distance.
+function dayReading(
+  value: string,
+  locale: Locale,
+  zone: string,
+  now: Date,
+): string {
+  const days = calendarDaysUntil(value, zone, now);
+  const far = Math.abs(days);
+  const when =
+    far < 45
+      ? relativeTimeFormat(locale, { numeric: "auto" }).format(days, "day")
+      : relativeTimeFormat(locale, { numeric: "always" }).format(
+          far < 365 ? Math.round(days / 30.44) : Math.round(days / 365.25),
+          far < 365 ? "month" : "year",
+        );
+  return `${when} · ${formatDayMonthNearYear(value, locale, zone, now)}`;
+}
+
+// The clamp only shortens the text; the toggle shows only when it hides some.
+function ProjectDescription({ text }: Readonly<{ text: string }>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [setBox, clipped] = useLineClamped(open, text);
+  const textId = useId();
+  return (
+    <>
+      <span
+        ref={setBox}
+        id={textId}
+        className="project-description"
+        data-clamped={open ? undefined : ""}
+      >
+        {text}
+      </span>
+      {(clipped || open) && (
+        <button
+          type="button"
+          className="link-button project-description-toggle"
+          aria-expanded={open}
+          aria-controls={textId}
+          onClick={() => setOpen(!open)}
+        >
+          {t(open ? "standing.noteLess" : "standing.noteMore")}
+        </button>
+      )}
+    </>
+  );
+}
+
+// Each tier's Edit over the project's one edit; Edit project holds the custom
+// fields.
 function useSectionEdits(project: Project) {
   const t = useT();
   const edit = useProjectEdit(project);
-  const about = useSectionEdit(edit, {
+  const facts = useSectionEdit(edit, {
     label: t("record.details.about"),
     // A project gets its end day once it is closed, as its row does.
     keys: [
@@ -324,39 +287,51 @@ function useSectionEdits(project: Project) {
       "description",
     ],
   });
-  const ownership = useSectionEdit(edit, {
-    label: t("record.details.ownership"),
+  const team = useSectionEdit(edit, {
+    label: t("record.details.team"),
     keys: ["owner_id"],
   });
   return {
-    about: about.edit,
-    ownership: ownership.edit,
+    facts: facts.edit,
+    team: team.edit,
     element: (
       <>
-        {about.element}
-        {ownership.element}
+        {facts.element}
+        {team.element}
       </>
     ),
   };
 }
 
-// A custom field with a value is an About row; an empty one folds with the
-// other empty fields.
-function customFieldRows(
-  cf: ObjectCustomFields,
-  project: Project,
-  display: ReturnType<typeof useCustomFieldDisplay>,
-  unset: string,
-  fieldLabel: ReturnType<typeof useCustomFieldLabel>,
-): DetailRow[] {
+// Reference data: who entered the project, when, and its custom fields that
+// hold a value.
+function useMoreRows(project: Project): DetailRow[] {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const cf = useObjectCustomFields("project");
+  const display = useCustomFieldDisplay();
+  const fieldLabel = useCustomFieldLabel();
   const record: Record<string, unknown> = project;
-  return cf.fields.map((field) => {
-    const value = display(field, record[field.column_name]);
-    return {
-      key: field.column_name,
-      term: fieldLabel(field),
-      value: value || unset,
-      empty: !value,
-    };
-  });
+  return [
+    {
+      key: "entered_by",
+      term: t("trust.addedBy"),
+      value: <AddedBy record={project} />,
+    },
+    {
+      key: "created",
+      term: t("list.created"),
+      value: formatDateAbbrev(project.created_at, locale, zone),
+    },
+    ...cf.fields.map((field) => {
+      const value = display(field, record[field.column_name]);
+      return {
+        key: field.column_name,
+        term: fieldLabel(field),
+        value,
+        empty: !value,
+      };
+    }),
+  ];
 }

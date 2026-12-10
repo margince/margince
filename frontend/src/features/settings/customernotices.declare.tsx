@@ -189,7 +189,6 @@ export function DeclareForm({ onDone }: Readonly<{ onDone: () => void }>) {
           {(control) => (
             <Textarea
               {...control}
-              rows={4}
               maxLength={4000}
               value={draft.text}
               onChange={(event) => edit({ text: event.target.value })}

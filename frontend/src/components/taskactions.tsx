@@ -18,6 +18,7 @@ import {
 import { focusableWithin } from "../design-system/dialogfocus";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
+import { MenuGroup } from "../design-system/overflowmenu";
 import { WriteRefused } from "../design-system/querystates";
 import { SourceEvidence } from "../design-system/sourceevidence";
 import { formatActivityWhen } from "../format/activitywhen";
@@ -286,9 +287,18 @@ function TaskDetailVerbs({
         text={t("tasks.more")}
         face="button"
         icon={<ChevronDown aria-hidden="true" />}
+        glyphs="action"
       >
-        {canAct && <Button onClick={onLog}>{t("tasks.log.action")}</Button>}
-        {next.others}
+        {/* The task's own record first, then the other ways to reach its
+            contact. */}
+        <MenuGroup>
+          {canAct && (
+            <Button action="logActivity" onClick={onLog}>
+              {t("tasks.log.action")}
+            </Button>
+          )}
+        </MenuGroup>
+        <MenuGroup>{next.others}</MenuGroup>
       </OverflowMenu>
     </div>
   );

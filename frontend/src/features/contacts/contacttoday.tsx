@@ -1,23 +1,30 @@
+import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { interactionIcon } from "../../components/interactionchrome";
-import {
-  ColleagueWorkBar,
-  RecordNextBar,
-} from "../../components/latestinbound";
+import { colleagueWorkStep } from "../../components/latestinbound";
 import { TaskTerms } from "../../components/taskassignee";
 import { TaskCallAction } from "../../components/tasknextsteps";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import type { FocusMore, FocusStep } from "../../design-system/focuscard";
 import { SourceLink } from "../../design-system/sourcelink";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { daysPast } from "../../format/lateness";
-import { useLocale, usePlural, useT } from "../../i18n";
+import {
+  type Locale,
+  type PluralTranslator,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import { colleagueWork } from "../../lib/colleaguework";
 import { latePromise } from "../../lib/latepromise";
 import { useSourceOpener } from "../../lib/opensource";
 import { tasksPeek } from "../../lib/standingpeeks";
 import { displayedSubject } from "../../lib/systemdisplay";
 import { taskDetail } from "../../lib/taskdetail";
+import { momentVerbWrites } from "../../lib/writeverbs";
 import { MoveButton } from "../records/movebutton";
 import { basisAddsARecord } from "../records/record360";
 import {
@@ -29,7 +36,7 @@ import { ActionVerb } from "./contactmomentverb";
 import { owedLateness, recordsTheMoveNames } from "./contactowed";
 import { showOpenWork } from "./contactpromises";
 import "../records/record360/record360.css";
-import { useCompanyZone, useTaskDueClocks } from "../../lib/companyzone";
+import { useCompanyZone } from "../../lib/companyzone";
 import {
   setAsideSnooze,
   useReadsOnly,
@@ -38,9 +45,9 @@ import {
 import { useViewerZone } from "../../lib/viewerzone";
 import { openContactTab } from "../worklist/worklist.return";
 
-// The one thing next on a contact, as the bar at the top of its Overview. It is the
-// move the server's ladder picked, else the record's most urgent open task.
-// The rest of the open tasks sit behind "+N tasks", which opens the queue.
+// The next step on a contact, for the Focus card at the top of its Overview. It
+// is the move the server's ladder picked, else the record's most urgent open
+// task. The rest of the open tasks sit behind "+N tasks", which opens the queue.
 
 type Contact360 = components["schemas"]["Contact360"];
 type ContactMoment = components["schemas"]["ContactMoment"];
@@ -56,7 +63,7 @@ function actionableMoment(moment: ContactMoment | undefined): boolean {
 }
 
 /**
- * What the Next bar draws: the server's move, else the most urgent open task.
+ * What takes the step slot: the server's move, else the most urgent open task.
  * `rest` is every other open task, the ones behind "+N tasks" and on the Open
  * tasks card, so no task is listed twice.
  */
@@ -86,126 +93,227 @@ export function nextBarChoice(
   return { task, rest };
 }
 
-export function ContactToday({
-  moment,
+/** The contact's candidates for the Focus card's step slot, and what the slot
+ *  says with none. `about` is what the move cites, so the unanswered item it
+ *  already names does not stand beside it. */
+export type ContactNext = Readonly<{
+  steps: FocusStep[];
+  about: readonly (string | undefined)[];
+  more?: FocusMore;
+  empty?: string;
+  add?: ReactNode;
+}>;
+
+export function useContactNext({
   view,
   onAction,
   onOpenTasks,
   onOpenEmail,
   onAddTask,
 }: Readonly<{
-  moment?: ContactMoment;
   view: Contact360;
   onAction: (action: ContactMomentAction) => void;
   onOpenTasks?: () => void;
   onOpenEmail?: (activityId: string) => void;
   // Opens the task form on this contact; absent where the reader may not log.
   onAddTask?: () => void;
-}>) {
+}>): ContactNext {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  const { move, task, colleagues, rest } = nextBarChoice(moment, view);
-  // The tasks behind "+N tasks": a row leads to the queue, which holds them all.
-  const more = (rows: readonly Activity[]) =>
-    onOpenTasks
-      ? {
-          count: rows.length,
-          onOpen: onOpenTasks,
-          peek: tasksPeek(
-            rows.map((row) => ({
-              id: row.id,
-              subject: row.subject ?? t("task.untitled"),
-              dueAt: row.due_at,
-              dueHasTime: row.due_has_time,
-              dueIntent: row.due_intent,
-              overdue: row.due_at
-                ? daysPast(
-                    Date.parse(
-                      taskDueOnDay(
-                        row.due_at,
-                        row.due_has_time,
-                        row.due_intent,
-                        taskDueZone(row.due_has_time, zone, companyZone),
-                      ),
-                    ),
-                    Date.parse(view.as_of),
-                  ).late
-                : false,
-            })),
-            { t, plural, locale, zone, companyZone },
-            rows.length,
-            onOpenTasks,
-          ),
-        }
+  const notNow = useMomentSetAside(view.contact.id);
+  const setAside = useSetAsideWords(useReadsOnly("contact", view.contact));
+  const words: Words = { t, plural, locale, zone, companyZone };
+  const { move, task, colleagues, rest } = nextBarChoice(view.moment, view);
+  const more =
+    onOpenTasks && (move || task || colleagues)
+      ? moreTasks(rest, view, words, onOpenTasks)
       : undefined;
   if (move) {
-    return (
-      <MomentBar
-        moment={move}
-        view={view}
-        onAction={onAction}
-        onOpenEmail={onOpenEmail}
-        more={more(rest)}
-      />
-    );
+    return {
+      steps: [
+        momentStep(move, view, words, {
+          onAction,
+          onOpenEmail,
+          notNow,
+          setAside,
+        }),
+      ],
+      about: move.evidence.map((item) => item.id),
+      more,
+    };
   }
   if (colleagues) {
-    return (
-      <ColleagueWorkBar
-        moment={colleagues}
-        // The Commitments card below lists the work and who holds each row.
-        onOpen={() => showOpenWork(view)}
-        more={more(rest)}
-      />
-    );
+    return {
+      // The Commitments card below lists the work and who holds each row.
+      steps: [colleagueWorkStep(colleagues, () => showOpenWork(view))],
+      about: [],
+      more,
+    };
   }
   if (task) {
-    return <TaskBar task={task} view={view} more={more(rest)} />;
+    return { steps: [taskStep(task, view, words)], about: [], more };
   }
-  return (
-    <AnswerBar
-      moment={moment}
-      view={view}
-      onAction={onAction}
-      onAddTask={onAddTask}
-    />
-  );
+  return answer(view, words, onAction, onAddTask);
 }
 
-type More = Readonly<{ count: number; onOpen: () => void }> | undefined;
+type Words = Readonly<{
+  t: Translator;
+  plural: PluralTranslator;
+  locale: Locale;
+  zone: string;
+  companyZone: string;
+}>;
 
+// The tasks behind "+N tasks": a row leads to the queue, which holds them all.
+function moreTasks(
+  rows: readonly Activity[],
+  view: Contact360,
+  words: Words,
+  onOpen: () => void,
+): FocusMore {
+  const { zone, companyZone } = words;
+  return {
+    count: rows.length,
+    onOpen,
+    peek: tasksPeek(
+      rows.map((row) => ({
+        id: row.id,
+        subject: row.subject ?? words.t("task.untitled"),
+        dueAt: row.due_at,
+        dueHasTime: row.due_has_time,
+        dueIntent: row.due_intent,
+        overdue: row.due_at
+          ? daysPast(
+              Date.parse(
+                taskDueOnDay(
+                  row.due_at,
+                  row.due_has_time,
+                  row.due_intent,
+                  taskDueZone(row.due_has_time, zone, companyZone),
+                ),
+              ),
+              Date.parse(view.as_of),
+            ).late
+          : false,
+      })),
+      words,
+      rows.length,
+      onOpen,
+    ),
+  };
+}
+
+// A meeting about to happen, or a promise past its date, outranks what just
+// came in; any other move gives way to it.
 const URGENT_RULES: ReadonlySet<ContactMoment["rule"]> = new Set([
   "privacy_notice_due",
   "meeting_prep",
   "overdue_promise",
 ]);
 
+// The status line names the moment's rule, so a headline that only repeats
+// that name gives way to the reason under it.
+function freshHeadline(
+  moment: ContactMoment,
+  t: Words["t"],
+): string | undefined {
+  return moment.headline === t(`contact.moment.rule.${moment.rule}`)
+    ? undefined
+    : moment.headline;
+}
+
 // The server's `why_now` is the only reason: one moment gives one reason, and
 // the facts in it are the part a rep judges.
-function MomentBar({
-  moment,
-  view,
-  onAction,
-  onOpenEmail,
-  more,
-}: Readonly<{
-  moment: ContactMoment;
-  view: Contact360;
-  onAction: (action: ContactMomentAction) => void;
-  onOpenEmail?: (activityId: string) => void;
-  more: More;
-}>) {
-  const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const late = owedLateness(moment, view, zone, { t, plural, locale });
-  const notNow = useMomentSetAside(view.contact.id);
+function momentStep(
+  moment: ContactMoment,
+  view: Contact360,
+  words: Words,
+  {
+    onAction,
+    onOpenEmail,
+    notNow,
+    setAside,
+  }: Readonly<{
+    onAction: (action: ContactMomentAction) => void;
+    onOpenEmail?: (activityId: string) => void;
+    notNow: ReturnType<typeof useMomentSetAside>;
+    setAside: ReturnType<typeof useSetAsideWords>;
+  }>,
+): FocusStep {
+  const late = owedLateness(moment, view, words.zone, words);
   const defer = notNow.deferOf(moment);
-  const words = useSetAsideWords(useReadsOnly("contact", view.contact));
+  // A late promise's sentence counts the same calendar days as its badge;
+  // the server's counts elapsed days.
+  const reason =
+    moment.rule === "overdue_promise" && late ? late.sentence : moment.why_now;
+  const headline = freshHeadline(moment, words.t);
+  return {
+    key: `moment-${moment.rule}`,
+    kind: URGENT_RULES.has(moment.rule) || late ? "urgent" : "task",
+    title: headline ?? reason,
+    late: late ? { label: late.badge, tone: "danger" } : undefined,
+    sub: headline && reason,
+    insight: basisAddsARecord(moment) ? (
+      <MomentSource moment={moment} view={view} onOpenEmail={onOpenEmail} />
+    ) : undefined,
+    insightIds: moment.evidence
+      .filter((item) => item.type === "activity")
+      .slice(0, 1)
+      .map((item) => item.id ?? item.label),
+    ...momentVerbs(moment, view, onAction, notNow.failure),
+    // The may-be-done verbs carry their own "Not yet", which is this same
+    // dismissal, so a snooze beside them would offer one act twice.
+    snooze:
+      moment.may_be_done || moment.rule === "privacy_notice_due"
+        ? undefined
+        : setAsideSnooze(defer, setAside),
+  };
+}
+
+// The verbs split as the Focus card takes them: one that writes nothing (a
+// call, an open) stays for a reader who may change nothing.
+function momentVerbs(
+  moment: ContactMoment,
+  view: Contact360,
+  onAction: (action: ContactMomentAction) => void,
+  failure: ReturnType<typeof useMomentSetAside>["failure"],
+): Pick<FocusStep, "open" | "action"> {
+  // A card asking whether the promise is done leads with Done, and carries the
+  // call as a second action.
+  if (moment.may_be_done) {
+    const calls = moment.secondary_actions?.filter(
+      (action) => action.kind === "call",
+    );
+    return {
+      open: calls?.map((action) => (
+        <ActionVerb
+          key={action.kind}
+          action={action}
+          contact={view.contact}
+          onAction={onAction}
+        />
+      )),
+      action: (
+        <MayBeDoneVerbs
+          moment={moment}
+          question={moment.may_be_done}
+          view={view}
+        />
+      ),
+    };
+  }
+  const lead = (
+    <ActionVerb
+      action={moment.recommended_action}
+      contact={view.contact}
+      primary
+      onAction={onAction}
+    />
+  );
+  const leadWrites = momentVerbWrites(moment.recommended_action.kind);
   // Writing stays one press away when the server leads with the call.
   const writing =
     moment.recommended_action.kind === "call"
@@ -213,81 +321,26 @@ function MomentBar({
           (action) => action.kind === "draft_reply",
         )
       : undefined;
-  // A card asking whether the promise is done leads with Done, and carries the
-  // call as a second action.
-  const calls = moment.secondary_actions?.filter(
-    (action) => action.kind === "call",
-  );
-  return (
-    <RecordNextBar
-      // A meeting about to happen, or a promise past its date, outranks what
-      // just came in; the item then sits above the bar.
-      urgent={URGENT_RULES.has(moment.rule) || undefined}
-      about={moment.evidence.map((item) => item.id)}
-      title={moment.headline}
-      late={late ? { label: late.badge, tone: "danger" } : undefined}
-      // A late promise's sentence counts the same calendar days as its badge;
-      // the server's counts elapsed days.
-      sub={
-        moment.rule === "overdue_promise" && late
-          ? late.sentence
-          : moment.why_now
-      }
-      insight={
-        basisAddsARecord(moment) ? (
-          <MomentSource moment={moment} view={view} onOpenEmail={onOpenEmail} />
-        ) : undefined
-      }
-      action={
-        moment.may_be_done ? (
-          <>
-            <MayBeDoneVerbs
-              moment={moment}
-              question={moment.may_be_done}
-              view={view}
-            />
-            {calls?.map((action) => (
-              <ActionVerb
-                key={action.kind}
-                action={action}
-                contact={view.contact}
-                onAction={onAction}
-              />
-            ))}
-          </>
-        ) : (
-          <>
-            <ActionVerb
-              action={moment.recommended_action}
-              contact={view.contact}
-              primary
-              onAction={onAction}
-            />
-            {writing?.map((action) => (
-              <ActionVerb
-                key={action.kind}
-                action={action}
-                contact={view.contact}
-                onAction={onAction}
-              />
-            ))}
-            {moment.done && (
-              <MomentDoneVerb done={moment.done} contactId={view.contact.id} />
-            )}
-            {notNow.failure && <ErrorLine error={notNow.failure} inline />}
-          </>
-        )
-      }
-      // The may-be-done verbs carry their own "Not yet", which is this same
-      // dismissal, so a snooze beside them would offer one act twice.
-      snooze={
-        moment.may_be_done || moment.rule === "privacy_notice_due"
-          ? undefined
-          : setAsideSnooze(defer, words)
-      }
-      more={more}
-    />
-  );
+  return {
+    open: leadWrites ? undefined : lead,
+    action: (
+      <>
+        {leadWrites && lead}
+        {writing?.map((action) => (
+          <ActionVerb
+            key={action.kind}
+            action={action}
+            contact={view.contact}
+            onAction={onAction}
+          />
+        ))}
+        {moment.done && (
+          <MomentDoneVerb done={moment.done} contactId={view.contact.id} />
+        )}
+        {failure && <ErrorLine error={failure} inline />}
+      </>
+    ),
+  };
 }
 
 // The first record the move rests on that its headline does not name, as a
@@ -328,18 +381,9 @@ function MomentSource({
   );
 }
 
-function TaskBar({
-  task,
-  view,
-  more,
-}: Readonly<{ task: Activity; view: Contact360; more: More }>) {
-  const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const { day: dayZone } = useTaskDueClocks()(
-    task.due_has_time,
-    task.due_intent,
-  );
+function taskStep(task: Activity, view: Contact360, words: Words): FocusStep {
+  const { t } = words;
+  const dayZone = taskDueZone(task.due_has_time, words.zone, words.companyZone);
   const late =
     task.due_at &&
     latePromise(
@@ -347,86 +391,85 @@ function TaskBar({
       view.as_of,
       dayZone,
       "task",
-      { t, plural, locale },
+      words,
     );
-  return (
-    <RecordNextBar
-      title={displayedSubject(task) ?? t("task.untitled")}
-      late={late ? { label: late.badge, tone: "danger" } : undefined}
-      detail={taskDetail(task)}
-      sub={<TaskTerms task={task} />}
-      action={
-        <>
-          <TaskCallAction task={task} pageContact={view.contact} />
-          <MoveButton
-            contactId={view.contact.id}
-            move={{ action: "open_task", arguments: { activity_id: task.id } }}
-          />
-        </>
-      }
-      more={more}
-    />
-  );
+  return {
+    key: `task-${task.id}`,
+    kind: late ? "urgent" : "task",
+    title: displayedSubject(task) ?? t("task.untitled"),
+    late: late ? { label: late.badge, tone: "danger" } : undefined,
+    detail: taskDetail(task),
+    sub: <TaskTerms task={task} />,
+    // A call and opening the task write nothing, so every reader keeps them.
+    open: (
+      <>
+        <TaskCallAction task={task} pageContact={view.contact} />
+        <MoveButton
+          contactId={view.contact.id}
+          move={{ action: "open_task", arguments: { activity_id: task.id } }}
+        />
+      </>
+    ),
+  };
 }
 
 // No move and no task. A quiet rung on a record whose tasks the reader saw in
 // full says no follow-up task is recorded, and no more: it does not claim that
 // nothing is left to do. An unread reading, a withheld source and a
 // relationship with nothing recorded say what they do know instead.
-function AnswerBar({
-  moment,
-  view,
-  onAction,
-  onAddTask,
-}: Readonly<{
-  moment: ContactMoment | undefined;
-  view: Contact360;
-  onAction: (action: ContactMomentAction) => void;
-  onAddTask?: () => void;
-}>) {
-  const t = useT();
+function answer(
+  view: Contact360,
+  { t }: Words,
+  onAction: (action: ContactMomentAction) => void,
+  onAddTask?: () => void,
+): ContactNext {
+  const moment = view.moment;
   const omitted = new Set(view.sections_omitted);
   const withheld = [
     ...(omitted.has("moments") ? [t("today.source.moments")] : []),
     ...(omitted.has("next_steps") ? [t("today.source.nextSteps")] : []),
   ];
   if (withheld.length > 0) {
-    return (
-      <RecordNextBar
-        title={t("today.withheld", { sections: withheld.join(", ") })}
-      />
-    );
+    return {
+      steps: [],
+      about: [],
+      empty: t("today.withheld", { sections: withheld.join(", ") }),
+    };
   }
   if (!moment) {
-    return <RecordNextBar title={t("record.notShown")} />;
+    return { steps: [], about: [], empty: t("record.notShown") };
   }
   if (moment.rule === "thin_relationship") {
-    return (
-      <RecordNextBar
-        title={moment.headline}
-        sub={t("contact.overview.coverage")}
-        action={
-          <ActionVerb
-            action={moment.recommended_action}
-            contact={view.contact}
-            onAction={onAction}
-          />
-        }
+    const verb = (
+      <ActionVerb
+        action={moment.recommended_action}
+        contact={view.contact}
+        onAction={onAction}
       />
     );
+    const writes = momentVerbWrites(moment.recommended_action.kind);
+    return {
+      steps: [
+        {
+          key: "moment-thin_relationship",
+          kind: "task",
+          title: freshHeadline(moment, t) ?? moment.why_now,
+          sub: t("contact.overview.coverage"),
+          open: writes ? undefined : verb,
+          action: writes ? verb : undefined,
+        },
+      ],
+      about: [],
+    };
   }
-  return (
-    <RecordNextBar
-      // "What was said" already shows the last exchange, of every kind.
-      lastExchange={false}
-      empty={t("standing.next.noTask")}
-      action={
-        onAddTask && (
-          <Button variant="ghost" onClick={onAddTask}>
-            {t("standing.next.addTask")}
-          </Button>
-        )
-      }
-    />
-  );
+  return {
+    steps: [],
+    about: [],
+    empty: t("standing.next.noTask"),
+    add: onAddTask && (
+      <Button variant="ghost" onClick={onAddTask}>
+        {t("standing.next.addTask")}
+      </Button>
+    ),
+  };
 }

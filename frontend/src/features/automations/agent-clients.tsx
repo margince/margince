@@ -84,21 +84,36 @@ function RowVerbs({
   }
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: client.client_name })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: client.client_name })}
+        glyphs="action"
+      >
         {rights.update && rotates(client) && (
-          <Button aria-haspopup="dialog" onClick={onRotate}>
+          <Button
+            action="rotateSecret"
+            aria-haspopup="dialog"
+            onClick={onRotate}
+          >
             {t("agentClients.rotate.open")}
           </Button>
         )}
         {rights.update && (
-          <Button onClick={onToggle}>
+          <Button
+            action={client.disabled ? "enable" : "disable"}
+            onClick={onToggle}
+          >
             {t(
               client.disabled ? "agentClients.enable" : "agentClients.disable",
             )}
           </Button>
         )}
         {rights.delete && (
-          <Button variant="danger" aria-haspopup="dialog" onClick={onDelete}>
+          <Button
+            action="delete"
+            variant="danger"
+            aria-haspopup="dialog"
+            onClick={onDelete}
+          >
             {t("agentClients.delete.open")}
           </Button>
         )}

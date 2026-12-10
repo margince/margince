@@ -135,17 +135,13 @@ export const CandidateWaitingDark: Story = {
 export const RollbackConfirm: Story = {
   render: story([ACTIVE, SUPERSEDED], true),
   play: async ({ canvasElement }) => {
-    // state: the confirm opens from the row menu by presses
+    // state: the confirm opens from the row's roll-back glyph by a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Actions for Version 2",
+        name: "Roll back to version 2",
       }),
     );
-    const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(
-      await page.findByRole("button", { name: "Roll back to version 2" }),
-    );
-    await page.findByRole("dialog");
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 

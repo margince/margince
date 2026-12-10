@@ -11,13 +11,12 @@ import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { Select } from "../../design-system/select";
-import { formatDateTime, formatNumber } from "../../format/format";
+import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { formatRelativeTime } from "../../format/relativetime";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { problemMessageOf } from "../../lib/problem";
-import { useViewerZone } from "../../lib/viewerzone";
 import { WEBSITE_INQUIRY_RECIPE } from "../../lib/websiteinquiries";
 import { AutomationInspectors } from "./automationdetail";
 import { nameToStore, ruleName } from "./automations.catalogwords";
@@ -31,7 +30,7 @@ import {
 import { ScheduledPopulationReview } from "./automations.populationreview";
 import { recipeSentence } from "./automations.recipe";
 import { AutomationRecipientSummary } from "./automations.recipient";
-import { outcomeLook } from "./automations.runrow";
+import { LastRun } from "./automations.runrow";
 import { AutomationStatus } from "./automations.status";
 import "./automations.css";
 
@@ -353,44 +352,6 @@ function Mode({ tier }: Readonly<{ tier: CatalogEntry["tier"] }>) {
   );
 }
 
-// Fired and queued are the ordinary ends of a run; only a failure or a block
-// earns a badge.
-function RunOutcome({
-  outcome,
-}: Readonly<{ outcome: Automation["last_run_outcome"] }>) {
-  const t = useT();
-  if (!outcome) {
-    return null;
-  }
-  const look = outcomeLook(outcome);
-  return outcome === "failed" || outcome === "blocked" ? (
-    <Badge tone={look.tone}>{t(look.word)}</Badge>
-  ) : (
-    <span className="t-caption">{t(look.word)}</span>
-  );
-}
-
-function LastRun({
-  automation,
-  now,
-}: Readonly<{ automation: Automation; now: number }>) {
-  const readerZone = useViewerZone();
-  const t = useT();
-  const { locale } = useLocale();
-  const at = automation.last_run_at;
-  if (!at) {
-    return <span className="t-caption">{t("auto.lastRunNever")}</span>;
-  }
-  return (
-    <CellStack>
-      <time dateTime={at} title={formatDateTime(at, locale, readerZone)}>
-        {formatRelativeTime(at, locale, new Date(now))}
-      </time>
-      <RunOutcome outcome={automation.last_run_outcome} />
-    </CellStack>
-  );
-}
-
 // Folded onto a caption line the heading is gone, so the figure takes its unit.
 function RunCount({ count }: Readonly<{ count: number }>) {
   const { locale } = useLocale();
@@ -473,22 +434,37 @@ function AutomationVerbs({
     return null;
   }
   return (
-    <OverflowMenu label={t("table.rowActions", { name: automation.name })}>
-      {canEdit && <Button onClick={onEdit}>{t("trust.edit")}</Button>}
-      {canViewRuns && (
-        <>
-          <Button onClick={() => onOpen("runs")}>{t("auto.runs.open")}</Button>
-          <Button onClick={() => onOpen("preview")}>
-            {t("auto.preview.open")}
+    <OverflowMenu
+      label={t("table.rowActions", { name: automation.name })}
+      glyphs="action"
+    >
+      <MenuGroup>
+        {canEdit && (
+          <Button action="edit" onClick={onEdit}>
+            {t("trust.edit")}
           </Button>
-        </>
-      )}
-      {canDelete && (
-        <DeleteAutomationAction
-          automation={automation}
-          focusAfterDelete={focusAfterDelete}
-        />
-      )}
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        {canViewRuns && (
+          <>
+            <Button action="fullHistory" onClick={() => onOpen("runs")}>
+              {t("auto.runs.open")}
+            </Button>
+            <Button action="preview" onClick={() => onOpen("preview")}>
+              {t("auto.preview.open")}
+            </Button>
+          </>
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        {canDelete && (
+          <DeleteAutomationAction
+            automation={automation}
+            focusAfterDelete={focusAfterDelete}
+          />
+        )}
+      </MenuGroup>
     </OverflowMenu>
   );
 }

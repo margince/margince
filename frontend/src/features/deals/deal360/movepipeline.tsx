@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { ifMatch, requireVersion } from "../../../api/version";
+import { useActionGlyph } from "../../../design-system/button";
 import { ListPopover } from "../../../design-system/listpopover";
 import { useCloseOverflowMenu } from "../../../design-system/overflowmenu";
 import { undoAction, useToast } from "../../../design-system/toast";
@@ -37,6 +38,7 @@ export function MovePipelineAction({
   const toast = useToast();
   const queryClient = useQueryClient();
   const closeMenu = useCloseOverflowMenu();
+  const glyph = useActionGlyph("movePipeline");
   const canWrite = useCanWriteRecord("deal", deal);
   const pipelines = usePipelines().data ?? [];
   const settle = () => {
@@ -105,7 +107,12 @@ export function MovePipelineAction({
   const others = pipelines.filter((each) => each.id !== deal.pipeline_id);
   return (
     <ListPopover
-      label={t("deal.movePipeline")}
+      label={
+        <>
+          {glyph}
+          {t("deal.movePipeline")}
+        </>
+      }
       title={t("deal.movePipeline")}
       searchLabel={t("deal.movePipelinePick")}
       reasonId={disabledReasonId}

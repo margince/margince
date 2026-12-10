@@ -125,7 +125,7 @@ export function SavedQuestions() {
                   <div>
                     <Button
                       variant="ghost"
-                      disabled={saved.isFetchingNextPage}
+                      pending={saved.isFetchingNextPage}
                       onClick={() => saved.fetchNextPage()}
                     >
                       {t("analytics.q.savedMore")}

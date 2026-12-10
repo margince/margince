@@ -5,6 +5,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
+  fireEvent,
   render as rtlRender,
   screen,
   waitFor,
@@ -85,15 +86,18 @@ describe("ProjectScreen", () => {
       await screen.findByRole("heading", { name: "CRM rollout" }),
     ).toBeTruthy();
     expect(screen.getByText("ACME-CRM")).toBeTruthy();
-    // The account, once in the head's lines and once under About.
-    expect(await screen.findAllByText("Brandt Automotive")).toHaveLength(2);
+    // The account, once, in the head's lines.
+    expect(await screen.findAllByText("Brandt Automotive")).toHaveLength(1);
 
-    // Nobody has judged the project, so it reads as not assessed, never as on
-    // track; nothing is due, so the next bar says so.
-    expect(screen.getByText(en["standing.notAssessed"])).toBeTruthy();
-    expect(screen.getByText(en["standing.next.none"])).toBeTruthy();
+    // Nobody has judged the project: the Focus card never heads with "Not
+    // assessed", and asks for the rating as its step.
+    expect(screen.queryByText(en["standing.notAssessed"])).toBeNull();
+    expect(screen.getByText(en["project.focus.rate"])).toBeTruthy();
 
-    // The ladder: the current phase is a marker, the others are moves.
+    // The ladder opens from the phase chip: the current phase is a marker,
+    // the others are moves.
+    const phaseChip = screen.getByRole("button", { name: "Phase: Initiative" });
+    fireEvent.click(phaseChip);
     const stepper = screen.getByRole("group", { name: "Phase" });
     expect(
       stepper.querySelector('[aria-current="step"]')?.textContent,
@@ -107,14 +111,8 @@ describe("ProjectScreen", () => {
       screen.getByRole("button", { name: en["project.advance.close"] }),
     ).toBe(screen.getByTestId("project-step-closed"));
     expect(screen.queryByText("Closed")).toBeNull();
+    fireEvent.click(phaseChip);
 
-    // The figures: the phase's days, the open tasks, no file attached.
-    const figures = screen.getByTestId("project-figures");
-    expect(within(figures).getByText("31 days")).toBeTruthy();
-    expect(within(figures).getByText("4 open")).toBeTruthy();
-    expect(
-      within(figures).getByText(en["project.standing.noDocuments"]),
-    ).toBeTruthy();
     expect(screen.queryByTestId("project-coverage")).toBeNull();
 
     // The cards: a linked deal row, the phase history with its visit, an
@@ -277,7 +275,7 @@ describe("ProjectScreen", () => {
     ).toBeTruthy();
   });
 
-  it("offers Relink and Reply on a timeline row", async () => {
+  it("offers File under and Reply on a timeline row", async () => {
     const user = userEvent.setup();
     projectsBackend({
       view: project360({
@@ -313,7 +311,9 @@ describe("ProjectScreen", () => {
     const drawer = await screen.findByRole("dialog", {
       name: en["record.fullHistory"],
     });
-    await within(drawer).findByText("Kickoff agenda");
+    await within(drawer).findByText("Kickoff agenda", {
+      selector: ".tl-title",
+    });
 
     expect(within(drawer).getByRole("button", { name: "Reply" })).toBeTruthy();
     await user.click(
@@ -321,7 +321,9 @@ describe("ProjectScreen", () => {
         name: "More actions for Kickoff agenda",
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Relink" }));
+    await user.click(
+      screen.getByRole("button", { name: en["email.fileUnder"] }),
+    );
     await waitFor(() =>
       expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
     );
@@ -346,15 +348,19 @@ describe("ProjectScreen", () => {
     });
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
-    const withheld = screen.getAllByText(en["state.withheld"]);
-    // The contracts, company references and both financial readings stay hidden.
-    expect(withheld).toHaveLength(5);
+    // The contracts and the head's company reference stay hidden, and the Focus
+    // card's won value reads as not shown rather than as none.
+    expect(screen.getAllByText(en["state.withheld"])).toHaveLength(2);
+    const won = screen
+      .getByText(en["project.wonDealValue"])
+      .closest(".stat-card");
+    expect(won?.textContent).toContain(en["record.notShown"]);
     expect(
       screen.queryByText(/No contract is filed under this project/),
     ).toBeNull();
     expect(screen.queryByTestId("project-coverage")).toBeNull();
     expect(screen.queryByTestId("project-coverage-withheld")).toBeNull();
-    expect(screen.getAllByTestId("project-company-withheld")).toHaveLength(2);
+    expect(screen.getAllByTestId("project-company-withheld")).toHaveLength(1);
     expect(screen.queryByText("Brandt Automotive")).toBeNull();
   });
 
@@ -403,89 +409,56 @@ describe("ProjectScreen", () => {
     expect(screen.queryByRole("button", { name: "New deal" })).toBeNull();
   });
 
-  // `writable` is what the server's write gate would answer on a mutation. A
-  // reader who may open a project but not change it was offered Edit, Archive,
-  // Assign and the phase stepper, and learned otherwise from a 403 after
-  // filling the form in.
+  // `writable` is the server write gate's answer. A reader who may open a
+  // project but not change it gets no write control. No form ends in a 403.
   it("withholds the write controls on a project this caller may not change", async () => {
     const user = userEvent.setup();
-    let posted = false;
     projectsBackend({
       view: project360({
         project: project({ owner_id: "u-someone-else", writable: false }),
       }),
-      respond: async (url, method) => {
-        if (method === "POST" && url.endsWith("/advance")) {
-          posted = true;
-          return jsonResponse(project({ phase: "pursuing" }));
-        }
-        return null;
-      },
     });
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
 
-    // The page says why once, rather than each control failing on its own.
+    // The View only chip says why, once.
     expect(await screen.findByText(NOT_YOURS)).toBeTruthy();
 
     // Every verb, not a sample of them: asserting one control would leave the
     // others free to regress one at a time. New Deal is here because binding a
     // deal to a project needs write authority OVER the project.
-    for (const label of ["New deal"]) {
-      expect(screen.queryByRole("button", { name: label })).toBeNull();
-    }
+    expect(screen.queryByRole("button", { name: "New deal" })).toBeNull();
     // Logging attaches an activity to the project, and attaching needs the
     // right to change it, so a colleague's project offers no log.
     await waitFor(() =>
       expect(
-        screen
-          .getByRole("button", { name: en["log.title"] })
-          .hasAttribute("disabled"),
-      ).toBe(true),
+        screen.queryByRole("button", { name: en["log.title"] }),
+      ).toBeNull(),
     );
-    // Inside the overflow menu the verbs are refused rather than dropped, so a
-    // reader learns the verb exists and why it is shut. What must NOT happen is
-    // a pressable one: clicking it opens the flow and the save 403s. Edit is
-    // in here with them, and the id each describes itself by must resolve to
-    // the band's sentence — which is why that sentence is minted OUTSIDE the
-    // panel: one minted inside would name no element until the menu opened.
     await user.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    // Barred is the NATIVE disabled attribute — the design system reserves
-    // aria-disabled for "busy" — and each carries aria-describedby pointing at
-    // the one sentence in the band, so a reader is told why rather than left
-    // with a dead control.
-    expect(
-      screen
-        .getByRole("button", { name: /^Add task/ })
-        .hasAttribute("disabled"),
-    ).toBe(true);
     for (const label of [
+      /^Add task/,
       /^Edit project/,
       /^Archive/,
       /^Assign/,
       /^Share/,
       /^Record reading/,
     ]) {
-      const verbs = screen.queryAllByRole("button", { name: label });
-      expect(verbs.length).toBeGreaterThan(0);
-      for (const verb of verbs) {
-        expect(
-          `${verb.textContent} disabled=${verb.hasAttribute("disabled")}`,
-        ).toBe(`${verb.textContent} disabled=true`);
-        expect(
-          document.getElementById(verb.getAttribute("aria-describedby") ?? "")
-            ?.textContent,
-        ).toMatch(/You cannot edit this project/);
-      }
+      expect(
+        screen.queryAllByRole("button", { name: label }),
+        String(label),
+      ).toHaveLength(0);
     }
+    expect(
+      screen.getByRole("button", { name: en["record.fullHistory"] }),
+    ).toBeTruthy();
 
-    // The stepper is the one write control on the page that takes a single
-    // click, so it is the one that would have posted before any dialog.
-    await user.click(screen.getByTestId("project-step-pursuing"));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(posted).toBe(false);
+    // The stepper moves the project in a single click, so it offers no step.
+    fireEvent.click(screen.getByRole("button", { name: /^Phase: / }));
+    expect(screen.queryByTestId("project-step-pursuing")).toBeNull();
+    expect(screen.queryByTestId("project-step-closed")).toBeNull();
   });
 
   // A company keeps its controls on an ownerless record because the claim door
@@ -504,7 +477,9 @@ describe("ProjectScreen", () => {
 
     expect(await screen.findByText(NOT_YOURS)).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: /^Edit (About|Ownership)$/ }),
+      screen.queryByRole("button", {
+        name: new RegExp(`^Edit (About|${en["record.details.team"]})$`),
+      }),
     ).toBeNull();
   });
 
@@ -549,11 +524,11 @@ describe("ProjectScreen", () => {
     const more = screen.getByRole("button", { name: en["record.moreActions"] });
     await user.click(more);
     const assign = screen.getByRole("button", {
-      name: en["project.assignOwner"],
+      name: en["ownerPick.change"],
     });
     await user.click(assign);
     const list = await screen.findByRole("dialog", {
-      name: en["project.assignOwner"],
+      name: en["ownerPick.change"],
     });
 
     await user.click(within(list).getByRole("combobox"));
@@ -567,7 +542,7 @@ describe("ProjectScreen", () => {
     expect(document.activeElement).toBe(assign);
     await user.click(assign);
     const reopened = await screen.findByRole("dialog", {
-      name: en["project.assignOwner"],
+      name: en["ownerPick.change"],
     });
 
     await user.click(
@@ -740,7 +715,7 @@ describe("a commitment's task detail", () => {
     showCommitments([]);
     render(<ProjectScreen id={project().id} />);
 
-    // The subject opens the task from the next bar and from its card row.
+    // The subject opens the task from the Focus card and from its card row.
     await userEvent.click(
       lastOf(
         await screen.findAllByRole("button", { name: commitment.subject }),
@@ -764,14 +739,14 @@ describe("a commitment's task detail", () => {
     showCommitments(["update"]);
     render(<ProjectScreen id={project().id} />);
 
-    // The subject opens the task from the next bar and from its card row.
+    // The subject opens the task from the Focus card and from its card row.
     await userEvent.click(
       lastOf(
         await screen.findAllByRole("button", { name: commitment.subject }),
       ),
     );
 
-    // The next bar carries its own Done; the one this opens is in the dialog.
+    // The Focus card carries its own Done; the one this opens is in the dialog.
     expect(
       within(await screen.findByRole("dialog")).getByRole("button", {
         name: en["tasks.complete"],
@@ -835,7 +810,7 @@ describe("a commitment's tick", () => {
   });
 });
 
-describe("the Next bar's task write", () => {
+describe("the Focus card's task write", () => {
   it("says a task changed elsewhere when Snooze is refused as stale", async () => {
     const row = {
       activity_id: "a-next",
@@ -894,7 +869,7 @@ describe("the Next bar's task write", () => {
 
 // A phase a newer server added still reads in the head's badge, not as a blank.
 describe("a phase this build does not know", () => {
-  it("names it with the neutral label in the head and the details", async () => {
+  it("names it with the neutral label in the head", async () => {
     projectsBackend({
       view: project360({
         project: project({
@@ -904,6 +879,8 @@ describe("a phase this build does not know", () => {
     });
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
-    expect(screen.getAllByText(en["common.unknownValue"]).length).toBe(2);
+    expect(
+      document.querySelector(".record-split-pills")?.textContent,
+    ).toContain(en["common.unknownValue"]);
   });
 });

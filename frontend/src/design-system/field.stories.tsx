@@ -42,7 +42,6 @@ function FormColumn() {
         {(control) => (
           <Textarea
             {...control}
-            rows={3}
             defaultValue="Renewal terms agreed on the call."
           />
         )}

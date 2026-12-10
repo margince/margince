@@ -61,25 +61,6 @@ func composeDeterministic(f facts, mv crmcontracts.DealStatusCardMove) crmcontra
 	return out
 }
 
-// floorVerdict makes the call on an open deal from its health reading, so a
-// card no model wrote still says how the deal stands. It uses two of the
-// model's words only. The floor cannot name a blocker, and silence alone is
-// not evidence that the buyer has gone cold.
-func floorVerdict(f facts) *crmcontracts.DealStatusCardVerdict {
-	if f.health == nil || f.deal.Status != crmcontracts.DealStatusOpen {
-		return nil
-	}
-	reasons := deals.HealthReasons(*f.health, f.now, f.loc, f.lang)
-	standing, reason := "live", reasons[0]
-	if f.health.AtRisk || f.health.Evidence.Stalled || f.health.Evidence.LastActivityAt == nil {
-		standing, reason = "drifting", weakestReason(reasons)
-	}
-	return &crmcontracts.DealStatusCardVerdict{
-		Standing: standing,
-		Because:  crmcontracts.DealStatusCardSection{Sentences: []sentence{plain(reason.Reason)}},
-	}
-}
-
 // weakestReason is the factor pulling the score down most; on a tie the one
 // that weighs more, which HealthReasons lists first.
 func weakestReason(reasons []deals.HealthReason) deals.HealthReason {
@@ -179,7 +160,7 @@ func foldWritten(
 	out.Story = crmcontracts.DealStatusCardSection{Sentences: wire(w.Story, f)}
 	out.Blocker = optionalSection(w.Blocker, f)
 	out.Buyer = optionalSection(w.Buyer, f)
-	out.Verdict = verdictOf(w, f)
+	out.Verdict = writtenVerdict(floor.Verdict, verdictOf(w, f))
 	out.Next = writtenMove(mv, w, f)
 	return out
 }

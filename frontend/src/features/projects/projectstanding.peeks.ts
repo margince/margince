@@ -3,7 +3,6 @@ import type { StandingPeek } from "../../design-system/standingdims";
 import { DEAL_STATUS_LABEL } from "../../format/dealstatus";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
-import { attachmentTitle } from "../../lib/attachmentlink";
 import { labelFor } from "../../lib/labelfor";
 import { routeHash } from "../../lib/router";
 import { dueOnDay, type PeekWords, partialFoot } from "../../lib/standingpeeks";
@@ -121,30 +120,6 @@ export function timePeek(
         sub: formatDayMonth(end, locale, zone),
       },
     ],
-  };
-}
-
-/** The files the Documents figure counts, newest first. */
-export function documentsPeek(
-  view: Project360,
-  { t, plural }: PeekWords,
-): PeekContent | undefined {
-  const rows = view.documents?.data ?? [];
-  if (rows.length === 0) {
-    return undefined;
-  }
-  return {
-    head: t("project.standing.peek.documents"),
-    items: rows.map((file) => ({
-      key: file.id,
-      title: attachmentTitle(file),
-      sub: file.title ? file.filename : undefined,
-    })),
-    foot: view.documents?.page.has_more
-      ? plural("standing.peek.first", rows.length, {
-          count: String(rows.length),
-        })
-      : undefined,
   };
 }
 

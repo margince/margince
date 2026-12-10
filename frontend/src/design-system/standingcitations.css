@@ -1,0 +1,11 @@
+/* StandingCitations: the records a written sentence rests on, one small
+   line under it that wraps. */
+.standing-citations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}

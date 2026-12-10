@@ -102,6 +102,13 @@ const addressProvesSQL = `(EXISTS (SELECT 1 FROM contact_email own
 // colleague's message on a thread the contact only belongs to is not heard
 // from them. The reconnect lane and the colleague edge's last_at both read it.
 func ContactExchangeSQL(activity, contact, now string) string {
+	return ExchangeSQL(activity, now, TheyWroteSQL(contact, activity))
+}
+
+// ExchangeSQL is ContactExchangeSQL with the authorship test given: wrote says
+// who on their side wrote an inbound row. An inbound row nobody can be shown to
+// have written is no contact with them, on the contact page or the account's.
+func ExchangeSQL(activity, now, wrote string) string {
 	return InteractionCountsSQL(activity, now) + " AND " + LastActivityCountsSQL(activity, now) +
-		" AND (" + activity + ".direction IS DISTINCT FROM 'inbound' OR " + TheyWroteSQL(contact, activity) + ")"
+		" AND (" + activity + ".direction IS DISTINCT FROM 'inbound' OR " + wrote + ")"
 }

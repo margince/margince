@@ -157,8 +157,8 @@ function EntryButton({
     ? ENTRY_GLYPHS[entry.icon]
     : null;
   return (
-    // The span lets a verb bar's narrow tile cut the label at its end; the
-    // title still shows all of it.
+    // The span lets a record's verb bar keep the label for a screen reader
+    // alone, with the glyph as the face. The title shows it on hover.
     <Button
       data-testid={`ext-entry-${entry.unit}`}
       title={label}

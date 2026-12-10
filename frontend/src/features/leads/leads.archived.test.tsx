@@ -8,6 +8,7 @@ import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { LeadScreen } from "./leads";
 import {
+  detailValue,
   jsonResponse,
   LEAD_GRANTS,
   lead,
@@ -16,6 +17,8 @@ import {
   stubFetch,
   stubFetchWithMe,
 } from "./leads.testkit";
+
+const TEAM_SECTION = en["record.details.team"];
 
 const DISQUALIFY_REASON = {
   id: "r-2",
@@ -94,6 +97,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
       "More actions",
       // Copying the address reads it; nothing on the lead changes.
       "Copy email address",
+      en["record.copyLink"],
     ]);
     // The one write a terminal lead offers, in its own set so a reader cannot
     // mistake it for a control that writes nothing. Reopening is the undo of
@@ -120,8 +124,12 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
         contextColumn?.contains(button) ||
         button.closest(".recordtabs-strip") ||
         button.classList.contains("r360-rests-toggle") ||
-        // The timeline's zoom picks how far back the line looks.
+        // The timeline's zoom picks how far back the line looks, and a marker
+        // opens the reading of its moment.
         button.closest(".standing-timeline-head") ||
+        button.closest(".standing-timeline-marks") ||
+        // The status chip opens the ladder, whose rungs refuse on their own.
+        button.classList.contains("stage-chip") ||
         // A reading's door, skipped structurally: every stat card says the same
         // word, so a set keyed on "Open" would exempt any control sharing it.
         // The class names a door out of the reading (another screen, a read,
@@ -225,13 +233,13 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     // Qualify is gone rather than disabled: a disqualified lead is not a
     // qualifiable one, and the header's primary action is for live leads.
     expect(screen.queryByRole("button", { name: "Qualify" })).toBeNull();
-    const owner = screen.getByText("Unassigned");
-    // The terminal reason on the page describes it; the shorter one is its tip.
-    expect(owner).toHaveAccessibleDescription(reason);
-    owner.focus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      en["lead.terminalReadOnly"],
-    );
+    // The owner reads as text with no edit; the Focus card says why, in sight.
+    expect(screen.getByText("Unassigned").closest("button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: `Edit ${TEAM_SECTION}` }),
+    ).toBeNull();
+    const closure = screen.getByText(en["lead.standing.closedUnreasoned"]);
+    expect(closure.closest(".focus-card")).not.toBeNull();
   });
 
   it("shows an 'overridden' badge when the score is human-overridden", async () => {
@@ -277,7 +285,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     const foot = await screen.findByText(
       "46 in total · activity points halve every 14 days",
     );
-    // Scoped to the score card: the readings in How it stands name the same
+    // Scoped to the score card: the readings behind the Focus card name the same
     // factors as what Fit and Engagement rest on.
     const card = foot.closest("section");
     if (!(card instanceof HTMLElement)) {
@@ -460,13 +468,19 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     expect(screen.getByText(en["lead.shortfall.engagementMoves"])).toBeTruthy();
   });
 
-  it("names the owner 'You' when the lead is owned by the current user", async () => {
-    stubFetchWithMe(
-      async () => jsonResponse({ ...lead, owner_id: "u-9" }),
-      "u-9",
-    );
+  it("names the owner by their name when the lead is the current user's", async () => {
+    stubFetchWithMe(async (url) => {
+      if (url.includes("/users")) {
+        return jsonResponse({
+          data: [{ id: "u-9", display_name: "Me" }],
+          page: { next_cursor: null, has_more: false },
+        });
+      }
+      return jsonResponse({ ...lead, owner_id: "u-9" });
+    }, "u-9");
     render(<LeadScreen id="l-1" />);
-    await waitFor(() => expect(screen.getByText("You")).toBeTruthy());
+    const owner = await detailValue(en["lead.ownerLabel"]);
+    await waitFor(() => expect(owner).toHaveTextContent("Me"));
   });
 
   it("names an owner who is not the viewer, rather than printing their id", async () => {
@@ -507,7 +521,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
 
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
     );
     await user.click(
       await screen.findByRole("option", { name: "Dana Fischer" }),

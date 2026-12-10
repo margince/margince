@@ -264,9 +264,13 @@ function SenderMenu({
   }
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: row.address })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: row.address })}
+        glyphs="action"
+      >
         {offersBusiness && (
           <Button
+            action="markBusiness"
             disabled={setDecision.isPending}
             onClick={() =>
               setDecision.mutate({ address: row.address, decision: "business" })
@@ -276,12 +280,17 @@ function SenderMenu({
           </Button>
         )}
         {offersKeepOut && (
-          <Button aria-haspopup="dialog" onClick={() => keepOut(row.address)}>
+          <Button
+            action="exclude"
+            aria-haspopup="dialog"
+            onClick={() => keepOut(row.address)}
+          >
             {t("senders.keepOut")}
           </Button>
         )}
         {liftable && (
           <Button
+            action={row.decision === "personal" ? "lift" : "withdraw"}
             disabled={withdraw.isPending}
             onClick={() => withdraw.mutate(row.address)}
           >

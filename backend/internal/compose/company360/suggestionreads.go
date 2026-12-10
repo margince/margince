@@ -54,10 +54,7 @@ type lastMessage struct {
 	// Kind is the channel the exchange happened on, which is what lets the
 	// citation say "email you sent" rather than "activity".
 	Kind string
-	// Subject and Excerpt are the message's own words. Both are EMPTY when the
-	// reader may know the message exists but not what it says — a limited
-	// audience is a property of the row a human set — so the rule still fires
-	// on the fact of the silence while the citation carries no words.
+	// Subject and Excerpt are the message's own words, empty when it has none.
 	Subject string
 	Excerpt string
 	// Move is the History badge's move when the message is a mail.
@@ -85,8 +82,8 @@ const excerptRunes = 200
 // answers nothing either.
 //
 // Reachability is activities.CompanyLinkedActivityExists, the walk every reader of
-// the account's timeline uses — one spelling, so they cannot drift. Every
-// candidate still passes the activity row scope, so the reader can open it.
+// the account's timeline uses, so the two cannot drift. Only a
+// message this reader may open counts, as on the page's last-touch dates.
 func newestMessage(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, opts AssembleOptions,
 ) (lastMessage, bool, error) {
@@ -100,12 +97,9 @@ func newestMessage(
 	if activityScope == "" {
 		activityScope = scopeAll
 	}
-	// The WORDS ride the content gate and the ROW does not. Which message is
-	// newest is a fact about the account; what it said is content a limited
-	// audience withholds. Filtering the row would fall through to an older
-	// message and advise a chase on a thread somebody else already answered.
-	// The words and the move test membership in one gated set.
-	readable, err := activities.MailThreadReadableSQL(ctx, newestMessageRows, arg)
+	// The row, its words and its move all test membership in one gated set. A
+	// message the reader may not open says nothing to them about whose move it is.
+	readable, err := activities.MailThreadReadableSQL(ctx, reachedMessages, arg)
 	if err != nil {
 		return lastMessage{}, false, err
 	}
@@ -120,15 +114,19 @@ func newestMessage(
 		activities.CompanyLinkedActivityExists(companyPos),
 		relstrength.InteractionCountsAtSQL("a", fmt.Sprintf("$%d::timestamptz", nowPos))) + opts.projectScope(arg)
 	// LastWord wants every row at the newest stored instant, in the timeline's order (storekit's created_at, id).
-	// Not a rank() window: without a small LIMIT the planner sorts every reached row instead of stopping on the index.
+	// No LIMIT comes before the gate: when the newest rows are closed to this reader, an older one is the answer.
+	openable := activities.InGatedSetSQL(newestMessageReadable, "r")
 	query := fmt.Sprintf(`
-		WITH %[6]s AS MATERIALIZED (
-		      SELECT a.id, a.created_at, a.thread_key, a.kind, a.channel_provider FROM activity a
-		      WHERE %[4]s AND a.occurred_at = (
-		        SELECT a.occurred_at FROM activity a WHERE %[4]s ORDER BY a.occurred_at DESC LIMIT 1)
-		      ORDER BY a.created_at DESC, a.id DESC
-		      LIMIT %[5]d),
-		     %[7]s AS MATERIALIZED (%[8]s)
+		WITH %[9]s AS MATERIALIZED (
+		      SELECT a.id, a.created_at, a.occurred_at, a.thread_key, a.kind, a.channel_provider FROM activity a
+		      WHERE %[4]s),
+		     %[7]s AS MATERIALIZED (%[8]s),
+		     %[6]s AS MATERIALIZED (
+		      SELECT r.id, r.created_at FROM %[9]s r
+		      WHERE %[10]s AND r.occurred_at = (
+		        SELECT max(r.occurred_at) FROM %[9]s r WHERE %[10]s)
+		      ORDER BY r.created_at DESC, r.id DESC
+		      LIMIT %[5]d)
 		SELECT a.id, `+activities.WriterSideSQL("a", "%[1]s")+`, a.occurred_at, a.occurred_precision = 'day', a.kind,
 		       CASE WHEN %[1]s THEN a.subject END,
 		       CASE WHEN %[1]s THEN left(a.body, %[2]d) END,
@@ -136,7 +134,7 @@ func newestMessage(
 		FROM %[6]s newest
 		JOIN activity a ON a.id = newest.id
 		ORDER BY newest.created_at DESC, newest.id DESC`, contentReadable, excerptRunes, move, reached, activities.NewestTiedCap,
-		newestMessageRows, newestMessageReadable, readable)
+		newestMessageRows, newestMessageReadable, readable, reachedMessages, openable)
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return lastMessage{}, false, fmt.Errorf("read the account's newest message: %w", err)
@@ -158,9 +156,11 @@ func newestMessage(
 	return last, true, nil
 }
 
-// The sets newestMessage reads: the rows at the newest instant, and the ids
-// among them and their threads that the reader may read.
+// The sets newestMessage reads. One holds every reached exchange, and one the ids
+// among them and their threads the reader may read. The third holds the readable
+// rows at the newest instant.
 const (
+	reachedMessages       = "reached_messages"
 	newestMessageRows     = "newest_message_rows"
 	newestMessageReadable = "newest_message_readable"
 )
@@ -335,7 +335,11 @@ func gatherSuggestionInputs(
 	in.contractEndedSource = facts.ContractEndedSource
 	in.lifecycle = heading.lifecycle
 	in.companyName = heading.name
-	dormant, err := readDormancyInputs(ctx, tx, companyID, heading, now, loc)
+	var opened *occurredday.Moment
+	if in.hasNewest {
+		opened = &occurredday.Moment{At: in.newest.At, DateOnly: in.newest.DateOnly}
+	}
+	dormant, err := readDormancyInputs(ctx, tx, companyID, heading, opened, now, loc)
 	if err != nil {
 		return suggestionInputs{}, err
 	}
@@ -354,6 +358,8 @@ type companyHeading struct {
 	lastActivity *time.Time
 	// lastActivityDateOnly says lastActivity names only a date.
 	lastActivityDateOnly bool
+	// createdAt tells a new account from a stale one when neither has activity.
+	createdAt time.Time
 }
 
 // readCompanyHeading takes it from the company row, for the caller
@@ -367,8 +373,8 @@ func readCompanyHeading(
 	out := companyHeading{}
 	if err := tx.QueryRow(ctx,
 		`SELECT status, display_name, owner_id, last_activity_at, `+contacts.LastActivityDaySQL("company")+
-			` FROM company WHERE id = $1`, companyID,
-	).Scan(&lifecycle, &out.name, &out.owner, &out.lastActivity, &out.lastActivityDateOnly); err != nil {
+			`, created_at FROM company WHERE id = $1`, companyID,
+	).Scan(&lifecycle, &out.name, &out.owner, &out.lastActivity, &out.lastActivityDateOnly, &out.createdAt); err != nil {
 		return companyHeading{}, fmt.Errorf("read the account's stage and name: %w", err)
 	}
 	if lifecycle != nil {
@@ -377,18 +383,9 @@ func readCompanyHeading(
 	return out, nil
 }
 
-// engagementState is PO-F-4: whose move is it, from the newest message that can
-// answer that question.
-//
-// The order below IS the spec's evaluation order and the states are mutually
-// exclusive — the first match wins, so a silent account reads as dormant rather
-// than as whichever side happened to write last a year ago.
-// Dormant is the dormancy ladder's cold rungs, and only while the newest
-// message this reader sees is as old as the ladder's dormant day.
-//
-// waiting_on_them reuses noReplyDays rather than restating it, which is what
-// makes the strip and the no_reply suggestion beneath it agree by construction
-// instead of by coincidence.
+// engagementState is whose move it is, from the newest message that can say.
+// The first match wins, so a silent account reads as dormant, not as whoever
+// wrote last. noReplyDays is shared with the no_reply suggestion beneath it.
 func engagementState(in suggestionInputs, now time.Time) crmcontracts.Company360StateStripEngagementState {
 	if !in.hasNewest {
 		return "never_contacted"

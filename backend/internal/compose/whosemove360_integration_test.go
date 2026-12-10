@@ -139,9 +139,8 @@ func TestCompany360ReadsWhoseMoveByTheBadgesRules(t *testing.T) {
 }
 
 // The badge is judged from a mail's content, so a mail the reader may not read
-// has no move for them. A colleague's private mail the classifier read as
-// informing us still reads by its direction: the reader learns nothing of the
-// verdict.
+// has no move for them. A colleague's private mail leaves the strip as if no
+// message were filed. The reader learns neither its verdict nor its direction.
 func TestCompany360DoesNotReadTheMoveOfAMailTheReaderMayNotRead(t *testing.T) {
 	t.Parallel()
 	o := setupOwed(t)
@@ -161,8 +160,8 @@ func TestCompany360DoesNotReadTheMoveOfAMailTheReaderMayNotRead(t *testing.T) {
 	// Read by its verdict, the informing mail would leave the strip active. The
 	// reader's strength does not count a mail they may not read at all.
 	state, advised, engagement := o.whoseMove(t, company)
-	if state != "waiting_on_us" || advised {
-		t.Errorf("the strip reads %q with advice %v, want the direction's waiting_on_us and no advice", state, advised)
+	if state != "never_contacted" || advised {
+		t.Errorf("the strip reads %q with advice %v, want never_contacted and no advice", state, advised)
 	}
 	if engagement != crmcontracts.ContactEngagementUntried {
 		t.Errorf("the contact reads %q, want untried: the reader's strength holds none of the private mail", engagement)

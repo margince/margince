@@ -186,7 +186,6 @@ function OverrideModal({
         {(control) => (
           <Textarea
             {...control}
-            rows={3}
             value={reason}
             onChange={(event) => {
               setReason(event.target.value);

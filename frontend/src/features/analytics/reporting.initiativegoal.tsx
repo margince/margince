@@ -159,7 +159,6 @@ export function GoalFields({
           <Textarea
             {...field}
             value={goal.description}
-            rows={3}
             maxLength={TEXT_LIMITS.document}
             onChange={(event) =>
               onChange({ ...goal, description: event.target.value })

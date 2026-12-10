@@ -9,7 +9,7 @@ import { LadderBars } from "./stageladder.bars";
 import "./stageladder.css";
 import { en as englishCopy } from "../i18n/en";
 
-// The bars shape of the stage ladder alone, as How it stands draws it.
+// The bars shape of the stage ladder alone, as a stage chip's popover draws it.
 const meta: Meta<typeof LadderBars> = {
   title: "Components/Forms and input/Stage ladder bars",
   component: LadderBars,

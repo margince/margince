@@ -9,6 +9,7 @@ import { ProjectCompanies } from "./projectcompanies";
 import { ProjectDocuments } from "./projectdocuments";
 import { ProjectDrawer } from "./projectdrawer";
 import { type Project360, StakeholdersCard } from "./projectsections";
+import { ProjectHistoryTimeline } from "./projecttimeline";
 
 // The drawers the page opens; "tasks" is the history narrowed to tasks.
 export type ProjectDrawerKind = "history" | "tasks" | "documents" | "contacts";
@@ -51,6 +52,7 @@ export function ProjectDrawers({
         }
         onClose={onClose}
       >
+        {historyKind === "history" && <ProjectHistoryTimeline view={view} />}
         <ProjectHistory
           view={view}
           kind={historyKind === "tasks" ? "task" : undefined}
