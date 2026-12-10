@@ -224,8 +224,8 @@ func TestAStartWithTheSamePickOrNoPickResumesTheFailedRun(t *testing.T) {
 	}
 }
 
-// A request that names no connection is bound to the one mailbox it resolved,
-// so a disconnect between validation and start is refused, not moved elsewhere.
+// A request that names no connection is bound to the mailbox it resolved.
+// A disconnect before the start is refused and never moved elsewhere.
 func TestAStartBoundToAMailboxThatDisconnectedIsRefused(t *testing.T) {
 	t.Parallel()
 	ctx, reg, _, userID := folderPickFixture(t)
