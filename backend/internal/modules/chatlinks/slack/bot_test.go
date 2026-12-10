@@ -212,10 +212,13 @@ func TestInviteDistinguishesMissingMembersFromInconclusiveLookup(t *testing.T) {
 
 func TestCreateRetriesOnlyUnusedSlackRooms(t *testing.T) {
 	for _, tc := range []struct {
-		name, creator, history string
-		reuse                  bool
+		name, creator, history, members string
+		reuse                           bool
 	}{
-		{"bot-only", "U_BOT", `[]`, true}, {"human-created", "U_REP", `[]`, false}, {"previous discussion", "U_BOT", `[{"user":"U_REP","text":"Earlier discussion"}]`, false},
+		{"bot-only", "U_BOT", `[]`, `["U_BOT"]`, true},
+		{"human-created", "U_REP", `[]`, `["U_BOT"]`, false},
+		{"previous discussion", "U_BOT", `[{"user":"U_REP","text":"Earlier discussion"}]`, `["U_BOT"]`, false},
+		{"another bot joined", "U_BOT", `[]`, `["U_BOT","U_OTHER_BOT"]`, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			name := ""
@@ -234,9 +237,9 @@ func TestCreateRetriesOnlyUnusedSlackRooms(t *testing.T) {
 				case "/conversations.info":
 					response = `{"ok":true,"channel":{"id":"C_ROOM","is_private":true,"is_member":true,"name":"` + name + `","creator":"` + tc.creator + `"}}`
 				case "/conversations.members":
-					response = `{"ok":true,"members":["U_BOT"]}`
+					response = `{"ok":true,"members":` + tc.members + `}`
 				case "/users.info":
-					response = `{"ok":true,"user":{"id":"U_BOT","team_id":"T_ONE","is_bot":true}}`
+					response = `{"ok":true,"user":{"id":"` + r.URL.Query().Get("user") + `","team_id":"T_ONE","is_bot":true}}`
 				case "/conversations.history":
 					response = `{"ok":true,"messages":` + tc.history + `}`
 				default:

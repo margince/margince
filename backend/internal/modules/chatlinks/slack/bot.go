@@ -177,6 +177,9 @@ func (b *Bot) unusedChannel(ctx context.Context, name string) (chatwire.Channel,
 			break
 		}
 		audience, err := b.Audience(ctx, ch.ID)
+		if errors.Is(err, chatwire.ErrAudienceNeedsReview) {
+			break
+		}
 		if err != nil {
 			return chatwire.Channel{}, err
 		}
