@@ -23,12 +23,12 @@ const sendEmailDeliveryField = "delivery_id"
 // queuedDeliveryJobs is the api role's handle on the attempts the delivery
 // stager queued.
 type queuedDeliveryJobs interface {
-	queuedSendJobs() unsend.DeliveryJobs
+	queuedSendJobs() commsStager
 }
 
 // queuedSendJobs moves the queued attempt of a delivery through the runner the
 // stager enqueued it with, so no second job is ever inserted.
-func (s commsStager) queuedSendJobs() unsend.DeliveryJobs { return s }
+func (s commsStager) queuedSendJobs() commsStager { return s }
 
 func (s commsStager) RunNowTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID) (bool, error) {
 	return s.runner.RunQueuedNowTx(ctx, tx, SendEmailArgs{}.Kind(), sendEmailDeliveryField, delivery)

@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -89,8 +90,16 @@ func (s Service) CancelSending(ctx context.Context, id ids.UUID) (activities.Sch
 		return activities.ScheduledSend{}, activities.ErrSendOnItsWay
 	}
 	defer release(ctx)
+	leased := current.CurrentDeliveryID
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		return s.Sends.WithdrawUndeliveredTx(ctx, tx, id, s.stop)
+		return s.Sends.WithdrawUndeliveredTx(ctx, tx, id, func(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error {
+			// "Send again" may have replaced the delivery since the lease was
+			// taken. The lease covers only the one it names.
+			if delivery != leased {
+				return apperrors.ErrVersionSkew
+			}
+			return s.stop(ctx, tx, delivery)
+		})
 	})
 	if err != nil {
 		return activities.ScheduledSend{}, err

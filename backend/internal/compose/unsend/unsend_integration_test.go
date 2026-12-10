@@ -281,3 +281,21 @@ func TestAnotherUsersFiredMessageAnswersNotFound(t *testing.T) {
 		t.Errorf("RetryNow by another user = %v, want not found", err)
 	}
 }
+
+// A message an agent wrote stays the agent's: the seat it wrote for may not
+// hurry it or take it back.
+func TestAnAgentWrittenMessageIsNeitherRetriedNorCancelledByItsSeat(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	f.e.WsExec(t, `UPDATE scheduled_send SET principal_kind = 'agent', agent_actor_id = $2 WHERE id = $1`,
+		f.scheduled, ids.NewV7())
+	if _, err := f.svc.RetryNow(f.rep, f.scheduled); !errors.Is(err, activities.ErrSendNotWaiting) {
+		t.Errorf("RetryNow on an agent's message = %v, want the not-waiting refusal", err)
+	}
+	if _, err := f.svc.CancelSending(f.rep, f.scheduled); !errors.Is(err, activities.ErrSendNotWaiting) {
+		t.Errorf("CancelSending on an agent's message = %v, want the not-waiting refusal", err)
+	}
+	if got := f.e.WsScalar(t, `SELECT status FROM comms_outbound`); got != "pending" {
+		t.Errorf("delivery = %q after refused verbs, want pending", got)
+	}
+}

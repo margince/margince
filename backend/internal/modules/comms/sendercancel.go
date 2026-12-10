@@ -45,7 +45,7 @@ func (s *Store) StopBySenderTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (ids
 	}
 	if _, err := storekit.Audit(ctx, tx, "update", "comms_outbound", id,
 		map[string]any{"status": StatusPending},
-		map[string]any{"status": StatusParked, "reason": SenderStoppedReason}); err != nil {
+		map[string]any{"status": StatusParked, parkReasonColumn: SenderStoppedReason}); err != nil {
 		return ids.ActivityID{}, err
 	}
 	return activity, nil

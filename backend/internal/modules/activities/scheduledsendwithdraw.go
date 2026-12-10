@@ -42,11 +42,15 @@ var (
 	ErrAttemptRunning = &DeliveryRefusal{"attempt_running", "An attempt is running right now. Check this message again in a moment."}
 	// ErrDraftPlaceTaken refuses to stop a message when the sender already
 	// holds a draft in the place it was written from. One draft fits there.
-	ErrDraftPlaceTaken = &DeliveryRefusal{"draft_place_taken",
-		"You already have a draft where this message was written. Send or discard that draft, then stop this message."}
+	ErrDraftPlaceTaken = &DeliveryRefusal{
+		"draft_place_taken",
+		"You already have a draft where this message was written. Send or discard that draft, then stop this message.",
+	}
 	// ErrNoDraftPlace refuses to stop a message that names no place to return to.
-	ErrNoDraftPlace = &DeliveryRefusal{"no_draft_place",
-		"This message was not written from a place that keeps drafts, so it cannot be stopped."}
+	ErrNoDraftPlace = &DeliveryRefusal{
+		"no_draft_place",
+		"This message was not written from a place that keeps drafts, so it cannot be stopped.",
+	}
 )
 
 // unsentCopyReason is the archive's recorded reason for the saved copy of a
@@ -104,6 +108,10 @@ func (s *Store) WaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (
 // nil when it waits for another attempt that has not begun the handover.
 func waitingRefusal(row ScheduledSend) error {
 	if row.Status != ScheduledStatusReleased || row.DeliveryStatus != "in_progress" || row.frozen.ChannelProvider != "" {
+		return ErrSendNotWaiting
+	}
+	// A message an agent wrote stays the agent's; its seat may not take it back.
+	if row.PrincipalKind != string(principal.PrincipalHuman) {
 		return ErrSendNotWaiting
 	}
 	if row.DeliveryHandoverStarted {
@@ -193,7 +201,7 @@ func (s *Store) returnToDraftsTx(ctx context.Context, tx pgx.Tx, row ScheduledSe
 // draftPlaceOf is the place a draft of this message belongs: the message a reply
 // answers, or the first record an account-started message was filed under.
 func draftPlaceOf(row ScheduledSend) (MailDraftAnchor, bool) {
-	if row.OriginKind == "reply" {
+	if row.OriginKind == originKindReply {
 		return MailDraftAnchor{Type: crmcontracts.MailDraftAnchorTypeActivity, ID: row.Anchor.UUID}, !row.Anchor.IsZero()
 	}
 	for _, link := range row.Links {
