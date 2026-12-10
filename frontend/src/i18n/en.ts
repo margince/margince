@@ -2,6 +2,11 @@
 // exactly (compile-time via satisfies, runtime via i18n.test.ts). Placeholders
 // use {name} and are filled by t(key, params).
 // Every value is written to docs/reference/ui-copy-style.md.
+//
+// Not `as const`: a value keeps the type `string`, so rewording one leaves the
+// type of `en` as it was. tsc re-checks the files that import a module only when
+// its exported types change, and a reworded literal would change them every time.
+// The keys stay exact, and `MessageKey` is read from them.
 export const en = {
   "tools.name.annotate_brief": "Write findings onto the morning brief",
   "tools.name.archive_record": "Archive a record",
@@ -26817,6 +26822,6 @@ export const en = {
   "timeline.filters.allProviders": "All sources",
   "timeline.filters.providerOmitsLimited":
     "Channel source filters exclude content you cannot read.",
-} as const;
+};
 
 export type MessageKey = keyof typeof en;
