@@ -114,8 +114,10 @@ beforeEach(() => {
   granted = new Set();
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
+  // A reminder chain still in flight reaches Notification; let it land first.
+  await new Promise((resolve) => setTimeout(resolve, 50));
   vi.unstubAllGlobals();
   removeStored(STORAGE_KEYS.taskRemindersShown);
 });

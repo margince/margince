@@ -40886,6 +40886,9 @@ type BackfillFolderCount struct {
 // BackfillFolderList defines model for BackfillFolderList.
 type BackfillFolderList struct {
 	Folders []BackfillFolder `json:"folders"`
+
+	// Partial True when the provider walk stopped at its request or depth budget, so folders it never reached are not listed. A folder missing from a partial list is not proven absent.
+	Partial bool `json:"partial"`
 }
 
 // BackfillPreview The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.
