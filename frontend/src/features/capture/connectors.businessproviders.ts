@@ -39,6 +39,15 @@ export const PROVIDER_CHECK: Readonly<
     account.status === "connected" ? ZaloCheckDialog : undefined,
 };
 
+// Meta's refusal of a WhatsApp token is the one cause the row knows; a Zalo OA
+// says why in its renewal refusal.
+export const PROVIDER_REAUTH: Readonly<
+  Record<BusinessProvider, MessageKey | undefined>
+> = {
+  whatsapp: "connectors.whatsapp.tokenRefused",
+  "zalo-oa": undefined,
+};
+
 export const PROVIDER_CARD: Readonly<
   Record<
     BusinessProvider,

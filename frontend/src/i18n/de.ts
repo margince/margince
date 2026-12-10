@@ -14184,7 +14184,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.permissionHelp":
     "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
   "connectors.business.processingError":
-    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“. Ersetze widerrufene Zugangsdaten.",
+  "connectors.business.processingErrorPaused":
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden, bevor die Erfassung pausiert wurde. Diese Ereignisse lassen sich nicht mehr verarbeiten. Nach „Erfassung fortsetzen“ sendet „Fehlgeschlagene Ereignisse erneut versuchen“ unbeantwortete Rückfragen an Teammitglieder erneut.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
@@ -14223,7 +14225,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.check.title": "Einrichtung von {name} prüfen",
   "connectors.whatsapp.checking": "Prüfung bei Meta…",
   "connectors.whatsapp.checkWebhook":
-    "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Eine fehlgeschlagene Prüfung ändert nichts an der Verbindung.",
+    "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Lehnt Meta das Token ab, bittet die Zeile, die Zugangsdaten zu ersetzen. Eine Prüfung, die Meta annimmt, hebt das wieder auf, außer das Konto hat sich während der Prüfung geändert. Dann erneut prüfen.",
   "connectors.check.again": "Erneut prüfen",
   "connectors.whatsapp.signup": "Mit Meta verbinden",
   "connectors.whatsapp.signupTitle": "WhatsApp mit Meta verbinden",
@@ -14509,7 +14511,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.statusPaused": "Bot gestoppt",
   "connectors.tgbiz.botStopped":
-    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft.",
+    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft. „Einrichtung prüfen“ zeigt, wann Margince Telegram zuletzt nach neuen Nachrichten gefragt hat.",
+  "connectors.tgbiz.botTokenRefused":
+    "Telegram hat das Token des Bots abgelehnt, daher kommt von diesem Konto nichts an. Erstelle in BotFather mit /token ein neues und wähle dann beim Bot oben „Token ersetzen“.",
+  "connectors.tgbiz.botRival":
+    "Ein anderes Programm liest die Nachrichten des Bots, daher kommt von diesem Konto nichts an. Beende es und wähle dann beim Bot oben „Token ersetzen“.",
+  "connectors.tgbiz.processingError":
+    "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
+  "connectors.whatsapp.tokenRefused":
+    "Meta hat das Zugriffstoken dieser Nummer abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle ein neues System-User-Token und wähle dann „Zugangsdaten ersetzen“. „Einrichtung prüfen“ fragt Meta erneut.",
   "connectors.tgbiz.approveAgain":
     "Telegram hat eine Änderung an dieser Verknüpfung gemeldet, zum Beispiel an den sichtbaren Chats oder den Rechten des Bots, oder eine neue Verknüpfung. Nachrichten werden erst gespeichert, wenn du die Verknüpfung erneut freigibst.",
   "connectors.tgbiz.changedOn":
@@ -14701,7 +14711,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
   "addChannel.zalo.consoleCreateHelp":
-    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jedes Kontakts lesen.",
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung (Quản lý người dùng) ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jedes Kontakts lesen.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
@@ -27105,14 +27115,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Bereits verbundene Nummern behalten ihre eigene Kopie des Secrets und empfangen weiter.",
   "oauthApp.meta.removeOthers":
     "Richte die App erneut ein, bevor du Nummern mit Meta verbindest.",
-  "oauthApp.meta.for": "Für „Mit Meta verbinden“ bei WhatsApp.",
+  "oauthApp.meta.for":
+    "Optional. Nur „Mit Meta verbinden“ nutzt sie. Eine von Hand eingetragene Nummer erfasst auch ohne sie.",
   "oauthApp.meta.setUp": "Meta-App einrichten",
-  "oauthApp.unlock.whatsapp": "WhatsApp-Nummern",
+  "oauthApp.unlock.whatsapp": "Mit Meta verbinden",
   "oauthApp.drawer.meta.title": "Meta-App einrichten",
   "oauthApp.drawer.meta.intro":
     "Registriere die App bei Meta und speichere hier App-ID, App-Secret und die ID der Embedded-Signup-Konfiguration.",
   "oauthApp.drawer.meta.value":
-    "Unternehmen verbinden ihre eigenen WhatsApp-Nummern über diese App mit {company}.",
+    "Unternehmen verbinden ihre eigenen WhatsApp-Nummern mit {company}, indem sie sich über diese App bei Meta anmelden. Eine von Hand eingetragene Nummer braucht sie nicht.",
   "oauthApp.drawer.meta.redirects":
     "Füge unter Facebook Login for Business jede Callback-Adresse unten zu „Valid OAuth Redirect URIs“ hinzu.",
   "oauthApp.drawer.meta.step1Title": "Meta-Business-App erstellen",

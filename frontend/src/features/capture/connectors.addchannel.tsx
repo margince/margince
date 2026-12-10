@@ -25,6 +25,7 @@ import { AccountFlow } from "./connectors.addchannel.account";
 import {
   type FlowOpener,
   type FlowPlace,
+  type FlowStepAt,
   useFlowAddress,
 } from "./connectors.addchannel.address";
 import { ZaloFlow } from "./connectors.addchannel.business";
@@ -138,7 +139,8 @@ export function useFlowHeldBy(opener: FlowOpener) {
   const flow = useFlowAddress();
   return {
     held: flow.place?.from === opener,
-    open: (channel: CustomerChannel) => flow.open(opener, channel),
+    open: (channel: CustomerChannel, at?: FlowStepAt) =>
+      flow.open(opener, channel, at),
   };
 }
 
