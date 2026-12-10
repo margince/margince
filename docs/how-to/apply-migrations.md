@@ -153,13 +153,13 @@ Run it when the app is not busy, and run `migrate up` again if it timed out.
 
 - `1790401426_bookings_reserve_their_exact_interval` builds the rule that stops two booking holds sharing time. It locks the whole activity table, and waits at most three seconds for that lock.
 
-## Migrations that are not safe to roll back
+## A rollback that changes what an older binary shows
 
-`1796645517_the_read_lists_drop_their_arrays` drops `proposal_ids` from `site_read` and `transcript_read`. It runs after
-the data task `core/1795796173_read_proposals_keyed` copied each list to `site_read_proposal` and `transcript_read_proposal`.
-Its down file adds both columns back empty, and does not fill them again, because that would write every read again. A binary
-that still reads the columns then shows each website and transcript read with no proposals, though the keyed tables keep
-them. To run an older binary, restore the database from a copy taken before the upgrade instead of rolling it back. A change made after the upgrade is not in that copy and is lost, so save a copy of the current database first.
+`1796645517_the_read_lists_drop_their_arrays` drops `proposal_ids` from `site_read` and `transcript_read`, after the data task `core/1795796173_read_proposals_keyed` copied each list to `site_read_proposal` and `transcript_read_proposal`. Its down file adds both columns back empty. Rolling back this one migration keeps every proposal that existed before it, because the keyed tables hold every list. Until you run `migrate up` again, every binary shows each website and transcript read with no proposals. A binary reads the columns while they exist.
+
+A binary from before `1795796173_a_read_keys_the_approvals_it_staged` writes new proposals only to the columns. `migrate up` then drops the columns at once, because the data task is recorded as complete and never runs again, so those proposals are lost. A later binary also writes the keyed rows, so nothing it writes is lost. Start the newer binary before you run `migrate up` again. An older binary names the columns, so its reads and writes fail once the columns are dropped.
+
+Rolling back `1795796173_a_read_keys_the_approvals_it_staged` too drops both keyed tables, and the columns are empty by then, so every proposal list is lost. Save a copy of the current database before you roll back either migration.
 
 ## Build an index while the app still writes
 
