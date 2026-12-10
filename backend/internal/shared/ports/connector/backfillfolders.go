@@ -18,9 +18,10 @@ type BackfillFolder struct {
 // BackfillFolderLister is the optional discovery step before a history import:
 // the folders this installation allows an owner to pick. Empty means none is
 // offered and the import reads what it always did. Read-only, like
-// ContainerLister.
+// ContainerLister. Like it, the bool says the walk stopped short of the whole
+// mailbox, so a picker never shows a bounded list as complete.
 type BackfillFolderLister interface {
-	ListBackfillFolders(ctx context.Context, auth Auth) ([]BackfillFolder, error)
+	ListBackfillFolders(ctx context.Context, auth Auth) ([]BackfillFolder, bool, error)
 }
 
 type backfillFoldersKey struct{}

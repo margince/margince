@@ -1,6 +1,7 @@
 import type { QueryKey } from "@tanstack/react-query";
 import type { EntityKind } from "./entity";
 import { LISTS_KEY } from "./listkeys";
+import { worklistKey } from "./workkeys";
 
 // Which cached reads render a record's timeline. Writing an activity has to
 // invalidate ALL of them, and they are not the same set for every record kind:
@@ -185,9 +186,14 @@ const DERIVED_FROM_RECORD: Record<string, (id: string) => QueryKey[]> = {
   contact: (id) => [recordListsKey("contact", id)],
   company: (id) => [recordListsKey("company", id)],
   lead: (id) => [recordListsKey("lead", id)],
-  // Keyed on the relationship's own id nowhere: what goes stale is the deal the
-  // edge names, and the edit form knows only the edge. The prefix covers it.
-  relationship: () => [DEAL_COVERAGE_KEY],
+  // What goes stale is the deal and the contact the edge names. The edit form
+  // knows only the edge, so prefixes cover them, as in `invalidateAfterEdge`.
+  relationship: () => [
+    DEAL_COVERAGE_KEY,
+    ["contact360"],
+    ["deal-status"],
+    worklistKey,
+  ],
   stage: () => [STAGE_CHANCES_KEY],
 };
 

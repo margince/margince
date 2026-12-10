@@ -345,9 +345,11 @@ it.each(["contact", "company", "lead", "deal", "project"] as const)(
     );
     await user.type(screen.getByRole("combobox"), "Acme");
     await user.click(await screen.findByText("Chosen record"));
-    expect(readRecents(me.user.id).entries).toEqual([
-      { kind: "record", entity_type: kind, id, label: "Chosen record" },
-    ]);
+    await waitFor(() =>
+      expect(readRecents(me.user.id).entries).toEqual([
+        { kind: "record", entity_type: kind, id, label: "Chosen record" },
+      ]),
+    );
     expect(view.close).toHaveBeenCalledOnce();
   },
 );

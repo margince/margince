@@ -86,7 +86,7 @@ func (a *httpAPI) MessageFolder(ctx context.Context, accessToken, msgID string) 
 	var out struct {
 		ParentFolderID string `json:"parentFolderId"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
 	}
-	q := url.Values{paramSelect: {"parentFolderId"}}
+	q := url.Values{paramSelect: {fieldParent}}
 	status, err := a.get(ctx, accessToken, a.root()+"/messages/"+url.PathEscape(msgID)+"?"+q.Encode(), nil, &out)
 	if status == http.StatusNotFound {
 		return "", false, nil
