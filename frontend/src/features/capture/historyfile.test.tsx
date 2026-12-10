@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
-import { BackfillPanel } from "./backfill";
+import { BackfillPanel, resumeErrorOf } from "./backfill";
 import { HistoryFileImport } from "./historyfile";
 
 type Preview = components["schemas"]["HistoryFilePreview"];
@@ -321,5 +321,101 @@ describe("the dialog around the file path", () => {
     expect(await screen.findByText("From file archive.pst.")).toBeTruthy();
     expect(screen.queryByText(en["backfill.resumeCta"])).toBeNull();
     expect(screen.getByText(en["backfill.restart"])).toBeTruthy();
+  });
+
+  it("continues a failed file run with its stored file and folders", async () => {
+    render(
+      <BackfillPanel
+        provider="graph"
+        connectionId="conn-1"
+        initial={{
+          state: "error",
+          file_name: "archive.pst",
+          file_ref: "ref-1",
+          folder_ids: ["11"],
+          resumable: true,
+          counts: { captured: 5, messages_scanned: 9 },
+        }}
+        onClose={() => undefined}
+      />,
+    );
+    await userEvent
+      .setup()
+      .click(await screen.findByText(en["backfill.resumeCta"]));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    const start = calls.find((c) =>
+      c.url.endsWith("file/start?connection_id=conn-1"),
+    );
+    expect(await start?.json()).toEqual({
+      file_ref: "ref-1",
+      folder_ids: ["11"],
+    });
+  });
+
+  it("shows why a continue was refused", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(
+          {
+            title: "x",
+            status: 409,
+            code: "backfill_running",
+            detail: "Gone.",
+          },
+          409,
+        ),
+      ),
+    );
+    render(
+      <BackfillPanel
+        provider="graph"
+        initial={{
+          state: "error",
+          file_name: "a.pst",
+          file_ref: "r",
+          resumable: true,
+        }}
+        onClose={() => undefined}
+      />,
+    );
+    await userEvent
+      .setup()
+      .click(await screen.findByText(en["backfill.resumeCta"]));
+    expect(await screen.findByText(/Gone\./)).toBeTruthy();
+  });
+
+  it("opens straight on the file step when asked", async () => {
+    render(
+      <BackfillPanel
+        provider="graph"
+        fileFirst
+        initial={{ state: "done" }}
+        onClose={() => undefined}
+      />,
+    );
+    expect(
+      await screen.findByLabelText(en["backfill.pstFileLabel"]),
+    ).toBeTruthy();
+  });
+
+  it("shows a refused continuation only for the file it named", () => {
+    const t = (key: string) => key;
+    const none = { error: null, isError: false };
+    const refused = {
+      error: new Error("x"),
+      isError: true,
+      variables: { fileRef: "old" },
+    };
+    expect(resumeErrorOf(none, refused, "old", t as never)).not.toBeNull();
+    expect(resumeErrorOf(none, refused, "new", t as never)).toBeNull();
+  });
+
+  it("hides a refused window start on a file run", () => {
+    const t = (key: string) => key;
+    const refusedStart = { error: new Error("x"), isError: true };
+    const none = { error: null, isError: false };
+    expect(resumeErrorOf(refusedStart, none, "ref", t as never)).toBeNull();
+    expect(resumeErrorOf(refusedStart, none, null, t as never)).not.toBeNull();
   });
 });
