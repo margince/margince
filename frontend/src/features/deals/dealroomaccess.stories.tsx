@@ -247,7 +247,9 @@ export const InviteRefused: Story = {
     await userEvent.type(dialog.getByLabelText(/^Name/), "Dana Buyer");
     await userEvent.type(dialog.getByLabelText(/^Email/), "not-an-email");
     await userEvent.click(dialog.getByRole("button", { name: "Invite" }));
-    await dialog.findByText("Enter an email address for Email.");
+    await dialog.findByText(
+      "Enter a full address for Email, like name@company.com.",
+    );
   },
 };
 
