@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/bounceresend"
 	"github.com/margince/margince/backend/internal/compose/mailprobe"
 	"github.com/margince/margince/backend/internal/compose/sendmetrics"
+	"github.com/margince/margince/backend/internal/compose/unsend"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -149,7 +150,7 @@ func (s *Server) applySendPath(pool *pgxpool.Pool) {
 		directed := newDirectedSendService(pool, send.Delivery, send)
 		s.directedSendHandlers = directedSendHandlers{directed: &directed}
 		s.directedSendHandlers.Handlers = bounceresend.Handlers{Resend: NewBounceResend(pool, send)}
-		s.unsendHandlers = newUnsendHandlers(pool, send)
+		s.unsendHandlers = unsendHandlers{unsend.Handlers{Unsend: NewUnsend(pool, send)}}
 	}
 	s.activitiesHandlers = s.activitiesHandlers.
 		WithPublicBaseURL(send.PublicBaseURL).

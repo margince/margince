@@ -90,8 +90,7 @@ func (s Service) CancelSending(ctx context.Context, id ids.UUID) (activities.Sch
 	}
 	defer release(ctx)
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := s.Sends.WithdrawUndeliveredTx(ctx, tx, id, s.stop)
-		return err
+		return s.Sends.WithdrawUndeliveredTx(ctx, tx, id, s.stop)
 	})
 	if err != nil {
 		return activities.ScheduledSend{}, err

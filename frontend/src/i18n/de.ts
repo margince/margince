@@ -23067,6 +23067,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.notSent": "Nicht gesendet",
+  "sched.notSentYet":
+    "Noch nicht gesendet. Margince versucht es erneut (Versuch {attempt} von {max}).",
+  "sched.notSentYetFirst": "Noch nicht gesendet. Margince versucht es gleich.",
+  "sched.status.notSentYet": "Noch nicht gesendet",
+  "sched.retryNow": "Jetzt erneut versuchen",
+  "sched.retryNowFor": "Jetzt erneut versuchen: {subject}",
+  "sched.cancelSending": "Senden abbrechen",
+  "sched.cancelSendingFor": "Senden abbrechen: {subject}",
+  "sched.retryingNow":
+    "Neuer Versuch läuft. Die Zeile zeigt, wie es weitergeht.",
+  "sched.sendingCancelled":
+    "Gestoppt. Die Nachricht liegt wieder in deinen Entwürfen.",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
   "sched.sentAgain":

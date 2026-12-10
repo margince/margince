@@ -49,6 +49,10 @@ var (
 		"This message was not written from a place that keeps drafts, so it cannot be stopped."}
 )
 
+// unsentCopyReason is the archive's recorded reason for the saved copy of a
+// message its sender stopped.
+const unsentCopyReason = "sender_stopped_delivery"
+
 // DeliveryStop stops the queued delivery of a message in the caller's
 // transaction. It belongs to comms and the job runner, which this module may
 // not import, so compose supplies it.
@@ -60,28 +64,19 @@ type DeliveryStop func(ctx context.Context, tx pgx.Tx, delivery ids.UUID) error
 // message to its sender's drafts. Only the human sender reaches it.
 //
 // A message whose handover has started is refused, because the provider may
-// already have it.
-func (s *Store) WithdrawUndeliveredTx(ctx context.Context, tx pgx.Tx, id ids.UUID, stop DeliveryStop) (ScheduledSend, error) {
+// already have it (waitingRefusal).
+func (s *Store) WithdrawUndeliveredTx(ctx context.Context, tx pgx.Tx, id ids.UUID, stop DeliveryStop) error {
 	if err := requireHumanSender(ctx); err != nil {
-		return ScheduledSend{}, err
-	}
-	if err := auth.RequireArchiveGrant(ctx, auth.ActivityArchive); err != nil {
-		return ScheduledSend{}, err
+		return err
 	}
 	row, delivery, err := lockWaitingDeliveryTx(ctx, tx, id)
 	if err != nil {
-		return ScheduledSend{}, err
-	}
-	if row.DeliveryHandoverStarted {
-		return ScheduledSend{}, ErrSendOnItsWay
+		return err
 	}
 	if err := stop(ctx, tx, delivery); err != nil {
-		return ScheduledSend{}, err
+		return err
 	}
-	if err := s.closeWithdrawnTx(ctx, tx, row); err != nil {
-		return ScheduledSend{}, err
-	}
-	return readScheduledSendTx(ctx, tx, id)
+	return s.closeWithdrawnTx(ctx, tx, row)
 }
 
 // requireHumanSender admits the signed-in human who may change activities. The
@@ -101,14 +96,20 @@ func (s *Store) WaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (
 	if err := requireHumanSender(ctx); err != nil {
 		return ids.UUID{}, err
 	}
-	row, delivery, err := lockWaitingDeliveryTx(ctx, tx, id)
-	if err != nil {
-		return ids.UUID{}, err
+	_, delivery, err := lockWaitingDeliveryTx(ctx, tx, id)
+	return delivery, err
+}
+
+// waitingRefusal says why a message's delivery cannot be stopped or hurried, or
+// nil when it waits for another attempt that has not begun the handover.
+func waitingRefusal(row ScheduledSend) error {
+	if row.Status != ScheduledStatusReleased || row.DeliveryStatus != "in_progress" || row.frozen.ChannelProvider != "" {
+		return ErrSendNotWaiting
 	}
 	if row.DeliveryHandoverStarted {
-		return ids.UUID{}, ErrSendOnItsWay
+		return ErrSendOnItsWay
 	}
-	return delivery, nil
+	return nil
 }
 
 // lockWaitingDeliveryTx locks a fired message the caller sent and returns it
@@ -125,8 +126,8 @@ func lockWaitingDeliveryTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (Schedul
 	if err != nil {
 		return ScheduledSend{}, ids.UUID{}, err
 	}
-	if row.Status != ScheduledStatusReleased || row.DeliveryStatus != "in_progress" || row.frozen.ChannelProvider != "" {
-		return ScheduledSend{}, ids.UUID{}, ErrSendNotWaiting
+	if err := waitingRefusal(row); err != nil {
+		return ScheduledSend{}, ids.UUID{}, err
 	}
 	var delivery ids.UUID
 	if err := tx.QueryRow(ctx, `SELECT `+currentDeliverySQL+` FROM scheduled_send WHERE id = $1`, id).Scan(&delivery); err != nil {
@@ -152,7 +153,7 @@ func (s *Store) closeWithdrawnTx(ctx context.Context, tx pgx.Tx, row ScheduledSe
 		map[string]any{fieldStatus: ScheduledStatusCancelled}); err != nil {
 		return err
 	}
-	if _, err := archiveActivityInTx(ctx, tx, ids.ActivityID{UUID: row.ActivityID}, nil, archiveOptions{}, s.now()); err != nil {
+	if _, err := archiveActivityInTx(ctx, tx, ids.ActivityID{UUID: row.ActivityID}, nil, collectArchiveOptions([]ArchiveOption{archiveUnsentCopy()}), s.now()); err != nil {
 		return err
 	}
 	return s.returnToDraftsTx(ctx, tx, row)

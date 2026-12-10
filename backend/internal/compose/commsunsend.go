@@ -38,22 +38,22 @@ func (s commsStager) CancelTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID)
 	return s.runner.CancelQueuedTx(ctx, tx, SendEmailArgs{}.Kind(), sendEmailDeliveryField, delivery)
 }
 
-// newUnsendHandlers builds "Try again now" and "Cancel sending" over the same
-// job runner the delivery stager queues with. A role whose delivery machinery
-// holds no runner serves neither, and both answer not-implemented.
-func newUnsendHandlers(pool *pgxpool.Pool, send SendPath) unsendHandlers {
+// NewUnsend builds "Try again now" and "Cancel sending" over the same job
+// runner the delivery stager queues with. It returns nil for a role whose
+// delivery machinery holds no runner, which serves neither verb.
+func NewUnsend(pool *pgxpool.Pool, send SendPath) *unsend.Service {
 	queued, ok := send.Delivery.(queuedDeliveryJobs)
 	if !ok {
-		return unsendHandlers{}
+		return nil
 	}
 	db := InstallationDB(pool)
-	return unsendHandlers{unsend.Handlers{Unsend: &unsend.Service{
+	return &unsend.Service{
 		Sends:      sendStore(pool, send),
 		Deliveries: comms.NewStore(db, time.Now, activities.NewStore(db)),
 		Leases:     consentGateFor(pool),
 		Jobs:       queued.queuedSendJobs(),
 		DB:         db,
-	}}}
+	}
 }
 
 // unsendHandlers shadows the generated stubs for the two delivery verbs.
