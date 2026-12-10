@@ -52,6 +52,7 @@ export function RenameViewAction({
   return (
     <>
       <Button
+        action="rename"
         onClick={() => {
           setRead(view);
           rename.reset();
@@ -121,6 +122,7 @@ export function DeleteViewAction({
   return (
     <>
       <Button
+        action="delete"
         variant="danger"
         onClick={() => {
           remove.reset();

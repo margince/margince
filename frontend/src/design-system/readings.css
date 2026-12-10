@@ -167,10 +167,21 @@
   outline-offset: 2px;
 }
 
-/* A chip that opens a panel is a button, which brings its own type and cursor. */
+/* A chip that opens a panel is a button, which brings its own type and cursor.
+   It answers the pointer as the access chip does (visibility.css): the edge
+   takes the accent while the pointer rests on it and while its panel is open. */
 button.chip {
   font: inherit;
   cursor: pointer;
+  transition: border-color var(--dur-state) var(--ease-out);
+}
+button.chip:hover:where(:not(:disabled, [aria-disabled="true"])),
+button.chip[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+button.chip:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 button.chip:disabled {
   opacity: 0.5;

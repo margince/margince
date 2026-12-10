@@ -8,6 +8,7 @@ import {
   appHref,
   CONSENT_PATH,
   EMBED_PATH,
+  followAppLink,
   isEmbedAddress,
   publishRecordAddress,
 } from "./recordaddress";
@@ -15,23 +16,74 @@ import { useRoute } from "./router";
 
 const DEAL = "01a00000-0000-7000-8000-000000000001";
 const CONTACT = "01a00000-0000-7000-8000-000000000002";
+const COMPANY = "01a00000-0000-7000-8000-000000000003";
 
 afterEach(() => {
   cleanup();
   history.replaceState(null, "", "/");
 });
 
-it("makes a legacy record address visible to fetchers without losing its view or history state", () => {
+// The bar names a record once, in its fragment. Its card path is for the
+// links a preview fetcher reads, never for the address the reader sees.
+it("keeps a record address at the root without losing its view or history state", () => {
   const state = { scrollEntry: "kept" };
   history.replaceState(state, "", `/#/deals/${DEAL}?from=worklist`);
   const view = renderHook(useRoute);
   expect(view.result.current).toMatchObject({ screen: "deals", id: DEAL });
-  expect(location.pathname).toBe(`/r/deals/${DEAL}`);
+  expect(location.pathname).toBe("/");
   expect(location.hash).toBe(`#/deals/${DEAL}?from=worklist`);
   expect(history.state).toMatchObject(state);
 });
 
-it("keeps the public card identity aligned when a hash link opens another record or leaves it", () => {
+it("moves a pasted card link to the root, keeping its query, fragment and history state", () => {
+  const state = { scrollEntry: "kept" };
+  history.replaceState(
+    state,
+    "",
+    `/r/companies/${COMPANY}?utm=chat#/companies/${COMPANY}/contacts`,
+  );
+  const view = renderHook(useRoute);
+  expect(view.result.current).toMatchObject({
+    screen: "companies",
+    id: COMPANY,
+  });
+  expect(location.pathname).toBe("/");
+  expect(location.search).toBe("?utm=chat");
+  expect(location.hash).toBe(`#/companies/${COMPANY}/contacts`);
+  expect(history.state).toMatchObject(state);
+});
+
+it("opens a record from a list link without putting its card path in the bar", () => {
+  history.replaceState(null, "", "/#/contacts");
+  const view = renderHook(useRoute);
+  const link = document.createElement("a");
+  link.href = appHref(`#/contacts/${CONTACT}`);
+  document.body.append(link);
+  const preventDefault = vi.fn();
+  act(() => {
+    followAppLink({
+      button: 0,
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      shiftKey: false,
+      defaultPrevented: false,
+      currentTarget: link,
+      preventDefault,
+    });
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  link.remove();
+  expect(preventDefault).toHaveBeenCalled();
+  expect(view.result.current).toMatchObject({
+    screen: "contacts",
+    id: CONTACT,
+  });
+  expect(location.pathname).toBe("/");
+  expect(location.hash).toBe(`#/contacts/${CONTACT}`);
+});
+
+it("keeps the bar at the root when a hash link opens another record or leaves it", () => {
   history.replaceState(null, "", `/#/deals/${DEAL}`);
   const view = renderHook(useRoute);
   act(() => {
@@ -42,7 +94,7 @@ it("keeps the public card identity aligned when a hash link opens another record
     screen: "contacts",
     id: CONTACT,
   });
-  expect(location.pathname).toBe(`/r/contacts/${CONTACT}`);
+  expect(location.pathname).toBe("/");
   act(() => {
     location.hash = "#/home";
     window.dispatchEvent(new HashChangeEvent("hashchange"));
@@ -69,14 +121,17 @@ it("gives native record links the same public destination without changing other
   expect(appHref("#/settings/account")).toBe("/#/settings/account");
 });
 
-it("restores a bare record address before routing without overwriting another hash", () => {
+it("restores a bare record address at the root without overwriting another hash", () => {
   history.replaceState(null, "", `/r/deals/${DEAL}`);
   const view = renderHook(useRoute);
   expect(view.result.current).toMatchObject({ screen: "deals", id: DEAL });
+  expect(location.pathname).toBe("/");
+  expect(location.hash).toBe(`#/deals/${DEAL}`);
   view.unmount();
   history.replaceState(null, "", `/r/deals/${DEAL}#/home`);
   const home = renderHook(useRoute);
   expect(home.result.current.screen).toBe("home");
+  expect(location.pathname).toBe("/");
 });
 
 const SLUG = "Ab3_x-9QrStUvWxYz0123456789abcd";

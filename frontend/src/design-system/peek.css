@@ -13,9 +13,19 @@
   color: var(--textSecondary);
 }
 /* The rows sit in the panel's own inset, so the first hairline runs the width
-   of the card under the head and the last row needs no air below it. */
+   of the card under the head and the last row needs no air below it. With no
+   head above it, the first row needs no air above it either, so the panel's
+   own inset is the space on both sides. */
 .peek-panel .overviewrow:first-child {
   border-block-start: 0;
+}
+.peek-panel > .overviewlist:first-child > .overviewrow:first-child {
+  padding-block-start: 0;
+}
+/* A peek row is read as one line: the mark, the name and the pill share its
+   centre, where a page card's rows keep their marks at the top. */
+.peek-panel .overviewrow {
+  align-items: center;
 }
 .peek-door {
   text-align: start;

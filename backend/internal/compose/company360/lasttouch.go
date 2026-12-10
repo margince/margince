@@ -94,7 +94,7 @@ func LastTouchFor(
 // whole-row projection would break every cached plan (gates/runtimeddlwholerow).
 // A predicate that reads another column fails the lasttouch tests at once.
 const lastTouchActivityColumns = "id, archived_at, assignee_id, audience, bulk_mail_attested, calendar_method, call_outcome," +
-	" counterparty_email, direction, forwarded_to_self, internal_mail_authorization, kind, meeting_status," +
+	" captured_by, counterparty_email, direction, forwarded_to_self, internal_mail_authorization, kind, meeting_status," +
 	" occurred_at, occurred_precision, origin, restricted_at, sender_is_machine, sent_by_colleague," +
 	" source_activity_id, source_system"
 
@@ -141,14 +141,16 @@ func lastTouchQuery(ctx context.Context, companyIDs []ids.CompanyID, now time.Ti
 	if err != nil {
 		return "", nil, err
 	}
-	// The direction clocks are the roll-up of the employees' own clocks: an
-	// employee wrote it, or it reached one. Activity filed on the account alone
-	// moves only the last contact. Both skip automatic mail (DirectionClockSQL).
+	// The direction clocks are the roll-up of the employees' own clocks, by the
+	// contact page's rules: an employee wrote it, or it reached one. Activity
+	// filed on the account alone moves only the last contact, and an inbound row
+	// no employee can be shown to have written moves neither.
+	theirs := employeeSQL(relstrength.TheyWroteSQL("emp.contact_id", "a"))
 	return fmt.Sprintf(`
 		WITH reach AS MATERIALIZED (`+activities.CompanyReachedActivities(wantedPos)+`),
 		readable_activity AS MATERIALIZED (%[11]s), roster AS MATERIALIZED (%[12]s), touched AS (
 		  SELECT reach.company_id, a.id, a.occurred_at, a.occurred_precision, a.kind,
-		         %[5]s AND %[7]s AS they_wrote, %[5]s AND %[8]s AS we_wrote,
+		         %[7]s AS they_wrote, %[5]s AND %[8]s AS we_wrote,
 		         %[6]s AS is_interaction
 		  %[2]s
 		), clocks AS (
@@ -171,8 +173,8 @@ func lastTouchQuery(ctx context.Context, companyIDs []ids.CompanyID, now time.Ti
 		LEFT JOIN last_contact lc ON lc.company_id = %[1]s.id
 		WHERE %[1]s.id = ANY($%[3]d) AND %[1]s.archived_at IS NULL AND (%[4]s)`,
 		lastTouchCompanyAlias, touched, wantedPos, visible,
-		relstrength.DirectionClockSQL("a", nowAt), relstrength.InteractionCountsSQL("a", nowAt),
-		employeeSQL(relstrength.TheyWroteSQL("emp.contact_id", "a")),
+		relstrength.DirectionClockSQL("a", nowAt), relstrength.ExchangeSQL("a", nowAt, theirs),
+		relstrength.HeardFromSQL("a", nowAt, theirs),
 		employeeSQL(relstrength.WeWroteSQL("a")+" AND "+employeeReachedSQL),
 		occurredday.LatestPrecisionSQL("", "they_wrote"), occurredday.LatestPrecisionSQL("", "we_wrote"), readable, roster), args, nil
 }

@@ -4,7 +4,10 @@
 import type { components } from "../api/schema";
 import { GeneratedText } from "../design-system/generatedtext";
 import { NoteMarkdown } from "../design-system/markdown";
-import { ReaderRendering } from "../design-system/readerrendering";
+import {
+  ReaderRendering,
+  TranslateToggle,
+} from "../design-system/readerrendering";
 import { useLocale, useT } from "../i18n";
 import { useMe } from "../lib/session";
 import { displayedBody, displayedSubject } from "../lib/systemdisplay";
@@ -41,20 +44,30 @@ export function TaskDetailReading({ task }: Readonly<{ task: Activity }>) {
         activityId={task.id}
         sourceVersion={task.version ?? undefined}
         language={automatic || display?.body ? locale : task.language}
-        note
       >
-        {task.body && (
-          <div className="t-body task-detail-body">
-            <GeneratedText
-              activityId={task.id}
-              display={display}
-              part="body"
-              renderText={(text) => <NoteMarkdown source={text} />}
-            >
-              <NoteMarkdown source={displayedBody(task) ?? task.body} />
-            </GeneratedText>
-          </div>
-        )}
+        {(view) =>
+          task.body && (
+            <div className="t-body task-detail-body">
+              <GeneratedText
+                activityId={task.id}
+                display={display}
+                part="body"
+                renderText={(text) => <NoteMarkdown source={text} />}
+              >
+                {view.press ? (
+                  <div className="readerrendering__flow">
+                    <NoteMarkdown
+                      source={view.body ?? displayedBody(task) ?? task.body}
+                    />
+                    <TranslateToggle {...view.press} />
+                  </div>
+                ) : (
+                  <NoteMarkdown source={displayedBody(task) ?? task.body} />
+                )}
+              </GeneratedText>
+            </div>
+          )
+        }
       </ReaderRendering>
     </>
   );

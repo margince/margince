@@ -6,7 +6,6 @@ import { bucketLabel } from "../../lib/bucketlabel";
 import { directionSentence } from "./contactrail";
 import { contactDims, contactVerdict } from "./contactstanding";
 import {
-  contactFigures,
   contactGap,
   contactTimelineEvents,
   type StandingWords,
@@ -88,7 +87,7 @@ describe("contactVerdict", () => {
     ["re_engaged", "success"],
     ["thin_relationship", "neutral"],
   ])(
-    "reads the %s rung in %s, without repeating the Next bar's reason",
+    "reads the %s rung in %s, without repeating the step's reason",
     (rule, tone) => {
       const verdict = contactVerdict(
         { ...VIEW, moment: moment(rule), strength: strength("strong", 80) },
@@ -171,7 +170,7 @@ describe("contactVerdict", () => {
     [
       "overdue_promise",
       [{ kind: "replied_after_gap", at: AS_OF, days: 30 }],
-      "They replied after 30 quiet days.",
+      "First message after 30 days without contact.",
     ],
     [
       "re_engaged",
@@ -330,9 +329,9 @@ describe("contactDims", () => {
     );
     expect(dims.map((dim) => [dim.key, dim.value, dim.sub, dim.tone])).toEqual([
       ["promises", "1 overdue", "of 2 open · Promise c-1", "danger"],
-      ["exchange", "4 in · 6 out", "Last 90 days", "success"],
+      ["exchange", "4 received · 6 sent", "Last 90 days", "success"],
       // One colleague in touch is a single thread, not coverage.
-      ["reach", "1 colleague in touch", "Lena Fischer", "warning"],
+      ["reach", "1 colleague", "Lena Fischer", "warning"],
     ]);
   });
 
@@ -363,7 +362,7 @@ describe("contactDims", () => {
       sub: "of 1 open · Call Dana back",
     });
     expect(contactTimelineEvents(view, words)).toMatchObject([
-      { title: "Commitment due", kind: "late" },
+      { title: "Call Dana back", noun: "Commitment due", kind: "late" },
     ]);
   });
 
@@ -510,7 +509,7 @@ describe("contactDims", () => {
       "en",
     );
     expect(dims.find((dim) => dim.key === "reach")).toMatchObject({
-      value: "No colleague in touch",
+      value: "None",
       tone: "neutral",
     });
   });
@@ -542,7 +541,7 @@ describe("contactDims", () => {
 
     it("names a colleague who wrote without a reply after those in touch", () => {
       expect(reach([inTouch, colleague("Carl Writer", {})])).toMatchObject({
-        value: "1 colleague in touch",
+        value: "1 colleague",
         sub: "Bea Owner · also wrote: Carl Writer",
         tone: "warning",
       });
@@ -551,12 +550,12 @@ describe("contactDims", () => {
     it("does not name a colleague who was only copied", () => {
       expect(
         reach([inTouch, colleague("Cleo Copied", { sent_90d: 0 })]),
-      ).toMatchObject({ value: "1 colleague in touch", sub: "Bea Owner" });
+      ).toMatchObject({ value: "1 colleague", sub: "Bea Owner" });
     });
 
     it("reads no two-way contact when colleagues only wrote", () => {
       expect(reach([colleague("Carl Writer", {})])).toMatchObject({
-        value: "No two-way contact",
+        value: "None yet",
         sub: "Carl Writer wrote, no reply yet",
         tone: "neutral",
       });
@@ -565,7 +564,7 @@ describe("contactDims", () => {
     it("treats a missing sent_90d as not written", () => {
       expect(
         reach([colleague("Old Payload", { sent_90d: undefined })]),
-      ).toMatchObject({ value: "No colleague in touch", sub: undefined });
+      ).toMatchObject({ value: "None", sub: undefined });
     });
   });
 
@@ -577,7 +576,7 @@ describe("contactDims", () => {
     );
     expect(dims.map((dim) => [dim.value, dim.tone])).toEqual([
       ["None open", "neutral"],
-      ["No colleague in touch", "neutral"],
+      ["None", "neutral"],
     ]);
   });
 
@@ -589,73 +588,6 @@ describe("contactDims", () => {
         "en",
       ),
     ).toEqual([]);
-  });
-});
-
-describe("contactFigures", () => {
-  it("reads the four cells from the 360, never an empty value", () => {
-    const figures = contactFigures(
-      {
-        ...VIEW,
-        last_inbound_at: "2026-08-01T09:00:00Z",
-        last_outbound_at: "2026-07-20T09:00:00Z",
-        activities: {
-          data: [
-            {
-              occurred_precision: "instant",
-              offers_email: false,
-              id: "a-1",
-              kind: "email",
-              subject: "Re: retrofit timeline",
-              occurred_at: "2026-08-01T09:00:00Z",
-              is_done: true,
-              source: "gmail",
-              captured_by: "connector:gmail",
-              created_at: "2026-08-01T09:00:00Z",
-              updated_at: "2026-08-01T09:00:00Z",
-              email_summary: {
-                activity_id: "a-1",
-                occurred_at: "2026-08-01T09:00:00Z",
-                occurred_precision: "instant",
-                version: 1,
-                direction: "inbound",
-                display_status: "team",
-                move: "needs_reply",
-                attachment_count: 0,
-              },
-            },
-          ],
-          page: { has_more: false },
-        },
-        commercial: { committee: [], related_deals: [] },
-      },
-      words,
-    );
-    expect(figures.map((cell) => [cell.key, cell.value, cell.tone])).toEqual([
-      ["lastReply", "1 Aug", "neutral"],
-      ["unanswered", "1 email", "warning"],
-      ["openDeal", "None", "neutral"],
-      ["nextMeeting", "None scheduled", "neutral"],
-    ]);
-    expect(figures[0]?.detail).toBe("12 days ago");
-  });
-
-  it("says a withheld section is not shown rather than none", () => {
-    const figures = contactFigures(
-      {
-        ...VIEW,
-        sections_omitted: [
-          "last_touch",
-          "activities",
-          "commercial",
-          "next_meeting",
-        ],
-      },
-      words,
-    );
-    expect(new Set(figures.map((cell) => cell.value))).toEqual(
-      new Set([t("record.notShown")]),
-    );
   });
 });
 
@@ -676,7 +608,7 @@ describe("the timeline", () => {
       words,
     );
     expect(events.map((event) => [event.title, event.kind])).toEqual([
-      ["Commitment due", "late"],
+      ["Promise c-1", "late"],
       ["Dana Buyer wrote", "last"],
       ["Walkthrough", "ahead"],
     ]);
@@ -729,7 +661,7 @@ describe("the timeline", () => {
     ).toEqual({
       from: "2026-08-01T09:00:00Z",
       title: "12 days",
-      sub: "since last recorded contact exchange",
+      sub: "since last contact",
     });
   });
 

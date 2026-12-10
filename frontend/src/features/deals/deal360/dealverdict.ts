@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { StandingVerdict } from "../../../design-system/howitstands";
 import { activityDayNearYear } from "../../../format/activitywhen";
 import { formatNumber } from "../../../format/format";
 import { formatDayMonthNearYear } from "../../../format/format.dates";
 import { type Locale, type Translator, translatePlural } from "../../../i18n";
+import type { StandingVerdict } from "../../../lib/standingverdict";
 import { closeWords } from "./dealheaderfacts";
 import { closeTone, type DealStandingInputs, waitHolds } from "./dealstanding";
 import { daysWaiting, waitingSince } from "./dealwaiting";
@@ -100,13 +100,6 @@ function recordedVerdict(
         date: day(deal.expected_close_date),
       }),
       tone: "warning",
-    };
-  }
-  if (!deal.last_activity_at) {
-    return {
-      word: t("deal.verdict.notStarted"),
-      sentence: t("deal.verdict.nothingFiled"),
-      tone: "neutral",
     };
   }
   return undefined;

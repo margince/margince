@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { LogOut } from "lucide-react";
 import { useExitAsking } from "../components/unsaved";
+import { ActionGlyph } from "../design-system/actionicons";
 import { Callout } from "../design-system/callout";
 import { useT } from "../i18n";
 import { problemMessageOf } from "../lib/problem";
@@ -27,7 +27,7 @@ export function SignOutRow({ seat }: Readonly<{ seat: RowSeat }>) {
         disabled={logout.isPending}
         onClick={() => askFirst(() => logout.mutate())}
       >
-        <LogOut size={15} aria-hidden />
+        <ActionGlyph action="signOut" />
         {t("shell.signOutAria")}
       </button>
       {/* A refused sign-out is the one failure here a reader must not have to

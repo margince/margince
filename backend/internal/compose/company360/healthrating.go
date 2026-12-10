@@ -166,7 +166,8 @@ func (a *assembly) readableMeetings() (last, next *occurredday.Moment, err error
 // called off is the last one met, outcome recorded or not. The future arm reads
 // relstrength.MeetingAheadSQL, so a canceled meeting or a no-show is in
 // neither. Nil is "no meeting on record", a fact about the reading and not a
-// claim that none happened. The caller may hold no scope over the activity.
+// claim that none happened. A meeting counts only when this reader may open it,
+// as the page's next-meeting read counts it.
 func (a *assembly) meetingsAround() (last, next *occurredday.Moment, err error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -182,10 +183,16 @@ func (a *assembly) meetingsAround() (last, next *occurredday.Moment, err error) 
 	// The body of work, on the same terms as every other activity read on this
 	// page: a page narrowed to one project must not rate its health from
 	// another project's meeting.
-	where := fmt.Sprintf(`a.kind = 'meeting' AND a.archived_at IS NULL AND %s AND %s`,
+	reached := fmt.Sprintf(`SELECT a.id FROM activity a WHERE a.kind = 'meeting' AND a.archived_at IS NULL AND %s AND %s`,
 		activityScope, activities.CompanyLinkedActivityExists(companyPos)) + a.opts.projectScope(arg)
+	openable, err := auth.ContentReadableActivitiesSQL(a.ctx, reached, arg)
+	if err != nil {
+		return nil, nil, err
+	}
+	where := auth.ContentReadableMember("a.id", "openable_meeting")
 	now := fmt.Sprintf("$%d", nowPos)
 	rows, err := a.tx.Query(a.ctx, fmt.Sprintf(`
+		WITH openable_meeting AS MATERIALIZED (%[5]s)
 		(SELECT 'last' AS side, a.occurred_at, a.occurred_precision FROM activity a
 		  WHERE %[1]s AND %[2]s
 		  ORDER BY a.occurred_at DESC, a.id DESC LIMIT 1)
@@ -193,7 +200,7 @@ func (a *assembly) meetingsAround() (last, next *occurredday.Moment, err error) 
 		(SELECT 'next', a.occurred_at, a.occurred_precision FROM activity a
 		  WHERE %[1]s AND %[3]s
 		  ORDER BY %[4]s, a.id LIMIT 1)`,
-		where, relstrength.MeetingInTouchSQL("a", now), relstrength.MeetingAheadSQL("a", now), occurredday.StartSQL("a")), args...)
+		where, relstrength.MeetingInTouchSQL("a", now), relstrength.MeetingAheadSQL("a", now), occurredday.StartSQL("a"), openable), args...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read the account's meetings: %w", err)
 	}

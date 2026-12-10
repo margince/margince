@@ -20,8 +20,11 @@ import {
 } from "../../testing/story-utils";
 import { DealAside } from "./dealaside";
 
+const TEAM_SECTION = en["record.details.team"];
+
 // Each details section of the deal offers one Edit, which opens only the
-// fields that section shows and saves them through the deal's one write.
+// fields that section shows and saves them through the deal's one write. The
+// sections are About, the team, and More details, which starts folded.
 
 type Deal = components["schemas"]["Deal"];
 
@@ -96,6 +99,33 @@ async function openSection(
   return screen.findByRole("dialog", { name });
 }
 
+// More details is folded until opened; its body holds the rows it folds.
+async function openMoreDetails(
+  user: ReturnType<typeof userEvent.setup>,
+  label: string = en["record.details.more"],
+) {
+  const summary = () =>
+    screen.findByText(label, { selector: ".disclosure-label" });
+  await user.click(await summary());
+  const body = (await summary())
+    .closest(".recorddetails-fold")
+    ?.querySelector(".disclosure-body");
+  if (!(body instanceof HTMLElement)) {
+    throw new Error("More details has no body");
+  }
+  return within(body);
+}
+
+const ABOUT_FIELDS = [
+  en["create.amount"],
+  en["create.currency"],
+  en["create.expectedClose"],
+  en["deal.winProbability"],
+  en["deal.priority"],
+  en["deal.motion"],
+  en["deal.waitUntil"],
+];
+
 function labels(dialog: HTMLElement): string[] {
   return (
     [...dialog.querySelectorAll("label, legend")]
@@ -107,7 +137,7 @@ function labels(dialog: HTMLElement): string[] {
 
 it("offers one Edit per section to a reader who may change the deal", async () => {
   mount(["read", "update"]);
-  for (const section of ["About", "Value", "Ownership", "Registration"]) {
+  for (const section of ["About", TEAM_SECTION, "More details"]) {
     expect(
       await screen.findByRole("button", { name: `Edit ${section}` }),
     ).toHaveTextContent(en["record.edit"]);
@@ -118,50 +148,39 @@ it("offers one Edit per section to a reader who may change the deal", async () =
 
 it("offers no Edit to a reader without the update grant", async () => {
   mount(["read"]);
-  await screen.findByRole("region", { name: "Value" });
+  await screen.findByRole("region", { name: "About" });
   expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Change / })).toBeNull();
 });
 
-it("opens About and Value each with only the fields that section shows", async () => {
+it("opens About with the money and forecast fields it shows", async () => {
   const user = userEvent.setup();
   mount(["read", "update"]);
   const about = await openSection(user, "About");
-  expect(labels(about)).toEqual([
-    en["create.expectedClose"],
-    en["deal.winProbability"],
-    en["deal.waitUntil"],
-    en["deal.motion"],
-    en["deal.priority"],
-  ]);
-  await user.click(within(about).getByRole("button", { name: "Cancel" }));
-  const value = await openSection(user, "Value");
-  expect(labels(value)).toEqual([
-    en["create.amount"],
-    en["deal.expectedArr"],
-    en["create.currency"],
-  ]);
+  expect(labels(about)).toEqual(ABOUT_FIELDS);
 });
 
-it("keeps every section within a small dialog's fields", async () => {
+// About holds seven fields, so it opens as a drawer; the others stay small.
+it("keeps the team and More details within a small dialog's fields", async () => {
   const user = userEvent.setup();
   mount(["read", "update"]);
-  for (const section of ["About", "Value", "Ownership", "Registration"]) {
+  for (const section of [TEAM_SECTION, "More details"]) {
     const dialog = await openSection(user, section);
     expect(labels(dialog).length).toBeLessThanOrEqual(FORM_DIALOG_MAX_FIELDS);
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   }
 });
 
-it("opens Ownership with the owner and Registration with the acquisition source", async () => {
+it("opens the team with the owner and More details with the source, ARR and tags", async () => {
   const user = userEvent.setup();
   mount(["read", "update"]);
-  const ownership = await openSection(user, "Ownership");
-  expect(labels(ownership)).toEqual([en["list.owner"]]);
-  await user.click(within(ownership).getByRole("button", { name: "Cancel" }));
-  const registration = await openSection(user, "Registration");
-  expect(labels(registration)).toEqual([
+  const team = await openSection(user, TEAM_SECTION);
+  expect(labels(team)).toEqual([en["list.owner"]]);
+  await user.click(within(team).getByRole("button", { name: "Cancel" }));
+  const more = await openSection(user, "More details");
+  expect(labels(more)).toEqual([
     en["deal.acquisitionSource"],
+    en["deal.expectedArr"],
     en["tags.panelTitle"],
   ]);
 });
@@ -169,11 +188,11 @@ it("opens Ownership with the owner and Registration with the acquisition source"
 it("saves a changed value as that field alone, in one PATCH against the version shown", async () => {
   const user = userEvent.setup();
   const sent = mount(["read", "update"]);
-  const value = await openSection(user, "Value");
-  const amount = within(value).getByRole("textbox", { name: "Value" });
+  const about = await openSection(user, "About");
+  const amount = within(about).getByRole("textbox", { name: "Value" });
   await user.clear(amount);
   await user.type(amount, "52000");
-  await user.click(within(value).getByRole("button", { name: "Save" }));
+  await user.click(within(about).getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(sent).toEqual([
       {
@@ -183,7 +202,7 @@ it("saves a changed value as that field alone, in one PATCH against the version 
     ]),
   );
   await waitFor(() =>
-    expect(screen.queryByRole("dialog", { name: "Value" })).toBeNull(),
+    expect(screen.queryByRole("dialog", { name: "About" })).toBeNull(),
   );
 });
 
@@ -217,12 +236,11 @@ it("names an open deal's close day as the forecast field and a decided one's as 
 it("shows the ARR an offer set in its currency, locked with the reason", async () => {
   const user = userEvent.setup();
   mount(["read", "update"], { ...deal, arr_source_offer_id: "o1" });
-  const value = await openSection(user, "Value");
-  expect(within(value).getByRole("textbox", { name: "Value" })).toBeTruthy();
+  const more = await openSection(user, "More details");
   expect(
-    within(value).queryByRole("textbox", { name: en["deal.expectedArr"] }),
+    within(more).queryByRole("textbox", { name: en["deal.expectedArr"] }),
   ).toBeNull();
-  const arr = within(value).getByRole("group", {
+  const arr = within(more).getByRole("group", {
     name: en["deal.expectedArr"],
   });
   expect(arr).toHaveTextContent("€12,000");
@@ -233,9 +251,13 @@ it("shows the ARR an offer set in its currency, locked with the reason", async (
 it("offers no money to change beside a masked currency", async () => {
   const shown: Deal = { ...deal, masked_fields: ["currency"] };
   delete shown.currency;
+  const user = userEvent.setup();
   mount(["read", "update"], shown);
-  await screen.findByRole("button", { name: "Edit About" });
-  expect(screen.queryByRole("button", { name: "Edit Value" })).toBeNull();
+  const about = await openSection(user, "About");
+  expect(within(about).queryByRole("textbox", { name: "Value" })).toBeNull();
+  expect(
+    within(about).queryByRole("textbox", { name: en["create.expectedClose"] }),
+  ).toBeTruthy();
 });
 
 const fleet = () =>
@@ -251,47 +273,41 @@ const fleet = () =>
     withheld: false,
   });
 
-it("changes tags through Registration's Edit, leaving the row a reading", async () => {
+it("changes tags through More details' Edit, leaving the row a reading", async () => {
   const user = userEvent.setup();
   mount(["read", "update"], deal, "en", fleet);
-  const registration = await screen.findByRole("region", {
-    name: en["record.registration"],
-  });
-  expect(await within(registration).findByText("Fleet")).toBeTruthy();
+  const more = await openMoreDetails(user);
+  expect(await more.findByText("Fleet")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Add tag" })).toBeNull();
-  const dialog = await openSection(user, "Registration");
+  const dialog = await openSection(user, "More details");
   await user.click(within(dialog).getByRole("button", { name: "Change Tags" }));
   const editor = await screen.findByRole("dialog", {
     name: en["tags.panelTitle"],
   });
   expect(within(editor).getByRole("button", { name: "Add tag" })).toBeTruthy();
   expect(
-    screen.queryByRole("dialog", { name: en["record.registration"] }),
+    screen.queryByRole("dialog", { name: en["record.details.more"] }),
   ).toBeNull();
 });
 
 it("offers a reader without the update grant no tag verb", async () => {
+  const user = userEvent.setup();
   mount(["read"], deal, "en", fleet);
-  const registration = await screen.findByRole("region", {
-    name: en["record.registration"],
-  });
-  expect(await within(registration).findByText("Fleet")).toBeTruthy();
+  const more = await openMoreDetails(user);
+  expect(await more.findByText("Fleet")).toBeTruthy();
   expect(
-    screen.queryByRole("button", { name: "Edit Registration" }),
+    screen.queryByRole("button", { name: "Edit More details" }),
   ).toBeNull();
   expect(screen.queryByRole("button", { name: "Add tag" })).toBeNull();
 });
 
 it("says withheld tags are withheld rather than none", async () => {
+  const user = userEvent.setup();
   mount(["read", "update"], deal, "en", () =>
     jsonResponse({ data: [], withheld: true }),
   );
-  const registration = await screen.findByRole("region", {
-    name: en["record.registration"],
-  });
-  expect(
-    await within(registration).findByText(en["tags.withheld"]),
-  ).toBeTruthy();
+  const more = await openMoreDetails(user);
+  expect(await more.findByText(en["tags.withheld"])).toBeTruthy();
 });
 
 it("claims nothing about the tags when their read fails", async () => {
@@ -299,9 +315,12 @@ it("claims nothing about the tags when their read fails", async () => {
   mount(["read", "update"], deal, "en", () =>
     jsonResponse({ detail: "down" }, 500),
   );
-  const dialog = await openSection(user, "Registration");
+  const dialog = await openSection(user, "More details");
   await waitFor(() =>
-    expect(labels(dialog)).toEqual([en["deal.acquisitionSource"]]),
+    expect(labels(dialog)).toEqual([
+      en["deal.acquisitionSource"],
+      en["deal.expectedArr"],
+    ]),
   );
   expect(
     screen.queryByText(en["tags.panelTitle"], { selector: "dt" }),
@@ -317,9 +336,9 @@ it.each([
   const user = userEvent.setup();
   const sent = mount(["read", "update"], deal, "de");
   await user.click(
-    await screen.findByRole("button", { name: "Wert bearbeiten" }),
+    await screen.findByRole("button", { name: "Überblick bearbeiten" }),
   );
-  const dialog = await screen.findByRole("dialog", { name: "Wert" });
+  const dialog = await screen.findByRole("dialog", { name: "Überblick" });
   const amount = within(dialog).getByRole("textbox", { name: "Wert" });
   expect((amount as HTMLInputElement).value).toBe("48000,00");
   await user.clear(amount);
@@ -375,7 +394,9 @@ it("says the owner left and opens Ownership from the note's action", async () =>
   await user.click(
     screen.getByRole("button", { name: en["deal.owner.choose"] }),
   );
-  expect(await screen.findByRole("dialog", { name: "Ownership" })).toBeTruthy();
+  expect(
+    await screen.findByRole("dialog", { name: TEAM_SECTION }),
+  ).toBeTruthy();
 });
 
 it("gives a reader who may not edit the sentence and no action", async () => {
@@ -400,12 +421,12 @@ it("says nothing for an owner who is still here or a deal with no owner", async 
     undefined,
     here,
   );
-  await screen.findByRole("region", { name: "Ownership" });
+  await screen.findByRole("region", { name: TEAM_SECTION });
   await screen.findByText("Ada Here");
   expect(screen.queryByText(/This needs a new owner/)).toBeNull();
   cleanup();
   mount(["read", "update"], deal, "en", undefined, gone);
-  await screen.findByRole("region", { name: "Ownership" });
+  await screen.findByRole("region", { name: TEAM_SECTION });
   expect(screen.queryByText(/This needs a new owner/)).toBeNull();
 });
 
@@ -417,7 +438,7 @@ it("shows no note on an archived deal, which cannot be handed over", async () =>
     undefined,
     gone,
   );
-  await screen.findByRole("region", { name: "Ownership" });
+  await screen.findByRole("region", { name: TEAM_SECTION });
   await screen.findByText(/Shay Left/);
   expect(screen.queryByText(/This needs a new owner/)).toBeNull();
 });
@@ -434,7 +455,7 @@ it("drops the note once the deal is saved with a new owner", async () => {
   await user.click(
     await screen.findByRole("button", { name: en["deal.owner.choose"] }),
   );
-  const dialog = await screen.findByRole("dialog", { name: "Ownership" });
+  const dialog = await screen.findByRole("dialog", { name: TEAM_SECTION });
   await user.click(within(dialog).getByRole("combobox"));
   await user.click(await screen.findByRole("option", { name: /Ada Here/ }));
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -454,20 +475,17 @@ it("drops the note once the deal is saved with a new owner", async () => {
 });
 
 it.each([
-  ["en", "Registration", "Recorded by", "Source"],
-  ["de", "Registrierung", "Erfasst von", "Quelle"],
+  ["en", "More details", "Added by", "Source"],
+  ["de", "Weitere Angaben", "Hinzugefügt von", "Quelle"],
 ] as const)(
-  "names who recorded the deal under Registration in %s, with no Source row",
-  async (locale, group, recordedBy, source) => {
+  "names who added the deal under More details in %s, with no Source row",
+  async (locale, group, addedBy, source) => {
+    const user = userEvent.setup();
     mount(["read"], deal, locale);
 
-    const registration = within(
-      await screen.findByRole("region", { name: group }),
-    );
-    const terms = registration
-      .getAllByRole("term")
-      .map((term) => term.textContent);
-    expect(terms).toContain(recordedBy);
+    const more = await openMoreDetails(user, group);
+    const terms = more.getAllByRole("term").map((term) => term.textContent);
+    expect(terms).toContain(addedBy);
     expect(terms).not.toContain(source);
   },
 );

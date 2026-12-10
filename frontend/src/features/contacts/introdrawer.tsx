@@ -167,7 +167,6 @@ export function IntroDrawer({
           {(control) => (
             <Textarea
               {...control}
-              rows={3}
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);
@@ -183,7 +182,6 @@ export function IntroDrawer({
           {(control) => (
             <Textarea
               {...control}
-              rows={3}
               value={value}
               onChange={(e) => setValue(e.target.value)}
             />
@@ -196,7 +194,6 @@ export function IntroDrawer({
           {(control) => (
             <Textarea
               {...control}
-              rows={5}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />

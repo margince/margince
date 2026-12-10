@@ -191,7 +191,7 @@ export function LeadHistoryTab({
 
 /**
  * The newest unanswered thing the lead sent, the form that brought them
- * included. The Overview's Next bar shows it with its History row's verbs.
+ * included. The Overview's Focus card shows it with its History row's verbs.
  */
 export function LeadLatestInbound({
   latest,
@@ -207,7 +207,7 @@ export function LeadLatestInbound({
       latest={latest}
       entityType="lead"
       entityId={leadId}
-      // The Next bar reads the lead's own next task, which a new task moves.
+      // The Focus card reads the lead's own next task, which a new task moves.
       refreshKeys={[leadKey(leadId)]}
       actions={(activity) => (
         <RowAnswerActions

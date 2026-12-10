@@ -1,5 +1,6 @@
-/* RecordDetails: each group is a pane one step up the ladder, a bold label over
-   a flat `FactList`. The footnote shares the shape; "Show more" stays bare. */
+/* RecordDetails: one panel per section under a record's head, stacked closer
+   than a feed's cards, since a detail is a glance. The column is narrow, so a
+   panel pays the card's inset rather than the pane's. */
 
 .recorddetails {
   display: flex;
@@ -7,39 +8,58 @@
   gap: var(--space-3);
   min-inline-size: 0;
 }
-.recorddetails-group,
-.recorddetails-note {
-  padding: var(--space-3);
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-md);
+.recorddetails-panel {
+  min-inline-size: 0;
 }
+.recorddetails-panel > .panel-head-flat {
+  padding: var(--padCard) var(--padCard) var(--space-3);
+}
+.recorddetails-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: 0 var(--padCard) var(--padCard);
+}
+/* A fact left alone on its line takes the whole line, so a name never wraps
+   beside an empty cell. */
+.recorddetails .factlist-grid > .factlist-row:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.recorddetails-empty {
+  margin: 0;
+  color: var(--textSecondary);
+}
+
+/* A section inside a fold: its label in the group role, its Edit at the end. */
 .recorddetails-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-inline-size: 0;
+}
+.recorddetails-group + .recorddetails-group {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--groundSeam);
 }
 .recorddetails-labelline {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  margin-block-end: var(--space-1);
-}
-.recorddetails-labelline:last-child {
-  margin-block-end: 0;
 }
 /* Scoped under the line so it outranks the heading's own size rule. */
 .recorddetails-labelline > .recorddetails-label.heading {
   font: var(--fontBodySmall);
-  font-weight: var(--fontWeightBold);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
 }
 .recorddetails-labelline > .btn.recorddetails-edit {
   margin-inline-start: auto;
-  padding-block: 0;
-  font: var(--fontBodySmall);
 }
-/* A thumb gets a 44px target from a layer that draws nothing, so the line keeps its height.
-   Below, it stops at the first row (the line's margin and the group's gap); the rest goes above. */
+.btn.recorddetails-edit {
+  padding-block: 0;
+}
+/* A thumb gets a 44px target from a layer that draws nothing, so the line keeps its height. */
 .recorddetails-edit {
   position: relative;
 }
@@ -47,8 +67,7 @@
   content: "";
   position: absolute;
   inset-inline: calc((100% - max(44px, 100%)) / 2);
-  inset-block-end: calc(-2 * var(--space-1));
-  block-size: max(44px, 100%);
+  inset-block: calc((100% - max(44px, 100%)) / 2);
   pointer-events: none;
 }
 @media (pointer: coarse) {
@@ -56,12 +75,142 @@
     pointer-events: auto;
   }
 }
-.recorddetails-foot > .btn.recorddetails-toggle {
+
+/* More details, and a phone's Details: a panel whose head is the toggle, in a
+   pane title's type, with the chevron and a lone section's Edit at its end. */
+.recorddetails-fold :is(.disclosure, .disclosure-wrap) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.recorddetails-fold .disclosure-summary {
+  padding: var(--padCard);
+  color: var(--textPrimary);
+}
+/* On the label: sizing the summary here would overrule every screen that sizes its own. */
+.recorddetails-fold .disclosure-label {
+  font: var(--fontHeadingSmall);
+}
+.recorddetails-fold .disclosure-summary:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+.recorddetails-fold .disclosure-summary > .expander-chevron {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
+  margin-block: calc((1lh - var(--controlIcon)) / 2);
+  color: var(--textSecondary);
+  transition:
+    transform var(--dur-move) var(--ease-in-out),
+    color var(--dur-state) var(--ease-out);
+}
+/* Outranks the chevron's own reduced-motion rule, so it states the same drop. */
+@media (prefers-reduced-motion: reduce) {
+  .recorddetails-fold .disclosure-summary > .expander-chevron {
+    transition: color var(--dur-state) var(--ease-out);
+  }
+}
+.recorddetails-fold .disclosure-summary:hover > .expander-chevron {
+  color: var(--textPrimary);
+}
+.recorddetails-fold .disclosure-wrap .disclosure-summary {
+  padding-inline-end: 0;
+}
+.recorddetails-fold .disclosure-action {
+  padding: var(--padCard) var(--padCard) 0 0;
+}
+.recorddetails-disclosure > .disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 var(--padCard) var(--padCard);
+}
+
+/* Reach: a glyph, then the value and its own actions on one line, and under
+   them a quiet line for the value's kind and marks. */
+.recorddetails-reachlist {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recorddetails-reachlist {
+  gap: var(--space-2);
+}
+.recorddetails-reachrow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+/* As tall as the value's line, so the glyph centres on it and not on the
+   kind line under it. */
+.recorddetails-reachicon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  block-size: var(--space-8);
+  color: var(--textSecondary);
+}
+.recorddetails-reachicon > svg {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
+}
+.recorddetails-reachvalue {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+/* One line whatever the width: the value takes the cut, with an ellipsis, and
+   its actions stand at the end of the line in boxes they always keep, so a
+   hover that shows one moves nothing. */
+.recorddetails-reachline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--space-8);
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+.recorddetails-reachline
+  > :not(.callaction-chats, .copy-action, .contactlink-copyable) {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recorddetails-reachline > .contactlink-copyable {
+  display: flex;
+  flex: 1;
+}
+.recorddetails-reachline :is(.callaction-chats, .copy-action) {
+  flex: none;
+  margin-inline-start: auto;
+}
+.recorddetails-reachmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-block-end: var(--space-1);
+}
+
+.recorddetails-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+.recorddetails-adds > .btn.recorddetails-add {
   padding-inline: 0;
 }
-.recorddetails-toggle[aria-expanded="true"] > svg {
-  transform: rotate(180deg);
+.recorddetails-adds > .btn.recorddetails-add > svg {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
 }
+
 /* An edit pill keeps the row's own height below its value, so it never reaches
    into the next row's pill. */
 .recorddetails .editable-value {
@@ -70,43 +219,19 @@
 /* A pencil's touch layer reaches a step past it; its row keeps that step free. */
 @media (pointer: coarse) {
   .recorddetails .factlist-row:has(.editable-value-edit) {
-    padding-block: var(--space-2);
+    padding-block-end: var(--space-2);
   }
 }
-/* An address and its copy glyph share a line as wide as the address, so a
-   mark after them sits beside it when the column has room, else under it. */
-.recorddetails .contactlink-copyable {
-  display: inline-flex;
-  max-inline-size: 100%;
-  vertical-align: top;
-}
-/* A value's copy glyph (quiet in clipboardcopy.css) takes no room until the
-   pointer or focus is on its row, so at rest the value has the whole column. */
+/* A value's copy glyph (quiet in clipboardcopy.css) shows while the pointer
+   or focus is on its row, and keeps its box at rest so nothing moves when it
+   shows. Without hover (touch) it stays, since nothing would reveal it. */
 .recorddetails .copy-action {
   display: inline-flex;
 }
 @media (hover: hover) {
-  .recorddetails .factlist-row:not(:hover, :focus-within) .copy-action {
-    max-inline-size: 0;
-    overflow: hidden;
+  .recorddetails
+    :is(.factlist-row, .recorddetails-reachrow):not(:hover, :focus-within)
+    .copy-action {
+    opacity: 0;
   }
-}
-.recorddetails-note {
-  margin: 0;
-  font: var(--fontBodySmall);
-  color: var(--textPrimary);
-  text-wrap: pretty;
-}
-/* The ask for edit access under the access row, a hairline below the facts. */
-.recorddetails-access {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin-block-start: var(--space-2);
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--borderSubtle);
-}
-.recorddetails-access:not(:has(*)) {
-  display: none;
 }

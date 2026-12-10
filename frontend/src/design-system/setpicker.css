@@ -63,7 +63,7 @@
  * never push Done off the screen. */
 .set-picker-list {
   position: relative;
-  max-block-size: calc(8 * (var(--inputHeight) - var(--space-2)));
+  max-block-size: calc(8 * var(--controlHeight));
   overflow-y: auto;
   margin: 0;
   padding: 0;

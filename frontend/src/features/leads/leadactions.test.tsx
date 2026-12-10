@@ -210,7 +210,7 @@ describe("the lead header's Log activity and Add task", () => {
 });
 
 describe("the lead header's Email verb", () => {
-  it("refuses Email without the activity grant, over the same sentence as Log", async () => {
+  it("leaves Email out with Log without the activity grant, the page saying why", async () => {
     stubLead();
     const fetchWithoutGrant = globalThis.fetch;
     vi.stubGlobal("fetch", async (request: Request) =>
@@ -226,21 +226,15 @@ describe("the lead header's Email verb", () => {
     );
     render(<LeadScreen id="l-1" />);
 
-    const email = await screen.findByRole("button", { name: "Email" });
-    const logButton = screen.getByRole("button", {
-      name: englishCopy["log.title"],
-    });
-    await vi.waitFor(() =>
-      expect(email.getAttribute("aria-describedby")).toBeTruthy(),
-    );
-    expect(email.hasAttribute("disabled")).toBe(true);
-    expect(email.getAttribute("aria-describedby")).toBe(
-      logButton.getAttribute("aria-describedby"),
-    );
     expect(
-      document.getElementById(email.getAttribute("aria-describedby") ?? "")
-        ?.textContent,
-    ).toBe(englishCopy["record.roleReadsOnly"]);
+      (await screen.findAllByText(englishCopy["record.roleReadsOnly"])).length,
+    ).toBeGreaterThan(0);
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Email" })).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: englishCopy["log.title"] }),
+      ).toBeNull();
+    });
   });
 
   it("allows outreach without inventing a reply obligation", async () => {

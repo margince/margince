@@ -134,8 +134,6 @@ export function MessengerComposer({
               : t("messenger.write", { name: context.conversation.name })
           }
           value={draft.text}
-          grow
-          rows={2}
           disabled={busy || locked}
           onChange={(event) =>
             update({ ...draft, text: event.target.value, request: null })

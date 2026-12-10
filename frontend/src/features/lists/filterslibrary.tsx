@@ -11,7 +11,6 @@ import { ActionRow } from "../../design-system/actionrow";
 import {
   Button,
   EmptyState,
-  OverflowMenu,
   PendingBody,
   SearchField,
 } from "../../design-system/atoms";
@@ -220,15 +219,13 @@ function LibraryToolbar({
       </ActionRow>
     );
   }
-  // A phone puts the verb first and full width, the Shortlist one press
-  // behind it, and the search and pills each on their own line under them.
+  // A phone puts the verb first and widest, the Shortlist beside it, and the
+  // search and pills each on their own line under them.
   return (
     <div className="library-toolbar">
       <div className="library-toolbar-head">
         {newFilter}
-        {shortlist && (
-          <OverflowMenu label={t("shell.more")}>{shortlist}</OverflowMenu>
-        )}
+        {shortlist}
       </div>
       {finders}
     </div>

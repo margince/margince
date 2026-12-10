@@ -233,20 +233,30 @@ describe("consent and channels", () => {
     ],
   };
 
-  function renderRail(view: Contact360) {
+  function renderRail(
+    view: Contact360,
+    guard: components["schemas"]["ContactConsentGuard"] = GUARD,
+  ) {
     render(
       <ContactRail
         view={view}
         consent={{
-          guard: GUARD,
+          guard,
           loading: false,
           failed: false,
-          onRetry: () => undefined,
         }}
         writeRefusalId="write-refused"
       />,
     );
     return screen;
+  }
+
+  function withAddress(): Contact360 {
+    const base = viewWith({ emails: true, activities: [anActivity({})] });
+    return {
+      ...base,
+      contact: { ...base.contact, primary_email: "dana@brandt.example" },
+    };
   }
 
   it("asserts no verdict for a transport the record does not carry", () => {
@@ -257,65 +267,61 @@ describe("consent and channels", () => {
       }),
     );
 
-    // The reported symptom: "Email — Allowed" on a contact with no address.
     expect(
-      rail.getByText(englishCopy["contact.rail.noEmailAddress"]),
-    ).toBeTruthy();
+      rail.queryByText(englishCopy["contact.consent.fact.saidWeMayWrite"]),
+    ).toBeNull();
     expect(
-      rail.getByText(englishCopy["contact.rail.noPhoneNumber"]),
+      rail.queryByText(englishCopy["consent.reason.no_consent"]),
+    ).toBeNull();
+  });
+
+  // Consent the reader can act on is said beside the address; one that is in
+  // order adds nothing to the column.
+  it("says nothing of a correspondence consent that is in order", () => {
+    const rail = renderRail(withAddress());
+
+    expect(rail.getByText("dana@brandt.example")).toBeTruthy();
+    expect(
+      rail.queryByText(englishCopy["contact.consent.fact.saidWeMayWrite"]),
+    ).toBeNull();
+    expect(
+      rail.queryByText(englishCopy["consent.reason.no_consent"]),
+    ).toBeNull();
+  });
+
+  it("marks the address when no correspondence consent is recorded", () => {
+    const rail = renderRail(withAddress(), { ...GUARD, entries: [] });
+
+    expect(
+      rail.getByText(englishCopy["consent.reason.no_consent"]),
     ).toBeTruthy();
   });
 
-  it("gives the channel they are actually reached on its own row", async () => {
-    const rail = renderRail(
-      viewWith({
-        reachability: [{ provider: "zalo_oa", reachable: true }],
-        activities: [aChatMessage],
-      }),
-    );
+  it("marks the address with the stop when consent was withdrawn", () => {
+    const rail = renderRail(withAddress(), {
+      ...GUARD,
+      entries: [
+        {
+          purpose_key: "business_correspondence",
+          purpose_class: "business_correspondence",
+          channel: "email",
+          verdict: "blocked",
+          reason: "they asked us to stop",
+          reason_code: "consent_withdrawn",
+        },
+      ],
+    });
 
-    // Named by the directory and carrying the correspondence verdict, which the
-    // send gate answers per purpose and not per transport.
-    expect(await rail.findByText("Zalo OA")).toBeTruthy();
     expect(
-      rail.getByText(englishCopy["contact.consent.fact.saidWeMayWrite"]),
-    ).toBeTruthy();
-  });
-
-  it("keeps the row when the identity can no longer be delivered to", async () => {
-    const rail = renderRail(
-      viewWith({
-        reachability: [{ provider: "zalo_oa", reachable: false }],
-        activities: [aChatMessage],
-      }),
-    );
-
-    expect(await rail.findByText("Zalo OA")).toBeTruthy();
-    expect(
-      rail.getByText(englishCopy["contact.rail.channelNotDeliverable"]),
+      rail.getByText(englishCopy["contact.consent.fact.stopped"]),
     ).toBeTruthy();
     // A blocked channel must not read as a granted one.
     expect(
       rail.queryByText(englishCopy["contact.consent.fact.saidWeMayWrite"]),
     ).toBeNull();
-  });
-
-  it("still reports the verdict for a contact who has an address", () => {
-    const rail = renderRail(
-      viewWith({ emails: true, activities: [anActivity({})] }),
-    );
-
-    expect(
-      rail.getByText(englishCopy["contact.consent.fact.saidWeMayWrite"]),
-    ).toBeTruthy();
-    expect(
-      rail.queryByText(englishCopy["contact.rail.noEmailAddress"]),
-    ).toBeNull();
-    // The column states the verdict; the reason behind it is the Research
-    // tab's consent panel's to give.
-    expect(
-      rail.queryByText(englishCopy["consent.reason.said_we_may_write"]),
-    ).toBeNull();
+    // The column marks the stop; the reason behind it is the Research tab's
+    // consent panel's to give.
+    expect(rail.queryByText("they asked us to stop")).toBeNull();
   });
 
   it("gives each purpose's reason on the Research tab's consent panel", async () => {

@@ -22,8 +22,8 @@ import { pageOverflow } from "./waits";
  *    sheet once the row is under 900px wide, never both-and-neither. A rule
  *    written for the wide row was still claiming a second column at phone
  *    width, which put the context beside a record a few dozen pixels wide.
- * 3. The header verbs are tiles that show their name under the glyph, so the
- *    square rule below reads every icon-only button outside them.
+ * 3. The header verbs are icon buttons too, so the square rule below reads
+ *    them with every other icon-only button.
  * 4. A record does not PAN. A strip or card wider than the row it sits in
  *    lets every record be dragged sideways under the reader's hands.
  *
@@ -57,21 +57,19 @@ async function openRecord(page: Page, route: string, options?: MockApiOptions) {
 type Box = { name: string; width: number; height: number };
 
 async function iconButtons(page: Page): Promise<Box[]> {
-  return page
-    .locator(".btn-icon:not(.record-split-verbs *)")
-    .evaluateAll((buttons) =>
-      buttons.map((button) => {
-        const box = button.getBoundingClientRect();
-        return {
-          name:
-            button.getAttribute("aria-label") ??
-            button.textContent?.trim() ??
-            "(unnamed)",
-          width: box.width,
-          height: box.height,
-        };
-      }),
-    );
+  return page.locator(".btn-icon").evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const box = button.getBoundingClientRect();
+      return {
+        name:
+          button.getAttribute("aria-label") ??
+          button.textContent?.trim() ??
+          "(unnamed)",
+        width: box.width,
+        height: box.height,
+      };
+    }),
+  );
 }
 
 test.describe("a record's icon-only buttons", () => {

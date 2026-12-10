@@ -6,6 +6,7 @@
 // its values carry a name in place of an id. A view has no catalog and no
 // network to look either up.
 
+import { avatarKindOf } from "../design-system/avatarfallback";
 import { badge } from "./badge";
 import { el } from "./bridge";
 import { avatar, panel, panelBody } from "./parts";
@@ -275,7 +276,7 @@ export function recordLine(
 ): HTMLElement {
   const line = el("div", "record-line");
   line.append(
-    avatar(name, id),
+    avatar(name, id, "sm", avatarKindOf(noun)),
     el("p", "name", name),
     badge(noun.charAt(0).toUpperCase() + noun.slice(1)),
   );

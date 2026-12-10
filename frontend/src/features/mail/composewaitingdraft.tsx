@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import type { FocusStep } from "../../design-system/focuscard";
 import { useT } from "../../i18n";
 import {
   draftKey,
@@ -73,10 +74,22 @@ export function WaitingDraftNotice({
   );
 }
 
+// A cached draft is not shown while the composer holds it, or after a read
+// failed. The notice would offer to open words that may no longer be there.
+function useShownDraft(
+  anchor: SavedDraftAnchor,
+  composerOpen: boolean,
+): MailDraft | undefined {
+  const read = useWaitingDraft(anchor, composerOpen);
+  return composerOpen || read.isError ? undefined : (read.data ?? undefined);
+}
+
 /**
  * A record page's band: why the record takes no changes, then the draft
- * waiting there. Absent when there is neither: a line always reserved would
- * read as a record with something to say about itself and nothing said.
+ * waiting there. On a live record whose Overview shows its Focus card, the
+ * draft is that card's step (`draft`) and leaves the band. The band is
+ * absent when there is nothing to say. A line always reserved would read as a
+ * record with something to say about itself and nothing said.
  */
 export function useWaitingDraftBand(input: {
   anchor: SavedDraftAnchor;
@@ -86,21 +99,54 @@ export function useWaitingDraftBand(input: {
   readOnlyReasonId: string;
   /** Read after the reason, but not part of what a refused control cites. */
   readOnlyMore?: ReactNode;
-}): ReactNode {
-  const read = useWaitingDraft(input.anchor, input.composerOpen);
-  // A cached draft is not shown while the composer holds it or after a read
-  // failed: the notice would offer to open words that may no longer be there.
-  const waiting = input.composerOpen || read.isError ? undefined : read.data;
-  if (!input.readOnlyReason && !waiting) return undefined;
-  return (
-    <>
-      {input.readOnlyReason && (
-        <p className="t-caption">
-          <span id={input.readOnlyReasonId}>{input.readOnlyReason}</span>
-          {input.readOnlyMore && <> {input.readOnlyMore}</>}
-        </p>
-      )}
-      {waiting && <WaitingDraftNotice draft={waiting} onOpen={input.onOpen} />}
-    </>
-  );
+  cardShown?: boolean;
+  live?: boolean;
+}): Readonly<{ band: ReactNode; draft?: FocusStep }> {
+  const t = useT();
+  const shown = useShownDraft(input.anchor, input.composerOpen);
+  const inCard = Boolean(input.cardShown && input.live);
+  const waiting = inCard ? undefined : shown;
+  const draft = inCard && shown ? draftStep(shown, input.onOpen, t) : undefined;
+  if (!input.readOnlyReason && !waiting) return { band: undefined, draft };
+  return {
+    band: (
+      <>
+        {input.readOnlyReason && (
+          <p className="t-caption">
+            <span id={input.readOnlyReasonId}>{input.readOnlyReason}</span>
+            {input.readOnlyMore && <> {input.readOnlyMore}</>}
+          </p>
+        )}
+        {waiting && (
+          <WaitingDraftNotice draft={waiting} onOpen={input.onOpen} />
+        )}
+      </>
+    ),
+    draft,
+  };
+}
+
+// The draft as a candidate for a Focus card's step slot.
+function draftStep(
+  draft: MailDraft,
+  onOpen: () => void,
+  t: ReturnType<typeof useT>,
+): FocusStep {
+  const subject = draft.subject.trim() || t("compose.waitingDraftNoSubject");
+  return {
+    key: "draft",
+    kind: "draft",
+    title: t("compose.waitingDraftTitle"),
+    sub: t(
+      draft.agent_drafted
+        ? "compose.waitingDraftByAgent"
+        : "compose.waitingDraftByYou",
+      { subject },
+    ),
+    action: (
+      <Button variant="primary" onClick={onOpen}>
+        {t("compose.waitingDraftOpen")}
+      </Button>
+    ),
+  };
 }

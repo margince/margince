@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stable } from "../../format/collate";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { company, jsonResponse } from "../../testing/company.fixtures";
@@ -61,19 +62,14 @@ async function openRecordMenu(
   return screen.getByTestId(testId);
 }
 
-// `archivedReasonId` is a `useId()` value, so passing it to
-// CompanyPrimaryActions/CompanyActionBadges unconditionally is always
-// truthy — even on a live record — which told CompanyActionBadges a
-// sentence was already drawn elsewhere and left its OWN refusal (a record
-// that is somebody else's) pointing `aria-describedby` at an id nothing on
-// the page carries. Distinct from the archived case: this is the record's
-// OTHER refusal cause, on a record that is not archived at all.
+// A live record this reader may not change: its own verbs are left out and the
+// head says why. Distinct from the archived case, whose verbs stay, refused.
 describe("CompanyScreen — a live record that is not the viewer's to change", () => {
   it.each([
     ["a writing role", ["read", "update"], en["record.notYoursToChange"]],
     ["a role that only reads", ["read"], en["record.roleReadsOnly"]],
   ] as const)(
-    "names why edit/merge/archive/share are refused to %s, from an id the page actually renders",
+    "leaves out edit/merge/archive/share for %s, and says why in the head",
     async (_role, actions, sentence) => {
       const user = userEvent.setup();
       const notMine = {
@@ -92,17 +88,21 @@ describe("CompanyScreen — a live record that is not the viewer's to change", (
       });
       render(<CompanyScreen id="o-1" />);
 
-      const refused = [
-        await openRecordMenu(user, "archive-record"),
-        await screen.findByTestId("share-record"),
-      ];
-      for (const control of refused) {
-        expect(control.hasAttribute("disabled")).toBe(true);
-        const describedBy = control.getAttribute("aria-describedby");
-        expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
-          sentence,
-        );
+      await openRecordMenu(user, "company-full-history");
+      for (const verb of ["archive-record", "share-record", "merge-record"]) {
+        expect(screen.queryByTestId(verb)).toBeNull();
       }
+      // The head's View only chip says why for every verb left out, and the
+      // Focus card says it where the work would be.
+      const said = await screen.findAllByText(sentence);
+      expect(said.map((one) => one.className).toSorted(stable)).toEqual([
+        "focus-card-statement",
+        "sr-only",
+      ]);
+      expect(said.find((one) => one.className === "sr-only")).toHaveProperty(
+        "parentElement.className",
+        "record-split-pills",
+      );
     },
   );
 });

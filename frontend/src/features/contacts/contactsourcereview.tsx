@@ -25,10 +25,9 @@ type ConfirmedSource = components["schemas"]["ContactConfirmedSource"];
 type Attribution = components["schemas"]["PrincipalAttribution"];
 
 /**
- * The contact's source in its details: the one a reviewer confirmed, and any
- * source still waiting for confirmation. A reader who may assess it answers
- * the question in a drawer over the record. Any other reader is told who
- * confirms it, and gets no button that would lead nowhere.
+ * The contact's source as a note under its Added by value. A reader who may
+ * not assess it gets no button that would lead nowhere. Inline only, because
+ * a note is phrasing content.
  */
 export function ContactSourceReview({
   reviews,
@@ -37,6 +36,7 @@ export function ContactSourceReview({
   return (
     <>
       {confirmed && <ConfirmedSourceLines confirmed={confirmed} />}
+      {confirmed && reviews.length > 0 && <br />}
       <OpenSourceReview reviews={reviews} />
     </>
   );
@@ -53,16 +53,20 @@ function OpenSourceReview({
   if (!first) return null;
   return (
     <>
-      <p>{t("notice.source.needsConfirmation")}</p>
-      {reviews.length > 1 && (
-        <p className="t-caption">{t("notice.source.more")}</p>
-      )}
+      <span>{t("notice.source.needsConfirmation")}</span>
+      <br />
       {canWork ? (
         <Button variant="link" onClick={() => setOpen(true)}>
           {t("notice.source.review")}
         </Button>
       ) : (
-        <p className="t-caption">{t("notice.source.contactExplanation")}</p>
+        <span>{t("notice.source.contactExplanation")}</span>
+      )}
+      {reviews.length > 1 && (
+        <>
+          <br />
+          <span>{t("notice.source.more")}</span>
+        </>
       )}
       {open && (
         <SourceReviewDialog
@@ -88,17 +92,18 @@ function ConfirmedSourceLines({
   const confirmedOn = formatDate(confirmed.confirmed_at, locale, zone);
   return (
     <>
-      <p>
+      <span>
         {confirmed.source_obtained_at
           ? t("notice.source.confirmedSource", {
               source,
               date: formatDate(confirmed.source_obtained_at, locale, zone),
             })
           : source}
-      </p>
-      <p className="t-caption">
+      </span>
+      <br />
+      <span>
         {confirmedByLine(confirmed.confirmed_by, viewerId, confirmedOn, t)}
-      </p>
+      </span>
     </>
   );
 }

@@ -1,27 +1,51 @@
 import { splitEmailBody } from "../format/emailtext";
 import { useT } from "../i18n";
 import { Disclosure } from "./disclosure";
-import { type MessageLanguage, ReaderRendering } from "./readerrendering";
+import {
+  type MessageLanguage,
+  ReaderRendering,
+  type TranslatePress,
+  TranslateToggle,
+  usePressFocus,
+} from "./readerrendering";
 import "./emailtext.css";
 
 // Both the full reader and preview preserve the author's paragraphs and sign-off.
 export function EmailText({
   body,
   subject,
+  renderedSubject,
+  press,
 }: Readonly<{
   body: string;
   /** The mail's own subject, which says whether it forwards. */
   subject: string | null | undefined;
+  /** The subject in the reader's language, while a rendering is shown. */
+  renderedSubject?: string;
+  press?: TranslatePress | null;
 }>) {
   const t = useT();
   // Envelope fields are rendered by the reader; the body splitter can also
   // identify a quoted envelope header, which is not part of the message text.
   const parts = splitEmailBody(body, subject ?? "");
+  const signed = parts.tail === "signature";
+  // The press follows the sender's last own words; quoted history is not theirs.
+  const toggle = press && <TranslateToggle {...press} />;
+  const pressFocus = usePressFocus();
   return (
-    <div className="emailtext">
-      <p className="emailtext__main">{parts.main}</p>
-      {parts.tail === "signature" && (
-        <p className="emailtext__signoff">{parts.trimmed}</p>
+    <div className="emailtext" {...pressFocus}>
+      {renderedSubject && renderedSubject !== subject && (
+        <p className="readerrendering__subject">{renderedSubject}</p>
+      )}
+      <p className="emailtext__main">
+        {parts.main}
+        {!signed && toggle}
+      </p>
+      {signed && (
+        <p className="emailtext__signoff">
+          {parts.trimmed}
+          {toggle}
+        </p>
       )}
       {parts.tail === "quote" && (
         <Disclosure
@@ -60,7 +84,14 @@ export function EmailReading({
   }
   return (
     <ReaderRendering activityId={activityId} language={language}>
-      <EmailText body={body} subject={subject} />
+      {(view) => (
+        <EmailText
+          body={view.body ?? body}
+          subject={subject}
+          renderedSubject={view.subject}
+          press={view.press}
+        />
+      )}
     </ReaderRendering>
   );
 }

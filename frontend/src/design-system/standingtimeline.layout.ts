@@ -1,45 +1,40 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-const DAY_MS = 86_400_000;
+import { DAY_MS } from "../format/timezone";
+
 const WEEKLY_SPAN_MS = 42 * DAY_MS;
 // Past two years a line per month is too dense to name; the axis counts years.
 const YEARLY_SPAN_MS = 2 * 366 * DAY_MS;
 
-/** Past this share of the axis a label hangs to the left of its dot, so the
- *  last event's words stay on the canvas. */
+/** Past this share of the axis a grid line's name hangs to the left of its
+ *  line, so the last month's name stays on the canvas. */
 export const RIGHT_ALIGN_AFTER = 92;
 
-/** Label rows under the spine; a label with no room on any is not drawn. */
-export const LABEL_ROWS = 3;
-
-/** The most labels one axis carries; the other events are dots. */
-export const MAX_LABELS = 6;
-
-/** Dots closer than this share one label, its most telling event's. */
-export const CLUSTER_PX = 40;
+/** Events closer than this share one marker, its most telling event's: a
+ *  marker's press target is 24px wide. */
+export const CLUSTER_PX = 24;
 
 /** A mark's chip is this wide with air between neighbours; marks closer than
  *  this share one chip. */
-export const MARK_PX = 28;
+export const MARK_PX = 24;
 
-/** The room kept either side of the Today line for its pill, so no chip sits
- *  under it or on the line. */
-export const TODAY_CLEAR_PX = 44;
+/** A chip that counts its marks is this much wider than a lone one. */
+export const COUNT_PX = 16;
 
-// The width of one character of a label's title and of its sub-line, and
-// the room kept clear between two labels on a row.
-const TITLE_CHAR_PX = 7.4;
-const SUB_CHAR_PX = 6.4;
-const LABEL_GAP_PX = 16;
+/** The room kept either side of the Today bar, so no chip or its count runs
+ *  into it. */
+export const TODAY_CLEAR_PX = 28;
 
-/** The widest a label's words run, in pixels; a longer title or sub-line is
- *  cut with an ellipsis, so one long name cannot take a row to itself. */
-export const LABEL_MAX_PX = 224;
-// A lead line's own clearance from a label it must not cross.
-const LEAD_CLEAR_PX = 6;
-// The most arrangements one layout weighs.
-const SEARCH_BUDGET = 4000;
+// A stop label's width per character at the caption type, and the air kept
+// between two stop labels.
+const STOP_CHAR_PX = 6.6;
+const STOP_GAP_PX = 8;
+// How far a label that reads on from its point, or hangs before it, starts
+// past the point, so it still sits over it.
+const STOP_NUDGE_PX = 8;
+/** How far a label beside its point's line sits from it, a tick between. */
+export const STOP_TICK_PX = 8;
 
 export type TimelineRange = Readonly<{ start: number; end: number }>;
 
@@ -54,8 +49,8 @@ export function instant(iso: string): number {
 /**
  * The span the axis covers. It runs from the first of the month the earliest
  * moment falls in to the last day of the month the latest falls in. The month
- * ticks then start and end the axis. A span under six weeks is cut to whole weeks
- * instead, since month ticks on one month say nothing.
+ * ticks then start and end the axis. A span under six weeks is cut to whole
+ * weeks instead, two at least, since month ticks on one month say nothing.
  */
 export function rangeOf(moments: readonly number[]): TimelineRange {
   const start = monthStart(Math.min(...moments));
@@ -63,7 +58,7 @@ export function rangeOf(moments: readonly number[]): TimelineRange {
   if (last - start < WEEKLY_SPAN_MS) {
     const weeks = Math.max(
       Math.ceil((last - start + DAY_MS) / (7 * DAY_MS)),
-      4,
+      2,
     );
     return { start, end: start + weeks * 7 * DAY_MS };
   }
@@ -184,6 +179,8 @@ export function tickLabelsShown(
   ticks: readonly Readonly<{
     pct: number;
     chars: number;
+    // The drawn width, where it was measured; else estimated from `chars`.
+    width?: number;
     namesYear?: boolean;
   }>[],
   canvasPx: number,
@@ -195,7 +192,7 @@ export function tickLabelsShown(
   };
   ticks.forEach((tick, index) => {
     const at = (tick.pct / 100) * canvasPx;
-    const width = tick.chars * TICK_CHAR_PX;
+    const width = tick.width ?? tick.chars * TICK_CHAR_PX;
     const span: Span =
       tick.pct > RIGHT_ALIGN_AFTER
         ? [at - TICK_INSET_PX - width, at - TICK_INSET_PX]
@@ -293,162 +290,107 @@ function outranks(
   if (KIND_RANK[kindA] !== KIND_RANK[kindB]) {
     return KIND_RANK[kindA] < KIND_RANK[kindB];
   }
-  // Ahead, the nearest date matters most; behind, the latest.
-  return kindA === "ahead" ? a < b : a > b;
+  // Ahead the nearest date matters most, and of slipped ones the longest owed,
+  // which opens the overdue stretch; behind, the latest.
+  return kindA === "ahead" || kindA === "late" ? a < b : a > b;
 }
-
-/** One label to place: its dot's share of the axis, its kind, whether it
- *  names a deal's outcome, and the length of its two lines in characters. */
-export type LabelBox = Readonly<{
-  pct: number;
-  kind: TimelineKind;
-  decided?: boolean;
-  titleChars: number;
-  subChars: number;
-}>;
-
-/** A label's row under the spine and whether it hangs left of its dot, or
- *  `null` for a label left off the axis, whose event stays a dot. */
-export type LabelPlace = Readonly<{ row: number; hangsLeft: boolean }> | null;
 
 type Span = readonly [number, number];
 
-/** A label's width in pixels at the label type. */
-export function labelWidthPx(label: LabelBox): number {
-  const words = Math.max(
-    label.titleChars * TITLE_CHAR_PX,
-    label.subChars * SUB_CHAR_PX,
-  );
-  return Math.min(words, LABEL_MAX_PX) + LABEL_GAP_PX;
+/** A stop label's drawn width in pixels for words `chars` long. */
+export function stopWidthPx(chars: number): number {
+  return chars * STOP_CHAR_PX;
 }
 
-/** Where a label's words run, in pixels, reading right from its dot or
- *  hanging left of it. */
-export function labelSpan(
-  label: LabelBox,
-  canvasPx: number,
-  hangsLeft: boolean,
-): Span {
-  const at = (label.pct / 100) * canvasPx;
-  const width = labelWidthPx(label);
-  return hangsLeft ? [at - width, at] : [at, at + width];
-}
+/** One stop label to set over the lanes: the point it names, in pixels, and
+ *  the widths of its wordings, fullest first. `beside` is set for a point
+ *  drawn as a line: the label stands next to it and should end before it. */
+export type StopBox = Readonly<{
+  px: number;
+  widths: readonly number[];
+  beside?: number;
+}>;
 
-type Option = Readonly<{ row: number; hangsLeft: boolean; span: Span }>;
+/** Where a stop label went: its left edge and which wording fitted. */
+export type StopPlace = Readonly<{ left: number; wording: number }> | null;
 
 /**
- * Where each label goes, labels in axis order. The `MAX_LABELS` a reader
- * most needs are the candidates. Each reads right from its dot, or hangs left
- * of it past `RIGHT_ALIGN_AFTER`, and either way stays on the canvas.
- * It takes one of `LABEL_ROWS` rows where it overlaps no label. Its lead line
- * crosses no label above it, and no lead line from below crosses it.
- * Of the arrangements that hold, the one that names the most telling events
- * wins. Ties go to the fewest labels turned against their reading side, then
- * the highest rows. A label with no room is left off.
+ * Sets stop labels given most telling first, at most `limit` of them. Each is
+ * centred on its point, else reads on from it, else hangs before it. It stays
+ * on the canvas in its fullest wording that touches no other label. A stop
+ * with no room is left off rather than cut. A more telling stop keeps its
+ * name and wording, and moves off its first place only to let another in.
  */
-export function placeLabels(
-  labels: readonly LabelBox[],
+export function placeStops(
+  stops: readonly StopBox[],
   canvasPx: number,
-): LabelPlace[] {
-  const order = labels
-    .map((_, index) => index)
-    .sort((a, b) =>
-      outranks(labels, a, b) ? -1 : outranks(labels, b, a) ? 1 : 0,
-    )
-    .slice(0, MAX_LABELS);
-  const options = order.map((index) => optionsFor(labels[index], canvasPx));
-  // A placed label outweighs every label ranked under it put together.
-  const weights = order.map((_, rank) => 2 ** (order.length - rank) * 1000);
-  let best: { score: number; chosen: (Option | null)[] } = {
-    score: -1,
-    chosen: [],
-  };
-  const chosen: (Option | null)[] = [];
-  // The search tries the reading side and the top row first, so the first
-  // arrangements it meets are good ones. The budget keeps a crowded axis from
-  // costing a frame.
-  let budget = SEARCH_BUDGET;
-  const search = (rank: number, score: number): void => {
-    budget -= 1;
-    if (budget < 0) {
-      return;
-    }
-    if (rank === order.length) {
-      if (score > best.score) {
-        best = { score, chosen: [...chosen] };
-      }
-      return;
-    }
-    const ceiling = weights.slice(rank).reduce((sum, w) => sum + w, score);
-    if (ceiling <= best.score) {
-      return;
-    }
-    const at = ((labels[order[rank] ?? 0]?.pct ?? 0) / 100) * canvasPx;
-    (options[rank] ?? []).forEach((option, cost) => {
-      if (fits(chosen, labels, order, canvasPx, option, at)) {
-        chosen.push(option);
-        search(rank + 1, score + (weights[rank] ?? 0) - cost);
-        chosen.pop();
-      }
-    });
-    chosen.push(null);
-    search(rank + 1, score);
-    chosen.pop();
-  };
-  search(0, 0);
-  const places: LabelPlace[] = labels.map(() => null);
-  order.forEach((index, rank) => {
-    const option = best.chosen[rank];
-    places[index] = option
-      ? { row: option.row, hangsLeft: option.hangsLeft }
-      : null;
-  });
-  return places;
-}
-
-// A label's rows and sides, its reading side first, each kept on the canvas.
-function optionsFor(label: LabelBox | undefined, canvasPx: number): Option[] {
-  if (!label) {
-    return [];
-  }
-  const reads = label.pct > RIGHT_ALIGN_AFTER;
-  const sides = [reads, !reads].filter((hangsLeft) => {
-    const span = labelSpan(label, canvasPx, hangsLeft);
-    return span[0] >= -LABEL_GAP_PX && span[1] <= canvasPx + LABEL_GAP_PX;
-  });
-  return Array.from({ length: LABEL_ROWS }, (_, row) => row).flatMap((row) =>
-    sides.map((hangsLeft) => ({
-      row,
-      hangsLeft,
-      span: labelSpan(label, canvasPx, hangsLeft),
-    })),
+  limit = stops.length,
+): StopPlace[] {
+  const options = stops.map(({ px, widths, beside }) =>
+    [...widths.entries()].flatMap(([wording, width]) =>
+      (beside === undefined
+        ? [px - width / 2, px - STOP_NUDGE_PX, px - width + STOP_NUDGE_PX].map(
+            (wanted) =>
+              Math.min(Math.max(wanted, 0), Math.max(canvasPx - width, 0)),
+          )
+        : besideLefts(px, width, beside, canvasPx)
+      ).map((left) => ({ left, wording, span: [left, left + width] as Span })),
+    ),
   );
+  let best: StopPlace[] = stops.map(() => null);
+  let bestRank = -1;
+  // Read as a number in base 3, most telling stop highest: named in its
+  // fullest wording, named shorter, or left off.
+  const rankOf = (places: readonly StopPlace[]) =>
+    places.reduce((rank, place) => {
+      if (!place) {
+        return rank * 3;
+      }
+      return rank * 3 + (place.wording === 0 ? 2 : 1);
+    }, 0);
+  const search = (index: number, taken: Span[], places: StopPlace[]) => {
+    const named = places.filter(Boolean).length;
+    if (index === stops.length || named === limit) {
+      const done = [...places, ...stops.slice(index).map(() => null)];
+      const rank = rankOf(done);
+      if (rank > bestRank) {
+        best = done;
+        bestRank = rank;
+      }
+      return;
+    }
+    for (const option of options[index] ?? []) {
+      const [start, end] = option.span;
+      const clear = !taken.some((other) =>
+        overlaps(other, [start - STOP_GAP_PX, end + STOP_GAP_PX]),
+      );
+      if (clear) {
+        search(
+          index + 1,
+          [...taken, option.span],
+          [...places, { left: option.left, wording: option.wording }],
+        );
+      }
+    }
+    search(index + 1, taken, [...places, null]);
+  };
+  search(0, [], []);
+  return best;
 }
 
-function fits(
-  chosen: readonly (Option | null)[],
-  labels: readonly LabelBox[],
-  order: readonly number[],
+// A label beside a line reads on from it while it ends before `until`. Else
+// it hangs before it, else reads on past `until`. It never leaves its line.
+function besideLefts(
+  px: number,
+  width: number,
+  until: number,
   canvasPx: number,
-  option: Option,
-  at: number,
-): boolean {
-  const lead: Span = [at - LEAD_CLEAR_PX, at + LEAD_CLEAR_PX];
-  return chosen.every((other, rank) => {
-    if (!other) {
-      return true;
-    }
-    const otherAt = ((labels[order[rank] ?? 0]?.pct ?? 0) / 100) * canvasPx;
-    const otherLead: Span = [otherAt - LEAD_CLEAR_PX, otherAt + LEAD_CLEAR_PX];
-    return (
-      // Two labels on one row.
-      (other.row !== option.row || !overlaps(other.span, option.span)) &&
-      // This label's lead line through a label above it.
-      (other.row >= option.row || !overlaps(other.span, lead)) &&
-      // A lower label's lead line through this label.
-      (other.row <= option.row || !overlaps(option.span, otherLead))
-    );
-  });
+): number[] {
+  const after = px + STOP_TICK_PX;
+  const before = px - STOP_TICK_PX - width;
+  return [...(after + width <= until ? [after] : []), before, after].filter(
+    (left) => left >= 0 && left + width <= canvasPx,
+  );
 }
 
 function overlaps(a: Span, b: Span): boolean {
@@ -472,7 +414,8 @@ export type MarkGroup = Readonly<{ px: number; members: number[] }>;
  * end. A mark that close to Today is held back to that line rather than drawn
  * under the pill. Marks held to one position, or closer than `MARK_PX` to the
  * group's first mark, share one chip. It stands where its oldest member does.
- * Every gap between two chips is at least `MARK_PX`.
+ * Every gap between two chips is at least `MARK_PX`, and `COUNT_PX` more for
+ * each chip that counts: two chips that would touch share one instead.
  */
 export function groupMarks(
   pcts: readonly number[],
@@ -484,15 +427,74 @@ export function groupMarks(
     lowest,
     Math.min((nowPct / 100) * canvasPx - TODAY_CLEAR_PX, canvasPx - lowest),
   );
+  const room = (group: MarkGroup) =>
+    group.members.length > 1 ? COUNT_PX / 2 : 0;
+  // A chip that counts is wider, so it stands further in from the left end.
+  const inside = (group: { px: number; members: number[] }) => {
+    group.px = Math.max(group.px, lowest + room(group));
+  };
   const groups: { px: number; members: number[] }[] = [];
   pcts.forEach((share, index) => {
     const px = Math.min(Math.max((share / 100) * canvasPx, lowest), highest);
     const open = groups.at(-1);
     if (open && px - open.px < MARK_PX) {
       open.members.push(index);
+      inside(open);
     } else {
       groups.push({ px, members: [index] });
     }
   });
+  for (let index = 1; index < groups.length; ) {
+    const before = groups[index - 1];
+    const after = groups[index];
+    if (
+      before &&
+      after &&
+      after.px - before.px < MARK_PX + room(before) + room(after)
+    ) {
+      before.members.push(...after.members);
+      inside(before);
+      groups.splice(index, 1);
+      index = Math.max(1, index - 1);
+    } else {
+      index += 1;
+    }
+  }
   return groups;
+}
+
+/**
+ * The axis lane's chips kept clear of the event markers at `blocked`. A marker
+ * keeps its exact day, and a chip only stands near its marks. A chip on
+ * a marker steps to its left, else its right, and joins the chip before it
+ * when neither side is clear.
+ */
+export function clearOf(
+  groups: readonly MarkGroup[],
+  blocked: readonly number[],
+): MarkGroup[] {
+  const half = (members: readonly number[]) =>
+    MARK_PX / 2 + (members.length > 1 ? COUNT_PX / 2 : 0);
+  const placed: { px: number; members: number[] }[] = [];
+  for (const group of groups) {
+    const reach = half(group.members);
+    const before = placed.at(-1);
+    const clear = (px: number) =>
+      px >= reach &&
+      blocked.every((at) => Math.abs(at - px) >= MARK_PX / 2 + reach) &&
+      (!before || px - before.px >= half(before.members) + reach);
+    const hit = blocked.find(
+      (at) => Math.abs(at - group.px) < MARK_PX / 2 + reach,
+    );
+    const px =
+      hit === undefined
+        ? group.px
+        : [hit - MARK_PX / 2 - reach, hit + MARK_PX / 2 + reach].find(clear);
+    if (px === undefined && before) {
+      before.members.push(...group.members);
+    } else {
+      placed.push({ px: px ?? group.px, members: [...group.members] });
+    }
+  }
+  return placed;
 }

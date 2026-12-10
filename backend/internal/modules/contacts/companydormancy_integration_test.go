@@ -48,11 +48,22 @@ func TestTheDormancyFilterAgreesWithTheLadderOnEveryBoundaryDay(t *testing.T) {
 		company := seedLogoCompany(owner, t, e, fmt.Sprintf("Silent %d", days), fmt.Sprintf("silent%d.test", days))
 		lastActivity[company.UUID] = &at
 	}
-	never := seedLogoCompany(owner, t, e, "Never Spoken", "never.test")
-	lastActivity[never.UUID] = nil
+	// Two accounts nobody has spoken to, either side of the day a new one
+	// turns stale. Every other account is old enough that only its clock counts.
+	created := map[ids.UUID]time.Time{}
+	for id := range lastActivity {
+		created[id] = now.AddDate(0, 0, -400)
+	}
+	for _, days := range []int{29, 30} {
+		quiet := seedLogoCompany(owner, t, e, fmt.Sprintf("Never Spoken %d", days), fmt.Sprintf("never%d.test", days))
+		lastActivity[quiet.UUID] = nil
+		day := now.AddDate(0, 0, -days)
+		created[quiet.UUID] = time.Date(day.Year(), day.Month(), day.Day(), 0, 30, 0, 0, berlin)
+	}
 	if err := e.store.tx(owner, func(tx pgx.Tx) error {
 		for id, at := range lastActivity {
-			if _, err := tx.Exec(owner, `UPDATE company SET last_activity_at = $2 WHERE id = $1`, id, at); err != nil {
+			if _, err := tx.Exec(owner, `UPDATE company SET last_activity_at = $2, created_at = $3 WHERE id = $1`,
+				id, at, created[id]); err != nil {
 				return err
 			}
 		}
@@ -75,7 +86,7 @@ func TestTheDormancyFilterAgreesWithTheLadderOnEveryBoundaryDay(t *testing.T) {
 			if at != nil {
 				last = &occurredday.Moment{At: *at}
 			}
-			want := dormancy.Default.Read(last, now, berlin).Rung == rung
+			want := dormancy.Default.ReadAccount(last, created[id], now, berlin).Rung == rung
 			got := slices.ContainsFunc(listed, func(c crmcontracts.Company) bool { return c.Id == openapiUUID(ids.From[ids.CompanyKind](id)) })
 			if got != want {
 				t.Errorf("rung %s: company with last activity %v listed=%v, want %v", rung, at, got, want)

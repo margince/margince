@@ -96,7 +96,12 @@ export function CompanyIdentityCard({
       {/* The contract carries no logo/favicon field for a company; the
           monogram is the floor, not a fallback for a missing fetch. Keyed as
           the digest's is: the company once it exists, else the name. */}
-      <Avatar name={name} identity={companyId ?? name} size="md" />
+      <Avatar
+        name={name}
+        identity={companyId ?? name}
+        size="md"
+        kind="company"
+      />
       <div className="ob-company-card-body">
         <Heading size="medium" className="t-h3">
           {name}

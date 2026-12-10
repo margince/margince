@@ -11,6 +11,7 @@ import {
   OverflowMenu,
 } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import {
   type SectionState,
@@ -366,32 +367,44 @@ function ContractRow({
             label={t("table.rowActions", {
               name: menuName,
             })}
+            glyphs="action"
           >
-            {/* Menu items are Buttons, as in every other menu: a bare <button>
-                drew as unstyled text. */}
-            {mayWrite && (
-              <Button onClick={onEdit}>{t("contracts.edit")}</Button>
-            )}
-            {mayRenewThis && (
-              <Button onClick={() => setRenewing(true)}>
-                {t("contracts.renew.submit")}
-              </Button>
-            )}
-            {mayWrite && !terminal && (
-              <Button onClick={() => setChangingStatus(true)}>
-                {t("contracts.statusChange.submit")}
-              </Button>
-            )}
-            {mayWrite && (
-              <Button onClick={() => setCancelling(true)}>
-                {t("contracts.cancel.menuLabel")}
-              </Button>
-            )}
-            {mayArchive && (
-              <Button variant="danger" onClick={() => setAsking(true)}>
-                {t("contracts.archive")}
-              </Button>
-            )}
+            <MenuGroup>
+              {mayWrite && (
+                <Button action="edit" onClick={onEdit}>
+                  {t("contracts.edit")}
+                </Button>
+              )}
+              {mayRenewThis && (
+                <Button action="renew" onClick={() => setRenewing(true)}>
+                  {t("contracts.renew.submit")}
+                </Button>
+              )}
+              {mayWrite && !terminal && (
+                <Button
+                  action="changeStatus"
+                  onClick={() => setChangingStatus(true)}
+                >
+                  {t("contracts.statusChange.submit")}
+                </Button>
+              )}
+              {mayWrite && (
+                <Button action="cancel" onClick={() => setCancelling(true)}>
+                  {t("contracts.cancel.menuLabel")}
+                </Button>
+              )}
+            </MenuGroup>
+            <MenuGroup>
+              {mayArchive && (
+                <Button
+                  action="archive"
+                  variant="danger"
+                  onClick={() => setAsking(true)}
+                >
+                  {t("contracts.archive")}
+                </Button>
+              )}
+            </MenuGroup>
           </OverflowMenu>
         )}
       </div>

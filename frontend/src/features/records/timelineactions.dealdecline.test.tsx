@@ -203,14 +203,14 @@ describe("whether a row is about the deal", () => {
     const user = userEvent.setup();
     show(MAIL, "company");
     await openMenu(user);
-    await screen.findByRole("button", { name: en["compose.relink"] });
+    await screen.findByRole("button", { name: en["email.fileUnder"] });
     expect(
       screen.queryByRole("button", { name: en["dealDecline.action"] }),
     ).toBeNull();
     cleanup();
     show({ ...ON_DEAL, kind: "task" }, "deal");
     await openMenu(user);
-    await screen.findByRole("button", { name: en["compose.relink"] });
+    await screen.findByRole("button", { name: en["email.fileUnder"] });
     expect(
       screen.queryByRole("button", { name: en["dealDecline.action"] }),
     ).toBeNull();

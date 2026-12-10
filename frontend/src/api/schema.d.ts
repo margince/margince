@@ -40269,26 +40269,28 @@ export interface components {
         };
         /**
          * @description How cold an account has gone, counted in calendar days of the installation zone since its
-         *     stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+         *     stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+         *     message its reader may open. `active` before the first day of the ladder, `cooling` from it,
          *     `dormant` from the second and `stale` from the third. The days are the installation's
          *     `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-         *     all is `stale`.
+         *     all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+         *     then on.
          * @enum {string}
          */
-        DormancyRung: "active" | "cooling" | "dormant" | "stale";
+        DormancyRung: "new" | "active" | "cooling" | "dormant" | "stale";
         /** @description Where one account stands on the dormancy ladder, with the facts that put it there. */
         DormancyReading: {
             rung: components["schemas"]["DormancyRung"];
             /**
              * Format: date-time
-             * @description The account's stored last activity the rung is counted from. Null when it has none.
+             * @description The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
              */
             last_activity_at?: string | null;
             /** @description How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null. */
             readonly last_activity_precision?: components["schemas"]["OccurredPrecision"];
             /** @description Calendar days from `last_activity_at` to today in the installation zone. 0 when there is no activity. */
             silent_days: number;
-            /** @description True when the account has no activity recorded at all, which is why it reads as `stale`. */
+            /** @description True when the account has no activity recorded at all, which is why it reads as `new` or `stale`. */
             no_activity: boolean;
             /** @description The silent days on which `cooling`, `dormant` and `stale` begin, each from 1 to 3650 and in rising order, so a reader can see the rule. */
             ladder_days: number[];
@@ -40305,7 +40307,7 @@ export interface components {
                 status: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
                 relationship_types: ("customer" | "partner" | "supplier" | "investor" | "portfolio_company" | "competitor" | "other")[];
             };
-            /** @description How cold the account has gone, read from its stored `last_activity_at`. */
+            /** @description How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open. */
             dormancy?: components["schemas"]["DormancyReading"];
             /** @description Null when the caller has no activity grant: not assessed, as distinct from never contacted. */
             engagement?: {
@@ -40912,7 +40914,7 @@ export interface components {
             last_outbound_precision?: components["schemas"]["OccurredPrecision"];
             /** @description Which sides have written, rolled up from the account's current contacts. Absent together with last_inbound_at, named in `sections_omitted` as `last_touch`. */
             relationship_direction?: components["schemas"]["RelationshipDirection"];
-            /** @description The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws. */
+            /** @description The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact, and an inbound row counts only when one of the account's contacts wrote it, as on the contact page's `last_contact_at`. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws. */
             last_contact?: components["schemas"]["Company360LastContact"];
             state_strip?: components["schemas"]["Company360StateStrip"];
             next_meeting?: components["schemas"]["Company360NextMeeting"];
@@ -42851,7 +42853,41 @@ export interface components {
             standing: string;
             /** @description What the call rests on, cited like every other sentence. */
             because: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description The one fact the call rests on, read from the records, so a client can print it next to
+             *     the word ("Slipping · no meeting booked"). The records decide `live` only when no risk
+             *     the deal page reports is open and a next step is agreed. A risk always outranks a
+             *     written `live`, so this never names a risk beside `live`. Absent when the call rests on
+             *     no fact the records hold, such as a written `drifting` on a deal with no open risk.
+             */
+            driver?: components["schemas"]["DealVerdictDriver"];
         };
+        /** @description The fact behind a deal's call, as a code with the numbers a sentence needs. */
+        DealVerdictDriver: {
+            kind: components["schemas"]["DealVerdictDriverKind"];
+            /**
+             * @description Calendar days in the installation zone. Since the buyer's request for `reply_owed`,
+             *     since the expected close date for `close_passed`, since the last activity for
+             *     `stalled`, since the last captured touch for `going_cold`, since the last recorded
+             *     exchange for `no_next_step` (absent when none is recorded), and until the meeting for
+             *     `meeting_booked`. Absent for the other kinds.
+             */
+            days?: number;
+            /** @description How many overdue tasks for `overdue_task`. Absent for the other kinds. */
+            count?: number;
+        };
+        /**
+         * @description Which fact drives the call. The risks are listed in the order the records rank them when
+         *     several are open: a buyer waiting for a reply, an overdue task, nothing filed
+         *     (`no_activity`), the stall window passed (`stalled`), the champion gone
+         *     (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+         *     meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+         *     coverage findings, and last a health score at risk with no other named reason (`health`).
+         *     The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+         *     `meeting_booked` or `next_step_open`.
+         * @enum {string}
+         */
+        DealVerdictDriverKind: "reply_owed" | "overdue_task" | "no_activity" | "stalled" | "champion_left" | "close_passed" | "no_next_step" | "coverage_gap" | "single_threaded_theirs" | "stakeholder_left" | "going_cold" | "single_threaded_ours" | "health" | "meeting_booked" | "next_step_open";
         DealStatusCardSection: {
             /**
              * @description Each sentence cites the record it rests on. A sentence whose citations do
@@ -73232,7 +73268,7 @@ export interface operations {
                 /**
                  * @description Companies on this rung of the dormancy ladder today, read from the stored
                  *     `last_activity_at` by the same rule the company page's `state_strip.dormancy` uses.
-                 *     `stale` includes companies with no activity at all.
+                 *     `new` and `stale` split the companies with no activity at all by when they were created.
                  */
                 dormancy?: components["schemas"]["DormancyRung"];
                 /**

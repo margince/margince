@@ -6,6 +6,7 @@
 
 import { MessageSquare } from "lucide-react";
 import type { components } from "../api/schema";
+import { avatarKindOf } from "../design-system/avatarfallback";
 import { TIMELINE_ICON } from "../design-system/timelineicons";
 import { activityDay } from "../format/activitywhen";
 import type { Translator } from "../i18n";
@@ -90,7 +91,12 @@ export function searchHitCommands(
             }
           : undefined,
         mark: searchHitHasCard(hit.type)
-          ? { identity: hit.id, name: hit.title ?? hit.id, logo: hit.logo_url }
+          ? {
+              identity: hit.id,
+              name: hit.title ?? hit.id,
+              logo: hit.logo_url,
+              kind: avatarKindOf(hit.type),
+            }
           : undefined,
         // The palette draws no extension's hit, so it passes no directory.
         group: searchGroupHeading(group, t, directory),

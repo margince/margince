@@ -8,7 +8,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { OverflowMenu } from "../../design-system/overflowmenu";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { usePanelFocusAfterWrite } from "../../design-system/panel";
 import { ProviderListNote, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
@@ -196,7 +196,7 @@ function BotConnectionRow({
   const writing = useConnectionWriting(connection.id);
   const menued = onCheck || (onEdit && !tokenFirst) || onRetry || onDisconnect;
   const replaceToken = onEdit && (
-    <Button aria-haspopup="dialog" onClick={onEdit}>
+    <Button action="credentials" aria-haspopup="dialog" onClick={onEdit}>
       {t("connectors.telegramEditToken")}
     </Button>
   );
@@ -222,26 +222,36 @@ function BotConnectionRow({
             <OverflowMenu
               label={t("table.rowActions", { name: account })}
               pending={writing}
+              glyphs="action"
             >
-              {onCheck && (
-                <Button aria-haspopup="dialog" onClick={onCheck}>
-                  {t("connectors.telegramSetup.check")}
-                </Button>
-              )}
-              {!tokenFirst && replaceToken}
-              {onRetry && (
-                <Button onClick={onRetry}>
-                  {t("connectors.business.retryEvents")}
-                </Button>
-              )}
+              <MenuGroup>
+                {onCheck && (
+                  <Button
+                    action="review"
+                    aria-haspopup="dialog"
+                    onClick={onCheck}
+                  >
+                    {t("connectors.telegramSetup.check")}
+                  </Button>
+                )}
+                {!tokenFirst && replaceToken}
+                {onRetry && (
+                  <Button action="retry" onClick={onRetry}>
+                    {t("connectors.business.retryEvents")}
+                  </Button>
+                )}
+              </MenuGroup>
               {onDisconnect && (
-                <Button
-                  variant="danger"
-                  aria-haspopup="dialog"
-                  onClick={onDisconnect}
-                >
-                  {t("connectors.disconnect")}
-                </Button>
+                <MenuGroup>
+                  <Button
+                    action="disconnect"
+                    variant="danger"
+                    aria-haspopup="dialog"
+                    onClick={onDisconnect}
+                  >
+                    {t("connectors.disconnect")}
+                  </Button>
+                </MenuGroup>
               )}
             </OverflowMenu>
           )

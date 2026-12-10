@@ -155,7 +155,7 @@ function ContactFields({ more = false }: Readonly<{ more?: boolean }>) {
         </Field>
       ))}
       <Field label="Note" hint="Read by whoever picks the account up next.">
-        {(control) => <Textarea {...control} rows={more ? 6 : 3} />}
+        {(control) => <Textarea {...control} />}
       </Field>
     </>
   );
@@ -253,9 +253,7 @@ export const FormLongerThanTheScreen: Story = {
     <IntentDemo intent="form" title="Edit Anna Brandt" verb="Save changes">
       <ContactFields more />
       <Field label="Assistant">{(control) => <TextInput {...control} />}</Field>
-      <Field label="Background">
-        {(control) => <Textarea {...control} rows={10} />}
-      </Field>
+      <Field label="Background">{(control) => <Textarea {...control} />}</Field>
     </IntentDemo>
   ),
   play: async () => {
@@ -276,7 +274,7 @@ export const Drawer: Story = {
     <IntentDemo intent="drawer" title="Log a call with Anna" verb="Log call">
       <Field label="Outcome">{(control) => <TextInput {...control} />}</Field>
       <Field label="What was said">
-        {(control) => <Textarea {...control} rows={8} />}
+        {(control) => <Textarea {...control} />}
       </Field>
     </IntentDemo>
   ),
