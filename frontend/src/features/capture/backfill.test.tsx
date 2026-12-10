@@ -819,7 +819,7 @@ describe("internal history consent", () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    let offered: { id: string; path: string }[] = [];
+    let offered: components["schemas"]["BackfillFolder"][] = [];
     installFetchStub({
       "GET /connectors/gmail/backfill": () => jsonResponse(statusNone),
       "POST /connectors/gmail/backfill/preview": () =>
