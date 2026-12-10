@@ -57,15 +57,18 @@ When your licence passes its end date, Margince is read-only for 10 days. Every 
 records and makes data exports, but no one can change anything. A notice at the top of every page
 says **Your Margince license has expired** and names the day Margince locks. Controls that would
 change something are turned off or hidden, the same as for a read seat, and a turned-off one says
-why. Mail and calendar capture keep running, so records keep
-what arrives in those days. Margince sends no mail, runs no sequences and writes nothing back to
-other systems. An agent you connected can still read, but every change it asks for is refused.
+why.
+
+Mail and calendar capture keep running, so records keep what arrives in those days. Margince sends
+no mail and writes nothing back to other systems. An agent you connected can still read, but every change it asks for is refused.
 
 To renew, a member who may read the licence follows the link in the notice to **Settings → Seats
 and license**. The new licence goes in as described above, and everything works again at once.
 
 After the 10 days, Margince locks in the same way as when the trial ends. A licence whose key is not
-valid locks Margince at once. The lock screen tells a member who may read the licence the day the
+valid locks Margince at once.
+
+The lock screen tells a member who may read the licence the day the
 grace period ends. Every member sees **Your Margince license is no longer valid** in place of the
 app, with the same button to write to the team. Data exports and privacy requests still work
 through the API. Nothing is deleted, and the new licence goes in as described above.

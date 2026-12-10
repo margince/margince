@@ -21,9 +21,9 @@ const lockedRecheck = 5 * time.Minute
 
 type workPauseKey struct{}
 
-// workPauses are the two questions a lane asks before it works: is this
-// installation locked, and, for inbound capture, is it locked past the
-// read-only period?
+// workPauses are the two questions a lane asks before it works. Is this
+// installation locked? For inbound capture: is it locked past the read-only
+// period?
 type workPauses struct {
 	all, capture func(context.Context) bool
 }

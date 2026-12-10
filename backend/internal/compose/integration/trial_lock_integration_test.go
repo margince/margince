@@ -127,9 +127,9 @@ func licensedUntil(expiry time.Time) licensecheck.Posture {
 
 // A license that was refused, or that expired, refuses every change through
 // the real server with license_lapsed, and reads still answer. For
-// ReadOnlyLength after the expiry /me names the end of the read-only period;
-// from that end on, and for a refused license at once, /me reports the lock
-// alone.
+// ReadOnlyLength after the expiry /me names the end of the read-only period.
+// From that end on /me reports the lock alone, and so does a refused license
+// at once.
 func TestALapsedLicenseLocksTheInstallation(t *testing.T) {
 	t.Parallel()
 	now := clocktest.Now(t)

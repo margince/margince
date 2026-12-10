@@ -51,7 +51,7 @@ export function useActionRefusal({
 }
 
 /**
- * Why this seat may not write at all, or undefined when it may: a lapsed
+ * Why this seat may not write at all, or undefined when it may. A lapsed
  * licence or a read seat is clamped before any role is asked. Read like
  * `useActionRefusal`.
  */

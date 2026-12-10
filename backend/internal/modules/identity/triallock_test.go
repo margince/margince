@@ -92,7 +92,7 @@ func TestMeReportsTheLockByItsReason(t *testing.T) {
 }
 
 // In the read-only period /me says the license lapsed and the day the period
-// ends, so every seat reads the app instead of the lock screen.
+// ends. So every seat reads the app instead of the lock screen.
 func TestMeReportsTheReadOnlyPeriodWithItsEnd(t *testing.T) {
 	until := clocktest.Now(t)
 	lock := lockedBy(&licensecheck.ReadOnlyPeriod{Until: until}).lockForMe(context.Background())

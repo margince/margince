@@ -14,7 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-// While the installation is locked no tool runs, a read included, and the call
+// While the installation is locked no tool runs, a read included. The call
 // answers the lock's reason, for a name no tool answers to as well. The refusal
 // comes before admission, so nothing the tool would touch is reached.
 func TestALockedInstallationRefusesEveryToolCall(t *testing.T) {

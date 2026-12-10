@@ -281,9 +281,9 @@ A license past its end date first leaves the installation read-only for 10 days,
 - an agent tool that only reads answers, and every other tool call is refused with
   `license_lapsed`;
 - the job kinds that `api/jobs.yaml` marks `inbound_capture` keep running: the mail and calendar
-  sync, its dispatcher, the push watches and the history backfill. Every other job, the event lanes
+  sync, its dispatcher, the push watches and the import of past mail. Every other job, the event lanes
   and the outbox relay wait, so nothing sends mail or changes data outside Margince;
-- `/me` answers `license_lapsed: true` and `license_read_only_until`, the first instant of the
+- `/me` answers `license_lapsed: true` and `license_read_only_until`, the first moment of the
   lock. The app opens for every seat with a banner that names that day, and a change control says
   why it is refused.
 

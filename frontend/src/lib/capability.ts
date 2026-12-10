@@ -86,8 +86,8 @@ export function useCan(object: RbacObject, action: RbacAction): boolean {
 }
 
 /**
- * Whether the licensing seat permits mutating at all (A62/ADR-0047), and the
- * installation is not read-only.
+ * Whether the seat may change data at all: a read seat may only read, and an
+ * installation in its read-only period refuses every change.
  *
  * The server clamps this on the HTTP METHOD, before RBAC, so a read seat may
  * read everything its roles grant and write none of it. Only an explicit

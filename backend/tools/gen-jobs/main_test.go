@@ -804,8 +804,7 @@ kinds:
 }
 
 // A capture dispatcher that runs in the read-only period while its child waits
-// enqueues work nobody does, and a paused dispatcher never feeds a capture
-// child. So the two declare inbound_capture together, and it reaches the Spec.
+// enqueues work nobody does. A paused dispatcher never feeds a capture child. So the two declare inbound_capture together, and it reaches the Spec.
 func TestInboundCaptureHoldsADispatcherAndItsChildTogether(t *testing.T) {
 	const pair = validQueues + `
 kinds:
