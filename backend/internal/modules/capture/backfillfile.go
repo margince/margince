@@ -15,11 +15,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -105,6 +108,9 @@ func (r *Registry) startFile(ctx context.Context, shared bool, resolve func(pgx.
 			return err
 		}
 		run.FileName = fileNameOf(source)
+		if err := adoptHistoryFileTx(ctx, tx, source); err != nil {
+			return err
+		}
 		if err := enqueue(ctx, tx, run.ID); err != nil {
 			return fmt.Errorf("capture: scheduling the file import: %w", err)
 		}
@@ -230,4 +236,53 @@ func (r *Registry) seatFor(ctx context.Context, userID ids.UserID, resolve func(
 		return err
 	})
 	return seat, err
+}
+
+// adoptHistoryFileTx clears the uploaded file's intents in the run's own
+// transaction, so the file is provisional until a run names it. A file
+// whose intent expired is refused, because the reaper may already have it.
+func adoptHistoryFileTx(ctx context.Context, tx pgx.Tx, source json.RawMessage) error {
+	var s struct {
+		File string `json:"file"`
+	}
+	if err := json.Unmarshal(source, &s); err != nil {
+		return fmt.Errorf("capture: reading the file import source: %w", err)
+	}
+	if s.File == "" {
+		return nil
+	}
+	for _, key := range []string{s.File, strings.TrimSuffix(s.File, historyFileExt) + historyFileIndexExt} {
+		if err := storedobjects.Clear(ctx, tx, key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+const (
+	historyFileExt      = ".pst"
+	historyFileIndexExt = ".json"
+)
+
+// UnreferencedHistoryFileKeys answers which of these keys no file run names. A
+// file's index key belongs to the run that names its data file.
+func (s *Sink) UnreferencedHistoryFileKeys(ctx context.Context, keys []string) ([]string, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return nil, err
+	}
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	var out []string
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT k FROM unnest(@keys::text[]) AS k
+ WHERE NOT EXISTS (SELECT 1 FROM capture_backfill b
+  WHERE b.source->>'file' = regexp_replace(k, '\.json$', '.pst'))`, pgx.NamedArgs{sqlArgKeys: keys})
+		if err != nil {
+			return err
+		}
+		out, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		return err
+	})
+	return out, err
 }
