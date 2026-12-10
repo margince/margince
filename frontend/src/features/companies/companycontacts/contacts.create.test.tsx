@@ -4,12 +4,13 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../../i18n";
 import { meFixture } from "../../../testing/mefixture";
+import { resizableWindow } from "../../../testing/phonerow.testkit";
 import { CompanyContactsList } from "./contacts";
 
 afterEach(() => {
@@ -26,11 +27,14 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 // Records every write, and answers the company's contact list and the session.
-function stubApi() {
+function stubApi(vcardReport?: unknown) {
   const writes: { path: string; body: unknown }[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (request: Request) => {
+    vi.fn(async (request: Request | string) => {
+      if (typeof request === "string") {
+        return jsonResponse(vcardReport);
+      }
       const url = new URL(request.url);
       if (request.method === "POST") {
         writes.push({
@@ -55,6 +59,12 @@ function stubApi() {
   );
   return writes;
 }
+
+const VCARD = new File(
+  ["BEGIN:VCARD\nVERSION:3.0\nFN:Ada Lovelace\nEND:VCARD"],
+  "cards.vcf",
+  { type: "text/vcard" },
+);
 
 function providers(ui: ReactNode, client: QueryClient) {
   return (
@@ -96,19 +106,55 @@ describe("Creating a contact from a company's Contacts tab", () => {
     expect(writes[0]?.body).not.toHaveProperty("company_name");
   });
 
-  it("offers the vCard import for the company, which files each new contact under it", () => {
+  it("opens the vCard import in place, filing each new contact under the company", async () => {
     stubApi();
+    const user = userEvent.setup();
+    const client = newClient();
+    // The import writes or updates a contact, so the seat holds both grants.
+    client.setQueryData(
+      ["me"],
+      meFixture({ allow: { contact: ["read", "create", "update"] } }),
+    );
     render(
-      providers(
-        <CompanyContactsList companyId="co-acme" mayCreate />,
-        newClient(),
-      ),
+      providers(<CompanyContactsList companyId="co-acme" mayCreate />, client),
     );
 
-    expect(screen.getByTestId("vcard-import")).toHaveAttribute(
-      "href",
-      "/#/contacts/import?company=co-acme",
+    window.location.hash = "#/companies/co-acme/contacts";
+    await user.click(screen.getByTestId("vcard-import"));
+
+    expect(
+      await screen.findByTestId("vcard-import-company"),
+    ).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/companies/co-acme/contacts");
+  });
+
+  it("keeps the import's report when the window narrows past its head verbs", async () => {
+    const width = resizableWindow(1200);
+    stubApi({
+      results: [{ index: 0, full_name: "Ada Lovelace", outcome: "created" }],
+      staged_for_review: 0,
+    });
+    const user = userEvent.setup();
+    const client = newClient();
+    client.setQueryData(
+      ["me"],
+      meFixture({ allow: { contact: ["read", "create", "update"] } }),
     );
+    render(
+      providers(<CompanyContactsList companyId="co-acme" mayCreate />, client),
+    );
+    await user.click(screen.getByTestId("vcard-import"));
+    const field = await screen.findByTestId("vcard-import-file");
+    const input = field.querySelector("input[type=file]");
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error("the drawer rendered no file input");
+    }
+    await user.upload(input, VCARD);
+    const report = await screen.findByTestId("vcard-import-report");
+
+    act(() => width.resize(1000));
+
+    expect(screen.getByTestId("vcard-import-report")).toBe(report);
   });
 
   it("files a full new contact under the company, by id", async () => {

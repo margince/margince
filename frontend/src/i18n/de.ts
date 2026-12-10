@@ -8285,28 +8285,87 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.action": "vCards importieren",
   "vcardImport.title": "Visitenkarten importieren",
   "vcardImport.fileLabel": "vCard-Datei oder Kartenfoto",
-  "vcardImport.whichFile":
-    "Eine .vcf-Datei, das Exportformat für Kontakte aus Telefonen und E-Mail-Programmen, oder ein Foto von einer oder mehreren Visitenkarten. Eine vCard stammt vom Kontakt selbst, daher brauchen importierte vCards keine Freigabe. Ein Foto liest ein Modell und kann sich irren, deshalb wartet jede aus einem Foto gelesene Karte auf deine Freigabe.",
-  "vcardImport.choose": "Datei oder Foto auswählen",
-  "vcardImport.working": "Karten werden gelesen…",
-  "vcardImport.noCards": "Die Datei enthält keine Karten.",
+  "vcardImport.fileLabelVcard": "vCard-Datei",
+  "vcardImport.acceptsVcard": "Nur .vcf-Dateien",
+  "vcardImport.dropVcard": "vCard hier ablegen",
+  "vcardImport.accepts": ".vcf, JPG, PNG, GIF oder WebP",
+  "vcardImport.drop": "vCard oder Kartenfoto hier ablegen",
+  "vcardImport.choose": "oder Datei auswählen",
+  "vcardImport.ways": "So wird jede Datei importiert",
+  "vcardImport.way.vcard": "vCard-Datei (.vcf)",
+  "vcardImport.way.vcardBody":
+    "Die vCard wird direkt übernommen, da sie vom Kontakt selbst stammt.",
+  "vcardImport.way.vcardBadge": "Ohne Freigabe",
+  "vcardImport.way.photo": "Kartenfoto",
+  "vcardImport.way.photoBody":
+    "Margince liest bis zu {max} Karten aus einem Foto. Dabei kann ein Wert falsch gelesen werden, daher wartet jede Karte in der Worklist auf deine Freigabe.",
+  "vcardImport.way.photoBadge": "Braucht Freigabe",
+  "vcardImport.way.photoCompany":
+    "Kartenfotos werden keinem Unternehmen zugeordnet.",
+  "vcardImport.way.photoCompanyLink": "Importiere sie aus der Kontaktliste.",
+  "vcardImport.readingPhoto": "Foto wird gelesen…",
+  "vcardImport.readingPhotoBody": "Das kann eine Weile dauern.",
+  "vcardImport.readingFile": "{name} wird importiert…",
+  "vcardImport.photoAlt": "Kartenfoto: {name}",
+  "vcardImport.leaveBody":
+    "Der Import läuft weiter, aber sein Ergebnis wird nicht noch einmal angezeigt.",
+  "vcardImport.noCards":
+    "Diese Datei enthält keine Karten. Prüfe, ob es ein .vcf-Export aus einem Telefon oder E-Mail-Programm ist.",
+  "vcardImport.csvImport": "Tabelle als CSV importieren",
   "vcardImport.failed": "Die Karten wurden nicht importiert.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince liest JPEG-, PNG-, GIF- und WebP-Fotos. Speichere jedes andere Bild, etwa ein HEIC- oder HEIF-Foto, als JPEG oder PNG und lade es dann hoch.",
+  "vcardImport.photoRefused.tooLarge":
+    "Das Foto ist zu groß zum Lesen. Sende ein kleineres Foto.",
+  "vcardImport.photoRefused.notReadable":
+    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten. Lässt sich kein Foto lesen, wende dich an einen Admin, um ein Modell einrichten zu lassen, das Bilder liest.",
+  "vcardImport.photoRefused.tooManyCards":
+    "Das Foto zeigt mehr als {max} Karten. Fotografiere weniger Karten auf einmal.",
+  "vcardImport.photoRefused.noCards":
+    "Auf dem Foto konnte keine Visitenkarte gelesen werden. Versuche ein schärferes, besser beleuchtetes Foto.",
+  "vcardImport.photoRefused.noModel":
+    "Diese Installation hat kein Modell, das Fotos liest. Importiere stattdessen eine .vcf-Datei, oder wende dich an einen Admin, um ein Modell einrichten zu lassen.",
+  "vcardImport.total_one": "{count} Karte",
+  "vcardImport.total_other": "{count} Karten",
+  "vcardImport.count.created_one": "{count} hinzugefügt",
+  "vcardImport.count.created_other": "{count} hinzugefügt",
+  "vcardImport.count.updated_one": "{count} aktualisiert",
+  "vcardImport.count.updated_other": "{count} aktualisiert",
+  "vcardImport.count.needsReview_one": "{count} mögliches Duplikat",
+  "vcardImport.count.needsReview_other": "{count} mögliche Duplikate",
+  "vcardImport.count.proposed_one": "{count} wartet auf Freigabe",
+  "vcardImport.count.proposed_other": "{count} warten auf Freigabe",
+  "vcardImport.count.skipped_one": "{count} übersprungen",
+  "vcardImport.count.skipped_other": "{count} übersprungen",
   "vcardImport.outcome.created": "Hinzugefügt",
   "vcardImport.outcome.updated": "Aktualisiert",
   "vcardImport.outcome.needsReview": "Mögliches Duplikat",
   "vcardImport.outcome.proposed": "Wartet auf Freigabe",
   "vcardImport.outcome.skipped": "Übersprungen",
+  "vcardImport.tally.imported_one": "{count} Feld übernommen",
+  "vcardImport.tally.imported_other": "{count} Felder übernommen",
+  "vcardImport.tally.replaced_one": "{count} ersetzt",
+  "vcardImport.tally.replaced_other": "{count} ersetzt",
+  "vcardImport.tally.kept_one": "{count} behalten",
+  "vcardImport.tally.kept_other": "{count} behalten",
+  "vcardImport.fieldsOf": "Felder der Karte von {name}",
   "vcardImport.field.imported": "Übernommen",
-  "vcardImport.field.replaced": "Ersetzt, alter Wert wiederherstellbar",
+  "vcardImport.field.replaced": "Ersetzt",
+  "vcardImport.field.restorable":
+    "Der alte Wert eines ersetzten Felds lässt sich wiederherstellen.",
   "vcardImport.field.kept": "Wert im Datensatz behalten",
-  "vcardImport.field.notInCard": "Nicht auf der Karte",
-  "vcardImport.next": "Nächste vCard",
+  "vcardImport.field.notInCard": "Nicht auf der Karte:",
+  "vcardImport.next": "Weitere importieren",
+  "vcardImport.done": "Fertig",
   "vcardImport.staged_one":
-    "{count} Karte wartet in der Worklist auf deine Antwort und läuft nach 30 Tagen ab.",
+    "{count} Karte wartet in der Worklist auf deine Antwort",
   "vcardImport.staged_other":
-    "{count} Karten warten in der Worklist auf deine Antwort und laufen nach 30 Tagen ab.",
+    "{count} Karten warten in der Worklist auf deine Antwort",
+  "vcardImport.staged.expiry":
+    "Eine unbeantwortete Karte läuft nach 30 Tagen ab.",
   "vcardImport.staged.open": "Worklist öffnen",
-  "vcardImport.forCompany": "Aus diesen Karten angelegte Kontakte arbeiten bei",
+  "vcardImport.forCompany":
+    "Neue Kontakte werden diesem Unternehmen zugeordnet:",
   "vcardImport.companyPhotoTitle": "Fotos werden keinem Unternehmen zugeordnet",
   "vcardImport.companyPhoto":
     "Eine aus einem Foto gelesene Karte wartet auf deine Freigabe und wird keinem Unternehmen zugeordnet. Wähle hier eine .vcf-Datei oder importiere das Foto aus der Kontaktliste.",

@@ -115,20 +115,20 @@ export function IconAction(
   >,
 ) {
   const { label, hint, inline, word } = props;
-  const icon =
-    props.action === undefined ? (
-      props.icon
-    ) : (
-      <ActionGlyph action={props.action} />
-    );
   const hintId = useId();
   const why = props.reasonId === undefined ? props.reason : props.reasonTip;
   const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(
     tipText(label, why ?? hint),
   );
+  // Not through a local: the dialog census follows `props.icon` to where it
+  // renders, and loses a prop handed on through a computed local.
   const face = (
     <>
-      {icon}
+      {props.action === undefined ? (
+        props.icon
+      ) : (
+        <ActionGlyph action={props.action} />
+      )}
       {word && (
         <span className="verb-word" aria-hidden="true">
           {word}
