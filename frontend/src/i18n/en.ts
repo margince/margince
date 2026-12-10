@@ -20590,12 +20590,14 @@ export const en = {
   "chatplan.dueDays": "Calendar days after the message",
   "chatplan.readersOnly":
     "Only members of the reader team {team} can be picked.",
-  "chatplan.factOne": "New conversations go to {name}",
+  "chatplan.factOne":
+    "New conversations go to the customer’s owner, or else to {name}",
   "chatplan.factRotate_one":
-    "New conversations go to {count} colleague in turn",
+    "New conversations go to the customer’s owner, or else to {count} colleague in turn",
   "chatplan.factRotate_other":
-    "New conversations rotate between {count} colleagues",
-  "chatplan.factCoordinator": "New conversations are reviewed first by {name}",
+    "New conversations go to the customer’s owner, or else rotate between {count} colleagues",
+  "chatplan.factCoordinator":
+    "New conversations go to the customer’s owner, or else {name} reviews them first",
   "chatplan.factUnavailable":
     "Conversation handling names a colleague who is no longer available",
   "chatplan.factPaused": "Conversation handling paused",

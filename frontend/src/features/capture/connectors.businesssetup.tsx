@@ -230,7 +230,9 @@ export function WhatsAppWebhookSteps({
   verifyToken,
   revealToken,
   last,
-}: Omit<SetupValues, "provider"> & Readonly<{ last?: ReactNode }>) {
+  fields = true,
+}: Omit<SetupValues, "provider"> &
+  Readonly<{ last?: ReactNode; fields?: boolean }>) {
   const t = useT();
   return (
     <Checklist>
@@ -279,13 +281,22 @@ export function WhatsAppWebhookSteps({
           />
         </div>
       </ChecklistStep>
-      <ChecklistStep
-        state="open"
-        title={t("connectors.business.metaFields")}
-        caption={t("connectors.business.metaSubscribe")}
-      />
+      {fields && <WhatsAppFieldsStep />}
       {last}
     </Checklist>
+  );
+}
+
+/** Meta's message fields. A callback Meta checked says nothing of them, so
+ *  this step stays in view once the pasted values are done. */
+export function WhatsAppFieldsStep() {
+  const t = useT();
+  return (
+    <ChecklistStep
+      state="open"
+      title={t("connectors.business.metaFields")}
+      caption={t("connectors.business.metaSubscribe")}
+    />
   );
 }
 

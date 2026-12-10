@@ -27,6 +27,7 @@ import {
   PROVIDER_LINKS,
   StepLinks,
   useVerifyTokenReveal,
+  WhatsAppFieldsStep,
   WhatsAppWebhookSteps,
 } from "./connectors.businesssetup";
 import {
@@ -290,6 +291,7 @@ function WhatsAppWebhook({
       verifyToken={verifyToken ?? reveal.verifyToken}
       revealToken={reveal.revealToken}
       last={verifiedAt ? undefined : check}
+      fields={!verifiedAt}
     />
   );
   return (
@@ -297,7 +299,10 @@ function WhatsAppWebhook({
       {/* A number Meta connected, or one checked before, needs nothing pasted. */}
       {verifiedAt ? (
         <>
-          <Checklist>{check}</Checklist>
+          <Checklist>
+            {check}
+            <WhatsAppFieldsStep />
+          </Checklist>
           <Disclosure summary={t("addChannel.whatsapp.webhookAgain")}>
             {steps}
           </Disclosure>

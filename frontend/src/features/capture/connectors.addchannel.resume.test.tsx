@@ -106,9 +106,12 @@ describe("a flow the address names", () => {
     expect(
       screen.queryByText(en["addChannel.whatsapp.waitVerify"]),
     ).not.toBeInTheDocument();
-    // A checked webhook asks nothing more; the steps fold until asked for.
+    // The pasted values fold; Meta's check says nothing of the message fields.
     expect(
       screen.getByText(en["addChannel.whatsapp.webhookAgain"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.business.metaFields"]),
     ).toBeVisible();
     expect(
       screen.getByRole("textbox", {

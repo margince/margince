@@ -20846,12 +20846,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.dueDays": "Kalendertage nach der Nachricht",
   "chatplan.readersOnly":
     "Nur Mitglieder des Leserkreises {team} sind wählbar.",
-  "chatplan.factOne": "Neue Gespräche gehen an {name}",
+  "chatplan.factOne":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst an {name}",
   "chatplan.factRotate_one":
-    "Neue Gespräche gehen der Reihe nach an {count} Teammitglied",
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst der Reihe nach an {count} Teammitglied",
   "chatplan.factRotate_other":
-    "Neue Gespräche wechseln zwischen {count} Teammitgliedern",
-  "chatplan.factCoordinator": "Neue Gespräche prüft zuerst {name}",
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst wechselnd an {count} Teammitglieder",
+  "chatplan.factCoordinator":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst prüft {name} sie zuerst",
   "chatplan.factUnavailable":
     "Die Gesprächsbearbeitung nennt ein Teammitglied, das nicht mehr verfügbar ist",
   "chatplan.factPaused": "Gesprächsbearbeitung pausiert",

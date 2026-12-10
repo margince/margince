@@ -89,7 +89,7 @@ If you load the page again during this step, choose **Show verification token** 
 
 Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps.
 
-To return to them, choose **Setup guide** in the account's **…** menu. It opens these steps again at the connect step and asks Meta about the number at once. A webhook Meta already checked shows as done; **Enter the webhook in Meta again** shows its values. Select **Show verification token** when you need the token again.
+To return to them, choose **Setup guide** in the account's **…** menu. It opens these steps again at the connect step and asks Meta about the number at once. A webhook Meta checked in the last 24 hours shows as done, and **Enter the webhook in Meta again** shows its values. The step to choose the messages to receive stays in view, as the check by Meta does not cover it. Select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
 
 ### How do I connect a Zalo OA?

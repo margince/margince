@@ -155,8 +155,13 @@ it("opens a number's conversation handling from its menu", async () => {
   ).toBeVisible();
 });
 
-const handlingOf = (status: string, mode: string, owners: string[]) => ({
-  reader_ids: owners,
+const handlingOf = (
+  status: string,
+  mode: string,
+  owners: string[],
+  readers: string[] = [...owners, "c-1"],
+) => ({
+  reader_ids: readers,
   automation: {
     id: "plan-1",
     name: "Handling",
@@ -194,7 +199,7 @@ describe("the row's conversation handling line", () => {
       ],
     });
     expect(
-      await screen.findByText(/New conversations rotate between 2 colleagues/),
+      await screen.findByText(/or else rotate between 2 colleagues/),
     ).toBeVisible();
   });
 
@@ -209,6 +214,17 @@ describe("the row's conversation handling line", () => {
     ).toBeVisible();
   });
 
+  it("warns when the handling names a colleague who left the reader team", async () => {
+    mount("whatsapp", {
+      accounts: [liveNumber],
+      handling: handlingOf("enabled", "one_colleague", ["u-1"], ["u-2"]),
+      members: [{ id: "u-1", display_name: "Rita Reader" }],
+    });
+    expect(
+      await screen.findByText(new RegExp(en["chatplan.factUnavailable"])),
+    ).toBeVisible();
+  });
+
   it("names the coordinator who reviews new conversations first", async () => {
     mount("whatsapp", {
       accounts: [liveNumber],
@@ -216,9 +232,7 @@ describe("the row's conversation handling line", () => {
       members: [{ id: "c-1", display_name: "Rita Reader" }],
     });
     expect(
-      await screen.findByText(
-        /New conversations are reviewed first by Rita Reader/,
-      ),
+      await screen.findByText(/or else Rita Reader reviews them first/),
     ).toBeVisible();
   });
 

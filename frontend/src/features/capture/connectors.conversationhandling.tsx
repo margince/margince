@@ -143,8 +143,14 @@ export function useHandlingFact(
     (id) => named.options.find((option) => option.value === id)?.label,
   );
   const [name] = names;
-  // The editor marks one who left as unavailable; the row must not read healthy.
-  if (name === undefined || names.includes(undefined))
+  // One who left the company or the reader team gets no work, so the row
+  // must not read healthy.
+  const readers = new Set(plan.data.reader_ids);
+  if (
+    name === undefined ||
+    names.includes(undefined) ||
+    owners.some((id) => !readers.has(id))
+  )
     return t("chatplan.factUnavailable");
   if (policy.mode === "coordinator")
     return t("chatplan.factCoordinator", { name });
