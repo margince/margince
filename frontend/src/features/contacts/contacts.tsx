@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
 import { useBulkSelection } from "../../components/bulkverbs";
@@ -108,12 +107,9 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
   });
   const importRefusal = useVCardImportRefusal();
   const refusal = useListRefusal(createRefusal ?? importRefusal);
-  // The first-run verb opens the head's create afresh, as the address does.
-  const [createOpenings, setCreateOpenings] = useState(0);
   const emptyAction = useContactsEmptyAction(
     createRefusal === undefined,
     importRefusal === undefined,
-    () => setCreateOpenings(createOpenings + 1),
   );
 
   return (
@@ -131,8 +127,7 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
         refusal={refusal}
         primaryAction={
           <ContactCreateAction
-            key={createOpenings}
-            startCreating={startCreating || createOpenings > 0}
+            startCreating={startCreating}
             refusalId={refusal?.id}
           />
         }

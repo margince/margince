@@ -192,8 +192,9 @@ describe("The Contacts list's create", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("opens the head's form from the first-run list's New contact", async () => {
+  it("sends the first-run list's New contact to the create address", async () => {
     stubQuickCaptureApi();
+    window.location.hash = "#/contacts";
     const user = userEvent.setup();
     renderList();
     const head = await screen.findByTestId("new-record");
@@ -206,11 +207,8 @@ describe("The Contacts list's create", () => {
       .find((button) => button !== head);
     if (!verb) throw new Error("the first-run list offers no New contact");
     await user.click(verb);
-    const dialog = await screen.findByRole("dialog", {
-      name: englishCopy["create.contact"],
-    });
-    expect(within(dialog).getByLabelText("Full name *")).toHaveFocus();
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    // The list's own dials ride along, so closing the form leaves the list as it was.
+    expect(window.location.hash).toBe("#/contacts/new?sort=-created_at");
   });
 
   it("opens the form at the create address, its first box focused", async () => {

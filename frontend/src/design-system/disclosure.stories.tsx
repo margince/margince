@@ -56,6 +56,28 @@ export const ClosedAndOpen: Story = {
   ),
 };
 
+// The caption says what a closed section holds, so the reader need not open it.
+export const WithCaption: Story = {
+  render: () => (
+    <div style={stack}>
+      <Disclosure
+        summary="More details"
+        caption="Name parts, salutation, more emails and phones, source"
+      >
+        <p className="t-caption">The fields a reader rarely fills.</p>
+      </Disclosure>
+      <Disclosure summary="Import log" caption="Each run and its result" open>
+        <p className="t-caption">Open for a run or a new result.</p>
+      </Disclosure>
+    </div>
+  ),
+};
+
+export const WithCaptionDark: Story = {
+  ...WithCaption,
+  globals: { theme: "dark" },
+};
+
 function ControlledExample() {
   const [open, setOpen] = useState(false);
   return (

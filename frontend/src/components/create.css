@@ -3,6 +3,11 @@
 .create-view-existing {
   align-self: flex-start;
 }
+/* Under a refused field the way to the record it met reads with the refusal,
+   so it takes the line under it in place of the stack's gap. */
+.form-stack > .field:has(> .field-error) + .create-view-existing {
+  margin-block-start: calc(var(--space-1) - var(--space-3));
+}
 
 /* A group of a record form: the browser's frame and inset cleared, its fields
    spaced as the form's own. */
@@ -12,8 +17,12 @@
   border: 0;
   min-inline-size: 0;
 }
+/* A group starts under the same hairline a fold draws above its summary, so
+   a form reads as bands. */
 .form-section > legend {
-  padding: 0;
+  inline-size: 100%;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--borderSubtle);
   margin-block-end: var(--space-2);
 }
 /* A legend sits outside its fieldset's flow, so the hint carries the step. */

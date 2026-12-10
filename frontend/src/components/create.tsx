@@ -71,6 +71,7 @@ export type { CreateConflict } from "./create.refusals";
 // its label, fields, and transport — nothing else.
 export function CreateAction<Created extends { id: string }>({
   label,
+  title,
   fields,
   create,
   invalidate,
@@ -95,6 +96,8 @@ export function CreateAction<Created extends { id: string }>({
   primary,
 }: Readonly<{
   label: string;
+  // The dialog's title, where it says more than the verb that opens it.
+  title?: string;
   fields: CreateField[];
   // See CreateConflict.
   conflict?: CreateConflict | readonly CreateConflict[];
@@ -256,7 +259,7 @@ export function CreateAction<Created extends { id: string }>({
         // reader may no longer take must not stay one press from the server.
         open={shown && settled && !refused}
         onClose={close}
-        title={label}
+        title={title ?? label}
         fields={fields}
         pending={mutation.isPending}
         error={
@@ -305,8 +308,8 @@ export function NewRecordButton({
   link?: boolean;
   // Filled, as the one primary action of a list's head.
   primary?: boolean;
-  // Two create buttons can share a list header (full form, quick capture); a
-  // shared id would make both unaddressable.
+  // A screen that carries two create buttons names each, since one shared id
+  // would make both unaddressable.
   testId?: string;
   pending?: boolean;
   reason?: string;

@@ -174,9 +174,8 @@ export const FormBodyFilled: Story = {
   render: FilledFormBody,
 };
 
-// Quick capture's company box: a text field that offers existing companies as
-// the reader types. Filled with a picked company, so the hint says the save
-// attaches it rather than creating another.
+// A company box that offers existing companies as the reader types. Filled
+// with a picked company, so the hint says the save attaches it, not a new one.
 const offeredFields: CreateField[] = [
   { key: "full_name", label: "create.fullName", required: true },
   {

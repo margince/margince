@@ -171,11 +171,8 @@ export function NewContactAction({
   const fields = newContactFields(t, company === undefined, cf.formFields);
   return (
     <CreateAction
-      label={
-        company
-          ? t("create.contactAt", { company: company.name })
-          : t("create.contact")
-      }
+      label={t("create.contact")}
+      title={company && t("create.contactAt", { company: company.name })}
       requires={{ object: "contact", action: "create" }}
       refusalId={refusalId}
       primary={primary}

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { ActionGlyph } from "../design-system/actionicons";
 import { AppLink } from "../design-system/applink";
 import { useT } from "../i18n";
 import { contactQuery } from "../lib/contact.queries";
@@ -20,6 +21,7 @@ export function ExistingContactLink({ id }: Readonly<{ id: string }>) {
       href={routeHash({ screen: "contacts", id })}
     >
       {name ? t("contact.duplicate.open", { name }) : t("dedupe.viewExisting")}
+      <ActionGlyph action="open" />
     </AppLink>
   );
 }

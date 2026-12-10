@@ -491,6 +491,9 @@ describe("New contact on a company's page", () => {
     window.location.hash = "#/companies/c-1";
     mount(nordlicht);
     const user = steppedClock();
+    expect(screen.getByTestId("new-record")).toHaveAccessibleName(
+      englishCopy["create.contact"],
+    );
     await user.click(screen.getByTestId("new-record"));
 
     expect(

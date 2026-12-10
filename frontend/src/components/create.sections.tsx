@@ -113,22 +113,17 @@ export function SectionRun({
 }>) {
   const t = useT();
   const hintId = useId();
-  const hint = section.hint && (
-    <p className="t-caption form-section-hint" id={hintId}>
-      {t(section.hint)}
-    </p>
-  );
   const said = refusal && <ErrorLine id={refusalId}>{refusal}</ErrorLine>;
   if (section.fold) {
     return (
       <Disclosure
         className="form-fold"
         summary={t(section.label)}
+        caption={section.hint && t(section.hint)}
         open={open}
         onToggle={onToggle}
       >
         <div className="form-stack">
-          {hint}
           {children}
           {said}
         </div>
@@ -141,7 +136,11 @@ export function SectionRun({
       aria-describedby={section.hint ? hintId : undefined}
     >
       <legend className="t-name">{t(section.label)}</legend>
-      {hint}
+      {section.hint && (
+        <p className="t-caption form-section-hint" id={hintId}>
+          {t(section.hint)}
+        </p>
+      )}
       {children}
       {said}
     </fieldset>

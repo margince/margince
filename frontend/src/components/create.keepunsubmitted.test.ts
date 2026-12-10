@@ -4,10 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { keepUnsubmitted } from "./create";
 
-// A quick-capture form stays open to take the next record, and nothing stops
-// the reader typing while the previous save is still in flight. What lands
-// then decides whether they lose that typing, so the rule is proven here
-// rather than left to the shape of the render.
+// A form whose save keeps it open for the next record lets the reader type
+// while that save is out. Whether that typing survives is proven here.
 describe("what survives a save on a form that stays open", () => {
   const defaults = { kind: "work" };
 
