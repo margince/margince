@@ -328,7 +328,7 @@ To import your old emails into Margince, pick a window under **Import past email
 1. When you connect, pick a window from **3 months** to **10 years**, or **None**. 6 months is the default.
 2. Once you are signed in, a small import starts on its own. The **Past email** row shows how far it is.
 3. A larger one waits for you. The row says **Waiting for you**, shows how many emails it covers, and offers **Start import**.
-4. Later, choose **Import older email** and pick **How far back**. On Outlook, if your administrator allows it, tick folders under **Extra folders** (they replace the administrator's extras), then press **Start import**.
+4. Later, choose **Import older email** and pick **How far back**. On Outlook, if your administrator allows it, tick **Extra folders** (they replace the administrator's extras), then press **Start import**.
 **Stop** keeps what was imported so far. IMAP mailboxes have no past email import, and the window can only be widened later. For an Outlook data file, see [Importing an Outlook data file](importing-a-pst-file.md).
 Also called: backfill, import past mail, sync old emails, email history.
 
