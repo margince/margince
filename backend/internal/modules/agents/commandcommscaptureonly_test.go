@@ -26,9 +26,12 @@ func TestAReplyIntoABusinessAccountsChatIsRefusedBeforeItIsStaged(t *testing.T) 
 	if err := reply("telegram", "telegram:biz:880001:990001"); !errors.As(err, &needsHuman) || needsHuman.Reason != connector.BusinessReplyNeedsHuman {
 		t.Fatalf("an agent's reply into a Telegram Business chat is refused with %v, want the needs-a-human refusal", err)
 	}
+	if err := reply("whatsapp", "whatsapp:biz:880001:990001"); !errors.As(err, &needsHuman) || needsHuman.Reason != connector.BusinessReplyNeedsHuman {
+		t.Fatalf("an agent's reply into a WhatsApp business chat is refused with %v, want the needs-a-human refusal", err)
+	}
 	var readOnly *connector.CaptureOnlyConversationError
-	if err := reply("whatsapp", "whatsapp:biz:880001:990001"); !errors.As(err, &readOnly) {
-		t.Fatalf("a reply into a WhatsApp business chat is refused with %v, want the capture-only conversation error", err)
+	if err := reply("whatsapp", "biz:880001:990001:42"); !errors.As(err, &readOnly) {
+		t.Fatalf("a reply into a retained WhatsApp forward is refused with %v, want the capture-only conversation error", err)
 	}
 	if err := reply("telegram", "telegram:42:990001"); err != nil {
 		t.Fatalf("a reply on the bot's own thread is refused: %v", err)

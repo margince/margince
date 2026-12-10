@@ -10,8 +10,6 @@ package capture
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"strings"
 
@@ -326,9 +324,7 @@ func isBusinessReplyMessage(binding connector.ChatBinding, msg connector.ChatMes
 func businessChatCustomerKeys(party connector.ChannelIdentity) []string {
 	keys := make([]string, 0, 2)
 	for _, key := range party.All() {
-		subject := storekit.ChannelRawSubjectKey(key.Provider, key.AccountScope, key.ChannelUserID)
-		sum := sha256.Sum256([]byte(subject))
-		keys = append(keys, hex.EncodeToString(sum[:]))
+		keys = append(keys, storekit.BusinessChatCustomerKey(key.Provider, key.AccountScope, key.ChannelUserID))
 	}
 	return keys
 }
