@@ -200,6 +200,20 @@ func stopJobRunner(ctx context.Context, lane jobLane, logger *slog.Logger, drain
 	}
 }
 
+// kindLimits reads how many jobs of one kind run at once, and refuses a bulk
+// reserve the pool cannot hold.
+func kindLimits(cfg workerConfig, pool *pgxpool.Pool) (compose.KindAdmissionLimits, error) {
+	caps, err := compose.ParseDeclaredKindCaps(config.Val(cfg.settings, ps.JobKindCaps))
+	if err != nil {
+		return compose.KindAdmissionLimits{}, fmt.Errorf("jobs.kind_caps: %w", err)
+	}
+	reserved := config.Val(cfg.settings, ps.JobBulkReservedConnections)
+	if err := bulkReserveFault(reserved, pool.Config().MaxConns); err != nil {
+		return compose.KindAdmissionLimits{}, err
+	}
+	return compose.KindAdmissionLimits{PerKind: config.Val(cfg.settings, ps.JobKindMaxRunning), Caps: caps, Reserved: reserved}, nil
+}
+
 // newJobRunner declares every scheduled lane this role runs, and for each the
 // deployment condition that turns it on — or the omission that honestly leaves
 // it off. One declaration, so no lane can be enabled by one boot phase and
@@ -213,20 +227,13 @@ func newJobRunner(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, 
 	if err != nil {
 		return nil, err
 	}
-	caps, err := compose.ParseDeclaredKindCaps(config.Val(cfg.settings, ps.JobKindCaps))
+	limits, err := kindLimits(cfg, pool)
 	if err != nil {
-		return nil, fmt.Errorf("jobs.kind_caps: %w", err)
-	}
-	reserved := config.Val(cfg.settings, ps.JobBulkReservedConnections)
-	if err := bulkReserveFault(reserved, pool.Config().MaxConns); err != nil {
 		return nil, err
 	}
 	return compose.NewJobRunner(pool, logger, compose.JobRunnerConfig{
-		Extensions: cfg.extensions,
-		KindLimits: compose.KindAdmissionLimits{
-			PerKind: config.Val(cfg.settings, ps.JobKindMaxRunning), Caps: caps,
-			Reserved: reserved,
-		},
+		Extensions:            cfg.extensions,
+		KindLimits:            limits,
 		Paused:                workPause(ctx),
 		CapturePaused:         capturePause(ctx),
 		ModelBound:            modelPath.Bound,

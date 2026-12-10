@@ -10,10 +10,10 @@ import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useT } from "../../i18n";
 import { useCanMutate } from "../../lib/capability";
-import { useSeatRefusal } from "../../lib/writerefusal";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
+import { useSeatRefusal } from "../../lib/writerefusal";
 import { DispactParticipantConnect } from "./messenger.dispact";
 import {
   type MessengerProvider,

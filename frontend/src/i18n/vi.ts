@@ -18209,7 +18209,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "license.readOnly.admin":
     "Gia hạn giấy phép với đội ngũ Margince, sau đó đặt khóa mới và kiểm tra trong {tab}. Mọi thứ sẽ hoạt động lại ngay.",
   "license.readOnly.member":
-    "Hãy nhờ quản trị viên gia hạn giấy phép. Mọi thứ sẽ hoạt động lại ngay khi họ gia hạn.",
+    "Liên hệ quản trị viên để gia hạn giấy phép. Mọi thứ sẽ hoạt động lại ngay khi giấy phép được gia hạn.",
   "license.readOnly.refused":
     "Margince đang ở chế độ chỉ xem vì giấy phép đã hết hạn. Gia hạn giấy phép sẽ kết thúc tình trạng này.",
   "license.locked.graceUntil":

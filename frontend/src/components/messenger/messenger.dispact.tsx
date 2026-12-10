@@ -11,8 +11,8 @@ import { OffsiteLink } from "../../design-system/offsitelink";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { useCanMutate } from "../../lib/capability";
-import { useSeatRefusal } from "../../lib/writerefusal";
 import { problemMessageOf, unwrap } from "../../lib/problem";
+import { useSeatRefusal } from "../../lib/writerefusal";
 import { useMessengerSetup } from "./messenger.queries";
 
 export function DispactParticipantConnect() {

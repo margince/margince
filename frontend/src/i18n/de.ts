@@ -18729,7 +18729,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "license.readOnly.admin":
     "Erneuere die Lizenz beim Margince-Team, hinterlege dann den neuen Schlüssel und prüfe ihn unter {tab}. Danach funktioniert alles sofort wieder.",
   "license.readOnly.member":
-    "Bitte deinen Admin, die Lizenz zu erneuern. Danach funktioniert alles sofort wieder.",
+    "Wende dich an deinen Admin, damit die Lizenz erneuert wird. Danach funktioniert alles sofort wieder.",
   "license.readOnly.refused":
     "Margince ist schreibgeschützt, weil die Lizenz abgelaufen ist. Eine erneuerte Lizenz hebt das auf.",
   "license.locked.graceUntil":
