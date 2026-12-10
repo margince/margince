@@ -23,14 +23,27 @@ type Folder struct {
 	ID       uint64
 	Path     string
 	Messages int
+	// Special is the role the file records for the folder: Sent, Deleted,
+	// Junk or "". A display name is in the language of the Outlook that wrote
+	// the file, so no rule here reads one.
+	Special string
 }
+
+// The roles a file can record for a folder.
+const (
+	Sent    = "sent"
+	Deleted = "deleted"
+	Junk    = "junk"
+)
 
 // Message is one message read from the file, as MIME bytes.
 type Message struct {
 	FolderID   uint64
 	FolderPath string
-	ReceivedAt time.Time
-	MIME       []byte
+	// FolderSpecial is the role of the message's folder, as in Folder.Special.
+	FolderSpecial string
+	ReceivedAt    time.Time
+	MIME          []byte
 }
 
 // Reader is the seam onto the file reader. Walk calls fn for each message of
@@ -48,27 +61,11 @@ type Source struct {
 	Folders []uint64 `json:"folders,omitempty"`
 }
 
-// notMail names the folders a default import leaves out: mail the owner threw
-// away. The preview shows each folder, so a contact can still pick them.
-var notMail = []string{"deleted items", "junk email", "junk e-mail"}
-
 // DefaultSelected says whether a folder is read when the contact picked none.
+// Deleted and junk mail is left out because the owner threw it away. The
+// preview shows each folder, so a contact can still pick them.
 func DefaultSelected(f Folder) bool {
-	return f.Messages > 0 && !slices.Contains(notMail, strings.ToLower(lastSegment(f.Path)))
-}
-
-func lastSegment(path string) string {
-	return path[strings.LastIndex(path, "/")+1:]
-}
-
-// sentFolder says the owner filed the message as sent, which only the folder
-// can vouch for; headers are the sender's to write.
-func sentFolder(path string) bool {
-	switch strings.ToLower(lastSegment(path)) {
-	case "sent items", "sent", "sent mail":
-		return true
-	}
-	return false
+	return f.Messages > 0 && f.Special != Deleted && f.Special != Junk
 }
 
 // Plan is the ordered folders a run reads. The order is by path then id, so a
