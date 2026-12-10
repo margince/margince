@@ -179,9 +179,9 @@ func (r *Registry) insertFileRunTx(ctx context.Context, tx pgx.Tx, connID ids.UU
 	return run, err
 }
 
-// setFileSource copies what a file run's source carries onto the run, so the
-// start answers with the same file name, reference and folders a later status
-// read returns from the same place.
+// setFileSource copies what a file run's source carries onto the run.
+// The start then answers with the same file name, reference and folders.
+// A later status read returns them from the same place.
 func setFileSource(run *BackfillRun, source json.RawMessage) {
 	var s struct {
 		File    string   `json:"file"`
