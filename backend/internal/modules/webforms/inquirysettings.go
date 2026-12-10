@@ -53,6 +53,10 @@ func (h Handlers) SaveWebFormHandling(w http.ResponseWriter, r *http.Request, id
 	if !ok {
 		return
 	}
+	if version == nil {
+		httperr.Write(w, r, httperr.Validation("If-Match", "missing_if_match", "saving the handling needs the form version you last read"))
+		return
+	}
 	var request crmcontracts.WebsiteInquiryHandlingRequest
 	if !httperr.Decode(w, r, &request) {
 		return
