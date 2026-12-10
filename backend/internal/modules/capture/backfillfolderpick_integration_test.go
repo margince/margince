@@ -32,11 +32,18 @@ type folderPickHistory struct {
 	walked [][]connector.BackfillFolder
 }
 
-func (*folderPickHistory) ListBackfillFolders(context.Context, connector.Auth) ([]connector.BackfillFolder, error) {
+// The registry finds both seams by type assertion. A signature that drifts from
+// the port must fail to compile, not read as "no folders offered".
+var (
+	_ connector.BackfillFolderLister = (*folderPickHistory)(nil)
+	_ connector.Backfiller           = (*folderPickHistory)(nil)
+)
+
+func (*folderPickHistory) ListBackfillFolders(context.Context, connector.Auth) ([]connector.BackfillFolder, bool, error) {
 	return []connector.BackfillFolder{
 		{ID: "f-customers", Path: "Customers", Messages: 40},
 		{ID: "f-archive", Path: "Archive/2020", Messages: 9},
-	}, nil
+	}, false, nil
 }
 
 func (*folderPickHistory) EstimateBackfill(context.Context, connector.Auth, time.Time) (connector.BackfillEstimate, error) {
