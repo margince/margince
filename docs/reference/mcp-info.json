@@ -12009,6 +12009,11 @@
                 },
                 "type": "object"
               },
+              "from_connection_id": {
+                "description": "The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`. Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather than refused, so the draft still saves and the answer comes back without it.",
+                "format": "uuid",
+                "type": "string"
+              },
               "html_body": {
                 "description": "The editor's markup beside the plain body, so reopening restores the formatting.",
                 "type": "string"

@@ -344,8 +344,10 @@ func archiveActivityInTx(
 	if err := auth.EnsureActivityWritableIn(ctx, tx, id.UUID, !held); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	if err := auth.EnsureArchivable(ctx, tx, auth.ActivityArchive, id.UUID); err != nil {
-		return crmcontracts.Activity{}, err
+	if !o.unsentCopy {
+		if err := auth.EnsureArchivable(ctx, tx, auth.ActivityArchive, id.UUID); err != nil {
+			return crmcontracts.Activity{}, err
+		}
 	}
 	if err := refuseIfTouched(ctx, tx, id, o); err != nil {
 		return crmcontracts.Activity{}, err

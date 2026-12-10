@@ -186,7 +186,7 @@ func (s *Service) Draft(
 	req.Envelope = s.envelope.Resolve(ctx,
 		draftfloor.Written{
 			CoRecipients: len(alsoTo),
-			Recipient:    draftfloor.GreetingRecipient{RecordType: "contact", ID: contactID.UUID, Name: view.Contact.FullName},
+			Recipient:    draftfloor.GreetingRecipient{RecordType: "contact", ID: contactID.UUID, Name: view.Contact.FullName, FirstName: greetingName(view.Contact), LastName: surname(view.Contact)},
 			Chosen:       req.Language, Greeting: groupRegister(view.Contact, alsoTo),
 			Salutation: salutation,
 			Thread:     languageEvidence(view, s.envelope.Now(), zone),

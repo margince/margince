@@ -13491,6 +13491,8 @@ export const en = {
   "backfill.foldersTitle": "Extra folders",
   "backfill.foldersNote":
     "Tick the folders to read besides Inbox and Sent Items. With no box ticked, the import reads the folders your administrator set. Ticking one replaces them.",
+  "backfill.foldersPartial":
+    "This list is cut short: the mailbox has more folders than could be read, so a folder you look for may be missing.",
   "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
@@ -16515,6 +16517,7 @@ export const en = {
   "audit.kind.chat_member_room": "Private conversation binding",
   "audit.kind.chat_post_item": "Channel update",
   "audit.kind.chat_root": "Channel thread",
+  "audit.kind.comms_outbound": "Outgoing email delivery",
   "audit.kind.chat_send_attempt": "Message delivery attempt",
   "audit.kind.chat_team_installation": "Teams installation",
   "audit.kind.chat_team_thread": "Teams conversation reference",
@@ -21693,6 +21696,7 @@ export const en = {
   "contact.deals.untitled": "Untitled deal",
   "contact.deals.noStage": "No stage yet",
   "contact.deals.seatEnded": "No longer on this deal",
+  "contact.deals.editSeat": "Edit role on {deal}",
   "contact.meetings.upcoming": "Upcoming",
   "contact.meetings.past": "Held",
   "contact.meetings.noneBooked": "No upcoming meetings.",
@@ -22706,7 +22710,7 @@ export const en = {
     "Its scheduled time has passed. When you confirm, choose to send it now or at a new time.",
   "sched.held.sendRefused":
     "A check blocked this message when it was due. Nothing was sent.",
-  "sched.inZone": "in {zone}",
+  "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "No recipient on this message",
   "sched.recipientsMore": "{first} and {count} more",
   "sched.move": "Reschedule",
@@ -22759,6 +22763,17 @@ export const en = {
   "sched.parked": "Not sent. {outcome}",
   "sched.unconfirmed": "Not confirmed. {outcome}",
   "sched.status.notSent": "Not sent",
+  "sched.notSentYet":
+    "Not sent yet. Margince will try again ({attempt} of {max} attempts made).",
+  "sched.notSentYetFirst": "Not sent yet. The first attempt is waiting.",
+  "sched.status.notSentYet": "Not sent yet",
+  "sched.retryNow": "Try again now",
+  "sched.retryNowFor": "Try again now: {subject}",
+  "sched.cancelSending": "Cancel sending",
+  "sched.cancelSendingFor": "Cancel sending: {subject}",
+  "sched.retryingNow":
+    "The next attempt is queued to run now. The row shows how it goes.",
+  "sched.sendingCancelled": "Stopped. The message is back in your drafts.",
   "sched.sendAgain": "Send again",
   "sched.sendAgainFor": "Send again: {subject}",
   "sched.sentAgain": "Handed to delivery again. The row shows how it goes.",
