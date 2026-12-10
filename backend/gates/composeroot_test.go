@@ -244,9 +244,10 @@ const (
 	// Greeting selection and earlier-turn payloads bind the private drafting seams.
 	// Raised by 1 for the server wrapping its routes in the Zalo domain file
 	// it answers at the host root.
+	// Raised by 1 for the shared mailbox file import's upload ceiling.
 	// Raised by 5 for the deal status seam handing the committee's coverage
 	// risks to the verdict driver beside its seats.
-	composeRootProductionLines = 234_625
+	composeRootProductionLines = 234_626
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

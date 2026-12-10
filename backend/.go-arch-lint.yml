@@ -29,6 +29,7 @@ vendors:
   xterm:   { in: golang.org/x/term }
   xmod:    { in: golang.org/x/mod/** }
   xsemaphore: { in: golang.org/x/sync/semaphore }
+  xsingleflight: { in: golang.org/x/sync/singleflight }
   yaml:   { in: gopkg.in/** }
   emersion: { in: github.com/emersion/** }
   # the OpenAPI 3.1 loader that already drives gen-payloads; the webhooks
@@ -173,7 +174,8 @@ deps:
     # xnet: publicsuffix eTLD+1 fencing for the transactional/ESP gate (ADR-0072).
     # xtext: the document rules compose a file name to NFC, so a decomposed
     # accent cannot split the word that marks a CV.
-    canUse: [pgx, oapi, emersion, xnet, xsemaphore, xtext]
+    # xsingleflight: one listing of a mailbox's folders per page burst.
+    canUse: [pgx, oapi, emersion, xnet, xsemaphore, xsingleflight, xtext]
   consent:
     mayDependOn: [contracts, platform]
     # xtext: an advertising draft's claim words are matched in NFC, so a

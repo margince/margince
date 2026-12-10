@@ -401,7 +401,7 @@ func TestEstimateCountsTheSameFoldersTheWalkReads(t *testing.T) {
 	if _, err := conn.EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
-	ids, err := conn.historyFolderIDs(context.Background(), "tok")
+	ids, err := conn.historyFolderIDs(context.Background(), "tok", "")
 	if err != nil {
 		t.Fatalf("historyFolderIDs: %v", err)
 	}
@@ -472,5 +472,29 @@ func TestBackfillReadsAnArchiveSubfolderOnlyWhenArchiveIsEnabled(t *testing.T) {
 		if err != nil || res.Scanned != tc.want {
 			t.Errorf("archive %v: scanned %d, %v; want %d", tc.extra, res.Scanned, err, tc.want)
 		}
+	}
+}
+
+// A truncated Archive listing stops the page instead of narrowing the import.
+func TestBackfillPageRefusesATruncatedArchiveListing(t *testing.T) {
+	api := &fakeAPI{archiveKids: archiveKids, archiveKidsCut: true}
+	conn := pinnedConn(api).WithHistoryFolders([]string{FolderArchive})
+	_, err := conn.BackfillPage(context.Background(), authBytes(t), time.Time{}, "", &recordingSink{})
+	if !errors.Is(err, errFoldersIncomplete) {
+		t.Fatalf("BackfillPage error = %v, want errFoldersIncomplete", err)
+	}
+}
+
+// Pages of one import resolve Archive's subtree once.
+func TestBackfillPagesResolveTheArchiveSubtreeOnce(t *testing.T) {
+	api := &fakeAPI{archiveKids: archiveKids}
+	conn := pinnedConn(api).WithHistoryFolders([]string{FolderArchive})
+	for range 3 {
+		if _, err := conn.historyFolderIDs(context.Background(), "tok", "owner"); err != nil {
+			t.Fatalf("historyFolderIDs: %v", err)
+		}
+	}
+	if api.childListings != 1 {
+		t.Errorf("Archive's subfolders listed %d times, want 1", api.childListings)
 	}
 }
