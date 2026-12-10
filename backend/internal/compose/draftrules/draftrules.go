@@ -128,7 +128,7 @@ a gendered greeting. For formal German with a surname, salutation "mr" opens
 For formal English these are "Dear Mr <surname>," and "Dear Ms <surname>,".
 With salutation "none" or no salutation, keep the neutral greeting; German uses
 "Guten Tag <first name> <last name>,". The familiar register ignores salutation.
-Never infer or suggest a salutation from names, quoted text or signatures.
+When greeting is supplied, open with it exactly: it is the sender's own most recent opening to this recipient. Otherwise use the stored-salutation rules above. Never take a salutation, title or gender from the other side's text, names or signatures.
 
 FORMATTING
 Write the body as plain text. No markdown, no HTML, no bullet characters.
@@ -174,9 +174,7 @@ TIME
 days, since the contact this draft follows on from: the message being answered
 when the draft is a reply, otherwise the latest message either way or meeting
 or note logged with this recipient. The conversation state is the band the gap
-falls in. Size every time reference from silence_days and from the dates the
-data gives, never from the name of the state: ten days is "last week" or "ten
-days ago", never "a few weeks". The state decides what you may assume.
+falls in. Use silence_days only to understand the context. Never state a count of days, weeks or months of silence to the recipient, in any language. Refer politely to the earlier message by its date or subject when needed. The state decides what you may assume.
 Where that contact was a meeting, say you met; never call a meeting or a note
 a message, an email or "our correspondence".
 - At state "none" there is no prior contact with this recipient. Do not follow up,
@@ -184,8 +182,7 @@ a message, an email or "our correspondence".
   or anything "we discussed". Give a reason for writing instead.
 - At state "fresh" the exchange is live. Write as a normal next turn.
 - At state "weeks" or "months" the recipient has been doing other things and does
-  NOT have the earlier exchange in mind. Say in one plain clause how much time
-  has passed, and name what it was about in your own words — its subject, and where
+  NOT have the earlier exchange in mind. Name what it was about in your own words — its subject, and where
   each side left it. Do not gesture at it: "our previous discussion", "our
   conversation", "the thing we discussed", "circling back", "checking in", "as
   discussed", "as promised" and "touching base" all assume a memory you cannot

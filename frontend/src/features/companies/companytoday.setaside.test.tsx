@@ -16,9 +16,9 @@ import {
   meRoute,
 } from "../../testing/story-utils";
 import { useCompany360 } from "./company360";
-import { CompanyNextBar } from "./companynextbar";
+import { CompanyFocusCard } from "./companyfocus";
 
-// The account's moment can be snoozed from the Next bar, by the same
+// The account's moment can be snoozed from its Focus card, by the same
 // fingerprint store as the advice rows. The Undo brings it back.
 
 afterEach(() => {
@@ -81,7 +81,11 @@ function view(moment: Moment): Company360 {
 function Page() {
   const read = useCompany360("o-1");
   return read.data ? (
-    <CompanyNextBar view={read.data} onOpenTasks={() => {}} />
+    <CompanyFocusCard
+      view={read.data}
+      onOpenTab={() => {}}
+      onOpenTasks={() => {}}
+    />
   ) : null;
 }
 

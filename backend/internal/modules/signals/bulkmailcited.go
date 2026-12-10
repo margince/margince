@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -18,8 +19,7 @@ import (
 // citesBulkMail admits a signal aliased s that cites a newsletter
 // (relstrength.BulkMailSQL) as its evidence.
 var citesBulkMail = `EXISTS (SELECT 1 FROM jsonb_array_elements(s.evidence) cited
-	  JOIN activity x ON x.id = CASE WHEN cited->>'source_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-	                                 THEN (cited->>'source_id')::uuid END
+	  JOIN activity x ON x.id = ` + storekit.CitedActivityID("cited") + `
 	 WHERE cited->>'source_type' = 'activity' AND ` + relstrength.BulkMailSQL("x") + `)`
 
 // CountDerivedSignalsOfKind counts the live derived signals of one kind,

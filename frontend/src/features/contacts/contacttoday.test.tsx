@@ -1,6 +1,12 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
@@ -11,20 +17,12 @@ import {
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import { ContactToday } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
 
-// The Next bar gives one answer, and gives it once. It answers "what is next"
-// on every contact. So the quiet rung and the thin relationship are answers
-// inside it, not a reason to draw nothing. The one thing the move is about is
-// named once, not again in the "+N tasks" count.
-//
-// Assertions read the catalog rather than quoting English: the sentences here
-// are product copy and a test pinning them fails on a rewrite that changed
-// nothing about the behaviour.
-//
-// Mounted on the card rather than through the whole page. The page's own suite
-// is at its length ceiling, and the bar's composition under test here needs
-// neither the header nor the rail.
+// The Focus card's step answers "what is next" on every contact, once. The
+// quiet rung and the thin relationship are answers inside it. The task the
+// move is about is not counted again in "+N tasks". Assertions read the
+// catalog, so a rewrite of the copy changes no case here.
 
 beforeEach(() =>
   installFetchStub({
@@ -123,6 +121,15 @@ const PROMISE: ContactMoment = {
   },
 };
 
+// The card's step: a signal tile may name the same task beside it.
+function focusStep(): HTMLElement {
+  const step = document.querySelector(".focus-card-step");
+  if (!(step instanceof HTMLElement)) {
+    throw new Error("the Focus card draws no step");
+  }
+  return step;
+}
+
 function show(view: Contact360, moment?: ContactMoment) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -130,9 +137,9 @@ function show(view: Contact360, moment?: ContactMoment) {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ContactToday
-          view={view}
-          moment={moment}
+        <ContactFocusCard
+          view={{ ...view, moment }}
+          onOpenTab={() => {}}
           onAction={() => {}}
           onOpenTasks={() => {}}
         />
@@ -218,7 +225,7 @@ describe("the day's work on a contact", () => {
       QUIET,
     );
 
-    expect(screen.getByText(OPEN_TASK.subject)).toBeTruthy();
+    expect(within(focusStep()).getByText(OPEN_TASK.subject)).toBeTruthy();
     expect(screen.queryByText(QUIET.headline)).toBeNull();
   });
 
@@ -247,7 +254,7 @@ describe("the day's work on a contact", () => {
       QUIET,
     );
 
-    expect(screen.getByText(OPEN_TASK.subject)).toBeTruthy();
+    expect(within(focusStep()).getByText(OPEN_TASK.subject)).toBeTruthy();
     expect(screen.queryByText("Send the fleet numbers")).toBeNull();
   });
 
@@ -264,7 +271,7 @@ describe("the day's work on a contact", () => {
     // Nobody suggested that nothing needs doing, and there is nothing to press
     // about it.
     expect(screen.queryByText(en["co.suggest.byline"])).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(within(focusStep()).queryByRole("button")).toBeNull();
   });
 
   // A relationship with nothing recorded is not a quiet one: the panel's own
@@ -273,7 +280,9 @@ describe("the day's work on a contact", () => {
   it("says what a thin relationship HAS, and how far the reading reached", () => {
     show(VIEW, THIN);
 
+    // The status names the rule; the step gives the reason, not the name again.
     expect(screen.getByText(THIN.headline)).toBeTruthy();
+    expect(within(focusStep()).getByText(THIN.why_now)).toBeTruthy();
     expect(screen.queryByText(en["today.quiet"])).toBeNull();
     expect(screen.getByText(en["contact.overview.coverage"])).toBeTruthy();
     expect(screen.queryByText(en["co.suggest.byline"])).toBeNull();
@@ -292,7 +301,7 @@ describe("the day's work on a contact", () => {
       QUIET,
     );
 
-    expect(screen.getByText("Task 1")).toBeTruthy();
+    expect(within(focusStep()).getByText("Task 1")).toBeTruthy();
     expect(
       screen.getAllByRole("button", { name: en["deal360.openTask"] }),
     ).toHaveLength(1);
@@ -308,7 +317,7 @@ describe("the day's work on a contact", () => {
   it("keeps an unread moment inside the panel as a reading it does not have", () => {
     show(VIEW);
 
-    expect(screen.getByText(en["record.notShown"])).toBeTruthy();
+    expect(within(focusStep()).getByText(en["record.notShown"])).toBeTruthy();
     expect(screen.queryByText(en["today.quiet"])).toBeNull();
   });
 
@@ -400,7 +409,7 @@ describe("Call on the next task", () => {
   it("offers Call on a task typed by hand", () => {
     show(onTask(null), QUIET);
 
-    expect(screen.getByText(OPEN_TASK.subject)).toBeTruthy();
+    expect(within(focusStep()).getByText(OPEN_TASK.subject)).toBeTruthy();
     expect(dial()?.getAttribute("href")).toBe("tel:+49301234567");
   });
 
@@ -630,13 +639,18 @@ it("shows a privacy duty in place of the quiet answer and opens its review actio
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider>
-        <ContactToday view={VIEW} moment={privacy} onAction={action} />
+        <ContactFocusCard
+          view={{ ...VIEW, moment: privacy }}
+          onOpenTab={() => {}}
+          onAction={action}
+        />
       </LocaleProvider>
     </QueryClientProvider>,
   );
   expect(
     screen.getByText(en["contact.moment.rule.privacy_notice_due"]),
   ).not.toBeNull();
+  expect(within(focusStep()).getByText(privacy.why_now)).toBeTruthy();
   expect(
     screen.queryByRole("button", {
       name: en["worklist.disposition.verb.notNow"],
@@ -657,9 +671,9 @@ it("offers a follow-up task on a quiet record to a reader who may log one", asyn
       }
     >
       <LocaleProvider initial="en">
-        <ContactToday
-          view={VIEW}
-          moment={QUIET}
+        <ContactFocusCard
+          view={{ ...VIEW, moment: QUIET }}
+          onOpenTab={() => {}}
           onAction={() => {}}
           onAddTask={onAddTask}
         />
@@ -679,7 +693,7 @@ it("keeps a quiet relationship readable when compliance work is outside the read
 });
 
 it.each([false, undefined])(
-  "blocks the Next bar action without an attach right even when an older server offers it: %s",
+  "blocks the step's action without an attach right even when an older server offers it: %s",
   async (attachable) => {
     show({ ...VIEW, contact: { ...VIEW.contact, attachable } }, THIN);
     expect(await screen.findByText(en["contact.attachRefused"])).toBeTruthy();

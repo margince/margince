@@ -31,7 +31,6 @@ export function PrivacyNoticeFields({
         {(field) => (
           <Textarea
             {...field}
-            rows={2}
             value={notice}
             onChange={(event) =>
               onChange({ privacyNotice: event.target.value })

@@ -255,12 +255,15 @@ describe("the record's History", () => {
     expect(row?.textContent).not.toMatch(/Due |Unassigned/);
   });
 
-  it("states that a capped page is not the whole ledger", () => {
+  // A page the list can read on from pages on; the notice is for a surface
+  // that cannot.
+  it("reads on past a capped page rather than stopping at it", () => {
     withProviders(<ContactTimelineTab contactId="p-1" view={viewWith(true)} />);
 
+    expect(document.querySelector(".tl-pager")).not.toBeNull();
     expect(
-      screen.getByText(englishCopy["chronology.truncatedActivities"]),
-    ).toBeTruthy();
+      screen.queryByText(englishCopy["chronology.truncatedActivities"]),
+    ).toBeNull();
   });
 
   it("keeps that notice off a page the server did not cut", () => {

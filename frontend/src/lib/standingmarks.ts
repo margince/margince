@@ -4,7 +4,11 @@
 import type { components } from "../api/schema";
 import type { TimelineMark } from "../design-system/standingtimeline";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
-import { activityDay, activityHasHappened } from "../format/activitywhen";
+import {
+  activityDay,
+  activityHasHappened,
+  activityIsAhead,
+} from "../format/activitywhen";
 import { formatDayMonth } from "../format/format.dates";
 import type { Locale, Translator } from "../i18n";
 import { labelFor } from "./labelfor";
@@ -15,13 +19,35 @@ type Activity = components["schemas"]["Activity"];
 // A meeting that never took place, or has not yet, is no logged item.
 export const NOT_HELD = new Set(["booked", "canceled", "no_show"]);
 
+/** Whether this reader may open the row. A record's standing counts only these:
+ *  a row withheld from them exists, yet moves no mark, stop, tile or silence. */
+export function readerOpens(row: Pick<Activity, "content_state">): boolean {
+  return row.content_state !== "withheld";
+}
+
+/** The soonest meeting booked ahead of `asOf`, if the page holds one. */
+export function nextBookedMeeting(
+  activities: readonly Activity[],
+  asOf: string,
+  record: string,
+): Activity | undefined {
+  const now = Date.parse(asOf);
+  return activities
+    .filter(
+      (row) =>
+        row.kind === "meeting" &&
+        row.meeting_status === "booked" &&
+        readerOpens(row) &&
+        activityIsAhead(row.occurred_at, row.occurred_precision, now, record),
+    )
+    .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
+}
+
 /**
  * The logged items and messages a record's page already loaded, as the marks
- * the How it stands line draws. They cover mail sent and received, calls,
- * meetings held and notes. A task is a promise rather than a thing that happened, so it
- * stays a dot with a label. Only what the rows say is shown. A row whose text
- * is withheld names its kind and nothing else, and a name is shown only
- * where the row names one.
+ * its timeline draws: mail, calls, meetings held and notes. A task is a promise
+ * rather than a thing that happened, so it stays a dot with a label. A row this
+ * reader may not open is left out, and a name shows only where the row has one.
  */
 export function activityMarks(
   rows: readonly Activity[],
@@ -44,6 +70,7 @@ export function activityMarks(
       (row) =>
         row.kind !== "task" &&
         !row.archived_at &&
+        readerOpens(row) &&
         !NOT_HELD.has(row.meeting_status ?? "") &&
         activityHasHappened(row, asOf, record),
     )
@@ -71,8 +98,12 @@ export function activityMarks(
 }
 
 // sideOf is which side wrote the row: known authorship first, then the
-// transport direction the summary or the row records.
+// transport direction the summary or the row records. A meeting or a note
+// went neither way, whatever direction it was filed with.
 function sideOf(row: Activity): "ours" | "theirs" | undefined {
+  if (row.kind === "meeting" || row.kind === "note") {
+    return undefined;
+  }
   return correspondenceSide({
     ...row,
     direction: row.email_summary?.direction ?? row.direction,

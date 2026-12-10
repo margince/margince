@@ -347,6 +347,7 @@ export function PutDownLines({ write }: Readonly<{ write: PutDown }>) {
         SNOOZE_SPANS.filter((days) => days !== SNOOZE_DAYS).map((days) => (
           <Button
             key={days}
+            action="snooze"
             variant="ghost"
             {...writeState(writing, { disposition: "snooze", until: days })}
             onClick={() => put("snooze", days)}
@@ -366,6 +367,7 @@ export function PutDownLines({ write }: Readonly<{ write: PutDown }>) {
         SNOOZE_EVENTS.map((event) => (
           <Button
             key={event}
+            action="snooze"
             variant="ghost"
             {...writeState(writing, { disposition: "snooze", until: event })}
             onClick={() => put("snooze", event)}

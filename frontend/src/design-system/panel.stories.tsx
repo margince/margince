@@ -277,8 +277,8 @@ function OpeningRows() {
       {SETS.map((name) => (
         <PanelRow key={name} record onOpen={() => setOpened(name)}>
           <span style={{ flex: 1 }}>{name}</span>
-          <OverflowMenu label={`Actions for ${name}`}>
-            <Button>Archive</Button>
+          <OverflowMenu label={`Actions for ${name}`} glyphs="action">
+            <Button action="archive">Archive</Button>
           </OverflowMenu>
           <RowOpen label={`Open ${name}`} onOpen={() => setOpened(name)} />
         </PanelRow>

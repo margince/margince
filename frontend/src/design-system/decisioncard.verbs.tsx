@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Pencil, RotateCcwClock } from "lucide-react";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import { ActionRow } from "./actionrow";
 import { Button, OverflowMenu } from "./atoms";
@@ -119,14 +118,14 @@ function DecisionVerbs({
     return (
       <ActionRow className="dcard-verbs" primary={answers}>
         {(later || onEdit) && (
-          <OverflowMenu label={compact.more}>
+          <OverflowMenu label={compact.more} glyphs="action">
             {later && (
-              <Button disabled={pending} onClick={onSkip}>
+              <Button action="later" disabled={pending} onClick={onSkip}>
                 {later}
               </Button>
             )}
             {onEdit && (
-              <Button disabled={pending} onClick={onEdit}>
+              <Button action="edit" disabled={pending} onClick={onEdit}>
                 {labels.edit}
               </Button>
             )}
@@ -140,7 +139,7 @@ function DecisionVerbs({
       {later && (
         <IconAction
           label={later}
-          icon={<RotateCcwClock aria-hidden />}
+          action="later"
           disabled={pending}
           onClick={onSkip}
         />
@@ -148,7 +147,7 @@ function DecisionVerbs({
       {onEdit && (
         <IconAction
           label={labels.edit}
-          icon={<Pencil aria-hidden />}
+          action="edit"
           disabled={pending}
           onClick={onEdit}
         />

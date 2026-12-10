@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ChoiceList } from "../../design-system/choicelist";
@@ -9,6 +9,7 @@ import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import {
   type BusinessAccount,
+  businessAccountsKey,
   checkWhatsAppSetup,
   findWhatsAppNumbers,
   type WhatsAppNumber,
@@ -153,20 +154,30 @@ export function WhatsAppSetupFacts({
   );
 }
 
-/** Checks a connected number with Meta again. A failed check changes nothing
- *  on the connection, so the admin fixes the cause and checks again. Repeating
- *  it is safe: Meta treats a second subscription as done. */
+/** Checks a connected number with Meta again. Meta's verdict on the token
+ *  moves the row to or from Replace credentials, so the list is read again
+ *  after every check. Repeating it is safe: Meta treats a second subscription
+ *  as done. */
 export function WhatsAppCheckDialog({
   account,
   onClose,
 }: Readonly<{ account: BusinessAccount; onClose: () => void }>) {
   const t = useT();
+  const qc = useQueryClient();
   return (
     <SetupCheckDialog
       name={account.name}
       checking={t("connectors.whatsapp.checking")}
       queryKey={["whatsapp-setup", account.id]}
-      run={() => checkWhatsAppSetup(account.id)}
+      run={async () => {
+        try {
+          return await checkWhatsAppSetup(account.id);
+        } finally {
+          void qc.invalidateQueries({
+            queryKey: businessAccountsKey("whatsapp"),
+          });
+        }
+      }}
       facts={(setup) => <WhatsAppSetupFacts setup={setup} />}
       note={<p>{t("connectors.whatsapp.checkWebhook")}</p>}
       onClose={onClose}

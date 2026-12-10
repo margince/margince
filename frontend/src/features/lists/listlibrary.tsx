@@ -338,7 +338,7 @@ function LibraryRowMenu({
   if (item.kind !== "list") {
     return (
       <span className="library-more">
-        <OverflowMenu label={label}>
+        <OverflowMenu label={label} glyphs="action">
           <RenameViewAction
             view={item.view}
             resource={item.kind === "view" ? viewOf(item.tab) : item.type}
@@ -353,9 +353,7 @@ function LibraryRowMenu({
   }
   return (
     <span className="library-more">
-      <OverflowMenu label={label}>
-        <EditFilterAction list={item.list} />
-      </OverflowMenu>
+      <EditFilterAction list={item.list} square />
     </span>
   );
 }

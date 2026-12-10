@@ -62,11 +62,19 @@ export function PurposeActions({ purpose }: Readonly<{ purpose: Purpose }>) {
   }
   return (
     <>
-      <OverflowMenu label={t("table.actions")}>
-        <Button onClick={() => open("rename")} aria-haspopup="dialog">
+      <OverflowMenu label={t("table.actions")} glyphs="action">
+        <Button
+          action="rename"
+          onClick={() => open("rename")}
+          aria-haspopup="dialog"
+        >
           {t("privacy.purposeRename")}
         </Button>
-        <Button onClick={() => open("archive")} aria-haspopup="dialog">
+        <Button
+          action="archive"
+          onClick={() => open("archive")}
+          aria-haspopup="dialog"
+        >
           {t("record.archive")}
         </Button>
       </OverflowMenu>

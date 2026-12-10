@@ -465,7 +465,7 @@ export const TypePickerOpenDark: Story = {
   globals: { theme: "dark" },
 };
 
-// At 390px New filter leads, New Shortlist is one press behind More, and each
+// At 390px New filter leads with New Shortlist beside it, and each
 // row folds its facts under its name.
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },

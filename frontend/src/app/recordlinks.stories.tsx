@@ -116,7 +116,6 @@ export const CompanyCards: Story = {
       view={company360}
       onOpenTab={() => {}}
       onOpenTask={() => {}}
-      onOpenEmail={() => {}}
     />
   ),
 };

@@ -442,7 +442,7 @@ func appendCompanyStandingClauses(
 func dormancyClause(rung string, ladder dormancy.Ladder, now time.Time, arg func(any) int) (string, error) {
 	if !slices.Contains(dormancy.Rungs(), dormancy.Rung(rung)) {
 		return "", httperr.Validation("dormancy", "not_a_known_value",
-			"filter by active, cooling, dormant or stale, or leave the parameter off")
+			"filter by new, active, cooling, dormant or stale, or leave the parameter off")
 	}
 	asOf := fmt.Sprintf("$%d::timestamptz", arg(now))
 	// A date-only last activity sits in the window from the start of its own date,
@@ -451,5 +451,6 @@ func dormancyClause(rung string, ladder dormancy.Ladder, now time.Time, arg func
 	window := ladder.WindowOf(dormancy.Rung(rung))
 	lastActivity := occurredday.StartAtSQL("company.last_activity_at",
 		"(CASE WHEN "+LastActivityDaySQL("company")+" THEN 'day' ELSE 'instant' END)")
-	return window.Loosened().SQL("company.last_activity_at", asOf) + " AND " + window.SQL(lastActivity, asOf), nil
+	return window.Loosened().SQL("company.last_activity_at", "company.created_at", asOf) + " AND " +
+		window.SQL(lastActivity, "company.created_at", asOf), nil
 }

@@ -219,6 +219,7 @@ function HideItems({
   const verb = hidden ? unhide : hide;
   return (
     <Button
+      action={hidden ? "unhide" : "hide"}
       variant="ghost"
       pending={verb.isPending}
       onClick={() => verb.mutate()}

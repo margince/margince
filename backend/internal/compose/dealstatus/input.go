@@ -26,7 +26,7 @@ import (
 )
 
 // ProjectionVersion invalidates all card readers when the evidence interpretation changes.
-const ProjectionVersion = "deal-status-projection-10"
+const ProjectionVersion = "deal-status-projection-11"
 
 // promptVersion is DERIVED from the prompt as it is SENT — boundary rule
 // included — so rewording it rewrites the cards whether or not anybody
@@ -93,7 +93,7 @@ func evidenceKey(evidence []crmcontracts.DealNextBestActionEvidence) string {
 // caller may read reaches it: the facts were gathered under their row scope,
 // and a withheld row gives up its words here.
 func project(f facts, move crmcontracts.DealStatusCardMove) StatusInput {
-	in := StatusInput{Deal: dealIn(f.deal), RecommendedMove: moveKey(move), RequestStates: requestStates(f)}
+	in := StatusInput{Deal: dealIn(f.deal), RecommendedMove: moveKey(move), RequestStates: requestStates(f), verdictBasis: verdictKey(f)}
 	if move.Recommendation != nil {
 		in.decisionBasis = move.Recommendation.BasisFingerprint
 	}
@@ -298,6 +298,7 @@ func Fingerprint(in StatusInput, userID ids.UUID, routingVersion string, now tim
 	encoded, err := json.Marshal(struct {
 		In       StatusInput `json:"in"`
 		Decision string      `json:"decision"`
+		Verdict  string      `json:"verdict"`
 		Prompt   string      `json:"prompt"`
 		Routing  string      `json:"routing"`
 		Reader   string      `json:"reader"`
@@ -305,7 +306,7 @@ func Fingerprint(in StatusInput, userID ids.UUID, routingVersion string, now tim
 		Zone     string      `json:"zone"`
 		Language string      `json:"language"`
 	}{
-		In: in, Decision: in.decisionBasis, Prompt: ProjectionVersion + "\x00" + promptVersion, Routing: routingVersion,
+		In: in, Decision: in.decisionBasis, Verdict: in.verdictBasis, Prompt: ProjectionVersion + "\x00" + promptVersion, Routing: routingVersion,
 		Reader: userID.String(), Day: elapsed.CalendarDay(now, loc).Format("2006-01-02"),
 		Zone:     loc.String(),
 		Language: lang,

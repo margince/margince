@@ -29,6 +29,8 @@ afterEach(() => {
 const DEAL = "01a03000-0000-7000-8000-000000000001";
 const FINGERPRINT = "a".repeat(64);
 const REASON = "Nobody has been contacted yet. Open with the champion.";
+// The step's title is the reason's last sentence: what to do.
+const MOVE = "Open with the champion.";
 
 it("sets the move aside, and the Undo puts it back", async () => {
   let setAside = false;
@@ -85,17 +87,17 @@ it("sets the move aside, and the Undo puts it back", async () => {
   );
   const user = userEvent.setup();
 
-  await screen.findByText(REASON);
+  await screen.findByText(MOVE);
   await user.click(
     screen.getByRole("button", { name: en["record.setAside.verb"] }),
   );
 
-  await waitFor(() => expect(screen.queryByText(REASON)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(MOVE)).toBeNull());
   await user.click(
     await screen.findByRole("button", { name: en["common.undo"] }),
   );
 
-  await screen.findByText(REASON);
+  await screen.findByText(MOVE);
   expect(restored).toEqual([FINGERPRINT]);
 });
 
@@ -142,7 +144,7 @@ it("tells a reader who may not change the deal that the set-aside is theirs alon
   );
   const user = userEvent.setup();
 
-  await screen.findByText(REASON);
+  await screen.findByText(MOVE);
   expect(
     screen.queryByRole("button", { name: en["record.setAside.verb"] }),
   ).toBeNull();
@@ -195,7 +197,7 @@ it("offers a read seat no set-aside, since the server refuses its POST", async (
     </QueryClientProvider>,
   );
 
-  await screen.findByText(REASON);
+  await screen.findByText(MOVE);
   await waitFor(() => {
     expect(client.getQueryData(["me"])).toBeDefined();
     expect(

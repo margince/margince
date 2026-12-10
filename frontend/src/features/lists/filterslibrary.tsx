@@ -7,7 +7,7 @@
 
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { PageHeadAction } from "../../components/pageheadaction";
-import { OverflowMenu, PendingBody } from "../../design-system/atoms";
+import { PendingBody } from "../../design-system/atoms";
 import { useT } from "../../i18n";
 import type { CoreLibraryType, LibraryAnchor } from "../../lib/filtersaddress";
 import { useListsAvailable } from "../../lib/lists.queries";
@@ -129,15 +129,11 @@ export function FiltersLibrary({
   );
 }
 
-/**
- * The page's two verbs, in its head. A phone keeps New filter in sight and
- * puts New Shortlist one press behind More, as a list page folds its verbs.
- */
+/** The page's two verbs, in its head; on a phone New filter leads. */
 function LibraryVerbs({
   type,
   listsOn,
 }: Readonly<{ type: CoreLibraryType | "all"; listsOn: boolean }>) {
-  const t = useT();
   const folded = useFoldedViewport();
   const newFilter = <NewFilterAction type={type} />;
   if (!listsOn) {
@@ -148,9 +144,7 @@ function LibraryVerbs({
       {folded ? (
         <>
           {newFilter}
-          <OverflowMenu label={t("list.headActions")} keepMounted>
-            <NewShortlistAction />
-          </OverflowMenu>
+          <NewShortlistAction />
         </>
       ) : (
         <>

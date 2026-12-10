@@ -44,8 +44,9 @@ const (
 // That one distinction does most of the work: without it every "sie haben" in
 // ordinary prose counts as formal address.
 var (
-	duForms  = regexp.MustCompile(`(?i)\b(du|dir|dich|dein|deine|deinem|deinen|deiner|deines|euch|euer|eure|eurem|euren|eurer)\b`)
-	sieForms = regexp.MustCompile(`\b(Sie|Ihnen|Ihr|Ihre|Ihrem|Ihren|Ihrer|Ihres)\b`)
+	duForms         = regexp.MustCompile(`(?i)\b(du|dir|dich|dein|deine|deinem|deinen|deiner|deines|euch|euer|eure|eurem|euren|eurer)\b`)
+	sieForms        = regexp.MustCompile(`\b(Sie|Ihnen|Ihr|Ihre|Ihrem|Ihren|Ihrer|Ihres)\b`)
+	nonAddressForms = regexp.MustCompile(`\bSie (?:hat|ist|war|wird|kann|muss|darf|soll|will)\b|\bIhr (?:seid|habt|werdet|könnt|müsst|dürft|sollt|wollt)\b`)
 )
 
 // SieForms is the formal-address pattern, case-sensitive for the reason above.
@@ -97,5 +98,5 @@ func DetectRegister(text string) Register {
 // neither: this asks whether one piece of writing mixes them, which is a defect
 // in a draft even though it is ordinary in a long thread.
 func HasBothRegisters(text string) bool {
-	return duForms.MatchString(text) && sieForms.MatchString(text)
+	return duForms.MatchString(text) && sieForms.MatchString(nonAddressForms.ReplaceAllString(text, ""))
 }

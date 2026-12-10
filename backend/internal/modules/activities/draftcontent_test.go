@@ -53,6 +53,23 @@ func TestAnAdvertisingDraftIsCheckedWhetherClaimedOrResolved(t *testing.T) {
 	}
 }
 
+func TestARefusedRecipientSentAsAFollowUpIsNotAdvertisingContent(t *testing.T) {
+	refused := commsauthz.DecisionSet{Decisions: []commsauthz.Decision{{
+		Resolved: commsauthz.CategoryMarketing, Verdict: commsauthz.VerdictReview, Mode: commsauthz.ModeEnforce,
+	}}}
+	checker := &stubDraftChecker{}
+	store := (&Store{}).WithDraftContent(checker)
+	in := PreviewSendInput{Context: commsauthz.CategoryActiveDealFollowup, Body: "Ưu đãi"}
+	if _, err := store.draftContentFindings(context.Background(), in, refused); err != nil || checker.asked != 0 {
+		t.Errorf("asked %d times, err %v; want no check for a mail sent anyway as a follow-up", checker.asked, err)
+	}
+	observed := refused
+	observed.Decisions = []commsauthz.Decision{{Resolved: commsauthz.CategoryMarketing, Verdict: commsauthz.VerdictReview, Mode: commsauthz.ModeObserve}}
+	if _, err := store.draftContentFindings(context.Background(), in, observed); err != nil || checker.asked != 1 {
+		t.Errorf("asked %d times, err %v; want a check when the refusal does not bind", checker.asked, err)
+	}
+}
+
 func TestADraftThatIsNotAdvertisingOrHasNoTextIsNeverChecked(t *testing.T) {
 	cases := []struct {
 		name      string

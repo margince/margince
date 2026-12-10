@@ -47,6 +47,7 @@ export function ShareAction({
   const t = useT();
   return (
     <Button
+      action={contactsOnly ? "shareContacts" : "share"}
       reasonId={disabledReasonId}
       data-testid={contactsOnly ? "share-company-contacts" : "share-record"}
       onClick={() =>

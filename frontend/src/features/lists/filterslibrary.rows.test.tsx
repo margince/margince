@@ -465,7 +465,12 @@ describe("a saved view's ⋯", () => {
   });
 });
 
-describe("a list's ⋯", () => {
+const rowVerb = (name: string) =>
+  en["table.rowVerb"]
+    .replace("{verb}", en["lists.editFilter"])
+    .replace("{name}", name);
+
+describe("a list's own verb", () => {
   it("edits a Live List's filter for whoever may, and offers a Shortlist nothing", async () => {
     const { wrapper } = mountFilters({
       listsOn: true,
@@ -475,15 +480,14 @@ describe("a list's ⋯", () => {
     render(<FiltersScreen />, { wrapper });
     const chosen = await rowOf(shortlist.name);
     expect(
-      within(chosen).queryByRole("button", { name: /^More actions for/ }),
+      within(chosen).queryByRole("button", {
+        name: rowVerb(shortlist.name),
+      }),
     ).toBeNull();
     await user.click(
       within(await rowOf(liveList.name)).getByRole("button", {
-        name: `More actions for ${liveList.name}`,
+        name: rowVerb(liveList.name),
       }),
-    );
-    await user.click(
-      screen.getByRole("button", { name: en["lists.editFilter"] }),
     );
     expect(window.location.hash).toBe(`#/filters/list/${LIVE_ID}`);
   });

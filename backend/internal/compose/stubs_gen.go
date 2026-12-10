@@ -1779,6 +1779,10 @@ func (stubs) StartConnectorHistoryFile(w nethttp.ResponseWriter, r *nethttp.Requ
 	httperr.NotImplemented(w, r, "StartConnectorHistoryFile")
 }
 
+func (stubs) ListConnectorBackfillFolders(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.ListConnectorBackfillFoldersParams) {
+	httperr.NotImplemented(w, r, "ListConnectorBackfillFolders")
+}
+
 func (stubs) PreviewConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.PreviewConnectorBackfillParams) {
 	httperr.NotImplemented(w, r, "PreviewConnectorBackfill")
 }
@@ -4373,6 +4377,14 @@ func (stubs) ListReplyableSharedMailboxes(w nethttp.ResponseWriter, r *nethttp.R
 
 func (stubs) UpdateSharedMailbox(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateSharedMailbox")
+}
+
+func (stubs) UploadSharedMailboxHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UploadSharedMailboxHistoryFile")
+}
+
+func (stubs) StartSharedMailboxHistoryFile(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "StartSharedMailboxHistoryFile")
 }
 
 func (stubs) DisconnectSharedMailbox(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
