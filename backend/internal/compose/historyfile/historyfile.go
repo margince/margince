@@ -52,12 +52,13 @@ type entry struct {
 	ID       uint64 `json:"id"`
 	Path     string `json:"path"`
 	Messages int    `json:"messages"`
+	Special  string `json:"special,omitempty"`
 }
 
 func (x stored) folders() []pstimport.Folder {
 	out := make([]pstimport.Folder, len(x.Folders))
 	for i, f := range x.Folders {
-		out[i] = pstimport.Folder{ID: f.ID, Path: f.Path, Messages: f.Messages}
+		out[i] = pstimport.Folder{ID: f.ID, Path: f.Path, Messages: f.Messages, Special: f.Special}
 	}
 	return out
 }
@@ -81,7 +82,7 @@ func Store(ctx context.Context, blob blobstore.Store, userID ids.UserID, seat ca
 	}
 	idx := stored{Name: name, Size: size}
 	for _, f := range folders {
-		idx.Folders = append(idx.Folders, entry{ID: f.ID, Path: f.Path, Messages: f.Messages})
+		idx.Folders = append(idx.Folders, entry{ID: f.ID, Path: f.Path, Messages: f.Messages, Special: f.Special})
 	}
 	meta, err := json.Marshal(idx)
 	if err != nil {
