@@ -9,13 +9,15 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/margince/margince/backend/internal/platform/safedownload"
 )
 
 // DefaultMediaHosts are the hosts Zalo serves message attachments from. A
-// pattern "*.example.com" matches any subdomain of example.com.
-var DefaultMediaHosts = []string{"*.zdn.vn", "*.zadn.vn", "*.zaloapp.com", "*.zalo.me"}
+// pattern "*.example.com" matches any subdomain of example.com. Photos and voice
+// come from zdn.vn and zadn.vn, a file sent as a file from dlfl.vn.
+var DefaultMediaHosts = []string{"*.zdn.vn", "*.zadn.vn", "*.dlfl.vn", "*.zaloapp.com", "*.zalo.me"}
 
 // Downloadable reports whether an attachment is a file Zalo hosts at a URL. A
 // link, a location and a business card carry no file.
@@ -39,7 +41,7 @@ func (c *Client) Download(ctx context.Context, a Attachment, maxBytes int64) ([]
 	case errors.Is(err, safedownload.ErrTooLarge):
 		return nil, ErrMediaTooLarge
 	case errors.Is(err, safedownload.ErrRefused):
-		return nil, fmt.Errorf("zalo: the attachment url or a redirect is outside the allowed hosts: %w", ErrRejected)
+		return nil, fmt.Errorf("zalo: the attachment host %q, or a host it redirected to, is outside the allowed hosts: %w", hostOf(a.URL), ErrRejected)
 	case err != nil:
 		return nil, fmt.Errorf("zalo: the attachment could not be fetched: %w", ErrUnreachable)
 	}
@@ -71,4 +73,14 @@ func checksumHolds(data []byte, want string) bool {
 		return safedownload.SHA256Matches(data, want)
 	}
 	return true
+}
+
+// hostOf names the host of a signed attachment URL, so an error can say which
+// host was refused without carrying the link's signature.
+func hostOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return u.Hostname()
 }
