@@ -28,7 +28,7 @@ func TestBotThreadRequiresCompleteStableReadsAndExplicitDeletion(t *testing.T) {
 		case "/teams/TEAM":
 			response = map[string]any{"id": "TEAM", "displayName": "Sales"}
 		case "/teams/TEAM/installedApps":
-			response = map[string]any{"value": []any{map[string]any{"teamsAppDefinition": map[string]string{"azureADAppId": "APP"}}}}
+			response = map[string]any{"value": []any{map[string]any{"teamsAppDefinition": map[string]any{"bot": map[string]string{"id": "APP"}}}}}
 		case "/teams/TEAM/channels/CHANNEL":
 			response = map[string]any{"id": "CHANNEL", "membershipType": "standard"}
 		case "/teams/TEAM/members":
@@ -108,6 +108,38 @@ func TestGraphReplyCursorCannotReadAnotherSource(t *testing.T) {
 	} {
 		if _, err := graphPagePath(base, next); err == nil {
 			t.Fatalf("accepted foreign cursor %q", next)
+		}
+	}
+}
+
+func TestInstalledBotIdentityAcrossPages(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body string
+		switch {
+		case r.URL.Path == "/teams/TEAM":
+			body = `{"id":"TEAM"}`
+		case r.URL.Path != "/teams/TEAM/installedApps":
+			http.NotFound(w, r)
+			return
+		case r.URL.Query().Get("$skiptoken") == "next":
+			body = `{"value":[{"teamsAppDefinition":{"bot":{"id":"BOT"}}}]}`
+		default:
+			if r.URL.Query().Get("$expand") != "teamsAppDefinition($expand=bot)" {
+				t.Error("missing installed bot expansion")
+			}
+			body = `{"value":[{"teamsAppDefinition":{"azureADAppId":"SSO"}}],"@odata.nextLink":"https://graph.microsoft.com/v1.0/teams/TEAM/installedApps?$skiptoken=next"}`
+		}
+		if _, err := w.Write([]byte(body)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	for _, app := range []string{"", "SSO", "BOT"} {
+		bot := NewBot(server.Client(), "graph", "", chatwire.BotCredential{Member: "TEAM"})
+		bot.graph.http.Base, bot.app = server.URL, app
+		_, err := bot.Me(context.Background())
+		if app == "BOT" && err != nil || app != "BOT" && !errors.Is(err, chatwire.ErrNotMember) {
+			t.Errorf("bot identity %q: %v", app, err)
 		}
 	}
 }
