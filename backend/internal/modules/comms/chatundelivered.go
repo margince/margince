@@ -67,10 +67,9 @@ func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivere
 			 WHERE connection_id = @connection AND provider = @chat_provider AND provider_message_id = @provider_message
 			   AND ltrim(channel_user_id, '+') = @recipient
 			   AND status IN ('pending', 'sent') AND bounced_at IS NULL
-			RETURNING activity_id`, pgx.StrictNamedArgs{
-			"at": s.now().UTC(), "kind": string(kind), "bounce_reason": reason, "recipient": recipient,
-			"connection": report.Connection, "chat_provider": report.Provider, "provider_message": report.ProviderMessageID,
-		}).Scan(&activityID)
+			RETURNING activity_id`, report.matching(recipient, pgx.StrictNamedArgs{
+			"at": s.now().UTC(), "kind": string(kind), "bounce_reason": reason,
+		})).Scan(&activityID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return receiptPendingTx(ctx, tx, report, recipient, s.now().UTC())
 		}
@@ -81,6 +80,16 @@ func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivere
 		return auditBounceTx(ctx, tx, activityID, report.ProviderMessageID, kind, reason)
 	})
 	return marked, err
+}
+
+// matching adds the keys that name the report's row to a statement's own
+// arguments, so the mark and the pending check match the same row.
+func (r ChatUndelivered) matching(recipient string, args pgx.StrictNamedArgs) pgx.StrictNamedArgs {
+	args["connection"] = r.Connection
+	args["chat_provider"] = r.Provider
+	args["provider_message"] = r.ProviderMessageID
+	args["recipient"] = recipient
+	return args
 }
 
 // ErrChatReceiptPending is a failed report that came during a reply's
@@ -106,10 +115,7 @@ func receiptPendingTx(ctx context.Context, tx pgx.Tx, report ChatUndelivered, re
 		    OR EXISTS (SELECT 1 FROM comms_outbound
 		 WHERE connection_id = @connection AND provider = @chat_provider AND provider_message_id = @provider_message
 		   AND ltrim(channel_user_id, '+') = @recipient AND status IN ('pending', 'sent') AND bounced_at IS NULL)`,
-		pgx.StrictNamedArgs{
-			"connection": report.Connection, "chat_provider": report.Provider, "provider_message": report.ProviderMessageID,
-			"recipient": recipient, "since": now.Add(-receiptPendingWindow),
-		}).Scan(&pending)
+		report.matching(recipient, pgx.StrictNamedArgs{"since": now.Add(-receiptPendingWindow)})).Scan(&pending)
 	if err != nil {
 		return fmt.Errorf("comms: looking for a reply in flight: %w", err)
 	}

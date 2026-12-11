@@ -19,7 +19,7 @@ import (
 
 // sentChatReply stages and sends a Telegram reply under a connected account,
 // returning the report a provider would send about it.
-func (e *storeEnv) sentChatReply(t *testing.T, providerMessage string) (ids.UUID, ChatUndelivered) {
+func (e *storeEnv) sentChatReply(t *testing.T, providerMessage string) ChatUndelivered {
 	t.Helper()
 	delivery := e.stageReply(t)
 	if err := e.store.RecordSent(e.ctx, delivery, connector.SendReceipt{ProviderMessageID: providerMessage}); err != nil {
@@ -32,7 +32,7 @@ func (e *storeEnv) sentChatReply(t *testing.T, providerMessage string) (ids.UUID
 		t.Fatalf("connecting the chat account: %v", err)
 	}
 	e.exec(t, `UPDATE comms_outbound SET connection_id = $1 WHERE id = $2`, connection, delivery)
-	return delivery, ChatUndelivered{
+	return ChatUndelivered{
 		Connection: connection, Provider: "telegram", ProviderMessageID: providerMessage, Recipient: channelRecipient,
 	}
 }
@@ -43,7 +43,7 @@ func (e *storeEnv) sentChatReply(t *testing.T, providerMessage string) (ids.UUID
 func TestAReceiptCommittedBetweenTheTwoLookupsKeepsTheReport(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
-	_, report := e.sentChatReply(t, "tg-between")
+	report := e.sentChatReply(t, "tg-between")
 
 	err := database.WithTx(e.ctx, e.store.db.Pool(), func(tx pgx.Tx) error {
 		return receiptPendingTx(e.ctx, tx, report, channelRecipient, e.clockValue)
@@ -57,7 +57,7 @@ func TestAReceiptCommittedBetweenTheTwoLookupsKeepsTheReport(t *testing.T) {
 func TestARepeatedReportForAMarkedMessageIsNotAskedForAgain(t *testing.T) {
 	t.Parallel()
 	e := setupStore(t)
-	_, report := e.sentChatReply(t, "tg-repeat")
+	report := e.sentChatReply(t, "tg-repeat")
 	report.Cause = connector.ErrRecipientUnreachable
 	ctx := e.asCapturingConnector(e.user.UUID)
 	if marked, err := e.store.RecordChatUndelivered(ctx, report); err != nil || !marked {
