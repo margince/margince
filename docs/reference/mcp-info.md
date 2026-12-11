@@ -15,10 +15,10 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 245.3 KB |
+| Tool catalog | 245.5 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64196 |
-| Largest tool | `read_details` (15.5 KB) |
+| Approx. wire tokens | 64239 |
+| Largest tool | `read_details` (15.6 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
 Those are the bytes on the wire: they carry each tool's output schema and the
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.3 KB | 20% | Yes, every step |
-| Input schemas | 149.8 KB | 61% | Yes, every step |
+| Input schemas | 149.9 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **201.1 KB** | **81%** | **the recurring cost** |
+| **Description + input schema** | **201.3 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -7188,6 +7188,10 @@ read_attention for what needs the user now, and read_record for a record's own f
     "project_id": {
       "description": "company_brief only",
       "format": "uuid",
+      "type": "string"
+    },
+    "record_type": {
+      "description": "activity_deal_filing, channel_link, edit_access_request, ownership_offer, ownership_offer_candidates, ownership_request only",
       "type": "string"
     },
     "request_body": {

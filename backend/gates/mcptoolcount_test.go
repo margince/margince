@@ -133,7 +133,9 @@ const publishedToolCeiling = 48
 // Raised by 400 bytes for the file_document_on_contract and
 // detach_document_from_contract actions of change_activities, which file a
 // document as contract paper and take it off.
-const publishedCatalogByteCeiling = 251_200
+// Raised by 200 bytes for read_details channel_link, whose record_type a
+// recorded run passed with nothing in tools/list to name it.
+const publishedCatalogByteCeiling = 251_400
 
 type mcpInfoFile struct {
 	Totals struct {
