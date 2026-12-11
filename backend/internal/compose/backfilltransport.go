@@ -33,6 +33,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -71,7 +72,7 @@ func WithCaptureBackfill(inserter *jobs.Runner) Option {
 		}
 		h := backfillHandlers{registry: s.connectorHandlers.registry, inserter: inserter, log: s.log}
 		h.Handler = historyfile.Handler{
-			Registry: h.registry, Blob: s.blob, Log: h.log,
+			Registry: h.registry, Blob: s.blob, Ledger: storedobjects.NewLedger(InstallationDB(pool)), Log: h.log,
 			Wired: h.backfillWired, Caller: h.caller, Schedule: h.scheduled, Fail: h.writeBackfillError, Status: h.statusPayload,
 		}
 		s.backfillHandlers = h

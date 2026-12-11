@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/pstfile"
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -232,7 +233,7 @@ func TestAReplaceRefusedByALiveRunKeepsThePreviousFileAndStoresNothingNew(t *tes
 	prefix := Prefix(s.seat.Workspace, s.user)
 	noErr(t, s.blob.Put(t.Context(), prefix+"old.pst", strings.NewReader("x"), 1, "x"))
 	refuse := func(context.Context, func(context.Context) error) error { return capture.ErrBackfillRunning }
-	_, err := put(t.Context(), s.blob, prefix, bytes.NewReader([]byte("y")), 1, historyIndex, []byte("{}"), refuse)
+	_, err := put(t.Context(), s.blob, nil, prefix, bytes.NewReader([]byte("y")), 1, historyIndex, []byte("{}"), refuse)
 	errIs(t, err, capture.ErrBackfillRunning)
 	eq(t, 1, s.stored(t), "only the previous file remains")
 }
@@ -241,7 +242,7 @@ func TestAReplaceThatIsAllowedSwapsTheFile(t *testing.T) {
 	s := newSeamed()
 	prefix := Prefix(s.seat.Workspace, s.user)
 	noErr(t, s.blob.Put(t.Context(), prefix+"old.pst", strings.NewReader("x"), 1, "x"))
-	out, err := put(t.Context(), s.blob, prefix, bytes.NewReader([]byte("y")), 1, historyIndex, []byte("{}"), runClear)
+	out, err := put(t.Context(), s.blob, nil, prefix, bytes.NewReader([]byte("y")), 1, historyIndex, []byte("{}"), runClear)
 	noErr(t, err)
 	_, _, getErr := s.blob.Get(t.Context(), prefix+"old.pst")
 	errIs(t, getErr, blobstore.ErrNotFound)
@@ -410,4 +411,20 @@ func TestASharedMailboxReplaceAsksTheSharedSeatThenClears(t *testing.T) {
 	cleared = false
 	errIs(t, s.sharedReplace(ids.UUID{})(t.Context(), s.user, func(context.Context) error { cleared = true; return nil }), capture.ErrBackfillRunning)
 	isTrue(t, !cleared, "a live run refuses before anything is cleared")
+}
+
+type failingLedger struct{}
+
+func (failingLedger) Record(context.Context, storedobjects.Kind, string) error {
+	return errors.New("ledger down")
+}
+
+func TestAFileWhoseKeysCannotBeDeclaredIsNotStored(t *testing.T) {
+	s := newSeamed()
+	prefix := Prefix(s.seat.Workspace, s.user)
+	_, err := put(t.Context(), s.blob, failingLedger{}, prefix, bytes.NewReader([]byte("y")), 1, historyIndex, []byte("{}"), runClear)
+	if err == nil {
+		t.Fatal("want the declaration failure")
+	}
+	eq(t, 0, s.stored(t), "nothing is stored when the declaration failed")
 }
