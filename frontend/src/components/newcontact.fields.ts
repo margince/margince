@@ -167,6 +167,12 @@ export function needsFullCreate(
   );
 }
 
+// The wire name a refusal takes when it stands at the foot: no form field
+// declares it, so fieldRefusals leaves it unplaced.
+export function footFieldOf(box: string): string {
+  return `${box}s[]`;
+}
+
 // The box a refused wire field stands beside. An address or number may be named
 // by its place in the list, where the Email and Phone boxes come first.
 function boxOf(
@@ -185,7 +191,7 @@ function boxOf(
   if (!rowsHold(rows, `${box}s`, box)) return inBox ? box : `${box}s`;
   // With no place named, neither the box nor a row can be told to hold it, so it
   // names no field on the form and stands at the foot.
-  return inBox ? `${box}s[]` : `${box}s`;
+  return inBox ? footFieldOf(box) : `${box}s`;
 }
 
 // The server names a refused field as the wire does; the reader looks for it

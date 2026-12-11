@@ -33,15 +33,17 @@ const button = (name: string) => screen.queryByRole("button", { name });
 
 describe("the way back out of the discard question", () => {
   it("is Keep editing for a draft the caller did not word", async () => {
+    const user = userEvent.setup();
     render(<Draft />);
-    await userEvent.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
     expect(button(englishCopy["unsaved.keepEditing"])).toBeTruthy();
     expect(button(englishCopy["create.cancel"])).toBeNull();
   });
 
   it("is Cancel, under the caller's words, where the caller names the loss", async () => {
+    const user = userEvent.setup();
     render(<Draft unsavedBody="Closing loses the key." />);
-    await userEvent.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
     expect(screen.getByText("Closing loses the key.")).toBeTruthy();
     expect(button(englishCopy["create.cancel"])).toBeTruthy();
     expect(button(englishCopy["unsaved.keepEditing"])).toBeNull();

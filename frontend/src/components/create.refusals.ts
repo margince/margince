@@ -30,7 +30,7 @@ export type CreateConflict = Omit<WireConflict, "sentence"> &
 
 // Every key a field's values reach the server under. A row list's rows send
 // theirs under each row field's own key.
-function wireKeys(field: CreateField): string[] {
+export function wireKeys(field: CreateField): string[] {
   return [
     field.wireField ?? field.key,
     field.offers?.pickedKey,

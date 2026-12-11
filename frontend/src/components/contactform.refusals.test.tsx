@@ -255,6 +255,31 @@ describe("New contact refusals", () => {
     );
   });
 
+  it("says an address refused without its place at the foot when the box and a row both hold one", async () => {
+    stubApi(() =>
+      refusal(
+        "emails",
+        "address_erased",
+        "this value was erased at its owner's request",
+      ),
+    );
+    const user = await open();
+    await user.type(box("email"), "probe@example.com");
+    await moreDetails(user);
+    await user.click(screen.getByRole("button", { name: "Add email" }));
+    await user.type(screen.getByLabelText("Email *"), "second@example.com");
+    await submit(user);
+
+    const sentence = englishCopy["create.addressErased"];
+    expect(await screen.findByText(sentence)).toBeVisible();
+    expect(blockOf(sentence)).toBeNull();
+    expect(box("email")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Email *")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+
   it("says a number refused without its place under More phones when only a row holds one", async () => {
     stubApi(() =>
       refusal(
