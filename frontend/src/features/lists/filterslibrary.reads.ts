@@ -191,7 +191,9 @@ export function libraryLayout(
 ): LibraryLayout {
   const hasItems =
     !isFirstRun(reads.items) || (cut.archived && reads.items.length > 0);
-  const firstRun = reads.settled && !reads.failed && !hasItems;
+  // A cut read is never a first run: a row past its cap may be one the library opens.
+  const firstRun =
+    reads.settled && !reads.failed && !reads.truncated && !hasItems;
   const narrowed = isCut(cut);
   const groups = firstRun
     ? []

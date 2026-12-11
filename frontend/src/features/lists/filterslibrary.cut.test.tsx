@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
 import { en } from "../../i18n/en";
 import type { List } from "../../lib/lists.queries";
+import type { SavedView } from "../../lib/savedviews.queries";
 import {
   liveList,
   OTHER_OWNER_ID,
@@ -42,6 +43,14 @@ const BERLIN = filterView("v1", "Berlin contacts", "contacts", {
 const FLEET = filterView("v2", "Fleet companies", "companies", {
   and: [{ field: "industry", op: "eq", value: "automotive" }],
 });
+const UNOPENABLE: SavedView = {
+  id: "v-bare",
+  owner_id: READER_ID,
+  resource: "contacts",
+  name: "Saved with no filter",
+  query: {},
+  version: 1,
+};
 const DINNER: List = {
   ...shortlist,
   id: "L-dinner",
@@ -253,6 +262,41 @@ describe("a read the server cut short, where no group is drawn", () => {
     expect(
       screen.queryByText(en["filters.library.noTypeHits.deals"]),
     ).toBeNull();
+  });
+
+  it("is said in place of the first-run note when every view the server sent is one the library cannot open", async () => {
+    const { wrapper } = mountFilters({
+      views: [UNOPENABLE],
+      truncated: true,
+    });
+    render(<FiltersScreen />, { wrapper });
+    expect(
+      await screen.findByText(
+        en["filters.library.truncatedViews_one"].replace("{count}", "1"),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(en["filters.library.viewsEmptyTitle"]),
+    ).toBeNull();
+  });
+
+  it("is not said on a first run the server answered in full", async () => {
+    const { wrapper } = mountFilters({ views: [UNOPENABLE] });
+    render(<FiltersScreen />, { wrapper });
+    expect(
+      await screen.findByText(en["filters.library.viewsEmptyTitle"]),
+    ).toBeInTheDocument();
+    for (const note of [
+      en["filters.library.truncatedViews_one"],
+      en["filters.library.truncatedViews_other"],
+    ]) {
+      const [head, tail] = note.split("{count}");
+      expect(
+        screen.queryByText(
+          (text) => text.startsWith(head) && text.endsWith(tail),
+        ),
+      ).toBeNull();
+    }
   });
 });
 
