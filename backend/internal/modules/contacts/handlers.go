@@ -249,7 +249,7 @@ func contactHoldsProblem(err error) *httperr.DetailedError {
 		problem.Details = map[string]any{}
 	}
 	if held.Field != "" {
-		problem.Details["field"] = held.Field
+		problem.Details[detailField] = held.Field
 	}
 	problem.Details["owner_notified"] = held.OwnerNotified
 	return problem

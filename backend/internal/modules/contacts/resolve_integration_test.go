@@ -100,7 +100,7 @@ func TestALeadHoldingTheAddressLeavesTheNameMatchStanding(t *testing.T) {
 	for _, ref := range out[0].Refs {
 		kinds[ref.ID.String()] = ref.Kind
 	}
-	if kinds[contact.UUID.String()] != ResolveContact || kinds[lead.Id.String()] != ResolveLead {
+	if kinds[contact.String()] != ResolveContact || kinds[lead.Id.String()] != ResolveLead {
 		t.Errorf("refs = %+v, want the name-matched contact %s and the lead %s", out[0].Refs, contact.UUID, lead.Id)
 	}
 }
