@@ -15,12 +15,14 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { noteHistoryEntry } from "../../lib/historydepth";
 import { meFixture } from "../../testing/mefixture";
 import { ContactsScreen } from "./contacts";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   window.location.hash = "";
 });
 
@@ -33,16 +35,24 @@ function jsonResponse(body: unknown, status = 200) {
 
 const emptyPage = { data: [], page: { next_cursor: null, has_more: false } };
 
-// Two companies share a name on purpose: the pick has to name WHICH one, and a
-// name the server resolved would have no way to.
+// Two companies share a name: the pick has to name which one, and a name the
+// server resolved would have no way to.
 const companies = [
   { id: "co-acme", display_name: "Acme GmbH" },
   { id: "co-acme-2", display_name: "Acme GmbH" },
 ];
 
+const savedContact = () =>
+  jsonResponse(
+    { contact: { id: "p-new", full_name: "Dana Buyer", version: 1 } },
+    201,
+  );
+
 // Answers the list screen's reads, searches companies by the typed name, and
 // records the quick-capture write the form sends while More details is empty.
-function stubQuickCaptureApi() {
+function stubQuickCaptureApi(
+  answer: () => Response | Promise<Response> = savedContact,
+) {
   const posted: unknown[] = [];
   vi.stubGlobal(
     "fetch",
@@ -53,10 +63,7 @@ function stubQuickCaptureApi() {
         url.pathname.endsWith("/quick-capture")
       ) {
         posted.push(JSON.parse(await request.text()));
-        return jsonResponse(
-          { contact: { id: "p-new", full_name: "Dana Buyer", version: 1 } },
-          201,
-        );
+        return answer();
       }
       if (url.pathname.endsWith("/companies")) {
         const q = (url.searchParams.get("q") ?? "").toLowerCase();
@@ -78,8 +85,7 @@ function stubQuickCaptureApi() {
   return posted;
 }
 
-async function openNewContact() {
-  const user = userEvent.setup();
+function renderContacts(startCreating = false) {
   render(
     <QueryClientProvider
       client={
@@ -87,16 +93,25 @@ async function openNewContact() {
       }
     >
       <LocaleProvider initial="en">
-        <ContactsScreen />
+        <ContactsScreen startCreating={startCreating} />
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  await user.click(screen.getByTestId("new-record"));
-  await user.type(screen.getByLabelText("Full name *"), "Dana Buyer");
+}
+
+async function fillNewContact(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(await screen.findByLabelText("Full name *"), "Dana Buyer");
   await user.type(
     screen.getByLabelText("LinkedIn"),
     "https://www.linkedin.com/in/dana-buyer",
   );
+}
+
+async function openNewContact() {
+  const user = userEvent.setup();
+  renderContacts();
+  await user.click(await screen.findByTestId("new-record"));
+  await fillNewContact(user);
   return user;
 }
 
@@ -166,23 +181,9 @@ describe("New contact's company box", () => {
 });
 
 describe("The Contacts list's create", () => {
-  function renderList(startCreating = false) {
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <LocaleProvider initial="en">
-          <ContactsScreen startCreating={startCreating} />
-        </LocaleProvider>
-      </QueryClientProvider>,
-    );
-  }
-
   it("offers one filled New contact in the head, beside the vCard import", async () => {
     stubQuickCaptureApi();
-    renderList();
+    renderContacts();
     const create = await screen.findByTestId("new-record");
     expect(create).toHaveClass("btn-primary");
     expect(create).toHaveAccessibleName(/New contact/);
@@ -196,7 +197,7 @@ describe("The Contacts list's create", () => {
     stubQuickCaptureApi();
     window.location.hash = "#/contacts";
     const user = userEvent.setup();
-    renderList();
+    renderContacts();
     const verb = await screen.findByRole("link", {
       name: englishCopy["create.contact"],
     });
@@ -207,10 +208,107 @@ describe("The Contacts list's create", () => {
 
   it("opens the form at the create address, its first box focused", async () => {
     stubQuickCaptureApi();
-    renderList(true);
+    renderContacts(true);
     const dialog = await screen.findByRole("dialog", {
       name: englishCopy["create.contact"],
     });
     expect(within(dialog).getByLabelText("Full name *")).toHaveFocus();
+  });
+});
+
+describe("Open Contacts, when a spent key may have saved the contact", () => {
+  const spentKey = () =>
+    jsonResponse(
+      {
+        title: "Conflict",
+        status: 409,
+        code: "idempotency_key_conflict",
+        detail:
+          "this idempotency key was already used with a different request",
+      },
+      409,
+    );
+
+  const saveContact = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(
+      screen.getByRole("button", { name: englishCopy["create.saveContact"] }),
+    );
+
+  const openList = () =>
+    screen.findByRole("button", {
+      name: englishCopy["contact.savedBefore.openList"],
+    });
+
+  const wholeList = "#/contacts?sort=-created_at";
+
+  it("closes the form onto the whole list, its search dropped", async () => {
+    stubQuickCaptureApi(spentKey);
+    window.location.hash = "#/contacts?q=brandt";
+    const user = await openNewContact();
+    await saveContact(user);
+    const search = screen.getByPlaceholderText(englishCopy["list.search"]);
+    expect(search).toHaveValue("brandt");
+
+    await user.click(await openList());
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.hash).toBe(wholeList);
+    expect(search).toHaveValue("");
+  });
+
+  it("puts the whole list in place of the create address, with the list just behind it", async () => {
+    stubQuickCaptureApi(spentKey);
+    window.history.replaceState(null, "", "#/contacts?q=brandt");
+    noteHistoryEntry("start");
+    window.history.pushState(null, "", "#/contacts/new?q=brandt");
+    noteHistoryEntry("moved");
+    const stepBack = vi.spyOn(window.history, "go");
+    const depth = window.history.length;
+    const user = userEvent.setup();
+    renderContacts(true);
+    await fillNewContact(user);
+    await saveContact(user);
+
+    await user.click(await openList());
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(stepBack).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe(wholeList);
+    expect(window.history.length).toBe(depth);
+  });
+
+  it("is not offered while Create anyway saves", async () => {
+    let release: (answer: Response) => void = () => undefined;
+    let answered = 0;
+    stubQuickCaptureApi(() =>
+      answered++ === 0
+        ? spentKey()
+        : new Promise<Response>((resolve) => {
+            release = resolve;
+          }),
+    );
+    window.location.hash = "#/contacts";
+    const user = await openNewContact();
+    await saveContact(user);
+    expect(await openList()).toBeEnabled();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["contact.savedBefore.createAnyway"],
+      }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: englishCopy["create.cancel"] }),
+      ).toBeDisabled(),
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["contact.savedBefore.openList"],
+      }),
+    ).toBeNull();
+    release(savedContact());
+    await waitFor(() => expect(window.location.hash).toBe("#/contacts/p-new"));
   });
 });

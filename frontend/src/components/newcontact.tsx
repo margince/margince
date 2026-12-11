@@ -11,6 +11,7 @@ import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { refreshCompanyContacts } from "../lib/companycontacts.keys";
 import { contactQuery } from "../lib/contact.queries";
+import { CONTACTS_INITIAL_SORT } from "../lib/listopenings";
 import {
   ProblemError,
   problemCodeOf,
@@ -18,7 +19,7 @@ import {
   unwrap,
 } from "../lib/problem";
 import { heldByColleagueCopy } from "../lib/problemcodecopy";
-import { navigate } from "../lib/router";
+import { navigateReplacing } from "../lib/router";
 import { useAddedNotice } from "./addednotice";
 import {
   companyChoice,
@@ -28,6 +29,8 @@ import {
 import { CreateAction, type CreateConflict, type FormRows } from "./create";
 import { useObjectCustomFields } from "./customfields.form";
 import { leadHeldNoticeFor } from "./leadheldnotice";
+import { listOpening } from "./listquery.options";
+import { paramsFromListQuery } from "./listqueryparams";
 import { ExistingContactLink } from "./newcontact.existing";
 import {
   needsFullCreate,
@@ -217,11 +220,15 @@ function spentKey(error: unknown): boolean {
 
 // The form's answer when its key is spent: look in Contacts, or create anyway.
 function SpentKeyNotice({
+  onOpenList,
   onCreateAnyway,
   pending,
 }: Readonly<{
+  onOpenList: () => void;
   onCreateAnyway: () => void;
-  pending?: boolean;
+  // False whenever this shows; it holds the press latch until the resend's
+  // pending is drawn.
+  pending: boolean;
 }>) {
   const t = useT();
   return (
@@ -231,10 +238,7 @@ function SpentKeyNotice({
       title={t("contact.savedBefore.title")}
       actions={
         <>
-          <Button
-            type="button"
-            onClick={() => navigate({ screen: "contacts" })}
-          >
+          <Button type="button" onClick={onOpenList}>
             {t("contact.savedBefore.openList")}
           </Button>
           <Button type="button" pending={pending} onClick={onCreateAnyway}>
@@ -248,15 +252,30 @@ function SpentKeyNotice({
   );
 }
 
+// The whole contacts list, newest first: a search or filter can hide the
+// contact the reader goes to look for.
+function openWholeContacts() {
+  const opening = listOpening(CONTACTS_INITIAL_SORT, undefined);
+  navigateReplacing(
+    { screen: "contacts" },
+    paramsFromListQuery(opening, opening),
+  );
+}
+
 function newContactNotice(
   error: unknown,
   resend: (extra: Record<string, unknown>) => void,
   pending: boolean,
+  openList: () => void,
 ): ReactNode | null {
   return (
     leadHeldNoticeFor(error, resend, pending) ??
     (spentKey(error) ? (
-      <SpentKeyNotice pending={pending} onCreateAnyway={() => resend({})} />
+      <SpentKeyNotice
+        pending={pending}
+        onOpenList={openList}
+        onCreateAnyway={() => resend({})}
+      />
     ) : null)
   );
 }
@@ -339,7 +358,13 @@ export function NewContactAction({
       conflict={duplicateConflicts(t, queryClient, duplicate)}
       existingLink={(existing) => <ExistingContactLink id={existing.id} />}
       resolveExisting={(_code, id) => ({ screen: "contacts", id })}
-      refusalNotice={newContactNotice}
+      refusalNotice={(error, resend, pending, close) =>
+        newContactNotice(error, resend, pending, () => {
+          // Replaced first, so the close finds no create page to step back from.
+          if (company === undefined) openWholeContacts();
+          close();
+        })
+      }
       fields={fields}
     />
   );

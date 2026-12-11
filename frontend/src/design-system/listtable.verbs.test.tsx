@@ -11,9 +11,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const firstRun = <button type="button">Add the first row</button>;
+const newRow = <a href="#/rows/new">New row</a>;
 
-describe("the verb on an empty list's line", () => {
+describe("the create link on an empty list's line", () => {
   it("offers the first record on a list with nothing in it", () => {
     render(
       <ListTable
@@ -21,12 +21,11 @@ describe("the verb on an empty list's line", () => {
         columns={columns}
         rowKey={(row) => row.id}
         unit="rows"
-        emptyAction={firstRun}
+        emptyAction={newRow}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: "Add the first row" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/No rows yet\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "New row" })).toBeInTheDocument();
   });
 
   it("leaves it out while a search narrows the list", () => {
@@ -37,12 +36,11 @@ describe("the verb on an empty list's line", () => {
         rowKey={(row) => row.id}
         unit="rows"
         search={{ value: "zz", answered: "zz", onChange: () => undefined }}
-        emptyAction={firstRun}
+        emptyAction={newRow}
       />,
     );
-    expect(
-      screen.queryByRole("button", { name: "Add the first row" }),
-    ).toBeNull();
+    expect(screen.getByText("No rows match “zz”.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "New row" })).toBeNull();
   });
 
   it("leaves it out where a caller's own line stands in", () => {
@@ -53,13 +51,11 @@ describe("the verb on an empty list's line", () => {
         rowKey={(row) => row.id}
         unit="rows"
         emptyLine="You own no rows."
-        emptyAction={firstRun}
+        emptyAction={newRow}
       />,
     );
     expect(screen.getByText("You own no rows.")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Add the first row" }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "New row" })).toBeNull();
   });
 });
 

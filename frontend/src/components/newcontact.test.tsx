@@ -541,10 +541,11 @@ describe("when New contact’s key was spent by an earlier press", () => {
     expect(stale(client, [listKey, {}])).toBe(true);
   });
 
-  it("opens Contacts to look for the contact", async () => {
+  it("closes the form and stays on the company's Contacts tab", async () => {
     stubApi(() => spent("idempotency_key_conflict"));
-    window.location.hash = "#/companies/c-1";
-    mount();
+    window.location.hash = "#/companies/c-1/contacts";
+    const listKey = companyContactsListKey("c-1");
+    mount({ id: "c-1", name: NORDLICHT.display_name, listKey });
     const user = await openNewContact();
     await user.click(createContact());
 
@@ -554,7 +555,8 @@ describe("when New contact’s key was spent by an earlier press", () => {
       }),
     );
 
-    expect(window.location.hash).toBe("#/contacts");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.location.hash).toBe("#/companies/c-1/contacts");
   });
 
   it("creates anyway under a new key only when asked", async () => {
@@ -583,6 +585,36 @@ describe("when New contact’s key was spent by an earlier press", () => {
     expect(writes[1]?.body).toEqual(writes[0]?.body);
     expect(writes[1]?.key).toMatch(UUID);
     expect(writes[1]?.key).not.toBe(writes[0]?.key);
+  });
+
+  it("asks again when Create anyway meets a spent key, under a new key each press", async () => {
+    let answered = 0;
+    const { writes } = stubApi((path) =>
+      answered++ < 2
+        ? spent("idempotency_key_conflict")
+        : json(
+            path === "/contacts/quick-capture" ? { contact: created } : created,
+            201,
+          ),
+    );
+    window.location.hash = "#/contacts";
+    mount();
+    const user = await openNewContact();
+    await user.click(createContact());
+    const createAnyway = () =>
+      screen.findByRole("button", {
+        name: englishCopy["contact.savedBefore.createAnyway"],
+      });
+
+    await user.click(await createAnyway());
+    await waitFor(() => expect(writes).toHaveLength(2));
+    await user.click(await createAnyway());
+
+    await waitFor(() => expect(window.location.hash).toBe("#/contacts/p-new"));
+    const keys = writes.map((write) => write.key);
+    expect(keys).toHaveLength(3);
+    for (const key of keys) expect(key).toMatch(UUID);
+    expect(new Set(keys).size).toBe(3);
   });
 });
 

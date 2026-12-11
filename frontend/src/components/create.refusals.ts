@@ -1,10 +1,14 @@
 import type { MessageKey } from "../i18n/en";
+import { writeFailureKey } from "../lib/connectivity";
 import {
   type FieldLabel,
   ProblemError,
+  problemCodeOf,
+  problemStatus,
   refusalSentences,
 } from "../lib/problem";
 import { problemRequestId } from "../lib/problembody";
+import { PROBLEM_CODE_COPY } from "../lib/problemcodecopy";
 import { type CreateField, fieldLabel } from "./create.fields";
 
 export type FieldRefusals = Readonly<{
@@ -128,4 +132,31 @@ function onWire(
 ): WireConflict {
   const unique = fields.find((field) => field.key === conflict.field);
   return { ...conflict, field: unique?.wireField ?? conflict.field };
+}
+
+// What the form's foot says of a refusal no field stands beside.
+export function footLine(
+  error: unknown,
+  refused: FieldRefusals,
+  t: (key: MessageKey) => string,
+): string | null {
+  return refused.allPlaced ? null : (failureLine(error, t) ?? refused.rest);
+}
+
+// A failure the catalog has no sentence for: what was typed stays, so the line
+// says so. The reference still names the request.
+function failureLine(
+  error: unknown,
+  t: (key: MessageKey) => string,
+): string | null {
+  const unworded =
+    error instanceof ProblemError
+      ? problemStatus(error) >= 500 &&
+        !PROBLEM_CODE_COPY.has(problemCodeOf(error) ?? "")
+      : writeFailureKey(error) === null;
+  if (!unworded) return null;
+  const id =
+    error instanceof ProblemError ? problemRequestId(error.problem) : null;
+  const line = t("create.failedKept");
+  return id === null ? line : `${line} ${t("common.errorReference")}: ${id}`;
 }

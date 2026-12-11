@@ -11,6 +11,7 @@ import { formatDateAbbrev } from "../format/format";
 import type { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { RequiredGrant } from "../lib/capability";
+import { CREATE_ID } from "../lib/createpage";
 import { routeHash, type Screen } from "../lib/router";
 import { GLOBAL_DIALS, hashWithParams, useUrlParams } from "../lib/urlstate";
 import { useActionRefusal } from "../lib/writerefusal";
@@ -276,7 +277,7 @@ export function EmptyCreateLink({
   return (
     <AppLink
       className="lt-linkish"
-      href={hashWithParams(routeHash({ screen, id: "new" }), dials)}
+      href={hashWithParams(routeHash({ screen, id: CREATE_ID }), dials)}
     >
       {label}
     </AppLink>

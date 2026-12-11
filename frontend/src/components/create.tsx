@@ -11,17 +11,9 @@ import { useActionGlyph } from "../design-system/button";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { RequiredGrant } from "../lib/capability";
-import { writeFailureKey } from "../lib/connectivity";
 import { binding, shortcutTip } from "../lib/keymap";
 import { leaveReservedPage, replaceReservedPage } from "../lib/listreturn";
-import {
-  ProblemError,
-  problemCodeOf,
-  problemExistingId,
-  problemStatus,
-} from "../lib/problem";
-import { problemRequestId } from "../lib/problembody";
-import { PROBLEM_CODE_COPY } from "../lib/problemcodecopy";
+import { ProblemError, problemExistingId } from "../lib/problem";
 import type { Route, Screen } from "../lib/router";
 import { recordNounKey } from "../lib/searchkinds";
 import { useShortcutAria } from "../lib/shortcuts";
@@ -45,8 +37,8 @@ import { RecordFormBody } from "./create.form";
 import { type CreateTransport, useCreateRecord } from "./create.record";
 import {
   type CreateConflict,
-  type FieldRefusals,
   fieldRefusals,
+  footLine,
 } from "./create.refusals";
 
 export { fieldControl } from "./create.controls";
@@ -142,6 +134,7 @@ export function CreateAction<Created extends { id: string }>({
     error: unknown,
     resend: (extra: Record<string, unknown>) => void,
     pending: boolean,
+    close: () => void,
   ) => ReactNode | null;
   invalidate: string;
   screen: Screen;
@@ -229,19 +222,21 @@ export function CreateAction<Created extends { id: string }>({
     conflict,
     mutation.variables?.values,
   );
-  const notice = mutation.isError
-    ? refusalNotice?.(
-        mutation.error,
-        (extra) => {
-          const last = mutation.variables;
-          // Another body under the spent key is refused by the server.
-          if (last) {
-            mutation.mutate({ ...last, extra, idempotencyKey: renew() });
-          }
-        },
-        mutation.isPending,
-      )
-    : null;
+  const notice = (closeForm: () => void) =>
+    mutation.isError
+      ? refusalNotice?.(
+          mutation.error,
+          (extra) => {
+            const last = mutation.variables;
+            // Another body under the spent key is refused by the server.
+            if (last) {
+              mutation.mutate({ ...last, extra, idempotencyKey: renew() });
+            }
+          },
+          mutation.isPending,
+          closeForm,
+        )
+      : null;
   return (
     <>
       <NewRecordButton
@@ -387,7 +382,8 @@ export function CreateRecordModal({
   refusedAt?: number;
   existing?: { id: string; code: string } | null;
   resolveExisting?: (code: string, id: string) => Route;
-  notice?: ReactNode;
+  // Its verbs may close the form, as Cancel does.
+  notice?: (close: () => void) => ReactNode;
   onSubmit: (
     values: Record<string, string>,
     rows?: FormRows,
@@ -452,7 +448,7 @@ export function CreateRecordModal({
       refusedAt={refusedAt}
       existing={existing}
       resolveExisting={resolveExisting}
-      notice={notice}
+      notice={notice?.(onClose)}
       existingLink={existingLink}
       existingAt={existingAt}
       header={header}
@@ -469,31 +465,4 @@ export function CreateRecordModal({
       resetToken={resetToken}
     />
   );
-}
-
-// What the form's foot says of a refusal no field stands beside.
-function footLine(
-  error: unknown,
-  refused: FieldRefusals,
-  t: (key: MessageKey) => string,
-): string | null {
-  return refused.allPlaced ? null : (failureLine(error, t) ?? refused.rest);
-}
-
-// A failure the catalog has no sentence for: what was typed stays, so the line
-// says so. The reference still names the request.
-function failureLine(
-  error: unknown,
-  t: (key: MessageKey) => string,
-): string | null {
-  const unworded =
-    error instanceof ProblemError
-      ? problemStatus(error) >= 500 &&
-        !PROBLEM_CODE_COPY.has(problemCodeOf(error) ?? "")
-      : writeFailureKey(error) === null;
-  if (!unworded) return null;
-  const id =
-    error instanceof ProblemError ? problemRequestId(error.problem) : null;
-  const line = t("create.failedKept");
-  return id === null ? line : `${line} ${t("common.errorReference")}: ${id}`;
 }
