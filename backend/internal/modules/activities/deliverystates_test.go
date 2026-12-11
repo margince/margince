@@ -14,7 +14,7 @@ import (
 // mail bounce carries the remote server's words, which may hold any phrase, so
 // it reads as bounced whatever they say.
 func TestABounceReadsItsCodeOnlyFromAChatReason(t *testing.T) {
-	bounced := time.Now()
+	bounced := time.Date(2026, 12, 11, 9, 7, 0, 0, time.UTC)
 	refusal := "the messaging provider will not deliver to this recipient"
 	unknown := "550 5.1.1 user unknown"
 	for name, tc := range map[string]struct {

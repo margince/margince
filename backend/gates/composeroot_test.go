@@ -259,7 +259,8 @@ const (
 	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
 	// Raised by 15 for the capture pause a lapsed license's read-only period lets run.
 	// Raised by 11 for the history requests binding their mailbox once before validation, estimate and start.
-	composeRootProductionLines = 234_750
+	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
+	composeRootProductionLines = 234_766
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

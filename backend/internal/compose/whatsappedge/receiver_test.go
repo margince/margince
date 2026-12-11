@@ -44,8 +44,8 @@ func statusDelivery(phoneID string, statuses ...string) []byte {
 		`"statuses":[` + strings.Join(statuses, ",") + `]}}]}]}`)
 }
 
-func signed(secret string, body []byte) string {
-	mac := hmac.New(sha256.New, []byte(secret))
+func signed(body []byte) string {
+	mac := hmac.New(sha256.New, []byte("app-secret"))
 	mac.Write(body)
 	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
 }
@@ -100,7 +100,7 @@ func TestADeliveryStatusOfAConnectedNumberIsNotLoggedAsAnotherNumbers(t *testing
 		Undelivered: &undeliveredReports{},
 	}
 	body := statusDelivery("p1", readStatus)
-	receipt, err := receiver.Receive(context.Background(), body, signed("app-secret", body))
+	receipt, err := receiver.Receive(context.Background(), body, signed(body))
 	if err != nil {
 		t.Fatalf("Receive: %v", err)
 	}
@@ -126,7 +126,7 @@ func TestAFailedStatusMarksTheReplyOfItsNumber(t *testing.T) {
 		Undelivered: reports,
 	}
 	body := statusDelivery("p1", readStatus, failedStatus)
-	receipt, err := receiver.Receive(context.Background(), body, signed("app-secret", body))
+	receipt, err := receiver.Receive(context.Background(), body, signed(body))
 	if err != nil {
 		t.Fatalf("Receive: %v", err)
 	}
@@ -158,7 +158,7 @@ func TestAFailedStatusOfAnotherNumberMarksNothing(t *testing.T) {
 		Undelivered: reports,
 	}
 	body := statusDelivery("p2", failedStatus)
-	if _, err := receiver.Receive(context.Background(), body, signed("app-secret", body)); err != nil {
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); err != nil {
 		t.Fatalf("Receive: %v", err)
 	}
 	if len(reports.got) != 0 {
@@ -174,7 +174,7 @@ func TestAFailedStatusThatCannotBeRecordedIsAskedForAgain(t *testing.T) {
 		Undelivered: &undeliveredReports{err: errors.New("database down")},
 	}
 	body := statusDelivery("p1", failedStatus)
-	if _, err := receiver.Receive(context.Background(), body, signed("app-secret", body)); !errors.Is(err, capture.ErrWhatsAppEventsUnavailable) {
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); !errors.Is(err, capture.ErrWhatsAppEventsUnavailable) {
 		t.Errorf("got %v, want the retryable unavailable error", err)
 	}
 }

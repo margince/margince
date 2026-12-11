@@ -62,13 +62,13 @@ func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivere
 		var activityID ids.ActivityID
 		err := tx.QueryRow(ctx, `
 			UPDATE comms_outbound
-			   SET bounced_at = @at, bounce_kind = @kind, bounce_reason = @reason, bounce_recipient = @recipient
-			 WHERE connection_id = @connection AND provider = @provider AND provider_message_id = @message
+			   SET bounced_at = @at, bounce_kind = @kind, bounce_reason = @bounce_reason, bounce_recipient = @recipient
+			 WHERE connection_id = @connection AND provider = @provider AND provider_message_id = @provider_message
 			   AND ltrim(channel_user_id, '+') = @recipient
 			   AND status IN ('pending', 'sent') AND bounced_at IS NULL
 			RETURNING activity_id`, pgx.StrictNamedArgs{
-			"at": s.now().UTC(), "kind": string(kind), "reason": reason, "recipient": recipient,
-			"connection": report.Connection, "provider": report.Provider, "message": report.ProviderMessageID,
+			"at": s.now().UTC(), "kind": string(kind), "bounce_reason": reason, "recipient": recipient,
+			"connection": report.Connection, "provider": report.Provider, "provider_message": report.ProviderMessageID,
 		}).Scan(&activityID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil

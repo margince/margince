@@ -223,7 +223,7 @@ func TestAHardChatBounceStaysOffTheMailBounceLane(t *testing.T) {
 	if got := d.chatDelivery(t, reply); got == nil || got.ReasonCode == nil || *got.ReasonCode != deliveryreason.RecipientRefused {
 		t.Errorf("the reply reported %+v, want reason code %s", got, deliveryreason.RecipientRefused)
 	}
-	cards, err := d.comms.HardBouncesFor(d.author, time.Now().Add(-time.Hour), 8)
+	cards, err := d.comms.HardBouncesFor(d.author, time.Time{}, 8)
 	if err != nil {
 		t.Fatalf("HardBouncesFor: %v", err)
 	}
