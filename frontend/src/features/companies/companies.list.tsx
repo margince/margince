@@ -29,6 +29,7 @@ import {
 import { useOwnerChips } from "../../components/ownerdials";
 import {
   createdColumn,
+  EmptyCreateLink,
   lastActivityColumn,
   mineEmptyLine,
   ownerColumn,
@@ -224,6 +225,13 @@ export function CompaniesScreen({
           viewerId,
           unit: "unit.companies",
         })}
+        emptyAction={
+          <EmptyCreateLink
+            screen="companies"
+            requires={{ object: "company", action: "create" }}
+            label={t("create.company")}
+          />
+        }
         refusal={refusal}
         action={
           <>

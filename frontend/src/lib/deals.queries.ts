@@ -24,6 +24,7 @@ import {
   pipelinesWithArchivedOptions,
 } from "./pipelines.queries";
 import { isOwnerNotMeasurable, throwProblem, unwrap } from "./problem";
+import type { ListReadRetry } from "./readretry";
 import { parseTagIDs, parseTagMode, tagQueryParams } from "./tagfilter";
 import { useInstallationSettings } from "./uploadlimit";
 import { bandOfDial } from "./winprobabilitybands";
@@ -161,18 +162,20 @@ export function nextCursorOf(page: DealListPage): string | undefined {
 /**
  * The deals as one keyset walk over every stage: `limit` rows the first read,
  * `onwardLimit` each after. A table passes the sizes its pager slices
- * (`listFetchLimit`); the default suits a picker that lists them all.
+ * (`listFetchLimit`) and the list's retry; the defaults suit a picker.
  */
 export function useDeals(
   f: DealFilters,
   enabled = true,
   limit = 100,
   onwardLimit = limit,
+  retry?: ListReadRetry,
 ) {
   const closeDay = useCloseDay(f.filters[CLOSE_DAY_DIAL]);
   // The rows one reader scope may see; nothing is read before /me names it.
   const readerScope = useHealthScope();
   return useInfiniteQuery({
+    ...retry,
     enabled: enabled && readerScope !== undefined,
     queryKey: dealsListKey(readerScope ?? "", f, closeDay, limit, onwardLimit),
     // `as` steers useInfiniteQuery's TPageParam generic to the cursor type: a

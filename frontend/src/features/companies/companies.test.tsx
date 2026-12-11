@@ -422,7 +422,12 @@ describe("CompaniesScreen — list dials reach the server (P-14)", () => {
 
   it("reads whole rendered pages at whatever size the reader picked", async () => {
     const user = userEvent.setup();
-    const { urls } = stubFetch(async () => emptyPage());
+    const { urls } = stubFetch(async () =>
+      jsonResponse({
+        data: [company],
+        page: { next_cursor: null, has_more: false },
+      }),
+    );
     render(<CompaniesScreen />);
     // One read carries two rendered pages, so the limit is a multiple of
     // the footer's size. That lets the pager offer page 2 with no wait.
@@ -434,7 +439,9 @@ describe("CompaniesScreen — list dials reach the server (P-14)", () => {
 
     await pickOption(
       user,
-      screen.getByRole("combobox", { name: englishCopy["table.rowsPerPage"] }),
+      await screen.findByRole("combobox", {
+        name: englishCopy["table.rowsPerPage"],
+      }),
       "50 per page",
     );
 

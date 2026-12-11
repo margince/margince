@@ -438,6 +438,14 @@ export function ComposeBody({
   );
 }
 
+// A chat message is answered as a message; anything else quoted is a mail.
+function toggleKey(open: boolean, chat: boolean) {
+  if (chat) {
+    return open ? "compose.selectedHideMessage" : "compose.selectedShowMessage";
+  }
+  return open ? "compose.selectedHide" : "compose.selectedShow";
+}
+
 export function ReplyQuote({
   message,
 }: Readonly<{ message: Activity | undefined }>) {
@@ -459,7 +467,7 @@ export function ReplyQuote({
         aria-expanded={open}
         onClick={() => setOpen((was) => !was)}
       >
-        {t(open ? "compose.selectedHide" : "compose.selectedShow")}
+        {t(toggleKey(open, message.kind === "message"))}
       </Button>
       {open && (
         <figure className="compose-quoted">

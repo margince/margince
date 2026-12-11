@@ -346,6 +346,19 @@ it("Next task opens the following card, wraps past the last, and is absent alone
   ).toBeNull();
 });
 
+it("on Home the link names the task it moves to, and the queue is not drawn", async () => {
+  const second = taskRow("task-2", "Send the sheet");
+  stubReader();
+  const chosen = vi.fn();
+  const user = userEvent.setup();
+  render(triageOf([LEAD, second], LEAD, chosen, true));
+
+  const then = screen.getByRole("button", { name: "then Send the sheet." });
+  await user.click(then);
+  expect(chosen).toHaveBeenLastCalledWith(second);
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+});
+
 // A promise carrying the email it was read out of is still a task. It is named
 // once, by the promise, and the card does not call it an email.
 it("a promise carrying its email is named once and drawn as a task", async () => {

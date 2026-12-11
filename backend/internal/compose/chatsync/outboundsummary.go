@@ -81,7 +81,7 @@ func replyText(reply chatsummary.Reply) string {
 }
 
 type outboundLines struct {
-	text    []string
+	text    []postLine
 	carried []ids.UUID
 	// unfiled are carried items whose activity was filed on another record.
 	unfiled  []chatlinks.Item
@@ -126,7 +126,7 @@ const (
 )
 
 type outboundLine struct {
-	text    string
+	postLine
 	source  sharedText
 	state   outboundLineState
 	unfiled bool
@@ -139,7 +139,7 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 	}
 	out := outboundLines{audience: audience, sources: map[ids.UUID]sharedText{}}
 	length := 0
-	seenLines := map[string]bool{}
+	seenLines := map[postLine]bool{}
 	for _, item := range channelTransitions(items) {
 		line, err := w.nativeLine(ctx, link, record, item, audience, budget)
 		if err != nil {
@@ -163,18 +163,22 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 		case lineDeferred:
 			continue
 		}
-		if line.text == "" || item.ActivityID == nil && seenLines[line.text] {
+		if line.text == "" || item.ActivityID == nil && seenLines[line.postLine] {
 			out.carried = append(out.carried, item.ID)
 			continue
 		}
-		if budget > 0 && length+len(line.text) > budget && len(out.text) > 0 {
+		lineBytes := len(line.render(record, w.Origin))
+		if len(out.text) > 0 {
+			lineBytes++ // newline between items
+		}
+		if budget > 0 && length+lineBytes > budget && len(out.text) > 0 {
 			break
 		}
-		length += len(line.text)
+		length += lineBytes
 		if item.ActivityID == nil {
-			seenLines[line.text] = true
+			seenLines[line.postLine] = true
 		}
-		out.text = append(out.text, line.text)
+		out.text = append(out.text, line.postLine)
 		out.carried = append(out.carried, item.ID)
 		if item.ActivityID != nil {
 			out.sources[*item.ActivityID] = line.source
@@ -209,10 +213,7 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 	}
 	line := chatItemLine(item, source)
 	if item.ActivityID == nil {
-		if line != "" {
-			line += w.changeLink(record, item)
-		}
-		return outboundLine{text: line, state: lineReady}, nil
+		return outboundLine{text: line, target: w.changeLink(record, item), state: lineReady}, nil
 	}
 	summary, err := w.outboundSummary(ctx, link, record, item, source)
 	if err != nil {
@@ -224,17 +225,13 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 		}
 		line += "\n" + summary
 	}
-	return outboundLine{text: line + w.historyLink(record, *item.ActivityID), source: source, state: lineReady}, nil
+	return outboundLine{text: line, target: w.historyLink(record, *item.ActivityID), source: source, state: lineReady}, nil
 }
 
 // historyLink opens the activity's entry in its record's History, or is empty
 // when the installation has no address to link to.
 func (w *Flusher) historyLink(record chatRecord, activity ids.UUID) string {
-	target := mailcopy.Destination(w.Origin, mailcopy.HistoryEntryFragment(record.kind, record.id.String(), activity.String()))
-	if target == "" {
-		return ""
-	}
-	return "\nOpen in History: " + target
+	return mailcopy.Destination(w.Origin, mailcopy.HistoryEntryFragment(record.kind, record.id.String(), activity.String()))
 }
 
 // changeLink opens the change a record-change item recorded in its record's
@@ -245,11 +242,7 @@ func (w *Flusher) changeLink(record chatRecord, item chatlinks.Item) string {
 	if audit == "" || changedKind[item.EventType] != record.kind {
 		return ""
 	}
-	target := mailcopy.Destination(w.Origin, mailcopy.HistoryChangeFragment(record.kind, record.id.String(), audit))
-	if target == "" {
-		return ""
-	}
-	return "\nOpen in History: " + target
+	return mailcopy.Destination(w.Origin, mailcopy.HistoryChangeFragment(record.kind, record.id.String(), audit))
 }
 
 // deferSummaryFailure holds one item for a retry. A material email is held even

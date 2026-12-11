@@ -218,7 +218,7 @@ src/features/leads/leads.columns.tsx 2
 src/features/leads/leads.score.tsx 1
 src/features/leads/leadsignals.tsx 1
 src/features/lists/filterclause.tsx 2
-src/features/lists/listlibrary.tsx 9
+src/features/lists/listlibrary.tsx 2
 src/features/lists/listmembercolumns.tsx 1
 src/features/lists/tagadmin.tsx 2
 src/features/mail/composedraftband.tsx 1
