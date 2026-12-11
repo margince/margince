@@ -270,7 +270,7 @@ func exactContactOwners(ctx context.Context, tx pgx.Tx, c ResolveCandidate) ([]R
 	return out, nil
 }
 
-// leadHoldersOf is every live lead holding one of these addresses. A contact
+// leadHoldersOf answers the live leads holding one of these addresses. A contact
 // create refuses such an address. A check that left the lead out would answer
 // "free" for a create that is then refused.
 func leadHoldersOf(ctx context.Context, tx pgx.Tx, emails []string) ([]ResolveRef, error) {

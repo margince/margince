@@ -458,7 +458,7 @@ func leadHolderSuffix(fault httperr.Fault) string {
 	}
 	suffix := " (held by lead " + strings.Join(bounded, ", ")
 	if convertible, ok := fault.Details["convertible"].(bool); ok && convertible {
-		suffix += "; to make this person a contact, call promote_lead on that lead with the trigger " +
+		suffix += "; to make them a contact, call promote_lead on that lead with the trigger " +
 			"that shows their engagement, instead of creating a second record"
 	}
 	return suffix + ")"

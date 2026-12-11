@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54364,
+    "tokens": 54352,
     "median_tool_tokens": 808,
-    "mean_tool_tokens": 1132
+    "mean_tool_tokens": 1131
   },
   "agents": [
     {
@@ -160,7 +160,7 @@
     },
     {
       "name": "create_record",
-      "tokens": 933
+      "tokens": 921
     },
     {
       "name": "bulk_update_records",

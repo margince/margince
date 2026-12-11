@@ -21,7 +21,7 @@
       "cases_with_a_committed_run": 82,
       "cases_that_reached_their_bar": 82,
       "cases_below_their_bar": 0,
-      "cases_measured_on_an_earlier_listing": 81,
+      "cases_measured_on_an_earlier_listing": 82,
       "runs": 171,
       "passed": 167,
       "reliability": 0.9766081871345029,
@@ -84,7 +84,7 @@
       "cases_with_a_committed_run": 83,
       "cases_that_reached_their_bar": 81,
       "cases_below_their_bar": 2,
-      "cases_measured_on_an_earlier_listing": 82,
+      "cases_measured_on_an_earlier_listing": 83,
       "runs": 175,
       "passed": 164,
       "reliability": 0.9371428571428572,
@@ -4907,7 +4907,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -4935,7 +4938,10 @@
               "min": 1,
               "max": 4
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -12995,7 +13001,7 @@
     },
     {
       "name": "create_record",
-      "tokens": 933,
+      "tokens": 921,
       "agents": [],
       "required_by_cases": [
         "case56_not_the_same"

@@ -16,6 +16,5 @@ var resolveEntitiesCopy = toolCopy{
 		"has decided that two records are one.",
 	Retain: "Call this BEFORE creating a contact or company, whoever named it. Act on " +
 		"`matched`; on `ambiguous` ask which is meant; on `unresolved` say what you will create: " +
-		"a miss is not proof nothing exists. A match on a lead means the person is a lead: " +
-		"promote_lead makes them the contact, and a create is refused.",
+		"a miss is not proof nothing exists. On a lead match, promote_lead makes the contact; a create is refused.",
 }

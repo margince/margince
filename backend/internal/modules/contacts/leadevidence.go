@@ -97,7 +97,7 @@ func (e *PromoteEvidenceError) Error() string {
 
 // humanQualifyRemedy is the way past a missing record of engagement. It names
 // the trigger value, since `qualify` is also a lead action that promotes nobody.
-const humanQualifyRemedy = "promote with trigger human_qualify when a person confirms the engagement took place"
+const humanQualifyRemedy = "promote with trigger human_qualify when the user confirms the engagement took place"
 
 // FieldFault names the evidence when the caller cited some, and the trigger
 // when the promotion looked for it on the lead and found none.
