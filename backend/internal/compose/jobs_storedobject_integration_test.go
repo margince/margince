@@ -335,6 +335,16 @@ func referenceKeyFromItsOwner(t *testing.T, e *integration.Env, kind storedobjec
 			jsonb_build_object('key', $1::text, 'sha256', repeat('a', 64), 'bytes', 20))`, key)
 	case storedobjects.KindAvatar:
 		e.WsExec(t, `UPDATE app_user SET avatar_object_key = $1, avatar_origin = 'upload' WHERE id = $2`, key, e.Rep1)
+	case storedobjects.KindHistoryFile:
+		// A queued run reads the file, so its key is referenced and survives.
+		e.WsExec(t, `
+			WITH conn AS (
+			  INSERT INTO capture_connection (user_id, provider, status, credential_ref)
+			  VALUES ($1, 'gmail', 'connected', 'vault:test')
+			  RETURNING id)
+			INSERT INTO capture_backfill (connection_id, window_months, after_date, status, source)
+			SELECT conn.id, 12, DATE '2025-07-01', 'queued', jsonb_build_object('file', $2::text) FROM conn`,
+			e.Rep1, key)
 	default:
 		t.Fatalf("kind %q has no owning row in this test, so the sweep's answer about it is "+
 			"unproven: add one when the kind is declared", kind)
