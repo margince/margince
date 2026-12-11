@@ -1826,6 +1826,10 @@ the sync reads `InvoicesFor` for each linked customer. It writes only what chang
   customer. Follow the vendor's paging until it says there is no more.
 - **Return an error when you could not read.** The sync then marks the connection as failed, keeps what it
   read last time, and tries again on the next pass. Nothing is half written.
+- **Mark a vendor outage.** When the vendor gives no usable answer after your own retries (a transport
+  failure, a timeout, a 5xx or a 429), wrap `extension.ErrVendorUnreachable`:
+  `fmt.Errorf("%w: the API answered %d", extension.ErrVendorUnreachable, status)`. The sync job then
+  records the failure as the vendor's outage. Any other error counts as one the core cannot classify.
 - **Never write to the accounting system.** The surface has no way to, and the unit must not add one.
 - **`Provider` is `snake_case`**, with the rule a `Channel` provider follows. Two units cannot declare the
   same provider: the boot refuses it.
