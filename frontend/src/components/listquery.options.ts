@@ -3,6 +3,7 @@
 
 import { infiniteQueryOptions } from "@tanstack/react-query";
 import { FIRST_PAGE } from "../api/client";
+import { LIST_READ_RETRY } from "../lib/readretry";
 import type { ListPage } from "./listquery";
 import {
   LIST_PAGE_SIZES,
@@ -48,6 +49,7 @@ export function listInfiniteOptions<Row>(
   fetchPage: ListFetchPage<Row>,
 ) {
   return infiniteQueryOptions({
+    ...LIST_READ_RETRY,
     queryKey: [key, readerScope, query],
     queryFn: ({ pageParam, signal }) =>
       pageParam === FIRST_PAGE

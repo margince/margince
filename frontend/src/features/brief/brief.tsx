@@ -13,8 +13,7 @@ import { useTaskUpdate } from "../../components/taskactions";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
-import { PageZones } from "../../design-system/pagezones";
-import { FlatPanelHeads, Panel, PanelBody } from "../../design-system/panel";
+import { FlatPanelHeads } from "../../design-system/panel";
 import { greetingNameOf } from "../../format/greetingname";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
@@ -36,17 +35,14 @@ import {
   useHandledForYou,
   useHomeDay,
   type useWorklist,
+  type Worklist,
   type WorklistItem,
   worklistKey,
 } from "../worklist/worklist.queries";
+import { ActiveDeals } from "./brief.activedeals";
 import { changedSinceBrief } from "./brief.changed";
-import {
-  MeetingBriefDrawer,
-  Quiet,
-  WeeklyPage,
-  WeekStepper,
-  warmWhenIdle,
-} from "./brief.deferred";
+import { DaySchedule } from "./brief.dayschedule";
+import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
 import { shownReceiptIds } from "./brief.doneforyou.groups";
@@ -60,13 +56,15 @@ import {
   rowByKey,
   useStaleFocusCleared,
 } from "./brief.focuslink";
-import { BriefGlance } from "./brief.glance";
+import { BriefGlance, GlanceFactsLine } from "./brief.glance";
 import {
   useDealReads,
   useQueueFigure,
   waitingHeading,
 } from "./brief.homereads";
+import { HorizonCard } from "./brief.horizon";
 import { homeJourneyMarks } from "./brief.journey";
+import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { useMorningBrief, useWeeklyReview } from "./brief.queries";
 import {
@@ -75,8 +73,6 @@ import {
   loadWorklistScreen,
   openQueue,
 } from "./brief.queue";
-import { BriefReadingsPending, BriefReadingsStrip } from "./brief.readings";
-import { SchedulePanel } from "./brief.schedule";
 import { BriefSuggestions } from "./brief.suggestions";
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
@@ -143,19 +139,41 @@ export function BriefScreen() {
       now={new Date(nowMs)}
       pending={query.isPending}
       briefedAt={morning ? brief.data?.generated_at : undefined}
-      controls={dials}
+      controls={morning ? undefined : dials}
       titleAside={morning || address.team ? undefined : <WeekStepper />}
+      factsApart={morning}
     />
   );
   return (
     <div className="wrap brief-wrap">
       {/* A link to one decision, from a notice or a receipt, opens it here. */}
       <LinkedApprovalDrawer />
-      {/* The head stands over the panes in both views, so the dial never
-          moves when it is pressed. */}
+      {/* The dial stands over the page in both views, so it never moves when
+          it is pressed. The morning's greeting opens its top card instead. */}
       <div className="brief-frame arrive-stack">
-        {glance}
-        <BriefBody address={address} query={query} queueToggle={queueToggle} />
+        {morning ? (
+          <div className="hz-head">
+            <GlanceFactsLine
+              view={address.view}
+              now={new Date(nowMs)}
+              week={undefined}
+              day={day}
+              briefedAt={brief.data?.generated_at}
+            />
+            {dials}
+            {queueToggle}
+            <NewTask />
+          </div>
+        ) : (
+          glance
+        )}
+        <BriefBody
+          address={address}
+          query={query}
+          glance={glance}
+          figure={queueFigure?.countLabel}
+          all={queueFigure?.allLabel}
+        />
       </div>
       <BriefQueue />
     </div>
@@ -167,14 +185,20 @@ export { deckItems } from "../../lib/brief.decisions.items";
 function BriefBody({
   address,
   query,
-  queueToggle,
+  glance,
+  figure,
+  all,
 }: Readonly<{
   address: BriefAddress;
   query: ReturnType<typeof useWorklist>;
-  queueToggle: ReactNode;
+  glance: ReactNode;
+  figure?: string;
+  all?: string;
 }>) {
   if (address.view === "weekly") return <WeeklyPage team={address.team} />;
-  return <PersonalMorning query={query} queueToggle={queueToggle} />;
+  return (
+    <PersonalMorning query={query} glance={glance} figure={figure} all={all} />
+  );
 }
 
 // Customer payments wait for the day's own reads, so their request never competes
@@ -188,12 +212,18 @@ function dayAnswered(
 
 function PersonalMorning({
   query,
-  queueToggle,
+  glance,
+  figure,
+  all,
 }: Readonly<{
   query: ReturnType<typeof useWorklist>;
-  queueToggle: ReactNode;
+  /** The greeting and the day in one sentence, which open the top card. */
+  glance: ReactNode;
+  /** The Worklist's count, in words, under the ring. */
+  figure?: string;
+  /** The way to the rest of the day's work, when there is more than one. */
+  all?: string;
 }>) {
-  const t = useT();
   const handled = useHandledForYou();
   const [selected, setSelected] = useState("");
   const [params] = useUrlParams();
@@ -247,20 +277,18 @@ function PersonalMorning({
     if (marks.includes("home:useful"))
       warmWhenIdle([loadDetails, loadPane, loadApproval, loadWorklistScreen]);
   }, [state, day, settled, magic.data]);
+  const answeredDay = dayAnswered(state, [handled, ...dealReads]);
   return (
     <>
-      {/* The work in one column; beside it, the meetings and the figures
-          the work is read against. */}
-      <PageZones
-        shape="aside"
-        panes
-        className="brief-morning arrive-stack"
-        mainClassName="brief-main arrive-stack"
-        asideClassName="brief-rail"
-        asideLabel={t("brief.rail")}
-        main={
-          <>
-            {firstDay && <FirstDayPanel />}
+      <div className="brief-morning arrive-stack">
+        {firstDay && <FirstDayPanel />}
+        <HorizonCard
+          day={day}
+          onOrb={openQueue}
+          head={glance}
+          figure={figure}
+          more={all}
+          focus={
             <BriefFeed
               day={day}
               onContext={(item) => setSelected(identity(item))}
@@ -268,76 +296,36 @@ function PersonalMorning({
               changed={changedSinceBrief(day)}
               refreshFailed={query.isRefetchError}
               onRetry={() => void query.refetch()}
-              queueToggle={queueToggle}
               waiting={waiting}
+              leadOnly
             />
-            {/* What Margince finished stands with the work, where a reader
-                reviews or undoes it, not in the rail beside it. */}
-            {readsDeals && (
+          }
+          foot={
+            day && (
               <>
-                <DoneForYou
-                  completed={() => (
-                    <MagicPanel
-                      lanes={["done"]}
-                      embedded
-                      visibleReceiptIds={
-                        handled.isSuccess && !handled.isRefetchError
-                          ? shownReceiptIds(
-                              handled.data.receipts,
-                              pendingChanges.data?.bundles,
-                            )
-                          : []
-                      }
-                    />
-                  )}
-                />
-                <BriefSuggestions />
-                <MagicPanel
-                  lanes={STALLED_LANES}
-                  heading={waitingHeading(firstDay)}
+                <ScheduleWithMeetings day={day} state={state} />
+                <BriefCoverage
+                  day={day}
+                  run={brief.data}
+                  onRetry={() => void query.refetch()}
                 />
               </>
-            )}
-          </>
-        }
-        aside={
-          // Every rail card opens with the one flat head, so a card added here
-          // cannot draw a band its neighbours do not.
-          <FlatPanelHeads value>
-            {/* The day's meetings first: the work is read against them. */}
-            <ScheduleWithMeetings day={day} state={state} />
-            {day && (
-              <Panel title={t("brief.rail.numbers")} className="brief-overview">
-                <PanelBody>
-                  <BriefReadingsStrip day={day} />
-                  <BriefCoverage
-                    day={day}
-                    run={brief.data}
-                    onRetry={() => void query.refetch()}
-                  />
-                </PanelBody>
-              </Panel>
-            )}
-            {/* Hidden from a screen reader: the meetings above already
-                announce the wait. */}
-            {state === "loading" && (
-              <div aria-hidden="true">
-                <Panel
-                  title={t("brief.rail.numbers")}
-                  className="brief-overview"
-                >
-                  <PanelBody>
-                    <BriefReadingsPending />
-                  </PanelBody>
-                </Panel>
-              </div>
-            )}
-            <CustomerPaymentsCard
-              enabled={dayAnswered(state, [handled, ...dealReads])}
-            />
-          </FlatPanelHeads>
-        }
-      />
+            )
+          }
+        />
+        {readsDeals && (
+          <FollowThrough
+            day={day}
+            answered={answeredDay}
+            handled={handled}
+            bundles={pendingChanges.data?.bundles}
+            firstDay={firstDay}
+          />
+        )}
+        <FlatPanelHeads value>
+          <CustomerPaymentsCard enabled={answeredDay} />
+        </FlatPanelHeads>
+      </div>
       {linkedTask && (
         <TaskDetailModal
           activityId={linkedTask}
@@ -357,6 +345,43 @@ function PersonalMorning({
           }}
         />
       )}
+    </>
+  );
+}
+
+// Under the top card: the reader's open deals, then what Margince finished,
+// where a reader reviews or undoes it, and what still waits on them.
+function FollowThrough({
+  day,
+  answered,
+  handled,
+  bundles,
+  firstDay,
+}: Readonly<{
+  day: Worklist | undefined;
+  answered: boolean;
+  handled: ReturnType<typeof useHandledForYou>;
+  bundles: Parameters<typeof shownReceiptIds>[1];
+  firstDay: boolean;
+}>) {
+  return (
+    <>
+      <ActiveDeals day={day} enabled={answered} />
+      <DoneForYou
+        completed={() => (
+          <MagicPanel
+            lanes={["done"]}
+            embedded
+            visibleReceiptIds={
+              handled.isSuccess && !handled.isRefetchError
+                ? shownReceiptIds(handled.data.receipts, bundles)
+                : []
+            }
+          />
+        )}
+      />
+      <BriefSuggestions />
+      <MagicPanel lanes={STALLED_LANES} heading={waitingHeading(firstDay)} />
     </>
   );
 }
@@ -407,35 +432,15 @@ function FocusDetails({
   );
 }
 
-// The schedule, whose meeting titles open the meeting over Home and whose
-// next meeting's brief opens there too.
+// The schedule, whose meeting titles open the meeting over Home.
 function ScheduleWithMeetings({
   day,
   state,
-}: Readonly<Omit<ComponentProps<typeof SchedulePanel>, "onOpenMeeting">>) {
+}: Readonly<Omit<ComponentProps<typeof DaySchedule>, "onOpenMeeting">>) {
   const [meeting, setMeeting] = useState<string | null>(null);
-  const [prepFor, setPrepFor] = useState<string | null>(null);
-  // Mounted from the first open on, so closing the brief plays its exit.
-  const [briefAsked, setBriefAsked] = useState(false);
   return (
     <>
-      <SchedulePanel
-        day={day}
-        state={state}
-        onOpenMeeting={setMeeting}
-        onPrepareMeeting={(activityId) => {
-          setPrepFor(activityId);
-          setBriefAsked(true);
-        }}
-      />
-      {/* Opening it is what has Margince write the brief. */}
-      {briefAsked && (
-        <MeetingBriefDrawer
-          activityId={prepFor}
-          open={prepFor !== null}
-          onClose={() => setPrepFor(null)}
-        />
-      )}
+      <DaySchedule day={day} state={state} onOpenMeeting={setMeeting} />
       {meeting && (
         <ActivityDetailModal
           activityId={meeting}

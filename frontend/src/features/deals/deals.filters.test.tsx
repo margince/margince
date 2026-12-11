@@ -442,7 +442,9 @@ describe("DealsScreen range dials the reader cannot use", () => {
         <DealsScreen />
       </SignedIn>,
     );
-    expect(await screen.findByText(englishCopy["common.error"])).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["table.dialsRefused"]),
+    ).toBeTruthy();
     expect(
       screen.queryByText("Your role cannot narrow deals by", { exact: false }),
     ).toBeNull();

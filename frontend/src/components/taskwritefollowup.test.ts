@@ -52,3 +52,14 @@ test("moving a task updates its queue and focus without touching reconnections o
   expect(cached?.pages[0]?.queue[1]).toEqual(other);
   client.clear();
 });
+
+test("moving a task marks its written explanation stale, so Home's reason is read again", async () => {
+  const client = new QueryClient();
+  const explanationKey = ["task-explanation", "task-1"];
+  client.setQueryData(explanationKey, { sentences: [] });
+
+  await refreshMovedTask(client, [], movedTask, UTC_ZONE);
+
+  expect(client.getQueryState(explanationKey)?.isInvalidated).toBe(true);
+  client.clear();
+});

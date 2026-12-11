@@ -455,7 +455,7 @@ describe("useListQuery — the page size is part of the server query", () => {
     const user = userEvent.setup();
     const fetchPage = vi.fn(
       async (_query: ListQuery, _cursor: string | null) => ({
-        data: [] as Row[],
+        data: [{ id: "r-1", name: "Anna" }] as Row[],
         page: { next_cursor: null, has_more: false },
       }),
     );
@@ -465,7 +465,9 @@ describe("useListQuery — the page size is part of the server query", () => {
 
     await pickOption(
       user,
-      screen.getByRole("combobox", { name: englishCopy["table.rowsPerPage"] }),
+      await screen.findByRole("combobox", {
+        name: englishCopy["table.rowsPerPage"],
+      }),
       "50 per page",
     );
 

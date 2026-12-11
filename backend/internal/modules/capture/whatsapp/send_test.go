@@ -44,6 +44,7 @@ func TestTheSenderSaysWhatBecameOfASendInTheSharedVocabulary(t *testing.T) {
 		"token refused":                {401, envelope(190), connector.ErrAuthRejected},
 		"outside the window":           {400, envelope(131047), connector.ErrOutsideReplyWindow},
 		"recipient refused":            {400, envelope(131026), connector.ErrRecipientUnreachable},
+		"recipient not on the list":    {400, envelope(131030), connector.ErrRecipientNotAllowed},
 		"throttled":                    {429, envelope(4), connector.ErrRateLimited},
 		"no usable answer":             {503, `oops`, connector.ErrSendOutcomeUnknown},
 		"accepted, no id":              {200, `{"messages":[]}`, connector.ErrSendOutcomeUnknown},
@@ -55,6 +56,31 @@ func TestTheSenderSaysWhatBecameOfASendInTheSharedVocabulary(t *testing.T) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
 			}
 		})
+	}
+}
+
+// A failed status names its cause as a refused send does. So a reply that
+// bounces later reads as a refusal at send time would have.
+func TestAFailedStatusNamesItsCauseInTheSendVocabulary(t *testing.T) {
+	for name, tc := range map[string]struct {
+		codes []int
+		want  error
+	}{
+		"not on the recipient list": {[]int{131030}, connector.ErrRecipientNotAllowed},
+		"no WhatsApp account":       {[]int{131026, 131000}, connector.ErrRecipientUnreachable},
+		"outside the window":        {[]int{131047}, connector.ErrOutsideReplyWindow},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := StatusFailure(tc.codes); !errors.Is(err, tc.want) {
+				t.Errorf("StatusFailure(%v) = %v, want %v", tc.codes, err, tc.want)
+			}
+		})
+	}
+	for _, codes := range [][]int{nil, {131000}} {
+		err := StatusFailure(codes)
+		if errors.Is(err, connector.ErrRecipientUnreachable) || errors.Is(err, connector.ErrOutsideReplyWindow) {
+			t.Errorf("StatusFailure(%v) = %v, want no recipient cause", codes, err)
+		}
 	}
 }
 

@@ -10,6 +10,7 @@ import { en } from "../../i18n/en";
 import {
   type Approval,
   bundle,
+  deal,
   deals,
   decisionRow,
   firstWeek,
@@ -34,6 +35,7 @@ import {
 import {
   expectDialPlacement,
   expectReportFillsPane,
+  expectTodayHeadRow,
 } from "../../testing/briefheadchecks";
 import { commitmentProposal } from "../../testing/magic.approval.fixtures";
 import {
@@ -50,6 +52,7 @@ import {
 } from "../../testing/worklist.receiptreview.fixtures";
 import type { WorklistItem } from "../worklist/worklist.queries";
 import { BriefScreen } from "./brief";
+import type { Deal } from "./brief.queries";
 
 // Decisions share the ranked agenda. Their full proposal opens in the same
 // review drawer used by the worklist, and accepting one refreshes the agenda.
@@ -135,8 +138,7 @@ function brief({
       "GET /weekly-reviews": () => jsonResponse(ARCHIVE),
       "GET /weekly-reviews/latest": () =>
         weekly ? jsonResponse(weekly) : new Response(null, { status: 204 }),
-      "GET /deals": () =>
-        jsonResponse({ data: deals, page: { next_cursor: null } }),
+      ...openDealRoutes(deals),
       "GET /companies/company-nordwind": () =>
         jsonResponse({
           id: "company-nordwind",
@@ -190,6 +192,42 @@ function brief({
     );
   };
 }
+
+// The open deals row reads the owner's deals, the stage names and the company
+// names, each once. Shared by every story that draws the morning.
+const openDealRoutes = (named: Deal[]) => ({
+  "GET /deals": () =>
+    jsonResponse({ data: named, page: { next_cursor: null } }),
+  "GET /pipelines": () =>
+    jsonResponse({
+      data: [
+        {
+          id: "018f3a1b-0000-7000-8000-00000000p001",
+          name: "Sales",
+          is_default: true,
+          stages: [
+            ["s01", "Qualify", 1],
+            ["s02", "Proposal", 2],
+            ["s03", "Negotiation", 3],
+            ["s04", "Contract", 4],
+          ].map(([id, name, position]) => ({
+            id: `018f3a1b-0000-7000-8000-000000000${id}`,
+            name,
+            semantic: "open",
+            position,
+          })),
+        },
+      ],
+      page: { next_cursor: null },
+    }),
+  "GET /records/references": () =>
+    jsonResponse({
+      data: [
+        { id: "company-nordwind", name: "Nordwind Logistik", archived: false },
+        { id: "company-acme", name: "Acme Fördertechnik", archived: false },
+      ],
+    }),
+});
 
 const meta: Meta<typeof BriefScreen> = {
   parameters: { layout: "fullscreen" },
@@ -440,6 +478,7 @@ export const SixPrioritiesPhone: Story = {
 
 const dealID = "01a00000-0000-7000-8000-000000000011";
 const conversationID = "01a00000-0000-7000-8000-000000000014";
+const inesID = "01a00000-0000-7000-8000-000000000017";
 const workingMorningRows: WorklistItem[] = [
   ...Array.from(
     { length: 6 },
@@ -454,6 +493,8 @@ const workingMorningRows: WorklistItem[] = [
       overdue: true,
       urgent: true,
       subject: { type: "deal", id: dealID, label: "PIM Rollout phase 2" },
+      // The second asks for a mail, so its row offers Email beside Done.
+      ...(index === 1 ? { task_type: "reach_out" as const } : {}),
     }),
   ),
   {
@@ -529,8 +570,28 @@ function workingMorning(meetings: WorklistItem[]) {
         revenue_currency: "EUR",
       },
       [...workingMorningRows, ...meetings],
-      [],
-      { urgent: 7, due: 6 },
+      // The Worklist holds more than Home draws, as a working day does.
+      [
+        {
+          category: "tasks",
+          considered: 11,
+          shown: 6,
+          more_available: false,
+          total: 11,
+        },
+        {
+          category: "customer_waiting",
+          considered: 1,
+          shown: 1,
+          more_available: false,
+          total: 1,
+        },
+      ],
+      {
+        urgent: 7,
+        due: 6,
+        buckets: { urgent: 3, due_today: 4, planned: 5, review: 1 },
+      },
     );
     stubWithSession(
       {
@@ -548,13 +609,56 @@ function workingMorning(meetings: WorklistItem[]) {
           }),
         [`GET /deals/${dealID}`]: () =>
           jsonResponse({ id: dealID, name: "PIM Rollout phase 2" }),
+        // The model's reason for the task in hand, from its own records.
+        "GET /activities/task-0/task-explanation": () =>
+          jsonResponse({
+            task_id: "task-0",
+            generated_at: "2026-09-13T05:30:00Z",
+            generated_by: "model",
+            sentences: [
+              {
+                text: "Ines Nordwind asked for both demos side by side before her board meets on Thursday.",
+                nature: "fact",
+                evidence: [{ entity_type: "activity", entity_id: "task-0" }],
+              },
+              {
+                text: "Without it, the €62,000 rollout waits another month.",
+                nature: "assessment",
+                evidence: [{ entity_type: "deal", entity_id: dealID }],
+              },
+            ],
+          }),
+        "GET /activities/task-1": () =>
+          jsonResponse({
+            id: "task-1",
+            kind: "task",
+            subject: "Follow up on the agreed next step 1",
+            occurred_at: "2026-09-08T09:00:00Z",
+            is_done: false,
+            task_type: "reach_out",
+            links: [{ entity_type: "contact", entity_id: inesID }],
+            email_target: { entity_type: "contact", entity_id: inesID },
+          }),
+        [`GET /contacts/${inesID}`]: () =>
+          jsonResponse({
+            id: inesID,
+            full_name: "Ines Nordwind",
+            primary_email: "ines@nordwind.example",
+          }),
         // The brief Prepare for meeting has Margince write.
         "GET /activities/meet-next/meeting-brief": () =>
           jsonResponse(briefReady),
         "POST /reports/deals-by-stage": () =>
           jsonResponse({ rows: [], columns: [] }),
+        ...openDealRoutes([
+          deal(dealID, "PIM Rollout phase 2", {
+            amount_minor: 6_200_000,
+            company_id: "company-acme",
+          }),
+          ...deals,
+        ]),
       },
-      { deal: ["read", "update"], activity: ["read", "update"] },
+      { deal: ["read", "update"], activity: ["read", "create", "update"] },
     );
     return (
       <StoryProviders>
@@ -565,6 +669,34 @@ function workingMorning(meetings: WorklistItem[]) {
 }
 
 export const WorkingMorning: Story = { render: workingMorning([]) };
+
+// A card in the Worklist drawer opens its task anywhere a pointer lands on it,
+// and a typed task offers its own step beside Done.
+export const WorklistCardOpensDetails: Story = {
+  render: workingMorning([]),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the title's reach covers the card's empty space
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(
+      await page.findByRole("button", {
+        name: new RegExp(en["brief.queue.show"]),
+      }),
+    );
+    const name = "Follow up on the agreed next step 1";
+    const title = await page.findByRole("button", { name });
+    const card = title.closest(".worklist-row");
+    if (!card) throw new Error("the task's title sits outside its card");
+    await page.findByRole("link", { name: en["record.verb.email"] });
+    const box = card.getBoundingClientRect();
+    const landed = canvasElement.ownerDocument.elementFromPoint(
+      box.left + box.width / 2,
+      box.bottom - 8,
+    );
+    await expect(landed).toBe(title);
+    await userEvent.click(title);
+    await page.findByRole("heading", { name });
+  },
+};
 
 // Four external meetings ahead on the day the page is read. The rail lists them
 // by start, each naming its account and contacts, and none is cut at the bottom.
@@ -637,8 +769,8 @@ export const TodayDark: Story = {
   globals: { theme: "dark" },
   render: brief({ approvals: [...singles] }),
   play: async ({ canvasElement }) => {
-    // browser: layout, the view dial ends the head's last line, or stands under it on a phone
-    await expectDialPlacement(canvasElement);
+    // browser: layout, the view dial heads the top row, above the day's card
+    await expectTodayHeadRow(canvasElement);
   },
 };
 
@@ -688,8 +820,8 @@ export const TodayBriefed: Story = {
     extra: { "GET /brief": () => jsonResponse(quietRun) },
   }),
   play: async ({ canvasElement }) => {
-    // browser: layout, the view dial ends the head's last line, or stands under it on a phone
-    await expectDialPlacement(canvasElement);
+    // browser: layout, the view dial heads the top row, above the day's card
+    await expectTodayHeadRow(canvasElement);
   },
 };
 

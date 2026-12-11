@@ -124,7 +124,7 @@ func (w *Flusher) send(ctx context.Context, session chatlinks.Session, pending c
 		if err != nil {
 			return err
 		}
-		if err := session.Chat.Update(ctx, pending.Link.ChannelSlug, rewrite.MessageID, chatPostText(record, lines, w.Origin)); err != nil {
+		if err := session.Chat.Update(ctx, pending.Link.ChannelSlug, rewrite.MessageID, chatPostText(record, lines, w.Origin).Markdown()); err != nil {
 			return err
 		}
 		if err := w.Store.MarkRewritten(ctx, pending.Link.ID, rewrite.MessageID, unfiled); err != nil {
@@ -156,7 +156,7 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 	if len(lines) == 0 {
 		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", carried, unfiled)
 	}
-	posted, err := chat.Post(ctx, pending.Link.ChannelSlug, chatPostText(record, lines, w.Origin), postID.String(), pending.Link.RootID)
+	posted, err := chat.Post(ctx, pending.Link.ChannelSlug, chatPostText(record, lines, w.Origin).Markdown(), postID.String(), pending.Link.RootID)
 	if err != nil {
 		return err
 	}
@@ -183,10 +183,10 @@ func firstFiled(items, unfiled []chatlinks.Item) ids.UUID {
 // no longer filed on the link's record is returned as unfiled.
 // This path cannot read who is in the channel, so it cannot judge an email for
 // Important changes (materialemail.go) and leaves it to CRM History.
-func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, record chatRecord, items []chatlinks.Item) ([]string, []chatlinks.Item, error) {
-	out := make([]string, 0, len(items))
+func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, record chatRecord, items []chatlinks.Item) ([]postLine, []chatlinks.Item, error) {
+	out := make([]postLine, 0, len(items))
 	var unfiled []chatlinks.Item
-	seenLines := map[string]bool{}
+	seenLines := map[postLine]bool{}
 	for _, item := range channelTransitions(items) {
 		var shared sharedText
 		if item.ActivityID != nil {
@@ -210,14 +210,20 @@ func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, record chatRec
 		if summarizedOnly(shared) {
 			continue
 		}
-		if line := chatItemLine(item, shared); line != "" && (item.ActivityID != nil || !seenLines[line]) {
-			if item.ActivityID == nil {
-				seenLines[line] = true
-				out = append(out, line+w.changeLink(record, item))
+		line := postLine{text: chatItemLine(item, shared)}
+		if line.text == "" {
+			continue
+		}
+		if item.ActivityID != nil {
+			line.target = w.historyLink(record, *item.ActivityID)
+		} else {
+			line.target = w.changeLink(record, item)
+			if seenLines[line] {
 				continue
 			}
-			out = append(out, line+w.historyLink(record, *item.ActivityID))
+			seenLines[line] = true
 		}
+		out = append(out, line)
 	}
 	return out, unfiled, nil
 }
@@ -244,7 +250,7 @@ func (w *Flusher) refreshCard(ctx context.Context, chat chatlinks.Chat, link cha
 		return nil
 	}
 	text := chatCardText(record, w.Origin, link.Provider)
-	fingerprint := chatFingerprint(text)
+	fingerprint := chatFingerprint(text.Markdown())
 	if link.CardMessageID != "" && fingerprint == link.CardFingerprint {
 		return nil
 	}

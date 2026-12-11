@@ -26,6 +26,9 @@ func TestCodeNamesWhatStoppedTheDelivery(t *testing.T) {
 		"this channel refused to carry the files this message was staged with, and it was not sent: sending the text without them would misrepresent what it contains. Retrying changes nothing — check the files against what this channel accepts, or share them another way":     FilesNotCarried,
 		"the zalo channel carries the text of a message with files as a caption, which holds at most 1000 characters, and this message has 1200; it was not sent, because neither shortening it nor sending it as two messages would be what you wrote — shorten it and send again": CaptionTooLong,
 		"the customer's zalo_oa reply window closed before the reply went out; reply again once the customer writes":                                                                                                                                                                ReplyWindowClosed,
+		"the messaging provider will not deliver to this recipient. Retrying and reconnecting the channel both change nothing — reach them another way":                                                                                                                             RecipientRefused,
+		"the messaging provider lets this sender message only the recipients on its allowed list, and this recipient is not on it. Add them to the list in the provider's settings, or send from a number without one":                                                              RecipientNotAllowed,
+		"the messaging provider accepted this message and later reported it could not deliver it. Check the conversation, then send again or reach them another way":                                                                                                                Undelivered,
 		"something no park path writes": Unknown,
 		"":                              Unknown,
 	} {

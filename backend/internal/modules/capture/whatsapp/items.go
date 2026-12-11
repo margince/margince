@@ -175,6 +175,7 @@ func (c itemCutter) cut(path string, value itemValue) (Item, *ItemError) {
 	default:
 		st := res.Statuses[0]
 		item.PhoneNumberID = st.PhoneNumberID
+		item.WABAID = c.wabaID
 		item.Key = "status:" + st.MessageID + ":" + st.State
 		item.Identities = []Identity{{UserID: st.RecipientID}}
 		item.Status = true

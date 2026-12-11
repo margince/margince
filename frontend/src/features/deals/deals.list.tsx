@@ -1,17 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import { usePageName } from "../../app/pagemeta";
 import { BULK_MAX_ITEMS } from "../../components/bulkchangeapi";
 import { useObjectCustomFields } from "../../components/customfields.form";
 import { usePartnerOptions } from "../../components/dealpartnerfields";
 import {
+  type ListQuery,
   type ListState,
   ListTable,
   useTagChips,
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
-import { mineEmptyLine } from "../../components/recordlist";
+import { EmptyCreateLink, mineEmptyLine } from "../../components/recordlist";
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
 import { ErrorLine } from "../../design-system/errorline";
 import { useRowSelection } from "../../design-system/listselection";
@@ -46,7 +47,8 @@ import {
   type PendingAdvance,
 } from "./deal360/confirmadvance";
 import { useAdvanceDeal } from "./dealadvance";
-import type { Deal } from "./deals";
+import type { StageColumnRead } from "./dealboard.queries";
+import type { Deal, Stage } from "./deals";
 import {
   BoardHeadCount,
   BoardReopenModal,
@@ -128,12 +130,15 @@ export function DealsScreen({
   });
   // A refused dial the list can name is named, and no wider list is asked for.
   const roleRefusal = nameRefusal(refusedDials);
+  // A link to a stage this pipeline does not hold matches no deal. It is named
+  // like a refused dial, and no chip shows the id.
+  const staleStage = isStaleStage(stages, query.filters.stage_id);
   const { stageColumns, stageTotalsQuery, readError, tableRead } =
     useSurfaceReads(
       dealFilters,
       stages,
       view,
-      Boolean(roleRefusal),
+      Boolean(roleRefusal) || staleStage,
       pipelinesQuery,
       query.perPage,
     );
@@ -223,18 +228,13 @@ export function DealsScreen({
       state={{ query: savableDealQuery(dealsListState.query, pipelineId) }}
     />
   );
-  const listState: ListState<Deal> = refusal
-    ? {
-        ...dealsListState,
-        rows: [],
-        held: [],
-        jumped: undefined,
-        isPending: false,
-        isError: false,
-        hasMore: false,
-        total: undefined,
-      }
-    : dealsListState;
+  const held = Boolean(refusal) || staleStage;
+  const listState = shownListState({
+    dealsListState,
+    held,
+    staleStage,
+    boardColumns: view === "board" ? stageColumns.columns : undefined,
+  });
   const tagChips = useTagChips();
   const rowSelection = dealRowSelection({
     view,
@@ -245,20 +245,19 @@ export function DealsScreen({
 
   // The board is the surface's body, so the dials that narrow it stay in view.
   // Each column pages itself, so `bodyOwnsPaging` withholds the grid's pager.
-  const boardBody =
-    view === "board" && !refusal ? (
-      <DealBoardBody
-        stageColumns={stageColumns}
-        pipelinesQuery={pipelinesQuery}
-        effectivePipeline={effectivePipeline}
-        dealFilters={dealFilters}
-        stageTotalsQuery={stageTotalsQuery}
-        totalsWithheld={totalsWithheld}
-        companies={companiesQuery.data?.data ?? []}
-        moveCard={moveCard}
-        requestAdvance={requestAdvance}
-      />
-    ) : undefined;
+  const boardBody = boardBodyOf(view, held, () => (
+    <DealBoardBody
+      stageColumns={stageColumns}
+      pipelinesQuery={pipelinesQuery}
+      effectivePipeline={effectivePipeline}
+      dealFilters={dealFilters}
+      stageTotalsQuery={stageTotalsQuery}
+      totalsWithheld={totalsWithheld}
+      companies={companiesQuery.data?.data ?? []}
+      moveCard={moveCard}
+      requestAdvance={requestAdvance}
+    />
+  ));
 
   return (
     <div className="wrap">
@@ -283,7 +282,7 @@ export function DealsScreen({
         notice={<SavedViewsFailure resource="deals" />}
         body={boardBody}
         bodyOwnsPaging={boardBody !== undefined}
-        bodyEmpty={boardIsEmpty(stageColumns)}
+        bodyEmpty={held || boardIsEmpty(stageColumns)}
         countScope={effectivePipeline?.name}
         bodyCount={
           boardBody && (
@@ -303,24 +302,14 @@ export function DealsScreen({
         selection={rowSelection}
         chips={surfaceChips}
         views={dealViews(viewerId)}
-        {...(refusal
-          ? {
-              emptyNote: (
-                <RefusedFiltersNote
-                  message={t("deals.filterRefused", { dial: refusal.names })}
-                  dials={refusal.dials}
-                  names={refusal.names}
-                />
-              ),
-            }
-          : {
-              emptyLine: mineEmptyLine({
-                t,
-                state: dealsListState,
-                viewerId,
-                unit: "unit.deals",
-              }),
-            })}
+        {...dealsEmptyWords({
+          t,
+          refusal,
+          staleStage,
+          dealsListState,
+          viewerId,
+          creates: openStages.length > 0,
+        })}
       />
       <ErrorLine error={advanceErrorBehind(advance.error, pending !== null)} />
       <BoardReopenModal
@@ -341,4 +330,133 @@ export function DealsScreen({
       <CloseReviewOffer closed={closed} onDismiss={() => setClosed(null)} />
     </div>
   );
+}
+
+// A held board is an empty body, so its sentence stands without table heads.
+function boardBodyOf(
+  view: "board" | "table",
+  held: boolean,
+  board: () => ReactNode,
+): ReactNode | undefined {
+  if (view !== "board") return undefined;
+  return held ? "" : board();
+}
+
+function isStaleStage(stages: readonly Stage[], stageId: string | undefined) {
+  return (
+    stages.length > 0 &&
+    Boolean(stageId) &&
+    !stages.some((stage) => stage.id === stageId)
+  );
+}
+
+function withoutStage(query: ListQuery): ListQuery {
+  const { stage_id: _stale, ...filters } = query.filters;
+  return { ...query, filters };
+}
+
+// The state the surface draws. A dial the list will not apply empties it. A
+// board whose every column failed its first read says so once, not per column.
+function shownListState({
+  dealsListState,
+  held,
+  staleStage,
+  boardColumns,
+}: Readonly<{
+  dealsListState: ListState<Deal>;
+  held: boolean;
+  staleStage: boolean;
+  boardColumns?: ReadonlyMap<string, StageColumnRead>;
+}>): ListState<Deal> {
+  if (held) {
+    return {
+      ...dealsListState,
+      query: staleStage
+        ? withoutStage(dealsListState.query)
+        : dealsListState.query,
+      rows: [],
+      held: [],
+      jumped: undefined,
+      isPending: false,
+      isError: false,
+      hasMore: false,
+      total: undefined,
+    };
+  }
+  const columns = [...(boardColumns?.values() ?? [])];
+  const first = columns[0];
+  if (
+    first === undefined ||
+    !columns.every((read) => read.isError && read.deals.length === 0)
+  ) {
+    return dealsListState;
+  }
+  return {
+    ...dealsListState,
+    isError: true,
+    error: first.error,
+    refetch: () => {
+      for (const read of columns) read.refetch();
+    },
+  };
+}
+
+// What the empty list says: the dial it may not apply, or the Mine view's line
+// and the create verb.
+function dealsEmptyWords({
+  t,
+  refusal,
+  staleStage,
+  dealsListState,
+  viewerId,
+  creates,
+}: Readonly<{
+  t: ReturnType<typeof useT>;
+  refusal: ReturnType<ReturnType<typeof useDealChips>["nameRefusal"]>;
+  staleStage: boolean;
+  dealsListState: ListState<Deal>;
+  viewerId: string | undefined;
+  creates: boolean;
+}>): Readonly<{
+  emptyLine?: ReactNode;
+  emptyNote?: ReactNode;
+  emptyAction?: ReactNode;
+}> {
+  if (staleStage) {
+    return {
+      emptyLine: (
+        <RefusedFiltersNote
+          message={t("deals.stageFilterStale")}
+          dials={["stage_id"]}
+          names={t("deals.stage")}
+        />
+      ),
+    };
+  }
+  if (refusal) {
+    return {
+      emptyNote: (
+        <RefusedFiltersNote
+          message={t("deals.filterRefused", { dial: refusal.names })}
+          dials={refusal.dials}
+          names={refusal.names}
+        />
+      ),
+    };
+  }
+  return {
+    emptyLine: mineEmptyLine({
+      t,
+      state: dealsListState,
+      viewerId,
+      unit: "unit.deals",
+    }),
+    emptyAction: creates && (
+      <EmptyCreateLink
+        screen="deals"
+        requires={{ object: "deal", action: "create" }}
+        label={t("create.deal")}
+      />
+    ),
+  };
 }

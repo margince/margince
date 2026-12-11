@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { AnsweredSearch } from "./answeredsearch";
 import { EmptyState, useScrollRegion } from "./atoms";
 import { ListSurface, type PageRange, rangeLine } from "./listsurface";
@@ -12,10 +12,11 @@ import { fitsOnePage, usePaging } from "./listtable.paging";
 import {
   applyView,
   clearAll,
-  filteredBy,
+  emptyCauseOf,
   holdsCount,
   narrowedBy,
   type QueryDials,
+  searchedFor,
   sortedColumn,
   sortOptionsOf,
 } from "./listtable.query";
@@ -70,11 +71,13 @@ export function ListTable<Row>({
   unit,
   emptyNote,
   emptyLine,
+  emptyAction,
   search,
   sort,
   chips = [],
   chosen = EMPTY_FILTERS,
   narrowKey,
+  filteredBy,
   onChipChange,
   archived,
   views = [],
@@ -98,6 +101,7 @@ export function ListTable<Row>({
   bodyRef,
   pending: rowsPending = false,
   problem,
+  withheld,
   widthsKey,
   tools,
   lead,
@@ -158,8 +162,19 @@ export function ListTable<Row>({
       views,
       onViewChange,
       scopeKey,
+      filteredBy,
     }),
-    [search, sort, chips, chosen, onChipChange, views, onViewChange, scopeKey],
+    [
+      search,
+      sort,
+      chips,
+      chosen,
+      onChipChange,
+      views,
+      onViewChange,
+      scopeKey,
+      filteredBy,
+    ],
   );
   const paging = usePaging(
     {
@@ -214,14 +229,17 @@ export function ListTable<Row>({
     () => (
       <EmptyRow
         unit={unit}
-        narrowed={narrowedBy(dials)}
-        filtered={filteredBy(dials)}
+        cause={emptyCauseOf(dials, countScope !== undefined)}
+        searched={searchedFor(dials)}
+        scope={countScope}
         onClear={() => clearAll(dials)}
+        onClearSearch={() => dials.search?.onChange("")}
+        create={emptyAction}
         line={emptyLine}
         emptyNote={emptyNote}
       />
     ),
-    [unit, dials, emptyLine, emptyNote],
+    [unit, dials, countScope, emptyAction, emptyLine, emptyNote],
   );
   // Memoized so a width change re-renders the colgroup and header, not the rows.
   const gridBody = useMemo(
@@ -262,11 +280,28 @@ export function ListTable<Row>({
     // total needs none.
     more: hasMore && serverTotal === undefined,
   };
-  const emptyBlock = (
-    <div className="lt-emptyline">
-      <EmptyState>{emptyRow}</EmptyState>
-    </div>
-  );
+  const emptyBlock = <EmptyBlock>{emptyRow}</EmptyBlock>;
+  const noRows = settledWithoutRows({
+    bodyOwnsPaging,
+    bodyEmpty,
+    failed: problem != null,
+    pending,
+    rows: rows.length,
+  });
+
+  if (withheld != null) {
+    return (
+      <ListSurface
+        title={title}
+        closed
+        action={action}
+        refusal={refusal}
+        caption={caption}
+      >
+        <EmptyBlock>{withheld}</EmptyBlock>
+      </ListSurface>
+    );
+  }
 
   return (
     <ListSurface
@@ -275,15 +310,16 @@ export function ListTable<Row>({
       activeView={activeView}
       onViewChange={(index) => applyView(dials, index)}
       bare={short}
-      count={
-        bodyOwnsPaging
-          ? bodyCount
-          : rangeLine(pending, {
-              ...onScreen,
-              scope: countScope,
-              sortedBy: sortedColumn(columns, sort)?.header,
-            })
-      }
+      count={headCount(
+        noRows,
+        bodyOwnsPaging,
+        bodyCount,
+        rangeLine(pending, {
+          ...onScreen,
+          scope: countScope,
+          sortedBy: sortedColumn(columns, sort)?.header,
+        }),
+      )}
       holdCount={holdsCount(bodyOwnsPaging, pending, dials, rows.length)}
       action={action}
       refusal={refusal}
@@ -309,7 +345,7 @@ export function ListTable<Row>({
       footer={
         <>
           {footer && <div className="lt-agg">{footer}</div>}
-          {!bodyOwnsPaging && !short && (
+          {!bodyOwnsPaging && !short && !noRows && (
             <Pager
               current={paging.current}
               lastPage={paging.lastPage}
@@ -330,8 +366,13 @@ export function ListTable<Row>({
         emptyBlock
       ) : body != null ? (
         <AnsweredSearch.Provider value={search?.answered}>
-          {bodyEmpty && !problem && emptyBlock}
-          {body}
+          <StatedBody
+            problem={problem}
+            empty={bodyEmpty && emptyBlock}
+            rows={rows.length}
+          >
+            {body}
+          </StatedBody>
         </AnsweredSearch.Provider>
       ) : (
         <ListGrid
@@ -350,5 +391,74 @@ export function ListTable<Row>({
         </ListGrid>
       )}
     </ListSurface>
+  );
+}
+
+/** A body that is one sentence: an empty, failed or withheld list. */
+function EmptyBlock({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <div className="lt-emptyline">
+      <EmptyState>{children}</EmptyState>
+    </div>
+  );
+}
+
+// No pager and no count over a list with nothing in it: the body says why.
+function settledWithoutRows({
+  bodyOwnsPaging,
+  bodyEmpty,
+  failed,
+  pending,
+  rows,
+}: Readonly<{
+  bodyOwnsPaging: boolean;
+  bodyEmpty: boolean;
+  failed: boolean;
+  pending: boolean;
+  rows: number;
+}>): boolean {
+  if (bodyOwnsPaging) {
+    return bodyEmpty || (failed && rows === 0);
+  }
+  return !pending && rows === 0;
+}
+
+function headCount(
+  noRows: boolean,
+  bodyOwnsPaging: boolean,
+  bodyCount: ReactNode,
+  range: ReactNode,
+): ReactNode {
+  if (noRows) {
+    return undefined;
+  }
+  return bodyOwnsPaging ? bodyCount : range;
+}
+
+// A body's failure is said once above it; with no rows in hand it stands alone.
+function StatedBody({
+  problem,
+  empty,
+  rows,
+  children,
+}: Readonly<{
+  problem?: ReactNode;
+  empty: ReactNode;
+  rows: number;
+  children: ReactNode;
+}>) {
+  if (problem == null) {
+    return (
+      <>
+        {empty}
+        {children}
+      </>
+    );
+  }
+  return (
+    <>
+      <EmptyBlock>{problem}</EmptyBlock>
+      {rows > 0 && children}
+    </>
   );
 }

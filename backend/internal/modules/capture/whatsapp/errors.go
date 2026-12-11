@@ -31,6 +31,11 @@ var ErrOutsideWindow = errors.New("whatsapp: outside the 24-hour customer-servic
 // WhatsApp number, malformed, or not allowed. Retrying never works.
 var ErrRecipientInvalid = errors.New("whatsapp: the recipient cannot receive this message")
 
+// ErrRecipientNotListed marks a phone missing from the recipient list a test
+// number may message (Graph code 131030). It is fixed in Meta, not by the
+// customer.
+var ErrRecipientNotListed = fmt.Errorf("whatsapp: the recipient is not on this number's recipient list: %w", ErrRecipientInvalid)
+
 // ErrRejected marks any other refusal Meta stated on its own terms.
 var ErrRejected = errors.New("whatsapp: the request was rejected")
 
@@ -62,6 +67,7 @@ func (e *GraphError) Error() string {
 // Graph error codes, from Meta's Cloud API error reference.
 const (
 	codeOutsideWindow = 131047
+	codeNotListed     = 131030
 	maxRetryAfter     = 5 * time.Minute
 )
 
@@ -73,7 +79,7 @@ var (
 		4: true, 17: true, 613: true, 80007: true, 130429: true, 131056: true, 133016: true,
 	}
 	recipientCodes = map[int]bool{
-		131026: true, 131021: true, 131030: true, 131009: true,
+		131026: true, 131021: true, 131009: true,
 	}
 )
 
@@ -95,6 +101,8 @@ func classify(status int, g GraphError, retryAfter time.Duration) error {
 			fmt.Errorf("whatsapp: %w", ErrRejected), &g,
 			&connector.RateLimitedError{RetryAfter: min(retryAfter, maxRetryAfter), Status: status},
 		)
+	case g.Code == codeNotListed:
+		kind = ErrRecipientNotListed
 	case recipientCodes[g.Code]:
 		kind = ErrRecipientInvalid
 	case status >= http.StatusInternalServerError:
@@ -106,3 +114,13 @@ func classify(status int, g GraphError, retryAfter time.Duration) error {
 }
 
 func isRateLimited(err error) bool { return errors.Is(err, connector.ErrRateLimited) }
+
+// StatusFailure maps the codes of a failed delivery status onto the shared send
+// vocabulary, as a refused send's answer is mapped. The first code is the cause.
+func StatusFailure(codes []int) error {
+	var g GraphError
+	if len(codes) > 0 {
+		g.Code = codes[0]
+	}
+	return sendOutcome(classify(http.StatusOK, g, 0))
+}

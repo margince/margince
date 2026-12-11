@@ -3,13 +3,15 @@
 
 // Package whatsappedge is the edge that Meta's WhatsApp Business webhook reaches.
 // It answers the subscription check and verifies each delivery's signature.
-// It stores every item of a connected number once and queues its ingest job.
-// All of that happens in the request, without a call to Meta. Filing the stored
-// items is a later job's work.
+// It stores every message of a connected number once and queues its ingest job.
+// It marks a reply whose status says Meta could not deliver it. All of that
+// happens in the request, without a call to Meta. Filing the stored items is a
+// later job's work.
 package whatsappedge
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -20,6 +22,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -41,7 +44,15 @@ type Receiver struct {
 	// Job builds the ingest job of one stored item.
 	Job         func(workspace, connection, rawCapture ids.UUID) river.JobArgs
 	MaxAttempts int
+	// Undelivered marks a reply Meta took and later reports it could not deliver.
+	Undelivered Undelivered
 	Log         *slog.Logger
+}
+
+// Undelivered records a provider's report that a chat message it accepted did
+// not reach its reader.
+type Undelivered interface {
+	RecordChatUndelivered(ctx context.Context, report comms.ChatUndelivered) (bool, error)
 }
 
 // Challenge answers Meta's subscription check with the number whose token
@@ -97,7 +108,16 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		r.Log.WarnContext(ctx, "whatsapp: a signed delivery is not a business account payload")
 		split = whatsapp.Split{Errors: []whatsapp.ItemError{{Path: "body", Err: err}}}
 	}
-	keep, foreign := partition(split.Items, trusted)
+	keep, statuses, foreign := partition(split.Items, trusted)
+	if len(statuses) > 0 {
+		r.Log.DebugContext(ctx, "whatsapp: delivery statuses of a connected number were read and not stored", "statuses", len(statuses))
+	}
+	// A report waiting on its reply's receipt still lets the messages beside
+	// it be stored, then fails the delivery so Meta sends the report again.
+	statusErr := r.recordFailures(ctx, statuses, trusted)
+	if statusErr != nil && !errors.Is(statusErr, comms.ErrChatReceiptPending) {
+		return none, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, statusErr)
+	}
 	if foreign > 0 {
 		r.Log.InfoContext(ctx, "whatsapp: items that are no message of a number this delivery's secret covers were not stored", "items", foreign)
 		r.countRefusals(ctx, split.Items, trusted)
@@ -112,9 +132,12 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	if dropped > 0 {
 		r.Log.InfoContext(ctx, "whatsapp: items outside the account’s capture scope were skipped", "items", dropped)
 	}
+	if statusErr != nil {
+		return none, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, statusErr)
+	}
 	return crmcontracts.WhatsAppWebhookReceipt{
 		Stored:  stored,
-		Skipped: foreign + dropped + len(split.Errors) + len(split.UnhandledFields),
+		Skipped: len(statuses) + foreign + dropped + len(split.Errors) + len(split.UnhandledFields),
 	}, nil
 }
 
@@ -141,18 +164,66 @@ type number struct {
 	waba       string
 }
 
-// partition splits items into those that are messages of a trusted number and the
-// count of the rest. The entry's business account must be the one the number was
-// connected under, so a delivery cannot name a number under another account. A
-// delivery status is no message, so it is never stored.
-func partition(items []whatsapp.Item, trusted map[string]number) ([]whatsapp.Item, int) {
-	var keep []whatsapp.Item
+// partition splits items three ways: the messages of a trusted number, that
+// number's delivery statuses, and the items of any other number. The
+// entry's business account must be the one the number was connected under, so a
+// delivery cannot name a number under another account. A status is no message,
+// so it is never stored, and it is counted apart because it is no refusal.
+func partition(items []whatsapp.Item, trusted map[string]number) (keep, statuses []whatsapp.Item, foreign int) {
 	for _, item := range items {
-		if n, ok := trusted[item.PhoneNumberID]; ok && n.waba == item.WABAID && !item.Status {
+		n, ok := trusted[item.PhoneNumberID]
+		switch {
+		case !ok || n.waba != item.WABAID:
+			foreign++
+		case item.Status:
+			statuses = append(statuses, item)
+		default:
 			keep = append(keep, item)
 		}
 	}
-	return keep, len(items) - len(keep)
+	return keep, statuses, foreign
+}
+
+// recordFailures marks each reply whose status says Meta could not deliver it.
+// Delivered and read statuses change nothing. A failed write is returned, so
+// Meta delivers the statuses again and a mark already made is not repeated.
+// A report waiting on a receipt is returned after the rest are marked.
+func (r *Receiver) recordFailures(ctx context.Context, statuses []whatsapp.Item, trusted map[string]number) error {
+	var pending error
+	for _, item := range statuses {
+		decoded, err := whatsapp.Decode(item.Body)
+		if err != nil {
+			// The item was cut from a payload that decoded, so a retry reads the same bytes.
+			r.Log.WarnContext(ctx, "whatsapp: a delivery status could not be read again", "err", err)
+			continue
+		}
+		for _, status := range decoded.Statuses {
+			if status.State != whatsapp.StatusFailed {
+				continue
+			}
+			if status.MessageID == "" || status.RecipientID == "" {
+				// A retry carries the same incomplete status, so it is skipped, not retried.
+				r.Log.WarnContext(ctx, "whatsapp: a failed status names no message or customer and marks nothing")
+				continue
+			}
+			marked, err := r.Undelivered.RecordChatUndelivered(ctx, comms.ChatUndelivered{
+				Connection: trusted[item.PhoneNumberID].connection, Provider: whatsapp.Provider,
+				ProviderMessageID: status.MessageID, Recipient: status.RecipientID,
+				Cause: whatsapp.StatusFailure(status.ErrorCodes),
+			})
+			if errors.Is(err, comms.ErrChatReceiptPending) {
+				pending = err
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if marked {
+				r.Log.InfoContext(ctx, "whatsapp: a reply Meta accepted was reported undelivered", "codes", status.ErrorCodes)
+			}
+		}
+	}
+	return pending
 }
 
 // store hands the items to the shared inbox. It writes each item's raw row and

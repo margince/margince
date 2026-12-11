@@ -221,7 +221,7 @@ func TestSendTextMapsGraphErrors(t *testing.T) {
 		{"auth code on 400", 400, envelope(190), ErrAuth, false},
 		{"outside window", 400, envelope(131047), ErrOutsideWindow, false},
 		{"recipient not on whatsapp", 400, envelope(131026), ErrRecipientInvalid, false},
-		{"recipient not allowed", 400, envelope(131030), ErrRecipientInvalid, false},
+		{"recipient not on the test list", 400, envelope(131030), ErrRecipientNotListed, false},
 		{"other rejection", 400, envelope(131008), ErrRejected, false},
 		{"unparseable 400", 400, `oops`, ErrRejected, false},
 		{"server fault", 503, `oops`, ErrUnreachable, true},

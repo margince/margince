@@ -17,10 +17,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ListQuery } from "../../components/listquery";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
-import { type SavedView, useSaveView } from "../../lib/savedviews.queries";
 import { meFixture } from "../../testing/mefixture";
 import { SaveViewAction } from "./savedviews";
 import { ManageViewsButton } from "./savedviews.manage";
+import { type SavedView, useSaveView } from "./savedviews.queries";
 
 // A saved view the reader no longer wants, or whose name no longer says what
 // it shows, used to be permanent: a tab can be pressed and nothing else. The

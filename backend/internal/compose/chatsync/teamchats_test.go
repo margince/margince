@@ -29,7 +29,7 @@ func (h teamRoutingHTTP) Do(r *http.Request) (*http.Response, error) {
 	if len(parts) > 2 {
 		switch parts[2] {
 		case "installedApps":
-			body = `{"value":[{"teamsAppDefinition":{"azureADAppId":"APP"}}]}`
+			body = `{"value":[{"teamsAppDefinition":{"bot":{"id":"APP"}}}]}`
 		case "channels":
 			if len(parts) == 3 {
 				body = `{"value":[{"id":"CHANNEL","displayName":"General","membershipType":"standard"}]}`

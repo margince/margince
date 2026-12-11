@@ -206,7 +206,7 @@ func (s *Dispatcher) explainClassified(tool string, err error) string {
 		s.log.Warn("mcp: tool call refused", "tool", tool, "code", fault.Code, "err", err)
 	}
 
-	explained := faultExplanation(fault)
+	explained := s.namedAsListed(faultExplanation(fault))
 	if fault.Status == http.StatusNotImplemented {
 		// A 501 is the installation, not the call: no argument or retry reaches it.
 		return "This installation does not offer what this call needs, so nothing was changed and no argument " +
@@ -224,6 +224,16 @@ func (s *Dispatcher) explainClassified(tool string, err error) string {
 	return "This call was refused as issued and nothing was changed; repeating it unchanged will be refused the same way. (" +
 		explained + ") Correct the arguments and call again, or, if this is a governed refusal " +
 		"rather than a mistake, do not retry: tell the user what is blocking it."
+}
+
+// namedAsListed names each verb in a module's refusal by the router call that
+// reaches it. This door's tool descriptions do the same. A bare verb is no tool
+// the client lists.
+func (s *Dispatcher) namedAsListed(text string) string {
+	if s.registry == nil {
+		return text
+	}
+	return s.registry.lister().reword(text, nil)
 }
 
 // refusalDetail is the store's refusal as the classified path renders it, so
@@ -427,11 +437,31 @@ func stagedReleasePath(staged *workflow.StagedApprovalError) string {
 // AN EMPTY REFERENCE APPENDS NOTHING. Most faults carry none, and a trailing
 // "review:" with nothing after it is worse than silence.
 func faultReferenceSuffix(fault httperr.Fault) string {
-	suffix := reviewSuffix(fault)
+	suffix := reviewSuffix(fault) + leadHolderSuffix(fault)
 	if grant, ok := fault.Details["missing_grant"].(string); ok && grant != "" {
 		suffix += " (missing grant " + echoSafe(grant, maxBadArgsDetail) + "; an admin changes your roles to allow it)"
 	}
 	return suffix
+}
+
+// leadHolderSuffix names the live leads that hold a key a contact write gave.
+// When the caller may promote the one holder, it says that is the way on, so a
+// refused create does not become a guess.
+func leadHolderSuffix(fault httperr.Fault) string {
+	leads, ok := fault.Details["lead_ids"].([]string)
+	if !ok || len(leads) == 0 {
+		return ""
+	}
+	bounded := make([]string, 0, len(leads))
+	for _, lead := range leads {
+		bounded = append(bounded, echoSafe(lead, maxBadArgsDetail))
+	}
+	suffix := " (held by lead " + strings.Join(bounded, ", ")
+	if convertible, ok := fault.Details["convertible"].(bool); ok && convertible {
+		suffix += "; to make them a contact, call promote_lead on that lead with the trigger " +
+			"that shows their engagement, instead of creating a second record"
+	}
+	return suffix + ")"
 }
 
 func reviewSuffix(fault httperr.Fault) string {

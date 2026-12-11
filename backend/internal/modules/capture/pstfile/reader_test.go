@@ -525,6 +525,7 @@ func TestDamageInASharedBTreeEndsTheWalk(t *testing.T) {
 		t.Fatal(err)
 	}
 	data[r.hdr.nbt.ib+496] = 0x99
+	copy(data[r.hdr.nbt.ib+500:], u32(blockCRC(data[r.hdr.nbt.ib:r.hdr.nbt.ib+496])))
 	clear(r.pages)
 	var damagedSeen int
 	err := r.WalkFrom(context.Background(), inbox, 0, 0, func(m Message) error {

@@ -12,7 +12,6 @@ import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { stable } from "../../format/collate";
 import { en } from "../../i18n/en";
 import type { List } from "../../lib/lists.queries";
-import { FOLD_MAX_WIDTH, widthMedia } from "../../lib/viewport";
 import {
   LIVE_ID,
   liveList,
@@ -73,7 +72,7 @@ describe("a row", () => {
     ).toHaveAttribute("href", `/#/lists/${LIVE_ID}`);
   });
 
-  it("says a view's kind in a neutral badge, marks a Live List alone as live, and counts only a list's records", async () => {
+  it("says each row's kind in a quiet badge that wraps a long label, tints a Live List without a live dot, and counts only a list's records", async () => {
     const { wrapper } = mountFilters({
       listsOn: true,
       views: [BERLIN],
@@ -84,31 +83,28 @@ describe("a row", () => {
     expect(
       within(view).getByText(en["filters.library.kindView"]).closest(".badge")
         ?.className,
-    ).toBe("badge");
-    // The type alone: a saved view is counted when it is opened, never here.
-    expect(view.querySelector(".datatable-end")?.textContent).toBe(
-      en["lists.type.contact"],
-    );
+    ).toBe("badge badge-category badge-wrap");
+    // A saved view is counted when it is opened, never here.
+    expect(view.querySelector(".library-records")).toBeNull();
     const list = await rowOf(liveList.name);
     // Info, not the accent or indigo: those say the one primary action and an
     // agent's proposal. A list that keeps itself current is neither.
     const live = within(list)
       .getByText(en["lists.kind.live"])
       .closest(".badge");
-    expect(live?.className).toBe("badge badge-info");
-    expect(live?.querySelector(".badge-live-dot")).not.toBeNull();
+    expect(live?.className).toBe("badge badge-info badge-category badge-wrap");
+    expect(live?.querySelector(".badge-live-dot")).toBeNull();
     const chosen = within(await rowOf(shortlist.name))
       .getByText(en["lists.kind.shortlist"])
       .closest(".badge");
-    expect(chosen?.className).toBe("badge");
-    expect(chosen?.querySelector(".badge-live-dot")).toBeNull();
+    expect(chosen?.className).toBe("badge badge-category badge-wrap");
     expect(within(list).getByText("42 companies")).toBeInTheDocument();
     expect(
       within(list).getByText("42 companies you can see"),
     ).toBeInTheDocument();
   });
 
-  it("shows what a Live List gained and lost since the last visit in a neutral badge, and nothing on a Shortlist", async () => {
+  it("shows what a Live List gained and lost since the last visit in a count badge, and nothing on a Shortlist", async () => {
     const { wrapper } = mountFilters({
       listsOn: true,
       lists: [
@@ -128,7 +124,7 @@ describe("a row", () => {
     const pulse = within(live).getByText(
       "3 joined and 1 left since your last visit",
     );
-    expect(pulse.closest(".badge")?.className).toBe("badge");
+    expect(pulse.closest(".badge")?.className).toBe("badge badge-count");
     const chosen = await rowOf(shortlist.name);
     expect(within(chosen).queryByText(/since your last visit/)).toBeNull();
   });
@@ -220,51 +216,59 @@ describe("a row", () => {
     expect(said("Launch deck")).toContain(en["lists.sharing.workspace"]);
   });
 
-  it("asks who can find a row only in a group that holds a list", async () => {
+  it("marks a team list its owner in no team alone can find with the private mark, as its words say", async () => {
     const { wrapper } = mountFilters({
       listsOn: true,
-      views: [BERLIN],
+      lists: [{ ...liveList, id: "lone", name: "Lone accounts" }],
+    });
+    render(<FiltersScreen />, { wrapper });
+    const row = (await screen.findByText("Lone accounts")).closest("tr");
+    const mark = row?.querySelector(".visibility");
+    expect(mark?.textContent).toBe(en["lists.sharing.private"]);
+    expect(mark).toHaveClass("visibility-limited");
+  });
+
+  it("says a builder view's record type to a screen reader, since its caption is its filter", async () => {
+    const { wrapper } = mountFilters({
+      views: [
+        filterView("v1", "Active", "contacts", {
+          and: [{ field: "city", op: "eq", value: "Berlin" }],
+        }),
+      ],
+    });
+    render(<FiltersScreen />, { wrapper });
+    const row = (await screen.findByText("Active")).closest("tr");
+    expect(row?.querySelector(".sr-only")?.textContent).toBe(
+      en["filters.tab.contacts"],
+    );
+  });
+
+  it("draws the same columns in both groups, a saved view's row and a type pill included", async () => {
+    window.location.hash = "#/filters?type=companies";
+    const { wrapper } = mountFilters({
+      listsOn: true,
+      views: [
+        filterView("v2", "Fleet companies", "companies", {
+          and: [{ field: "industry", op: "eq", value: "automotive" }],
+        }),
+      ],
       lists: [{ ...liveList, owner_id: OTHER_OWNER_ID }],
     });
     render(<FiltersScreen />, { wrapper });
     await screen.findByText(liveList.name);
-    const who = { name: en["lists.sharingLabel"] };
-    const mine = screen.getByRole("region", {
-      name: en["filters.library.mine"],
-    });
-    const shared = screen.getByRole("region", {
-      name: en["filters.library.shared"],
-    });
-    expect(within(mine).getByText(BERLIN.name)).toBeInTheDocument();
-    expect(within(mine).queryByRole("columnheader", who)).toBeNull();
-    expect(within(shared).getByRole("columnheader", who)).toBeInTheDocument();
-  });
-
-  it("says, folded, who can find a list the reader shares from their own group", async () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === widthMedia(FOLD_MAX_WIDTH),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-    const { wrapper } = mountFilters({
-      listsOn: true,
-      lists: [liveList],
-      teams: { [TEAM_ID]: "Team Germany" },
-    });
-    render(<FiltersScreen />, { wrapper });
-    const mine = await screen.findByRole("region", {
-      name: en["filters.library.mine"],
-    });
-    const facts = (await within(mine).findByText(liveList.name))
-      .closest(".library-name-cell")
-      ?.querySelector(".library-facts");
-    expect(facts?.textContent).toContain(en["lists.audience.yourTeams"]);
-    expect(
-      within(mine).queryByRole("columnheader", {
-        name: en["lists.sharingLabel"],
-      }),
-    ).toBeNull();
+    const columnsOf = (name: string) =>
+      within(screen.getByRole("region", { name }))
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent);
+    const mine = columnsOf(en["filters.library.mine"]);
+    expect(mine).toEqual([
+      en["lists.col.name"],
+      en["lists.col.kind"],
+      en["lists.col.recordType"],
+      en["lists.sharingLabel"],
+      en["table.actions"],
+    ]);
+    expect(columnsOf(en["filters.library.shared"])).toEqual(mine);
   });
 
   it("says a Live List uses a retired field", async () => {

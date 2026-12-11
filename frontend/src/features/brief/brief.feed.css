@@ -555,3 +555,36 @@
     padding: var(--space-8) var(--space-5) var(--space-6);
   }
 }
+
+/* ── Done for you ──────────────────────────────────────────────────────────── */
+/* Under the deals it reads as a list, not a band of cards: a plain head like
+   the deals', then one hairline row per deal. */
+.brief-morning .brief-done-band {
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.brief-morning .brief-done-band > .t-eyebrow.brief-section-label {
+  font: var(--fontHeadingSmall);
+  color: var(--textPrimary);
+}
+.brief-morning .brief-done-band > .brief-first-count {
+  color: var(--textSecondary);
+}
+.brief-morning .brief-done-deals {
+  gap: 0;
+  border-block-start: 1px solid var(--borderSubtle);
+}
+.brief-morning .card.brief-done-deal {
+  padding: var(--space-3) 0; /* ds:ignore a hairline row, flush with the head */
+  border: 0;
+  border-block-end: 1px solid var(--borderSubtle);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.brief-morning .brief-done-name {
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}

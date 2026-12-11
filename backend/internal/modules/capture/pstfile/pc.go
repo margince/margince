@@ -142,6 +142,9 @@ func (p *pc) text(id uint16, cpid int, limit int64) string {
 	if pr, found := p.props[id]; found && pr.typ == ptUnicode {
 		rawLimit = limit * 2
 	}
+	if pr, found := p.props[id]; found && pr.typ == ptString8 && statefulCodepage(cpid) {
+		rawLimit = limit * statefulRawFactor
+	}
 	b, typ, ok := p.raw(id, rawLimit)
 	if !ok {
 		return ""

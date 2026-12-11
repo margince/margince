@@ -184,8 +184,11 @@ func (d *Dispatcher) classifySendFailure(ctx context.Context, del Delivery, err 
 	// Checked alongside the credential class, not after the ladder: the two are
 	// the pair an operator most easily confuses, and the whole value of telling
 	// them apart is that each row says which one it was.
-	if errors.Is(err, connector.ErrRecipientUnreachable) {
-		return d.park(ctx, del.ID, unreachableRecipientReason)
+	if reason, refused := recipientRefusalReason(err, del.Provider); refused {
+		// Only the provider's code says which refusal this was.
+		slog.WarnContext(ctx, "comms: the provider refused this send to the recipient; the delivery is parked",
+			"delivery_id", del.ID, "provider", del.Provider, "err", err)
+		return d.park(ctx, del.ID, reason)
 	}
 	// The adapter refused the file set itself. This is a DECISION rather than a
 	// provider condition, so it cannot come out differently on a later attempt:

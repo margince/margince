@@ -2367,8 +2367,15 @@ export const en = {
   "worklist.bandCount_other": "{count} items",
   "brief.focus.context": "View details",
   "brief.focus.next": "Next task",
+  "brief.focus.then": "then {task}.",
+  "brief.horizon.split":
+    "{urgent} urgent · {due} due today · {planned} planned",
   "brief.queue.back": "Back to Worklist",
+  "brief.queue.lead": "Everything on your plate, not just today.",
   "brief.queue.title": "Worklist",
+  "brief.horizon.all_one": "See the {count} item in your Worklist",
+  "brief.horizon.all_other": "See all {count} in your Worklist",
+  "brief.horizon.orb": "Open your Worklist",
   "brief.queue.show": "Show Worklist",
   "brief.queue.count_one": "{count} item in the Worklist",
   "brief.queue.count_other": "{count} items in the Worklist",
@@ -2386,7 +2393,7 @@ export const en = {
   "brief.schedule.reconnect": "Reconnect your calendar",
   "brief.schedule.nextAt": "Next meeting at {time}",
   "brief.schedule.clearRest": "No more external meetings today",
-  "brief.readings.riskPartial": "Known value only · not all checked",
+  "brief.readings.unpriced": "Not priced",
   "brief.readings.unpricedCount_one": "{count} deal not priced · excluded",
   "brief.readings.unpricedCount_other": "{count} deals not priced · excluded",
   "brief.coverage.source.generic": "Other work",
@@ -2479,14 +2486,6 @@ export const en = {
   "brief.changes.undone": "Undone",
   "brief.updates.title": "Updates",
   "brief.task.undated": "No due date",
-  "brief.readings.unpriced": "Not priced",
-  "brief.readings.noDealWork": "None",
-  "brief.readings.noDealWorkWhy": "No deal flagged today",
-  "brief.readings.unavailable": "Not counted",
-  "brief.readings.unavailable.urgent": "Sources unavailable",
-  "brief.readings.unavailable.meetings": "Calendar unavailable",
-  "brief.readings.unavailable.leads": "Tasks unavailable",
-  "brief.readings.unavailable.decisions": "Source unavailable",
   "brief.feed.incomplete": "No items loaded. Some work could not be checked.",
   "brief.week.workRecorded": "Work completed this week.",
   "brief.week.leads_one": "{count} lead assigned.",
@@ -2508,7 +2507,6 @@ export const en = {
   "magic.why.forecast_date_basis":
     "Unconfirmed estimate from {sample_count} won deals: median {median_days} days per stage, {remaining_stages} stages remaining.",
   "magic.undescribed": "Activity not described",
-  "brief.readings.risk": "Flagged pipeline value",
   "theme.toDark": "Dark theme",
   "theme.toLight": "Light theme",
   // The three appearance choices, as the options of a chooser — the account menu
@@ -4094,6 +4092,12 @@ export const en = {
   "table.clearFilters": "Clear filters",
   "table.dialsRefused": "This list cannot be shown with these filters.",
   "table.none": "No {unit} yet.",
+  "table.noneIn": "No {unit} in {scope} yet.",
+  "table.noMatchesSearch": "No {unit} match “{query}”.",
+  "table.clearSearch": "Clear search",
+  "table.failed": "{unit} did not load.",
+  "table.withheld":
+    "Your role cannot read {unit}. An administrator can grant access.",
   "table.actions": "Actions",
   "table.rangeLoaded": "{first}-{last} of {count} loaded",
   "table.rangeIn": "{range} in {scope}",
@@ -4469,6 +4473,14 @@ export const en = {
   "timeline.thread.them": "Them",
   "timeline.thread.sentTo": "sent to {who}",
   "timeline.thread.sent": "sent",
+  "timeline.thread.sendingTo": "wrote to {who} · waiting to send",
+  "timeline.thread.sending": "wrote · waiting to send",
+  "timeline.thread.notSentTo": "wrote to {who} · not sent",
+  "timeline.thread.notSent": "wrote · not sent",
+  "timeline.thread.unconfirmedTo": "wrote to {who} · unconfirmed",
+  "timeline.thread.unconfirmed": "wrote · unconfirmed",
+  "timeline.thread.bouncedTo": "sent to {who} · not delivered",
+  "timeline.thread.bounced": "sent · not delivered",
   "timeline.filters.kind": "Activity kind",
   "timeline.filters.kind.all": "All kinds",
   "timeline.filters.kind.email": "Email",
@@ -7362,6 +7374,8 @@ export const en = {
   "deals.filterCountry": "Country",
   "deals.filterCountryAll": "Any country",
   "deals.filterRefused": "Your role cannot narrow deals by {dial}.",
+  "deals.stageFilterStale":
+    "The stage filter could not be applied. This pipeline has no such stage.",
   "deals.rangeFrom": "From {value}",
   "deals.rangeTo": "Up to {value}",
   "deals.valueAtLeast": "At least ({currency})",
@@ -8038,23 +8052,10 @@ export const en = {
   // what its rows are. "Promises & tasks" named a thing the product does not
   // have and stood over a standing line of apology for it.
   "brief.rail.quietSchedule": "Nothing booked",
+  "brief.deals.title": "Open deals",
+  "brief.deals.all": "View deals",
+  "brief.deals.needsYou": "Needs you",
   "brief.panel.schedule": "External meetings",
-  "brief.readings.label": "Today’s figures",
-  // Why a figure on this plate wears a `+`. It rides the whole cell, because a
-  // mark that explains itself only to a pointer resting on three characters is
-  // one most readers never read.
-  "brief.readings.floorTip":
-    "A source reached its limit, so this figure is a minimum.",
-  "brief.readings.urgent": "Urgent",
-  "brief.readings.urgentBasis": "Contact waiting · commitment due",
-  "brief.readings.decisions": "Reviews",
-  "brief.readings.decisionsBasis": "Proposals · record checks",
-  // Only drawn where a decision on the page carries the server's own
-  // `work_blocked` consequence — a held SEND, not a duplicate pair. The basis
-  // above it claims nothing about who is waiting, because most decisions are
-  // contact hygiene and nobody is held up by one.
-  "brief.readings.decisionsBlocking_one": "1 holding up customer work",
-  "brief.readings.decisionsBlocking_other": "{count} holding up customer work",
   // The same reading where the page cannot name a quarter: the read has not
   // landed, or its period start is not a month this calendar has.
   // The cell's hover line. The title has room for a quarter and nothing more,
@@ -8062,23 +8063,6 @@ export const en = {
   // company's rather than this reader's, whose deals they are.
   "brief.snooze.done": "Snoozed until {at}",
   "brief.snooze.undo": "Undo",
-  "brief.readings.meetings": "Meetings today",
-  "brief.readings.meetingsBasis": "Remaining on today’s calendar",
-  "brief.readings.needsPrep_one": "1 needs prep",
-  "brief.readings.needsPrep_other": "{count} need prep",
-  "brief.readings.prepUnknown": "Prep not checked",
-  "brief.readings.prepared": "All prepared",
-  "brief.readings.calendarNotConnectedWhy":
-    "Connect your calendar to count its meetings too.",
-  "brief.readings.calendarUnreadable": "Not syncing",
-  "brief.readings.calendarUnreadableWhy":
-    "Reconnect your calendar to count meetings.",
-  "brief.readings.nextMeeting": "Next meeting: {date} · {subject}",
-  "brief.readings.nextMeetingUntitled": "Next meeting: {date}",
-  "brief.readings.leads": "Prospecting",
-  "brief.readings.leadsBasis": "Planned tasks for prospects",
-  "brief.readings.leadsDue": "Next due {value}",
-  "brief.rail": "Context",
   "brief.firstDay.title": "Your first day on Home",
   "brief.firstDay.what":
     "Home shows what needs you today, what Margince did for you and your meetings. Each morning it opens with your Morning brief.",
@@ -8089,7 +8073,6 @@ export const en = {
   "brief.firstDay.turnOn": "Turn on overnight preparation",
   "brief.firstDay.briefLater":
     "Your Morning brief opens Home once one has been prepared for you.",
-  "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
   "extensionReports.empty": "Nothing to show yet.",
@@ -8949,6 +8932,8 @@ export const en = {
   "compose.previewEmail": "Preview",
   "compose.selectedShow": "Show original email",
   "compose.selectedHide": "Hide original email",
+  "compose.selectedShowMessage": "Show original message",
+  "compose.selectedHideMessage": "Hide original message",
   "compose.quotedHeader": "On {when}, {who} wrote:",
   "compose.quotedTeam": "Your team",
   "compose.quotedYou": "you",
@@ -20987,9 +20972,9 @@ export const en = {
   "webhooks.event.engagement.reply.label": "Reply received",
   "webhooks.event.engagement.reply.when":
     "An inbound message arrives in a thread you wrote in first.",
-  "webhooks.event.comms.delivery_bounced.label": "Email bounced",
+  "webhooks.event.comms.delivery_bounced.label": "Message bounced",
   "webhooks.event.comms.delivery_bounced.when":
-    "The receiving mail system returns a sent message.",
+    "The receiving mail system returns a sent email, or WhatsApp reports a sent reply undelivered.",
   "webhooks.eventGroup.files": "Files",
   "webhooks.event.attachment.created.label": "File uploaded",
   "webhooks.event.attachment.created.when": "A file is uploaded to a record.",
@@ -22457,7 +22442,7 @@ export const en = {
   "lists.health.invalid": "Filter no longer works",
   "lists.health.retiredField": "Uses a retired field",
   "lists.col.name": "Name",
-  "lists.col.kind": "Type",
+  "lists.col.kind": "Kind",
   "lists.col.recordType": "Records",
   "lists.noSteward": "Nobody",
   "lists.newShortlist": "New Shortlist",
@@ -22643,7 +22628,7 @@ export const en = {
   // placeholder that some grammars cannot place.
   "filters.title": "Filters and views",
   "filters.subtitle":
-    "Every saved view and list you can use, and where a new filter starts.",
+    "Saved views and lists you can open, and where every new filter starts.",
   "filters.library.loading": "Loading views and lists",
   "filters.library.search": "Search views and lists",
   "filters.library.all": "All",
@@ -22652,7 +22637,7 @@ export const en = {
   "filters.new.companies": "New company filter",
   "filters.new.deals": "New deal filter",
   "filters.new.leads": "New lead filter",
-  "filters.library.whichRecords": "Filter which records?",
+  "filters.library.whichRecords": "Which records will it filter?",
   "filters.library.mine": "Mine",
   "filters.library.shared": "Shared with me",
   "filters.library.views": "Saved views",
@@ -22674,27 +22659,48 @@ export const en = {
   "filters.library.records.project_one": "{count} project",
   "filters.library.records.project_other": "{count} projects",
   "filters.library.recordsSeen": "{records} you can see",
-  "filters.library.mineEmpty": "Views you save and lists you own show here.",
-  "filters.library.sharedEmpty": "No one has shared a list with you yet.",
+  "filters.library.mineEmpty": "Save a filter as a view, or start a Shortlist.",
+  "filters.library.sharedEmpty": "Lists others share with you show here.",
   "filters.library.noHits": "No views or lists match “{q}”.",
   "filters.library.clearSearch": "Clear search",
+  "filters.library.noneArchived": "No archived lists",
+  "filters.library.showArchivedLists": "Show archived lists",
+  "filters.library.clearSearchAndType": "Clear search and type",
+  "filters.library.explainView": "opens its filter again, for you alone",
+  "filters.library.explainLive": "keeps itself current, and can be shared",
+  "filters.library.explainShortlist": "holds the records you pick by hand",
+  "filters.library.itemsCount_one": "{count} view or list",
+  "filters.library.itemsCount_other": "{count} views and lists",
+  "filters.library.itemsAtLeast_one": "At least {count} view or list",
+  "filters.library.itemsAtLeast_other": "At least {count} views and lists",
+  "filters.library.viewsCount_one": "{count} saved view",
+  "filters.library.viewsCount_other": "{count} saved views",
+  "filters.library.viewsAtLeast_one": "At least {count} saved view",
+  "filters.library.viewsAtLeast_other": "At least {count} saved views",
   "filters.library.noTypeHits.contacts": "No contact views or lists.",
   "filters.library.noTypeHits.companies": "No company views or lists.",
   "filters.library.noTypeHits.deals": "No deal views or lists.",
   "filters.library.noTypeHits.leads": "No lead views or lists.",
   "filters.library.noTypeHits.projects": "No project lists.",
-  "filters.library.truncated":
-    "Showing the first {limit}. Search to narrow the list.",
-  "filters.library.listsFailed": "Lists did not load.",
-  "filters.library.viewsFailed": "Saved views did not load.",
-  "filters.library.showArchived": "Show archived lists",
-  "filters.library.hideArchived": "Hide archived lists",
+  "filters.library.truncatedViews_one":
+    "Only the first {count} saved view was loaded.",
+  "filters.library.truncatedViews_other":
+    "Only the first {count} saved views were loaded.",
+  "filters.library.truncatedLists_one":
+    "Only the first {count} list was loaded. Search to find the rest.",
+  "filters.library.truncatedLists_other":
+    "Only the first {count} lists were loaded. Search to find the rest.",
+  "filters.library.readsFailed": "Saved views and lists did not load",
+  "filters.library.readFailedCause":
+    "Retry in a moment, and ask your admin if it keeps failing.",
+  "filters.library.listsFailed": "Lists did not load",
+  "filters.library.viewsFailed": "Saved views did not load",
   "filters.library.firstRunTitle": "No saved views or lists yet",
   "filters.library.firstRunBody":
-    "A filter finds records by their fields. Save it as a view for yourself, or as a Live List others can find.",
+    "A filter finds records by their fields. Keep what it finds in one of three ways:",
   "filters.library.viewsEmptyTitle": "No saved views yet",
   "filters.library.viewsEmptyBody":
-    "A filter finds records by their fields. Save it as a view to open it again.",
+    "A filter finds records by their fields. Keep what it finds as a saved view:",
   "filters.objectLabel": "Record type",
   "filters.tab.contacts": "Contacts",
   "filters.tab.companies": "Companies",
@@ -22909,7 +22915,13 @@ export const en = {
   "deliveryReason.cannotSend":
     "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
   "deliveryReason.replyWindowClosed":
-    "The customer’s reply window closed before this reply went out. Reply again once the customer writes.",
+    "The customer’s reply window closed before this reply could reach them. Reply again once the customer writes.",
+  "deliveryReason.recipientRefused":
+    "The provider refused to deliver to this recipient, and sending again will not change that. Check their address or number, or reach them another way.",
+  "deliveryReason.recipientNotAllowed":
+    "This number may message only the phones on its recipient list, and this contact is not on it. Add them to the list in the provider’s settings and send the reply again, or send from a number without one.",
+  "deliveryReason.undelivered":
+    "The provider took the message and later said it could not deliver it. Check the conversation, then send it again or reach them another way.",
   "deliveryReason.sharedMailbox":
     "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
   "deliveryReason.senderInactive":
@@ -23026,11 +23038,6 @@ export const en = {
   "project.phase.pursuing": "Pursuing",
   "project.phase.delivering": "Delivering",
   "project.phase.closed": "Closed",
-  "project.emptyTitle": "No projects yet",
-  "project.emptyBody":
-    "A project is the work a deal is about. It starts in the initiative phase during the deal and continues after the deal is won, when delivery is tracked here.",
-  "project.emptyKey":
-    "Each project gets a short key. Email with the key in brackets in its subject is filed under the project automatically.",
   "project.history.title": "Phase history",
   "project.history.empty": "No phase change recorded yet.",
   "project.history.moved": "{from} → {to}",

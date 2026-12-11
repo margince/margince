@@ -39,6 +39,15 @@ describe("deliveryReasonSentence", () => {
     );
   });
 
+  it("tells a chat message the provider later could not deliver from a returned mail", () => {
+    expect(deliveryReasonSentence(en, "undelivered", "whatsapp")).toBe(
+      translate("en", "deliveryReason.undelivered"),
+    );
+    expect(deliveryReasonSentence(en, "undelivered")).not.toBe(
+      translate("en", "deliveryReason.bounced"),
+    );
+  });
+
   it("tells an unconfirmed double opt-in from a missing permission", () => {
     expect(deliveryReasonSentence(en, "unconfirmed_double_opt_in")).toBe(
       translate("en", "deliveryReason.unconfirmed"),

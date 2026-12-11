@@ -12,6 +12,7 @@ package contacts
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"sync"
 
@@ -229,14 +230,8 @@ func leadHoldsProblem(err error) *httperr.DetailedError {
 		// contact_held_by_colleague answers a hidden contact holder.
 		return httperr.Duplicate("lead_holds_email", "")
 	}
-	leadIDs := make([]string, 0, len(held.LeadIDs))
-	for _, lead := range held.LeadIDs {
-		leadIDs = append(leadIDs, lead.String())
-	}
-	problem := httperr.Duplicate("lead_holds_email", leadIDs[0])
-	problem.Details["lead_ids"] = leadIDs
-	problem.Details["field"] = held.Field
-	problem.Details["convertible"] = held.Convertible
+	problem := httperr.Duplicate("lead_holds_email", held.LeadIDs[0].String())
+	maps.Copy(problem.Details, held.FaultReference())
 	return problem
 }
 
@@ -254,7 +249,7 @@ func contactHoldsProblem(err error) *httperr.DetailedError {
 		problem.Details = map[string]any{}
 	}
 	if held.Field != "" {
-		problem.Details["field"] = held.Field
+		problem.Details[detailField] = held.Field
 	}
 	problem.Details["owner_notified"] = held.OwnerNotified
 	return problem
