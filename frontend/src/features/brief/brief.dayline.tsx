@@ -11,13 +11,13 @@ import {
   activityTimeOfDay,
 } from "../../format/activitywhen";
 import {
-  formatHourOfDay,
   formatNumber,
   formatTimeOfDay,
+  formatWallHour,
 } from "../../format/format";
 import { useNow } from "../../format/now";
 import { zoneOffsetMs } from "../../format/timezone";
-import { type Locale, useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
@@ -49,12 +49,6 @@ function dayStartOf(utcMs: number, zone: string): number {
  */
 function minuteOf(utcMs: number, zone: string, dayStart: number): number {
   return (utcMs + zoneOffsetMs(utcMs, zone) - dayStart) / 60_000;
-}
-
-/** An hour on the wall clock, which is where pills sit on a daylight-saving day. */
-function hourLabel(hour: number, locale: Locale): string {
-  const wall = Date.UTC(2000, 0, 1, ((hour % 24) + 24) % 24);
-  return formatHourOfDay(new Date(wall).toISOString(), locale, "UTC");
 }
 
 type Timed = Readonly<{ item: WorklistItem; start: number; minute: number }>;
@@ -215,7 +209,7 @@ export function DayLine({
         <div className="hz-day-hours t-caption t-num" aria-hidden="true">
           {hours.map((hour) => (
             <span key={hour} style={lineVars({ "--x": x(hour * 60) })}>
-              {hourLabel(hour, locale)}
+              {formatWallHour(hour, locale)}
             </span>
           ))}
         </div>

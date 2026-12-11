@@ -295,6 +295,15 @@ export function formatHourOfDay(
     .join(" ");
 }
 
+/**
+ * A wall-clock hour as a clock face's mark, for a scale drawn in the reader's
+ * own hours. It is no instant, so no summer time gap can move or refuse it.
+ */
+export function formatWallHour(hour: number, locale: Locale): string {
+  const instant = new Date(Date.UTC(2000, 0, 1, hour % 24)).toISOString();
+  return formatHourOfDay(instant, locale, "UTC");
+}
+
 export function formatDateTime(
   utcIso: string,
   locale: Locale,

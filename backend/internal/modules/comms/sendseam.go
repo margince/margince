@@ -80,6 +80,7 @@ type sendSeam struct {
 func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, error) {
 	var sender connector.MessageSender
 	var auth connector.Auth
+	var recheck func(context.Context) error
 	var err error
 	switch business, ok := d.resolver.(BusinessChannelResolver); {
 	case del.ConnectionID == nil:
@@ -88,21 +89,21 @@ func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, e
 		err = fmt.Errorf("%w: this installation sends as no business account", ErrCannotSend)
 	default:
 		sender, auth, err = business.ResolveBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID, del.ActivityID)
+		recheck = func(ctx context.Context) error {
+			return business.RecheckBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID, del.ActivityID)
+		}
 	}
 	if err != nil {
 		return sendSeam{}, err
 	}
-	return sendSeam{carriage: connector.CarriageOf(sender), transmit: func(ctx context.Context, files []connector.OutboundFile, handoff connector.SendHandoff) (connector.SendReceipt, error) {
+	return sendSeam{recheck: recheck, carriage: connector.CarriageOf(sender), transmit: func(ctx context.Context, files []connector.OutboundFile, handoff connector.SendHandoff) (connector.SendReceipt, error) {
 		return handoff(ctx, func(wire context.Context) (connector.SendReceipt, error) {
 			return sender.SendMessage(wire, auth, connector.ChannelMessage{
 				ActivityID: del.ActivityID,
 				// Account IDs remain stable when a username changes owners.
-				Recipient: connector.ChannelIdentity{
-					Provider:      del.Provider,
-					ChannelUserID: del.ChannelRecipient(),
-				},
-				Body:    del.Body,
-				ReplyTo: del.InReplyTo,
+				Recipient: del.ChannelIdentity(),
+				Body:      del.Body,
+				ReplyTo:   del.InReplyTo,
 				// A delivery keeps its idempotency key across retries.
 				IdempotencyKey: del.ID.String(),
 				Attempt:        transmissionsBefore(del),

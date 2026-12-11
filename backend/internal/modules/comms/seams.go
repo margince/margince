@@ -206,6 +206,10 @@ var ErrNotMailboxReader = errors.New("comms: the sender may no longer reply as t
 // sender, so this parks too.
 var ErrCannotSend = errors.New("comms: this connector cannot transmit messages")
 
+// ErrReplyWindowClosed marks a business account reply whose network reply window
+// closed while it waited. It parks: only a new customer message reopens it.
+var ErrReplyWindowClosed = errors.New("comms: the customer's reply window closed before the reply went out")
+
 // ErrProviderNotConfigured marks a provider this installation has no
 // integration for: the delivery names it, the deployment configured no
 // connector to reach it through, and nothing in the process will grow one.
@@ -261,6 +265,9 @@ type ReplyRechecker interface {
 // A user who left the team since staging gets ErrNotMailboxReader.
 type BusinessChannelResolver interface {
 	ResolveBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error)
+	// RecheckBusinessChannel asks the same again just before the wire, with
+	// the errors of ResolveBusinessChannel.
+	RecheckBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID, reply ids.ActivityID) error
 }
 
 // consentRecipients is every subject this delivery reaches, in the vocabulary
@@ -269,16 +276,12 @@ type BusinessChannelResolver interface {
 // question once for both transports instead of branching before a default-deny
 // check.
 //
-// A channel delivery reaches exactly one subject: the channel has no Cc, and
-// the provider plus the recipient's account id ARE the resolution key
-// (connector.ChannelIdentity). The username is deliberately absent — a handle
-// can be released and re-claimed, so nothing may resolve or authorize on it.
+// A channel delivery reaches one subject, keyed by provider, account scope and
+// user id. A username can be re-claimed, so nothing authorizes on it.
 func consentRecipients(del Delivery) []connector.Recipient {
 	if del.IsChannel() {
-		return []connector.Recipient{{Channel: &connector.ChannelIdentity{
-			Provider:      del.Provider,
-			ChannelUserID: del.ChannelRecipient(),
-		}}}
+		recipient := del.ChannelIdentity()
+		return []connector.Recipient{{Channel: &recipient}}
 	}
 	return connector.EmailRecipients(addressees(del))
 }

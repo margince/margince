@@ -71,7 +71,12 @@ export const LongAddressCutsToOneLine: Story = {
     const link = await within(canvasElement).findByRole("link", { name: LONG });
     const line = document.createRange();
     line.selectNodeContents(link);
-    await expect(line.getClientRects()).toHaveLength(1);
+    // A cut line yields a box per fragment (kept text, ellipsis, span), so
+    // count the distinct line tops instead of the boxes.
+    const tops = new Set(
+      [...line.getClientRects()].map((box) => Math.round(box.top)),
+    );
+    await expect(tops.size).toBe(1);
     await expect(link.scrollWidth).toBeGreaterThan(link.clientWidth);
     await expect(link.querySelector(`[title="${LONG}"]`)).not.toBeNull();
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(

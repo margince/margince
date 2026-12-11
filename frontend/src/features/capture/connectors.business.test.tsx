@@ -599,7 +599,7 @@ describe("business account setup", () => {
   });
 });
 
-it("opens the guided steps at an existing number's webhook from its setup guide", async () => {
+it("opens the guided steps at an existing number's connect step and asks Meta again", async () => {
   mount("whatsapp", {
     accounts: [
       {
@@ -619,8 +619,52 @@ it("opens the guided steps at an existing number's webhook from its setup guide"
     screen.getByRole("button", { name: en["connectors.business.setup"] }),
   );
   expect(await screen.findByRole("dialog")).toBeInTheDocument();
-  expect(globalThis.location.hash).toContain("add_step=webhook");
+  expect(globalThis.location.hash).toContain("add_step=connect");
   expect(globalThis.location.hash).toContain("add_account=existing");
+  expect(globalThis.location.hash).toContain("add_guide=1");
+  expect(
+    await screen.findByRole("list", {
+      name: en["addChannel.whatsapp.checkLabel"],
+    }),
+  ).toBeVisible();
+  globalThis.history.replaceState(null, "", "/");
+});
+
+it("opens an OA's setup guide on its connect step and asks Zalo again", async () => {
+  mount("zalo-oa", {
+    accounts: [
+      {
+        id: "oa-existing",
+        oaId: "9990001",
+        appId: "1",
+        displayName: "Demo OA",
+        status: "connected",
+        readerTeamId: team.id,
+        mailVisibility: "held",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for Demo OA" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["connectors.business.setup"] }),
+  );
+  expect(
+    await screen.findByText(
+      new RegExp(
+        `${en["connectors.zalo.check.renewed"]}|${en["connectors.zalo.check.fresh"]}`,
+      ),
+    ),
+  ).toBeVisible();
+  expect(globalThis.location.hash).toContain("add_step=connect");
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: en["common.close"],
+    }),
+  );
+  expect(globalThis.location.hash).not.toContain("add_account");
   globalThis.history.replaceState(null, "", "/");
 });
 

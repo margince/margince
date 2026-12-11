@@ -104,6 +104,8 @@ export function useLists(query: ListQuery, enabled = true, keepRows = false) {
         data: page.data
           .filter((list) => isCoreListType(list.entity_type))
           .map(coreList),
+        /** Rows the server sent, before those of a kind no core screen reads. */
+        sent: page.data.length,
       };
     },
   });

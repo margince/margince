@@ -197,7 +197,7 @@ export function WorklistRow({
   // The due day is the server's bucket, counted on the company's clock (B1),
   // so the day comparison and the due-day text read that clock.
   const companyZone = useCompanyZone();
-  const marks = useTitleMarks(item, titleMarks);
+  const dueTold = useDueTold(item);
   // Inside the drawer a row's record links carry the way back to it.
   const listed = useListed();
   const target = rowHref(item);
@@ -356,7 +356,8 @@ export function WorklistRow({
               titleEnd={titleEnd}
               underTitle={underTitle}
               chipped={chipped}
-              marks={marks}
+              marks={titleMarks}
+              dueTold={dueTold}
             />
           )}
           <BusinessReplyLine item={item} href={href} density={density} />
@@ -455,9 +456,9 @@ function joinedMenu(surface: ReactNode, lane: ReactNode): ReactNode {
 
 // On calm cards a task's due day is its one state. The chip line says it with
 // the date, so the title does not say it again.
-function useTitleMarks(item: WorklistItem, titleMarks: boolean): boolean {
+function useDueTold(item: WorklistItem): boolean {
   const calmCards = useContext(FoldsEqualVerbs);
-  return titleMarks && !(calmCards && item.source === "task" && item.due_at);
+  return calmCards && item.source === "task" && Boolean(item.due_at);
 }
 
 function framedName(

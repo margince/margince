@@ -25,7 +25,9 @@ import {
 import { filterView } from "./filters.testkit";
 import {
   cutLibrary,
+  type GroupRead,
   groupOf,
+  hiddenBy,
   hrefOf,
   isFirstRun,
   type LibraryCut,
@@ -116,7 +118,7 @@ describe("the merged library", () => {
       [],
     );
     expect(items.map(typeOf)).toEqual(["projects"]);
-    expect(pillCounts(items, false, false)?.projects).toBe(1);
+    expect(pillCounts(items, ALL, () => "", false)?.projects).toBe(1);
     expect(groupOf(items[0], READER_ID)).toBe("mine");
   });
 
@@ -243,7 +245,7 @@ describe("the pill counts", () => {
   const items = libraryItems([view], [mineList, liveList, archivedList]);
 
   it("count each record type, archived lists only once asked for", () => {
-    expect(pillCounts(items, false, false)).toEqual({
+    expect(pillCounts(items, ALL, captionOf, false)).toEqual({
       all: 3,
       contacts: 1,
       companies: 2,
@@ -251,11 +253,26 @@ describe("the pill counts", () => {
       leads: 0,
       projects: 0,
     });
-    expect(pillCounts(items, true, false)?.companies).toBe(3);
+    expect(
+      pillCounts(items, { ...ALL, archived: true }, captionOf, false)
+        ?.companies,
+    ).toBe(3);
+  });
+
+  it("count only what the search leaves, whichever pill is pressed", () => {
+    const searched = { ...ALL, q: "dinner", type: "contacts" as const };
+    expect(pillCounts(items, searched, captionOf, false)).toEqual({
+      all: 1,
+      contacts: 0,
+      companies: 1,
+      deals: 0,
+      leads: 0,
+      projects: 0,
+    });
   });
 
   it("say nothing while a read is short of the whole", () => {
-    expect(pillCounts(items, false, true)).toBeUndefined();
+    expect(pillCounts(items, ALL, captionOf, true)).toBeUndefined();
   });
 });
 
@@ -269,10 +286,10 @@ describe("the first run", () => {
 
 describe("the groups drawn", () => {
   const both = ["mine", "shared"] as const;
-  const nothingOutstanding = () => false;
+  const answered = (): GroupRead => "answered";
   const theirs = libraryItems([], [{ ...liveList, owner_id: OTHER_OWNER_ID }]);
   const drawn = (shown: readonly LibraryItem[], cut: boolean) =>
-    visibleGroups(both, shown, READER_ID, cut, nothingOutstanding);
+    visibleGroups(both, shown, READER_ID, cut, answered);
 
   it("are both, with no cut, so an empty one can say what goes there", () => {
     expect(drawn(libraryItems([view], []), false)).toEqual(["mine", "shared"]);
@@ -284,10 +301,36 @@ describe("the groups drawn", () => {
     expect(drawn([], true)).toEqual([]);
   });
 
-  it("include one whose read is still out or failed", () => {
+  it("include one whose read is still out, to hold its place", () => {
     expect(
-      visibleGroups(both, [], READER_ID, true, (group) => group === "shared"),
+      visibleGroups(both, [], READER_ID, true, (group) =>
+        group === "shared" ? "pending" : "answered",
+      ),
     ).toEqual(["shared"]);
+  });
+
+  it("leave out one whose only content would be its failed read", () => {
+    expect(
+      visibleGroups(
+        both,
+        libraryItems([view], []),
+        READER_ID,
+        false,
+        (group) => (group === "shared" ? "failed" : "answered"),
+      ),
+    ).toEqual(["mine"]);
+  });
+});
+
+describe("what hid every row", () => {
+  it("names the one control whose undo brings rows back", () => {
+    expect(hiddenBy({ ...ALL, q: "munich" })).toBe("search");
+    expect(hiddenBy({ ...ALL, type: "deals" })).toBe("type");
+    expect(hiddenBy({ ...ALL, q: "munich", type: "deals" })).toBe("both");
+  });
+
+  it("is nothing when neither narrows, a blank search included", () => {
+    expect(hiddenBy({ ...ALL, q: "  " })).toBeNull();
   });
 });
 

@@ -70,7 +70,7 @@ func (p pstReader) WalkFrom(ctx context.Context, folderID uint64, skip, limit in
 // a run never retries a page of a file that cannot be read.
 func translatePST(err error) error {
 	for from, to := range map[error]error{
-		pstfile.ErrNotPST: pstimport.ErrNotPST, pstfile.ErrANSI: pstimport.ErrANSI, pstfile.ErrEncrypted: pstimport.ErrEncrypted,
+		pstfile.ErrNotPST: pstimport.ErrNotPST, pstfile.ErrANSI: pstimport.ErrANSI, pstfile.ErrFourK: pstimport.ErrFourK, pstfile.ErrEncrypted: pstimport.ErrEncrypted,
 		pstfile.ErrDamaged: pstimport.ErrDamaged, pstfile.ErrTooLarge: pstimport.ErrTooLarge,
 	} {
 		if errors.Is(err, from) {

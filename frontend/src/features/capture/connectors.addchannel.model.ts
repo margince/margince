@@ -145,25 +145,32 @@ type EchoTimes = AccountTimes & Readonly<{ lastEchoAt?: string | null }>;
 const later = (time: string, than: string) =>
   Date.parse(time) > Date.parse(than);
 
+/** Where the wait for the app reply starts: the receipt of the filed test
+ *  message, and the account's newest echo when the setup step began. */
+export type EchoStart = Readonly<{ receivedAt: string; echoAt: string | null }>;
+
 /**
- * The account's app reply since `since`, the receipt of the filed test
- * message. The echo time is the provider's send time. The reply is typed
- * after the test message shows in the app, so it is later by more than any
- * gap between the clocks. Only `waitedMs`, measured on the browser's
- * own clock from when the line showed, ends the wait.
+ * The account's app reply since `from`. Any echo newer than the one the
+ * account had when the step began is the reply. It is not compared with the
+ * test message's receipt. A reply that lands in the same poll, or while the
+ * tab is in the background, can be read as that receipt. Only `waitedMs`,
+ * measured on the browser's own clock from when the line showed, ends the
+ * wait.
  */
 export function replyEcho(
   account: EchoTimes | undefined,
-  since: string,
+  from: EchoStart,
   waitedMs: number,
 ): ReplyEcho {
   const echo = account?.lastEchoAt;
-  if (echo && later(echo, since)) return { state: "filed", at: echo };
+  if (echo && (from.echoAt === null || later(echo, from.echoAt))) {
+    return { state: "filed", at: echo };
+  }
   const received = account?.lastReceivedAt;
   const processed = account?.lastProcessedAt;
   if (
     received &&
-    later(received, since) &&
+    later(received, from.receivedAt) &&
     !(processed && Date.parse(processed) >= Date.parse(received))
   ) {
     return {

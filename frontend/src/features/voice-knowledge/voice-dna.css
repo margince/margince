@@ -50,10 +50,6 @@
 
 .vdna-zone .fdz {
   flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 7rem;
-  text-align: center;
 }
 
 /* The zone grows to the paste column's foot, so both boxes share a top line

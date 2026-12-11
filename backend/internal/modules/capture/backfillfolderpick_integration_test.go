@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -32,11 +33,18 @@ type folderPickHistory struct {
 	walked [][]connector.BackfillFolder
 }
 
-func (*folderPickHistory) ListBackfillFolders(context.Context, connector.Auth) ([]connector.BackfillFolder, error) {
+// The registry finds both seams by type assertion. A signature that drifts
+// from the port must fail to compile, not be silently skipped.
+var (
+	_ connector.BackfillFolderLister = (*folderPickHistory)(nil)
+	_ connector.Backfiller           = (*folderPickHistory)(nil)
+)
+
+func (*folderPickHistory) ListBackfillFolders(context.Context, connector.Auth) ([]connector.BackfillFolder, bool, error) {
 	return []connector.BackfillFolder{
 		{ID: "f-customers", Path: "Customers", Messages: 40},
 		{ID: "f-archive", Path: "Archive/2020", Messages: 9},
-	}, nil
+	}, false, nil
 }
 
 func (*folderPickHistory) EstimateBackfill(context.Context, connector.Auth, time.Time) (connector.BackfillEstimate, error) {
@@ -213,5 +221,24 @@ func TestAStartWithTheSamePickOrNoPickResumesTheFailedRun(t *testing.T) {
 				t.Errorf("the start opened run %v, want the failed run %v resumed", resumed.ID, failed.ID)
 			}
 		})
+	}
+}
+
+// A request that names no connection is bound to the mailbox it resolved.
+// A disconnect before the start is refused and never moved elsewhere.
+func TestAStartBoundToAMailboxThatDisconnectedIsRefused(t *testing.T) {
+	t.Parallel()
+	ctx, reg, _, userID := folderPickFixture(t)
+	bound, err := reg.ResolveBackfillMailbox(ctx, capture.ProviderMailbox("gmail"), userID)
+	if err != nil || bound.ID.IsZero() {
+		t.Fatalf("resolve = %+v, %v; want the connection's id", bound, err)
+	}
+	if err := reg.Disconnect(ctx, bound); err != nil {
+		t.Fatal(err)
+	}
+	_, err = reg.StartBackfill(ctx, bound, userID, 3, connector.BackfillEstimate{},
+		func(context.Context, pgx.Tx, ids.UUID) error { return nil })
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("start on a disconnected mailbox = %v, want ErrNotFound", err)
 	}
 }

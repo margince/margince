@@ -179,3 +179,87 @@ func TestBotMembershipLossAndMissingRootDoNotAssertDeletion(t *testing.T) {
 		t.Fatalf("an unavailable root asserted source deletion: %+v %v", page, err)
 	}
 }
+
+func TestInviteDistinguishesMissingMembersFromInconclusiveLookup(t *testing.T) {
+	for _, tc := range []struct {
+		name, lookup              string
+		missing, existing, failed bool
+	}{
+		{name: "missing", lookup: `{"ok":false,"error":"users_not_found"}`, missing: true},
+		{name: "invalid response", lookup: `{"ok":true}`, failed: true},
+		{name: "already joined", lookup: `{"ok":true,"user":{"id":"U_REP","team_id":"T_ONE","profile":{"email":"rep@example.test"}}}`, existing: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body := tc.lookup
+				if r.URL.Path == "/conversations.invite" {
+					body = `{"ok":false,"error":"already_in_channel"}`
+				}
+				if _, err := w.Write([]byte(body)); err != nil {
+					t.Error(err)
+				}
+			}))
+			defer server.Close()
+			bot := fixtureBot(t, server.Client(), "bot-token")
+			bot.client.http.Base = server.URL
+			result, err := bot.AddMembers(context.Background(), "C_PRIVATE", []string{"rep@example.test"})
+			if (err != nil) != tc.failed || (len(result.NotInChat) == 1) != tc.missing || (len(result.AlreadyMember) == 1) != tc.existing {
+				t.Fatalf("membership result %+v, error %v", result, err)
+			}
+		})
+	}
+}
+
+func TestCreateRetriesOnlyUnusedSlackRooms(t *testing.T) {
+	for _, tc := range []struct {
+		name, creator, history, members string
+		reuse                           bool
+	}{
+		{"bot-only", "U_BOT", `[]`, `["U_BOT"]`, true},
+		{"human-created", "U_REP", `[]`, `["U_BOT"]`, false},
+		{"previous discussion", "U_BOT", `[{"user":"U_REP","text":"Earlier discussion"}]`, `["U_BOT"]`, false},
+		{"another bot joined", "U_BOT", `[]`, `["U_BOT","U_OTHER_BOT"]`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			name := ""
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var response string
+				switch r.URL.Path {
+				case "/conversations.create":
+					var request struct{ Name string }
+					if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+						t.Error(err)
+					}
+					name = request.Name
+					response = `{"ok":false,"error":"name_taken"}`
+				case "/conversations.list":
+					response = `{"ok":true,"channels":[{"id":"C_ROOM","is_private":true,"is_member":true,"name":"` + name + `"}]}`
+				case "/conversations.info":
+					response = `{"ok":true,"channel":{"id":"C_ROOM","is_private":true,"is_member":true,"name":"` + name + `","creator":"` + tc.creator + `"}}`
+				case "/conversations.members":
+					response = `{"ok":true,"members":` + tc.members + `}`
+				case "/users.info":
+					response = `{"ok":true,"user":{"id":"` + r.URL.Query().Get("user") + `","team_id":"T_ONE","is_bot":true}}`
+				case "/conversations.history":
+					response = `{"ok":true,"messages":` + tc.history + `}`
+				default:
+					t.Errorf("unexpected route %s", r.URL.Path)
+				}
+				if _, err := w.Write([]byte(response)); err != nil {
+					t.Error(err)
+				}
+			}))
+			defer server.Close()
+			bot := fixtureBot(t, server.Client(), "bot-token")
+			bot.client.http.Base = server.URL
+			room, err := bot.CreateChannel(context.Background(), "record-key", "Renewal")
+			if tc.reuse {
+				if err != nil || room.Slug != "C_ROOM" {
+					t.Fatalf("recovered room %+v: %v", room, err)
+				}
+			} else if !errors.Is(err, chatwire.ErrNameTaken) {
+				t.Fatalf("occupied room: %v", err)
+			}
+		})
+	}
+}

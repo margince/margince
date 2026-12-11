@@ -27,6 +27,7 @@ export {
   formatDueCompact,
   formatHourOfDay,
   formatTimeOfDay,
+  formatWallHour,
   fullDayName,
   hourInZone,
   isRenderableZone,

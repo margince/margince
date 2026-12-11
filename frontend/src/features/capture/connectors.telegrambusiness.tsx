@@ -51,6 +51,8 @@ import {
   ConversationHandlingDialog,
   type PlanAccount,
   planOpener,
+  useHandlingFact,
+  withHandling,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { MessagingRowMenu } from "./connectors.rowmenu";
@@ -191,6 +193,7 @@ function BusinessRow({
   const readBy = readers(connection, teamName, t);
   const changeReaders = connected && connection.readerTeamId && onVisibility;
   const plan = connected && onPlan;
+  const handling = useHandlingFact(connection.id, Boolean(plan));
   const toggle = connected ? capture : undefined;
   const capturing = connection.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: connection.ownerLabel });
@@ -222,7 +225,7 @@ function BusinessRow({
         mark={<Briefcase />}
         name={connection.ownerLabel}
         status={{ tone: status.tone, label: t(status.label) }}
-        facts={readBy}
+        facts={withHandling(readBy, handling)}
         reason={progressReason(
           businessAccountProgressLines(connection, t, date, health),
         )}
