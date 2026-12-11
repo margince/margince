@@ -47,6 +47,10 @@ type ServerOptions = {
   grants?: ("read" | "create" | "update" | "delete")[];
   /** The message read by its activity id: its links, or refused when unset. */
   message?: { links: { entity_type: "contact"; entity_id: string }[] };
+  /** Every account's conversation handling; none when unset. */
+  handling?: { automation?: unknown; reader_ids: string[] };
+  /** The roster a handling's colleagues are named from; empty when unset. */
+  members?: { id: string; display_name: string }[];
 };
 
 function json(body: unknown, status = 200) {
@@ -74,6 +78,23 @@ function messageAnswer(path: string, options: ServerOptions) {
         archived: false,
       })),
     });
+  return undefined;
+}
+
+/** An account's conversation handling, and the roster that names its colleagues. */
+function handlingAnswer(path: string, options: ServerOptions) {
+  if (path.endsWith("/users"))
+    return json({
+      data: (options.members ?? []).map((member) => ({
+        ...member,
+        status: "active",
+        is_agent: false,
+        can_own_records: true,
+      })),
+      page: { has_more: false },
+    });
+  if (path.endsWith("/conversation-handling"))
+    return json(options.handling ?? { reader_ids: [] });
   return undefined;
 }
 
@@ -236,7 +257,10 @@ export function mount(provider: BusinessProvider, options: ServerOptions = {}) {
     "fetch",
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname;
-      const fixed = fixedAnswer(path, options) ?? messageAnswer(path, options);
+      const fixed =
+        fixedAnswer(path, options) ??
+        handlingAnswer(path, options) ??
+        messageAnswer(path, options);
       if (fixed) return fixed;
       if (request.method === "GET") {
         await options.listGate;

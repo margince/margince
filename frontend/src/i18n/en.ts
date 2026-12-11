@@ -8963,6 +8963,8 @@ export const en = {
   "compose.previewEmail": "Preview",
   "compose.selectedShow": "Show original email",
   "compose.selectedHide": "Hide original email",
+  "compose.selectedShowMessage": "Show original message",
+  "compose.selectedHideMessage": "Hide original message",
   "compose.quotedHeader": "On {when}, {who} wrote:",
   "compose.quotedTeam": "Your team",
   "compose.quotedYou": "you",
@@ -13564,6 +13566,9 @@ export const en = {
     "Tick the folders to read besides Inbox and Sent Items. With no box ticked, the import reads the folders your administrator set. Ticking one replaces them.",
   "backfill.foldersPartial":
     "This list is cut short: the mailbox has more folders than could be read, so a folder you look for may be missing.",
+  "backfill.foldersFailed":
+    "The folder list could not be loaded. With no folder picked, the import reads the folders your administrator set. Try again to choose folders.",
+  "backfill.foldersRetry": "Try again",
   "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
@@ -13653,6 +13658,8 @@ export const en = {
     "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
   "backfill.pstError.ansi":
     "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
+  "backfill.pstError.fourK":
+    "This file uses the newer 4K-page format, which is not read yet. In Outlook, create a new data file in the Unicode format, copy the mail into it and export that.",
   "backfill.pstError.encrypted":
     "This file is password protected or encrypted. Remove the protection in Outlook and export it again.",
   "backfill.pstError.damaged":
@@ -14564,9 +14571,11 @@ export const en = {
     "A message arrived {time}, no reply from the app filed yet",
   "addChannel.whatsapp.echoAsk":
     "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoAppLink": "Open WhatsApp Web",
   "addChannel.whatsapp.echoMissing":
     "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
   "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoAppLink": "Open OA Admin chat",
   "addChannel.zalo.echoMissing":
     "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
@@ -14649,6 +14658,7 @@ export const en = {
     "A check with this number’s verify token reached Margince on {time}",
   "addChannel.whatsapp.verifiedHelp":
     "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.webhookAgain": "Enter the webhook in Meta again",
   "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
@@ -18599,7 +18609,15 @@ export const en = {
   "license.locked.pageTitle": "License not valid",
   "license.locked.title": "Your Margince license is no longer valid",
   "license.locked.body":
-    "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. Your data stays as it is, and nothing is deleted.",
+    "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. An expired license leaves Margince read-only for 10 days before it locks. Your data stays as it is, and nothing is deleted.",
+  "license.readOnly.title": "Your Margince license has expired",
+  "license.readOnly.body":
+    "Margince is read-only: you can open records and export data, but not change them. On {date}, Margince locks.",
+  "license.readOnly.admin":
+    "Renew the license with the Margince team, then set the new key and check it in {tab}. Margince unlocks after the check, and background work starts again within about 15 minutes.",
+  "license.readOnly.member": "Ask your admin to renew the license.",
+  "license.readOnly.refused":
+    "Margince is read-only because its license has expired. A renewed license ends this.",
   "license.locked.graceUntil":
     "The license expired on {expiry}. Its grace period ends on {graceUntil}, and after that day the license check refuses it.",
   "common.licenseLapsed":
@@ -20588,7 +20606,9 @@ export const en = {
   "inquiry.review": "Review handling",
   "inquiry.stillNeeded": "Required: {fields}",
   "inquiry.pausedConversionWarning":
-    "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
+    "Saving this plan replaces the old lead handling for this form. While the plan is paused, new submissions get no automatic task.",
+  "inquiry.save": "Save",
+  "inquiry.pause": "Pause this handling",
   "inquiry.savePaused": "Save paused",
   "chatplan.menu": "Conversation handling",
   "chatplan.defaultName": "Conversation handling · {name}",
@@ -20600,6 +20620,18 @@ export const en = {
   "chatplan.dueDays": "Calendar days after the message",
   "chatplan.readersOnly":
     "Only members of the reader team {team} can be picked.",
+  "chatplan.factOne":
+    "New conversations go to the customer’s owner, or else to {name}",
+  "chatplan.factRotate_one":
+    "New conversations go to the customer’s owner, or else to {count} colleague in turn",
+  "chatplan.factRotate_other":
+    "New conversations go to the customer’s owner, or else rotate between {count} colleagues",
+  "chatplan.factCoordinator":
+    "New conversations go to the customer’s owner, or else {name} reviews them first",
+  "chatplan.factUnavailable":
+    "Conversation handling names a colleague who is no longer available",
+  "chatplan.factPaused": "Conversation handling paused",
+  "chatplan.factNone": "No conversation handling",
   "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":
@@ -22442,7 +22474,7 @@ export const en = {
   "lists.health.invalid": "Filter no longer works",
   "lists.health.retiredField": "Uses a retired field",
   "lists.col.name": "Name",
-  "lists.col.kind": "Type",
+  "lists.col.kind": "Kind",
   "lists.col.recordType": "Records",
   "lists.noSteward": "Nobody",
   "lists.newShortlist": "New Shortlist",
@@ -22628,7 +22660,7 @@ export const en = {
   // placeholder that some grammars cannot place.
   "filters.title": "Filters and views",
   "filters.subtitle":
-    "Every saved view and list you can use, and where a new filter starts.",
+    "Saved views and lists you can open, and where every new filter starts.",
   "filters.library.loading": "Loading views and lists",
   "filters.library.search": "Search views and lists",
   "filters.library.all": "All",
@@ -22637,7 +22669,7 @@ export const en = {
   "filters.new.companies": "New company filter",
   "filters.new.deals": "New deal filter",
   "filters.new.leads": "New lead filter",
-  "filters.library.whichRecords": "Filter which records?",
+  "filters.library.whichRecords": "Which records will it filter?",
   "filters.library.mine": "Mine",
   "filters.library.shared": "Shared with me",
   "filters.library.views": "Saved views",
@@ -22659,27 +22691,48 @@ export const en = {
   "filters.library.records.project_one": "{count} project",
   "filters.library.records.project_other": "{count} projects",
   "filters.library.recordsSeen": "{records} you can see",
-  "filters.library.mineEmpty": "Views you save and lists you own show here.",
-  "filters.library.sharedEmpty": "No one has shared a list with you yet.",
+  "filters.library.mineEmpty": "Save a filter as a view, or start a Shortlist.",
+  "filters.library.sharedEmpty": "Lists others share with you show here.",
   "filters.library.noHits": "No views or lists match “{q}”.",
   "filters.library.clearSearch": "Clear search",
+  "filters.library.noneArchived": "No archived lists",
+  "filters.library.showArchivedLists": "Show archived lists",
+  "filters.library.clearSearchAndType": "Clear search and type",
+  "filters.library.explainView": "opens its filter again, for you alone",
+  "filters.library.explainLive": "keeps itself current, and can be shared",
+  "filters.library.explainShortlist": "holds the records you pick by hand",
+  "filters.library.itemsCount_one": "{count} view or list",
+  "filters.library.itemsCount_other": "{count} views and lists",
+  "filters.library.itemsAtLeast_one": "At least {count} view or list",
+  "filters.library.itemsAtLeast_other": "At least {count} views and lists",
+  "filters.library.viewsCount_one": "{count} saved view",
+  "filters.library.viewsCount_other": "{count} saved views",
+  "filters.library.viewsAtLeast_one": "At least {count} saved view",
+  "filters.library.viewsAtLeast_other": "At least {count} saved views",
   "filters.library.noTypeHits.contacts": "No contact views or lists.",
   "filters.library.noTypeHits.companies": "No company views or lists.",
   "filters.library.noTypeHits.deals": "No deal views or lists.",
   "filters.library.noTypeHits.leads": "No lead views or lists.",
   "filters.library.noTypeHits.projects": "No project lists.",
-  "filters.library.truncated":
-    "Showing the first {limit}. Search to narrow the list.",
-  "filters.library.listsFailed": "Lists did not load.",
-  "filters.library.viewsFailed": "Saved views did not load.",
-  "filters.library.showArchived": "Show archived lists",
-  "filters.library.hideArchived": "Hide archived lists",
+  "filters.library.truncatedViews_one":
+    "Only the first {count} saved view was loaded.",
+  "filters.library.truncatedViews_other":
+    "Only the first {count} saved views were loaded.",
+  "filters.library.truncatedLists_one":
+    "Only the first {count} list was loaded. Search to find the rest.",
+  "filters.library.truncatedLists_other":
+    "Only the first {count} lists were loaded. Search to find the rest.",
+  "filters.library.readsFailed": "Saved views and lists did not load",
+  "filters.library.readFailedCause":
+    "Retry in a moment, and ask your admin if it keeps failing.",
+  "filters.library.listsFailed": "Lists did not load",
+  "filters.library.viewsFailed": "Saved views did not load",
   "filters.library.firstRunTitle": "No saved views or lists yet",
   "filters.library.firstRunBody":
-    "A filter finds records by their fields. Save it as a view for yourself, or as a Live List others can find.",
+    "A filter finds records by their fields. Keep what it finds in one of three ways:",
   "filters.library.viewsEmptyTitle": "No saved views yet",
   "filters.library.viewsEmptyBody":
-    "A filter finds records by their fields. Save it as a view to open it again.",
+    "A filter finds records by their fields. Keep what it finds as a saved view:",
   "filters.objectLabel": "Record type",
   "filters.tab.contacts": "Contacts",
   "filters.tab.companies": "Companies",

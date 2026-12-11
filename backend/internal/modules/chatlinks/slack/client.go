@@ -22,18 +22,20 @@ const (
 )
 
 const (
-	channelHistoryScope  = "groups:history"
-	channelKey           = "channel"
-	channelKind          = "channel"
-	cursorKey            = "cursor"
-	errorChannelNotFound = "channel_not_found"
-	errorNotInChannel    = "not_in_channel"
-	grantTypeParam       = "grant_type"
-	redirectURIParam     = "redirect_uri"
-	publicReadScope      = "channels:read"
-	publicHistoryScope   = "channels:history"
-	historyMethod        = "conversations.history"
-	repliesMethod        = "conversations.replies"
+	channelHistoryScope   = "groups:history"
+	channelKey            = "channel"
+	channelKind           = "channel"
+	cursorKey             = "cursor"
+	errorAlreadyInChannel = "already_in_channel"
+	errorNameTaken        = "name_taken"
+	errorChannelNotFound  = "channel_not_found"
+	errorNotInChannel     = "not_in_channel"
+	grantTypeParam        = "grant_type"
+	redirectURIParam      = "redirect_uri"
+	publicReadScope       = "channels:read"
+	publicHistoryScope    = "channels:history"
+	historyMethod         = "conversations.history"
+	repliesMethod         = "conversations.replies"
 )
 
 // Client uses a participant's credential for personal Messenger operations.
@@ -82,7 +84,7 @@ func (c *Client) call(ctx context.Context, method, path string, body json.RawMes
 		return nil, messaging.ErrConsentRequired
 	case "no_permission", "restricted_action":
 		return nil, messaging.ErrForbidden
-	case errorChannelNotFound, "not_in_channel", "user_not_found", "users_not_found", "thread_not_found", "message_not_found":
+	case errorChannelNotFound, "not_in_channel", "user_not_found", "users_not_found", errorAlreadyInChannel, errorNameTaken, "thread_not_found", "message_not_found":
 		return nil, &apiRefusal{code: result.Error}
 	case "internal_error", "fatal_error":
 		return nil, messaging.ErrDeliveryUnknown
@@ -149,15 +151,18 @@ func (c *Client) member(ctx context.Context, id string) (messaging.Member, error
 }
 
 type channel struct {
-	ID              string `json:"id"`
-	Name            string `json:"name"`
-	Member          bool   `json:"is_member"`
-	Archived        bool   `json:"is_archived"`
-	Private         bool   `json:"is_private"`
-	IM              bool   `json:"is_im"`
-	MPIM            bool   `json:"is_mpim"`
-	External        bool   `json:"is_ext_shared"`
-	PendingExternal bool   `json:"is_pending_ext_shared"`
+	Creator         string   `json:"creator"`
+	PreviousNames   []string `json:"previous_names"`
+	Shared          bool     `json:"is_shared"`
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	Member          bool     `json:"is_member"`
+	Archived        bool     `json:"is_archived"`
+	Private         bool     `json:"is_private"`
+	IM              bool     `json:"is_im"`
+	MPIM            bool     `json:"is_mpim"`
+	External        bool     `json:"is_ext_shared"`
+	PendingExternal bool     `json:"is_pending_ext_shared"`
 }
 
 func (c channel) conversation() messaging.Conversation {
@@ -204,4 +209,9 @@ func (c *Client) Channels(ctx context.Context, cursor string) ([]messaging.Conve
 type apiRefusal struct{ code string }
 
 func (e *apiRefusal) Error() string { return "Slack refused access to the requested native resource" }
-func (e *apiRefusal) Unwrap() error { return messaging.ErrUnavailable }
+func (e *apiRefusal) Unwrap() error {
+	if e.code == errorAlreadyInChannel || e.code == errorNameTaken {
+		return messaging.ErrInvalid
+	}
+	return messaging.ErrUnavailable
+}

@@ -34,10 +34,11 @@ function story(
   allow: GrantSpec = LICENSE_READER,
   license?: LicenseHolder,
   trial?: ReturnType<typeof trialEnding>,
+  lock: Readonly<Record<string, unknown>> = {},
 ) {
   return () => {
     installFetchStub({
-      "GET /me": () => jsonResponse(meFixture({ allow })),
+      "GET /me": () => jsonResponse({ ...meFixture({ allow }), ...lock }),
       "GET /installation/license": () =>
         jsonResponse({
           state,
@@ -81,6 +82,19 @@ export const TrialLastDay: Story = {
 // No licence is every dev and demo stack's state, so it draws nothing.
 export const Absent: Story = { render: story("absent") };
 export const Valid: Story = { render: story("valid") };
+
+// A licence past its expiry leaves Margince read-only for 10 days. Every seat
+// sees it; a licence reader is also sent to where the renewed key is checked.
+const readOnly = {
+  license_lapsed: true,
+  license_read_only_until: new Date(Date.now() + 6 * DAY).toISOString(),
+};
+export const ReadOnlyForAdmin: Story = {
+  render: story("valid", LICENSE_READER, undefined, undefined, readOnly),
+};
+export const ReadOnlyForMember: Story = {
+  render: story("valid", {}, undefined, undefined, readOnly),
+};
 
 // The entitlement read is `license:read`; a seat without it never asks.
 export const HiddenWithoutLicenseRead: Story = {

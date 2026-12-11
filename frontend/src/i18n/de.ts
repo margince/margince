@@ -8998,6 +8998,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.previewEmail": "Vorschau",
   "compose.selectedShow": "Ursprüngliche E-Mail anzeigen",
   "compose.selectedHide": "Ursprüngliche E-Mail ausblenden",
+  "compose.selectedShowMessage": "Ursprüngliche Nachricht anzeigen",
+  "compose.selectedHideMessage": "Ursprüngliche Nachricht ausblenden",
   "compose.quotedHeader": "Am {when} schrieb {who}:",
   "compose.quotedTeam": "Das Team",
   "compose.quotedYou": "du",
@@ -13675,6 +13677,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Posteingang und Gesendete Elemente werden immer gelesen. Wähle weitere Ordner aus. Ohne Auswahl liest der Import die Ordner, die deine Administration festgelegt hat. Eine Auswahl ersetzt sie. Die Anzahl unten richtet sich nach deiner Auswahl.",
   "backfill.foldersPartial":
     "Diese Liste ist unvollständig: Das Postfach hat mehr Ordner, als gelesen werden konnten. Ein gesuchter Ordner kann fehlen.",
+  "backfill.foldersFailed":
+    "Die Ordnerliste konnte nicht geladen werden. Ohne Auswahl liest der Import die Ordner, die deine Administration festgelegt hat. Versuche es erneut, um Ordner auszuwählen.",
+  "backfill.foldersRetry": "Erneut versuchen",
   "backfill.folderOption": "{path} ({size} insgesamt)",
   "backfill.costFloorNote": "Bei mehr E-Mails können die Kosten höher sein.",
   "backfill.window3m": "3 Monate",
@@ -13760,6 +13765,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
   "backfill.pstError.ansi":
     "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
+  "backfill.pstError.fourK":
+    "Diese Datei nutzt das neuere 4K-Seitenformat, das noch nicht gelesen wird. Lege in Outlook eine neue Datendatei im Unicode-Format an, kopiere die E-Mails hinein und exportiere diese.",
   "backfill.pstError.encrypted":
     "Die Datei ist passwortgeschützt oder verschlüsselt. Entferne den Schutz in Outlook und exportiere sie erneut.",
   "backfill.pstError.damaged":
@@ -14684,9 +14691,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
   "addChannel.whatsapp.echoAsk":
     "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoAppLink": "WhatsApp Web öffnen",
   "addChannel.whatsapp.echoMissing":
     "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
   "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoAppLink": "OA-Admin-Chat öffnen",
   "addChannel.zalo.echoMissing":
     "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
@@ -14772,6 +14781,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Prüfung mit dem Verify token dieser Nummer hat Margince am {time} erreicht",
   "addChannel.whatsapp.verifiedHelp":
     "Margince hat die Prüfung beantwortet. Meta sendet eine, wenn die Callback-URL gespeichert wird, und Nachrichten erst, wenn das Feld messages abonniert ist.",
+  "addChannel.whatsapp.webhookAgain": "Webhook erneut in Meta eintragen",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
@@ -18798,7 +18808,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "license.locked.pageTitle": "Lizenz nicht gültig",
   "license.locked.title": "Deine Margince-Lizenz ist nicht mehr gültig",
   "license.locked.body":
-    "Die Lizenz ist abgelaufen oder wurde abgelehnt. Margince ist gesperrt, und die Arbeit im Hintergrund ruht, bis eine gültige Lizenz da ist. Deine Daten bleiben, wie sie sind, und nichts wird gelöscht.",
+    "Die Lizenz ist abgelaufen oder wurde abgelehnt. Margince ist gesperrt, und die Arbeit im Hintergrund ruht, bis eine gültige Lizenz da ist. Nach dem Ablauf einer Lizenz kannst du Margince noch 10 Tage lang lesen, bevor es gesperrt wird. Deine Daten bleiben, wie sie sind, und nichts wird gelöscht.",
+  "license.readOnly.title": "Deine Margince-Lizenz ist abgelaufen",
+  "license.readOnly.body":
+    "Margince ist schreibgeschützt: Du kannst Datensätze öffnen und Daten exportieren, aber nichts ändern. Am {date} wird Margince gesperrt.",
+  "license.readOnly.admin":
+    "Erneuere die Lizenz beim Margince-Team, hinterlege dann den neuen Schlüssel und prüfe ihn unter {tab}. Nach der Prüfung ist Margince entsperrt, Hintergrundaufgaben laufen nach etwa 15 Minuten wieder.",
+  "license.readOnly.member":
+    "Wende dich an deinen Admin, damit die Lizenz erneuert wird.",
+  "license.readOnly.refused":
+    "Margince ist schreibgeschützt, weil die Lizenz abgelaufen ist. Eine erneuerte Lizenz hebt das auf.",
   "license.locked.graceUntil":
     "Die Lizenz ist am {expiry} abgelaufen. Die Kulanzfrist endet am {graceUntil}. Danach lehnt die Lizenzprüfung die Lizenz ab.",
   "common.licenseLapsed":
@@ -20846,7 +20865,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.review": "Bearbeitung prüfen",
   "inquiry.stillNeeded": "Erforderlich: {fields}",
   "inquiry.pausedConversionWarning":
-    "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Mit „Pausiert speichern“ bleibt der Plan aus: Neue Anfragen erhalten erst nach dem Einschalten automatisch eine Aufgabe.",
+    "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Solange der Plan pausiert ist, erhalten neue Anfragen keine automatische Aufgabe.",
+  "inquiry.save": "Speichern",
+  "inquiry.pause": "Diese Bearbeitung pausieren",
   "inquiry.savePaused": "Pausiert speichern",
   "chatplan.menu": "Gesprächsbearbeitung",
   "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
@@ -20858,6 +20879,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.dueDays": "Kalendertage nach der Nachricht",
   "chatplan.readersOnly":
     "Nur Mitglieder des Leserkreises {team} sind wählbar.",
+  "chatplan.factOne":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst an {name}",
+  "chatplan.factRotate_one":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst der Reihe nach an {count} Teammitglied",
+  "chatplan.factRotate_other":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst wechselnd an {count} Teammitglieder",
+  "chatplan.factCoordinator":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst prüft {name} sie zuerst",
+  "chatplan.factUnavailable":
+    "Die Gesprächsbearbeitung nennt ein Teammitglied, das nicht mehr verfügbar ist",
+  "chatplan.factPaused": "Gesprächsbearbeitung pausiert",
+  "chatplan.factNone": "Keine Gesprächsbearbeitung",
   "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":
@@ -22929,7 +22962,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Die Oberfl\u00e4che \u201eFilter & Ansichten\u201c.
   "filters.title": "Filter und Ansichten",
   "filters.subtitle":
-    "Alle gespeicherten Ansichten und Listen, die du nutzen kannst, und der Einstieg für neue Filter.",
+    "Gespeicherte Ansichten und Listen, die du öffnen kannst, und der Start für jeden neuen Filter.",
   "filters.library.loading": "Ansichten und Listen werden geladen",
   "filters.library.search": "Ansichten und Listen durchsuchen",
   "filters.library.all": "Alle",
@@ -22938,7 +22971,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.new.companies": "Neuer Unternehmensfilter",
   "filters.new.deals": "Neuer Deal-Filter",
   "filters.new.leads": "Neuer Lead-Filter",
-  "filters.library.whichRecords": "Welche Datensätze filtern?",
+  "filters.library.whichRecords": "Welche Datensätze soll er filtern?",
   "filters.library.mine": "Meine",
   "filters.library.shared": "Mit mir geteilt",
   "filters.library.views": "Gespeicherte Ansichten",
@@ -22961,10 +22994,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.records.project_other": "{count} Projekte",
   "filters.library.recordsSeen": "{records}, die du sehen kannst",
   "filters.library.mineEmpty":
-    "Hier stehen die Ansichten, die du speicherst, und die Listen, die dir gehören.",
-  "filters.library.sharedEmpty": "Noch hat niemand eine Liste mit dir geteilt.",
+    "Speichere einen Filter als Ansicht oder erstelle eine Shortlist.",
+  "filters.library.sharedEmpty":
+    "Listen, die andere mit dir teilen, stehen hier.",
   "filters.library.noHits": "Keine Ansicht und keine Liste passt zu „{q}“.",
   "filters.library.clearSearch": "Suche leeren",
+  "filters.library.noneArchived": "Keine archivierten Listen",
+  "filters.library.showArchivedLists": "Archivierte Listen anzeigen",
+  "filters.library.clearSearchAndType": "Suche und Typ leeren",
+  "filters.library.explainView": "öffnet ihren Filter wieder, nur für dich",
+  "filters.library.explainLive":
+    "hält sich selbst aktuell und lässt sich teilen",
+  "filters.library.explainShortlist":
+    "enthält die Datensätze, die du von Hand wählst",
+  "filters.library.itemsCount_one": "{count} Ansicht oder Liste",
+  "filters.library.itemsCount_other": "{count} Ansichten und Listen",
+  "filters.library.itemsAtLeast_one": "Mindestens {count} Ansicht oder Liste",
+  "filters.library.itemsAtLeast_other":
+    "Mindestens {count} Ansichten und Listen",
+  "filters.library.viewsCount_one": "{count} gespeicherte Ansicht",
+  "filters.library.viewsCount_other": "{count} gespeicherte Ansichten",
+  "filters.library.viewsAtLeast_one": "Mindestens {count} gespeicherte Ansicht",
+  "filters.library.viewsAtLeast_other":
+    "Mindestens {count} gespeicherte Ansichten",
   "filters.library.noTypeHits.contacts":
     "Keine Ansichten oder Listen für Kontakte.",
   "filters.library.noTypeHits.companies":
@@ -22972,20 +23024,28 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.noTypeHits.deals": "Keine Ansichten oder Listen für Deals.",
   "filters.library.noTypeHits.leads": "Keine Ansichten oder Listen für Leads.",
   "filters.library.noTypeHits.projects": "Keine Listen für Projekte.",
-  "filters.library.truncated":
-    "Die ersten {limit} werden angezeigt. Suche, um die Liste einzugrenzen.",
-  "filters.library.listsFailed": "Die Listen konnten nicht geladen werden.",
+  "filters.library.truncatedViews_one":
+    "Nur {count} gespeicherte Ansicht wurde geladen.",
+  "filters.library.truncatedViews_other":
+    "Nur die ersten {count} gespeicherten Ansichten wurden geladen.",
+  "filters.library.truncatedLists_one":
+    "Nur {count} Liste wurde geladen. Suche, um den Rest zu finden.",
+  "filters.library.truncatedLists_other":
+    "Nur die ersten {count} Listen wurden geladen. Suche, um den Rest zu finden.",
+  "filters.library.readsFailed":
+    "Die gespeicherten Ansichten und Listen konnten nicht geladen werden",
+  "filters.library.readFailedCause":
+    "Versuche es gleich noch einmal und frage deinen Admin, wenn es weiter fehlschlägt.",
+  "filters.library.listsFailed": "Die Listen konnten nicht geladen werden",
   "filters.library.viewsFailed":
-    "Die gespeicherten Ansichten konnten nicht geladen werden.",
-  "filters.library.showArchived": "Archivierte Listen anzeigen",
-  "filters.library.hideArchived": "Archivierte Listen ausblenden",
+    "Die gespeicherten Ansichten konnten nicht geladen werden",
   "filters.library.firstRunTitle":
     "Noch keine gespeicherten Ansichten oder Listen",
   "filters.library.firstRunBody":
-    "Ein Filter findet Datensätze über ihre Felder. Speichere einen Filter als Ansicht für dich oder als Live-Liste, die andere finden können.",
+    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, auf eine von drei Arten:",
   "filters.library.viewsEmptyTitle": "Noch keine gespeicherten Ansichten",
   "filters.library.viewsEmptyBody":
-    "Ein Filter findet Datensätze über ihre Felder. Speichere einen Filter als Ansicht, um ihn wieder zu öffnen.",
+    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, als gespeicherte Ansicht:",
   "filters.objectLabel": "Datensatztyp",
   "filters.tab.contacts": "Kontakte",
   "filters.tab.companies": "Unternehmen",

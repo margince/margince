@@ -274,12 +274,12 @@ describe("an account's verbs", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: actions }));
     expect(menuVerbs()).toEqual([
-      en["connectors.tgbiz.changeReaders"],
-      en["chatplan.menu"],
-      en["connectors.business.replaceCredentials"],
-      en["connectors.capture.pause"],
       en["connectors.whatsapp.checkSetup"],
       en["connectors.business.setup"],
+      en["connectors.business.replaceCredentials"],
+      en["connectors.tgbiz.changeReaders"],
+      en["chatplan.menu"],
+      en["connectors.capture.pause"],
       en["connectors.business.retryEvents"],
       en["connectors.disconnect"],
     ]);

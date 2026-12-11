@@ -84,6 +84,11 @@ func pageFolder(ctx context.Context, r Reader, f Folder, at Token, mb Mailbox, s
 		id := Token{Folder: at.Folder, Message: seen}.String()
 		res.Scanned++
 		read++
+		if m.Damaged != nil {
+			res.Failed++
+			progress.Observed(ctx, res.Scanned, res.Captured, res.Skipped+res.Failed)
+			return nil //nolint:nilerr // a damaged message is counted as failed so the rest can still be read
+		}
 		captured, err := capture(ctx, m, mb, sink)
 		switch {
 		case err != nil && slices.Contains(skipIDs, id):
@@ -95,7 +100,7 @@ func pageFolder(ctx context.Context, r Reader, f Folder, at Token, mb Mailbox, s
 		default:
 			res.Skipped++
 		}
-		progress.Observed(ctx, res.Scanned, res.Captured, res.Skipped)
+		progress.Observed(ctx, res.Scanned, res.Captured, res.Skipped+res.Failed)
 		return nil
 	}
 	seeker, seeking := r.(Seeker)

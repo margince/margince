@@ -12,29 +12,33 @@ import {
 } from "./connectors.businessapi";
 import { SetupCheckDialog } from "./connectors.setupcheck";
 
+/** Checks an Official Account as the connect did. A check renews the pair,
+ *  and a refused one parks the account, so the list is read again after it. */
+export function useZaloCheck() {
+  const qc = useQueryClient();
+  return async (id: string) => {
+    try {
+      return await checkZaloSetup(id);
+    } finally {
+      void qc.invalidateQueries({ queryKey: businessAccountsKey("zalo-oa") });
+    }
+  };
+}
+
 /** Checks a connected Official Account as the connect did: Zalo renews its
- *  tokens and the pair opens the OA. A check renews the pair, and a refused
- *  one parks the account, so the row's list is read again after it. */
+ *  tokens and the pair opens the OA. */
 export function ZaloCheckDialog({
   account,
   onClose,
 }: Readonly<{ account: BusinessAccount; onClose: () => void }>) {
   const t = useT();
-  const qc = useQueryClient();
+  const check = useZaloCheck();
   return (
     <SetupCheckDialog
       name={account.name}
       checking={t("connectors.zalo.checking")}
       queryKey={["zalo-setup", account.id]}
-      run={async () => {
-        try {
-          return await checkZaloSetup(account.id);
-        } finally {
-          void qc.invalidateQueries({
-            queryKey: businessAccountsKey("zalo-oa"),
-          });
-        }
-      }}
+      run={() => check(account.id)}
       facts={(setup) => <ZaloSetupChecked setup={setup} />}
       onClose={onClose}
     />
@@ -43,7 +47,7 @@ export function ZaloCheckDialog({
 
 /** What the check proved, worded for an account already connected: whether
  *  this check renewed the pair, and the OA the pair opens. */
-function ZaloSetupChecked({ setup }: Readonly<{ setup: ZaloSetup }>) {
+export function ZaloSetupChecked({ setup }: Readonly<{ setup: ZaloSetup }>) {
   const t = useT();
   return (
     <Checklist>

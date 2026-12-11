@@ -517,9 +517,10 @@ export const BusinessMessagingIdentities: Story = {
           customer_id: "9007199254740993123",
           username: "demo_buyer",
         },
+        { provider: "whatsapp", customer_id: "491701234567" },
         {
           provider: "whatsapp",
-          customer_id: "demo-opaque-user",
+          customer_id: "DE.1473427314327882",
           account_scope: "90071450001",
         },
         {

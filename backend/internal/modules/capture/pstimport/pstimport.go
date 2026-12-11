@@ -44,6 +44,9 @@ type Message struct {
 	FolderSpecial string
 	ReceivedAt    time.Time
 	MIME          []byte
+	// Damaged is set, with no MIME, when the file cannot yield this message.
+	// The walk goes on, so one bad message does not stop the rest.
+	Damaged error
 }
 
 // Reader is the seam onto the file reader. Walk calls fn for each message of

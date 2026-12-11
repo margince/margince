@@ -12,14 +12,24 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-func TestAFileRunNamesItsFileFromItsSource(t *testing.T) {
+func TestAFileRunNamesItsFileRefAndFoldersFromItsSource(t *testing.T) {
 	t.Parallel()
-	if got := fileNameOf(json.RawMessage(`{"file":"k.pst","name":"archive.pst"}`)); got == nil || *got != "archive.pst" {
-		t.Errorf("name = %v, want archive.pst", got)
+	var run BackfillRun
+	setFileSource(&run, json.RawMessage(`{"file":"ws/u/ref-9.pst","name":"archive.pst","folders":[11,12]}`))
+	if run.FileName == nil || *run.FileName != "archive.pst" {
+		t.Errorf("name = %v, want archive.pst", run.FileName)
 	}
-	for _, source := range []string{`{"file":"k.pst"}`, `not json`, ``} {
-		if got := fileNameOf(json.RawMessage(source)); got != nil {
-			t.Errorf("source %q gave a name %q, want none", source, *got)
+	if run.FileRef == nil || *run.FileRef != "ref-9" {
+		t.Errorf("ref = %v, want ref-9", run.FileRef)
+	}
+	if len(run.FolderIDs) != 2 || run.FolderIDs[0] != "11" || run.FolderIDs[1] != "12" {
+		t.Errorf("folders = %v, want [11 12]", run.FolderIDs)
+	}
+	for _, source := range []string{`not json`, ``} {
+		var none BackfillRun
+		setFileSource(&none, json.RawMessage(source))
+		if none.FileName != nil || none.FileRef != nil {
+			t.Errorf("source %q gave a name or ref, want none", source)
 		}
 	}
 }

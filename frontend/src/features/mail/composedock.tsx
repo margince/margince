@@ -54,18 +54,15 @@ function DockedLauncher({
   props,
 }: Readonly<{ dock: ComposeDock; props: ComposeProps }>) {
   const id = useId();
-  const latest = useRef(props);
-  useEffect(() => {
-    latest.current = props;
-  });
   const { open } = props;
   useEffect(() => {
-    if (open) {
-      dock.show({ id, props: latest.current });
-    } else {
-      dock.hide(id);
-    }
+    if (!open) dock.hide(id);
   }, [open, dock, id]);
+  // Every render while open, so what the caller settles after opening, such
+  // as a read that lifts a hold on Send, reaches the docked window.
+  useEffect(() => {
+    if (open) dock.show({ id, props });
+  });
   return null;
 }
 
@@ -85,8 +82,7 @@ export function ComposeDockProvider({
     () => ({
       show: (entry) => {
         const before = current.current;
-        if (before?.id === entry.id) return;
-        before?.props.onClose();
+        if (before && before.id !== entry.id) before.props.onClose();
         current.current = entry;
         setDocked(entry);
       },
