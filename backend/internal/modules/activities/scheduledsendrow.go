@@ -10,9 +10,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// originKindReply is the origin of a message that answers a conversation.
+const originKindReply = "reply"
+
 func originKind(o SendOrigin) string {
 	if o.isReply() {
-		return "reply"
+		return originKindReply
 	}
 	return "account"
 }

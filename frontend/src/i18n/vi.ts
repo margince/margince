@@ -7878,7 +7878,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.firstDay.turnOn": "Bật chuẩn bị qua đêm",
   "brief.firstDay.briefLater":
     "Bản tin sáng của bạn sẽ hiện trên Trang chủ khi đã được chuẩn bị.",
-  "brief.firstDay.setup": "Việc cần thiết lập tiếp theo",
   "extensionReports.withheld": "Đã ẩn: quá ít bản ghi để hiển thị",
   "extensionReports.unavailable": "Không tải được báo cáo này.",
   "extensionReports.empty": "Chưa có gì để hiển thị.",
@@ -8042,31 +8041,89 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.action": "Nhập vCard",
   "vcardImport.title": "Nhập danh thiếp",
   "vcardImport.fileLabel": "Tệp vCard hoặc ảnh danh thiếp",
-  "vcardImport.whichFile":
-    "Tệp .vcf (danh bạ xuất từ điện thoại hoặc ứng dụng email), hoặc ảnh chụp một hay nhiều danh thiếp. vCard do chính người đó cung cấp nên được nhập ngay, không cần duyệt. Ảnh do AI đọc và có thể sai, nên mỗi danh thiếp đọc từ ảnh đều chờ bạn duyệt.",
-  "vcardImport.choose": "Chọn tệp hoặc ảnh",
-  "vcardImport.working": "Đang đọc danh thiếp…",
-  "vcardImport.noCards": "Tệp này không chứa danh thiếp nào.",
+  "vcardImport.fileLabelVcard": "Tệp vCard",
+  "vcardImport.acceptsVcard": "Chỉ nhận tệp .vcf",
+  "vcardImport.dropVcard": "Thả tệp vCard vào đây",
+  "vcardImport.accepts": ".vcf, JPG, PNG, GIF hoặc WebP",
+  "vcardImport.drop": "Thả tệp vCard hoặc ảnh danh thiếp vào đây",
+  "vcardImport.choose": "hoặc chọn tệp",
+  "vcardImport.ways": "Cách nhập từng loại tệp",
+  "vcardImport.way.vcard": "Tệp vCard (.vcf)",
+  "vcardImport.way.vcardBody":
+    "Được nhập ngay, vì vCard do chính chủ danh thiếp cung cấp.",
+  "vcardImport.way.vcardBadge": "Không cần duyệt",
+  "vcardImport.way.photo": "Ảnh danh thiếp",
+  "vcardImport.way.photoBody":
+    "Margince đọc tối đa {max} danh thiếp trong một ảnh. Kết quả đọc có thể sai, nên mỗi danh thiếp sẽ chờ bạn duyệt trong Danh sách công việc.",
+  "vcardImport.way.photoBadge": "Cần duyệt",
+  "vcardImport.way.photoCompany":
+    "Ảnh danh thiếp không được gắn vào công ty nào.",
+  "vcardImport.way.photoCompanyLink": "Nhập ảnh từ danh sách liên hệ.",
+  "vcardImport.readingPhoto": "Đang đọc ảnh…",
+  "vcardImport.readingPhotoBody": "Việc này có thể mất một lúc.",
+  "vcardImport.readingFile": "Đang nhập {name}…",
+  "vcardImport.photoAlt": "Ảnh danh thiếp: {name}",
+  "vcardImport.leaveBody":
+    "Việc nhập vẫn tiếp tục, nhưng kết quả sẽ không hiển thị lại.",
+  "vcardImport.noCards":
+    "Tệp này không có danh thiếp nào. Kiểm tra xem đây có phải tệp .vcf xuất từ điện thoại hoặc ứng dụng email không.",
+  "vcardImport.csvImport": "Nhập bảng tính dạng CSV",
   "vcardImport.failed": "Danh thiếp chưa được nhập.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince đọc ảnh JPEG, PNG, GIF và WebP. Hãy lưu mọi ảnh khác, chẳng hạn ảnh HEIC hoặc HEIF, thành JPEG hoặc PNG rồi tải ảnh đó lên.",
+  "vcardImport.photoRefused.tooLarge":
+    "Ảnh quá lớn để đọc. Hãy gửi ảnh nhỏ hơn.",
+  "vcardImport.photoRefused.notReadable":
+    "Không thể đọc ảnh. Hãy thử chụp danh thiếp rõ nét hơn. Nếu không thể đọc ảnh nào, hãy liên hệ quản trị viên để thiết lập mô hình có thể đọc hình ảnh.",
+  "vcardImport.photoRefused.tooManyCards":
+    "Ảnh có hơn {max} danh thiếp. Hãy chụp ít danh thiếp hơn mỗi lần.",
+  "vcardImport.photoRefused.noCards":
+    "Không thể đọc danh thiếp nào trong ảnh. Hãy thử ảnh rõ nét và đủ sáng hơn.",
+  "vcardImport.photoRefused.noModel":
+    "Bản cài đặt này chưa có mô hình đọc ảnh. Hãy nhập tệp .vcf, hoặc liên hệ quản trị viên để thiết lập mô hình.",
+  "vcardImport.total_one": "{count} danh thiếp",
+  "vcardImport.total_other": "{count} danh thiếp",
+  "vcardImport.count.created_one": "Đã thêm {count}",
+  "vcardImport.count.created_other": "Đã thêm {count}",
+  "vcardImport.count.updated_one": "Đã cập nhật {count}",
+  "vcardImport.count.updated_other": "Đã cập nhật {count}",
+  "vcardImport.count.needsReview_one": "{count} có thể là bản trùng",
+  "vcardImport.count.needsReview_other": "{count} có thể là bản trùng",
+  "vcardImport.count.proposed_one": "{count} đang chờ duyệt",
+  "vcardImport.count.proposed_other": "{count} đang chờ duyệt",
+  "vcardImport.count.skipped_one": "Đã bỏ qua {count}",
+  "vcardImport.count.skipped_other": "Đã bỏ qua {count}",
   "vcardImport.outcome.created": "Đã thêm",
   "vcardImport.outcome.updated": "Đã cập nhật",
   "vcardImport.outcome.needsReview": "Có thể là bản trùng",
   "vcardImport.outcome.proposed": "Đang chờ duyệt",
   "vcardImport.outcome.skipped": "Đã bỏ qua",
+  "vcardImport.tally.imported_one": "Đã nhập {count} trường",
+  "vcardImport.tally.imported_other": "Đã nhập {count} trường",
+  "vcardImport.tally.replaced_one": "{count} đã thay",
+  "vcardImport.tally.replaced_other": "{count} đã thay",
+  "vcardImport.tally.kept_one": "{count} giữ nguyên",
+  "vcardImport.tally.kept_other": "{count} giữ nguyên",
+  "vcardImport.fieldsOf": "Các trường trên danh thiếp của {name}",
   "vcardImport.field.imported": "Đã nhập",
-  "vcardImport.field.replaced": "Đã thay, có thể khôi phục giá trị cũ",
+  "vcardImport.field.replaced": "Đã thay",
+  "vcardImport.field.restorable":
+    "Có thể khôi phục giá trị cũ của trường đã thay.",
   "vcardImport.field.kept": "Giữ giá trị trong hồ sơ",
-  "vcardImport.field.notInCard": "Không có trong thẻ",
-  "vcardImport.next": "vCard tiếp theo",
+  "vcardImport.field.notInCard": "Không có trên danh thiếp:",
+  "vcardImport.next": "Nhập thêm",
+  "vcardImport.done": "Xong",
   "vcardImport.staged_one":
-    "{count} danh thiếp đang chờ phản hồi trong Danh sách công việc. Danh thiếp chưa trả lời sẽ hết hạn sau 30 ngày.",
+    "{count} danh thiếp đang chờ bạn phản hồi trong Danh sách công việc",
   "vcardImport.staged_other":
-    "{count} danh thiếp đang chờ phản hồi trong Danh sách công việc. Danh thiếp chưa trả lời sẽ hết hạn sau 30 ngày.",
+    "{count} danh thiếp đang chờ bạn phản hồi trong Danh sách công việc",
+  "vcardImport.staged.expiry":
+    "Danh thiếp chưa được phản hồi sẽ hết hạn sau 30 ngày.",
   "vcardImport.staged.open": "Mở Danh sách công việc",
-  "vcardImport.forCompany": "Liên hệ tạo từ các thẻ này làm việc tại",
+  "vcardImport.forCompany": "Liên hệ mới được gắn vào công ty",
   "vcardImport.companyPhotoTitle": "Ảnh không được gắn vào công ty",
   "vcardImport.companyPhoto":
-    "Thẻ đọc từ ảnh chờ bạn duyệt và không được gắn vào công ty nào. Hãy chọn tệp .vcf ở đây, hoặc nhập ảnh từ danh sách liên hệ.",
+    "Danh thiếp đọc từ ảnh chờ bạn duyệt và không được gắn vào công ty nào. Hãy chọn tệp .vcf ở đây, hoặc nhập ảnh từ danh sách liên hệ.",
   "create.quickCapture": "Ghi nhanh",
   "create.quickCaptureSaved": "Đã lưu {name}",
   "create.company": "Công ty mới",
@@ -8650,7 +8707,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.businessReply.no_reply_right":
     "Chủ tài khoản chưa cho phép trả lời từ đây. Hãy trả lời trong ứng dụng nhắn tin.",
   "compose.businessReply.window_closed":
-    "Chỉ có thể trả lời từ đây trong 24 giờ kể từ tin nhắn cuối cùng của khách hàng. Hãy trả lời trong ứng dụng nhắn tin.",
+    "Không có tin nhắn nào của khách hàng đủ gần để trả lời từ đây. Bạn có thể trả lời khi khách hàng nhắn lại.",
   "compose.businessReply.account_offline":
     "Tài khoản doanh nghiệp này chưa được kết nối, nên không thể gửi trả lời thay tài khoản.",
   "invitation.answer.label": "Trả lời lời mời",
@@ -13196,6 +13253,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.foldersTitle": "Thư mục bổ sung",
   "backfill.foldersNote":
     "Hộp thư đến và Thư đã gửi luôn được đọc. Chọn thêm thư mục nếu muốn. Nếu không chọn, việc nhập đọc các thư mục quản trị viên đã đặt; chọn thư mục sẽ thay thế chúng. Số lượng bên dưới theo lựa chọn của bạn.",
+  "backfill.foldersPartial":
+    "Danh sách này chưa đầy đủ: hộp thư có nhiều thư mục hơn số đọc được, nên thư mục bạn tìm có thể không có ở đây.",
+  "backfill.foldersFailed":
+    "Không tải được danh sách thư mục. Nếu không chọn thư mục nào, việc nhập đọc các thư mục quản trị viên đã đặt. Hãy thử lại để chọn thư mục.",
+  "backfill.foldersRetry": "Thử lại",
   "backfill.folderOption": "{path} · {size} tổng cộng",
   "backfill.costFloorNote": "Chi phí có thể cao hơn nếu có nhiều email hơn.",
   "backfill.window3m": "3 tháng",
@@ -13279,6 +13341,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đây không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst xuất từ Outlook.",
   "backfill.pstError.ansi":
     "Đây là tệp ANSI cũ, chỉ định dạng Unicode được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới, sao chép email vào đó rồi xuất tệp này.",
+  "backfill.pstError.fourK":
+    "Tệp này dùng định dạng trang 4K mới hơn, hiện chưa được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới ở định dạng Unicode, sao chép email vào đó rồi xuất tệp này.",
   "backfill.pstError.encrypted":
     "Tệp này được bảo vệ bằng mật khẩu hoặc đã mã hóa. Hãy gỡ bảo vệ trong Outlook rồi xuất lại.",
   "backfill.pstError.damaged":
@@ -14187,9 +14251,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Có tin nhắn đến lúc {time}, chưa lưu trả lời nào từ ứng dụng",
   "addChannel.whatsapp.echoAsk":
     "Trong ứng dụng WhatsApp Business, hãy trả lời tin nhắn thử. Bỏ qua bước này nếu số không có trong ứng dụng.",
+  "addChannel.whatsapp.echoAppLink": "Mở WhatsApp Web",
   "addChannel.whatsapp.echoMissing":
     "Meta chỉ gửi tin trả lời từ ứng dụng khi webhook của ứng dụng Meta đăng ký smb_message_echoes. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi trả lời lại.",
   "addChannel.zalo.echoAsk": "Trong OA Admin chat, hãy trả lời tin nhắn thử.",
+  "addChannel.zalo.echoAppLink": "Mở OA Admin chat",
   "addChannel.zalo.echoMissing":
     "Zalo chỉ gửi tin trả lời từ OA Admin khi webhook của ứng dụng Zalo bật các sự kiện cho tin nhắn OA gửi, như oa_send_text. Hãy bật chúng tại Webhook trong Zalo for Developers, rồi trả lời lại.",
   "addChannel.bot.choice":
@@ -14272,6 +14338,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một lượt kiểm tra với mã xác minh của số này đã đến Margince lúc {time}",
   "addChannel.whatsapp.verifiedHelp":
     "Margince đã trả lời lượt kiểm tra. Meta gửi một lượt khi lưu Callback URL, và chỉ gửi tin nhắn khi trường messages đã được đăng ký.",
+  "addChannel.whatsapp.webhookAgain": "Nhập lại webhook trong Meta",
   "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
@@ -15536,6 +15603,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "buyer.docs.downloadShort": "Tải xuống",
   "buyer.poweredBy": "Chạy trên",
   "buyer.poweredByMargince": "Chạy trên Margince",
+  "roomtab.noneReadOnly":
+    "Deal này không có Deal Room đang mở. Hãy nhờ đồng nghiệp có quyền sửa deal mở một Deal Room.",
   "roomtab.documents": "Tài liệu",
   "roomtab.welcomeEmpty":
     "Chưa có lời chào. Đây là đoạn đầu tiên người mua đọc.",
@@ -16149,6 +16218,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "audit.kind.chat_member_room": "Liên kết trò chuyện riêng",
   "audit.kind.chat_post_item": "Cập nhật kênh",
   "audit.kind.chat_root": "Cuộc trò chuyện kênh",
+  "audit.kind.comms_outbound": "Gửi email đi",
   "audit.kind.chat_send_attempt": "Lần gửi tin nhắn",
   "audit.kind.chat_team_installation": "Ứng dụng Teams",
   "audit.kind.chat_team_thread": "Tham chiếu trò chuyện Teams",
@@ -18172,7 +18242,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "license.locked.pageTitle": "Giấy phép không hợp lệ",
   "license.locked.title": "Giấy phép Margince của bạn không còn hiệu lực",
   "license.locked.body":
-    "Giấy phép đã hết hạn hoặc bị từ chối, nên Margince đang bị khóa và tác vụ nền đang tạm dừng cho đến khi có giấy phép hợp lệ. Dữ liệu của bạn vẫn được giữ nguyên, không có gì bị xóa.",
+    "Giấy phép đã hết hạn hoặc bị từ chối, nên Margince đang bị khóa và tác vụ nền đang tạm dừng cho đến khi có giấy phép hợp lệ. Khi giấy phép hết hạn, Margince chỉ cho phép xem trong 10 ngày rồi mới khóa. Dữ liệu của bạn vẫn được giữ nguyên, không có gì bị xóa.",
+  "license.readOnly.title": "Giấy phép Margince của bạn đã hết hạn",
+  "license.readOnly.body":
+    "Margince đang ở chế độ chỉ xem: bạn có thể mở hồ sơ và xuất dữ liệu, nhưng không thể thay đổi. Margince sẽ khóa vào {date}.",
+  "license.readOnly.admin":
+    "Gia hạn giấy phép với đội ngũ Margince, sau đó đặt khóa mới và kiểm tra trong {tab}. Margince mở khóa sau khi kiểm tra, và các tác vụ nền chạy lại sau khoảng 15 phút.",
+  "license.readOnly.member": "Liên hệ quản trị viên để gia hạn giấy phép.",
+  "license.readOnly.refused":
+    "Margince đang ở chế độ chỉ xem vì giấy phép đã hết hạn. Gia hạn giấy phép sẽ kết thúc tình trạng này.",
   "license.locked.graceUntil":
     "Giấy phép đã hết hạn vào {expiry}. Thời gian ân hạn kết thúc vào {graceUntil}, sau ngày đó bước kiểm tra giấy phép sẽ từ chối giấy phép này.",
   "common.licenseLapsed":
@@ -18945,8 +19023,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.reminder.title": "Hoàn tất thiết lập",
   "setup.reminder.hide": "Ẩn đến lần đăng nhập sau",
   "setup.step.mail": "Kết nối email",
+  "setup.step.connect": "Kết nối email và lịch",
+  "setup.step.region": "Chọn ngôn ngữ và múi giờ",
+  "setup.caption.region": "Màn hình, thời gian và lịch hẹn sẽ theo đó.",
+  "setup.action.region": "Chọn",
+  "setup.step.regionDone": "Đã lưu ngôn ngữ và múi giờ của bạn.",
+  "setup.later": "Khi bạn có thời gian",
   "setup.step.connectedAs": "{address}, tài khoản {provider}",
-  "setup.step.calendar": "Kết nối lịch",
   "setup.step.voiceDone": "Bản nháp giờ đã giống giọng bạn.",
   "setup.step.booking": "Bật liên kết đặt lịch",
   "setup.step.bookingDone": "Khách hàng có thể đặt lịch với bạn.",
@@ -18954,20 +19037,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.action.calendar": "Kết nối lịch",
   "setup.action.voice": "Thêm mẫu",
   "setup.action.booking": "Bật",
-  "setup.step.timezone": "Chọn nơi bạn làm việc",
-  "setup.caption.timezone":
-    "Chọn múi giờ của bạn. Thời gian, lịch hẹn và email sẽ theo múi giờ này.",
-  "setup.action.timezone": "Chọn nơi",
-  "setup.step.timezoneDone": "Giờ theo {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Múi giờ của bạn đã chọn.",
-  "setup.step.language": "Chọn ngôn ngữ",
-  "setup.caption.language": "Margince hiện màn hình bằng ngôn ngữ này.",
-  "setup.action.language": "Chọn ngôn ngữ",
-  "setup.step.languageDone": "Đã lưu ngôn ngữ của bạn.",
-  "setup.step.permissions": "Xem quyền truy cập của Margince",
-  "setup.caption.permissions": "Margince đọc gì, ghi gì và cách hoàn tác.",
-  "setup.action.permissions": "Xem",
-  "setup.step.permissionsDone": "Bạn đã đọc Margince được làm gì.",
   "account.keepChoice": "Giữ {value}",
   "setup.permissions.title": "Margince đọc và ghi gì",
   "setup.permissions.reads":
@@ -18977,7 +19046,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.permissions.undo":
     "Những gì Margince thay đổi hiện trong Danh sách công việc, mục Margince đã làm giúp bạn. Bạn hoàn tác phần lớn thay đổi ở đó.",
   "setup.permissions.confirm": "Đã hiểu",
-  "setup.permissions.later": "Để sau",
   "settings.home.setup.title": "Thiết lập của bạn",
   "connectors.tile.notSetUp": "Chưa thiết lập",
   "connectors.tile.askAdmin":
@@ -20182,7 +20250,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "inquiry.review": "Xem lại cách xử lý",
   "inquiry.stillNeeded": "Bắt buộc: {fields}",
   "inquiry.pausedConversionWarning":
-    "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Nếu lưu ở trạng thái tạm dừng, yêu cầu mới sẽ chưa có việc tự động cho đến khi bạn bật kế hoạch.",
+    "Lưu kế hoạch này sẽ thay thế cách xử lý lead trước đây của biểu mẫu. Khi kế hoạch đang tạm dừng, yêu cầu mới sẽ không có việc tự động.",
+  "inquiry.save": "Lưu",
+  "inquiry.pause": "Tạm dừng cách xử lý này",
   "inquiry.savePaused": "Lưu và tạm dừng",
   "chatplan.menu": "Xử lý cuộc trò chuyện",
   "chatplan.defaultName": "Xử lý cuộc trò chuyện · {name}",
@@ -20193,6 +20263,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhận việc trả lời khi cả đồng nghiệp phụ trách khách hàng lẫn các đồng nghiệp đã chọn đều không nhận được. Nếu điều phối viên cũng không nhận được, việc sẽ ở hàng chưa giao.",
   "chatplan.dueDays": "Số ngày lịch sau tin nhắn",
   "chatplan.readersOnly": "Chỉ chọn được thành viên của nhóm đọc {team}.",
+  "chatplan.factOne":
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì cho {name}",
+  "chatplan.factRotate_one":
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì luân phiên giữa {count} đồng nghiệp",
+  "chatplan.factRotate_other":
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì luân phiên giữa {count} đồng nghiệp",
+  "chatplan.factCoordinator":
+    "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì {name} xem trước",
+  "chatplan.factUnavailable":
+    "Cách xử lý cuộc trò chuyện có đồng nghiệp không còn khả dụng",
+  "chatplan.factPaused": "Cách xử lý cuộc trò chuyện đang tạm dừng",
+  "chatplan.factNone": "Chưa có cách xử lý cuộc trò chuyện",
   "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":
@@ -21367,7 +21449,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.deals.noClose": "Chưa có ngày chốt",
   "contact.deals.untitled": "Deal chưa có tên",
   "contact.deals.noStage": "Chưa có giai đoạn",
-  "contact.deals.seatEnded": "Không còn tham gia cơ hội này",
+  "contact.deals.seatEnded": "Không còn tham gia deal này",
+  "contact.deals.editSeat": "Sửa vai trò trong deal {deal}",
   "contact.meetings.upcoming": "Sắp tới",
   "contact.meetings.past": "Đã diễn ra",
   "contact.meetings.noneBooked": "Chưa có cuộc họp nào sắp tới.",
@@ -22364,7 +22447,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Giờ đã hẹn đã qua. Khi xác nhận, bạn chọn gửi ngay hoặc vào một thời điểm mới.",
   "sched.held.sendRefused":
     "Một bước kiểm tra đã chặn tin nhắn này khi đến giờ gửi. Không có gì được gửi.",
-  "sched.inZone": "theo giờ {zone}",
+  "sched.alsoInZone": "({time} theo giờ {zone})",
   "sched.recipientsUnknown":
     "Tin nh\u1eafn n\u00e0y kh\u00f4ng c\u00f3 ng\u01b0\u1eddi nh\u1eadn",
   "sched.recipientsMore": "{first} và {count} người khác",
@@ -22423,6 +22506,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
   "sched.unconfirmed": "Chưa xác nhận. {outcome}",
   "sched.status.notSent": "Ch\u01b0a g\u1eedi",
+  "sched.notSentYet":
+    "Chưa gửi. Margince sẽ thử lại (đã thử {attempt}/{max} lần).",
+  "sched.notSentYetFirst": "Chưa gửi. Lần thử đầu tiên đang chờ.",
+  "sched.status.notSentYet": "Chưa gửi",
+  "sched.retryNow": "Th\u1eed l\u1ea1i ngay",
+  "sched.retryNowFor": "Th\u1eed l\u1ea1i ngay: {subject}",
+  "sched.cancelSending": "H\u1ee7y g\u1eedi",
+  "sched.cancelSendingFor": "H\u1ee7y g\u1eedi: {subject}",
+  "sched.retryingNow":
+    "Lần thử tiếp theo đã vào hàng và chạy ngay. Dòng này cho biết kết quả.",
+  "sched.sendingCancelled":
+    "\u0110\u00e3 d\u1eebng. Th\u01b0 \u0111\u00e3 quay v\u1ec1 b\u1ea3n nh\u00e1p c\u1ee7a b\u1ea1n.",
   "sched.sendAgain": "G\u1eedi l\u1ea1i",
   "sched.sendAgainFor": "G\u1eedi l\u1ea1i: {subject}",
   "sched.sentAgain":
@@ -22473,6 +22568,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Ch\u01b0a c\u00f3 h\u1ed9p th\u01b0 n\u00e0o \u0111\u01b0\u1ee3c k\u1ebft n\u1ed1i \u0111\u1ec3 g\u1eedi. H\u00e3y k\u1ebft n\u1ed1i h\u1ed9p th\u01b0 trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.cannotSend":
     "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. H\u00e3y k\u1ebft n\u1ed1i m\u1ed9t h\u1ed9p th\u01b0 g\u1eedi \u0111\u01b0\u1ee3c trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
+  "deliveryReason.replyWindowClosed":
+    "Thời hạn trả lời khách hàng đã hết trước khi tin trả lời này được gửi đi. Hãy trả lời lại khi khách hàng nhắn tiếp.",
   "deliveryReason.sharedMailbox":
     "B\u1ea1n kh\u00f4ng c\u00f2n \u0111\u1ecdc h\u1ed9p th\u01b0 chung m\u00e0 email tr\u1ea3 l\u1eddi n\u00e0y thu\u1ed9c v\u1ec1, ho\u1eb7c h\u1ed9p th\u01b0 \u0111\u00f3 \u0111\u00e3 t\u1eaft tr\u1ea3 l\u1eddi. H\u00e3y li\u00ean h\u1ec7 qu\u1ea3n tr\u1ecb vi\u00ean r\u1ed3i vi\u1ebft l\u1ea1i email tr\u1ea3 l\u1eddi.",
   "deliveryReason.senderInactive":

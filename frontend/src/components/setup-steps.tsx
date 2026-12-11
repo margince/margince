@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "../design-system/atoms";
 import { Checklist, ChecklistStep } from "../design-system/checklist";
-import { ConfirmModal } from "../design-system/confirmmodal";
+import { Heading } from "../design-system/heading";
+import { Modal } from "../design-system/modal";
 import { StatusBadge } from "../design-system/statusbadge";
 import { accountNameOf } from "../format/connectorprovider";
 import { formatNumber } from "../format/format";
@@ -14,61 +15,68 @@ import { deferralDetail } from "../lib/deferral-detail";
 import { navigate } from "../lib/router";
 import { settingsHref } from "../lib/settingsrouting";
 import {
+  type ConnectPart,
   type SetupStep,
   type SetupStepId,
   stepDials,
 } from "../lib/setup-checklist";
-import { usePermissionsSeen } from "../lib/setup-permissions";
 import {
   VOICE_FOCUS_PARAM,
   type VoiceSetupState,
   voiceFocusFor,
 } from "../lib/voice-setup";
 
+type Copy = MessageKey | Readonly<Record<ConnectPart, MessageKey>>;
+
 const TITLE: Readonly<Record<SetupStepId, MessageKey>> = {
   model: "setup.step.model",
-  mail: "setup.step.mail",
-  calendar: "setup.step.calendar",
-  timezone: "setup.step.timezone",
-  language: "setup.step.language",
-  permissions: "setup.step.permissions",
+  connect: "setup.step.connect",
+  region: "setup.step.region",
   ai: "setup.step.ai",
   voice: "setup.step.writingVoice",
   booking: "setup.step.booking",
 };
 
-const ACTION: Readonly<Record<SetupStepId, MessageKey>> = {
+const ACTION: Readonly<Record<SetupStepId, Copy>> = {
   model: "setup.action.model",
-  mail: "setup.action.mail",
-  calendar: "setup.action.calendar",
-  timezone: "setup.action.timezone",
-  language: "setup.action.language",
-  permissions: "setup.action.permissions",
+  connect: { mail: "setup.action.mail", calendar: "setup.action.calendar" },
+  region: "setup.action.region",
   ai: "setup.action.ai",
   voice: "setup.action.voice",
   booking: "setup.action.booking",
 };
 
-// What a finished step says when no connection names it.
 const DONE: Partial<Record<SetupStepId, MessageKey>> = {
-  language: "setup.step.languageDone",
-  permissions: "setup.step.permissionsDone",
+  region: "setup.step.regionDone",
   model: "setup.step.modelDone",
   voice: "setup.step.voiceDone",
 };
 
-// What a step says while it is still to do, when no reason overrides it.
-const WHY: Readonly<Record<SetupStepId, MessageKey>> = {
+const WHY: Readonly<Record<SetupStepId, Copy>> = {
   model: "setup.caption.model",
-  mail: "setup.caption.mail",
-  calendar: "setup.caption.calendar",
-  timezone: "setup.caption.timezone",
-  language: "setup.caption.language",
-  permissions: "setup.caption.permissions",
+  connect: { mail: "setup.caption.mail", calendar: "setup.caption.calendar" },
+  region: "setup.caption.region",
   ai: "setup.caption.ai",
   voice: "setup.caption.voiceSamples",
   booking: "setup.caption.booking",
 };
+
+const RECONNECT: Readonly<Record<ConnectPart, MessageKey>> = {
+  mail: "setup.caption.mailReconnect",
+  calendar: "setup.caption.calendarReconnect",
+};
+
+// The connect step's copy follows whichever half is still open.
+function copyFor(copy: Copy, step: SetupStep): MessageKey {
+  return typeof copy === "string" ? copy : copy[step.connect?.part ?? "mail"];
+}
+
+// A mailbox without a calendar to ask for is only a mail step.
+function titleKey(step: SetupStep): MessageKey {
+  return step.id === "connect" && step.connect?.withCalendar === false
+    ? "setup.step.mail"
+    : TITLE[step.id];
+}
 
 const REASON: Readonly<
   Record<Exclude<SetupStep["reason"], "needsReconnect" | null>, MessageKey>
@@ -144,11 +152,9 @@ function voiceCaption(t: Translator, locale: Locale, step: SetupStep): string {
 
 function reasonKey(step: SetupStep): MessageKey {
   if (step.reason === "needsReconnect") {
-    return step.id === "mail"
-      ? "setup.caption.mailReconnect"
-      : "setup.caption.calendarReconnect";
+    return RECONNECT[step.connect?.part ?? "mail"];
   }
-  return step.reason ? REASON[step.reason] : WHY[step.id];
+  return step.reason ? REASON[step.reason] : copyFor(WHY[step.id], step);
 }
 
 function doneCaption(t: Translator, step: SetupStep): string {
@@ -157,11 +163,6 @@ function doneCaption(t: Translator, step: SetupStep): string {
     return step.account.label
       ? t("setup.step.connectedAs", { address: step.account.label, provider })
       : provider;
-  }
-  if (step.id === "timezone") {
-    return step.zone
-      ? t("setup.step.timezoneDone", { zone: step.zone })
-      : t("setup.step.timezoneDoneUnnamed");
   }
   if (step.id === "ai") {
     const name = step.agent?.name;
@@ -198,7 +199,7 @@ export function SetupSteps({
   return (
     <Checklist count={count}>
       {steps.map((step) => {
-        const title = t(TITLE[step.id]);
+        const title = t(titleKey(step));
         // A blocked step waits on somebody else: the caption names who.
         if (
           step.state === "waiting" ||
@@ -230,14 +231,6 @@ export function SetupSteps({
 function StepAction({ step }: Readonly<{ step: SetupStep }>) {
   const t = useT();
   // Kept mounted once done, so the dialog can close and hand focus back.
-  if (step.id === "permissions") {
-    return (
-      <PermissionsAction
-        primary={step.state === "current"}
-        done={step.state === "done"}
-      />
-    );
-  }
   if (step.state === "done") {
     // The step title already carries the state as a word for a screen reader.
     return (
@@ -282,57 +275,49 @@ function StepAction({ step }: Readonly<{ step: SetupStep }>) {
       {t(
         step.reason === "needsReconnect"
           ? "connectors.reconnect"
-          : ACTION[step.id],
+          : copyFor(ACTION[step.id], step),
       )}
     </Button>
   );
 }
 
-// What Margince reads and writes, said in a dialog over wherever the checklist
-// is drawn. Pressing "Got it" is what marks the step done.
-function PermissionsAction({
-  primary,
-  done,
-}: Readonly<{ primary: boolean; done: boolean }>) {
+/** What Margince reads and writes, said in a dialog over the checklist. */
+export function PermissionsLink() {
   const t = useT();
-  const { markSeen } = usePermissionsSeen();
+  const titleId = useId();
   const [open, setOpen] = useState(false);
-  // The button is replaced by the done badge on "Got it", so focus returns to
-  // this wrapper, which stays.
-  const holder = useRef<HTMLSpanElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <span ref={holder} tabIndex={-1}>
-      {done ? (
-        <span aria-hidden="true">
-          <StatusBadge kind="done" label={t("checklist.stepDone")} />
-        </span>
-      ) : (
-        <Button
-          variant={primary ? "primary" : undefined}
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-        >
-          {t("setup.action.permissions")}
-        </Button>
-      )}
-      <ConfirmModal
-        returnFocusTo={() => holder.current}
+    <>
+      <Button
+        ref={trigger}
+        variant="link"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {t("setup.permissions.title")}
+      </Button>
+      <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title={t("setup.permissions.title")}
-        confirmLabel={t("setup.permissions.confirm")}
-        cancelLabel={t("setup.permissions.later")}
-        onConfirm={() => {
-          markSeen();
-          setOpen(false);
-        }}
+        labelledBy={titleId}
+        intent="confirm"
+        returnFocusTo={() => trigger.current}
       >
+        <Heading size="large" className="t-h2 modal-title">
+          <span id={titleId}>{t("setup.permissions.title")}</span>
+        </Heading>
         <ul className="form-stack">
           <li>{t("setup.permissions.reads")}</li>
           <li>{t("setup.permissions.writes")}</li>
           <li>{t("setup.permissions.undo")}</li>
         </ul>
-      </ConfirmModal>
-    </span>
+        <div className="actions">
+          <Button variant="primary" onClick={() => setOpen(false)}>
+            {t("setup.permissions.confirm")}
+          </Button>
+        </div>
+      </Modal>
+    </>
   );
 }

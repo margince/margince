@@ -102,12 +102,17 @@ func (c ChatSenders) For(ctx context.Context, provider string, connection ids.UU
 	return sender, auth, err
 }
 
+// chatLinkSendsSQL is "link may send now": connected, and a Telegram Business
+// link still holds the owner's right to reply. It binds @business.
+func chatLinkSendsSQL(link string) string {
+	return storekit.BusinessLinkLiveSQL(link) + " AND (" + link + ".provider<>@business OR " + storekit.BusinessLinkMayReplySQL(link) + ")"
+}
+
 // liveChatAccountTx reads a connected account.
 func liveChatAccountTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) (sendAccount, error) {
 	var acct sendAccount
 	err := tx.QueryRow(ctx, `SELECT provider, coalesce(account_id, ''), channel_id, credential_ref, parent_connection_id
-		  FROM channel_connection link WHERE link.id=@id AND `+storekit.BusinessLinkLiveSQL("link")+`
- AND (link.provider<>@business OR `+storekit.BusinessLinkMayReplySQL("link")+`)`, pgx.NamedArgs{"id": connection, "business": telegram.BusinessProvider}).
+		  FROM channel_connection link WHERE link.id=@id AND `+chatLinkSendsSQL("link"), pgx.NamedArgs{"id": connection, "business": telegram.BusinessProvider}).
 		Scan(&acct.provider, &acct.account, &acct.channel, &acct.credential, &acct.parent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return sendAccount{}, fmt.Errorf("capture: the chat account is not connected: %w", ErrNoConnection)

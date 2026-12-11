@@ -153,7 +153,6 @@ reach features/contacts/contactpage.tsx features/mail/openemaildrawer.tsx
 reach features/contacts/contactpage.tsx features/worklist/worklist.return.tsx
 reach features/contacts/contactresearch.tsx features/records/recordlists.tsx
 reach features/contacts/contacts.tsx app/pagemeta.ts
-reach features/contacts/contacts.tsx features/import/vcard-import.tsx
 reach features/contacts/contacts.tsx features/lists/savedviews.tsx
 reach features/contacts/contacttabs.tsx features/records/history.tsx
 reach features/contacts/contacttabs.tsx features/records/recordchronology.tsx

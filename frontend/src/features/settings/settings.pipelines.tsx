@@ -29,6 +29,7 @@ import { unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { useUrlParams } from "../../lib/urlstate";
+import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
 import { SETTINGS_PIPELINES, usePipelineOrder } from "./settings.pipelineorder";
 import { MakeDefault, PipelineRetirement } from "./settings.pipelineverbs";
 import { StageLadderEditor } from "./settings.stages";
@@ -227,6 +228,7 @@ function NewPipeline({
 }>) {
   const t = useT();
   const refusal = useWriteRefusal("pipeline", "create", {
+    license: t(WRITE_BLOCK_REFUSAL.license),
     seat: t("settings.seatRefused"),
     grant: t("pipeline.createRefused"),
   });

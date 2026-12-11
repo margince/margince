@@ -254,6 +254,9 @@ var erasureColumnBaseline = map[string][]string{
 		// which put the address back on the one table whose whole point is that
 		// the address copy is scrubbed.
 		"from_name",
+		// The workspace's own business account a channel reply goes out from,
+		// the same on every delivery through it.
+		"channel_account_scope",
 		// The installation's own relay address a controller delivery was
 		// staged with, the same on every one of them.
 		"from_address",

@@ -36,3 +36,19 @@ func TestCourseReportsARestartedScanAndARetryApart(t *testing.T) {
 		})
 	}
 }
+
+func TestStatusNamesTheStoredFileOnlyForAFileRun(t *testing.T) {
+	t.Parallel()
+	ref := "018f3a1b-0000-7000-8000-000000000001"
+	file := backfillwire.Status(&capture.BackfillRun{FileRef: &ref, FolderIDs: []string{"11", "12"}}, "")
+	if file.FileRef == nil || *file.FileRef != ref {
+		t.Errorf("file_ref = %v, want %s", file.FileRef, ref)
+	}
+	if file.FolderIds == nil || len(*file.FolderIds) != 2 {
+		t.Errorf("folder_ids = %v, want the two folders", file.FolderIds)
+	}
+	window := backfillwire.Status(&capture.BackfillRun{WindowMonths: 6}, "6m")
+	if window.FileRef != nil || window.FolderIds != nil {
+		t.Errorf("a window run names file %v and folders %v, want neither", window.FileRef, window.FolderIds)
+	}
+}

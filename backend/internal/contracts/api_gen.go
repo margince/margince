@@ -40886,6 +40886,9 @@ type BackfillFolderCount struct {
 // BackfillFolderList defines model for BackfillFolderList.
 type BackfillFolderList struct {
 	Folders []BackfillFolder `json:"folders"`
+
+	// Partial True when the provider walk stopped at its request or depth budget, so folders it never reached are not listed. A folder missing from a partial list is not proven absent.
+	Partial bool `json:"partial"`
 }
 
 // BackfillPreview The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.
@@ -40961,6 +40964,12 @@ type BackfillStatus struct {
 
 	// FileName Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.
 	FileName *string `json:"file_name,omitempty"`
+
+	// FileRef Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`.
+	FileRef *string `json:"file_ref,omitempty"`
+
+	// FolderIds Set with `file_ref`: the folders the run reads. Empty means the default selection.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
 
 	// LastErrorClass Error class only; detail lives in system_log (0078 rationale).
 	LastErrorClass *string `json:"last_error_class,omitempty"`
@@ -53684,7 +53693,7 @@ type EmailDelivery struct {
 	// `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
 	// `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
 	// `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed` or `unknown`. More codes may come; a client shows a neutral
 	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
 	ReasonCode *string `json:"reason_code,omitempty"`
 
@@ -60028,7 +60037,7 @@ type LicenseEntitlement struct {
 	//
 	// The two results are the server's, so a client cannot arrive at a different answer
 	// than the one the installation acts on. `in_grace` says the license is past its expiry
-	// and the module still accepts it. The installation is locked from `expiry` on, as
+	// and the module still accepts it. The installation refuses changes from `expiry` on, as
 	// `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
 	// warning opens as long before `expiry` as the grace period runs after it. The module
 	// reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -60068,7 +60077,9 @@ type LicenseEntitlement struct {
 	// every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 	// request routes, and a seat's own credential routes. Background jobs wait instead of
 	// running; they do not fail. A license that was refused, or is past its expiry, locks the
-	// installation the same way with `license_lapsed`, also with no grace period.
+	// installation the same way with `license_lapsed`. For a license past its expiry, a
+	// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+	// describes.
 	Trial *LicenseTrial `json:"trial,omitempty"`
 }
 
@@ -60085,7 +60096,7 @@ type LicenseEntitlementState string
 //
 // The two results are the server's, so a client cannot arrive at a different answer
 // than the one the installation acts on. `in_grace` says the license is past its expiry
-// and the module still accepts it. The installation is locked from `expiry` on, as
+// and the module still accepts it. The installation refuses changes from `expiry` on, as
 // `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
 // warning opens as long before `expiry` as the grace period runs after it. The module
 // reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -60118,8 +60129,8 @@ type LicenseHolder struct {
 	Id string `json:"id"`
 
 	// InGrace The license is past `expiry` and the grace period still accepts it. The
-	// installation is locked all the same; the license check refuses the license
-	// only after `grace_until`.
+	// installation refuses changes all the same, read-only for 10 days and locked after
+	// them; the license check refuses the license only after `grace_until`.
 	InGrace bool `json:"in_grace"`
 
 	// RenewalDue Expiry is within the warning window, or already past it. True whenever `in_grace`
@@ -60142,7 +60153,9 @@ type LicenseHolder struct {
 // every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 // request routes, and a seat's own credential routes. Background jobs wait instead of
 // running; they do not fail. A license that was refused, or is past its expiry, locks the
-// installation the same way with `license_lapsed`, also with no grace period.
+// installation the same way with `license_lapsed`. For a license past its expiry, a
+// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+// describes.
 type LicenseTrial struct {
 	// Ended Whether `ends_at` has passed, as the server decides it, so a client with a wrong clock shows the state the installation acts on.
 	Ended bool `json:"ended"`
@@ -61220,6 +61233,10 @@ type MailDraft struct {
 	// EditorState The author's drafting purpose and presentation state, restored with the words. These client-supplied values grant no send permission and do not attest model execution.
 	EditorState *MailDraftEditorState `json:"editor_state,omitempty"`
 
+	// FromConnectionId The mailbox the author chose to send from. Absent for the automatic choice, and when the
+	// author can no longer send from the mailbox they chose.
+	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
+
 	// Grounding The records this draft was written from, which an agent draft records and a human draft leaves empty. The composer files a sent draft under these, so a draft grounded in a deal reaches that deal's timeline even when it is opened from the contact page.
 	Grounding *[]MailDraftGround `json:"grounding,omitempty"`
 	HtmlBody  *string            `json:"html_body,omitempty"`
@@ -61309,6 +61326,11 @@ type MailDraftInput struct {
 
 	// EditorState The author's drafting purpose and presentation state, restored with the words. These client-supplied values grant no send permission and do not attest model execution.
 	EditorState *MailDraftEditorState `json:"editor_state,omitempty"`
+
+	// FromConnectionId The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+	// Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+	// than refused, so the draft still saves and the answer comes back without it.
+	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
 
 	// HtmlBody The editor's markup beside the plain body, so reopening restores the formatting.
 	HtmlBody *string `json:"html_body,omitempty"`
@@ -61455,8 +61477,11 @@ type MeResponse struct {
 	// InstallationBrand The installation's own company as every seat already sees it on screen: its name and its marks, for the app's brand block. Absent until the installation has described itself. Deliberately nothing else: the rest of the company profile (`getAnchorCompany`) is an administrator's read, and this projection is not a way around it.
 	InstallationBrand *InstallationBrand `json:"installation_brand,omitempty"`
 
-	// LicenseLapsed True when this installation's license was refused or is past its expiry. There is no grace period. The installation is locked as `trial_ended` describes, and refused changes answer `license_lapsed`, until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial.
+	// LicenseLapsed True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes.
 	LicenseLapsed *bool `json:"license_lapsed,omitempty"`
+
+	// LicenseReadOnlyUntil Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+	LicenseReadOnlyUntil *time.Time `json:"license_read_only_until,omitempty"`
 
 	// NonProduction True when the installation runs a non-production posture (MARGINCE_ENV=dev|test). DEPRECATED as the gate for the "Reset data" action: read `data_reset_available` instead. A deployment being non-production is not consent to purge its tenant data, and inferring one from the other is why a `staging` installation full of real internal users could be wiped through the API.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -70050,6 +70075,15 @@ type ScheduledSend struct {
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
 
+	// CanCancelDelivery `can_retry_delivery` holds and no attempt began the handover
+	// (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+	CanCancelDelivery *bool `json:"can_cancel_delivery,omitempty"`
+
+	// CanRetryDelivery The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+	// on it, also after the handover started. False for a message an agent wrote, a channel
+	// reply, and any message that is not waiting.
+	CanRetryDelivery *bool `json:"can_retry_delivery,omitempty"`
+
 	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
 	// was sent again, for a message an agent wrote, and for any caller but its human sender.
 	CanSendAgain *bool                  `json:"can_send_again,omitempty"`
@@ -70068,6 +70102,25 @@ type ScheduledSend struct {
 	// not pass it would answer a different question than the send.
 	ConsentPurpose *string   `json:"consent_purpose,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
+
+	// DeliveryAttempts How many delivery attempts have started, present once the message fired. While
+	// `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+	// them reached the provider.
+	DeliveryAttempts *int `json:"delivery_attempts,omitempty"`
+
+	// DeliveryHandoverStarted True once an attempt began handing the message to the provider, so it may already be on
+	// its way. It stays true after a failure that does not prove the message stayed behind;
+	// `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+	// `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
+	DeliveryHandoverStarted *bool `json:"delivery_handover_started,omitempty"`
+
+	// DeliveryLastFault The latest sentence the delivery recorded, present only while `delivery_status` is
+	// `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+	// such as a sending pace that holds it back for now.
+	DeliveryLastFault *string `json:"delivery_last_fault,omitempty"`
+
+	// DeliveryMaxAttempts The most attempts the delivery makes before it gives up. Present with `delivery_attempts`.
+	DeliveryMaxAttempts *int `json:"delivery_max_attempts,omitempty"`
 
 	// DeliveryOutcome The delivery's own reason, present only when `delivery_status` is `parked`.
 	DeliveryOutcome *string `json:"delivery_outcome,omitempty"`
@@ -70163,8 +70216,14 @@ type ScheduledSend struct {
 	// `cancelled`: withdrawn before it fired; nothing was transmitted.
 	// `held`: a gate refused at fire, or the window was missed. It will not send itself;
 	// a human reschedules or cancels it.
-	Status    ScheduledSendStatus   `json:"status"`
-	Subject   string                `json:"subject"`
+	Status  ScheduledSendStatus `json:"status"`
+	Subject string              `json:"subject"`
+
+	// Timed Someone gave this message a send time. False for a refused message that was held so
+	// "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+	// screen lists timed messages. Of the untimed ones it lists only those still held and those
+	// whose delivery gave up, both under Needs attention.
+	Timed     *bool                 `json:"timed,omitempty"`
 	To        []openapi_types.Email `json:"to"`
 	UpdatedAt time.Time             `json:"updated_at"`
 	Version   int64                 `json:"version"`
@@ -108923,6 +108982,12 @@ type ServerInterface interface {
 	// Delete a scheduled message before it fires.
 	// (POST /scheduled-sends/{id}/cancel)
 	CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id)
+	// Stop a fired message whose delivery has not reached the provider.
+	// (POST /scheduled-sends/{id}/cancel-delivery)
+	CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id)
+	// Try the delivery of a fired message again now.
+	// (POST /scheduled-sends/{id}/retry-delivery)
+	RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id)
 	// Send a scheduled message again after the send checks parked its delivery.
 	// (POST /scheduled-sends/{id}/send-again)
 	SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id)
@@ -115817,6 +115882,18 @@ func (_ Unimplemented) RescheduleScheduledSend(w http.ResponseWriter, r *http.Re
 // Delete a scheduled message before it fires.
 // (POST /scheduled-sends/{id}/cancel)
 func (_ Unimplemented) CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Stop a fired message whose delivery has not reached the provider.
+// (POST /scheduled-sends/{id}/cancel-delivery)
+func (_ Unimplemented) CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Try the delivery of a fired message again now.
+// (POST /scheduled-sends/{id}/retry-delivery)
+func (_ Unimplemented) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -163719,6 +163796,70 @@ func (siw *ServerInterfaceWrapper) CancelScheduledSend(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// CancelScheduledSendDelivery operation middleware
+func (siw *ServerInterfaceWrapper) CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelScheduledSendDelivery(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryScheduledSendDelivery operation middleware
+func (siw *ServerInterfaceWrapper) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryScheduledSendDelivery(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SendScheduledSendAgain operation middleware
 func (siw *ServerInterfaceWrapper) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request) {
 
@@ -174317,6 +174458,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel", wrapper.CancelScheduledSend)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel-delivery", wrapper.CancelScheduledSendDelivery)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/retry-delivery", wrapper.RetryScheduledSendDelivery)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/send-again", wrapper.SendScheduledSendAgain)

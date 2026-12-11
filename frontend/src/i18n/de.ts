@@ -8092,7 +8092,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.firstDay.turnOn": "Vorbereitung über Nacht einschalten",
   "brief.firstDay.briefLater":
     "Dein Morgenbericht erscheint auf Home, sobald einer für dich vorbereitet wurde.",
-  "brief.firstDay.setup": "Als Nächstes einrichten",
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
   "extensionReports.unavailable": "Dieser Bericht konnte nicht geladen werden.",
@@ -8260,28 +8259,87 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.action": "vCards importieren",
   "vcardImport.title": "Visitenkarten importieren",
   "vcardImport.fileLabel": "vCard-Datei oder Kartenfoto",
-  "vcardImport.whichFile":
-    "Eine .vcf-Datei, das Exportformat für Kontakte aus Telefonen und E-Mail-Programmen, oder ein Foto von einer oder mehreren Visitenkarten. Eine vCard stammt vom Kontakt selbst, daher brauchen importierte vCards keine Freigabe. Ein Foto liest ein Modell und kann sich irren, deshalb wartet jede aus einem Foto gelesene Karte auf deine Freigabe.",
-  "vcardImport.choose": "Datei oder Foto auswählen",
-  "vcardImport.working": "Karten werden gelesen…",
-  "vcardImport.noCards": "Die Datei enthält keine Karten.",
+  "vcardImport.fileLabelVcard": "vCard-Datei",
+  "vcardImport.acceptsVcard": "Nur .vcf-Dateien",
+  "vcardImport.dropVcard": "vCard hier ablegen",
+  "vcardImport.accepts": ".vcf, JPG, PNG, GIF oder WebP",
+  "vcardImport.drop": "vCard oder Kartenfoto hier ablegen",
+  "vcardImport.choose": "oder Datei auswählen",
+  "vcardImport.ways": "So wird jede Datei importiert",
+  "vcardImport.way.vcard": "vCard-Datei (.vcf)",
+  "vcardImport.way.vcardBody":
+    "Die vCard wird direkt übernommen, da sie vom Kontakt selbst stammt.",
+  "vcardImport.way.vcardBadge": "Ohne Freigabe",
+  "vcardImport.way.photo": "Kartenfoto",
+  "vcardImport.way.photoBody":
+    "Margince liest bis zu {max} Karten aus einem Foto. Dabei kann ein Wert falsch gelesen werden, daher wartet jede Karte in der Worklist auf deine Freigabe.",
+  "vcardImport.way.photoBadge": "Braucht Freigabe",
+  "vcardImport.way.photoCompany":
+    "Kartenfotos werden keinem Unternehmen zugeordnet.",
+  "vcardImport.way.photoCompanyLink": "Importiere sie aus der Kontaktliste.",
+  "vcardImport.readingPhoto": "Foto wird gelesen…",
+  "vcardImport.readingPhotoBody": "Das kann eine Weile dauern.",
+  "vcardImport.readingFile": "{name} wird importiert…",
+  "vcardImport.photoAlt": "Kartenfoto: {name}",
+  "vcardImport.leaveBody":
+    "Der Import läuft weiter, aber sein Ergebnis wird nicht noch einmal angezeigt.",
+  "vcardImport.noCards":
+    "Diese Datei enthält keine Karten. Prüfe, ob es ein .vcf-Export aus einem Telefon oder E-Mail-Programm ist.",
+  "vcardImport.csvImport": "Tabelle als CSV importieren",
   "vcardImport.failed": "Die Karten wurden nicht importiert.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince liest JPEG-, PNG-, GIF- und WebP-Fotos. Speichere jedes andere Bild, etwa ein HEIC- oder HEIF-Foto, als JPEG oder PNG und lade es dann hoch.",
+  "vcardImport.photoRefused.tooLarge":
+    "Das Foto ist zu groß zum Lesen. Sende ein kleineres Foto.",
+  "vcardImport.photoRefused.notReadable":
+    "Das Foto konnte nicht gelesen werden. Versuche ein schärferes Foto der Karten. Lässt sich kein Foto lesen, wende dich an einen Admin, um ein Modell einrichten zu lassen, das Bilder liest.",
+  "vcardImport.photoRefused.tooManyCards":
+    "Das Foto zeigt mehr als {max} Karten. Fotografiere weniger Karten auf einmal.",
+  "vcardImport.photoRefused.noCards":
+    "Auf dem Foto konnte keine Visitenkarte gelesen werden. Versuche ein schärferes, besser beleuchtetes Foto.",
+  "vcardImport.photoRefused.noModel":
+    "Diese Installation hat kein Modell, das Fotos liest. Importiere stattdessen eine .vcf-Datei, oder wende dich an einen Admin, um ein Modell einrichten zu lassen.",
+  "vcardImport.total_one": "{count} Karte",
+  "vcardImport.total_other": "{count} Karten",
+  "vcardImport.count.created_one": "{count} hinzugefügt",
+  "vcardImport.count.created_other": "{count} hinzugefügt",
+  "vcardImport.count.updated_one": "{count} aktualisiert",
+  "vcardImport.count.updated_other": "{count} aktualisiert",
+  "vcardImport.count.needsReview_one": "{count} mögliches Duplikat",
+  "vcardImport.count.needsReview_other": "{count} mögliche Duplikate",
+  "vcardImport.count.proposed_one": "{count} wartet auf Freigabe",
+  "vcardImport.count.proposed_other": "{count} warten auf Freigabe",
+  "vcardImport.count.skipped_one": "{count} übersprungen",
+  "vcardImport.count.skipped_other": "{count} übersprungen",
   "vcardImport.outcome.created": "Hinzugefügt",
   "vcardImport.outcome.updated": "Aktualisiert",
   "vcardImport.outcome.needsReview": "Mögliches Duplikat",
   "vcardImport.outcome.proposed": "Wartet auf Freigabe",
   "vcardImport.outcome.skipped": "Übersprungen",
+  "vcardImport.tally.imported_one": "{count} Feld übernommen",
+  "vcardImport.tally.imported_other": "{count} Felder übernommen",
+  "vcardImport.tally.replaced_one": "{count} ersetzt",
+  "vcardImport.tally.replaced_other": "{count} ersetzt",
+  "vcardImport.tally.kept_one": "{count} behalten",
+  "vcardImport.tally.kept_other": "{count} behalten",
+  "vcardImport.fieldsOf": "Felder der Karte von {name}",
   "vcardImport.field.imported": "Übernommen",
-  "vcardImport.field.replaced": "Ersetzt, alter Wert wiederherstellbar",
+  "vcardImport.field.replaced": "Ersetzt",
+  "vcardImport.field.restorable":
+    "Der alte Wert eines ersetzten Felds lässt sich wiederherstellen.",
   "vcardImport.field.kept": "Wert im Datensatz behalten",
-  "vcardImport.field.notInCard": "Nicht auf der Karte",
-  "vcardImport.next": "Nächste vCard",
+  "vcardImport.field.notInCard": "Nicht auf der Karte:",
+  "vcardImport.next": "Weitere importieren",
+  "vcardImport.done": "Fertig",
   "vcardImport.staged_one":
-    "{count} Karte wartet in der Worklist auf deine Antwort und läuft nach 30 Tagen ab.",
+    "{count} Karte wartet in der Worklist auf deine Antwort",
   "vcardImport.staged_other":
-    "{count} Karten warten in der Worklist auf deine Antwort und laufen nach 30 Tagen ab.",
+    "{count} Karten warten in der Worklist auf deine Antwort",
+  "vcardImport.staged.expiry":
+    "Eine unbeantwortete Karte läuft nach 30 Tagen ab.",
   "vcardImport.staged.open": "Worklist öffnen",
-  "vcardImport.forCompany": "Aus diesen Karten angelegte Kontakte arbeiten bei",
+  "vcardImport.forCompany":
+    "Neue Kontakte werden diesem Unternehmen zugeordnet:",
   "vcardImport.companyPhotoTitle": "Fotos werden keinem Unternehmen zugeordnet",
   "vcardImport.companyPhoto":
     "Eine aus einem Foto gelesene Karte wartet auf deine Freigabe und wird keinem Unternehmen zugeordnet. Wähle hier eine .vcf-Datei oder importiere das Foto aus der Kontaktliste.",
@@ -8887,7 +8945,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.businessReply.no_reply_right":
     "Der Kontoinhaber erlaubt keine Antworten von hier. Antworte in der Messaging-App.",
   "compose.businessReply.window_closed":
-    "Antworten von hier sind bis 24 Stunden nach der letzten Nachricht des Kunden möglich. Antworte in der Messaging-App.",
+    "Keine Nachricht des Kunden ist neu genug für eine Antwort von hier. Du kannst antworten, sobald der Kunde wieder schreibt.",
   "compose.businessReply.account_offline":
     "Dieses Geschäftskonto ist nicht verbunden, daher kann keine Antwort in seinem Namen gesendet werden.",
   "invitation.answer.label": "Auf die Einladung antworten",
@@ -13572,6 +13630,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.foldersTitle": "Weitere Ordner",
   "backfill.foldersNote":
     "Posteingang und Gesendete Elemente werden immer gelesen. Wähle weitere Ordner aus. Ohne Auswahl liest der Import die Ordner, die deine Administration festgelegt hat. Eine Auswahl ersetzt sie. Die Anzahl unten richtet sich nach deiner Auswahl.",
+  "backfill.foldersPartial":
+    "Diese Liste ist unvollständig: Das Postfach hat mehr Ordner, als gelesen werden konnten. Ein gesuchter Ordner kann fehlen.",
+  "backfill.foldersFailed":
+    "Die Ordnerliste konnte nicht geladen werden. Ohne Auswahl liest der Import die Ordner, die deine Administration festgelegt hat. Versuche es erneut, um Ordner auszuwählen.",
+  "backfill.foldersRetry": "Erneut versuchen",
   "backfill.folderOption": "{path} ({size} insgesamt)",
   "backfill.costFloorNote": "Bei mehr E-Mails können die Kosten höher sein.",
   "backfill.window3m": "3 Monate",
@@ -13657,6 +13720,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
   "backfill.pstError.ansi":
     "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
+  "backfill.pstError.fourK":
+    "Diese Datei nutzt das neuere 4K-Seitenformat, das noch nicht gelesen wird. Lege in Outlook eine neue Datendatei im Unicode-Format an, kopiere die E-Mails hinein und exportiere diese.",
   "backfill.pstError.encrypted":
     "Die Datei ist passwortgeschützt oder verschlüsselt. Entferne den Schutz in Outlook und exportiere sie erneut.",
   "backfill.pstError.damaged":
@@ -14581,9 +14646,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht kam {time} an, noch keine Antwort aus der App abgelegt",
   "addChannel.whatsapp.echoAsk":
     "Antworte in der WhatsApp Business App auf die Testnachricht. Überspringe das, wenn die Nummer nicht in der App ist.",
+  "addChannel.whatsapp.echoAppLink": "WhatsApp Web öffnen",
   "addChannel.whatsapp.echoMissing":
     "Meta sendet Antworten aus der App nur, wenn der Webhook der Meta-App smb_message_echoes abonniert. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und antworte dann erneut.",
   "addChannel.zalo.echoAsk": "Antworte im OA-Admin-Chat auf die Testnachricht.",
+  "addChannel.zalo.echoAppLink": "OA-Admin-Chat öffnen",
   "addChannel.zalo.echoMissing":
     "Zalo sendet Antworten aus OA Admin nur, wenn der Webhook der Zalo-App die Ereignisse für Nachrichten des OA hat, etwa oa_send_text. Schalte sie in Zalo for Developers unter Webhook ein und antworte dann erneut.",
   "addChannel.bot.choice":
@@ -14669,6 +14736,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Prüfung mit dem Verify token dieser Nummer hat Margince am {time} erreicht",
   "addChannel.whatsapp.verifiedHelp":
     "Margince hat die Prüfung beantwortet. Meta sendet eine, wenn die Callback-URL gespeichert wird, und Nachrichten erst, wenn das Feld messages abonniert ist.",
+  "addChannel.whatsapp.webhookAgain": "Webhook erneut in Meta eintragen",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
@@ -15967,6 +16035,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.docs.downloadShort": "Herunterladen",
   "buyer.poweredBy": "Betrieben mit",
   "buyer.poweredByMargince": "Betrieben mit Margince",
+  "roomtab.noneReadOnly":
+    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
   "roomtab.documents": "Dokumente",
   "roomtab.welcomeEmpty":
     "Noch keine Begrüßung. Mit ihr beginnt, was die Käuferseite liest.",
@@ -16616,6 +16686,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "audit.kind.chat_member_room": "Private Unterhaltung",
   "audit.kind.chat_post_item": "Kanalaktualisierung",
   "audit.kind.chat_root": "Kanalunterhaltung",
+  "audit.kind.comms_outbound": "E-Mail-Versand",
   "audit.kind.chat_send_attempt": "Nachrichtenversand",
   "audit.kind.chat_team_installation": "Teams-Installation",
   "audit.kind.chat_team_thread": "Teams-Unterhaltung",
@@ -18692,7 +18763,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "license.locked.pageTitle": "Lizenz nicht gültig",
   "license.locked.title": "Deine Margince-Lizenz ist nicht mehr gültig",
   "license.locked.body":
-    "Die Lizenz ist abgelaufen oder wurde abgelehnt. Margince ist gesperrt, und die Arbeit im Hintergrund ruht, bis eine gültige Lizenz da ist. Deine Daten bleiben, wie sie sind, und nichts wird gelöscht.",
+    "Die Lizenz ist abgelaufen oder wurde abgelehnt. Margince ist gesperrt, und die Arbeit im Hintergrund ruht, bis eine gültige Lizenz da ist. Nach dem Ablauf einer Lizenz kannst du Margince noch 10 Tage lang lesen, bevor es gesperrt wird. Deine Daten bleiben, wie sie sind, und nichts wird gelöscht.",
+  "license.readOnly.title": "Deine Margince-Lizenz ist abgelaufen",
+  "license.readOnly.body":
+    "Margince ist schreibgeschützt: Du kannst Datensätze öffnen und Daten exportieren, aber nichts ändern. Am {date} wird Margince gesperrt.",
+  "license.readOnly.admin":
+    "Erneuere die Lizenz beim Margince-Team, hinterlege dann den neuen Schlüssel und prüfe ihn unter {tab}. Nach der Prüfung ist Margince entsperrt, Hintergrundaufgaben laufen nach etwa 15 Minuten wieder.",
+  "license.readOnly.member":
+    "Wende dich an deinen Admin, damit die Lizenz erneuert wird.",
+  "license.readOnly.refused":
+    "Margince ist schreibgeschützt, weil die Lizenz abgelaufen ist. Eine erneuerte Lizenz hebt das auf.",
   "license.locked.graceUntil":
     "Die Lizenz ist am {expiry} abgelaufen. Die Kulanzfrist endet am {graceUntil}. Danach lehnt die Lizenzprüfung die Lizenz ab.",
   "common.licenseLapsed":
@@ -19485,8 +19565,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.reminder.title": "Einrichtung abschließen",
   "setup.reminder.hide": "Bis zur nächsten Anmeldung ausblenden",
   "setup.step.mail": "E-Mail verbinden",
+  "setup.step.connect": "E-Mail und Kalender verbinden",
+  "setup.step.region": "Sprache und Zeitzone wählen",
+  "setup.caption.region": "Bildschirme, Zeiten und Buchungen folgen ihnen.",
+  "setup.action.region": "Wählen",
+  "setup.step.regionDone": "Deine Sprache und Zeitzone sind gespeichert.",
+  "setup.later": "Wenn du Zeit hast",
   "setup.step.connectedAs": "{address}, {provider}",
-  "setup.step.calendar": "Kalender verbinden",
   "setup.step.voiceDone": "Entwürfe klingen jetzt nach dir.",
   "setup.step.booking": "Buchungslink einschalten",
   "setup.step.bookingDone": "Kunden können Zeit bei dir buchen.",
@@ -19494,22 +19579,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.action.calendar": "Kalender verbinden",
   "setup.action.voice": "Beispiele hinzufügen",
   "setup.action.booking": "Einschalten",
-  "setup.step.timezone": "Wähle, wo du arbeitest",
-  "setup.caption.timezone":
-    "Legt deine Zeitzone fest. Zeiten, Buchungen und E-Mails richten sich danach.",
-  "setup.action.timezone": "Ort wählen",
-  "setup.step.timezoneDone": "Zeiten folgen {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Deine Zeitzone ist gewählt.",
-  "setup.step.language": "Wähle deine Sprache",
-  "setup.caption.language":
-    "Margince zeigt seine Bildschirme in dieser Sprache.",
-  "setup.action.language": "Sprache wählen",
-  "setup.step.languageDone": "Deine Sprache ist gespeichert.",
-  "setup.step.permissions": "Sieh, was Margince darf",
-  "setup.caption.permissions":
-    "Was es liest, was es schreibt und wie du es rückgängig machst.",
-  "setup.action.permissions": "Ansehen",
-  "setup.step.permissionsDone": "Du hast gelesen, was Margince darf.",
   "account.keepChoice": "{value} behalten",
   "setup.permissions.title": "Was Margince liest und schreibt",
   "setup.permissions.reads":
@@ -19519,7 +19588,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.permissions.undo":
     "Was es ändert, steht in der Worklist unter Für dich erledigt. Die meisten Änderungen machst du dort rückgängig.",
   "setup.permissions.confirm": "Verstanden",
-  "setup.permissions.later": "Später",
   "settings.home.setup.title": "Deine Einrichtung",
   "connectors.tile.notSetUp": "Nicht eingerichtet",
   "connectors.tile.askAdmin": "Ein Admin schaltet {vendor} unter {page} frei.",
@@ -20752,7 +20820,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.review": "Bearbeitung prüfen",
   "inquiry.stillNeeded": "Erforderlich: {fields}",
   "inquiry.pausedConversionWarning":
-    "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Mit „Pausiert speichern“ bleibt der Plan aus: Neue Anfragen erhalten erst nach dem Einschalten automatisch eine Aufgabe.",
+    "Wenn du diesen Plan speicherst, ersetzt er die bisherige Lead-Bearbeitung dieses Formulars. Solange der Plan pausiert ist, erhalten neue Anfragen keine automatische Aufgabe.",
+  "inquiry.save": "Speichern",
+  "inquiry.pause": "Diese Bearbeitung pausieren",
   "inquiry.savePaused": "Pausiert speichern",
   "chatplan.menu": "Gesprächsbearbeitung",
   "chatplan.defaultName": "Gesprächsbearbeitung · {name}",
@@ -20764,6 +20834,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.dueDays": "Kalendertage nach der Nachricht",
   "chatplan.readersOnly":
     "Nur Mitglieder des Leserkreises {team} sind wählbar.",
+  "chatplan.factOne":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst an {name}",
+  "chatplan.factRotate_one":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst der Reihe nach an {count} Teammitglied",
+  "chatplan.factRotate_other":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst wechselnd an {count} Teammitglieder",
+  "chatplan.factCoordinator":
+    "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst prüft {name} sie zuerst",
+  "chatplan.factUnavailable":
+    "Die Gesprächsbearbeitung nennt ein Teammitglied, das nicht mehr verfügbar ist",
+  "chatplan.factPaused": "Gesprächsbearbeitung pausiert",
+  "chatplan.factNone": "Keine Gesprächsbearbeitung",
   "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":
@@ -21978,6 +22060,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.deals.untitled": "Deal ohne Titel",
   "contact.deals.noStage": "Noch keine Phase",
   "contact.deals.seatEnded": "Nicht mehr an diesem Vorgang beteiligt",
+  "contact.deals.editSeat": "Rolle bei {deal} bearbeiten",
   "contact.meetings.upcoming": "Anstehend",
   "contact.meetings.past": "Vergangen",
   "contact.meetings.noneBooked": "Keine anstehenden Termine.",
@@ -22981,7 +23064,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die geplante Zeit ist vorbei. Beim Bestätigen wählst du, ob die Nachricht jetzt oder zu einer neuen Zeit gesendet wird.",
   "sched.held.sendRefused":
     "Eine Prüfung hat die Nachricht bei Fälligkeit blockiert. Es wurde nichts gesendet.",
-  "sched.inZone": "in {zone}",
+  "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "Keine Empfangsadresse in dieser Nachricht",
   "sched.recipientsMore": "{first} und {count} weitere",
   "sched.move": "Neu planen",
@@ -23035,6 +23118,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.notSent": "Nicht gesendet",
+  "sched.notSentYet":
+    "Noch nicht gesendet. Margince versucht es noch einmal ({attempt} von {max} Versuchen gemacht).",
+  "sched.notSentYetFirst": "Noch nicht gesendet. Der erste Versuch wartet.",
+  "sched.status.notSentYet": "Noch nicht gesendet",
+  "sched.retryNow": "Jetzt erneut versuchen",
+  "sched.retryNowFor": "Jetzt erneut versuchen: {subject}",
+  "sched.cancelSending": "Senden abbrechen",
+  "sched.cancelSendingFor": "Senden abbrechen: {subject}",
+  "sched.retryingNow":
+    "Der nächste Versuch ist eingereiht und startet jetzt. Die Zeile zeigt, wie es weitergeht.",
+  "sched.sendingCancelled":
+    "Gestoppt. Die Nachricht liegt wieder in deinen Entwürfen.",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
   "sched.sentAgain":
@@ -23085,6 +23180,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
   "deliveryReason.cannotSend":
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
+  "deliveryReason.replyWindowClosed":
+    "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":

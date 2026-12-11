@@ -82,7 +82,7 @@ export function LogActivityAction({
         describedBy={about ? aboutId : undefined}
         intent="drawer"
       >
-        <DrawerHead className="logactivity-head">
+        <DrawerHead>
           <Heading size="large" id={titleId} className="t-h2">
             {/* The heading answers the verb that opened it: a reader who
                 pressed "Add task" reads "Log activity" as the wrong dialog. */}

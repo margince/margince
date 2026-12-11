@@ -802,3 +802,40 @@ kinds:
 		t.Errorf("Provider parsed as %+v, want an argued-for scalar", got)
 	}
 }
+
+// A capture dispatcher that runs in the read-only period while its child waits
+// enqueues work nobody does. A paused dispatcher never feeds a capture child. So the two declare inbound_capture together, and it reaches the Spec.
+func TestInboundCaptureHoldsADispatcherAndItsChildTogether(t *testing.T) {
+	const pair = validQueues + `
+kinds:
+  foo:
+    role: dispatcher
+    inbound_capture: true
+    go_type: FooArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    cadence: 24h
+    fans_out_to: foo_workspace
+    fan_out_unit: installation
+  foo_workspace:
+    role: worker
+    go_type: FooWorkspaceArgs
+    queue: default
+    timeout: 2m
+    max_attempts: 3
+    opts_owner: fan_out
+`
+	mustFail(t, pair, "a capture lane and its dispatcher run and wait together")
+
+	agreed := strings.Replace(pair, "  foo_workspace:\n    role: worker\n", "  foo_workspace:\n    role: worker\n    inbound_capture: true\n", 1)
+	src, err := emitSpecs(mustParse(t, agreed), "hash")
+	if err != nil {
+		t.Fatalf("emitting specs: %v", err)
+	}
+	for _, kind := range []string{"foo", "foo_workspace"} {
+		if !regexp.MustCompile(`InboundCapture:\s+true`).MatchString(specBlock(t, src, kind)) {
+			t.Errorf("%s rendered without InboundCapture: true", kind)
+		}
+	}
+}

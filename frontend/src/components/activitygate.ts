@@ -95,8 +95,8 @@ function activityRefusal(
   record: AttachTarget | null | undefined,
 ): MessageKey | undefined {
   const attach = attachRefusal(record);
-  if (block === "seat") {
-    return WRITE_BLOCK_REFUSAL.seat;
+  if (block === "license" || block === "seat") {
+    return WRITE_BLOCK_REFUSAL[block];
   }
   if (!writeRefused && !attach) {
     return undefined;

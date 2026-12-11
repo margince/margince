@@ -2235,6 +2235,7 @@ backend|./internal/compose/integration|TestEverySentenceTheDossierWritesCanBeOpe
 backend|./internal/compose/integration|TestEverySettingsResponseReportsItsLocks|4.58
 backend|./internal/compose/integration|TestEverySurfaceNamesTheSameAuthor|4.58
 backend|./internal/compose/integration|TestEveryUncasedAcquisitionGetsItsDuty|2.85
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchived|86.44
 backend|./internal/compose/integration|TestEvidenceOutlivesADeletedActivity|2.78
 backend|./internal/compose/integration|TestEvidenceShowsASourceTheReaderCannotOpenAsMissing|5.05
 backend|./internal/compose/integration|TestExactlyAHundredChangesStillFire|8.18

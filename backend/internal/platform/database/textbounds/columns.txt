@@ -439,6 +439,7 @@ public.comms_outbound.body exempt complete captured or authored source content m
 public.comms_outbound.bounce_kind document
 public.comms_outbound.bounce_reason note
 public.comms_outbound.bounce_recipient document
+public.comms_outbound.channel_account_scope document
 public.comms_outbound.channel_user_id document
 public.comms_outbound.consent_purpose document
 public.comms_outbound.execution_authority document

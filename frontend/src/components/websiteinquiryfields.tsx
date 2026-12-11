@@ -308,3 +308,39 @@ export function WebsiteInquiryFields({
     </>
   );
 }
+
+/** The save pair of a handling drawer. A handling that is on saves on and
+ *  pauses on its own press; one that is off saves paused or turns on. */
+export function HandlingSaveButtons({
+  on,
+  pending,
+  disabled = false,
+  form,
+  onSave,
+}: Readonly<{
+  on: boolean;
+  pending: boolean;
+  disabled?: boolean;
+  /** The form whose Enter saves the plan on, as the primary button does. */
+  form?: string;
+  onSave: (enabled: boolean) => void;
+}>) {
+  const t = useT();
+  return (
+    <>
+      <Button disabled={pending || disabled} onClick={() => onSave(false)}>
+        {t(on ? "inquiry.pause" : "inquiry.savePaused")}
+      </Button>
+      <Button
+        variant="primary"
+        pending={pending}
+        disabled={disabled}
+        {...(form
+          ? { type: "submit" as const, form }
+          : { onClick: () => onSave(true) })}
+      >
+        {t(on ? "inquiry.save" : "inquiry.enable")}
+      </Button>
+    </>
+  );
+}

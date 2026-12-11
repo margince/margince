@@ -147,9 +147,109 @@ it("opens a number's conversation handling from its menu", async () => {
     await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),
   );
   await user.click(screen.getByRole("button", { name: en["chatplan.menu"] }));
+  const dialog = await screen.findByRole("dialog", {
+    name: en["chatplan.menu"],
+  });
   expect(
-    await screen.findByRole("dialog", { name: en["chatplan.menu"] }),
+    await within(dialog).findByRole("textbox", { name: en["auto.name"] }),
   ).toBeVisible();
+});
+
+const handlingOf = (
+  status: string,
+  mode: string,
+  owners: string[],
+  readers: string[] = [...owners, "c-1"],
+) => ({
+  reader_ids: readers,
+  automation: {
+    id: "plan-1",
+    name: "Handling",
+    status,
+    version: 1,
+    params: { mode, routing: { owners }, coordinator_id: "c-1" },
+  },
+});
+
+describe("the row's conversation handling line", () => {
+  it("says a number has none", async () => {
+    mount("whatsapp", { accounts: [liveNumber] });
+    expect(
+      await screen.findByText(new RegExp(en["chatplan.factNone"])),
+    ).toBeVisible();
+  });
+
+  it("says a handling is paused", async () => {
+    mount("zalo-oa", {
+      accounts: [{ ...liveNumber, name: "Demo OA" }],
+      handling: handlingOf("paused", "one_colleague", ["u-1"]),
+    });
+    expect(
+      await screen.findByText(new RegExp(en["chatplan.factPaused"])),
+    ).toBeVisible();
+  });
+
+  it("says how many colleagues a handling that is on rotates between", async () => {
+    mount("whatsapp", {
+      accounts: [liveNumber],
+      handling: handlingOf("enabled", "rotate", ["u-1", "u-2"]),
+      members: [
+        { id: "u-1", display_name: "Rita Reader" },
+        { id: "u-2", display_name: "Max Muster" },
+      ],
+    });
+    expect(
+      await screen.findByText(/or else rotate between 2 colleagues/),
+    ).toBeVisible();
+  });
+
+  it("warns when the handling names a colleague who left", async () => {
+    mount("whatsapp", {
+      accounts: [liveNumber],
+      handling: handlingOf("enabled", "rotate", ["u-1", "u-gone"]),
+      members: [{ id: "u-1", display_name: "Rita Reader" }],
+    });
+    expect(
+      await screen.findByText(new RegExp(en["chatplan.factUnavailable"])),
+    ).toBeVisible();
+  });
+
+  it("warns when the handling names a colleague who left the reader team", async () => {
+    mount("whatsapp", {
+      accounts: [liveNumber],
+      handling: handlingOf("enabled", "one_colleague", ["u-1"], ["u-2"]),
+      members: [{ id: "u-1", display_name: "Rita Reader" }],
+    });
+    expect(
+      await screen.findByText(new RegExp(en["chatplan.factUnavailable"])),
+    ).toBeVisible();
+  });
+
+  it("names the coordinator who reviews new conversations first", async () => {
+    mount("whatsapp", {
+      accounts: [liveNumber],
+      handling: handlingOf("enabled", "coordinator", ["u-1"]),
+      members: [{ id: "c-1", display_name: "Rita Reader" }],
+    });
+    expect(
+      await screen.findByText(/or else Rita Reader reviews them first/),
+    ).toBeVisible();
+  });
+
+  it("is not read for an account whose handling cannot be opened", async () => {
+    mount("whatsapp", {
+      accounts: [{ ...liveNumber, status: "disconnected" }],
+    });
+    expect(await screen.findByText(/Read by/)).toBeVisible();
+    const reads = vi
+      .mocked(fetch)
+      .mock.calls.map(([request]) =>
+        request instanceof Request ? request.url : String(request),
+      );
+    expect(reads.some((url) => url.includes("conversation-handling"))).toBe(
+      false,
+    );
+  });
 });
 
 it("offers no conversation handling for a number without a reader team", async () => {
@@ -398,13 +498,25 @@ describe("checking a connected Zalo Official Account", () => {
   });
 
   it("says the account now needs new credentials when Zalo refuses", async () => {
-    mount("zalo-oa", { accounts: [oa], setupRefused: true });
+    // The refused check parks the account, and the refresh that shows it
+    // closes the dialog, so the refresh waits until the alert has been read.
+    let refresh = () => {};
+    const options = {
+      accounts: [oa],
+      setupRefused: true,
+      listGate: undefined as Promise<void> | undefined,
+    };
+    mount("zalo-oa", options);
     const user = userEvent.setup({ delay: null });
     await user.click(await screen.findByRole("button", { name: actions }));
+    options.listGate = new Promise<void>((resolve) => {
+      refresh = resolve;
+    });
     await user.click(screen.getByRole("button", checkSetup));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       en["connectors.business.refused.zaloCheckNeedsCredentials"],
     );
+    refresh();
     await user.keyboard("{Escape}");
     expect(
       await screen.findByText(en["connectors.zalo.renewal.grantRefused"]),

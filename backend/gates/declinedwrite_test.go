@@ -6,7 +6,6 @@ package gates
 
 import (
 	"go/ast"
-	"io/fs"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -206,19 +205,14 @@ func TestAConditionalByIDWriteReportsThatItDeclined(t *testing.T) {
 	countingCache := map[string]map[string]bool{}
 	var unchecked []string
 	var corpus int
-	// The module root, one up from this package.
-	if err := gatekit.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err == nil && d.IsDir() && skipForeignTree(d.Name()) {
-			return fs.SkipDir
-		}
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") ||
-			strings.HasSuffix(path, "_test.go") || isIntegrationTagged(path) {
-			return err
+	for _, path := range sourceFilesEndingIn(t, ".go") {
+		if strings.HasSuffix(path, "_test.go") || isIntegrationTagged(path) {
+			continue
 		}
 		path = filepath.ToSlash(path)
-		file, parseErr := gatekit.ParseFile(path, 0)
-		if parseErr != nil {
-			return parseErr
+		file, err := gatekit.ParseFile(path, 0)
+		if err != nil {
+			t.Fatal(err)
 		}
 		var imported []map[string][]string
 		for _, dir := range inModuleImportDirs(file) {
@@ -296,9 +290,6 @@ func TestAConditionalByIDWriteReportsThatItDeclined(t *testing.T) {
 			}
 			unchecked = append(unchecked, subject)
 		}
-		return nil
-	}); err != nil {
-		t.Fatal(err)
 	}
 
 	// The floor measures the corpus, not the findings. A register emptying as

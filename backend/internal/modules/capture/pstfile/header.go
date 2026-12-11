@@ -82,7 +82,7 @@ func checkFormat(b []byte) error {
 	case 21, 23:
 		return nil
 	case 36, 37:
-		return fmt.Errorf("%w: the 4K-page format (version %d) is not supported", ErrANSI, ver)
+		return fmt.Errorf("%w: file version %d", ErrFourK, ver)
 	default:
 		return fmt.Errorf("%w: unknown file version %d", ErrNotPST, ver)
 	}

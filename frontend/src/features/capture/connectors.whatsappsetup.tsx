@@ -158,26 +158,29 @@ export function WhatsAppSetupFacts({
  *  moves the row to or from Replace credentials, so the list is read again
  *  after every check. Repeating it is safe: Meta treats a second subscription
  *  as done. */
+export function useWhatsAppCheck() {
+  const qc = useQueryClient();
+  return async (id: string) => {
+    try {
+      return await checkWhatsAppSetup(id);
+    } finally {
+      void qc.invalidateQueries({ queryKey: businessAccountsKey("whatsapp") });
+    }
+  };
+}
+
 export function WhatsAppCheckDialog({
   account,
   onClose,
 }: Readonly<{ account: BusinessAccount; onClose: () => void }>) {
   const t = useT();
-  const qc = useQueryClient();
+  const check = useWhatsAppCheck();
   return (
     <SetupCheckDialog
       name={account.name}
       checking={t("connectors.whatsapp.checking")}
       queryKey={["whatsapp-setup", account.id]}
-      run={async () => {
-        try {
-          return await checkWhatsAppSetup(account.id);
-        } finally {
-          void qc.invalidateQueries({
-            queryKey: businessAccountsKey("whatsapp"),
-          });
-        }
-      }}
+      run={() => check(account.id)}
       facts={(setup) => <WhatsAppSetupFacts setup={setup} />}
       note={<p>{t("connectors.whatsapp.checkWebhook")}</p>}
       onClose={onClose}

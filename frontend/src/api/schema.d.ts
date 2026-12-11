@@ -7997,6 +7997,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduled-sends/{id}/retry-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try the delivery of a fired message again now.
+         * @description Moves the delivery's queued attempt to run now instead of at its next retry time. It queues
+         *     no second attempt, and the attempt passes the same send checks as any other. Only the human
+         *     sender may ask. It may also ask once an attempt started the handover
+         *     (`delivery_handover_started`): the attempt first asks the provider whether the message
+         *     already arrived, so it does not send it twice.
+         *
+         *     It answers 409 when no attempt is queued: the delivery is sent, parked, canceled or being
+         *     attempted right now. Another user's message answers 404.
+         */
+        post: operations["retryScheduledSendDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduled-sends/{id}/cancel-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a fired message whose delivery has not reached the provider.
+         * @description Stops the delivery, archives the email saved when the message fired, and puts the message
+         *     back in the sender's drafts for the place it was written from. The scheduled message ends
+         *     `cancelled`. No provider call is made. Only the human sender may ask.
+         *
+         *     It answers 409 when an attempt holds the delivery or has started the handover to the
+         *     provider (`delivery_handover_started`): the message is on its way and can no longer be
+         *     stopped. It also answers 409 when the sender already holds a draft for that place, and
+         *     when the delivery is sent or parked. Another user's message answers 404.
+         */
+        post: operations["cancelScheduledSendDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mail-drafts": {
         parameters: {
             query?: never;
@@ -8086,14 +8146,14 @@ export interface paths {
          *     the human who opened it. A contact with no live channel identity, or one who blocked the
          *     company's bot, is refused with 422 before anything is staged.
          *
-         *     A conversation of a linked Telegram Business account is answered as that account, to
-         *     the customer of the chat, through the link. Only a human member of the account's reader
+         *     A conversation of a linked Telegram Business, WhatsApp Business or Zalo OA account is
+         *     answered as that account, to the customer of the chat, through the link. Only a human member of the account's reader
          *     team sends it: an assistant drafts and is refused with `business_reply_needs_human`. The
          *     other refusals, all 422 before anything is staged, are `business_reply_not_reader`,
          *     `business_reply_account_offline`, `business_reply_no_reply_right` and
          *     `business_reply_window_closed`; the row's `business_reply` names the same reason. A
-         *     WhatsApp or Zalo business conversation is only read here and is refused with
-         *     `conversation_capture_only`.
+         *     retained forward, filed under the key it had before its account was linked, is only
+         *     read here and is refused with `conversation_capture_only`.
          *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4), exactly as
          *     for mail: the send is suppressed (409, `code: consent_not_granted`) unless an active,
@@ -13401,6 +13461,7 @@ export interface paths {
          *     The form version and, for an edit, the automation version must still match the
          *     review. Enabling handles future accepted submissions; it does not scan old leads.
          *     A paused linked policy keeps legacy handling stopped. No outbound mail is sent.
+         *     A save without `If-Match` answers `422` with `missing_if_match`.
          */
         put: operations["saveWebFormHandling"];
         post?: never;
@@ -16725,7 +16786,7 @@ export interface paths {
          *     and can stop the import later. Only an Outlook data file in the Unicode format is read.
          *     Each refusal stores nothing:
          *     `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
-         *     file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
+         *     file that is not a data file, `pst_ansi` for the older ANSI format, `pst_four_k_pages` for the newer 4K-page format, `pst_encrypted` for a
          *     password protected or encrypted file, `pst_damaged` for a file whose header or folder index
          *     cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
          *     import reads. Each detail says what to do next. `422` with `connector_unsupported` means
@@ -31233,7 +31294,9 @@ export interface components {
          *     every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
          *     request routes, and a seat's own credential routes. Background jobs wait instead of
          *     running; they do not fail. A license that was refused, or is past its expiry, locks the
-         *     installation the same way with `license_lapsed`, also with no grace period.
+         *     installation the same way with `license_lapsed`. For a license past its expiry, a
+         *     read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+         *     describes.
          */
         LicenseTrial: {
             /**
@@ -31259,7 +31322,7 @@ export interface components {
          *
          *     The two results are the server's, so a client cannot arrive at a different answer
          *     than the one the installation acts on. `in_grace` says the license is past its expiry
-         *     and the module still accepts it. The installation is locked from `expiry` on, as
+         *     and the module still accepts it. The installation refuses changes from `expiry` on, as
          *     `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
          *     warning opens as long before `expiry` as the grace period runs after it. The module
          *     reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -31301,8 +31364,8 @@ export interface components {
             grace_until?: string;
             /**
              * @description The license is past `expiry` and the grace period still accepts it. The
-             *     installation is locked all the same; the license check refuses the license
-             *     only after `grace_until`.
+             *     installation refuses changes all the same, read-only for 10 days and locked after
+             *     them; the license check refuses the license only after `grace_until`.
              */
             in_grace: boolean;
             /**
@@ -33480,7 +33543,7 @@ export interface components {
              *     `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
              *     `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
              *     `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed` or `unknown`. More codes may come; a client shows a neutral
              *     sentence for one it does not know. Null unless the state is `parked` or `bounced`.
              */
             reason_code?: string | null;
@@ -34323,6 +34386,8 @@ export interface components {
         };
         BackfillFolderList: {
             folders: components["schemas"]["BackfillFolder"][];
+            /** @description True when the provider walk stopped at its request or depth budget, so folders it never reached are not listed. A folder missing from a partial list is not proven absent. */
+            partial: boolean;
         };
         /** @description A separate internal-mail import is allowed only within this administrator-authorized scope and only after the mailbox owner explicitly selects it when starting. */
         InternalMailHistoryPreview: {
@@ -34419,6 +34484,10 @@ export interface components {
             window?: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m" | null;
             /** @description Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`. */
             file_name?: string | null;
+            /** @description Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`. */
+            file_ref?: string | null;
+            /** @description Set with `file_ref`: the folders the run reads. Empty means the default selection. */
+            folder_ids?: string[];
             /** @description The windows THIS installation admits, in reach order: the product's supported set narrowed by `capture.max_backfill_months` where an operator set one. A picker offers these and no others: the preview and the start both refuse a window above the cap, so offering one is offering a choice that 422s. Absent or empty means the client should fall back to the full supported set rather than render an empty picker. */
             offered_windows?: ("3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m")[];
             /** @description The previewed count the user consented to: the progress fraction's denominator. */
@@ -49825,6 +49894,13 @@ export interface components {
              */
             review_actions?: string[];
             /**
+             * @description Someone gave this message a send time. False for a refused message that was held so
+             *     "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+             *     screen lists timed messages. Of the untimed ones it lists only those still held and those
+             *     whose delivery gave up, both under Needs attention.
+             */
+            timed?: boolean;
+            /**
              * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
              *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
              *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
@@ -49840,10 +49916,42 @@ export interface components {
              */
             delivery_reason_code?: string | null;
             /**
+             * @description How many delivery attempts have started, present once the message fired. While
+             *     `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+             *     them reached the provider.
+             */
+            delivery_attempts?: number;
+            /** @description The most attempts the delivery makes before it gives up. Present with `delivery_attempts`. */
+            delivery_max_attempts?: number;
+            /**
+             * @description True once an attempt began handing the message to the provider, so it may already be on
+             *     its way. It stays true after a failure that does not prove the message stayed behind;
+             *     `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+             *     `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
+             */
+            delivery_handover_started?: boolean;
+            /**
+             * @description The latest sentence the delivery recorded, present only while `delivery_status` is
+             *     `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+             *     such as a sending pace that holds it back for now.
+             */
+            delivery_last_fault?: string | null;
+            /**
              * @description The caller may send the parked message again with `sendScheduledSendAgain`. False once it
              *     was sent again, for a message an agent wrote, and for any caller but its human sender.
              */
             can_send_again?: boolean;
+            /**
+             * @description The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+             *     on it, also after the handover started. False for a message an agent wrote, a channel
+             *     reply, and any message that is not waiting.
+             */
+            can_retry_delivery?: boolean;
+            /**
+             * @description `can_retry_delivery` holds and no attempt began the handover
+             *     (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+             */
+            can_cancel_delivery?: boolean;
             /**
              * Format: date-time
              * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
@@ -49927,6 +50035,13 @@ export interface components {
             /** @description The IANA zone name `scheduled_at` was picked in. Required with `scheduled_at`. */
             scheduled_tz?: string | null;
             /**
+             * Format: uuid
+             * @description The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+             *     Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+             *     than refused, so the draft still saves and the answer comes back without it.
+             */
+            from_connection_id?: string | null;
+            /**
              * @description The reason the rep typed for sending this message past a refusal, kept so a reopened
              *     composer still holds it. It grants nothing: the send still needs its own decision. Omit
              *     it for none.
@@ -49983,6 +50098,12 @@ export interface components {
             scheduled_at?: string;
             /** @description The IANA zone `scheduled_at` was picked in. Present exactly when it is. */
             scheduled_tz?: string;
+            /**
+             * Format: uuid
+             * @description The mailbox the author chose to send from. Absent for the automatic choice, and when the
+             *     author can no longer send from the mailbox they chose.
+             */
+            from_connection_id?: string;
             /** @description The reason the author typed for sending past a refusal. Absent when none was. */
             override_explanation?: string;
             /**
@@ -54981,8 +55102,13 @@ export interface components {
         MeResponse: {
             /** @description True when this installation runs with no license and its 14-day trial is over. Every seat gets it, not only those who may read the license, because every seat is locked until a license is configured. `LicenseTrial` lists what the lock refuses. Absent while the installation is licensed or still on its trial. */
             trial_ended?: boolean;
-            /** @description True when this installation's license was refused or is past its expiry. There is no grace period. The installation is locked as `trial_ended` describes, and refused changes answer `license_lapsed`, until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. */
+            /** @description True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes. */
             license_lapsed?: boolean;
+            /**
+             * Format: date-time
+             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+             */
+            license_read_only_until?: string;
             /** @description Whether this human caller may use the configured activity reader-rendering lane. Absent or false keeps generated text original until an explicit request. */
             reader_rendering_available?: boolean;
             analytics_startup?: components["schemas"]["AnalyticsStartup"];
@@ -82318,6 +82444,78 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    retryScheduledSendDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scheduled message, with its delivery state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSend"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description No attempt is queued for this delivery. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    cancelScheduledSendDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The canceled scheduled message. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSend"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The message can no longer be stopped, or the sender already holds a draft for its place. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
         };
     };

@@ -87,7 +87,8 @@
   .analytics-sheet,
   .palette-tile,
   .palette-foot,
-  .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+  .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+  .vcard-import-card-plate
 ) {
   --ground: var(--ladder1Solid);
   --groundEdge: var(--ladder1Edge);
@@ -180,7 +181,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -258,7 +260,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -351,7 +354,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -429,7 +433,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -507,7 +512,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -600,7 +606,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -678,7 +685,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -756,7 +764,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -834,7 +843,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -986,7 +996,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -1101,7 +1112,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -1179,7 +1191,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -1294,7 +1307,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -1372,7 +1386,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   )
   :where(
     .panel-plate,
@@ -1450,7 +1465,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -1611,7 +1627,8 @@
     .analytics-sheet,
     .palette-tile,
     .palette-foot,
-    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel)
+    .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
+    .vcard-import-card-plate
   ) {
   background-color: var(--ground);
 }

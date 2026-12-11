@@ -106,6 +106,19 @@ describe("a flow the address names", () => {
     expect(
       screen.queryByText(en["addChannel.whatsapp.waitVerify"]),
     ).not.toBeInTheDocument();
+    // The pasted values fold; Meta's check says nothing of the message fields.
+    expect(
+      screen.getByText(en["addChannel.whatsapp.webhookAgain"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.business.metaFields"]),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("textbox", {
+        name: en["connectors.business.callbackUrl"],
+        hidden: true,
+      }),
+    ).not.toBeVisible();
   });
 
   it("keeps its place on a close, so opening it again resumes the number", async () => {
