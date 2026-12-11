@@ -54286,7 +54286,7 @@ type EntityResolutionCandidate struct {
 	// Emails Every address on the payload. For a company each address also gives its domain, unless it is a consumer mail domain.
 	Emails *[]string `json:"emails,omitempty"`
 
-	// Kind Which record type this candidate is. Leads are not resolved.
+	// Kind Which record type this candidate is. A contact also matches the live lead that holds one of its addresses, when the caller may read that lead.
 	Kind EntityResolutionCandidateKind `json:"kind"`
 
 	// LegalName The registered company name, when it differs from the trading name. Read for a company only.
@@ -54302,7 +54302,7 @@ type EntityResolutionCandidate struct {
 	Ref *string `json:"ref,omitempty"`
 }
 
-// EntityResolutionCandidateKind Which record type this candidate is. Leads are not resolved.
+// EntityResolutionCandidateKind Which record type this candidate is. A contact also matches the live lead that holds one of its addresses, when the caller may read that lead.
 type EntityResolutionCandidateKind string
 
 // EntityResolutionRequest What `resolve_entities` takes.

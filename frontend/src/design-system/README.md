@@ -762,10 +762,12 @@ absent once a search or another filter narrows the list too, so the filters sent
 
 `emptyAction` is what to do next in a list with nothing yet, after "No contacts yet." It is a link
 that opens the head's create form, never a second form (`EmptyCreateLink`), and keeps the list's
-dials. It is left out while a filter, a search or an unnamed scope narrows the list, or an
-`emptyLine` stands in: there it would ask the reader to create a record that a dial has hidden. A
-list whose records are made elsewhere says where instead (the partners list). The projects list has
-no card of its own for this state: it uses the same one-line empty.
+dials. It is left out while a filter or a search narrows the list, or a scope the count line does
+not name. There it would ask the reader to create a record a dial has hidden. An `emptyLine` in
+place of the sentence leaves it out too.
+
+A list whose records are made elsewhere says where instead (the partners list). The projects list
+has no card of its own for this state: it uses the same one-line empty.
 
 A list that did not load says so in `components/listqueryfailure.tsx` (`ReadFailure`, story
 `Patterns/List read failure`), by what the reader can do. A 403 with no filter, search or scope set
