@@ -173,14 +173,19 @@ function boxOf(
   field: string,
   code: string,
   sent: Readonly<Record<string, string>>,
+  rows: FormRows,
 ): string {
   if (code === CHANNEL_REQUIRED) return "email";
   if (field === "profile_url") return CONTACT_FIELDS.linkedin.wireField;
   const channel = /^(email|phone)s?(?:\[(\d+)\])?(?:\.\w+)?$/.exec(field);
   if (!channel) return field;
   const [, box = "", index] = channel;
-  const first = index === undefined || index === "0";
-  return first && stated(sent[box]) ? box : `${box}s`;
+  const inBox = stated(sent[box]);
+  if (index !== undefined) return index === "0" && inBox ? box : `${box}s`;
+  if (!rowsHold(rows, `${box}s`, box)) return inBox ? box : `${box}s`;
+  // With no place named, neither the box nor a row can be told to hold it, so it
+  // names no field on the form and stands at the foot.
+  return inBox ? `${box}s[]` : `${box}s`;
 }
 
 // The server names a refused field as the wire does; the reader looks for it
@@ -188,6 +193,7 @@ function boxOf(
 export function refusedOnForm(
   error: unknown,
   sent: Readonly<Record<string, string>>,
+  rows: FormRows,
   t: (key: MessageKey) => string,
 ): unknown {
   if (!(error instanceof ProblemError)) return error;
@@ -202,7 +208,7 @@ export function refusedOnForm(
       typeof entry.field === "string" &&
       typeof entry.code === "string"
     ) {
-      entry.field = boxOf(entry.field, entry.code, sent);
+      entry.field = boxOf(entry.field, entry.code, sent, rows);
     }
   }
   return new ProblemError(placed, t);

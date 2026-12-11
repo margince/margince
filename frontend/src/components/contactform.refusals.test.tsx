@@ -17,7 +17,8 @@ import { de } from "../i18n/de";
 import { en as englishCopy } from "../i18n/en";
 import { vi as vietnamese } from "../i18n/vi";
 import { seedWriter } from "../testing/mefixture";
-import { NewContactAction } from "./newcontact";
+import { steppedClock } from "../testing/steppedclock";
+import { HOLDER_WAIT_MS, NewContactAction } from "./newcontact";
 
 // New contact's refusals, on either path. A refused phone, address or profile
 // reads beside its box in the reader's language, never as the server's detail.
@@ -76,7 +77,7 @@ function stubApi(answer: () => Response, existing?: () => Response) {
   return paths;
 }
 
-async function open(locale: Locale = "en") {
+async function open(locale: Locale = "en", user = userEvent.setup()) {
   const client = seedWriter(
     new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
@@ -87,7 +88,6 @@ async function open(locale: Locale = "en") {
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  const user = userEvent.setup();
   await user.click(screen.getByTestId("new-record"));
   const fullName = document.querySelector<HTMLInputElement>(
     "input[autocomplete=name]",
@@ -228,6 +228,57 @@ describe("New contact refusals", () => {
       "aria-invalid",
       "true",
     );
+  });
+
+  it("says a number refused without its place at the foot when the box and a row both hold one", async () => {
+    stubApi(() =>
+      refusal(
+        "phone",
+        "phone_needs_country_code",
+        "the number needs its country prefix (+49…, 0049…)",
+      ),
+    );
+    const user = await open();
+    await user.type(box("tel"), "+49301234567");
+    await moreDetails(user);
+    await user.click(screen.getByRole("button", { name: "Add phone" }));
+    await user.type(screen.getByLabelText("Phone *"), "0301234567");
+    await submit(user);
+
+    const sentence = englishCopy["common.phone.needsCountryCode"];
+    expect(await screen.findByText(sentence)).toBeVisible();
+    expect(blockOf(sentence)).toBeNull();
+    expect(box("tel")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Phone *")).not.toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  });
+
+  it("says a number refused without its place under More phones when only a row holds one", async () => {
+    stubApi(() =>
+      refusal(
+        "phone",
+        "phone_needs_country_code",
+        "the number needs its country prefix (+49…, 0049…)",
+      ),
+    );
+    const user = await open();
+    await moreDetails(user);
+    await user.click(screen.getByRole("button", { name: "Add phone" }));
+    await user.type(screen.getByLabelText("Phone *"), "0301234567");
+    await user.click(screen.getByText(englishCopy["create.moreDetails"]));
+    await submit(user);
+
+    const fold = screen
+      .getByText(englishCopy["create.moreDetails"])
+      .closest("details");
+    await waitFor(() => expect(fold).toHaveAttribute("open"));
+    expect(screen.getByLabelText("Phone *")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(box("tel")).not.toHaveAttribute("aria-invalid", "true");
   });
 
   it("says the server's call for a way to reach them beside the Email box", async () => {
@@ -414,6 +465,25 @@ describe("New contact over an address another contact holds", () => {
     expect(
       screen.getByRole("link", { name: englishCopy["dedupe.viewExisting"] }),
     ).toHaveAttribute("href", "/#/contacts/c-hidden");
+  });
+
+  it("says the refusal in plain words when that contact's read never ends", async () => {
+    stubApi(
+      () => duplicate("c-carol"),
+      () =>
+        new Response(new ReadableStream(), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    const user = await open("en", steppedClock());
+    await user.type(box("email"), "carol@demo.test");
+    await submit(user);
+    await vi.advanceTimersByTimeAsync(HOLDER_WAIT_MS);
+
+    expect(box("email")).toHaveAccessibleDescription(
+      expect.stringContaining(englishCopy["common.duplicate.email"]),
+    );
   });
 
   it("says a colleague holds the contact beside the Email box", async () => {

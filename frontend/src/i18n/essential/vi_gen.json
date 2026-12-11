@@ -3100,7 +3100,7 @@
   "vcardImport.photoRefused.tooManyCards": "Ảnh có hơn {max} danh thiếp. Hãy chụp ít danh thiếp hơn mỗi lần.",
   "vcardImport.photoRefused.noCards": "Không thể đọc danh thiếp nào trong ảnh. Hãy thử ảnh rõ nét và đủ sáng hơn.",
   "vcardImport.photoRefused.noModel": "Bản cài đặt này chưa có mô hình đọc ảnh. Hãy nhập tệp .vcf, hoặc liên hệ quản trị viên để thiết lập mô hình.",
-  "create.failedKept": "Nội dung đã nhập vẫn được giữ. Hãy thử lại.",
+  "create.failedKept": "Nội dung đã nhập vẫn được giữ. Thử lại.",
   "create.notSavedNamed": "{record}: không thể lưu",
   "history.field.salutation": "Danh xưng",
   "create.addressLine1": "Số nhà và tên đường",

@@ -124,6 +124,16 @@ function duplicateAt(sent: Sent, holder: Contact | undefined): DuplicateAt {
   return box === "" ? "emails" : undefined;
 }
 
+export const HOLDER_WAIT_MS = 3_000;
+
+function withinWait(read: Promise<void>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, HOLDER_WAIT_MS);
+  });
+  return Promise.race([read, late]).finally(() => clearTimeout(timer));
+}
+
 async function createContact(
   sent: Sent,
   customFields: Record<string, unknown>,
@@ -138,9 +148,10 @@ async function createContact(
   } catch (error) {
     const existing =
       error instanceof ProblemError ? problemExistingId(error.problem) : null;
-    // The refusal names the contact holding the address, so it is read first.
+    // The refusal names the contact holding the address, so it is read first,
+    // but a read that never ends must not hold the refusal back.
     if (existing?.code === "duplicate_email") {
-      await queryClient.prefetchQuery(contactQuery(existing.id));
+      await withinWait(queryClient.prefetchQuery(contactQuery(existing.id)));
     }
     if (DUPLICATE_CODES.has(problemCodeOf(error) ?? "")) {
       const holder =
@@ -148,7 +159,7 @@ async function createContact(
         queryClient.getQueryData(contactQuery(existing.id).queryKey);
       placeDuplicate(duplicateAt(sent, holder ?? undefined));
     }
-    throw refusedOnForm(error, sent.values, t);
+    throw refusedOnForm(error, sent.values, sent.rows, t);
   }
 }
 

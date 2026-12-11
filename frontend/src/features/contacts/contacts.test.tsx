@@ -121,7 +121,8 @@ describe("ContactsScreen (B-EP09.10a)", () => {
     // rendered "typed by a person" for every human-captured row — the same
     // string for every colleague, which named nobody.
     await waitFor(() => expect(screen.getByText("Lena F.")).toBeTruthy());
-    await userEvent.click(screen.getByText("Anna Weber"));
+    const user = userEvent.setup();
+    await user.click(screen.getByText("Anna Weber"));
     expect(window.location.hash).toBe("#/contacts/p-1");
   });
 
@@ -143,7 +144,8 @@ describe("ContactsScreen (B-EP09.10a)", () => {
     );
     await waitFor(() => expect(window.location.hash).toContain("sort="));
     const listed = window.location.hash;
-    await userEvent.click(
+    const user = userEvent.setup();
+    await user.click(
       await screen.findByRole("button", { name: "anna.weber@brandt.example" }),
     );
     expect(writeTo).toHaveBeenCalledWith({
@@ -428,7 +430,8 @@ describe("ContactsScreen — search/sort/pagination (P-14)", () => {
 
     const next = screen.getByRole("button", { name: "Next" });
     expect((next as HTMLButtonElement).disabled).toBe(false);
-    await userEvent.click(next);
+    const user = userEvent.setup();
+    await user.click(next);
 
     await waitFor(() => expect(screen.getByText("Otto Fischer")).toBeTruthy());
     expect(urls.some((url) => url.includes("cursor=c1"))).toBe(true);
@@ -439,7 +442,8 @@ describe("ContactsScreen — New contact", () => {
   it("asks how to reach them up front and folds the rest under More details", async () => {
     stubFetch(async () => emptyPage());
     render(<ContactsScreen />);
-    await userEvent.click(screen.getByTestId("new-record"));
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("new-record"));
     expect(screen.getByLabelText("Job title")).toBeTruthy();
     const reach = screen.getByRole("group", {
       name: englishCopy["create.reachBy"],
@@ -585,23 +589,24 @@ describe("ContactsScreen — dedupe view-existing link (P-16)", () => {
       return emptyPage();
     });
     render(<ContactsScreen />);
-    await userEvent.click(screen.getByTestId("new-record"));
-    await userEvent.type(screen.getByLabelText("Full name *"), "Dup Contact");
-    await userEvent.type(screen.getByLabelText("Email"), "dup@example.test");
-    await userEvent.click(
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("new-record"));
+    await user.type(screen.getByLabelText("Full name *"), "Dup Contact");
+    await user.type(screen.getByLabelText("Email"), "dup@example.test");
+    await user.click(
       screen.getByRole("button", { name: englishCopy["create.saveContact"] }),
     );
 
     await waitFor(() =>
       expect(screen.getByText(englishCopy["dedupe.viewExisting"])).toBeTruthy(),
     );
-    await userEvent.click(screen.getByText(englishCopy["dedupe.viewExisting"]));
+    await user.click(screen.getByText(englishCopy["dedupe.viewExisting"]));
     expect(window.location.hash).toBe("#/contacts/01X");
   });
 });
 
 describe("ContactsScreen — a colleague holds the contact", () => {
-  async function createHeld(shareRequested: boolean) {
+  async function createHeld(user: UserEvent, shareRequested: boolean) {
     stubFetch(async (url, method) => {
       if (method === "POST" && url.includes("/contacts")) {
         return jsonResponse(
@@ -618,16 +623,17 @@ describe("ContactsScreen — a colleague holds the contact", () => {
       return emptyPage();
     });
     render(<ContactsScreen />);
-    await userEvent.click(screen.getByTestId("new-record"));
-    await userEvent.type(screen.getByLabelText("Full name *"), "Pat Example");
-    await userEvent.type(screen.getByLabelText("Email"), "pat@example.test");
-    await userEvent.click(
+    await user.click(screen.getByTestId("new-record"));
+    await user.type(screen.getByLabelText("Full name *"), "Pat Example");
+    await user.type(screen.getByLabelText("Email"), "pat@example.test");
+    await user.click(
       screen.getByRole("button", { name: englishCopy["create.saveContact"] }),
     );
   }
 
   it("says the colleague was asked to share the contact", async () => {
-    await createHeld(true);
+    const user = userEvent.setup();
+    await createHeld(user, true);
     await waitFor(() =>
       expect(
         screen.getByText(englishCopy["common.heldByColleague.asked"]),
@@ -637,7 +643,8 @@ describe("ContactsScreen — a colleague holds the contact", () => {
   });
 
   it("drops the request once the colleague declined it", async () => {
-    await createHeld(false);
+    const user = userEvent.setup();
+    await createHeld(user, false);
     await waitFor(() =>
       expect(
         screen.getByText(englishCopy["common.heldByColleague"]),
