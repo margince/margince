@@ -14,7 +14,7 @@ const iso2022jp = "iso-2022-jp"
 // webCodepages maps a Windows code page id to a WHATWG encoding name. It covers
 // Windows 874 and 1250 to 1258, ISO 8859 parts 2 to 9 and 13 to 16, KOI8-R/U
 // and Mac Roman. East Asia gets Shift-JIS, GBK, Korean and Big5 plus the EUC,
-// ISO-2022 and GB18030 labels.
+// ISO-2022-JP (not 50222, whose shift codes it cannot read) and GB18030 labels.
 var webCodepages = map[int]string{
 	874: "windows-874", 1250: "windows-1250", 1251: "windows-1251",
 	1252: "windows-1252", 1253: "windows-1253", 1254: "windows-1254",
@@ -22,7 +22,7 @@ var webCodepages = map[int]string{
 	1258: "windows-1258",
 	932:  "shift_jis", 936: "gbk", 949: "euc-kr", 950: "big5",
 	20932: "euc-jp", 51932: "euc-jp", 50220: iso2022jp,
-	50221: iso2022jp, 50222: iso2022jp, 51936: "gbk",
+	50221: iso2022jp, 51936: "gbk",
 	51949: "euc-kr", 54936: "gb18030",
 	20866: "koi8-r", 21866: "koi8-u", 10000: "macintosh",
 	28592: "iso-8859-2", 28593: "iso-8859-3", 28594: "iso-8859-4",
@@ -61,3 +61,10 @@ func decodeCodepage(b []byte, cpid int) (string, bool) {
 	}
 	return string(out), true
 }
+
+// statefulRawFactor is how much longer escape sequences make a raw ISO-2022-JP
+// string than its text. The memory budget still caps the read.
+const statefulRawFactor = 8
+
+// statefulCodepage reports pages whose raw bytes can far outnumber the text.
+func statefulCodepage(cpid int) bool { return cpid == 50220 || cpid == 50221 }
