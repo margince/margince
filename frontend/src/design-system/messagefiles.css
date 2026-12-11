@@ -4,6 +4,9 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-2);
+}
+/* A row stack's gap spaces the files; the thread's tighter one needs more. */
+.tl-msg-body > .message-files {
   margin-top: var(--space-1);
 }
 /* A photo is shown, not named, at a size the thread can hold. */
