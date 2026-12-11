@@ -31,6 +31,11 @@ func (r *Reader) page(ib int64, ptype byte) ([]byte, error) {
 	if p[496] != ptype || p[497] != ptype {
 		return nil, shared(damaged("B-tree page", fmt.Sprintf("page at offset %d has type %#x, want %#x", ib, p[496], ptype)))
 	}
+	// The page CRC covers the 496 bytes before the trailer, so a flipped entry
+	// byte is caught before a lookup follows a wrong offset.
+	if le32(p[500:]) != blockCRC(p[:496]) {
+		return nil, shared(damaged("B-tree page", fmt.Sprintf("page at offset %d fails its checksum", ib)))
+	}
 	if int(p[488])*int(p[490]) > pageBody {
 		return nil, shared(damaged("B-tree page", fmt.Sprintf("page at offset %d overruns its entry area", ib)))
 	}
