@@ -54,8 +54,9 @@ export const EachKind: Story = {
 };
 
 // A file kept by name only is a quieter chip with no link, its sentence saying
-// why. A photo whose bytes are gone falls back to the chip it would otherwise be.
-export const WithheldAndMissing: Story = {
+// why. The fallback for a file that fails to load is in the tests: a story's
+// failed load fails the story check.
+export const Withheld: Story = {
   args: {
     files: [
       {
@@ -71,12 +72,6 @@ export const WithheldAndMissing: Story = {
         content_type: "application/pdf",
         bytes_withheld: true,
         withheld_reason: "not_addressed",
-      },
-      {
-        id: "chat-photo-gone",
-        filename: "Photo 2026-12-11 08-46-02.jpg",
-        content_type: "image/jpeg",
-        byte_size: 51_002,
       },
     ],
   },
