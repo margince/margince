@@ -165,7 +165,7 @@ var worklistKinds = map[crmcontracts.WorklistItemSource]worklistKind{
 		destination: destinationToday,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
-		doneInPlace: true,
+		doneInPlace: false,
 	},
 	crmcontracts.WorklistItemSourceNotice: {
 		category:    "system",
@@ -179,6 +179,13 @@ var worklistKinds = map[crmcontracts.WorklistItemSource]worklistKind{
 		destination: destinationReview,
 		owner:       answers(ownerNamed, ownerNobody),
 		personal:    false,
+		doneInPlace: true,
+	},
+	crmcontracts.WorklistItemSourceRecipientSuggestion: {
+		category:    "decisions",
+		destination: destinationReview,
+		owner:       answers(ownerTheReader),
+		personal:    true,
 		doneInPlace: true,
 	},
 	crmcontracts.WorklistItemSourceRelationshipDecay: {

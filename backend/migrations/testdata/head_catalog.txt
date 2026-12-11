@@ -36,6 +36,8 @@ public.activity.activity_kind_fkey FOREIGN KEY (kind) REFERENCES activity_kind(k
 public.activity.activity_language_fkey FOREIGN KEY (language) REFERENCES language(code) ON UPDATE RESTRICT ON DELETE RESTRICT NOT VALID
 public.activity.activity_last_activity CREATE TRIGGER activity_last_activity AFTER UPDATE ON public.activity REFERENCING OLD TABLE AS clock_before NEW TABLE AS clock_after FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_last_activity()
 public.activity.activity_legal_entity_id_fkey FOREIGN KEY (legal_entity_id) REFERENCES legal_entity(id) ON DELETE RESTRICT
+public.activity.activity_meeting_canceled_by_check CHECK (((meeting_canceled_by IS NULL) OR (meeting_canceled_by = ANY (ARRAY['them'::text, 'us'::text, 'other'::text]))))
+public.activity.activity_meeting_canceled_by_status_check CHECK (((meeting_canceled_by IS NULL) OR (NOT (meeting_status IS DISTINCT FROM 'canceled'::text))))
 public.activity.activity_meeting_host CHECK (((host_user_id IS NULL) OR (kind = 'meeting'::text)))
 public.activity.activity_meeting_intent_kind CHECK (((meeting_wall IS NULL) OR ((kind = 'meeting'::text) AND (occurred_precision = 'instant'::text))))
 public.activity.activity_meeting_intent_pair CHECK (valid_intent_time(meeting_wall, meeting_zone))
@@ -45,7 +47,7 @@ CASE
     ELSE 3600
 END)::double precision * '00:00:01'::interval)), '[)'::text) WITH &&) WHERE (((kind = 'meeting'::text) AND (host_user_id IS NOT NULL) AND (archived_at IS NULL) AND claims_host_slot AND (meeting_status IS DISTINCT FROM 'canceled'::text)))
 public.activity.activity_meeting_notes_kind CHECK (((meeting_notes IS NULL) OR (kind = 'meeting'::text)))
-public.activity.activity_meeting_status_check CHECK (((meeting_status IS NULL) OR (meeting_status = ANY (ARRAY['booked'::text, 'held'::text, 'no_show'::text, 'canceled'::text]))))
+public.activity.activity_meeting_status_check CHECK (((meeting_status IS NULL) OR (meeting_status = ANY (ARRAY['booked'::text, 'held'::text, 'no_show'::text, 'canceled'::text, 'rescheduled'::text]))))
 public.activity.activity_message_has_provider CHECK (((kind = 'message'::text) = (channel_provider IS NOT NULL)))
 public.activity.activity_no_company_meeting_on_rekind CREATE TRIGGER activity_no_company_meeting_on_rekind BEFORE UPDATE OF kind ON public.activity FOR EACH ROW EXECUTE FUNCTION activity_refuses_becoming_a_company_meeting()
 public.activity.activity_not_derived_from_itself CHECK (((source_activity_id IS NULL) OR (source_activity_id <> id)))
@@ -138,6 +140,7 @@ public.activity.is_done boolean NOT NULL gen=- def=false
 public.activity.kind text NOT NULL gen=- def=-
 public.activity.language text gen=- def=-
 public.activity.legal_entity_id uuid gen=- def=-
+public.activity.meeting_canceled_by text gen=- def=-
 public.activity.meeting_intent_insert CREATE TRIGGER meeting_intent_insert BEFORE INSERT ON public.activity FOR EACH ROW WHEN ((new.meeting_wall IS NOT NULL)) EXECUTE FUNCTION maintain_intent_times('meeting_wall', 'meeting_zone', 'occurred_at')
 public.activity.meeting_intent_update CREATE TRIGGER meeting_intent_update BEFORE UPDATE OF meeting_wall, meeting_zone, occurred_at, meeting_status ON public.activity FOR EACH ROW WHEN ((((new.meeting_wall IS NOT NULL) OR (old.meeting_wall IS NOT NULL)) AND ((new.meeting_status IS NULL) OR (new.meeting_status = 'booked'::text) OR (old.meeting_status IS NULL) OR (old.meeting_status = 'booked'::text) OR (new.meeting_wall IS DISTINCT FROM old.meeting_wall) OR (new.meeting_zone IS DISTINCT FROM old.meeting_zone) OR (new.occurred_at IS DISTINCT FROM old.occurred_at)))) EXECUTE FUNCTION maintain_intent_times('meeting_wall', 'meeting_zone', 'occurred_at')
 public.activity.meeting_notes text gen=- def=-
@@ -497,7 +500,7 @@ CASE
     WHEN (scheduled_start IS NULL) THEN (scheduled_precision IS NULL)
     ELSE ((scheduled_precision IS NOT NULL) AND (scheduled_precision = ANY (ARRAY['instant'::text, 'day'::text])))
 END) NOT VALID
-public.activity_meeting_history.activity_meeting_history_status_check CHECK ((status = ANY (ARRAY['booked'::text, 'held'::text, 'no_show'::text, 'canceled'::text])))
+public.activity_meeting_history.activity_meeting_history_status_check CHECK ((status = ANY (ARRAY['booked'::text, 'held'::text, 'no_show'::text, 'canceled'::text, 'rescheduled'::text])))
 public.activity_meeting_history.actor text NOT NULL gen=- def=-
 public.activity_meeting_history.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity_meeting_history.credited_seats_at_change uuid[] gen=- def=-
@@ -2141,7 +2144,7 @@ BEGIN
           AND jsonb_typeof(held) = 'boolean' THEN
       kept := kept || jsonb_build_object(field, held);
     ELSIF kind = 'activity' THEN
-      IF (field = 'meeting_status' AND value IN ('booked','held','no_show','canceled'))
+      IF (field = 'meeting_status' AND value IN ('booked','held','no_show','canceled','rescheduled'))
          OR (field = 'occurred_precision' AND value IN ('instant','day'))
          OR (field = 'occurred_at' AND jsonb_typeof(held) = 'string'
              AND value ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+(Z|[+-][0-9]{2}:[0-9]{2})$') THEN
@@ -3374,6 +3377,7 @@ public.comms_outbound.comms_outbound_references_array CHECK ((jsonb_typeof(refer
 public.comms_outbound.comms_outbound_resent_from_fkey FOREIGN KEY (resent_from) REFERENCES comms_outbound(id) ON DELETE SET NULL
 public.comms_outbound.comms_outbound_sender_kind CHECK ((sender_kind = ANY (ARRAY['user'::text, 'controller'::text])))
 public.comms_outbound.comms_outbound_sender_stated CHECK (((sender_kind = 'user'::text) = (user_id IS NOT NULL)))
+public.comms_outbound.comms_outbound_sent_by_hand_activity_id_fkey FOREIGN KEY (sent_by_hand_activity_id) REFERENCES activity(id) ON DELETE SET NULL
 public.comms_outbound.comms_outbound_shape CHECK ((((channel_user_id IS NULL) AND (message_id IS NOT NULL) AND (recipients IS NOT NULL) AND (cc IS NOT NULL) AND (subject IS NOT NULL) AND (references_chain IS NOT NULL)) OR ((channel_user_id IS NOT NULL) AND (message_id IS NULL) AND (recipients IS NULL) AND (cc IS NULL) AND (subject IS NULL) AND (references_chain IS NULL) AND (thread_key IS NULL) AND (list_unsubscribe IS NULL) AND ((channel_user_id <> ''::text) OR (status <> 'pending'::text)))))
 public.comms_outbound.comms_outbound_status CHECK ((status = ANY (ARRAY['pending'::text, 'sent'::text, 'parked'::text])))
 public.comms_outbound.comms_outbound_template_is_controllers CHECK (((sender_kind = 'controller'::text) = ((template_key IS NOT NULL) AND (template_version IS NOT NULL))))
@@ -3411,6 +3415,7 @@ public.comms_outbound.resent_from uuid gen=- def=-
 public.comms_outbound.send_claims jsonb gen=- def=-
 public.comms_outbound.sender_kind text NOT NULL gen=- def='user'::text
 public.comms_outbound.sent_at timestamp with time zone gen=- def=-
+public.comms_outbound.sent_by_hand_activity_id uuid gen=- def=-
 public.comms_outbound.status text NOT NULL gen=- def='pending'::text
 public.comms_outbound.subject text gen=- def=-
 public.comms_outbound.template_key text gen=- def=-
@@ -5735,6 +5740,7 @@ public.deal.win_probability_override smallint gen=- def=-
 public.deal.win_probability_set_by text gen=- def=-
 public.deal.won_without_contract_detail text gen=- def=-
 public.deal.won_without_contract_reason text gen=- def=-
+public.deal.work_starts_on date gen=- def=-
 public.deal_acquisition_source acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.deal_acquisition_source.active boolean NOT NULL gen=- def=true
 public.deal_acquisition_source.created_at timestamp with time zone NOT NULL gen=- def=now()
@@ -5816,12 +5822,14 @@ public.deal_document_hide_pkey CREATE UNIQUE INDEX deal_document_hide_pkey ON pu
 public.deal_line_item acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.deal_line_item.billing_interval_months integer gen=- def=-
 public.deal_line_item.billing_model text gen=- def=-
+public.deal_line_item.bills_in_month integer gen=- def=-
 public.deal_line_item.captured_by text NOT NULL gen=- def=-
 public.deal_line_item.catalog_name text gen=- def=-
 public.deal_line_item.component_kind text gen=- def=-
 public.deal_line_item.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.deal_line_item.currency currency_code NOT NULL gen=- def=-
 public.deal_line_item.deal_id uuid NOT NULL gen=- def=-
+public.deal_line_item.deal_line_bills_in_month_check CHECK (((bills_in_month IS NULL) OR ((bills_in_month >= 1) AND (NOT (billing_model IS DISTINCT FROM 'one_time'::text)))))
 public.deal_line_item.deal_line_item_billing_interval_check CHECK (((billing_interval_months IS NULL) OR (billing_interval_months = ANY (ARRAY[1, 3, 6, 12]))))
 public.deal_line_item.deal_line_item_billing_model_check CHECK (((billing_model IS NULL) OR (billing_model = ANY (ARRAY['one_time'::text, 'recurring'::text]))))
 public.deal_line_item.deal_line_item_billing_shape CHECK ((((billing_model IS NULL) AND (billing_interval_months IS NULL) AND (interval_count IS NULL)) OR ((billing_model = 'one_time'::text) AND (billing_interval_months IS NULL) AND (interval_count IS NULL)) OR ((billing_model = 'recurring'::text) AND (billing_interval_months IS NOT NULL))))
@@ -8715,7 +8723,7 @@ public.meeting_invitation.meeting_invitation_activity_id_fkey FOREIGN KEY (activ
 public.meeting_invitation.meeting_invitation_attention_follows_status CREATE TRIGGER meeting_invitation_attention_follows_status BEFORE INSERT OR UPDATE ON public.meeting_invitation FOR EACH ROW EXECUTE FUNCTION meeting_invitation_attention_follows_status()
 public.meeting_invitation.meeting_invitation_attention_reason_check CHECK ((attention_reason = ANY (ARRAY['delivery_failed'::text, 'calendar_disconnected'::text])))
 public.meeting_invitation.meeting_invitation_booking_page_id_fkey FOREIGN KEY (booking_page_id) REFERENCES booking_page(id) ON DELETE SET NULL
-public.meeting_invitation.meeting_invitation_command_check CHECK ((command = ANY (ARRAY['create'::text, 'update'::text, 'cancel'::text])))
+public.meeting_invitation.meeting_invitation_command_check CHECK ((command = ANY (ARRAY['create'::text, 'update'::text, 'cancel'::text, 'none'::text])))
 public.meeting_invitation.meeting_invitation_host_user_id_fkey FOREIGN KEY (host_user_id) REFERENCES app_user(id) ON DELETE RESTRICT
 public.meeting_invitation.meeting_invitation_host_user_id_retirement_guard CREATE TRIGGER meeting_invitation_host_user_id_retirement_guard BEFORE INSERT OR UPDATE ON public.meeting_invitation FOR EACH ROW WHEN (((new.host_user_id IS NOT NULL) AND ((new.status <> ALL (ARRAY['canceled'::text, 'erased'::text])) OR (NOT new.cleanup_complete)))) EXECUTE FUNCTION refuse_retired_member_work('host_user_id')
 public.meeting_invitation.meeting_invitation_management_hash_key UNIQUE (management_hash)
@@ -9344,10 +9352,12 @@ public.passport_pkey CREATE UNIQUE INDEX passport_pkey ON public.passport USING 
 public.passport_token_hash_key CREATE UNIQUE INDEX passport_token_hash_key ON public.passport USING btree (token_hash)
 public.pipeline acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.pipeline.archived_at timestamp with time zone gen=- def=-
+public.pipeline.billing_asked_from_stage_id uuid gen=- def=-
 public.pipeline.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.pipeline.id uuid NOT NULL gen=- def=uuidv7()
 public.pipeline.is_default boolean NOT NULL gen=- def=false
 public.pipeline.name text NOT NULL gen=- def=-
+public.pipeline.pipeline_billing_asked_from_stage_id_fkey FOREIGN KEY (billing_asked_from_stage_id) REFERENCES stage(id) ON DELETE SET NULL
 public.pipeline.pipeline_pkey PRIMARY KEY (id)
 public.pipeline.pipeline_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
 public.pipeline.position integer NOT NULL gen=- def=0
@@ -13288,15 +13298,19 @@ public.weekly_review_scorecard.lead_breached integer gen=- def=-
 public.weekly_review_scorecard.lead_disqualified integer gen=- def=-
 public.weekly_review_scorecard.lead_promoted integer gen=- def=-
 public.weekly_review_scorecard.meetings_booked integer gen=- def=-
+public.weekly_review_scorecard.meetings_canceled integer gen=- def=-
 public.weekly_review_scorecard.meetings_held integer gen=- def=-
 public.weekly_review_scorecard.meetings_no_show integer gen=- def=-
 public.weekly_review_scorecard.meetings_partial_history integer gen=- def=-
+public.weekly_review_scorecard.meetings_rescheduled integer gen=- def=-
 public.weekly_review_scorecard.weekly_review_id uuid NOT NULL gen=- def=-
 public.weekly_review_scorecard.weekly_review_scorecard_counts_nonnegative CHECK (((COALESCE(lead_advanced, 0) >= 0) AND (COALESCE(lead_disqualified, 0) >= 0) AND (COALESCE(lead_promoted, 0) >= 0) AND (COALESCE(lead_answered_in_target, 0) >= 0) AND (COALESCE(lead_breached, 0) >= 0) AND (COALESCE(meetings_booked, 0) >= 0) AND (COALESCE(meetings_held, 0) >= 0) AND (COALESCE(meetings_no_show, 0) >= 0) AND (COALESCE(meetings_partial_history, 0) >= 0) AND (COALESCE(deal_advances, 0) >= 0) AND (COALESCE(deal_regressions, 0) >= 0) AND (COALESCE(deal_median_days_in_stage, 0) >= 0) AND (COALESCE(deal_with_next_step, 0) >= 0) AND (COALESCE(deal_open, 0) >= 0) AND (COALESCE(deal_multi_threaded, 0) >= 0) AND (COALESCE(deal_close_date_sound, 0) >= 0) AND (COALESCE(deal_forecast_up, 0) >= 0) AND (COALESCE(deal_forecast_down, 0) >= 0)))
 public.weekly_review_scorecard.weekly_review_scorecard_deal_block_shape CHECK ((((NOT (has_deal_block IS DISTINCT FROM true)) = (deal_advances IS NOT NULL)) AND ((deal_advances IS NOT NULL) = (deal_regressions IS NOT NULL)) AND ((deal_advances IS NOT NULL) = (deal_with_next_step IS NOT NULL)) AND ((deal_advances IS NOT NULL) = (deal_open IS NOT NULL)) AND ((deal_advances IS NOT NULL) = (deal_multi_threaded IS NOT NULL)) AND ((deal_advances IS NOT NULL) = (deal_close_date_sound IS NOT NULL)) AND ((deal_advances IS NOT NULL) = (deal_forecast_up IS NOT NULL)) AND ((deal_advances IS NOT NULL) = (deal_forecast_down IS NOT NULL))))
 public.weekly_review_scorecard.weekly_review_scorecard_lead_block_shape CHECK ((((NOT (has_lead_block IS DISTINCT FROM true)) = (lead_advanced IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (lead_disqualified IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (lead_promoted IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (lead_answered_in_target IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (lead_breached IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (meetings_booked IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (meetings_held IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (meetings_no_show IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (meetings_partial_history IS NOT NULL))))
 public.weekly_review_scorecard.weekly_review_scorecard_lead_cohort_fits CHECK (((lead_arrived IS NULL) OR ((lead_arrived >= 0) AND has_lead_block AND (lead_answered_in_target <= lead_arrived) AND (lead_breached <= lead_arrived))))
 public.weekly_review_scorecard.weekly_review_scorecard_median_needs_block CHECK (((deal_median_days_in_stage IS NULL) OR (NOT (has_deal_block IS DISTINCT FROM true))))
+public.weekly_review_scorecard.weekly_review_scorecard_meetings_canceled_check CHECK ((meetings_canceled >= 0))
+public.weekly_review_scorecard.weekly_review_scorecard_meetings_rescheduled_check CHECK ((meetings_rescheduled >= 0))
 public.weekly_review_scorecard.weekly_review_scorecard_one_per_review UNIQUE (weekly_review_id)
 public.weekly_review_scorecard.weekly_review_scorecard_pkey PRIMARY KEY (id)
 public.weekly_review_scorecard.weekly_review_scorecard_provisional_fits CHECK (((deal_close_date_provisional IS NULL) OR ((deal_close_date_provisional >= 0) AND (deal_open IS NOT NULL) AND (deal_close_date_provisional <= deal_open))))

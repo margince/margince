@@ -134,6 +134,7 @@ func addDealLineInput(raw []byte) (AddDealLineInput, error) {
 		TaxRate:          wireDecimalPtr(req.TaxRate),
 		TaxCategory:      componentKindOf(req.TaxCategory),
 		IntervalCount:    req.IntervalCount,
+		BillsInMonth:     req.BillsInMonth,
 	}
 	in.BillingModel, in.IntervalMonths = billingClassificationOf(req.BillingModel, req.BillingIntervalMonths)
 	return in, nil
@@ -171,7 +172,9 @@ func updateDealLineInput(raw []byte) (UpdateDealLineInput, error) {
 		Classified: named("billing_model", req.BillingModel != nil) ||
 			named("billing_interval_months", req.BillingIntervalMonths != nil),
 		IntervalCountSet: named("interval_count", req.IntervalCount != nil),
+		BillsInMonthSet:  named("bills_in_month", req.BillsInMonth != nil),
 		IntervalCount:    req.IntervalCount,
+		BillsInMonth:     req.BillsInMonth,
 	}
 	in.BillingModel, in.IntervalMonths = billingClassificationOf(req.BillingModel, req.BillingIntervalMonths)
 	return in, nil

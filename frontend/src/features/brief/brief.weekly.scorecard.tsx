@@ -112,6 +112,27 @@ function leadRows(
         noShow: n(block.meetings_no_show),
       }),
     },
+    ...(
+      [
+        ["canceled", block.meetings_canceled],
+        ["rescheduled", block.meetings_rescheduled],
+      ] as const
+    ).flatMap(([kind, count]) =>
+      count == null
+        ? []
+        : [
+            {
+              key: kind,
+              label: t(
+                kind === "canceled"
+                  ? "brief.weekly.scorecard.meetingsCanceled"
+                  : "brief.weekly.scorecard.meetingsRescheduled",
+              ),
+              value: n(count),
+              basis: "",
+            },
+          ],
+    ),
     // Only when non-zero: it says the counts above are a floor.
     ...(block.meetings_partial_history > 0
       ? [

@@ -32,7 +32,7 @@ func repWeekWithMeetings() Review {
 		Counts:        Counts{DealsWon: 2, MeetingsHeld: 5, MeetingsWithNextStep: 3},
 		DailyActivity: []crmcontracts.WeeklyDayActivity{{EmailsSent: 3, MeetingsHeld: 2}},
 		Scorecard: &Scorecard{Lead: &LeadBlock{
-			Advanced: 4, Booked: 6, Held: 5, NoShow: 1, PartialHistory: 2,
+			Advanced: 4, Booked: 6, Held: 5, NoShow: 1, PartialHistory: 2, Canceled: new(3), Rescheduled: new(2),
 		}},
 		Narrative:      "Five meetings held, three with a next step.",
 		NarratedAt:     &narrated,
@@ -55,6 +55,9 @@ func TestARepWeekWithoutActivityReadCarriesNoMeetingFigure(t *testing.T) {
 	lead := wire.Scorecard.Lead
 	if lead.MeetingsBooked+lead.MeetingsHeld+lead.MeetingsNoShow+lead.MeetingsPartialHistory != 0 {
 		t.Errorf("the scorecard's lead block carries a meeting figure: %+v", lead)
+	}
+	if lead.MeetingsCanceled != nil || lead.MeetingsRescheduled != nil {
+		t.Fatal("withheld outcomes leaked")
 	}
 	if wire.DailyActivity != nil {
 		t.Error("the days of activity travel to a reader who may not read activities")

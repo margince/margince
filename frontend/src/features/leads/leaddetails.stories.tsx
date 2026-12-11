@@ -180,6 +180,15 @@ function openOwnerList(section: string) {
   return async () => {
     // state: the owner list opens on a press once the roster arrives
     const user = userEvent.setup();
+    const details = await waitFor(() => {
+      const summary = document.querySelector<HTMLElement>(
+        ".recorddetails-disclosure > summary",
+      );
+      if (!summary) throw new Error("The details toggle has not arrived.");
+      return summary;
+    });
+    if (details?.getAttribute("aria-expanded") === "false")
+      await user.click(details);
     await user.click(
       await screen.findByRole("button", { name: `Edit ${section}` }),
     );

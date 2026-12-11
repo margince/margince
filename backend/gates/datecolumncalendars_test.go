@@ -80,6 +80,7 @@ var dateColumnCalendars = map[string]dateColumnCalendar{
 	"contract.starts_on":                   {calendar: installationDay},
 	"deal.expected_close_date":             {calendar: installationDay},
 	"deal.fx_rate_date":                    {calendar: installationDay},
+	"deal.work_starts_on":                  {calendar: installationDay},
 	"deal.wait_until":                      {calendar: installationDay},
 	"deal_risk_day.local_day":              {calendar: installationDay},
 	"deal_stage_history.fx_date_at_change": {calendar: installationDay},

@@ -107,8 +107,8 @@ async function heldPanel() {
   return panel;
 }
 
-const UPDATE = "Add notes to Discovery call";
-const CANCEL = "Did not happen: Discovery call";
+const UPDATE = "It happened: Discovery call";
+const CANCEL = "Canceled";
 
 it("records a no-show on a meeting the server says awaits one, then shows it on the row", async () => {
   let stored = meeting({});
@@ -128,11 +128,8 @@ it("records a no-show on a meeting the server says awaits one, then shows it on 
   const user = userEvent.setup();
   const panel = await heldPanel();
 
-  await user.click(within(panel).getByRole("button", { name: UPDATE }));
-  const dialog = await screen.findByRole("dialog");
-  await user.click(within(dialog).getByRole("combobox"));
-  await user.click(await screen.findByRole("option", { name: "No-show" }));
-  await user.click(within(dialog).getByRole("button", { name: "Log" }));
+  await user.click(within(panel).getByRole("button", { name: "No-show" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
 
   expect(await within(panel).findByText("No-show")).toBeTruthy();
   expect(patched).toHaveLength(1);
@@ -163,15 +160,12 @@ it("saves internal notes and the outcome while the invitation keeps its title an
   await user.click(within(panel).getByRole("button", { name: UPDATE }));
   const dialog = await screen.findByRole("dialog");
   expect(
-    await within(dialog).findByText(
-      englishCopy["worklist.verb.meetingCalendarManaged"],
-    ),
-  ).toBeTruthy();
-  expect(
-    within(dialog).getByRole("textbox", { name: englishCopy["log.subject"] }),
-  ).toHaveProperty("readOnly", true);
+    within(dialog).queryByRole("textbox", { name: englishCopy["log.subject"] }),
+  ).toBeNull();
   await user.type(
-    within(dialog).getByRole("textbox", { name: englishCopy["log.body"] }),
+    within(dialog).getByRole("textbox", {
+      name: englishCopy["worklist.verb.meetingNotes"],
+    }),
     "Buyer approved",
   );
   await user.click(within(dialog).getByRole("button", { name: "Log" }));
@@ -189,7 +183,13 @@ it("offers the outcome on a past booked meeting the server stamps as awaiting on
   expect(
     within(panel).getByRole("button", { name: "It happened: Discovery call" }),
   ).toBeTruthy();
-  expect(within(panel).getByRole("button", { name: UPDATE })).toBeTruthy();
+  expect(
+    within(panel).queryByRole("button", { name: /^Add notes/ }),
+  ).toBeNull();
+  expect(within(panel).getByRole("button", { name: "No-show" })).toBeTruthy();
+  expect(
+    within(panel).getByRole("button", { name: "Rescheduled" }),
+  ).toBeTruthy();
   expect(within(panel).getByRole("button", { name: CANCEL })).toBeTruthy();
 });
 

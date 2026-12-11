@@ -15,6 +15,7 @@ import { useLocale, useT } from "../../i18n";
 import { useAcquisitionSources } from "../../lib/acquisitionsources.queries";
 import { useCanWriteRecord } from "../../lib/capability";
 import { useLeadingCurrencies } from "../../lib/leadingcurrencies";
+import { useBillingEditFields } from "./dealbilling.edit";
 import {
   NEW_PROJECT_OWNER,
   resolveDealProject,
@@ -70,6 +71,12 @@ export function useDealEdit(
     : undefined;
   const projectOwner = useOwnerPicker(null);
   const canEdit = useCanWriteRecord("deal", deal) && !deal.archived_at;
+  const billing = useBillingEditFields(
+    deal,
+    Boolean(canEdit),
+    masked,
+    formValues,
+  );
   const owners = useRecordOwners(deal.owner_id);
   // Company/project and money/currency are coupled writes: changing a visible
   // member must not silently rewrite a reference or unit the reader cannot see.
@@ -108,6 +115,7 @@ export function useDealEdit(
             }
           : field,
     ),
+    ...billing,
     ...editProjectFields(t, {
       masked,
       openProjects,
@@ -130,7 +138,7 @@ export function useDealEdit(
     groups: [
       {
         label: t(
-          deal.arr_source_offer_id ? "deal.expectedArr" : "create.amount",
+          deal.arr_source_offer_id ? "deal.expectedArr" : "deals.amount",
         ),
         keys: deal.arr_source_offer_id
           ? ["expected_arr", "currency"]

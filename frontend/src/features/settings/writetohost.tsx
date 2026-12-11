@@ -49,6 +49,7 @@ export function WriteToHost({ children }: Readonly<{ children: ReactNode }>) {
               target.entityType === "contact" ? target.entityId : undefined
             }
             recordAddress={target.address}
+            initialMessage={target.initialMessage}
             intent={target.draftIntent}
             draftOnOpen={target.draftIntent !== undefined}
             kind="email"

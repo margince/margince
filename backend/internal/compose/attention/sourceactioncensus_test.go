@@ -21,6 +21,7 @@ package attention
 // than by somebody remembering to add it.
 
 import (
+	"context"
 	"reflect"
 	"slices"
 	"sort"
@@ -42,6 +43,7 @@ import (
 // admit a source the client has no route for — which is the shape of the defect
 // this gate exists to catch, so it must not be the shape of the gate.
 var performedBySource = map[string][]crmcontracts.AttentionItemActions{
+	"recipient_suggestion": {"decide"},
 	// Weekly plans use their own state endpoint through PlanWorkActions, not activity verbs.
 	"weekly_commitment": {},
 	// Routed to the record the row is about, through VERB_DESTINATION.
@@ -357,6 +359,9 @@ func aDayWithEveryLaneCarryingARow(t *testing.T) crmcontracts.Attention {
 			Domain: "hosting.example", Reason: "The site reads as a mail or hosting vendor.",
 			ReasonCode: contacts.PendingVendorVerdict, AskedAt: readInstant,
 		}}}).
+		WithRecipientSuggestions(func(context.Context) ([]crmcontracts.AttentionItem, bool, error) {
+			return []crmcontracts.AttentionItem{RecipientSuggestionItem(ids.NewV7(), "New recipients", readInstant, nil)}, false, nil
+		}).
 		WithBookingHealth(&stubBookingHealth{rows: []BookingConcern{{PageID: ids.NewV7(), Blocker: "no_calendar"}}}).
 		WithDealSuggestions(&stubSuggestions{rows: []crmcontracts.DealSuggestion{suggestionRow("proposal_sent")}}).
 		WithTagSuggestions(&stubTagSuggestions{rows: []crmcontracts.TagSuggestion{

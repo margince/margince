@@ -24,14 +24,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-// Sink is the one connector.Sink implementation — the chokepoint every
-// captured record passes on its way into the domain.
 type Sink struct {
 	internalMailRecorder   InternalMailRecorder
 	partyReceiptSettlement PartyReceiptSettlement
-	// db binds the workspace this store runs for (ADR-0091 §9 step 3).
-	db     *database.DB
-	stager MergeStager
+	db                     *database.DB
+	stager                 MergeStager
 	// dueAsker puts an out-of-window due date to the task's owner. Nil refuses
 	// such a task, because a date nobody can be asked about would be lost.
 	dueAsker DueAsker
@@ -46,8 +43,7 @@ type Sink struct {
 	transactional     *TransactionalList
 	// files is the timeline module's attachment writer. Nil is a role that
 	// keeps no files: messages still land, and their attachments do not.
-	files FileKeeper
-	// meetingNotes lands the text of a meeting's notes Docs. Nil reads none.
+	files        FileKeeper
 	meetingNotes MeetingNotesWriter
 	// now dates the meeting-notes window. Nil is the wall clock.
 	now func() time.Time
@@ -110,7 +106,8 @@ type Sink struct {
 	claimOwnSentMail OwnSentMailClaim
 	// adoptSentEcho re-keys the seat's send onto its echo's identity
 	// (sentecho.go). Nil lands such an echo as a second row.
-	adoptSentEcho SentEchoAdoption
+	adoptSentEcho     SentEchoAdoption
+	handSentReconcile HandSentReconcile
 	// mailIdentityKind is activities.IdentityKindMail, and the two identity
 	// seams below are that module's own resolve and claim. All three are set
 	// together by WithMessageIdentity or none is: an empty kind is what
@@ -308,6 +305,9 @@ func (s *Sink) captureRecord(ctx context.Context, rec connector.NormalizedRecord
 					return err
 				}
 				if attempt.activityLanding, err = s.landActivityTx(ctx, tx, rec, fields, actor.UserID); err != nil {
+					return err
+				}
+				if err := s.reconcileHandSentTx(ctx, tx, rec, attempt.ref.ID); err != nil {
 					return err
 				}
 				if attempt.ensured, err = s.ensureCounterpartyTx(ensureCtx, tx, rec, attempt.activityLanding); err != nil {

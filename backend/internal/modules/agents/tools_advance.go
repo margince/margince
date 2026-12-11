@@ -16,6 +16,9 @@ import (
 	"encoding/json"
 	"fmt"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -43,8 +46,12 @@ type advanceDealArgs struct {
 // close on the target stage's semantic, so a door that stages a move without
 // carrying this field offers a refusal its caller cannot answer.
 type WinEvidenceArgs struct {
-	WonWithoutContractReason *string `json:"won_without_contract_reason"`
-	WonWithoutContractDetail *string `json:"won_without_contract_detail"`
+	WorkStartsOn               *openapi_types.Date `json:"work_starts_on"`
+	BillingMonths              *int                `json:"billing_months"`
+	BillingModel               *string             `json:"billing_model"`
+	ConfirmedBillingTotalMinor *int64              `json:"confirmed_billing_total_minor"`
+	WonWithoutContractReason   *string             `json:"won_without_contract_reason"`
+	WonWithoutContractDetail   *string             `json:"won_without_contract_detail"`
 }
 
 // winEvidenceProperties is the win-evidence arguments, spelled once for the
@@ -66,6 +73,10 @@ type WinEvidenceArgs struct {
 // Held by: TestEveryDealMoveCarriesTheWinEvidenceClaim
 // (backend/gates/winevidencedoors_test.go)
 const winEvidenceProperties = `,
+ "work_starts_on":{"type":"string","format":"date"},
+ "billing_months":{"type":"integer","minimum":1,"maximum":1200},
+ "billing_model":{"type":"string","enum":["one_time","recurring"]},
+ "confirmed_billing_total_minor":{"type":"integer"},
 	"won_without_contract_reason":{"type":"string","enum":["imported","purchase_order","verbal","renewal_by_email","other"],"description":"Why this win has no contract behind it. Omit when the deal has a signed contract with its paper attached; a win claiming neither is refused."},
 	"won_without_contract_detail":{"type":"string","maxLength":500,"description":"What the reason was, required when it is other"}`
 
@@ -137,12 +148,13 @@ func (t advanceDeal) Handle(ctx context.Context, in json.RawMessage) (json.RawMe
 	moved, err := t.p.AdvanceDeal(ctx, datasource.AdvanceDealInput{
 		WonWithoutContractReason: args.WonWithoutContractReason,
 		WonWithoutContractDetail: args.WonWithoutContractDetail,
-		DealID:                   args.DealID,
-		ToStageID:                args.ToStageID,
-		LostReason:               args.LostReason,
-		LostReasonCode:           args.LostReasonCode,
-		Source:                   ToolSource,
-		IfVersion:                pin,
+		WorkStartsOn:             storekit.PlainDate(args.WorkStartsOn), BillingMonths: args.BillingMonths, BillingModel: args.BillingModel, ConfirmedBillingTotalMinor: args.ConfirmedBillingTotalMinor,
+		DealID:         args.DealID,
+		ToStageID:      args.ToStageID,
+		LostReason:     args.LostReason,
+		LostReasonCode: args.LostReasonCode,
+		Source:         ToolSource,
+		IfVersion:      pin,
 	})
 	if err != nil {
 		return nil, err

@@ -111,6 +111,7 @@ const THREAD_OUTBOUND: Record<
   OutboundState,
   readonly [MessageKey, MessageKey]
 > = {
+  sent_by_hand: ["timeline.thread.sentByHandTo", "timeline.thread.sentByHand"],
   pending: ["timeline.thread.sendingTo", "timeline.thread.sending"],
   sent: ["timeline.thread.sentTo", "timeline.thread.sent"],
   parked: ["timeline.thread.notSentTo", "timeline.thread.notSent"],

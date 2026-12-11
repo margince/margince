@@ -398,7 +398,9 @@ describe("a suggestion's card", () => {
     const name = screen.getByLabelText(/^Deal name/);
     await user.clear(name);
     await user.type(name, "Acme rollout");
-    const amount = screen.getByLabelText("Amount");
+    const amount = screen.getByLabelText(
+      englishCopy["dealSuggestion.field.amount"],
+    );
     await user.clear(amount);
     await user.type(amount, "20000");
     await user.type(

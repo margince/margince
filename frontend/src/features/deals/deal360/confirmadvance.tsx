@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import type { components } from "../../../api/schema";
-import { Field, Textarea } from "../../../design-system/atoms";
+import { Button, Field, Textarea } from "../../../design-system/atoms";
 import { ConfirmModal } from "../../../design-system/confirmmodal";
 import { Select } from "../../../design-system/select";
 import { PHASE_LABEL } from "../../../format/projectphase";
@@ -20,6 +20,7 @@ import {
 import { LostReasonFields } from "../lostreasonfields";
 import { closeReason, isSavedDeal } from "./closereviewoffer";
 import { CloseTasksQuestion, useCloseTasks } from "./closetasks";
+import { useWinBilling } from "./winbilling";
 import {
   useWinQuestion,
   WIN_GAP_COPY,
@@ -74,6 +75,10 @@ export type PendingAdvance = {
 };
 
 export type AdvanceInput = {
+  workStartsOn?: string;
+  billingMonths?: number;
+  billingModel?: "one_time" | "recurring";
+  confirmedBillingTotalMinor?: number;
   dealId: string;
   version: number | undefined;
   toStage: Stage;
@@ -122,6 +127,7 @@ export function ConfirmAdvanceModal({
 }>) {
   const t = useT();
   const tierMap = useAgentTierMap();
+  const billing = useWinBilling(pending);
   const [lostReason, setLostReason] = useState("");
   const [lostCode, setLostCode] = useState("");
   const [wonReason, setWonReason] = useState<WonReason | "">("");
@@ -129,7 +135,7 @@ export function ConfirmAdvanceModal({
   const [submitting, setSubmitting] = useState(false);
   // Read only while a close is being asked about; every move this dialog
   // confirms is to a won or lost stage.
-  const closeTasks = useCloseTasks(pending?.dealId ?? null);
+  const closeTasks = useCloseTasks(pendingCloseId(pending));
   // The deal this dialog has been told has no contract behind it, pinned to the
   // exact attempt that was refused.
   //
@@ -162,6 +168,7 @@ export function ConfirmAdvanceModal({
     setRefusedDealId(null);
     setRefusedGap(undefined);
     closeTasks.reset();
+    billing.reset();
     onClose();
   };
 
@@ -194,12 +201,15 @@ export function ConfirmAdvanceModal({
       ? t("deals.winDetailNeeded")
       : undefined;
   })();
-  const refusal =
-    unanswered ??
-    (winQuestion.checking ? t("deals.winEvidenceChecking") : undefined) ??
-    closeTasks.refusal;
+  const nonBillingRefusal = pendingCloseRefusal(
+    unanswered,
+    winQuestion.checking,
+    closeTasks.refusal,
+    t,
+  );
+  const refusal = nonBillingRefusal ?? billing.refusal;
 
-  const confirm = async (asked: PendingAdvance) => {
+  const confirm = async (asked: PendingAdvance, skipBilling = false) => {
     setSubmitting(true);
     // Captured BEFORE the await: `dismiss()` clears what was typed, and the
     // review starts from the words this reader actually wrote for THIS close.
@@ -223,6 +233,7 @@ export function ConfirmAdvanceModal({
       lostReason: lostReason.trim() || undefined,
       lostReasonCode: needsLostReason ? lostCode : undefined,
       ...wonAnswer(withoutPaper, wonReason, wonDetail),
+      ...(skipBilling ? {} : billing.answer),
     }).catch((error: unknown) => error);
     setSubmitting(false);
     // Only the missing-evidence refusal stays open: the reader can answer it
@@ -233,9 +244,8 @@ export function ConfirmAdvanceModal({
         setRefusedGap(winGapOfRefusal(result));
         return;
       }
-    } else {
+    } else if (asked.toStage.semantic !== "open") {
       onClosed?.(result, why);
-      // Only after the close landed: a refused close completes nothing.
       void closeTasks.complete(asked.dealId, tasksToComplete);
     }
     dismiss();
@@ -265,9 +275,7 @@ export function ConfirmAdvanceModal({
     >
       {shown && (
         <>
-          <p className="t-caption">
-            {t("deals.confirmTerminal", { status: shown.toStage.semantic })}
-          </p>
+          <AdvanceExplanation stage={shown.toStage} />
           {movedProject && (
             <p className="t-caption" data-testid="win-moves-project">
               {movedProject.project === null
@@ -309,6 +317,14 @@ export function ConfirmAdvanceModal({
               )}
             </form>
           )}
+          {billing.fields}
+          <BillingSkip
+            active={billing.active}
+            disabled={Boolean(nonBillingRefusal) || submitting}
+            pending={pending}
+            confirm={confirm}
+          />
+
           <CloseTasksQuestion state={closeTasks} />
         </>
       )}
@@ -414,5 +430,59 @@ function WonReasonFields({
         </Field>
       )}
     </>
+  );
+}
+
+function pendingCloseId(pending: PendingAdvance | null) {
+  return pending?.toStage.semantic === "open"
+    ? null
+    : (pending?.dealId ?? null);
+}
+function BillingSkip({
+  active,
+  disabled,
+  pending,
+  confirm,
+}: Readonly<{
+  active: boolean;
+  disabled: boolean;
+  pending: PendingAdvance | null;
+  confirm: (asked: PendingAdvance, skip: boolean) => Promise<void>;
+}>) {
+  const t = useT();
+  if (!active) return null;
+  return (
+    <Button
+      disabled={disabled}
+      onClick={() => {
+        if (pending) void confirm(pending, true);
+      }}
+    >
+      {t("deals.billingSkip")}
+    </Button>
+  );
+}
+
+function AdvanceExplanation({ stage }: Readonly<{ stage: Stage }>) {
+  const t = useT();
+  return (
+    <p className="t-caption">
+      {stage.semantic === "open"
+        ? t("pipeline.billingHint")
+        : t("deals.confirmTerminal", { status: stage.semantic })}
+    </p>
+  );
+}
+
+function pendingCloseRefusal(
+  unanswered: string | undefined,
+  checking: boolean,
+  tasks: string | undefined,
+  t: ReturnType<typeof useT>,
+) {
+  return (
+    unanswered ??
+    (checking ? t("deals.winEvidenceChecking") : undefined) ??
+    tasks
   );
 }

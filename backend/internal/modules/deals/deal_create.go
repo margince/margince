@@ -60,6 +60,7 @@ type CreateDealInput struct {
 	// whoever clicked Qualify.
 	OwnerExact    bool
 	ExpectedClose *time.Time
+	WorkStartsOn  *time.Time
 	// CloseDateProvisional marks ExpectedClose as a machine's proposal that no
 	// human has confirmed; it is what the nightly close-date pass may move.
 	CloseDateProvisional bool
@@ -93,6 +94,11 @@ type CreateDealInput struct {
 // the outbox event inside the store's own transaction — the ordinary CRUD
 // entry point (Handlers→Store). Use CreateDealTx when the write must share a
 // caller-opened transaction.
+const (
+	capturedByField   = "captured_by"
+	workStartsOnField = "work_starts_on"
+)
+
 func (s *Store) CreateDeal(ctx context.Context, in CreateDealInput) (crmcontracts.Deal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionCreate); err != nil {
 		return crmcontracts.Deal{}, err
@@ -373,25 +379,23 @@ func (s *Store) createDealInTx(ctx context.Context, tx pgx.Tx, in CreateDealInpu
 	}
 
 	id := ids.New[ids.DealKind]()
-	provenanceCols, provenanceHolders, base := storekit.ProvenanceInsertFragments(in.SourceID, in.Author, []any{
-		id, in.Name, in.AmountMinor, in.Currency, in.PipelineID, in.StageID,
-		in.CompanyID, in.PartnerCompanyID, born.attribution,
-		in.ProjectID, in.OwnerID, in.ExpectedClose, in.Source, born.by,
-		in.Description, in.CommercialMotion, in.Priority, in.AcquisitionSource,
-		in.ExpectedArrMinor, in.SourceSystem, in.CloseDateProvisional,
-	})
+	columns, holders, base := columnValues(
+		columnValue{"id", id}, columnValue{dealNameColumn, in.Name}, columnValue{amountField, in.AmountMinor}, columnValue{currencyField, in.Currency},
+		columnValue{pipelineIDColumn, in.PipelineID}, columnValue{stageIDColumn, in.StageID}, columnValue{fieldCompanyID, in.CompanyID},
+		columnValue{fieldPartnerCompanyID, in.PartnerCompanyID}, columnValue{partnerAttributionField, born.attribution},
+		columnValue{filterProjectID, in.ProjectID}, columnValue{filterOwnerID, in.OwnerID}, columnValue{closeDateField, in.ExpectedClose},
+		columnValue{sourceColumn, in.Source}, columnValue{capturedByField, born.by}, columnValue{descriptionColumn, in.Description},
+		columnValue{filterCommercialMotion, in.CommercialMotion}, columnValue{filterPriority, in.Priority}, columnValue{acquisitionSourceField, in.AcquisitionSource},
+		columnValue{arrField, in.ExpectedArrMinor}, columnValue{filterSourceSystem, in.SourceSystem}, columnValue{provisionalField, in.CloseDateProvisional},
+		columnValue{workStartsOnField, in.WorkStartsOn},
+	)
+	provenanceCols, provenanceHolders, base := storekit.ProvenanceInsertFragments(in.SourceID, in.Author, base)
 	cfCols, cfHolders, args, err := storekit.InsertFragmentsIn(ctx, tx, active, in.CustomFields, base)
 	if err != nil {
 		return crmcontracts.Deal{}, err
 	}
 	err = storekit.ExecSourceInsert(ctx, tx, dealTable,
-		`INSERT INTO deal (id, name, amount_minor, currency, pipeline_id, stage_id,
-		                   company_id, partner_company_id, partner_attribution,
-		                   project_id, owner_id, expected_close_date, source, captured_by,
-		                   description, commercial_motion, priority, acquisition_source,
-		                   expected_arr_minor, source_system, close_date_provisional`+provenanceCols+cfCols+`)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-		         $15, $16, $17, $18, $19, $20, $21`+provenanceHolders+cfHolders+`)`,
+		`INSERT INTO deal (`+columns+provenanceCols+cfCols+`) VALUES (`+holders+provenanceHolders+cfHolders+`)`,
 		args)
 	if err != nil {
 		// Covers the remaining FKs (pipeline, owner); the stage/pipeline

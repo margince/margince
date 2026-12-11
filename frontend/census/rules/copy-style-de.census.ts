@@ -12,6 +12,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type ts from "typescript";
+import { COMPANY_SPEAKS_KEYS } from "../../scripts/lib/company-copy";
 import { LETTER, readByAnOutsider } from "../../scripts/lib/german-catalogs";
 import {
   catalogDeclaredIn,
@@ -70,6 +71,7 @@ const SPOKEN_BY_THE_READER_PREFIXES = ["prefs.wording", "trial.mail."];
 function spokenByTheReader(key: string): boolean {
   return (
     SPOKEN_BY_THE_READER.has(key) ||
+    COMPANY_SPEAKS_KEYS.has(key) ||
     SPOKEN_BY_THE_READER_PREFIXES.some((prefix) => key.startsWith(prefix))
   );
 }

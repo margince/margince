@@ -30,6 +30,7 @@ import {
 export const coreCatalog = join(srcDir, "i18n", "vi.ts");
 export const englishGate = join(srcDir, "i18n", "copy-style.test.ts");
 export const germanCatalogs = join(scriptsDir, "lib", "german-catalogs.ts");
+export const companyCopy = join(scriptsDir, "lib", "company-copy.ts");
 
 type Catalog = Readonly<Record<string, string>>;
 
@@ -215,7 +216,10 @@ function voicesIn(tree: CensusTree): Voices {
   return {
     agentSpeaks: declaredString(gate, "AGENT_SPEAKS_PREFIX"),
     controllerSpeaks: declaredString(gate, "CONTROLLER_SPEAKS_PREFIX"),
-    spokenByTheReader: new Set(declaredStrings(gate, "SPOKEN_BY_THE_READER")),
+    spokenByTheReader: new Set([
+      ...declaredStrings(gate, "SPOKEN_BY_THE_READER"),
+      ...declaredStrings(parsedAt(tree, companyCopy), "COMPANY_SPEAKS_KEYS"),
+    ]),
     spokenByTheReaderPrefixes: declaredStrings(
       gate,
       "SPOKEN_BY_THE_READER_PREFIXES",

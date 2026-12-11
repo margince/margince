@@ -6,7 +6,6 @@
 package deals
 
 import (
-	"context"
 	"testing"
 	"time"
 
@@ -23,13 +22,7 @@ func TestADealCloseDateIsOverdueInTheZoneTheScreenReadsIn(t *testing.T) {
 	t.Parallel()
 	e := setupConfigEnv(t)
 	at := time.Date(2026, 6, 15, 18, 30, 0, 0, time.UTC)
-	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)), Installation{
-		TimezoneApplied:         func(context.Context, pgx.Tx) (string, error) { return "UTC", nil },
-		BaseCurrency:            func(context.Context, pgx.Tx) (string, error) { return "EUR", nil },
-		StampCorrespondence:     func(context.Context, pgx.Tx, ids.DealID, string) error { return nil },
-		StartDeliveryForWonDeal: func(context.Context, pgx.Tx, ids.DealID, string) error { return nil },
-		ContractVisible:         func(context.Context, string, func(any) int) (string, error) { return "FALSE", nil },
-	}).SetClock(func() time.Time { return at })
+	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)), eurInstallation()).SetClock(func() time.Time { return at })
 	open := openStage(t, e, SemanticOpen)
 	var pipelineID ids.PipelineID
 	if err := store.Tx(e.as(), func(tx pgx.Tx) error {

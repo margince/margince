@@ -49,7 +49,7 @@ func (f *stageCohortFixture) stage(position int) ids.UUID {
 func (f *stageCohortFixture) deal(t *testing.T, owner ids.UUID, moves ...ids.UUID) ids.DealID {
 	t.Helper()
 	user := ids.From[ids.UserKind](owner)
-	created, err := f.store.CreateDeal(f.writer, deals.CreateDealInput{Name: "Cohort deal", PipelineID: ids.From[ids.PipelineKind](f.env.pipeline), StageID: ids.From[ids.StageKind](moves[0]), OwnerID: &user, Source: "manual"})
+	created, err := f.store.CreateDeal(f.writer, deals.CreateDealInput{Name: "Cohort deal", AmountMinor: new(int64(0)), Currency: new("EUR"), PipelineID: ids.From[ids.PipelineKind](f.env.pipeline), StageID: ids.From[ids.StageKind](moves[0]), OwnerID: &user, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,6 +61,9 @@ func (f *stageCohortFixture) deal(t *testing.T, owner ids.UUID, moves ...ids.UUI
 		switch to {
 		case f.won:
 			input.WonWithoutContractReason = &won
+			input.WorkStartsOn = &f.at
+			input.BillingMonths = new(1)
+			input.BillingModel = new(deals.BillingOneTime)
 		case f.lost:
 			input.LostReason = &lost
 		}

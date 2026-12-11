@@ -14,6 +14,7 @@ import (
 // The codes a parked or bounced delivery can carry. A consent refusal carries
 // the consent engine's own reason code instead, such as footer_incomplete.
 const (
+	SentByHand          = "sent_by_hand"
 	Bounced             = "bounced"
 	ConsentRefused      = "consent_refused"
 	SendScopeMissing    = "send_scope_missing"
@@ -79,6 +80,9 @@ var byPhrase = []struct{ phrase, code string }{
 // none of the park paths writes.
 func Code(reason string) string {
 	reason = strings.TrimSpace(reason)
+	if reason == SentByHand {
+		return SentByHand
+	}
 	if match := consentRefusal.FindStringSubmatch(reason); match != nil {
 		return match[1]
 	}

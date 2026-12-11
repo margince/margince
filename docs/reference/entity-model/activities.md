@@ -6,7 +6,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-97 columns · primary key `(id)` · referenced by 54 foreign keys
+98 columns · primary key `(id)` · referenced by 55 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -58,6 +58,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `kind` | `text` | yes | Points at `activity_kind.kind`. |
 | `language` | `text` |  | What language this message is written in, read from its own text when it was captured, or when a note, meeting or call was logged or its text edited. |
 | `legal_entity_id` | `uuid` |  | Points at `legal_entity.id`. |
+| `meeting_canceled_by` | `text` |  | Who called the meeting off. |
 | `meeting_notes` | `text` |  | Internal meeting notes, separate from the calendar description and from any transcript. |
 | `meeting_status` | `text` |  | Set only when kind=meeting. |
 | `meeting_wall` | `timestamp without time zone` |  |  |
@@ -144,12 +145,14 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `activity_exact_booking_duration`: `CHECK (((NOT booking_interval_exact) OR ((duration_seconds IS NOT NULL) AND (duration_seconds > 0))))`
 - `activity_guests_left_out_check`: `CHECK ((guests_left_out >= 0))`
 - `activity_internal_mail_remains_restricted`: `CHECK (((internal_mail_authorization IS NULL) OR ((kind = 'email') AND (audience = ANY (ARRAY['participants', 'selected'])) AND (jsonb_typeof(internal_mail_authorization) = 'object') AND (internal_mail_authorization ?& ARRAY['connection_id', 'owner_user_id', 'provider', 'generation', 'enrolled_at', 'enrolled_by', 'policy_since']))))`
+- `activity_meeting_canceled_by_check`: `CHECK (((meeting_canceled_by IS NULL) OR (meeting_canceled_by = ANY (ARRAY['them', 'us', 'other']))))`
+- `activity_meeting_canceled_by_status_check`: `CHECK (((meeting_canceled_by IS NULL) OR (NOT (meeting_status IS DISTINCT FROM 'canceled'))))`
 - `activity_meeting_host`: `CHECK (((host_user_id IS NULL) OR (kind = 'meeting')))`
 - `activity_meeting_intent_kind`: `CHECK (((meeting_wall IS NULL) OR ((kind = 'meeting') AND (occurred_precision = 'instant'))))`
 - `activity_meeting_intent_pair`: `CHECK (valid_intent_time(meeting_wall, meeting_zone))`
 - `activity_meeting_no_overlap`: `EXCLUDE USING gist (host_user_id WITH =, tsrange(timezone('UTC', occurred_at), (timezone('UTC', occurred_at) + (( CASE WHEN booking_interval_exact THEN duration_seconds ELSE 3600 END)::double precision * '00:00:01'::interval)), '[)') WITH &&) WHERE (((kind = 'meeting') AND (host_user_id IS NOT NULL) AND (archived_at IS NULL) AND claims_host_slot AND (meeting_status IS DISTINCT FROM 'canceled')))`
 - `activity_meeting_notes_kind`: `CHECK (((meeting_notes IS NULL) OR (kind = 'meeting')))`
-- `activity_meeting_status_check`: `CHECK (((meeting_status IS NULL) OR (meeting_status = ANY (ARRAY['booked', 'held', 'no_show', 'canceled']))))`
+- `activity_meeting_status_check`: `CHECK (((meeting_status IS NULL) OR (meeting_status = ANY (ARRAY['booked', 'held', 'no_show', 'canceled', 'rescheduled']))))`
 - `activity_message_has_provider`: `CHECK (((kind = 'message') = (channel_provider IS NOT NULL)))`
 - `activity_not_derived_from_itself`: `CHECK (((source_activity_id IS NULL) OR (source_activity_id <> id)))`
 - `activity_occurred_precision_check`: `CHECK ((occurred_precision = ANY (ARRAY['instant', 'day'])))`
@@ -555,7 +558,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `scheduled_precision` | `text` |  |  |
 | `scheduled_start` | `timestamp with time zone` |  |  |
 | `source_id` | `text` |  |  |
-| `status` | `text` | yes | One of `booked`, `held`, `no_show`, `canceled`. |
+| `status` | `text` | yes | One of `booked`, `held`, `no_show`, `canceled`, `rescheduled`. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `source_system` | `text` |  | The outside system the record came from, when it came from one. |
 
@@ -569,7 +572,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 - `activity_meeting_history_source_pairing`: `CHECK (((source_id IS NULL) = (source_system IS NULL)))`
 - `activity_meeting_history_start_precision`: `CHECK ( CASE WHEN (scheduled_start IS NULL) THEN (scheduled_precision IS NULL) ELSE ((scheduled_precision IS NOT NULL) AND (scheduled_precision = ANY (ARRAY['instant', 'day']))) END) NOT VALID`
-- `activity_meeting_history_status_check`: `CHECK ((status = ANY (ARRAY['booked', 'held', 'no_show', 'canceled'])))`
+- `activity_meeting_history_status_check`: `CHECK ((status = ANY (ARRAY['booked', 'held', 'no_show', 'canceled', 'rescheduled'])))`
 
 **Indexes**
 
@@ -1302,7 +1305,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `booking_page_id` | `uuid` |  | Points at `booking_page.id`. |
 | `calendar_id` | `text` | yes |  |
 | `cleanup_complete` | `boolean`, default `false` | yes |  |
-| `command` | `text`, default `'create'::text` | yes | One of `create`, `update`, `cancel`. |
+| `command` | `text`, default `'create'::text` | yes | One of `create`, `update`, `cancel`, `none`. |
 | `host_user_id` | `uuid` | yes | Points at `app_user.id`. |
 | `lease_until` | `timestamp with time zone` |  |  |
 | `management_hash` | `text` | yes |  |
@@ -1329,7 +1332,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 **Rules**
 
 - `meeting_invitation_attention_reason_check`: `CHECK ((attention_reason = ANY (ARRAY['delivery_failed', 'calendar_disconnected'])))`
-- `meeting_invitation_command_check`: `CHECK ((command = ANY (ARRAY['create', 'update', 'cancel'])))`
+- `meeting_invitation_command_check`: `CHECK ((command = ANY (ARRAY['create', 'update', 'cancel', 'none'])))`
 - `meeting_invitation_management_hash_key`: `UNIQUE (management_hash)`
 - `meeting_invitation_provider_check`: `CHECK ((provider = ANY (ARRAY['gcal', 'graphcal'])))`
 - `meeting_invitation_reminder_status_check`: `CHECK ((reminder_status = ANY (ARRAY['off', 'pending', 'queued', 'unavailable'])))`

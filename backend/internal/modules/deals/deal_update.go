@@ -12,6 +12,7 @@ package deals
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -53,10 +54,14 @@ type UpdateDealInput struct {
 	// commercial context. A retired acquisition source stays on a deal that
 	// already holds it and is refused for a new assignment — the catalog
 	// check runs in the patch, where the current value is known.
-	CommercialMotion  *string
-	Priority          *string
-	AcquisitionSource *string
-	ExpectedClose     *time.Time
+	CommercialMotion           *string
+	Priority                   *string
+	AcquisitionSource          *string
+	ExpectedClose              *time.Time
+	WorkStartsOn               *time.Time
+	BillingMonths              *int
+	BillingModel               *string
+	ConfirmedBillingTotalMinor *int64
 	// WinProbability is the deal's own probability; Clear names
 	// win_probability to set it back to the stage's.
 	WinProbability *int
@@ -175,7 +180,7 @@ type dealUpdated struct {
 	changed bool
 }
 
-func (s *Store) lockAndWriteDealInTx(ctx context.Context, tx pgx.Tx,
+func (s *Store) lockAndPatchDealInTx(ctx context.Context, tx pgx.Tx,
 	id ids.DealID, in UpdateDealInput, active []fieldcatalog.Column,
 ) (dealUpdated, error) {
 	if err := auth.RefuseArchived(auth.ContentEdit(ctx, in.OwnerID != nil, in.Clear), tx, dealTable, id.UUID); err != nil {
@@ -207,6 +212,9 @@ func (s *Store) writeDealInTx(ctx context.Context, tx pgx.Tx,
 	}
 
 	in.Clear = storekit.CoreFieldClears(in.Clear, active, in.CustomFields)
+	if err := ensureWorkStartReadable(ctx, tx, id, in.WorkStartsOn != nil || slices.Contains(in.Clear, "work_starts_on")); err != nil {
+		return dealUpdated{}, err
+	}
 	p, err := s.dealUpdatePatch(ctx, tx, current, in)
 	if err != nil {
 		return dealUpdated{}, err
@@ -258,4 +266,21 @@ func (s *Store) followPatchedOwner(ctx context.Context, tx pgx.Tx, id ids.DealID
 		to = &in.OwnerID.UUID
 	}
 	return s.followOwnerChange(ctx, tx, id.UUID, current.OwnerId, to)
+}
+
+func (s *Store) lockAndWriteDealInTx(ctx context.Context, tx pgx.Tx, id ids.DealID, in UpdateDealInput, active []fieldcatalog.Column) (dealUpdated, error) {
+	written, err := s.lockAndPatchDealInTx(ctx, tx, id, in, active)
+	if err != nil || (in.BillingMonths == nil && in.BillingModel == nil) {
+		return written, err
+	}
+	current, err := readDeal(ctx, tx, id, storekit.LiveOnly, active)
+	if err != nil {
+		return dealUpdated{}, err
+	}
+	billing := commercialBillingInput{BillingMonths: in.BillingMonths, BillingModel: in.BillingModel, ConfirmedBillingTotalMinor: in.ConfirmedBillingTotalMinor}
+	if err := s.prepareWinCommercial(ctx, tx, id, &current, &billing); err != nil {
+		return dealUpdated{}, err
+	}
+	written.changed = true
+	return written, nil
 }

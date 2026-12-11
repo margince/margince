@@ -1542,7 +1542,7 @@ The 44 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 ## weekly_review_scorecard
 
-25 columns · primary key `(id)` · referenced by 0 foreign keys
+27 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1567,9 +1567,11 @@ The 44 tables owned by `compose`, as the migrations build them. [Back to the ent
 | `lead_disqualified` | `integer` |  |  |
 | `lead_promoted` | `integer` |  |  |
 | `meetings_booked` | `integer` |  |  |
+| `meetings_canceled` | `integer` |  |  |
 | `meetings_held` | `integer` |  |  |
 | `meetings_no_show` | `integer` |  |  |
 | `meetings_partial_history` | `integer` |  |  |
+| `meetings_rescheduled` | `integer` |  |  |
 | `weekly_review_id` | `uuid` | yes | Points at `weekly_review.id`. |
 
 **Points at**
@@ -1585,6 +1587,8 @@ The 44 tables owned by `compose`, as the migrations build them. [Back to the ent
 - `weekly_review_scorecard_lead_block_shape`: `CHECK ((((NOT (has_lead_block IS DISTINCT FROM true)) = (lead_advanced IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (lead_disqualified IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (lead_promoted IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (lead_answered_in_target IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (lead_breached IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (meetings_booked IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (meetings_held IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (meetings_no_show IS NOT NULL)) AND ((lead_advanced IS NOT NULL) = (meetings_partial_history IS NOT NULL))))`
 - `weekly_review_scorecard_lead_cohort_fits`: `CHECK (((lead_arrived IS NULL) OR ((lead_arrived >= 0) AND has_lead_block AND (lead_answered_in_target <= lead_arrived) AND (lead_breached <= lead_arrived))))`
 - `weekly_review_scorecard_median_needs_block`: `CHECK (((deal_median_days_in_stage IS NULL) OR (NOT (has_deal_block IS DISTINCT FROM true))))`
+- `weekly_review_scorecard_meetings_canceled_check`: `CHECK ((meetings_canceled >= 0))`
+- `weekly_review_scorecard_meetings_rescheduled_check`: `CHECK ((meetings_rescheduled >= 0))`
 - `weekly_review_scorecard_one_per_review`: `UNIQUE (weekly_review_id)`
 - `weekly_review_scorecard_provisional_fits`: `CHECK (((deal_close_date_provisional IS NULL) OR ((deal_close_date_provisional >= 0) AND (deal_open IS NOT NULL) AND (deal_close_date_provisional <= deal_open))))`
 - `weekly_review_scorecard_subsets_fit`: `CHECK (((deal_open IS NULL) OR ((deal_with_next_step <= deal_open) AND (deal_multi_threaded <= deal_open) AND (deal_close_date_sound <= deal_open))))`

@@ -5013,6 +5013,29 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+  /deals/{id}/win-billing-preview:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Deals]
+      operationId: previewWinBilling
+      security: [{bearerAuth: []}]
+      summary: Preview the line and rounded contract total before recording billing.
+      parameters:
+        - {name: amount_minor, in: query, schema: {type: integer, format: int64, minimum: 0}, description: A typed contract total to preview before saving the edit.}
+        - {name: currency, in: query, schema: {type: string, pattern: '^[A-Z]{3}$'}, description: The typed total's currency.}
+        - {name: months, in: query, required: true, schema: {type: integer, minimum: 1, maximum: 1200}}
+        - {name: billing_model, in: query, required: true, schema: {type: string, enum: [one_time, recurring]}}
+      responses:
+        '200':
+          description: The same pricing the win will write, with any rounding difference.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WinBillingPreview'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+      description: Preview the line and rounded contract total before recording billing.
   /deals/{id}/lines:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -23764,6 +23787,29 @@ paths:
         Needs the passport permission Change records.
 
         Runs at once.
+  /forecast/revenue-by-month:
+    get:
+      tags: [Reports]
+      operationId: getRevenueByMonth
+      security: [{bearerAuth: []}]
+      summary: Won and weighted open deals spread over their billing months.
+      parameters:
+        - {name: scope_kind, in: query, schema: {type: string, enum: [workspace, team, owner]}}
+        - {name: scope_id, in: query, schema: {type: string, format: uuid}}
+        - {name: from, in: query, schema: {type: string, format: date}, description: First month; defaults to this month in the installation timezone.}
+        - {name: to, in: query, schema: {type: string, format: date}, description: Last month inclusive; defaults to eleven months after from. At most 60 months.}
+        - {name: format, in: query, schema: {type: string, enum: [json, csv]}}
+      responses:
+        '200':
+          description: The report in the installation base currency, or its CSV.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RevenueByMonth'}
+            text/csv:
+              schema: {type: string}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+      description: Won and weighted open deals spread over their billing months.
   /forecast:
     get:
       tags: [Reports]
@@ -30405,6 +30451,10 @@ components:
       description: |-
         Whether an outbound message actually left, and why not when it did not.
       properties:
+        sent_by_hand_activity_id: {type: string, format: uuid, description: 'Captured copy, only when its content is readable.'}
+        sent_by_hand_provider: {type: string, description: Mail provider of the readable captured copy.}
+        sent_by_hand_at: {type: string, format: date-time, description: Sent time of the readable captured copy.}
+        can_retry_delivery: {type: boolean, description: The human author may explicitly send this stopped copy anyway.}
         state:
           type: string
           enum: [pending, sent, parked, bounced]
@@ -39189,6 +39239,10 @@ components:
       required: [to_stage_id]
       additionalProperties: false
       properties:
+        work_starts_on: {type: [string, 'null'], format: date}
+        billing_months: {type: integer, minimum: 1, maximum: 1200}
+        billing_model: {type: string, enum: [one_time, recurring]}
+        confirmed_billing_total_minor: {type: integer, format: int64, minimum: 0}
         to_stage_id:
           type: string
           format: uuid
@@ -40423,6 +40477,7 @@ components:
         number at all: no quantity, price, discount, tax rate, billing period, term or figure.
       required: [id, position, description, unit, currency, discount_pct, missing, version, created_at, updated_at]
       properties:
+        bills_in_month: {type: [integer, 'null'], minimum: 1, description: 'One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.'}
         id: {type: string, format: uuid}
         position: {type: integer}
         product_id: {type: [string, 'null'], format: uuid, description: Null on a custom item.}
@@ -40480,6 +40535,7 @@ components:
         anything sent here is used instead. A product priced in another currency needs an explicit
         `unit_price_minor` (422 `product_currency_mismatch`). Without `product_id`, `description` is required.
       properties:
+        bills_in_month: {type: [integer, 'null'], minimum: 1, description: 'One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.'}
         expected_revision: {type: integer, format: int64, minimum: 0}
         replace_estimate: {type: boolean, description: 'Replace the value a human typed with the lines. Required while the deal holds one.'}
         currency: {type: string, pattern: '^[A-Z]{3}$', description: 'The currency of the lines. Defaults to the deal''s; required on a deal with none. Every line of a deal shares one.'}
@@ -40499,6 +40555,7 @@ components:
       type: object
       required: [expected_revision]
       properties:
+        bills_in_month: {type: [integer, 'null'], minimum: 1, description: 'One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.'}
         expected_revision: {type: integer, format: int64, minimum: 0}
         description: {type: string, maxLength: 20000}
         unit: {type: string, maxLength: 120}
@@ -40645,6 +40702,7 @@ components:
       description: A deal. Mirrors the `deal` table.
       required: [id, name, pipeline_id, stage_id, status, source, captured_by, created_at, updated_at]
       properties:
+        work_starts_on: {type: [string, 'null'], format: date, description: The day work and billing start.}
         legal_hold:
           type: boolean
           readOnly: true
@@ -40830,8 +40888,9 @@ components:
       type: object
       required: [name, pipeline_id, stage_id, source]
       properties:
+        work_starts_on: {type: [string, 'null'], format: date, description: The day work and billing start.}
         name: {type: string}
-        amount_minor: {type: [integer, 'null'], format: int64, minimum: 0, description: 'The deal''s one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.'}
+        amount_minor: {type: [integer, 'null'], format: int64, minimum: 0, description: 'What the company bills over the whole contract, in minor units of `currency`. A referral records only the company''s share. Below zero is refused with 422 `amount_negative`.'}
         currency: {type: [string, 'null'], pattern: '^[A-Z]{3}$'}
         expected_arr_minor: {type: [integer, 'null'], format: int64, description: 'Expected annual recurring revenue in minor units of `currency`. Null means no recurring component, which is not zero.'}
         pipeline_id: {type: string, format: uuid}
@@ -40874,8 +40933,12 @@ components:
     UpdateDealRequest:
       type: object
       properties:
+        billing_months: {type: integer, minimum: 1, maximum: 1200, description: Contract length when creating the first billing line.}
+        confirmed_billing_total_minor: {type: integer, format: int64, minimum: 0, description: Confirms the previewed rounded contract total.}
+        billing_model: {type: string, enum: [one_time, recurring], description: One payment or monthly payments when creating the first billing line.}
+        work_starts_on: {type: [string, 'null'], format: date, description: The day work and billing start.}
         name: {type: string}
-        amount_minor: {type: [integer, 'null'], format: int64, minimum: 0, description: 'The deal''s one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.'}
+        amount_minor: {type: [integer, 'null'], format: int64, minimum: 0, description: 'What the company bills over the whole contract, in minor units of `currency`. A referral records only the company''s share. Below zero is refused with 422 `amount_negative`.'}
         currency: {type: [string, 'null'], pattern: '^[A-Z]{3}$'}
         expected_arr_minor: {type: [integer, 'null'], format: int64, description: 'Expected annual recurring revenue in minor units of `currency`. Null means no recurring component, which is not zero.'}
         company_id: {type: [string, 'null'], format: uuid, description: 'The company this deal is for. Changing it is refused 422 (`deal_contracts_cross_company`) while contracts filed against the deal name another company, because a contract on a deal is visible through that deal alone. Archived contracts also count. Ask an administrator to correct the contract links before changing the company. An edit never changes a contract''s company; only a company merge does. Null clears the company and is not refused.'}
@@ -40950,10 +41013,46 @@ components:
       required: [pipeline_id]
       properties:
         pipeline_id: {type: string, format: uuid, description: The live pipeline to move the deal to. It must differ from the deal's own.}
+    RevenueByMonth:
+      type: object
+      additionalProperties: false
+      required: [months, base_currency, rows, totals, cannot_spread]
+      properties:
+        months: {type: array, items: {type: string, format: date}}
+        base_currency: {type: string}
+        rows: {type: array, items: {$ref: '#/components/schemas/MonthlyRevenueDeal'}}
+        totals: {type: array, items: {type: integer, format: int64}}
+        cannot_spread: {type: array, items: {$ref: '#/components/schemas/MonthlyRevenueDeal'}}
+        cannot_spread_count: {type: integer, minimum: 0, description: Total matching deals that cannot be spread; the detail list contains at most 100.}
+    MonthlyRevenueDeal:
+      type: object
+      additionalProperties: false
+      required: [deal_id, name, status, close_date_used, amounts]
+      properties:
+        deal_id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [open, won]}
+        close_date_used: {type: boolean}
+        amounts: {type: array, items: {type: integer, format: int64}}
+        amount_minor: {type: [integer, 'null'], format: int64, description: Contract total in base currency; absent when masked or no FX rate exists.}
+        reason: {type: string, enum: [no_lines, missing_start, incomplete_lines, money_withheld, billing_withheld, fx_missing]}
+    WinBillingPreview:
+      type: object
+      additionalProperties: false
+      required: [unit_price_minor, contract_total_minor, difference_minor, currency]
+      properties:
+        unit_price_minor: {type: integer, format: int64}
+        contract_total_minor: {type: integer, format: int64}
+        difference_minor: {type: integer, format: int64}
+        currency: {type: string}
     AdvanceDealRequest:
       type: object
       required: [to_stage_id]
       properties:
+        billing_months: {type: integer, minimum: 1, maximum: 1200, description: Contract length when creating the first billing line; omit billing answers to skip for now.}
+        confirmed_billing_total_minor: {type: integer, format: int64, minimum: 0, description: Confirms the previewed total when monthly rounding changes the typed amount.}
+        billing_model: {type: string, enum: [one_time, recurring], description: One payment or monthly payments when creating the first billing line.}
+        work_starts_on: {type: [string, 'null'], format: date, description: The day work and billing start.}
         to_stage_id: {type: string, format: uuid, description: Target stage (must belong to the deal's pipeline).}
         status: {type: string, enum: [open, won, lost], description: Set when advancing into a terminal stage.}
         lost_reason: {type: [string, 'null'], description: 'A free note on a loss. A move to a lost stage needs `lost_reason_code`, this note, or both.'}
@@ -41997,6 +42096,7 @@ components:
       description: A pipeline stage. Mirrors the `stage` table.
       required: [id, pipeline_id, name, position, semantic, win_probability]
       properties:
+        asks_for_billing: {type: boolean, readOnly: true, description: This stage asks for any missing work start or billing answers. The answers may be skipped.}
         id: {type: string, format: uuid}
         pipeline_id: {type: string, format: uuid}
         name: {type: string}
@@ -42243,6 +42343,7 @@ components:
       description: A pipeline. Mirrors the `pipeline` table (with embedded stages on GET).
       required: [id, name, is_default, position]
       properties:
+        billing_asked_from_stage_id: {type: [string, 'null'], format: uuid, description: 'Ask for work start and billing at this open stage and later stages. Null asks only at win.'}
         id: {type: string, format: uuid}
         name: {type: string}
         is_default: {type: boolean, default: false, description: At most one default per company.}
@@ -42289,6 +42390,7 @@ components:
     UpdatePipelineRequest:
       type: object
       properties:
+        billing_asked_from_stage_id: {type: [string, 'null'], format: uuid, description: 'Ask for work start and billing at this open stage and later stages. Null asks only at win.'}
         name: {type: string, maxLength: 120}
         is_default: {type: boolean}
         position: {type: integer}
@@ -42758,6 +42860,7 @@ components:
         `withheld`.
       required: [id, kind, occurred_at, occurred_precision, source, captured_by, created_at, updated_at, offers_email]
       properties:
+        meeting_canceled_by: {type: [string, 'null'], enum: [them, us, other, null], description: 'Who called the meeting off. Accepted with meeting_status canceled only.'}
         meeting_intent: {$ref: '#/components/schemas/IntentTime'}
         due_intent: {$ref: '#/components/schemas/IntentTime'}
         remind_intent: {$ref: '#/components/schemas/IntentTime'}
@@ -42962,7 +43065,7 @@ components:
           type: [string, 'null']
           enum: [null, reached, not_reached, voicemail, call_back_later, put_through]
           description: 'How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact.'
-        meeting_status: {type: [string, 'null'], enum: [null, booked, held, no_show, canceled], description: 'Set only when kind=meeting.'}
+        meeting_status: {type: [string, 'null'], enum: [null, booked, held, no_show, canceled, rescheduled], description: 'Set only when kind=meeting.'}
         meeting_notes_connection:
           type: string
           enum: [connect, notes_grant_missing, notes_account_mismatch]
@@ -43405,9 +43508,9 @@ components:
           description: 'How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact.'
         meeting_status:
           type: [string, 'null']
-          enum: [null, booked, held, no_show, canceled]
+          enum: [null, booked, held, no_show, canceled, rescheduled]
           description: >-
-            Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+            Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
         source_system: {type: [string, 'null']}
         source_author_id: {type: [string, 'null'], format: uuid, description: 'Who wrote this record in the system it came from, when the author holds a seat here. Written only by a declared importer, only beside a source_system; either author field or both may be sent, and the seat''s current name wins on read. captured_by still names the caller.'}
         source_author_name: {type: [string, 'null'], maxLength: 200, description: 'The source system''s own spelling of who wrote this record. Same door as source_author_id: a declared importer only, beside a source_system. Kept when a seat is also named, so the name survives the seat.'}
@@ -43790,6 +43893,7 @@ components:
     UpdateActivityRequest:
       type: object
       properties:
+        meeting_canceled_by: {type: [string, 'null'], enum: [them, us, other, null], description: 'Who called the meeting off. Accepted with meeting_status canceled only.'}
         ai_assisted:
           type: boolean
           description: >-
@@ -43829,7 +43933,7 @@ components:
           description: 'How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact. Sets or changes the outcome; a null removes it, and the call counts as contact again.'
         meeting_status:
           type: [string, 'null']
-          enum: [null, booked, held, no_show, canceled]
+          enum: [null, booked, held, no_show, canceled, rescheduled]
           description: |-
             How the meeting went, set AFTER it happened. Meeting only, and 422 with a
             `field_not_valid_for_kind` fault on the field otherwise: the same refusal create
@@ -58528,6 +58632,8 @@ components:
             would report no bookings at all for the week it was booked in.
         meetings_held: {type: integer, minimum: 0}
         meetings_no_show: {type: integer, minimum: 0}
+        meetings_canceled: {type: [integer, 'null'], minimum: 0, description: Absent on weeks frozen before this count was recorded.}
+        meetings_rescheduled: {type: [integer, 'null'], minimum: 0, description: Absent on weeks frozen before this count was recorded.}
         meetings_partial_history:
           type: integer
           minimum: 0
@@ -59405,7 +59511,7 @@ components:
       properties:
         source:
           type: string
-          enum: [approval, dedupe_candidate, contact_case, deal_suggestion, tag_suggestion, task, brief_item, conversation_claim, customer_waiting, lead_response, deal_at_risk, meeting, relationship_decay, failed_approval, dsr, notice_case, capture_health, booking_health, domain_question, ai_work_health, bounce, undelivered, automation_run, notice, introduction_request, meeting_outcome, weekly_commitment, awaiting_reply, meeting_follow_up, batch]
+          enum: [approval, dedupe_candidate, contact_case, deal_suggestion, tag_suggestion, task, brief_item, conversation_claim, customer_waiting, lead_response, deal_at_risk, meeting, relationship_decay, failed_approval, dsr, notice_case, capture_health, booking_health, domain_question, recipient_suggestion, ai_work_health, bounce, undelivered, automation_run, notice, introduction_request, meeting_outcome, weekly_commitment, awaiting_reply, meeting_follow_up, batch]
           description: 'Which producer these numbers are about. The same vocabulary as an item source.'
         considered:
           type: integer
@@ -60179,12 +60285,15 @@ components:
           description: |-
             On a `failed_approval` item: Approval.effect_failure_code, rendered in the reader's
             language. `detail` keeps the English sentence.
+        conversation_suggestions:
+          type: array
+          items: {$ref: '#/components/schemas/ConversationSuggestion'}
         domain_context: {$ref: '#/components/schemas/DomainQuestionContext'}
         notice_origin: {$ref: '#/components/schemas/NoticeOrigin'}
         id: {type: string, description: "The owning record's id, as its own endpoint spells it."}
         source:
           type: string
-          enum: [approval, dedupe_candidate, contact_case, deal_suggestion, tag_suggestion, task, brief_item, conversation_claim, customer_waiting, lead_response, deal_at_risk, meeting, relationship_decay, failed_approval, dsr, notice_case, capture_health, booking_health, domain_question, ai_work_health, bounce, undelivered, automation_run, notice, introduction_request, meeting_outcome, weekly_commitment, awaiting_reply, meeting_follow_up, batch]
+          enum: [approval, dedupe_candidate, contact_case, deal_suggestion, tag_suggestion, task, brief_item, conversation_claim, customer_waiting, lead_response, deal_at_risk, meeting, relationship_decay, failed_approval, dsr, notice_case, capture_health, booking_health, domain_question, recipient_suggestion, ai_work_health, bounce, undelivered, automation_run, notice, introduction_request, meeting_outcome, weekly_commitment, awaiting_reply, meeting_follow_up, batch]
           description: |-
             Which producer raised it, and therefore which endpoint its verbs go to.
         category:
@@ -60918,7 +61027,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [pinned, reminder_due, buyer_wrote_last, non_buyer_request, waiting_days, overdue, due_today, closing_soon, expected_revenue, material, below_material, quiet_days, no_champion, champion_unknown, promised, approved_and_failed, blocks_customer_work, account_termination, routine, repeated_failure, legal_deadline, opened_overdue, earlier_requests, first_asked, no_next_step, meeting_soon, meeting_booked, meeting_unprepared, response_overdue, response_due_soon, unassigned, stale, no_reply_history, asks_nothing, addressed_elsewhere, bcc_from_stranger, link_off_sender, outcome_unrecorded, you_wrote_last, no_reply_days, met_days_ago, nothing_sent_since, no_attendee_on_file, read_only]
+          enum: [pinned, reminder_due, buyer_wrote_last, non_buyer_request, waiting_days, overdue, due_today, closing_soon, expected_revenue, material, below_material, quiet_days, no_champion, champion_unknown, promised, approved_and_failed, could_not_send, blocks_customer_work, account_termination, routine, repeated_failure, legal_deadline, opened_overdue, earlier_requests, first_asked, no_next_step, meeting_soon, meeting_booked, meeting_unprepared, response_overdue, response_due_soon, unassigned, stale, no_reply_history, asks_nothing, addressed_elsewhere, bcc_from_stranger, link_off_sender, outcome_unrecorded, you_wrote_last, no_reply_days, met_days_ago, nothing_sent_since, no_attendee_on_file, read_only]
           description: 'Which fact this is. The client writes the phrase. `reminder_due` says the reader is the task''s assignee and its reminder came due. `read_only` says why a row offers no way off the list: the reader may read its record and not change it. `bcc_from_stranger` and `link_off_sender` say why a first-time sender''s request is routine: it reached the reader only by Bcc, or a link in it leads to a site unrelated to the sender.'
         value: {$ref: '#/components/schemas/WorklistValue'}
     WorklistComparison:
