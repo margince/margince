@@ -53,9 +53,9 @@ For a localhost test, Microsoft needs a public HTTPS route to the bot endpoint. 
 
 ### Make the app available to a customer
 
-Publishing to your organization's Teams catalog makes the package available there. For a private customer deployment, the customer's Teams administrator can upload a package configured for that deployment, allow it under their policies and install it in the intended team. Public Teams Store distribution requires Microsoft approval. See [Microsoft’s Teams app publishing guide](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/apps-publish-overview).
+Publishing to your own tenant's Teams app catalog makes the package available there. For a private customer deployment, the customer's Teams administrator can upload a package configured for that deployment, allow it under their policies and install it in the intended team. Public Teams Store distribution requires Microsoft approval. See [Microsoft’s Teams app publishing guide](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/apps-publish-overview).
 
-Check sign-in and consent in the customer's Microsoft directory. A registration that accepts accounts only in your organization cannot sign in a user from another directory for personal Messenger. Verify the customer team's bot installation and channel access in Margince before enabling posts.
+Check sign-in and consent in the customer's Microsoft directory. A registration that accepts accounts only in your own Microsoft directory cannot sign in a user from another directory for personal Messenger. Verify the customer team's bot installation and channel access in Margince before enabling posts.
 
 Teams message notifications can be unavailable even when channel reads work. Margince continues polling in that case. An outside or unknown audience blocks automatic sharing; channel access alone does not grant permission to disclose a CRM record.
 
