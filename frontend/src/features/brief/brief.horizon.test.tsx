@@ -6,6 +6,7 @@ import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { useMe } from "../../lib/session";
+import { ViewerZoneProvider } from "../../lib/viewerzone";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
 import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
 import {
@@ -16,6 +17,7 @@ import {
 } from "../../testing/brief.testkit";
 import { ActiveDeals } from "./brief.activedeals";
 import { allMeetingsTimed, DayLine } from "./brief.dayline";
+import { DaySchedule } from "./brief.dayschedule";
 import { HorizonCard } from "./brief.horizon";
 
 afterEach(() => {
@@ -95,7 +97,7 @@ describe("DayLine", () => {
 describe("DayLine names", () => {
   // happy-dom lays nothing out, so each face of a pill and the line are given
   // the widths a browser measures on a phone: the name has no room.
-  function phoneWidths() {
+  function phoneWidths(trackWidth = 300) {
     const box = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockImplementation(function (this: HTMLElement) {
@@ -111,7 +113,7 @@ describe("DayLine names", () => {
     const line = vi
       .spyOn(HTMLElement.prototype, "clientWidth", "get")
       .mockImplementation(function (this: HTMLElement) {
-        return this.classList.contains("hz-day-track") ? 300 : 0;
+        return this.classList.contains("hz-day-track") ? trackWidth : 0;
       });
     return () => {
       box.mockRestore();
@@ -153,6 +155,77 @@ describe("DayLine names", () => {
       restore();
     }
   });
+
+  it("reads a dropped Needs prep badge in the time's name and tip", async () => {
+    const restore = phoneWidths(100);
+    try {
+      const meeting = meetingRow("m-10", false, new Date(at(10)).toISOString());
+      const title = meeting.title ?? "";
+      const needsPrep = en["worklist.needsPrep"];
+      const { container, getByRole } = render(
+        <DayLine
+          day={readingsDay({}, [meeting])}
+          now={at(9)}
+          onOpenMeeting={() => undefined}
+        />,
+      );
+
+      expect(
+        container.querySelector("[data-face]")?.getAttribute("data-face"),
+      ).toBe("bare");
+      const open = getByRole("button", { name: new RegExp(title) });
+      expect(open.querySelector(".sr-only")?.textContent).toBe(
+        `${title}, ${needsPrep}`,
+      );
+      fireEvent.focus(open);
+      await waitFor(() =>
+        expect(getByRole("tooltip").textContent).toBe(
+          `${title} · ${needsPrep}`,
+        ),
+      );
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("DayLine on the reader's clock", () => {
+  const percent = (element: HTMLElement | null, name: string) =>
+    Number.parseFloat(element?.style.getPropertyValue(name) ?? "");
+
+  it("places a meeting past the reader's midnight after now, not at the line's start", () => {
+    // 23:00 in Saigon; the meeting starts there at 00:30 the next day.
+    const day = readingsDay({}, [
+      meetingRow("m-late", true, "2026-12-11T17:30:00Z"),
+    ]);
+    const { container } = render(
+      <ViewerZoneProvider zone="Asia/Saigon">
+        <DayLine day={day} now={Date.parse("2026-12-11T16:00:00Z")} />
+      </ViewerZoneProvider>,
+    );
+
+    const track = container.querySelector<HTMLElement>(".hz-day-track");
+    const meeting = container.querySelector<HTMLElement>(".hz-day-meeting");
+    expect(percent(meeting, "--x")).toBeGreaterThan(percent(track, "--now"));
+  });
+
+  it("labels each hour where its pills sit on a daylight-saving day", () => {
+    // 01:30 before Berlin's clocks go forward; the meeting is at 11:00 after.
+    const day = readingsDay({}, [
+      meetingRow("m-11", true, "2026-03-29T09:00:00Z"),
+    ]);
+    const { container } = render(
+      <ViewerZoneProvider zone="Europe/Berlin">
+        <DayLine day={day} now={Date.parse("2026-03-29T00:30:00Z")} />
+      </ViewerZoneProvider>,
+    );
+
+    const meeting = container.querySelector<HTMLElement>(".hz-day-meeting");
+    const label = [
+      ...container.querySelectorAll<HTMLElement>(".hz-day-hours > span"),
+    ].find((hour) => percent(hour, "--x") === percent(meeting, "--x"));
+    expect(label?.textContent).toMatch(/^11/);
+  });
 });
 
 describe("DayLine without a calendar", () => {
@@ -168,6 +241,25 @@ describe("DayLine without a calendar", () => {
     expect(
       getByText(en["brief.schedule.notConnected"], { exact: false }),
     ).toBeTruthy();
+  });
+});
+
+describe("DaySchedule", () => {
+  it("leaves the card's foot empty on a day with no meeting", () => {
+    stubApi({});
+    const { container } = render(
+      <DaySchedule day={readingsDay({}, [])} state="ready" />,
+    );
+    expect(container.textContent).toBe("");
+  });
+
+  it("says the calendar stopped syncing rather than showing a free day", () => {
+    stubApi({});
+    const day: Worklist = { ...readingsDay({}, []), calendar: "unreadable" };
+    const { container } = render(<DaySchedule day={day} state="ready" />);
+
+    expect(container.textContent).toContain(en["brief.schedule.unreadable"]);
+    expect(container.textContent).not.toContain(en["brief.schedule.clearRest"]);
   });
 });
 

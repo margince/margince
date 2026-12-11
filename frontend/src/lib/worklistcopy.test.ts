@@ -713,4 +713,16 @@ describe("briefMeetingOf", () => {
     );
     expect(briefMeetingOf(meetingRow("m-2", false))).toBe(undefined);
   });
+
+  it("names none where the move is refused, so the day line keeps its own", () => {
+    const refused: WorklistItem = {
+      ...briefed,
+      move: {
+        action: "open_meeting_brief",
+        activity_id: "m-1",
+        blocked_reason: "read_only",
+      },
+    };
+    expect(briefMeetingOf(refused)).toBe(undefined);
+  });
 });

@@ -43,7 +43,6 @@ import type { WorklistItem } from "./worklist.queries";
 import { replyIsTheMove } from "./worklist.reply";
 import { TakeVerb } from "./worklist.take";
 
-/** Every verb a row carries: Done, the lane's answer, then the row's menu. */
 /** A surface that draws rows as calm cards keeps one line of verbs on each,
  *  as a framed card does: the lane's equal verbs fold into the menu. */
 export const FoldsEqualVerbs = createContext(false);
@@ -58,6 +57,7 @@ function useFoldsEquals(
   return foldsEquals(item, equals, framed === true || calmCards);
 }
 
+/** Every verb a row carries: Done, the lane's answer, then the row's menu. */
 export function RowActs({
   item,
   title,
@@ -144,24 +144,27 @@ export function RowActs({
   );
   const others = (
     <>
-      {verbs}
       {reviews && onReview && <BatchVerb onReview={onReview} />}
       {!folds && equalVerbs}
       <DoneVerb write={write} />
     </>
   );
-  // A card is read top to bottom and finished on its answer, so the answer
-  // leads there. Down the queue it stands last, at one x on every row.
+  // A card is read top to bottom and finished on its answer, so the answer and
+  // the card's own step lead, then the way into why. Down the queue the answer
+  // stands last, at one x on every row.
   return (
     <div className="worklist-row-acts">
-      {context}
       {framed ? (
         <>
           {answer}
+          {verbs}
+          {context}
           {others}
         </>
       ) : (
         <>
+          {context}
+          {verbs}
           {others}
           {answer}
         </>

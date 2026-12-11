@@ -214,28 +214,13 @@
   font: var(--fontBodyLarge);
   color: var(--textSecondary);
 }
-/* The answer first, then the way into why, then the rest. */
 .hz-main .brief-triage-lead .worklist-row-acts {
   justify-content: start;
   padding: 0;
   border: 0;
 }
-.hz-main .brief-triage-lead .worklist-row-acts > * {
-  order: 2;
-}
-.hz-main
-  .brief-triage-lead
-  .worklist-row-acts
-  > :is(.btn-primary, .btn-ai, .worklist-answer) {
-  order: 0;
-}
 .hz-main .brief-triage-lead .brief-triage-details {
-  order: 1;
-  margin: 0;
   color: inherit;
-}
-.hz-main .brief-triage-lead .worklist-row-acts > .overflow-menu {
-  order: 3;
 }
 /* A move's own reason reads over the verbs, never between two of them. */
 .hz-main .brief-triage-lead .worklist-row-acts > span {
@@ -634,7 +619,7 @@ button.hz-orb {
   color: var(--warningText);
 }
 
-/* The card's own width decides, so the rail's state never strands a verb. */
+/* The card's own width decides its layout, not the window's. */
 @container hz-card (max-width: 52rem) {
   .hz-body {
     grid-template-columns: minmax(0, 1fr);
@@ -691,9 +676,6 @@ button.hz-orb {
   }
   .hz-main .brief-triage-lead .worklist-row-acts {
     flex-wrap: wrap;
-  }
-  .hz-main .brief-triage-lead .worklist-row-acts::before {
-    content: none;
   }
   .hz-main
     .brief-triage-lead

@@ -8,7 +8,7 @@ import { onFontsLoaded } from "../../design-system/fontsloaded";
 export type Face = "named" | "timed" | "bare";
 export const FACES: readonly Face[] = ["named", "timed", "bare"];
 export type FaceWidths = Readonly<Record<Face, number>>;
-export type PillSlot = Readonly<{
+type PillSlot = Readonly<{
   face: Face;
   opensLeft: boolean;
   lane: number;

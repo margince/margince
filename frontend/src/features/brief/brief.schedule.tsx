@@ -424,11 +424,14 @@ export function MeetingTitle({
   item,
   onOpenMeeting,
   shown,
+  unsaid,
 }: Readonly<{
   item: WorklistItem;
   onOpenMeeting?: (id: string) => void;
   /** Drawn in the title's place; the title stays the control's name. */
   shown?: string;
+  /** What the drawn face leaves out, still read after the title. */
+  unsaid?: string;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -439,7 +442,9 @@ export function MeetingTitle({
     ) : (
       <>
         <span className="t-caption t-num">{shown}</span>{" "}
-        <span className="sr-only">{title}</span>
+        <span className="sr-only">
+          {unsaid ? `${title}, ${unsaid}` : title}
+        </span>
       </>
     );
   // A meeting row's title opens the meeting itself; its record is a click on.

@@ -22,9 +22,12 @@
 import { shortWhen } from "../../components/taskmeta";
 import { EmailEntry } from "../../design-system/emailentry";
 import { formatActivityWhen } from "../../format/activitywhen";
-import { useLocale } from "../../i18n";
+import { useNow } from "../../format/now";
+import { type Locale, useLocale } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { WorklistItem } from "./worklist.queries";
+
+type EmailSummary = NonNullable<WorklistItem["email_summary"]>;
 
 /**
  * The canonical email row for a waiting message, or null where the line is not
@@ -58,6 +61,8 @@ export function WaitingEmailLine({
 }>) {
   const readerZone = useViewerZone();
   const { locale } = useLocale();
+  // Only the short date reads the clock, so only it ticks.
+  const now = useNow(short && !chipDated ? 60_000 : 0);
   const summary = item.email_summary;
   if (!summary) {
     return null;
@@ -68,18 +73,29 @@ export function WaitingEmailLine({
       timestamp={
         chipDated
           ? undefined
-          : short
-            ? shortWhen(summary, locale, readerZone, new Date())
-            : formatActivityWhen(
-                summary.occurred_at,
-                summary.occurred_precision,
-                locale,
-                readerZone,
-              )
+          : lineWhen(summary, short, locale, readerZone, now)
       }
       onOpen={() => onOpen(summary.activity_id)}
     />
   );
+}
+
+/** When the message came, short where the card's chips are short too. */
+function lineWhen(
+  summary: EmailSummary,
+  short: boolean,
+  locale: Locale,
+  zone: string,
+  now: number,
+): string {
+  return short
+    ? shortWhen(summary, locale, zone, new Date(now))
+    : formatActivityWhen(
+        summary.occurred_at,
+        summary.occurred_precision,
+        locale,
+        zone,
+      );
 }
 
 /**

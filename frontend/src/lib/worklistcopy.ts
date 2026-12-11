@@ -248,9 +248,13 @@ export function meetingBriefHref(
   return `${routeHash(ENTITY[record.kind].route(record.id))}?${BRIEF_PARAM}=${meeting}`;
 }
 
-/** The meeting whose brief the row's own answer opens, when that is its move. */
+/**
+ * The meeting whose brief the row's own answer opens, when that is its move.
+ * A refused move opens nothing, so it names no meeting.
+ */
 export function briefMeetingOf(item: WorklistItem): string | undefined {
   return item.move?.action === "open_meeting_brief" &&
+    item.move.blocked_reason === undefined &&
     !item.batch &&
     moveHref(item)
     ? item.move.activity_id

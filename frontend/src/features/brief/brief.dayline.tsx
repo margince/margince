@@ -17,7 +17,7 @@ import {
 } from "../../format/format";
 import { useNow } from "../../format/now";
 import { zoneOffsetMs } from "../../format/timezone";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
@@ -37,16 +37,43 @@ const DAY_MS = 86_400_000;
 const FIRST_HOUR = 8;
 const LAST_HOUR = 18;
 
-/** Minutes since local midnight on the reader's clock. */
-function minuteOfDay(utcMs: number, zone: string): number {
+/** Where the reader's day starts, on their own wall clock. */
+function dayStartOf(utcMs: number, zone: string): number {
   const local = utcMs + zoneOffsetMs(utcMs, zone);
-  return (((local % DAY_MS) + DAY_MS) % DAY_MS) / 60_000;
+  return local - (((local % DAY_MS) + DAY_MS) % DAY_MS);
+}
+
+/**
+ * Wall-clock minutes from the reader's day start. A meeting past their midnight
+ * counts on past 24 hours, so it never wraps to the line's start.
+ */
+function minuteOf(utcMs: number, zone: string, dayStart: number): number {
+  return (utcMs + zoneOffsetMs(utcMs, zone) - dayStart) / 60_000;
+}
+
+/** An hour on the wall clock, which is where pills sit on a daylight-saving day. */
+function hourLabel(hour: number, locale: Locale): string {
+  const wall = Date.UTC(2000, 0, 1, ((hour % 24) + 24) % 24);
+  return formatHourOfDay(new Date(wall).toISOString(), locale, "UTC");
 }
 
 type Timed = Readonly<{ item: WorklistItem; start: number; minute: number }>;
 
+type LineVars = CSSProperties &
+  Readonly<{
+    "--x"?: string;
+    "--now"?: string;
+    "--rows"?: number;
+    "--lane"?: number;
+  }>;
+
+/** The line's custom properties, typed so no cast hides a misspelt one. */
+function lineVars(vars: LineVars): LineVars {
+  return vars;
+}
+
 /** Each timed meeting at its start, by start. */
-function timedMeetings(day: Worklist, zone: string): Timed[] {
+function timedMeetings(day: Worklist, zone: string, dayStart: number): Timed[] {
   const timed: Timed[] = [];
   for (const item of byStart(rowsFrom(day, MEETING))) {
     if (item.occurred_precision === "day" || !item.due_at) continue;
@@ -56,7 +83,7 @@ function timedMeetings(day: Worklist, zone: string): Timed[] {
         zone,
       ),
     );
-    timed.push({ item, start, minute: minuteOfDay(start, zone) });
+    timed.push({ item, start, minute: minuteOf(start, zone, dayStart) });
   }
   return timed;
 }
@@ -113,8 +140,9 @@ export function DayLine({
   const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const liveNow = useNow(now === undefined ? 60_000 : 0);
   const at = now ?? liveNow;
-  const timed = timedMeetings(day, zone);
-  const nowMinute = minuteOfDay(at, zone);
+  const dayStart = dayStartOf(at, zone);
+  const timed = timedMeetings(day, zone, dayStart);
+  const nowMinute = minuteOf(at, zone, dayStart);
   // The line always holds now, so a reader early or late still sees where
   // they stand against the day's meetings.
   const first = Math.min(
@@ -124,8 +152,8 @@ export function DayLine({
   );
   const last = Math.max(
     LAST_HOUR,
-    Math.min(24, Math.ceil(((timed.at(-1)?.minute ?? 0) + 30) / 60)),
-    Math.min(24, Math.ceil((nowMinute + 30) / 60)),
+    Math.ceil(((timed.at(-1)?.minute ?? 0) + 30) / 60),
+    Math.ceil((nowMinute + 30) / 60),
   );
   const span = (last - first) * 60;
   const share = (minute: number) =>
@@ -145,7 +173,6 @@ export function DayLine({
   if (timed.length === 0) return null;
   const ahead = timed.filter(({ start }) => start > at);
   const next = ahead[0]?.item;
-  const midnight = at - minuteOfDay(at, zone) * 60_000;
   const hours = [];
   for (let hour = first; hour <= last; hour += 2) hours.push(hour);
   return (
@@ -180,21 +207,15 @@ export function DayLine({
       <div
         ref={setTrack}
         className="hz-day-track"
-        style={
-          {
-            "--now": x(nowMinute),
-            "--rows": Math.max(0, ...(slots ?? []).map(({ lane }) => lane)) + 1,
-          } as CSSProperties
-        }
+        style={lineVars({
+          "--now": x(nowMinute),
+          "--rows": Math.max(0, ...(slots ?? []).map(({ lane }) => lane)) + 1,
+        })}
       >
         <div className="hz-day-hours t-caption t-num" aria-hidden="true">
           {hours.map((hour) => (
-            <span key={hour} style={{ "--x": x(hour * 60) } as CSSProperties}>
-              {formatHourOfDay(
-                new Date(midnight + hour * 3_600_000).toISOString(),
-                locale,
-                zone,
-              )}
+            <span key={hour} style={lineVars({ "--x": x(hour * 60) })}>
+              {hourLabel(hour, locale)}
             </span>
           ))}
         </div>
@@ -214,24 +235,30 @@ export function DayLine({
                   start <= at ? "hz-day-meeting is-past" : "hz-day-meeting"
                 }
                 data-edge={slot?.opensLeft ? "end" : undefined}
-                style={
-                  {
-                    "--x": x(minute),
-                    "--lane": slot?.lane ?? 0,
-                  } as CSSProperties
-                }
+                style={lineVars({
+                  "--x": x(minute),
+                  "--lane": slot?.lane ?? 0,
+                })}
               >
                 <span className="hz-day-dot" aria-hidden="true" />
-                {/* Keyed by face, so a tip raised on one face never
-                      outlives it. */}
-                {(slot ? [slot.face] : FACES).map((face) => (
+                {/* One pill across face changes, so a focused one keeps focus. */}
+                {slot ? (
                   <DayPill
-                    key={face}
+                    key={item.id}
                     item={item}
-                    face={face}
+                    face={slot.face}
                     onOpenMeeting={onOpenMeeting}
                   />
-                ))}
+                ) : (
+                  FACES.map((face) => (
+                    <DayPill
+                      key={face}
+                      item={item}
+                      face={face}
+                      onOpenMeeting={onOpenMeeting}
+                    />
+                  ))
+                )}
               </li>
             );
           })}
@@ -257,12 +284,16 @@ function DayPill({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const named = face === "named";
+  // A bare face drops the badge, so its name and tip say it instead.
+  const unsaid =
+    face === "bare" && isUnprepared(item) ? t("worklist.needsPrep") : undefined;
+  const title = itemTitle(item, t, locale);
   const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(
-    itemTitle(item, t, locale),
+    unsaid ? `${title} · ${unsaid}` : title,
   );
   // No `aria-describedby`: the control's own name already holds the title.
   const { onPointerEnter, onPointerLeave, onFocus, onBlur } = trigger;
-  const named = face === "named";
   const raises = named
     ? {}
     : { ref, onPointerEnter, onPointerLeave, onFocus, onBlur };
@@ -285,13 +316,14 @@ function DayPill({
         item={item}
         onOpenMeeting={onOpenMeeting}
         shown={named ? undefined : time}
+        unsaid={unsaid}
       />
       {face !== "bare" && isUnprepared(item) && (
         <Badge job="status" tone="warning">
           {t("worklist.needsPrep")}
         </Badge>
       )}
-      {tip}
+      {!named && tip}
     </span>
   );
 }

@@ -66,7 +66,6 @@ import {
   loadWorklistScreen,
   openQueue,
 } from "./brief.queue";
-import { MEETING, rowsFrom } from "./brief.schedule";
 import { BriefSuggestions } from "./brief.suggestions";
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
@@ -301,13 +300,11 @@ function PersonalMorning({
           foot={
             day && (
               <>
-                {rowsFrom(day, MEETING).length > 0 && (
-                  <DaySchedule
-                    day={day}
-                    state={state}
-                    briefOnCard={briefOnCard}
-                  />
-                )}
+                <DaySchedule
+                  day={day}
+                  state={state}
+                  briefOnCard={briefOnCard}
+                />
                 <BriefCoverage
                   day={day}
                   run={brief.data}

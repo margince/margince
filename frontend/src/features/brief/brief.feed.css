@@ -37,9 +37,6 @@
   color: var(--accentText);
   text-align: center;
 }
-.brief-first-queue {
-  margin-inline-start: auto;
-}
 .brief-triage {
   display: flex;
   flex-direction: column;
@@ -284,19 +281,6 @@
   font: var(--fontBodyLarge);
   color: var(--textPrimary);
 }
-/* Details first, alone at the start, the way into more; the answer last. */
-.brief-triage-lead .brief-triage-details {
-  order: -1;
-  margin-inline-end: auto;
-  color: var(--accentText);
-}
-.brief-triage-lead .worklist-row-acts > .btn-primary,
-.brief-triage-lead .worklist-row-acts > .btn-ai {
-  order: 1;
-}
-.brief-triage-lead .worklist-row-acts > .overflow-menu {
-  order: 2;
-}
 /* The chips already say whose it is, when it is due and that it is late, so
    the rank, the kind, and the captions saying so draw nothing. */
 .brief-triage-lead .worklist-rank,
@@ -425,20 +409,11 @@
   .brief-triage-lead {
     padding-inline-end: var(--space-4);
   }
-  /* Two lines on purpose: the ways in above, the answer and the menu below,
-     so a verb never wraps alone onto a line of its own. */
-  .brief-triage-lead
-    .worklist-row-acts:has(
-      > :not(.btn-primary, .btn-ai, .worklist-answer, .overflow-menu)
-    )::before {
-    content: "";
-    order: 1;
-    flex-basis: 100%;
-  }
+  /* The answer takes a line of its own, so no verb wraps alone onto one. */
   .brief-triage-lead .worklist-row-acts > .btn-primary,
   .brief-triage-lead .worklist-row-acts > .btn-ai,
   .brief-triage-lead .worklist-row-acts > .worklist-answer {
-    flex-grow: 1;
+    flex: 1 0 100%;
   }
 }
 

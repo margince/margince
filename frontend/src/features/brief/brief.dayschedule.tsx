@@ -3,9 +3,11 @@
 
 import { type ComponentProps, useState } from "react";
 import { lazy } from "../../i18n/lazy";
+import type { Worklist } from "../../lib/worklisttypes";
 import { allMeetingsTimed, DayLine } from "./brief.dayline";
 import { MeetingBriefDrawer, Quiet } from "./brief.deferred";
-import { SchedulePanel } from "./brief.schedule";
+import { calendarDay } from "./brief.facts";
+import { MEETING, rowsFrom, SchedulePanel } from "./brief.schedule";
 
 const ActivityDetailModal = lazy(
   async () => ({
@@ -14,6 +16,17 @@ const ActivityDetailModal = lazy(
   "complete",
   Quiet,
 );
+
+/**
+ * Whether the card's foot has a schedule to show. A quiet day leaves it empty;
+ * a calendar that stopped syncing says so, or the day would look free. A
+ * meeting read that failed is told by the coverage note under it.
+ */
+function footHolds(day: Worklist): boolean {
+  return (
+    rowsFrom(day, MEETING).length > 0 || calendarDay(day).state === "unreadable"
+  );
+}
 
 // The day's meetings, each opening over Home, as the next one's brief does.
 export function DaySchedule({
@@ -35,11 +48,12 @@ export function DaySchedule({
     setPrepFor(activityId);
     setBriefAsked(true);
   };
+  if (!day || !footHolds(day)) return null;
   return (
     <>
       {/* A day with timed meetings lays them on a line; any other day says
           what the calendar holds in the panel's words. */}
-      {day && allMeetingsTimed(day) ? (
+      {allMeetingsTimed(day) ? (
         <DayLine
           day={day}
           onOpenMeeting={setMeeting}

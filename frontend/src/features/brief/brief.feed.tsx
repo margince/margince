@@ -40,7 +40,6 @@ export function BriefFeed({
   refreshFailed = false,
   onRetry,
   onContext,
-  queueToggle,
   waiting,
   leadOnly,
   stamped,
@@ -52,8 +51,6 @@ export function BriefFeed({
   refreshFailed?: boolean;
   onRetry?: () => void;
   onContext?: (item: WorklistItem) => void;
-  /** The way into the whole queue, under the day's order. */
-  queueToggle?: ReactNode;
   /** The decisions waiting on the reader, as cards after the day's own. */
   waiting?: ReactNode;
   /** Draws the card in hand alone, as Home's top card does. */
@@ -115,8 +112,6 @@ export function BriefFeed({
           total={day?.focus?.total}
           alone={leadOnly === true}
         />
-
-        {queueToggle && <div className="brief-first-queue">{queueToggle}</div>}
       </div>
       {refreshFailed && (
         <p role="alert">

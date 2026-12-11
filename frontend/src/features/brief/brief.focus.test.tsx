@@ -141,10 +141,10 @@ it("reach out drafts the mail first, then the number and an outlined Call", asyn
   // One filled button to a card: beside the draft, Done is outlined.
   const done = card.getByRole("button", { name: en["tasks.complete"] });
   expect(done.classList.contains("btn-primary")).toBe(false);
-  // The way to read more starts the line, so it comes first in the page too.
+  // The draft leads the line, then the way to read more, in the page too.
   const details = card.getByRole("button", { name: en["brief.focus.context"] });
   expect(
-    details.compareDocumentPosition(draft) & Node.DOCUMENT_POSITION_FOLLOWING,
+    draft.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(
     card.queryByRole("button", { name: en["record.verb.email"] }),
@@ -430,9 +430,10 @@ it("the card in hand reaches its controls in the order it draws them", async () 
     name: en["brief.focus.context"],
   });
 
+  // A task to do is answered by Done, so Done leads the way to read more.
   expect(at(title)).toBeLessThan(at(chip));
-  expect(at(chip)).toBeLessThan(at(details));
-  expect(at(details)).toBeLessThan(at(done));
+  expect(at(chip)).toBeLessThan(at(done));
+  expect(at(done)).toBeLessThan(at(details));
 });
 
 it("a meeting card offers its brief as a plain verb that still leads", async () => {
@@ -451,4 +452,9 @@ it("a meeting card offers its brief as a plain verb that still leads", async () 
   // The drafting move keeps the card's one indigo; the brief stands plain.
   expect(prepare.classList.contains("btn-ai")).toBe(false);
   expect(prepare.classList.contains("worklist-answer")).toBe(true);
+  // It leads in the page as on screen, before the way to read more.
+  const details = card.getByRole("button", { name: en["brief.focus.context"] });
+  expect(
+    prepare.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
 });
