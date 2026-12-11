@@ -284,6 +284,8 @@ function withFill(
 export function SectionRuns({
   fields,
   formId,
+  values,
+  rows,
   refusalOf,
   isOpen,
   setOpen,
@@ -291,6 +293,9 @@ export function SectionRuns({
 }: Readonly<{
   fields: readonly CreateField[];
   formId: string;
+  // What a section's rule reads, so a refusal ends once its rule holds.
+  values: Record<string, string>;
+  rows: FormRows;
   refusalOf: (sectionKey: string) => string | undefined;
   isOpen: (sectionKey: string) => boolean;
   setOpen: (sectionKey: string, open: boolean) => void;
@@ -305,7 +310,8 @@ export function SectionRuns({
         </Fragment>
       );
     }
-    const refusal = refusalOf(section.key);
+    const holds = section.validate && !section.validate(values, rows);
+    const refusal = holds ? undefined : refusalOf(section.key);
     const refusalId = sectionRefusalId(formId, section);
     return (
       <SectionRun

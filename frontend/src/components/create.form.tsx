@@ -320,6 +320,8 @@ export function RecordFormBody({
       <SectionRuns
         fields={shown}
         formId={formId}
+        values={answers}
+        rows={rows}
         refusalOf={faults.of}
         isOpen={(key) => openFolds.has(key)}
         setOpen={(key, open) => setOpenFolds(withFold(openFolds, key, open))}

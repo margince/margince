@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useMemo } from "react";
 import type { FieldControl } from "../design-system/atoms";
 import { ComboBox } from "../design-system/combobox";
 import {
@@ -51,9 +52,19 @@ export function usePrefilledPick(
   const offers = field?.offers;
   const untouched = field !== undefined && !Object.hasOwn(values, field.key);
   const lookup = untouched ? (offers?.prefill?.from(rows, values) ?? "") : "";
-  const { results } = useDebouncedSearch(offers?.prefill?.find, lookup);
+  const find = offers?.prefill?.find;
+  const keyed = useMemo(
+    () =>
+      find &&
+      (async (key: string) =>
+        (await find(key)).map((offer) => ({ ...offer, key }))),
+    [find],
+  );
+  const { results } = useDebouncedSearch(keyed, lookup);
+  // The search keeps the last answer while the next is out, so an answer
+  // counts only for the key it was looked up with.
   const [offer] = results;
-  if (!field || !offers || !offer || lookup === "") {
+  if (!field || !offers || !offer || offer.key !== lookup || lookup === "") {
     return {};
   }
   return { [field.key]: offer.label, [offers.pickedKey]: offer.value };

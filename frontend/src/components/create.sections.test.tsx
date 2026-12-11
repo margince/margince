@@ -177,3 +177,47 @@ describe("refusalTitle", () => {
     });
   });
 });
+
+describe("a group's rule that reads another group's rows", () => {
+  const byRows: FormSection = {
+    ...reach,
+    validate: (values, rows) =>
+      values.email?.trim() || rows.emails?.some((row) => row.email?.trim())
+        ? undefined
+        : ONE_IS_ENOUGH,
+  };
+  const withRows: CreateField[] = [
+    { key: "email", labelText: "Email", type: "email", section: byRows },
+    {
+      key: "emails",
+      labelText: "More emails",
+      type: "repeatable",
+      addLabel: "field.addEmail",
+      section: more,
+      rowFields: [{ key: "email", label: "create.email", type: "email" }],
+    },
+  ];
+
+  it("drops its refusal once a row satisfies the rule", () => {
+    render(
+      <LocaleProvider initial="en">
+        <CreateRecordModal
+          open
+          onClose={() => {}}
+          title="New contact"
+          fields={withRows}
+          pending={false}
+          error={null}
+          onSubmit={() => {}}
+        />
+      </LocaleProvider>,
+    );
+    fireEvent.submit(form());
+    expect(screen.getByText(ONE_IS_ENOUGH)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: en["field.addEmail"] }));
+    fireEvent.change(screen.getAllByRole("textbox", { name: /^Email/ })[1], {
+      target: { value: "ada@demo.test" },
+    });
+    expect(screen.queryByText(ONE_IS_ENOUGH)).toBeNull();
+  });
+});
