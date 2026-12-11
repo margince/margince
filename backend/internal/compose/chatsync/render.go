@@ -123,8 +123,15 @@ var (
 
 // chatSignature closes every bot text, so a reader knows who wrote it and
 // where the record lives.
-func chatSignature(record chatRecord, origin string) string {
-	return "Written by Margince · " + mailcopy.Destination(origin, mailcopy.RecordFragment(record.kind, record.id.String()))
+func chatSignature(target string) string {
+	if target == "" {
+		return "Written by Margince"
+	}
+	return "Written by Margince · " + target
+}
+
+func (record chatRecord) signature(origin string) string {
+	return chatSignature(mailcopy.Destination(origin, mailcopy.RecordFragment(record.kind, record.id.String())))
 }
 
 // chatCardText is the card: what the record is and where it stands. The
@@ -152,21 +159,31 @@ func chatCardText(record chatRecord, origin, provider string) string {
 	if len(facts) > 0 {
 		lines = append(lines, strings.Join(facts, " · "))
 	}
-	return strings.Join(append(lines, chatSignature(record, origin)), "\n")
+	return strings.Join(append(lines, record.signature(origin)), "\n")
 }
 
-// chatPostText is one flush: the record's name, a line per event, and the
-// signature.
-func chatPostText(record chatRecord, lines []string, origin string) string {
+type postLine struct {
+	text   string
+	target string
+}
+
+func (line postLine) render(record chatRecord, origin string) string {
+	footer := record.signature(origin)
+	if line.target != "" {
+		footer = chatSignature(line.target)
+	}
+	return "• " + line.text + "\n" + footer
+}
+
+func chatPostText(record chatRecord, lines []postLine, origin string) string {
 	if len(lines) == 0 {
-		return "An update here is no longer shared.\n" + chatSignature(record, origin)
+		return "An update here is no longer shared.\n" + record.signature(origin)
 	}
-	var b strings.Builder
+	parts := make([]string, 0, len(lines))
 	for _, line := range lines {
-		b.WriteString("• " + line + "\n")
+		parts = append(parts, line.render(record, origin))
 	}
-	b.WriteString(chatSignature(record, origin))
-	return b.String()
+	return strings.Join(parts, "\n")
 }
 
 // Only Dispact resolves mentions by email. Slack and Teams receive a display name.
