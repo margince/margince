@@ -9,15 +9,15 @@ import {
   activityStartsIn,
   activityTimeOfDay,
 } from "../../format/activitywhen";
-import { calendarDay } from "../../format/calendarday";
 import {
   formatHourOfDay,
   formatNumber,
   formatTimeOfDay,
 } from "../../format/format";
 import { useNow } from "../../format/now";
-import { instantAtWallClock, zoneOffsetMs } from "../../format/timezone";
+import { zoneOffsetMs } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { Locale } from "../../i18n/locale";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
@@ -146,9 +146,6 @@ export function DayLine({
   const placed = inRows(timed, (minute) => share(minute) > END_SHARE);
   const ahead = placed.filter(({ start }) => start > at);
   const next = ahead[0]?.item;
-  // Each hour is read on the wall clock. On a summer time switch, the ticks
-  // still name the hours the reader's clock shows.
-  const today = calendarDay(new Date(at), zone);
   const hours = [];
   for (let hour = first; hour <= last; hour += 2) hours.push(hour);
   return (
@@ -191,13 +188,7 @@ export function DayLine({
           <div className="hz-day-hours t-caption t-num" aria-hidden="true">
             {hours.map((hour) => (
               <span key={hour} style={{ "--x": x(hour * 60) } as CSSProperties}>
-                {formatHourOfDay(
-                  new Date(
-                    instantAtWallClock(today, hour * 3_600_000, zone),
-                  ).toISOString(),
-                  locale,
-                  zone,
-                )}
+                {wallHourLabel(hour, locale)}
               </span>
             ))}
           </div>
@@ -276,4 +267,11 @@ function NextMeeting({
       )}
     </>
   );
+}
+
+// A tick names a wall-clock hour, not an instant. Formatting it on a fixed
+// UTC day means no summer time gap or skipped midnight can move or break it.
+export function wallHourLabel(hour: number, locale: Locale): string {
+  const instant = new Date(Date.UTC(2000, 0, 1, hour % 24)).toISOString();
+  return formatHourOfDay(instant, locale, "UTC");
 }
