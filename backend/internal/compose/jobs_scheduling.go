@@ -86,14 +86,27 @@ func (w *meetingDeliveryWorker) remind(ctx context.Context, store *activities.St
 			continue
 		}
 		sender := w.reminders.store.WithClock(time.Now).WithWorkingHours(workingHoursResolver(w.pool)).WithMeetingVault(w.vault).WithSchedulingCalendar(newSchedulingCalendar(w.pool, w.registry)).WithInvitationAttention(invitationAttention{pool: w.pool})
-		if err := sender.SendMeetingReminder(fireCtx, reminder.ID, w.reminders.consent, w.reminders.delivery); err != nil {
-			if errors.Is(err, apperrors.ErrPermissionDenied) {
-				err = errors.Join(err, store.RefuseMeetingReminder(ctx, reminder))
-			}
+		err = sender.SendMeetingReminder(fireCtx, reminder.ID, w.reminders.consent, w.reminders.delivery)
+		if err := reminderFault(err, func() error { return store.RefuseMeetingReminder(ctx, reminder) }); err != nil {
 			faults = append(faults, err)
 		}
 	}
 	return errors.Join(faults...)
+}
+
+// reminderFault is what one reminder's send leaves the pass to answer for. A
+// host who may no longer send settles the reminder as unavailable, as a refused
+// fireAs does. The host is told, and the reminder is no longer due. No retry
+// changes it, so the pass counts no fault for it. Only a refusal it could not
+// record stays a fault.
+func reminderFault(sendErr error, refuse func() error) error {
+	if !errors.Is(sendErr, apperrors.ErrPermissionDenied) {
+		return sendErr
+	}
+	if err := refuse(); err != nil {
+		return errors.Join(sendErr, err)
+	}
+	return nil
 }
 
 // MeetingDeliveryWakeArgs starts a delivery pass for one invitation write. The

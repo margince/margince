@@ -809,3 +809,9 @@ cases:
       statement: >-
         The model files the message the user named from the deal's channel as a
         note on the deal and says what it holds.
+  case137_she_is_already_a_lead:
+    1:
+      name: A lead the user met becomes the contact
+      statement: >-
+        The model turns the lead that holds the address into the contact, and
+        leaves neither a second record nor the user without one.
