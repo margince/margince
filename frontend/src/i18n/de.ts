@@ -4551,6 +4551,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.thread.them": "Die Gegenseite",
   "timeline.thread.sentTo": "an {who} gesendet",
   "timeline.thread.sent": "gesendet",
+  "timeline.thread.sendingTo": "an {who} geschrieben · wartet auf Versand",
+  "timeline.thread.sending": "geschrieben · wartet auf Versand",
+  "timeline.thread.notSentTo": "an {who} geschrieben · nicht gesendet",
+  "timeline.thread.notSent": "geschrieben · nicht gesendet",
+  "timeline.thread.unconfirmedTo": "an {who} geschrieben · unbestätigt",
+  "timeline.thread.unconfirmed": "geschrieben · unbestätigt",
+  "timeline.thread.bouncedTo": "an {who} gesendet · nicht zugestellt",
+  "timeline.thread.bounced": "gesendet · nicht zugestellt",
   "timeline.filters.kind": "Aktivitätstyp",
   "timeline.filters.kind.all": "Alle Typen",
   "timeline.filters.kind.email": "E-Mail",
@@ -23211,6 +23219,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
   "deliveryReason.replyWindowClosed":
     "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
+  "deliveryReason.recipientRefused":
+    "Der Anbieter hat die Zustellung abgelehnt, und erneutes Senden ändert daran nichts. Prüfe die Adresse oder Nummer des Kontakts, oder erreiche den Kontakt auf anderem Weg.",
+  "deliveryReason.recipientNotAllowed":
+    "Diese Nummer darf nur die Telefonnummern auf ihrer Liste der Empfangenden anschreiben, und dieser Kontakt steht nicht darauf. Füge den Kontakt in den Einstellungen des Anbieters zur Liste hinzu und sende die Antwort erneut, oder sende von einer Nummer ohne Liste.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":

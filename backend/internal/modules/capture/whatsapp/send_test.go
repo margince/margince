@@ -44,6 +44,7 @@ func TestTheSenderSaysWhatBecameOfASendInTheSharedVocabulary(t *testing.T) {
 		"token refused":                {401, envelope(190), connector.ErrAuthRejected},
 		"outside the window":           {400, envelope(131047), connector.ErrOutsideReplyWindow},
 		"recipient refused":            {400, envelope(131026), connector.ErrRecipientUnreachable},
+		"recipient not on the list":    {400, envelope(131030), connector.ErrRecipientNotAllowed},
 		"throttled":                    {429, envelope(4), connector.ErrRateLimited},
 		"no usable answer":             {503, `oops`, connector.ErrSendOutcomeUnknown},
 		"accepted, no id":              {200, `{"messages":[]}`, connector.ErrSendOutcomeUnknown},

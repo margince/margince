@@ -131,6 +131,13 @@ export type TimelineEntry = {
    */
   messageMove?: EmailSummary["move"];
   /**
+   * What became of the send that carried a chat message of ours, in the same
+   * shape as a mail's. Absent on one captured from the chat.
+   */
+  messageDelivery?: EmailSummary["delivery"] | null;
+  /** The network a chat message went over, which words a refused credential. */
+  channelProvider?: string | null;
+  /**
    * Opens the canonical detail for this message. The caller owns it, because
    * the screen mounts the drawer, not the list. Absent leaves the row readable
    * and not openable, which is what a surface with nowhere to open it should
