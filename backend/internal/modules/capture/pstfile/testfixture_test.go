@@ -26,7 +26,8 @@ type wmsg struct {
 	rcpts                               []wrcpt
 	atts                                []watt
 	latin1                              bool
-	cpid                                int // message code page, 1252 when zero
+	rtf                                 []byte // compressed RTF body
+	cpid                                int    // message code page, 1252 when zero
 }
 
 type wfolder struct {
@@ -170,6 +171,9 @@ func (w *pstWriter) writeMessage(m *wmsg, nid, parent uint32) {
 	str(propSenderSMTP, m.senderEmail)
 	if m.html != "" {
 		props = append(props, pBinary(propHTML, []byte(m.html)))
+	}
+	if m.rtf != nil {
+		props = append(props, pBinary(propRTFCompressed, m.rtf))
 	}
 	if !m.delivered.IsZero() {
 		props = append(props, pTimeProp(propDeliveryTime, m.delivered))
