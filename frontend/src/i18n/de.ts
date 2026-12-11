@@ -8982,6 +8982,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.previewEmail": "Vorschau",
   "compose.selectedShow": "Ursprüngliche E-Mail anzeigen",
   "compose.selectedHide": "Ursprüngliche E-Mail ausblenden",
+  "compose.selectedShowMessage": "Ursprüngliche Nachricht anzeigen",
+  "compose.selectedHideMessage": "Ursprüngliche Nachricht ausblenden",
   "compose.quotedHeader": "Am {when} schrieb {who}:",
   "compose.quotedTeam": "Das Team",
   "compose.quotedYou": "du",
@@ -22943,7 +22945,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Die Oberfl\u00e4che \u201eFilter & Ansichten\u201c.
   "filters.title": "Filter und Ansichten",
   "filters.subtitle":
-    "Alle gespeicherten Ansichten und Listen, die du nutzen kannst, und der Einstieg für neue Filter.",
+    "Gespeicherte Ansichten und Listen, die du öffnen kannst, und der Start für jeden neuen Filter.",
   "filters.library.loading": "Ansichten und Listen werden geladen",
   "filters.library.search": "Ansichten und Listen durchsuchen",
   "filters.library.all": "Alle",
@@ -22952,7 +22954,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.new.companies": "Neuer Unternehmensfilter",
   "filters.new.deals": "Neuer Deal-Filter",
   "filters.new.leads": "Neuer Lead-Filter",
-  "filters.library.whichRecords": "Welche Datensätze filtern?",
+  "filters.library.whichRecords": "Welche Datensätze soll er filtern?",
   "filters.library.mine": "Meine",
   "filters.library.shared": "Mit mir geteilt",
   "filters.library.views": "Gespeicherte Ansichten",
@@ -22975,10 +22977,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.records.project_other": "{count} Projekte",
   "filters.library.recordsSeen": "{records}, die du sehen kannst",
   "filters.library.mineEmpty":
-    "Hier stehen die Ansichten, die du speicherst, und die Listen, die dir gehören.",
-  "filters.library.sharedEmpty": "Noch hat niemand eine Liste mit dir geteilt.",
+    "Speichere einen Filter als Ansicht oder erstelle eine Shortlist.",
+  "filters.library.sharedEmpty":
+    "Listen, die andere mit dir teilen, stehen hier.",
   "filters.library.noHits": "Keine Ansicht und keine Liste passt zu „{q}“.",
   "filters.library.clearSearch": "Suche leeren",
+  "filters.library.noneArchived": "Keine archivierten Listen",
+  "filters.library.showArchivedLists": "Archivierte Listen anzeigen",
+  "filters.library.clearSearchAndType": "Suche und Typ leeren",
+  "filters.library.explainView": "öffnet ihren Filter wieder, nur für dich",
+  "filters.library.explainLive":
+    "hält sich selbst aktuell und lässt sich teilen",
+  "filters.library.explainShortlist":
+    "enthält die Datensätze, die du von Hand wählst",
+  "filters.library.itemsCount_one": "{count} Ansicht oder Liste",
+  "filters.library.itemsCount_other": "{count} Ansichten und Listen",
+  "filters.library.itemsAtLeast_one": "Mindestens {count} Ansicht oder Liste",
+  "filters.library.itemsAtLeast_other":
+    "Mindestens {count} Ansichten und Listen",
+  "filters.library.viewsCount_one": "{count} gespeicherte Ansicht",
+  "filters.library.viewsCount_other": "{count} gespeicherte Ansichten",
+  "filters.library.viewsAtLeast_one": "Mindestens {count} gespeicherte Ansicht",
+  "filters.library.viewsAtLeast_other":
+    "Mindestens {count} gespeicherte Ansichten",
   "filters.library.noTypeHits.contacts":
     "Keine Ansichten oder Listen für Kontakte.",
   "filters.library.noTypeHits.companies":
@@ -22986,20 +23007,28 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.noTypeHits.deals": "Keine Ansichten oder Listen für Deals.",
   "filters.library.noTypeHits.leads": "Keine Ansichten oder Listen für Leads.",
   "filters.library.noTypeHits.projects": "Keine Listen für Projekte.",
-  "filters.library.truncated":
-    "Die ersten {limit} werden angezeigt. Suche, um die Liste einzugrenzen.",
-  "filters.library.listsFailed": "Die Listen konnten nicht geladen werden.",
+  "filters.library.truncatedViews_one":
+    "Nur {count} gespeicherte Ansicht wurde geladen.",
+  "filters.library.truncatedViews_other":
+    "Nur die ersten {count} gespeicherten Ansichten wurden geladen.",
+  "filters.library.truncatedLists_one":
+    "Nur {count} Liste wurde geladen. Suche, um den Rest zu finden.",
+  "filters.library.truncatedLists_other":
+    "Nur die ersten {count} Listen wurden geladen. Suche, um den Rest zu finden.",
+  "filters.library.readsFailed":
+    "Die gespeicherten Ansichten und Listen konnten nicht geladen werden",
+  "filters.library.readFailedCause":
+    "Versuche es gleich noch einmal und frage deinen Admin, wenn es weiter fehlschlägt.",
+  "filters.library.listsFailed": "Die Listen konnten nicht geladen werden",
   "filters.library.viewsFailed":
-    "Die gespeicherten Ansichten konnten nicht geladen werden.",
-  "filters.library.showArchived": "Archivierte Listen anzeigen",
-  "filters.library.hideArchived": "Archivierte Listen ausblenden",
+    "Die gespeicherten Ansichten konnten nicht geladen werden",
   "filters.library.firstRunTitle":
     "Noch keine gespeicherten Ansichten oder Listen",
   "filters.library.firstRunBody":
-    "Ein Filter findet Datensätze über ihre Felder. Speichere einen Filter als Ansicht für dich oder als Live-Liste, die andere finden können.",
+    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, auf eine von drei Arten:",
   "filters.library.viewsEmptyTitle": "Noch keine gespeicherten Ansichten",
   "filters.library.viewsEmptyBody":
-    "Ein Filter findet Datensätze über ihre Felder. Speichere einen Filter als Ansicht, um ihn wieder zu öffnen.",
+    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, als gespeicherte Ansicht:",
   "filters.objectLabel": "Datensatztyp",
   "filters.tab.contacts": "Kontakte",
   "filters.tab.companies": "Unternehmen",
