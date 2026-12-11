@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { deviceOnline } from "./connectivity";
 import { readStored, STORAGE_KEYS, writeStored } from "./storage";
 
 // A tab opened before a deploy runs the previous build. Its screens load their
@@ -31,6 +32,9 @@ export function retryStaleChunk(error: unknown): boolean {
 /** Reloads the page onto the build now being served, unless this tab already
  *  did so in the last minute. Reports whether it reloaded. */
 export function reloadForNewBuild(now: number = Date.now()): boolean {
+  // Offline, every fetch fails, so a missing chunk says nothing about the build.
+  // A reload there swaps the app for the browser's offline page.
+  if (!deviceOnline()) return false;
   const key = STORAGE_KEYS.staleBuildReloadedAt;
   const last = Number(readStored(key));
   if (last > 0 && now - last < RELOAD_GUARD_MS) {

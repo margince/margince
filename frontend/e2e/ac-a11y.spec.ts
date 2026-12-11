@@ -567,13 +567,6 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await page.goto("/#/home");
     await page.waitForLoadState("networkidle");
     await expectShellRendered(page);
-    // Home paints from the essential copy and fetches the full catalog when
-    // idle. Offline, that fetch fails and reloads the page under the sweep.
-    await page.waitForFunction(() =>
-      performance
-        .getEntriesByType("resource")
-        .some((entry) => /\/assets\/de-[\w-]+\.js$/.test(entry.name)),
-    );
     await context.setOffline(true);
     await expect(
       page.getByText(de["connectivity.offline.title"]),
