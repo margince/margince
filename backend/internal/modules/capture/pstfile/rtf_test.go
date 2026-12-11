@@ -42,7 +42,7 @@ func TestRTFDecompressReferencesAndMELA(t *testing.T) {
 	binary.LittleEndian.PutUint32(h[4:], 7)
 	binary.LittleEndian.PutUint32(h[8:], rtfMagicLZFu)
 	// flags 0b01: first item literal 'x', second a 6-byte copy from dictionary offset 0.
-	src := append(h, 0x02, 'x', 0x00, 0x04, byte(207>>4), byte(207&15<<4))
+	src := append(append([]byte{}, h...), 0x02, 'x', 0x00, 0x04, byte(207>>4), byte(207&15<<4))
 	got, err := rtfDecompress(src, 100)
 	if err != nil || string(got) != "x{\\rtf1" {
 		t.Fatalf("got %q err %v", got, err)

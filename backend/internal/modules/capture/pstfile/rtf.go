@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 )
 
 // propRTFCompressed is PidTagRtfCompressed, the body of a message whose only
@@ -41,6 +40,11 @@ func rtfDecompress(b []byte, limit int64) ([]byte, error) {
 	default:
 		return nil, fmt.Errorf("%w: unknown RTF compression type", ErrDamaged)
 	}
+	return lzfu(src, raw), nil
+}
+
+// lzfu runs the MS-OXRTFCP dictionary decoder until the end marker or raw bytes.
+func lzfu(src []byte, raw int64) []byte {
 	dict := make([]byte, 4096)
 	pos := copy(dict, rtfDictInit)
 	out := make([]byte, 0, raw)
@@ -55,12 +59,12 @@ func rtfDecompress(b []byte, limit int64) ([]byte, error) {
 				continue
 			}
 			if i+1 >= len(src) {
-				return out, nil
+				return out
 			}
 			off, n := int(src[i])<<4|int(src[i+1])>>4, int(src[i+1]&15)+2
 			i += 2
 			if off == pos { // end marker
-				return out, nil
+				return out
 			}
 			for ; n > 0 && int64(len(out)) < raw; n-- {
 				put(dict[off])
@@ -68,7 +72,7 @@ func rtfDecompress(b []byte, limit int64) ([]byte, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 // rtfSkipped are destinations that never carry body text.
@@ -85,118 +89,146 @@ type rtfState struct {
 	uc                 int
 }
 
+// rtfReader holds the state of one RTF to text conversion.
+type rtfReader struct {
+	b        []byte
+	i        int
+	cpid     int
+	fromHTML bool
+	out      strings.Builder
+	pend     []byte // 8-bit characters waiting for their code page
+	cur      rtfState
+	stack    []rtfState
+	drop     int // fallback characters still to skip after \u
+}
+
 // rtfText converts RTF to text. For RTF that wraps an HTML body (\fromhtml) it
 // returns that HTML and true. It is a small reader, not a full RTF engine, and
 // keeps no layout beyond line and tab breaks.
 func rtfText(b []byte, cpid int) (string, bool) {
-	fromHTML := strings.Contains(string(b), "\\fromhtml")
-	var out strings.Builder
-	var pend []byte // 8-bit characters waiting for their code page
-	flush := func() {
-		if len(pend) > 0 {
-			out.WriteString(decode8(pend, cpid))
-			pend = pend[:0]
+	r := &rtfReader{b: b, cpid: cpid, fromHTML: strings.Contains(string(b), "\\fromhtml"), cur: rtfState{uc: 1}}
+	for ; r.i < len(r.b); r.i++ {
+		if !r.step(r.b[r.i]) {
+			break
 		}
 	}
-	cur := rtfState{uc: 1}
-	var stack []rtfState
-	drop := 0 // fallback characters still to skip after \u
-	emit := func(c byte) {
-		if drop > 0 {
-			drop--
-		} else if !cur.skip && !(fromHTML && cur.htmlrtf) {
-			pend = append(pend, c)
-		}
-	}
-	for i := 0; i < len(b); i++ {
-		switch c := b[i]; c {
-		case '{':
-			if len(stack) >= rtfMaxDepth {
-				flush()
-				return tidyRTF(out.String()), fromHTML
-			}
-			stack = append(stack, cur)
-		case '}':
-			if len(stack) > 0 {
-				cur, stack = stack[len(stack)-1], stack[:len(stack)-1]
-			}
-		case '\r', '\n':
-		case '\\':
-			i++
-			if i >= len(b) {
-				break
-			}
-			switch c = b[i]; {
-			case c == '\'':
-				if i+2 < len(b) {
-					if v, err := strconv.ParseUint(string(b[i+1:i+3]), 16, 8); err == nil {
-						emit(byte(v))
-						i += 2
-					}
-				}
-			case c == '*':
-				// An ignorable destination is kept only as HTML source.
-				j := i + 1
-				if !(fromHTML && j < len(b) && b[j] == '\\' && strings.HasPrefix(string(b[j+1:min(len(b), j+9)]), "htmltag")) {
-					cur.skip = true
-				} else {
-					cur.tag = true
-				}
-			case c == '\\' || c == '{' || c == '}':
-				emit(c)
-			case c == '~':
-				emit(' ')
-			case c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z':
-				j := i
-				for j < len(b) && (b[j] >= 'a' && b[j] <= 'z' || b[j] >= 'A' && b[j] <= 'Z') {
-					j++
-				}
-				word, num, hasNum := string(b[i:j]), 0, false
-				k := j
-				if k < len(b) && (b[k] == '-' || b[k] >= '0' && b[k] <= '9') {
-					for k++; k < len(b) && b[k] >= '0' && b[k] <= '9'; k++ {
-					}
-					if n, err := strconv.Atoi(string(b[j:k])); err == nil {
-						num, hasNum, j = n, true, k
-					}
-				}
-				if j < len(b) && b[j] == ' ' {
-					j++
-				}
-				i = j - 1
-				switch {
-				case word == "htmlrtf":
-					cur.htmlrtf = !hasNum || num != 0
-				case word == "uc":
-					cur.uc = num
-				case word == "u" && hasNum:
-					if !cur.skip && !(fromHTML && cur.htmlrtf) && drop == 0 {
-						flush()
-						out.WriteRune(rune(uint16(num)))
-					}
-					drop = cur.uc
-				case rtfSkipped[strings.ToLower(word)] && !(fromHTML && cur.tag):
-					cur.skip = true
-				case word == "par" || word == "line" || word == "row":
-					if !cur.skip && !(fromHTML && cur.htmlrtf) {
-						flush()
-						out.WriteByte('\n')
-					}
-				case word == "tab":
-					emit('\t')
-				}
-			}
-		default:
-			emit(c)
-		}
-	}
-	flush()
-	return tidyRTF(out.String()), fromHTML
+	r.flush()
+	return strings.TrimSpace(strings.ToValidUTF8(r.out.String(), "\uFFFD")), r.fromHTML
 }
 
-func tidyRTF(s string) string {
-	if !utf8.ValidString(s) {
-		s = strings.ToValidUTF8(s, "�")
+func (r *rtfReader) flush() {
+	if len(r.pend) > 0 {
+		r.out.WriteString(decode8(r.pend, r.cpid))
+		r.pend = r.pend[:0]
 	}
-	return strings.TrimSpace(s)
+}
+
+// shown reports whether text here belongs to the result.
+func (r *rtfReader) shown() bool {
+	return !r.cur.skip && (!r.fromHTML || !r.cur.htmlrtf)
+}
+
+func (r *rtfReader) emit(c byte) {
+	if r.drop > 0 {
+		r.drop--
+	} else if r.shown() {
+		r.pend = append(r.pend, c)
+	}
+}
+
+// step handles one byte and reports false when reading must stop.
+func (r *rtfReader) step(c byte) bool {
+	switch c {
+	case '{':
+		if len(r.stack) >= rtfMaxDepth {
+			return false
+		}
+		r.stack = append(r.stack, r.cur)
+	case '}':
+		if n := len(r.stack); n > 0 {
+			r.cur, r.stack = r.stack[n-1], r.stack[:n-1]
+		}
+	case '\r', '\n':
+	case '\\':
+		r.i++
+		if r.i < len(r.b) {
+			r.control(r.b[r.i])
+		}
+	default:
+		r.emit(c)
+	}
+	return true
+}
+
+func isRTFLetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
+
+// control handles what follows a backslash, c being its first byte.
+func (r *rtfReader) control(c byte) {
+	switch {
+	case c == '\'' && r.i+2 < len(r.b):
+		if v, err := strconv.ParseUint(string(r.b[r.i+1:r.i+3]), 16, 8); err == nil {
+			r.emit(byte(v))
+			r.i += 2
+		}
+	case c == '*':
+		// An ignorable destination is kept only as HTML source.
+		rest := r.b[r.i+1:]
+		if r.fromHTML && len(rest) > 8 && string(rest[:8]) == "\\htmltag" {
+			r.cur.tag = true
+		} else {
+			r.cur.skip = true
+		}
+	case c == '\\' || c == '{' || c == '}':
+		r.emit(c)
+	case c == '~':
+		r.emit(' ')
+	case isRTFLetter(c):
+		r.word()
+	}
+}
+
+// word reads a control word with its optional number and one trailing space.
+func (r *rtfReader) word() {
+	j := r.i
+	for j < len(r.b) && isRTFLetter(r.b[j]) {
+		j++
+	}
+	word, num, hasNum := string(r.b[r.i:j]), 0, false
+	k := j
+	if k < len(r.b) && (r.b[k] == '-' || r.b[k] >= '0' && r.b[k] <= '9') {
+		for k++; k < len(r.b) && r.b[k] >= '0' && r.b[k] <= '9'; k++ {
+		}
+		if n, err := strconv.Atoi(string(r.b[j:k])); err == nil {
+			num, hasNum, j = n, true, k
+		}
+	}
+	if j < len(r.b) && r.b[j] == ' ' {
+		j++
+	}
+	r.i = j - 1
+	r.apply(word, num, hasNum)
+}
+
+func (r *rtfReader) apply(word string, num int, hasNum bool) {
+	switch {
+	case word == "htmlrtf":
+		r.cur.htmlrtf = !hasNum || num != 0
+	case word == "uc":
+		r.cur.uc = num
+	case word == "u" && hasNum:
+		if r.shown() && r.drop == 0 {
+			r.flush()
+			r.out.WriteRune(rune(uint16(num)))
+		}
+		r.drop = r.cur.uc
+	case rtfSkipped[strings.ToLower(word)] && (!r.fromHTML || !r.cur.tag):
+		r.cur.skip = true
+	case word == "par" || word == "line" || word == "row":
+		if r.shown() {
+			r.flush()
+			r.out.WriteByte('\n')
+		}
+	case word == "tab":
+		r.emit('\t')
+	}
 }
