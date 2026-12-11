@@ -72,7 +72,10 @@ describe("LeadsScreen + LeadScreen (B-EP09.10b, §3.5 segregation)", () => {
             user: { id: "u-9", display_name: "Me" },
             roles: ["rep"],
             teams: [],
-            authorization: meFixture({ allow: LEAD_GRANTS }).authorization,
+            // A seat that opens on every lead: on Mine the Owner column is
+            // left out, since each row there names the reader.
+            authorization: meFixture({ allow: LEAD_GRANTS, rowScope: "all" })
+              .authorization,
           });
         }
         if (request.url.includes("/users")) {

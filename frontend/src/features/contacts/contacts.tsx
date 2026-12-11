@@ -7,11 +7,11 @@ import { ListTable, useListQuery } from "../../components/listquery";
 import {
   createdColumn,
   EmptyCreateLink,
-  lastActivityColumn,
   mineEmptyLine,
-  ownerColumn,
+  ownerColumnUnlessMine,
   sharedEmptyLine,
   sharedWithMeView,
+  signalColumn,
   standardViews,
   tagsColumn,
   useOwnerTagChips,
@@ -23,11 +23,13 @@ import {
   VCardImportAction,
 } from "../../components/vcardimportlink";
 import { Avatar } from "../../design-system/avatar";
+import { CallAction } from "../../design-system/callaction";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
 import {
   type ListRefusal,
   useListRefusal,
 } from "../../design-system/listtable";
+import { primaryPhone } from "../../format/contacturi";
 import { useLocale, useT } from "../../i18n";
 import { salutationFilter } from "../../lib/contactsalutation";
 import { CONTACTS_INITIAL_SORT } from "../../lib/listopenings";
@@ -43,6 +45,7 @@ import {
 } from "../lists/savedviews";
 import { ContactCreateActions } from "./contactcreate";
 import { CONTACTS_LIST_KEY, fetchContactsPage } from "./contacts.queries";
+import { contactSignal } from "./contactsignal";
 
 // Contacts list + contact 360 (B-EP09.10a/b). Every row carries its
 // provenance chip (captured_by is server truth); the 360 renders the
@@ -227,6 +230,22 @@ function ContactsList({
             holds: "email",
           },
           {
+            key: "phone",
+            header: t("create.phone"),
+            holds: "phone",
+            cell: (contact: Contact) => {
+              const phone = primaryPhone(contact.phones)?.phone;
+              return phone ? (
+                <CallAction
+                  appearance="value"
+                  number={phone}
+                  record={{ entityType: "contact", entityId: contact.id }}
+                  chats={false}
+                />
+              ) : null;
+            },
+          },
+          {
             key: "title",
             header: t("create.contactTitle"),
             cell: (contact: Contact) => contact.title || null,
@@ -276,10 +295,19 @@ function ContactsList({
                 </span>
               ) : null,
           },
-          tagsColumn<Contact>(t),
-          ownerColumn<Contact>(t),
-          lastActivityColumn<Contact>(t, locale, readerZone),
-          createdColumn<Contact>(t, locale, readerZone),
+          {
+            ...signalColumn<Contact>(t, readerZone, contactSignal, {
+              key: "lastActivity",
+              sort: "last_activity_at",
+            }),
+            phone: "end",
+          },
+          ...ownerColumnUnlessMine<Contact>(t, state, viewerId),
+          { ...tagsColumn<Contact>(t), initiallyHidden: true },
+          {
+            ...createdColumn<Contact>(t, locale, readerZone),
+            initiallyHidden: true,
+          },
         ]}
         chips={[salutationFilter()]}
         saveView={<SaveViewAction resource="contacts" state={state} />}

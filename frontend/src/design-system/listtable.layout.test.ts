@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { columnLayout, type SizedColumn } from "./listtable.layout";
+import { crowdedOut } from "./listtable.sizes";
 
 const catalogue: SizedColumn[] = [
   { key: "name", fixed: true },
@@ -285,5 +286,66 @@ describe("columnLayout", () => {
     const layout = columnLayout(catalogue, { name: 100, price: 96 }, 1000);
     expect(layout.widthOf(catalogue[0])).toBe("100px");
     expect(layout.widthOf(catalogue[1])).toBe("96px");
+  });
+});
+
+describe("the sizes a list's own columns ask for", () => {
+  it("keeps a deal's long title at 280px however tight the page", () => {
+    const deals: SizedColumn[] = [
+      { key: "name", fixed: true, holds: "longName" },
+      { key: "stage" },
+    ];
+    const layout = columnLayout(deals, {}, 300);
+    expect(px(layout.widthOf(deals[0]))).toBe(280);
+  });
+
+  it("keeps two tags and their count readable, and a whole phone number", () => {
+    const columns: SizedColumn[] = [
+      { key: "name", fixed: true },
+      { key: "tags", holds: "tags" },
+      { key: "phone", holds: "phone" },
+    ];
+    const layout = columnLayout(columns, {}, 400);
+    expect(px(layout.widthOf(columns[1]))).toBe(200);
+    expect(px(layout.widthOf(columns[2]))).toBe(160);
+  });
+
+  it("gives a column the list only offers half the share of a default one", () => {
+    const columns: SizedColumn[] = [
+      { key: "name", fixed: true },
+      { key: "industry" },
+      { key: "website", initiallyHidden: true },
+    ];
+    const layout = columnLayout(columns, {}, 1400);
+    const offered = px(layout.widthOf(columns[2]));
+    const drawn = px(layout.widthOf(columns[1]));
+    expect(offered).toBeCloseTo(drawn / 2, 0);
+  });
+});
+
+describe("crowdedOut", () => {
+  const deals: SizedColumn[] = [
+    { key: "name", fixed: true, holds: "longName" },
+    { key: "stage" },
+    { key: "owner", holds: "colleague", narrowHidden: true },
+    { key: "tags", holds: "tags", initiallyHidden: true },
+    { key: "created", holds: "date", narrowHidden: true },
+  ];
+
+  it("gives up nothing where the defaults fit at their smallest widths", () => {
+    expect(crowdedOut(deals, 280 + 120 + 150 + 120)).toEqual([]);
+  });
+
+  it("gives up the last column that may go first, then the one before it", () => {
+    expect(crowdedOut(deals, 280 + 120 + 150)).toEqual(["created"]);
+    expect(crowdedOut(deals, 280 + 120)).toEqual(["created", "owner"]);
+  });
+
+  it("gives a column up as soon as the table would scroll sideways", () => {
+    expect(crowdedOut(deals, 280 + 120 + 150 + 119)).toEqual(["created"]);
+  });
+
+  it("gives up nothing before the table has been measured", () => {
+    expect(crowdedOut(deals, 0)).toEqual([]);
   });
 });

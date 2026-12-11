@@ -98,6 +98,10 @@ async function openCompaniesWithLongNames(page: Page, width: number) {
             display_name === ARCHIVED_NAME ? "2026-06-20T09:00:00Z" : null,
           status: "customer",
           website_url: `https://www.brandt-${i}.example`,
+          // A quiet account, so each phone row ends in its signal badge.
+          last_activity_at: "2026-06-20T09:00:00Z",
+          last_activity_precision: "instant",
+          dormancy: "dormant",
         })),
       ),
     });

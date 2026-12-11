@@ -23,16 +23,17 @@ async function showDealsAsTable(page: Page) {
 
 // Only a browser lays out a cell. Dragged to its minimum, a column must show
 // every badge whole or ending in an ellipsis inside the cell.
+// Deals are drawn wide enough for Owner, so Signal is not the last column, which has no grip.
 const cases = [
-  { route: "companies", header: de["company.name"] },
-  { route: "deals", header: de["deals.lastSignal"] },
+  { route: "companies", header: de["company.name"], width: 1440 },
+  { route: "deals", header: de["list.signal"], width: 1920 },
 ];
 
-for (const { route, header } of cases) {
+for (const { route, header, width } of cases) {
   test(`${route}: a badge in the narrowest "${header}" column stays inside its cell`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width, height: 900 });
     await mockApi(page);
     if (route === "companies") {
       await page.route(/\/v1\/companies(\?.*)?$/, (r) =>

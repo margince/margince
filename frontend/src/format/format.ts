@@ -402,6 +402,36 @@ export function formatDaysShort(days: number, locale: Locale): string {
   }).format(days);
 }
 
+/** A short age: a count and the unit it is counted in. */
+export type AgeParts = Readonly<{
+  unit: "minute" | "hour" | "day";
+  count: number;
+}>;
+
+/** Age on the record calendar, retaining hours for events earlier today. */
+export function ageParts(at: string, now: number, zone: string): AgeParts {
+  const days = Math.max(
+    0,
+    calendarDaysBetween(new Date(at), new Date(now), zone),
+  );
+  if (days > 0) {
+    return { unit: "day", count: days };
+  }
+  return {
+    unit: "hour",
+    count: Math.max(0, Math.floor((now - Date.parse(at)) / 3_600_000)),
+  };
+}
+
+/** An age as "3d", "5h" or "20m", in the reader's own spelling. */
+export function formatAgeParts(age: AgeParts, locale: Locale): string {
+  return numberFormat(locale, {
+    style: "unit",
+    unit: age.unit,
+    unitDisplay: "narrow",
+  }).format(age.count);
+}
+
 /** Age on the record calendar, retaining hours for events earlier today. */
 export function formatAge(
   at: string,
@@ -409,16 +439,7 @@ export function formatAge(
   locale: Locale,
   zone: string,
 ): string {
-  const days = Math.max(
-    0,
-    calendarDaysBetween(new Date(at), new Date(now), zone),
-  );
-  const hours = Math.max(0, Math.floor((now - Date.parse(at)) / 3_600_000));
-  return numberFormat(locale, {
-    style: "unit",
-    unit: days > 0 ? "day" : "hour",
-    unitDisplay: "narrow",
-  }).format(days > 0 ? days : hours);
+  return formatAgeParts(ageParts(at, now, zone), locale);
 }
 
 export {

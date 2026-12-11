@@ -43,6 +43,7 @@ import { useMe } from "../../lib/session";
 import { useInstallationSettings } from "../../lib/uploadlimit";
 import { currentParams, replaceDial, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { usePhoneViewport } from "../../lib/viewport";
 import { dealSurfaceChips } from "./deal360/dealfilterchips";
 import { DealBulkBar } from "./dealbulk";
 import { admittedDealFilters, useAppliedCompanyName } from "./dealdials";
@@ -244,10 +245,15 @@ export function useDealScreenDials({
     defaultPipelineOf(pipelines ?? []);
   const dealFilters = dealFiltersOf(effectivePipeline, query);
 
+  // A phone opens on the table: a board of stage columns shows one stage at a
+  // time there, and the rows show the deals. The address names the view only
+  // where it is not this width's own.
+  const fallback = usePhoneViewport() ? "table" : "board";
+  const asked = params.get(VIEW_PARAM);
   const view: "board" | "table" =
-    params.get(VIEW_PARAM) === "table" ? "table" : "board";
+    asked === "table" || asked === "board" ? asked : fallback;
   const setView = (next: "board" | "table") =>
-    replaceDial(VIEW_PARAM, next === "table" ? next : undefined);
+    replaceDial(VIEW_PARAM, next === fallback ? undefined : next);
 
   return {
     query,

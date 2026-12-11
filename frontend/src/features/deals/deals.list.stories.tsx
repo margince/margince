@@ -334,9 +334,18 @@ export const BoardViewPanel: Story = {
   play: boardPanelOpen,
 };
 
+// A phone opens on the table, so the board is asked for by the address.
 export const BoardViewPanelPhone: Story = {
   tags: ["uat-phone"],
-  render: boardWithTwoPipelines,
+  render: () => {
+    installBoardStub([sales, renewals]);
+    window.location.hash = "#/deals?view=board";
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
   play: boardPanelOpen,
 };
 

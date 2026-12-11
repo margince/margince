@@ -106,13 +106,17 @@ afterEach(() => {
 });
 
 describe("the lead table's columns", () => {
-  it("count open tasks in the singular for one and the plural for the rest", () => {
-    renderCell("nextTask", { ...lead, open_task_count: 1 });
-    expect(screen.getByTestId("cell").textContent).toContain("1 open task");
-    expect(screen.getByTestId("cell").textContent).not.toContain("tasks");
+  it("say an owed reply in the signal and leave it out of the status", () => {
+    const owed = {
+      ...lead,
+      sla_state: "breached" as const,
+      sla_deadline_at: "2000-01-01T00:00:00Z",
+    };
+    renderCell("nextTask", owed);
+    expect(screen.getByTestId("cell").textContent).toMatch(/^Reply overdue/);
     cleanup();
-    renderCell("nextTask", { ...lead, open_task_count: 3 });
-    expect(screen.getByTestId("cell").textContent).toContain("3 open tasks");
+    renderCell("status", owed);
+    expect(screen.getByTestId("cell").textContent).toBe("New");
   });
 
   it("give the company a column of its own, sorted by the company the server holds", () => {
@@ -341,7 +345,7 @@ describe("the lead table's default columns", () => {
       "Company",
       "Score",
       "Status",
-      "Next step",
+      "Signal",
       "Owner",
       "Created",
     ]);
@@ -387,41 +391,32 @@ describe("a lead's row on a phone", () => {
     );
   }
 
-  it("ends line one in the status and its SLA state, then company, next task and its due", async () => {
+  it("ends line one in the score, then company, status and the signal", async () => {
     stubWindowWidth(390);
     renderTable([
       {
         ...lead,
         status: "engaged",
-        sla_state: "breached",
+        score: 72,
         next_task_subject: "Send the price sheet",
-        next_task_due_at: "2026-07-03T09:00:00Z",
         open_task_count: 2,
       },
     ]);
     const row = await phoneRowOf("Anna Example");
-    expect(row.end).toEqual(["EngagedOverdue"]);
-    expect(row.caption).toHaveLength(3);
-    expect(row.caption.slice(0, 2)).toEqual([
+    expect(row.end[0]).toMatch(/^72/);
+    expect(row.caption).toEqual([
       "Northwind Traders",
+      "Engaged",
       "Send the price sheet",
     ]);
-    expect(row.caption[2]).toMatch(/Jul/);
     expect(row.row).not.toHaveTextContent("2 open tasks");
   });
 
-  it("leaves out a missing company and next task, placeholder and due alike", async () => {
+  it("leaves out a missing company and a signal it does not have", async () => {
     stubWindowWidth(390);
-    renderTable([
-      {
-        ...lead,
-        company_name: null,
-        next_task_subject: null,
-        next_task_due_at: "2026-07-03T09:00:00Z",
-      },
-    ]);
+    renderTable([{ ...lead, company_name: null }]);
     const row = await phoneRowOf("Anna Example");
-    expect(row.caption).toEqual([]);
+    expect(row.caption).toEqual(["New"]);
     expect(row.row).not.toHaveTextContent(englishCopy["lead.noNextTask"]);
   });
 
@@ -440,7 +435,7 @@ describe("a lead's row on a phone", () => {
     renderTable([{ ...lead, company_id: "c-7" }]);
     await screen.findByText("Northwind Holding");
     const row = await phoneRowOf("Anna Example");
-    expect(row.caption).toEqual(["Northwind Holding"]);
+    expect(row.caption).toEqual(["Northwind Holding", "New"]);
     expect(
       screen.queryByRole("link", { name: "Northwind Holding" }),
     ).toBeNull();

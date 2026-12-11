@@ -22,7 +22,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/dormancy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/companytypes"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -235,10 +234,8 @@ func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes
 		entity: companyEntity,
 		cursor: in.Cursor,
 		offset: in.Offset,
+		// Read on every page: each row carries its rung, not only a filtered one.
 		prepare: func(ctx context.Context, tx pgx.Tx) (context.Context, error) {
-			if in.Dormancy == nil {
-				return ctx, nil
-			}
 			policy, err := DormancyPolicyTx(ctx, tx)
 			ladder = policy.Ladder
 			return ctx, err
@@ -299,6 +296,9 @@ func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes
 			// One sample for the page, for the reason the single read binds
 			// one: every row on it is counted against the same day.
 			if err := stampCompanyCapabilities(ctx, tx, companies); err != nil {
+				return err
+			}
+			if err := attachCompanyDormancy(ctx, tx, companies, ladder, now); err != nil {
 				return err
 			}
 			return attachCompanyCounts(ctx, tx, companies, rollupAsOf(ctx))
@@ -435,22 +435,4 @@ func appendCompanyStandingClauses(
 		return nil, err
 	}
 	return append(where, clause), nil
-}
-
-// dormancyClause narrows to the companies on one rung today, by the window the
-// company page's reading agrees with (dormancy.Ladder.WindowOf).
-func dormancyClause(rung string, ladder dormancy.Ladder, now time.Time, arg func(any) int) (string, error) {
-	if !slices.Contains(dormancy.Rungs(), dormancy.Rung(rung)) {
-		return "", httperr.Validation("dormancy", "not_a_known_value",
-			"filter by new, active, cooling, dormant or stale, or leave the parameter off")
-	}
-	asOf := fmt.Sprintf("$%d::timestamptz", arg(now))
-	// A date-only last activity sits in the window from the start of its own date,
-	// as the company page's reading counts it. The loosened window on the stored
-	// column is the indexed range; the precision is read only for the rows in it.
-	window := ladder.WindowOf(dormancy.Rung(rung))
-	lastActivity := occurredday.StartAtSQL("company.last_activity_at",
-		"(CASE WHEN "+LastActivityDaySQL("company")+" THEN 'day' ELSE 'instant' END)")
-	return window.Loosened().SQL("company.last_activity_at", "company.created_at", asOf) + " AND " +
-		window.SQL(lastActivity, "company.created_at", asOf), nil
 }

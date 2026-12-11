@@ -11,7 +11,7 @@ import type { components } from "../api/schema";
 import type { Locale, Translator } from "../i18n";
 import { calendarDay } from "./calendarday";
 import { calendarDaysUntil } from "./daysuntil";
-import { formatAge, formatDaysShort } from "./format";
+import { type AgeParts, ageParts, formatAgeParts } from "./format";
 import {
   calendarDaysBetween,
   formatDate,
@@ -179,10 +179,19 @@ export function activityAge(
   locale: Locale,
   zone: string,
 ): string {
+  return formatAgeParts(activityAgeParts(moment, now, zone), locale);
+}
+
+/** The count and unit `activityAge` draws. */
+export function activityAgeParts(
+  moment: ActivityMoment,
+  now: number,
+  zone: string,
+): AgeParts {
   if (moment.precision !== "day") {
-    return formatAge(moment.at, now, locale, zone);
+    return ageParts(moment.at, now, zone);
   }
-  return formatDaysShort(activityCalendarDays(moment, now, zone), locale);
+  return { unit: "day", count: activityCalendarDays(moment, now, zone) };
 }
 
 /**

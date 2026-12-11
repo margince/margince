@@ -10,20 +10,19 @@ import {
   createdColumn,
   lastActivityColumn,
   ownerColumn,
+  signalColumn,
   tagsColumn,
 } from "../../components/recordlist";
 import { Avatar, Badge } from "../../design-system/atoms";
 import { CellStrip, type ListColumn } from "../../design-system/listtable";
 import { ReadOnlyValue } from "../../design-system/readonlyvalue";
-import { taskDueOnDay } from "../../format/calendarday";
-import { listDay } from "../../format/listformat";
 import type { useLocale, useT } from "../../i18n";
 import { leadIdentityName } from "../../lib/leadname";
 import { type LeadOrigin, originLabelFor } from "../../lib/leadorigins";
 import { LeadCompanyName } from "./leadcompany";
-import { openTaskCountLabel } from "./leadopentasks";
 import { LeadPartnerName } from "./leadpartner";
-import { LeadScore, SlaBadge, scoreFactorLabel } from "./leadpresentation";
+import { LeadScore, scoreFactorLabel } from "./leadpresentation";
+import { leadSignal } from "./leadsignal";
 import { archivedMark } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
@@ -36,6 +35,7 @@ export function leadColumns(
   recordZone: string,
   origins: readonly LeadOrigin[] | undefined,
   partners?: readonly CreateFieldOption[],
+  owner: readonly ListColumn<Lead>[] = [ownerColumn<Lead>(t)],
 ): ListColumn<Lead>[] {
   return [
     {
@@ -93,50 +93,27 @@ export function leadColumns(
       sort: "score",
       numeric: true,
       holds: "score",
+      phone: "end",
     },
     {
       key: "status",
       header: t("lead.status"),
       sort: "status",
-      phone: "end",
+      phone: "caption",
       cell: (lead: Lead) => (
-        <span className="lead-status-cell">
-          <LeadStatusBadge
-            status={lead.status}
-            archived={Boolean(lead.archived_at)}
-          />
-          <SlaBadge state={lead.sla_state} />
-        </span>
+        <LeadStatusBadge
+          status={lead.status}
+          archived={Boolean(lead.archived_at)}
+        />
       ),
     },
     {
-      key: "nextTask",
-      header: t("lead.nextTask"),
-      sort: "next_task_due_at", // the deadline, not the title
-
-      cell: (lead: Lead) => (
-        <span>
-          {lead.next_task_subject ?? t("lead.noNextTask")}
-          {lead.open_task_count
-            ? ` · ${openTaskCountLabel(locale, lead.open_task_count)}`
-            : ""}
-          {lead.next_task_due_at
-            ? ` · ${listDay(nextTaskDueOn(lead, recordZone), locale, recordZone)}`
-            : ""}
-        </span>
-      ),
+      // The SLA, the next step and the last touch, the most pressing first.
+      ...signalColumn<Lead>(t, recordZone, leadSignal, {
+        key: "nextTask",
+        sort: "next_task_due_at",
+      }),
       phone: "caption",
-      folded: (lead: Lead) => lead.next_task_subject ?? null,
-    },
-    {
-      key: "nextTaskDue",
-      header: t("log.dueAt"),
-      cell: (lead: Lead) =>
-        lead.next_task_subject && lead.next_task_due_at
-          ? listDay(nextTaskDueOn(lead, recordZone), locale, recordZone)
-          : null,
-      phone: "caption",
-      phoneOnly: true,
     },
     // The shared column, now that this header can offer a sort.
     {
@@ -153,8 +130,8 @@ export function leadColumns(
       ),
     },
     ...partnerColumns(t, partners),
+    ...owner,
     { ...tagsColumn<Lead>(t), initiallyHidden: true },
-    ownerColumn<Lead>(t),
     createdColumn<Lead>(t, locale, recordZone),
   ];
 }
@@ -184,14 +161,4 @@ function partnerColumns(
         ),
     },
   ];
-}
-
-/** The instant that reads as the lead's next task's due day in the record's zone. */
-function nextTaskDueOn(lead: Lead, zone: string): string {
-  return taskDueOnDay(
-    lead.next_task_due_at ?? "",
-    lead.next_task_due_has_time,
-    lead.next_task_due_intent,
-    zone,
-  );
 }

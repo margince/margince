@@ -14,6 +14,7 @@ import { ListTable, useListQuery } from "../../components/listquery";
 import {
   EmptyCreateLink,
   mineEmptyLine,
+  ownerColumnUnlessMine,
   standardViews,
   useOwnerTagChips,
 } from "../../components/recordlist";
@@ -302,7 +303,14 @@ function LeadsWorkbench({
             ]}
           />
         }
-        columns={leadColumns(t, locale, readerZone, origins.data, partners)}
+        columns={leadColumns(
+          t,
+          locale,
+          readerZone,
+          origins.data,
+          partners,
+          ownerColumnUnlessMine<Lead>(t, state, viewerId),
+        )}
         rowKey={(lead) => lead.id}
         selection={{
           selected: chosen.selected,

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/listquery.tsx frontend/src/design-system/listviewmenu.tsx frontend/src/design-system/listtoolbar.tsx frontend/src/design-system/listsearch.tsx frontend/src/components/listqueryviews.ts frontend/src/components/bulkverbs.tsx frontend/src/features/lists backend/internal/modules/collections backend/internal/modules/search/queryvocab.go backend/internal/compose/datatask_machineaddress.go frontend/src/features/contacts/contacts.tsx backend/internal/platform/auth/sharedwith.go frontend/src/features/records/recordlists.tsx frontend/src/components/addtoshortlist.tsx frontend/src/features/companies/companyrail.tsx frontend/src/features/companies/companies.list.tsx frontend/src/features/contacts/contactrail.tsx frontend/src/features/deals/dealaside.tsx frontend/src/features/deals/deals.listtools.tsx frontend/src/features/deals/deals.rangefilters.tsx frontend/src/features/deals/deal360/dealfilterchips.ts frontend/src/features/leads/leaddetails.tsx -->
+<!-- describes: frontend/src/components/listquery.tsx frontend/src/design-system/listviewmenu.tsx frontend/src/design-system/listtoolbar.tsx frontend/src/design-system/listsearch.tsx frontend/src/components/listqueryviews.ts frontend/src/components/bulkverbs.tsx frontend/src/features/lists backend/internal/modules/collections backend/internal/modules/search/queryvocab.go backend/internal/compose/datatask_machineaddress.go frontend/src/features/contacts/contacts.tsx backend/internal/platform/auth/sharedwith.go frontend/src/features/records/recordlists.tsx frontend/src/components/addtoshortlist.tsx frontend/src/features/companies/companyrail.tsx frontend/src/features/companies/companies.list.tsx frontend/src/features/companies/companies.columns.tsx frontend/src/components/recordlist.tsx frontend/src/components/rowsignal.tsx frontend/src/features/contacts/contactrail.tsx frontend/src/features/deals/dealaside.tsx frontend/src/features/deals/deals.listtools.tsx frontend/src/features/deals/deals.rangefilters.tsx frontend/src/features/deals/deal360/dealfilterchips.ts frontend/src/features/leads/leaddetails.tsx -->
 # Lists, filters and views
 
 The list screens in Margince are **Contacts**, **Companies**, **Leads**, **Deals** and **Projects** in the sidebar. How to create and edit a single record is in [Contacts, companies, leads, deals and projects](records.md) and [Leads, deals and projects](leads-deals-and-projects.md).
@@ -132,32 +132,32 @@ Also called: order by, biggest deals first, sort by amount, sort A to Z, newest 
 
 ### Which columns can I sort by?
 The columns you can sort on each Margince list are:
-- **Contacts**: Name, Email, Company, Owner, Last activity, Created.
-- **Companies**: Company, Description, Website, Contacts, Open deals, Lifecycle (from **Unknown** to **Disqualified**), Owner, Last activity, Created.
-- **Leads**: Name, Score, Status, Next step, Last activity, Origin, Owner, Created.
-- **Deals**: Name, Company, **Referring partner**, Stage, Value, Expected close, Last signal, Status, Owner.
+- **Contacts**: Name, Email, Company, Signal, Owner, Created.
+- **Companies**: Company, Contacts, Open deals, Signal, Owner, Lifecycle (from **Unknown** to **Disqualified**), Description, Website, Created.
+- **Leads**: Name, Score, Status, Signal, Last activity, Origin, Owner, Created.
+- **Deals**: Name, Company, Stage, Value, Expected close, Signal, Owner, **Referring partner**, Status.
 - **Projects**: Project name, Company, Phase, Owner, Last activity.
-**Owner** sorts by the owner's name, with unassigned records last. You cannot sort by **Tags**, **Relationship type**, **Industry**, **Employees** or **Last email**. You can still pick a hidden column under **View** → **Sort**.
+**Owner** sorts by the owner's name, with unassigned records last. **Signal** sorts by the last activity, and on **Leads** by the day the next step is due. You cannot sort by **Phone**, **Tags**, **Relationship type**, **Industry**, **Employees** or **Last email**. You can still pick a hidden column under **View** → **Sort**.
 Also called: sort options, order by column.
 
 ### How do I switch between the table and the board?
 To switch between table and board in Margince, open **Deals** or **Leads**, press **View**, and pick **Table** or **Board** at the top of the panel.
-- **Deals** opens on **Board**: one column for each stage of the pipeline shown. You drag a card to move the deal, or open its **…** menu and choose where it goes. See [The pipeline](the-pipeline.md).
+- **Deals** opens on **Board** on a computer: one column for each stage of the pipeline shown. On a phone it opens on **Table**. You drag a card to move the deal, or open its **…** menu and choose where it goes. See [The pipeline](the-pipeline.md).
 - **Leads** opens on **Table**. Its **Board** has a column for each status, and you drag a card between New, Contacted and Engaged.
 Filters and search still work on the board. When every match of a search is in a column off screen, the board names those columns and moves to the first one. Ticking many rows, **Columns**, **Compact** and **Save view** are on the table only.
 Also called: kanban, pipeline view, list view, card view.
 
 ### How do I hide columns or make the table more compact?
 To choose columns or row size in a Margince list, press **View** → **Columns**, or press **View** and then **Compact**. On record lists with two-line rows on a phone, **Columns** is offered on a computer only. See [What does a list show on a phone?](what-margince-is.md#what-does-a-list-show-on-a-phone).
-1. Under **Columns**, untick a column to hide it. The name column always stays. On **Filters and views**, every field of the record type is here. Only the first six start ticked. On **Companies**, **Description**, **Tags**, **Website** and **Contacts** start unticked. On **Leads**, **Last activity**, **Origin**, **Referred by partner** and **Tags** do.
+1. Under **Columns**, untick a column to hide it; the name column always stays. On **Filters and views**, every field of the record type is here. Only the first six start ticked. On **Contacts**, **Tags** and **Created** start unticked, and on **Deals**, **Tags**, **Referring partner**, **Last email** and **Status** do. On **Companies**, **Lifecycle**, **Relationship type**, **Description**, **Tags**, **Website** and **Created** do. On **Leads**, **Last activity**, **Origin**, **Referred by partner** and **Tags** do.
 2. Press **View**, then **Compact**, to turn smaller rows On or Off.
 3. Drag the side of a column heading to make it wider or narrower. To move a column, drag the handle beside its name under **Columns**. With the keyboard, press ↑ or ↓ on the handle.
-For each list, your browser keeps how wide each column is, their order, which are hidden and **Compact**. Hidden columns and **Compact** are not saved in a view.
+4. On a narrow table, **Created** and then **Owner** start unticked, so the table fits the window. Tick them to bring them back.
+For each list, your browser keeps how wide each column is, their order, which are hidden and **Compact**. Hidden columns and **Compact** are not saved in a view. On **Mine** there is no **Owner** column, because every row is yours.
 Also called: add column, remove column, reorder columns, change table layout.
 
 ### How do I show more rows per page?
-To show more rows on a Margince list, open **Rows per page** at the bottom of the list. Pick **25 per page**, **50 per page** or **100 per page**.
-Use **Previous** and **Next**, or a page number, to move through the pages. The count at the top says which rows show, for example "1-25 of 200", and the same count sits beside or under the page numbers. The page numbers end with the last page, and a screen narrower than a computer's shows fewer of them, with arrows for **Previous** and **Next**. Where Margince does not have the full count, the count says "loaded" and the page numbers end with "…" until the last page is read.
+To show more rows on a Margince list, open **Rows per page** at the bottom of the list. Pick **25 per page**, **50 per page** or **100 per page**. Use **Previous** and **Next**, or a page number, to move through the pages. The count at the top says which rows show, for example "1-25 of 200", and the same count sits beside or under the page numbers. The page numbers end with the last page, and a screen narrower than a computer's shows fewer of them, with arrows for **Previous** and **Next**. Where Margince does not have the full count, the count says "loaded" and the page numbers end with "…" until the last page is read.
 
 Also called: page size, see all records, load more.
 

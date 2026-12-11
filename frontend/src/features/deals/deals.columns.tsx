@@ -3,7 +3,11 @@ import { ArchivedBadge } from "../../components/archivedbadge";
 import { dealSignalFacts, toBoardDeal } from "../../components/boarddeal";
 import { DealStatusBadge } from "../../components/dealstatusbadge";
 import { EntityRef, type OwnerNaming } from "../../components/entityref";
-import { ownerColumn, tagsColumn } from "../../components/recordlist";
+import {
+  ownerColumn,
+  signalColumn,
+  tagsColumn,
+} from "../../components/recordlist";
 import { DealSignalBadge } from "../../design-system/dealcard";
 import {
   AbsentCell,
@@ -12,15 +16,15 @@ import {
 } from "../../design-system/listtable";
 import type { BoardMoneyColumn } from "../../design-system/pipelineboard";
 import { FieldGuard } from "../../design-system/rbac";
-import { activityAge } from "../../format/activitywhen";
 import { formatPercent } from "../../format/format";
 import { listDay, listMoney } from "../../format/listformat";
 import type { Locale, useT } from "../../i18n";
 import { closeDayOf } from "../../lib/closeday";
 import { dealAmountWithheld } from "../../lib/dealamount";
 import type { StageTotals } from "../../lib/deals.queries";
-import { overdueSignal, stallSignal } from "../../lib/dealsignal";
+import { dealRowSignal, overdueSignal } from "../../lib/dealsignal";
 import { inPositionOrder } from "../../lib/pipelines.queries";
+import { lastActivityMoment } from "../../lib/rowsignal";
 import type { CompanyNaming } from "./dealcompanymarks";
 import { lastMailColumn } from "./dealmailaside";
 import type { Deal, Stage } from "./deals";
@@ -137,35 +141,6 @@ function amountCell(deal: Deal, locale: Locale): ReactNode {
   );
 }
 
-/**
- * The stall, else how long the deal has been quiet, else that nothing has
- * happened on it yet. A missed close day is the Expected close cell's.
- */
-function lastSignalCell(
-  deal: Deal,
-  t: ReturnType<typeof useT>,
-  locale: Locale,
-  zone: string,
-): ReactNode {
-  const now = Date.now();
-  const stall = stallSignal(dealSignalFacts(deal), now, zone);
-  if (stall) {
-    return <DealSignalBadge signal={stall} />;
-  }
-  if (!deal.last_activity_at) {
-    return t("deals.lastSignalNone");
-  }
-  return activityAge(
-    {
-      at: deal.last_activity_at,
-      precision: deal.last_activity_precision ?? "instant",
-    },
-    now,
-    locale,
-    zone,
-  );
-}
-
 /** The close day, led by the warning when an open deal is past it. */
 function closeCell(deal: Deal, locale: Locale, zone: string): ReactNode {
   const day = closeDayOf(deal);
@@ -191,6 +166,7 @@ export function dealColumns(
   locale: Locale,
   recordZone: string,
   stageName: Map<string, string>,
+  owner: readonly ListColumn<Deal>[] = [ownerColumn<Deal>(t)],
 ): ListColumn<Deal>[] {
   return [
     {
@@ -206,8 +182,8 @@ export function dealColumns(
       // API's sort vocabulary took the columns this list draws.
       sort: "name",
       fixed: true,
+      holds: "longName",
     },
-    tagsColumn<Deal>(t),
     {
       // The company the deal is with. Withheld is not empty. When the reader
       // may not read that company, the wire sends a null `company_id` and names
@@ -223,16 +199,6 @@ export function dealColumns(
       sort: "company_id",
       cell: (deal) => companyCell(deal, "company_id"),
       phone: "caption",
-    },
-    {
-      // Which partner brought the deal, when one did. Optional: a workspace
-      // that runs no partner programme has an empty column. Hiding it per-row
-      // is worse in a list than an empty cell, since a column that comes and
-      // goes cannot be scanned down.
-      key: "partner",
-      header: t("deal.partnerCompany"),
-      sort: "partner_company_id",
-      cell: (deal) => companyCell(deal, "partner_company_id"),
     },
     {
       key: "stage",
@@ -276,21 +242,42 @@ export function dealColumns(
       phone: "caption",
       cell: (deal) => closeCell(deal, locale, recordZone),
     },
-    ownerColumn<Deal>(t),
     {
       // How long since anything happened on this deal. A forecast argument rests
       // on it: an amount with no recent signal behind it is a number nobody can
       // defend.
-      key: "last_signal",
-      header: t("deals.lastSignal"),
-      numeric: true,
-      sort: "last_activity_at",
-      cell: (deal) => lastSignalCell(deal, t, locale, recordZone),
+      ...signalColumn<Deal>(
+        t,
+        recordZone,
+        (deal, now, zone) =>
+          dealRowSignal(
+            dealSignalFacts(deal),
+            lastActivityMoment(deal),
+            now,
+            zone,
+          ),
+        { key: "last_signal", sort: "last_activity_at" },
+      ),
+      phone: "caption",
     },
-    lastMailColumn(t, recordZone),
+    ...owner,
+    { ...tagsColumn<Deal>(t), initiallyHidden: true },
+    {
+      // Which partner brought the deal, when one did. Optional: a workspace
+      // that runs no partner programme has an empty column. Hiding it per-row
+      // is worse in a list than an empty cell, since a column that comes and
+      // goes cannot be scanned down.
+      key: "partner",
+      initiallyHidden: true,
+      header: t("deal.partnerCompany"),
+      sort: "partner_company_id",
+      cell: (deal) => companyCell(deal, "partner_company_id"),
+    },
+    { ...lastMailColumn(t, recordZone), initiallyHidden: true },
     {
       key: "status",
       header: t("lead.status"),
+      initiallyHidden: true,
       cell: (deal) => <DealStatusBadge status={deal.status} />,
       // By the stored value, so the three groups sit together. Alphabetical
       // (`lost`, `open`, `won`) rather than by lifecycle, because `deal.status`

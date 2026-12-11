@@ -88,6 +88,16 @@ describe("CompaniesScreen — search/sort/pagination (P-14)", () => {
   });
 });
 
+// Lifecycle and relationship are offered, not drawn: a reader ticks them.
+async function showColumns(...names: readonly string[]) {
+  const user = userEvent.setup();
+  const step = within(await openViewStep(user, "Columns"));
+  for (const name of names) {
+    await user.click(step.getByRole("checkbox", { name }));
+  }
+  return user;
+}
+
 describe("CompaniesScreen — what an account is to us", () => {
   it("names every relationship type the account carries", async () => {
     stubFetch(async () =>
@@ -103,6 +113,7 @@ describe("CompaniesScreen — what an account is to us", () => {
       }),
     );
     render(<CompaniesScreen />);
+    await showColumns("Lifecycle", "Relationship type");
     await waitFor(() =>
       expect(screen.getByText("Brandt Automotive GmbH")).toBeTruthy(),
     );
@@ -120,7 +131,6 @@ describe("CompaniesScreen — what an account is to us", () => {
   });
 
   it("names an extension's type by its declared label and offers it as a filter", async () => {
-    const user = userEvent.setup();
     const { urls } = stubFetch(
       async () =>
         jsonResponse({
@@ -140,6 +150,7 @@ describe("CompaniesScreen — what an account is to us", () => {
       },
     );
     render(<CompaniesScreen />);
+    const user = await showColumns("Relationship type");
     await waitFor(() => expect(screen.getByText("Reseller")).toBeTruthy());
     expect(screen.getByText("Supplier")).toBeTruthy();
     expect(screen.queryByText("ext:acme:reseller")).toBeNull();
@@ -213,12 +224,6 @@ describe("CompaniesScreen — whose account each row is", () => {
 });
 
 describe("CompaniesScreen — how many work here, how many deals are open", () => {
-  async function showContacts() {
-    const user = userEvent.setup();
-    const step = within(await openViewStep(user, "Columns"));
-    await user.click(step.getByRole("checkbox", { name: "Contacts" }));
-  }
-
   it("shows both counts, zero included", async () => {
     stubFetch(async () =>
       jsonResponse({
@@ -236,7 +241,6 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
       }),
     );
     render(<CompaniesScreen />);
-    await showContacts();
     const first = (await screen.findByText("Brandt Automotive GmbH")).closest(
       "tr",
     );
@@ -265,7 +269,6 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
       }),
     );
     render(<CompaniesScreen />);
-    await showContacts();
     await screen.findByText(
       "Dana has contacts here you cannot see. Ask for an introduction.",
     );
@@ -281,7 +284,6 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
       }),
     );
     render(<CompaniesScreen />);
-    await showContacts();
     const row = (await screen.findByText("Brandt Automotive GmbH")).closest(
       "tr",
     );
@@ -318,15 +320,22 @@ describe("CompaniesScreen — default columns", () => {
         .map((cell) => cell.textContent),
     ).toEqual([
       "Select every row on this pageCompany",
+      "Industry",
+      "Employees",
+      "Contacts",
       "Open deals",
-      "Lifecycle",
-      englishCopy["company.relationshipTypes"],
+      "Signal",
       "Owner",
-      englishCopy["standing.exchange.last.other"],
-      "Created",
     ]);
     const step = within(await openViewStep(user, "Columns"));
-    for (const offered of ["Description", "Tags", "Website", "Contacts"]) {
+    for (const offered of [
+      "Lifecycle",
+      englishCopy["company.relationshipTypes"],
+      "Description",
+      "Tags",
+      "Website",
+      "Created",
+    ]) {
       expect(step.getByRole("checkbox", { name: offered })).not.toBeChecked();
     }
   });
@@ -366,9 +375,7 @@ describe("CompaniesScreen — list dials reach the server (P-14)", () => {
       expect(screen.getByText("Brandt Automotive GmbH")).toBeTruthy(),
     );
 
-    await user.click(
-      screen.getByRole("button", { name: "Sort by Last activity" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Sort by Signal" }));
     // The server owns the order: a fresh keyset walk under the new sort.
     await waitFor(() =>
       expect(
@@ -568,28 +575,36 @@ describe("CompaniesScreen — a row on a phone", () => {
     render(<CompaniesScreen />);
   }
 
-  it("ends the name's line in the lifecycle and puts the website's host under it", async () => {
+  it("ends the name's line in its signal and puts what the company does under it", async () => {
     stubWindowWidth(390);
     listCompanies([
       {
         ...company,
         status: "customer",
+        dormancy: "stale",
         website_url: "https://www.brandt.example/de",
-        description: "Fleet retrofits",
+        address: { city: "Leipzig" },
       },
     ]);
     const row = await phoneRowOf("Brandt Automotive GmbH");
-    expect(row.end).toEqual(["Customer"]);
-    expect(row.caption).toEqual(["brandt.example"]);
-    expect(
-      within(row.row).queryByRole("link", { name: "brandt.example" }),
-    ).toBeNull();
-    expect(row.row).not.toHaveTextContent("Fleet retrofits");
+    expect(row.end).toEqual([englishCopy["list.signal.neverTouched"]]);
+    expect(row.caption).toEqual(["Automotive"]);
+    expect(row.row).not.toHaveTextContent("brandt.example");
+    expect(row.row).not.toHaveTextContent("Customer");
   });
 
-  it("leaves out a lifecycle nobody set and a website nobody recorded", async () => {
+  it("names the city where no industry is on file", async () => {
     stubWindowWidth(390);
-    listCompanies([{ ...company, status: "unknown", website_url: null }]);
+    listCompanies([
+      { ...company, industry: null, address: { city: "Leipzig" } },
+    ]);
+    const row = await phoneRowOf("Brandt Automotive GmbH");
+    expect(row.caption).toEqual(["Leipzig"]);
+  });
+
+  it("leaves out a signal, an industry and a city it does not have", async () => {
+    stubWindowWidth(390);
+    listCompanies([{ ...company, industry: null, dormancy: "new" }]);
     const row = await phoneRowOf("Brandt Automotive GmbH");
     expect(row.end).toEqual([]);
     expect(row.caption).toEqual([]);

@@ -2095,3 +2095,22 @@
 .lt {
   --ease-press: var(--ease-out);
 }
+
+/* A row signal's neutral fact; one that asks for action is a Badge. */
+.lt-signal-fact {
+  color: var(--textSecondary);
+}
+/* Beside a subject the badge is the signal, so it keeps its words and the
+   subject gives way whole: "Overdue 3d" cut to "Ove…" says nothing. */
+.lt-strip:has(> .lt-signal-subject) > .badge {
+  flex: none;
+}
+
+/* A phone row's name is the target that opens the record, so a thumb gets the
+   same 44px the box beside it has. */
+@media (max-width: 700px) and (pointer: coarse) {
+  .lt-table.lt-phonerows .lt-identity-row > .lt-cellink {
+    min-block-size: 44px;
+    align-content: center;
+  }
+}

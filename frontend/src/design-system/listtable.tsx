@@ -2,7 +2,11 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { AnsweredSearch } from "./answeredsearch";
 import { EmptyState, useScrollRegion } from "./atoms";
 import { ListSurface, type PageRange, rangeLine } from "./listsurface";
-import { useColumnWidths, useFrozenEdge } from "./listtable.layout";
+import {
+  useAvailableWidth,
+  useColumnWidths,
+  useFrozenEdge,
+} from "./listtable.layout";
 import {
   orderedColumns,
   useColumnDisplay,
@@ -20,6 +24,7 @@ import {
   sortedColumn,
   sortOptionsOf,
 } from "./listtable.query";
+import { crowdedOut } from "./listtable.sizes";
 import { Pager } from "./pager";
 import "./listtable.css";
 import { ListBulkBar, useSelectAll } from "./listselection";
@@ -116,19 +121,30 @@ export function ListTable<Row>({
   bodyEmpty = false,
   selection,
 }: ListTableProps<Row>) {
-  // Each derived list keeps its identity across a render that changed only the
-  // widths, so the rows below skip that render (`gridBody`).
-  const columns = useMemo(
+  const scroller = useRef<HTMLDivElement>(null);
+  // The width observer re-attaches when the scroller comes or goes.
+  const drawsOwnTable = body === undefined || body === null;
+  const available = useAvailableWidth(scroller, drawsOwnTable);
+  const offered = useMemo(
     () => declared.filter((column) => !column.phoneOnly),
     [declared],
   );
+  // Joined, so a resize that crowds out no other column keeps `columns` as is.
+  const crowded = crowdedOut(offered, available).join(" ");
+  // Each derived list keeps its identity across a render that changed only the
+  // widths, so the rows below skip that render (`gridBody`).
+  const columns = useMemo(() => {
+    const out = new Set(crowded.split(" "));
+    return offered.map((column) =>
+      out.has(column.key) ? { ...column, initiallyHidden: true } : column,
+    );
+  }, [offered, crowded]);
   const display = useColumnDisplay(columns, widthsKey);
   const order = useColumnOrder(widthsKey);
   const placed = useMemo(
     () => orderedColumns(columns, order.order),
     [columns, order.order],
   );
-  const scroller = useRef<HTMLDivElement>(null);
   // The node as state too: the grid mounts after the empty state or a board,
   // and the frozen edge has to measure it then.
   const [scrollerNode, setScrollerNode] = useState<HTMLDivElement | null>(null);
@@ -142,14 +158,7 @@ export function ListTable<Row>({
   );
   const head = useRef<HTMLTableElement>(null);
   const { phone, shown } = useDrawnColumns(declared, placed, display.hidden);
-  // The width observer re-attaches when the scroller comes or goes.
-  const drawsOwnTable = body === undefined || body === null;
-  const layout = useColumnWidths(
-    shown,
-    widthsKey,
-    { scroller, head },
-    drawsOwnTable,
-  );
+  const layout = useColumnWidths(shown, widthsKey, head, available);
   // The body is where this surface hides columns, so it is the body that has
   // to be reachable. Named by the noun the count line uses.
   const region = useScrollRegion(scroller, unit);

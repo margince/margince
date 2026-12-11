@@ -882,7 +882,8 @@ test("PERF-1: a record opens on its route's identity, not on its read", async ({
   const row = page.getByRole("row", { name: "Anna Weber" });
   await expect(row).toBeVisible();
 
-  await row.click();
+  // The name, since a click on the row's email or phone opens that instead.
+  await row.getByRole("link", { name: /Anna Weber/ }).click();
   // The record's own header, not the shell's — the head shows only the trail on
   // a record route, and it renders from the router before any record read
   // returns, so waiting on it would measure routing rather than the open. The

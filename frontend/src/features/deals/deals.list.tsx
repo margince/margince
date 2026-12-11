@@ -12,7 +12,11 @@ import {
   useTagChips,
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
-import { EmptyCreateLink, mineEmptyLine } from "../../components/recordlist";
+import {
+  EmptyCreateLink,
+  mineEmptyLine,
+  ownerColumnUnlessMine,
+} from "../../components/recordlist";
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
 import { ErrorLine } from "../../design-system/errorline";
 import { useRowSelection } from "../../design-system/listselection";
@@ -266,7 +270,13 @@ export function DealsScreen({
         title={pageName}
         state={listState}
         unit="deals.unit"
-        columns={dealColumns(t, locale, readerZone, stageName)}
+        columns={dealColumns(
+          t,
+          locale,
+          readerZone,
+          stageName,
+          ownerColumnUnlessMine<Deal>(t, listState, viewerId),
+        )}
         rowKey={(deal) => deal.id}
         rowRoute={(deal) => ({ screen: "deals", id: deal.id })}
         refusal={createRefusal}

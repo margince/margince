@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render as renderNode, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { isValidElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { AbsentCell } from "../design-system/listtable";
 import { ABSENT } from "../format/absent";
 import { LocaleProvider, type Translator, translate, useT } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
@@ -24,8 +26,10 @@ import {
   lastActivityCell,
   mineEmptyLine,
   ownerColumn,
+  ownerColumnUnlessMine,
   sharedEmptyLine,
   sharedWithMeView,
+  signalColumn,
   standardViews,
 } from "./recordlist";
 
@@ -115,26 +119,27 @@ describe("the Shared with me view", () => {
   });
 });
 
+const listOn = (query: Partial<ListQuery>): ListState<{ id: string }> => ({
+  rows: [],
+  query: {
+    q: "",
+    sort: "",
+    includeArchived: false,
+    perPage: 25,
+    filters: {},
+    ...query,
+  },
+  setQuery: () => {},
+  isPending: false,
+  isError: false,
+  error: null,
+  refetch: () => {},
+  hasMore: false,
+  loadMore: () => {},
+  loadingMore: false,
+});
+
 describe("the Mine empty note", () => {
-  const listOn = (query: Partial<ListQuery>): ListState<{ id: string }> => ({
-    rows: [],
-    query: {
-      q: "",
-      sort: "",
-      includeArchived: false,
-      perPage: 25,
-      filters: {},
-      ...query,
-    },
-    setQuery: () => {},
-    isPending: false,
-    isError: false,
-    error: null,
-    refetch: () => {},
-    hasMore: false,
-    loadMore: () => {},
-    loadingMore: false,
-  });
   const note = (query: Partial<ListQuery>) =>
     mineEmptyLine({
       t,
@@ -152,6 +157,58 @@ describe("the Mine empty note", () => {
     expect(
       note({ filters: { owner_id: "u-1", stage_id: "s-1" } }),
     ).toBeUndefined();
+  });
+});
+
+describe("the Owner column", () => {
+  const keys = (query: Partial<ListQuery>, viewer: string | undefined) =>
+    ownerColumnUnlessMine(t, listOn(query), viewer).map((column) => column.key);
+
+  it("is left out while the list holds only the reader's own rows", () => {
+    expect(keys({ filters: { owner_id: "u-1" } }, "u-1")).toEqual([]);
+  });
+
+  it("stays on every other list, and before the reader is known", () => {
+    expect(keys({}, "u-1")).toEqual(["owner"]);
+    expect(keys({ filters: { owner_id: "u-2" } }, "u-1")).toEqual(["owner"]);
+    expect(keys({ filters: { owner_id: "u-1" } }, undefined)).toEqual([
+      "owner",
+    ]);
+  });
+});
+
+describe("the Signal column", () => {
+  type Facts = { id: string; quiet: boolean };
+  const column = signalColumn<Facts>(
+    t,
+    "Europe/Berlin",
+    (row) => (row.quiet ? { kind: "neverTouched" } : null),
+    { key: "lastActivity", sort: "last_activity_at" },
+  );
+
+  it("keeps the key and sort of the column it replaced, under its own header", () => {
+    expect(column).toMatchObject({
+      key: "lastActivity",
+      sort: "last_activity_at",
+      header: "Signal",
+      holds: "signal",
+    });
+  });
+
+  it("draws what the row's decider says", () => {
+    renderNode(
+      <LocaleProvider initial="en">
+        {column.cell({ id: "r-1", quiet: true })}
+      </LocaleProvider>,
+    );
+    expect(
+      screen.getByText(englishCopy["list.signal.neverTouched"]),
+    ).toBeTruthy();
+  });
+
+  it("returns the dash bare when there is nothing to say, so a phone row can drop it", () => {
+    const cell = column.cell({ id: "r-1", quiet: false });
+    expect(isValidElement(cell) && cell.type === AbsentCell).toBe(true);
   });
 });
 

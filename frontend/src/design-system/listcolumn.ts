@@ -44,10 +44,26 @@ export type ListColumn<Row> = PhonePlacement & {
   /**
    * What the column holds, where that sets its width. Width past a date's or
    * a name's length is wasted, and an email tells rows apart, so it grows first.
+   * `longName` is an identity whose names run long, such as a deal's title.
    */
-  holds?: "date" | "flaggedDate" | "colleague" | "score" | "email";
+  holds?:
+    | "date"
+    | "flaggedDate"
+    | "signal"
+    | "colleague"
+    | "score"
+    | "email"
+    | "phone"
+    | "tags"
+    | "longName";
   /** Starts unticked in the Display menu: offered rather than drawn. */
   initiallyHidden?: boolean;
+  /**
+   * Starts unticked while the table is too narrow for its default columns, so
+   * it does not scroll sideways; the last such column goes first. A reader's
+   * own tick still wins.
+   */
+  narrowHidden?: boolean;
   /**
    * What the cell says in a phone row, the identity's included: `null` says
    * nothing, so the fact and its separator go; `undefined` keeps the cell.

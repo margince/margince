@@ -50,7 +50,12 @@ export const SIZE_BAND_OPTIONS = [
  * the range counts.
  */
 export function formatSizeBand(t: Translator, band: string): string {
-  return t("company.sizeBandValue", { band: band.replace("-", "–") });
+  return t("company.sizeBandValue", { band: sizeBandRange(band) });
+}
+
+/** A size band as a range alone, for a place whose label already says "employees". */
+export function sizeBandRange(band: string): string {
+  return band.replace("-", "–");
 }
 
 export const HEALTH_RATING_LABEL: Record<HealthRating, MessageKey> = {
