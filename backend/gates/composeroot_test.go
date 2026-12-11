@@ -252,7 +252,6 @@ const (
 	// Raised by 1 for the shared mailbox file import's upload ceiling.
 	// Raised by 5 for the deal status seam handing the committee's coverage
 	// risks to the verdict driver beside its seats.
-	// Raised by 2 for the history file upload declaring its keys in the ledger.
 	// Raised by 65 for the seam behind "Try again now" and "Cancel sending".
 	// The opening reader binds saved choices and validation names to the private draft seams.
 	// Raised by 10 for "Try again now" queueing a fresh attempt when a delivery's job is gone.
@@ -260,6 +259,7 @@ const (
 	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
 	// Raised by 15 for the capture pause a lapsed license's read-only period lets run.
 	// Raised by 11 for the history requests binding their mailbox once before validation, estimate and start.
+	// Raised by 2 for the history file upload declaring its keys in the ledger.
 	composeRootProductionLines = 234_752
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
