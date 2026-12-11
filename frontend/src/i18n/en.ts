@@ -22912,6 +22912,8 @@ export const en = {
     "The provider refused to deliver to this recipient, and sending again will not change that. Check their address or number, or reach them another way.",
   "deliveryReason.recipientNotAllowed":
     "This number may message only the phones on its recipient list, and this contact is not on it. Add them to the list in the provider’s settings and send the reply again, or send from a number without one.",
+  "deliveryReason.undelivered":
+    "The provider took the message and later said it could not deliver it. Check the conversation, then send it again or reach them another way.",
   "deliveryReason.sharedMailbox":
     "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
   "deliveryReason.senderInactive":

@@ -22608,6 +22608,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhà cung cấp đã từ chối chuyển tin này, và gửi lại cũng không thay đổi được. Hãy kiểm tra địa chỉ hoặc số của liên hệ, hoặc liên lạc với họ bằng cách khác.",
   "deliveryReason.recipientNotAllowed":
     "Số này chỉ được nhắn tới các số điện thoại trong danh sách nhận, và liên hệ này không có trong đó. Hãy thêm họ vào danh sách trong phần cài đặt của nhà cung cấp rồi gửi lại câu trả lời, hoặc gửi từ một số không có danh sách.",
+  "deliveryReason.undelivered":
+    "Nhà cung cấp đã nhận tin này nhưng sau đó báo không chuyển được. Hãy kiểm tra cuộc trò chuyện, rồi gửi lại hoặc liên lạc với họ bằng cách khác.",
   "deliveryReason.sharedMailbox":
     "B\u1ea1n kh\u00f4ng c\u00f2n \u0111\u1ecdc h\u1ed9p th\u01b0 chung m\u00e0 email tr\u1ea3 l\u1eddi n\u00e0y thu\u1ed9c v\u1ec1, ho\u1eb7c h\u1ed9p th\u01b0 \u0111\u00f3 \u0111\u00e3 t\u1eaft tr\u1ea3 l\u1eddi. H\u00e3y li\u00ean h\u1ec7 qu\u1ea3n tr\u1ecb vi\u00ean r\u1ed3i vi\u1ebft l\u1ea1i email tr\u1ea3 l\u1eddi.",
   "deliveryReason.senderInactive":

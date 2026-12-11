@@ -23223,6 +23223,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Anbieter hat die Zustellung abgelehnt, und erneutes Senden ändert daran nichts. Prüfe die Adresse oder Nummer des Kontakts, oder erreiche den Kontakt auf anderem Weg.",
   "deliveryReason.recipientNotAllowed":
     "Diese Nummer darf nur die Telefonnummern auf ihrer Liste der Empfangenden anschreiben, und dieser Kontakt steht nicht darauf. Füge den Kontakt in den Einstellungen des Anbieters zur Liste hinzu und sende die Antwort erneut, oder sende von einer Nummer ohne Liste.",
+  "deliveryReason.undelivered":
+    "Der Anbieter hat die Nachricht angenommen und später gemeldet, dass er sie nicht zustellen konnte. Prüfe die Unterhaltung, und sende sie erneut oder erreiche den Kontakt auf anderem Weg.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":
