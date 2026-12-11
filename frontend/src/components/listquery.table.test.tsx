@@ -394,6 +394,65 @@ describe("ListTable: pending, error and empty states", () => {
     }
   });
 
+  it("names no role refusal under refused dials, only the reference", async () => {
+    window.location.hash = "#/contacts?stage=lead";
+    const fetchPage = vi.fn(async () => {
+      throw new ProblemError({
+        status: 403,
+        code: "permission_denied",
+        request_id: "r-1",
+      });
+    });
+    try {
+      render(<ListTableHarness fetchPage={fetchPage} />);
+
+      await screen.findByText(englishCopy["table.dialsRefused"]);
+      expect(screen.getByText("Reference: r-1")).toBeTruthy();
+      expect(
+        screen.queryByText(englishCopy["common.permissionDenied"]),
+      ).toBeNull();
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
+  it("says a filter no chip names narrows the list, and Clear filters takes it off", async () => {
+    window.location.hash = "#/contacts?min_score=80";
+    const user = userEvent.setup();
+    const fetchPage = vi.fn(async (_query: ListQuery) => emptyPage());
+    try {
+      render(<ListTableHarness fetchPage={fetchPage} />);
+
+      await screen.findByText("No Contacts match these filters.");
+      await user.click(
+        screen.getByRole("button", { name: englishCopy["table.clearFilters"] }),
+      );
+      await screen.findByRole("cell", { name: "No Contacts yet." });
+      expect(fetchPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: {} }),
+        null,
+        expect.anything(),
+      );
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
+  it("reads the filters a list opens on as no narrowing", async () => {
+    const fetchPage = vi.fn(async (_query: ListQuery) => emptyPage());
+    render(
+      <ListTableHarness
+        fetchPage={fetchPage}
+        initialFilters={{ status: "open" }}
+      />,
+    );
+
+    await screen.findByRole("cell", { name: "No Contacts yet." });
+    expect(
+      screen.queryByRole("button", { name: englishCopy["table.clearFilters"] }),
+    ).toBeNull();
+  });
+
   it("renders the table's own empty state once the list loads with no rows", async () => {
     const fetchPage = vi.fn(async (_query: ListQuery, _cursor: string | null) =>
       emptyPage(),

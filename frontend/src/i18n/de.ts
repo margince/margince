@@ -4188,7 +4188,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.noneIn": "Noch keine {unit} in {scope}.",
   "table.noMatchesSearch": "Keine {unit} passen zu „{query}“.",
   "table.clearSearch": "Suche zurücksetzen",
-  "table.failed": "{unit} wurden nicht geladen.",
+  "table.failed": "{unit} konnten nicht geladen werden.",
   "table.withheld":
     "Deine Rolle kann keine {unit} lesen. Admins können den Zugriff freigeben.",
   "table.actions": "Aktionen",

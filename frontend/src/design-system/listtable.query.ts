@@ -33,6 +33,7 @@ export type QueryDials = Readonly<{
   views: readonly ListView[];
   onViewChange?: (index: number) => void;
   scopeKey: string;
+  filteredBy?: readonly string[];
 }>;
 
 /** Is this column the one currently sorted, and which way? */
@@ -73,15 +74,20 @@ export function sortedColumn<Column extends SortableColumn>(
  * by itself, since applying it writes its filters into `chosen`. Show archived
  * widens the set, so it is not one either.
  */
-function filteredBy(dials: QueryDials): boolean {
-  return (
-    Boolean(dials.search?.value) || Object.values(dials.chosen).some(Boolean)
-  );
+function searchOrFilter(dials: QueryDials): boolean {
+  return Boolean(dials.search?.value) || narrowingFilters(dials).length > 0;
 }
 
 /** Whether anything cuts the set down, a screen's own scope included. */
 export function narrowedBy(dials: QueryDials): boolean {
-  return filteredBy(dials) || Boolean(dials.scopeKey);
+  return searchOrFilter(dials) || Boolean(dials.scopeKey);
+}
+
+function narrowingFilters(dials: QueryDials): readonly string[] {
+  return (
+    dials.filteredBy ??
+    Object.keys(dials.chosen).filter((key) => Boolean(dials.chosen[key]))
+  );
 }
 
 /**
@@ -94,7 +100,7 @@ export function emptyCauseOf(
   dials: QueryDials,
   scopeNamed: boolean,
 ): EmptyCause {
-  if (Object.values(dials.chosen).some(Boolean)) return "filtered";
+  if (narrowingFilters(dials).length > 0) return "filtered";
   if (searchedFor(dials)) return "searched";
   if (dials.scopeKey && !scopeNamed) return "scoped";
   return "none";
@@ -119,7 +125,7 @@ function filterKeys(dials: QueryDials, extra: readonly string[] = []) {
  */
 export function clearAll(dials: QueryDials) {
   dials.search?.onChange("");
-  for (const key of filterKeys(dials)) {
+  for (const key of filterKeys(dials, dials.filteredBy)) {
     dials.onChipChange?.(key, "");
   }
   dials.onViewChange?.(0);

@@ -435,7 +435,11 @@ function EmptySentence({
       return (
         <>
           {t("table.noMatchesSearch", { unit, query: searched })}{" "}
-          <ClearDial onClear={onClearSearch} label={t("table.clearSearch")} />
+          <ClearDial
+            onClear={onClearSearch}
+            label={t("table.clearSearch")}
+            toSearch
+          />
         </>
       );
     case "scoped":
@@ -455,9 +459,10 @@ function EmptySentence({
 function ClearDial({
   onClear,
   label,
-}: Readonly<{ onClear: () => void; label: string }>) {
+  toSearch = false,
+}: Readonly<{ onClear: () => void; label: string; toSearch?: boolean }>) {
   const button = useRef<HTMLButtonElement>(null);
-  useListFocusHandoff(button);
+  useListFocusHandoff(button, toSearch);
   return (
     <button ref={button} type="button" className="lt-linkish" onClick={onClear}>
       {label}

@@ -12,6 +12,7 @@ import type { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { RequiredGrant } from "../lib/capability";
 import { routeHash, type Screen } from "../lib/router";
+import { GLOBAL_DIALS, hashWithParams, useUrlParams } from "../lib/urlstate";
 import { useActionRefusal } from "../lib/writerefusal";
 import { OwnerName } from "./entityref";
 import { type ListState, useTagChips, type ViewSpec } from "./listquery";
@@ -257,18 +258,26 @@ function ShowAll({
 }
 
 /** Opens the head's own create form at `#/<screen>/new`, so no second form is
- *  mounted. Nothing while the reader may not create one. */
+ *  mounted. The list's dials ride along: a deal lands in the pipeline on screen. */
 export function EmptyCreateLink({
   screen,
   requires,
   label,
 }: Readonly<{ screen: Screen; requires: RequiredGrant; label: string }>) {
+  const [params] = useUrlParams();
   const refused = useActionRefusal(requires) !== undefined;
   if (refused) {
     return null;
   }
+  const dials = new Map(params);
+  for (const key of GLOBAL_DIALS) {
+    dials.delete(key);
+  }
   return (
-    <AppLink className="lt-linkish" href={routeHash({ screen, id: "new" })}>
+    <AppLink
+      className="lt-linkish"
+      href={hashWithParams(routeHash({ screen, id: "new" }), dials)}
+    >
       {label}
     </AppLink>
   );

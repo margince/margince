@@ -759,9 +759,9 @@ sentence would name filters the reader never set, beside a second button that do
 `mineEmptyLine` and `sharedEmptyLine` in `components/recordlist.tsx` are those lines. Each is
 absent once a search or another filter narrows the list too, so the filters sentence comes back.
 
-`emptyAction` is the verb of a list with nothing yet, after "No contacts yet." It is a link that
-opens the head's create form, never a second form (`EmptyCreateLink`). A list with no verb to offer
-passes none. The projects list has no card of its own for this state: it uses the same one-line
+`emptyAction` is what to do next in a list with nothing yet, after "No contacts yet." It is a link
+that opens the head's create form, never a second form (`EmptyCreateLink`), and keeps the list's
+dials. A list whose records are made elsewhere says where instead (the partners list). The projects list has no card of its own for this state: it uses the same one-line
 empty.
 
 A list that did not load says so in `components/listqueryfailure.tsx` (`ReadFailure`, story

@@ -77,6 +77,7 @@ export function ListTable<Row>({
   chips = [],
   chosen = EMPTY_FILTERS,
   narrowKey,
+  filteredBy,
   onChipChange,
   archived,
   views = [],
@@ -161,8 +162,19 @@ export function ListTable<Row>({
       views,
       onViewChange,
       scopeKey,
+      filteredBy,
     }),
-    [search, sort, chips, chosen, onChipChange, views, onViewChange, scopeKey],
+    [
+      search,
+      sort,
+      chips,
+      chosen,
+      onChipChange,
+      views,
+      onViewChange,
+      scopeKey,
+      filteredBy,
+    ],
   );
   const paging = usePaging(
     {

@@ -45,8 +45,10 @@ export {
 function problemDetail(
   problem: unknown,
   t?: (key: MessageKey) => string,
-  labels?: FieldLabels,
-  serverText = true,
+  {
+    labels,
+    serverText = true,
+  }: { labels?: FieldLabels; serverText?: boolean } = {},
 ): string | null {
   const copyKey =
     archivedRecordCopy(problem) ??
@@ -243,14 +245,21 @@ export function problemMessageOf(
   if (refusedWrite !== null) return t(refusedWrite);
   const detail =
     error instanceof ProblemError
-      ? problemDetail(error.problem, t, labels)
+      ? problemDetail(error.problem, t, { labels })
       : null;
   const message = detail ?? fallback ?? t("common.errorNoCause");
+  const reference = problemReferenceOf(error, t);
+  return reference ? `${message} ${reference}` : message;
+}
+
+/** "Reference: <id>" for a failure the server stamped with its request id. */
+export function problemReferenceOf(
+  error: unknown,
+  t: (key: MessageKey) => string,
+): string | null {
   const reference =
     error instanceof ProblemError ? problemRequestId(error.problem) : null;
-  return reference
-    ? `${message} ${t("common.errorReference")}: ${reference}`
-    : message;
+  return reference ? `${t("common.errorReference")}: ${reference}` : null;
 }
 
 // Its counterpart: the one place a failure the reader is not shown reaches the
@@ -277,10 +286,9 @@ export function problemCatalogMessageOf(
   t: (key: MessageKey) => string,
 ): string | null {
   if (!(error instanceof ProblemError)) return null;
-  const reference = problemRequestId(error.problem);
   const parts = [
-    problemDetail(error.problem, t, undefined, false),
-    reference ? `${t("common.errorReference")}: ${reference}` : null,
+    problemDetail(error.problem, t, { serverText: false }),
+    problemReferenceOf(error, t),
   ].filter((part) => part !== null);
   return parts.length > 0 ? parts.join(" ") : null;
 }

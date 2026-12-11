@@ -17,7 +17,6 @@ import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { CfObject } from "../lib/customfields.logic";
 import { entryDepth } from "../lib/historydepth";
-import { problemStatus } from "../lib/problem";
 import {
   navigate,
   type Route,
@@ -40,7 +39,7 @@ import type {
   SavedViewTab,
   ViewSpec,
 } from "./listquery";
-import { filtersKey, ReadFailure, readFailureKind } from "./listqueryfailure";
+import { filtersKey, readFailureOf } from "./listqueryfailure";
 import {
   listPageOf,
   ownDials,
@@ -188,7 +187,7 @@ export function ListTable<Row>({
    * Example: a "Mine" view for a reader who owns nothing, with the way back.
    */
   emptyLine?: ReactNode;
-  /** The screen's create verb while nothing exists; see the design-system table. */
+  /** What to do next while nothing exists; see the design-system table. */
   emptyAction?: ReactNode;
   /**
    * What this list is reading, when the screen narrows it by something that
@@ -200,7 +199,7 @@ export function ListTable<Row>({
   scopeKey?: string;
 }>): ReactNode {
   const t = useT();
-  const { rows, query, setQuery, isPending, isError, error, refetch } = state;
+  const { rows, query, setQuery, isPending } = state;
   // The rendered page is a dial like the rest, so it comes from the address.
   // Read here rather than threaded through ListState: it is the only dial the
   // table owns by default.
@@ -350,25 +349,12 @@ export function ListTable<Row>({
       filters: { ...state.initialFilters },
     }));
   };
-  const failure = readFailureKind(
-    isError ? problemStatus(error) : 0,
-    query.q !== "" || narrowKey !== filtersKey(state.initialFilters ?? {}),
+  const { filteredBy, withheld, problem } = readFailureOf(
+    state,
+    t(unit),
+    t,
+    clearDials,
   );
-  // Rows still in hand stay, with the withheld sentence as their failure line.
-  const withheld =
-    isError && failure === "withheld" && rows.length === 0
-      ? t("table.withheld", { unit: t(unit) })
-      : undefined;
-  const problem =
-    isError && withheld === undefined ? (
-      <ReadFailure
-        kind={failure}
-        error={error}
-        unit={t(unit)}
-        onClearDials={clearDials}
-        onRetry={refetch}
-      />
-    ) : undefined;
 
   // Pressing a tab pins it and restores the list state it holds. The surface
   // rewrites sort and filters; this layer rewrites the ListQuery dials the
@@ -453,6 +439,7 @@ export function ListTable<Row>({
       views={railViews}
       activeView={view}
       narrowKey={narrowKey}
+      filteredBy={filteredBy}
       scopeKey={scopeKey}
       onViewChange={applyViewState}
       archived={

@@ -63,8 +63,8 @@ export type ListTableProps<Row> = Readonly<{
   /** Replaces the empty line and its Clear filters; see `EmptyRow`. */
   emptyLine?: ReactNode;
   /**
-   * The screen's own create verb, after the empty line while nothing narrows
-   * the list: "No deals yet. New deal". Never drawn over a filtered list.
+   * What to do next, after the empty line while nothing narrows the list: the
+   * create verb ("No deals yet. New deal"), or where records are made instead.
    */
   emptyAction?: ReactNode;
   /**
@@ -91,6 +91,11 @@ export type ListTableProps<Row> = Readonly<{
    * Defaults to `chosen`, for dials all declared up front.
    */
   narrowKey?: string;
+  /**
+   * The filters narrowing the rows, those no chip shows included (a saved
+   * view's minimum score). Defaults to the keys `chosen` holds a value for.
+   */
+  filteredBy?: readonly string[];
   /** Called with "" to clear. */
   onChipChange?: (key: string, value: string) => void;
   archived?: { checked: boolean; onChange: (next: boolean) => void };

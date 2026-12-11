@@ -587,6 +587,29 @@ describe("empty state", () => {
     expect(screen.queryByText(/Sorted by/)).toBeNull();
   });
 
+  it("reads a filter no chip shows as narrowing, and clears it", () => {
+    const cleared: string[] = [];
+    render(
+      <ListTable
+        rows={[]}
+        columns={columns}
+        rowKey={(row) => row.id}
+        unit="rows"
+        emptyAction={<a href="#/rows/new">New row</a>}
+        filteredBy={["min_score"]}
+        onChipChange={(key, value) => {
+          if (value === "") cleared.push(key);
+        }}
+      />,
+    );
+    expect(screen.getByText("No rows match these filters.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "New row" })).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: englishCopy["table.clearFilters"] }),
+    );
+    expect(cleared).toContain("min_score");
+  });
+
   it("says nothing exists only when nothing is narrowing, scope included", () => {
     // A screen's own scope (which pipeline's board is being read) narrows the
     // rows, and no button here can undo it. Switching to a pipeline with no

@@ -186,7 +186,9 @@ describe("ProjectsScreen", () => {
     projectsBackend({ projects: [] });
     render(<ProjectsScreen />);
     const verb = await screen.findByRole("link", { name: "New project" });
-    expect(verb.getAttribute("href")).toBe("/#/projects/new");
+    expect(verb.getAttribute("href")).toBe(
+      "/#/projects/new?sort=-last_activity_at",
+    );
     expect(screen.getByText(/No projects yet\./)).toBeTruthy();
     expect(
       screen
