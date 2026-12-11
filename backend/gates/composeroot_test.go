@@ -264,7 +264,8 @@ const (
 	// connector outage, beside the unit adapter it wraps.
 	// Raised by 13 for the meeting reminder pass settling a refused send without a
 	// fault, beside the reminder loop it serves.
-	composeRootProductionLines = 234_774
+	// Raised by 2 for the history file upload declaring its keys in the ledger.
+	composeRootProductionLines = 234_776
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -353,7 +354,8 @@ const (
 	// unexported finance adapter on all four reads.
 	// Raised by 52 test lines for the reminder fault cases, which drive the
 	// unexported reminder pass helper.
-	composeRootTestLines = 370_407
+	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
+	composeRootTestLines = 370_417
 )
 
 // A read under these floors stopped early or read the wrong place, and would

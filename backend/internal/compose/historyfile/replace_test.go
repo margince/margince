@@ -70,7 +70,7 @@ func TestAReplaceStopsOnTheFirstStoreFaultAndNamesIt(t *testing.T) {
 		"storing the file":      {flaky{Store: blobstore.NewMemory(), putFails: map[string]bool{".pst": true}}, "storing the data file"},
 		"storing the index":     {flaky{Store: blobstore.NewMemory(), putFails: map[string]bool{".json": true}}, "storing the data file index"},
 	} {
-		_, err := put(t.Context(), tc.blob, "p/", bytes.NewReader(body), 1, idx, []byte("{}"), runClear)
+		_, err := put(t.Context(), tc.blob, nil, "p/", bytes.NewReader(body), 1, idx, []byte("{}"), runClear)
 		isTrue(t, err != nil && strings.Contains(err.Error(), tc.want), name, err)
 	}
 }

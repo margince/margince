@@ -89,10 +89,15 @@ type PromoteEvidenceError struct {
 
 func (e *PromoteEvidenceError) Error() string {
 	if e.Cited {
-		return fmt.Sprintf("the cited activity is not live engagement on this lead that shows %s", e.Trigger)
+		return fmt.Sprintf("the cited activity is not live engagement on this lead that shows %s; %s", e.Trigger, humanQualifyRemedy)
 	}
-	return fmt.Sprintf("this lead has no live engagement inside the waiting horizon that shows %s; cite it, or qualify it as human_qualify", e.Trigger)
+	return fmt.Sprintf("this lead has no live engagement inside the waiting horizon that shows %s; "+
+		"cite the activity that shows it, or %s", e.Trigger, humanQualifyRemedy)
 }
+
+// humanQualifyRemedy is the way past a missing record of engagement. It names
+// the trigger value, since `qualify` is also a lead action that promotes nobody.
+const humanQualifyRemedy = "promote with trigger human_qualify when the user confirms the engagement took place"
 
 // FieldFault names the evidence when the caller cited some, and the trigger
 // when the promotion looked for it on the lead and found none.
