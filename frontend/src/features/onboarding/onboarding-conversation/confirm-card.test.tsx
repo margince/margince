@@ -127,7 +127,7 @@ function renderCard(site: CompanySiteRead | null) {
           record exists, rendered beside the board so the claim under test is
           "the two agree" rather than a hash recomputed in the test. */}
       <span data-testid="reference-mark">
-        <Avatar name={COMPANY} identity={COMPANY} />
+        <Avatar name={COMPANY} identity={COMPANY} kind="company" />
       </span>
     </>,
   );
@@ -298,7 +298,8 @@ describe("the identity card's mark", () => {
     const reference = only('[data-testid="reference-mark"] .avatar');
 
     expect(toneOf(card)).toBe(toneOf(reference));
-    expect(card).toHaveTextContent("GG");
+    expect(card.textContent).toBe("G");
+    expect(reference.textContent).toBe(card.textContent);
   });
 });
 

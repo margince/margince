@@ -1,22 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  formatDate,
-  formatDayMonth,
-  formatMoneyOrAbsent,
-  formatMoneyWhole,
-  formatNumber,
-  MONEY_ABSENT,
-} from "../format/format";
-import { formatMoneyOrWord } from "../format/moneyword";
+import { formatMoneyOrAbsent, formatNumber } from "../format/format";
+import { listDay, listDayNear, listMoney } from "../format/listformat";
 import { translatePlural, useLocale, useT } from "../i18n";
 import { useCompanyZone } from "../lib/companyzone";
 import { RATE_SHEET, useCoverageWords } from "../lib/coveragewords";
 import { hasGap, type MoneyCoverage } from "../lib/moneycoverage";
 import { AppLink } from "./applink";
 import type { BoardMoneyColumn } from "./pipelineboard";
-import { Meter } from "./readings";
 import { useDetailTooltip } from "./tooltip";
 
 // What the total's tip says of the deals it leaves out.
@@ -53,21 +45,69 @@ function convertsMoney(money: BoardMoneyColumn): boolean {
 }
 
 /**
- * A stage's money, as the band under its head. It shows what is open, the
- * share of that the reader can expect to win, and one line of notes. A closed stage
- * states what it holds instead, and its bar is full or empty.
+ * The day of the exchange rates the board's totals converted at, said once
+ * under the board rather than in every band. Every stage reads one report, so
+ * the first stage that converted names the day for all of them.
+ */
+export function BoardRates({
+  columns,
+}: Readonly<{ columns: readonly BoardMoneyColumn[] }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  // An older response names no zone for its rates; the rates day is the
+  // company's, counted on its clock like every report figure.
+  const companyZone = useCompanyZone();
+  const converted = columns.find(
+    (money) => money.asOf && !money.sumHidden && convertsMoney(money),
+  );
+  const zone = converted?.timezone ?? companyZone;
+  // A converting stage holds a card, and the cards carry the board's clock.
+  const measuredAt = converted?.deals[0]?.measuredAt;
+  if (!converted?.asOf || !zone || measuredAt === undefined) {
+    return null;
+  }
+  return (
+    <p className="board-rates t-caption">
+      {t("board.ratesOn", {
+        date: listDayNear(converted.asOf, locale, zone, new Date(measuredAt)),
+      })}
+    </p>
+  );
+}
+
+/**
+ * Whether the bands draw a notes line. Bands line up only with the same lines,
+ * so once one band has a note every band draws the line, and otherwise none.
+ */
+export function bandsHaveNotes<Column extends { sumHidden?: boolean }>(
+  columns: readonly Column[],
+  moneyFor: (column: Column) => BoardMoneyColumn | undefined,
+): boolean {
+  return columns.some(
+    (column) => !column.sumHidden && hasGap(moneyFor(column)?.coverage),
+  );
+}
+
+/**
+ * A stage's money, as the band under its head: what is open and what the reader
+ * can expect to win. A line under them names the deals a total left out. A
+ * closed stage states what it holds instead.
  *
- * The figures are whole, as on the cards under them. The probability and what
- * the notes stand for are in the total's tip.
+ * The figures are whole, as on the cards under them. The head states the
+ * stage's chance, so the band draws no bar to say it a third time. The total's
+ * tip says what "expected" means and the day the rates were read.
  */
 export function ColumnTotals({
   money,
   label,
+  notesRow,
 }: Readonly<{
   money: BoardMoneyColumn;
   /** What the open figure is: the stage's open value, or the part of it a
    *  filter left, named by the caller that set the filter. */
   label: string;
+  /** Whether any band on the board has a note, so this one keeps the line. */
+  notesRow: boolean;
 }>) {
   const t = useT();
   // An older response names no zone for its rates; the rates day is the
@@ -75,37 +115,26 @@ export function ColumnTotals({
   const companyZone = useCompanyZone();
   const { locale } = useLocale();
   const whole = (minor: number | null) =>
-    formatMoneyOrWord(
-      minor,
-      money.currency,
-      locale,
-      MONEY_ABSENT,
-      formatMoneyWhole,
-    );
+    listMoney(minor, money.currency, locale);
+  const exact = (minor: number | null) =>
+    // list-format-exact: the tip states the exact figures the band rounds.
+    formatMoneyOrAbsent(minor, money.currency, locale);
   const gap = hasGap(money.coverage);
   const partialTip = usePartialTip(money.coverage);
   const reportZone = money.timezone ?? companyZone;
-  const rates =
-    money.asOf && reportZone && convertsMoney(money)
-      ? { at: money.asOf, zone: reportZone }
-      : null;
   const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
     [
       money.closed
         ? null
         : t("board.totalsTip", {
-            total: formatMoneyOrAbsent(money.rawMinor, money.currency, locale),
-            weighted: formatMoneyOrAbsent(
-              money.weightedMinor,
-              money.currency,
-              locale,
-            ),
+            total: exact(money.rawMinor),
+            weighted: exact(money.weightedMinor),
           }),
       partialTip,
       money.asOf &&
         reportZone &&
         t("board.convertedTip", {
-          date: formatDate(money.asOf, locale, reportZone),
+          date: listDay(money.asOf, locale, reportZone),
         }),
     ]
       .filter(Boolean)
@@ -123,27 +152,20 @@ export function ColumnTotals({
         )}
         {tip}
       </span>
-      <BandMeter money={money} />
       <BandFoot money={money} figure={whole} gap={gap} />
-      {/* Always drawn, empty or not, so every band on the board is one height. */}
-      <span className="board-col-notes">
-        {gap && money.coverage && <GapNote coverage={money.coverage} />}
-        {rates && (
-          <span>
-            {t("board.ratesOn", {
-              date: formatDayMonth(rates.at, locale, rates.zone),
-            })}
-          </span>
-        )}
-      </span>
+      {notesRow && (
+        <span className="board-col-notes">
+          {gap && money.coverage && <GapNote coverage={money.coverage} />}
+        </span>
+      )}
     </div>
   );
 }
 
 const CLOSED_LABEL = { won: "board.won", lost: "board.lost" } as const;
 
-/** What the band's bar adds up to: the expected figure, or a closed stage's
- *  count of deals. */
+/** The band's second line: the expected figure, or a closed stage's count of
+ *  deals. */
 function BandFoot({
   money,
   figure,
@@ -178,46 +200,5 @@ function BandFoot({
         <span className="board-col-partial"> {t("coverage.partial")}</span>
       )}
     </span>
-  );
-}
-
-/**
- * The band's bar: the expected share of the open value. A won stage is all
- * landed and a lost one none of it. The bar repeats the figures beside it, so
- * it stays out of the accessible tree; a missing figure draws no part.
- */
-function BandMeter({ money }: Readonly<{ money: BoardMoneyColumn }>) {
-  const t = useT();
-  const label = t("board.expectedShare");
-  if (money.closed) {
-    return (
-      <div aria-hidden="true">
-        <Meter
-          dense
-          value={money.closed === "won" ? 1 : 0}
-          max={1}
-          part={money.closed === "won" ? 1 : 0}
-          label={label}
-        />
-      </div>
-    );
-  }
-  if (!money.rawMinor || money.weightedMinor == null) {
-    return (
-      <div aria-hidden="true">
-        <Meter dense flat value={0} max={1} label={label} />
-      </div>
-    );
-  }
-  return (
-    <div aria-hidden="true">
-      <Meter
-        dense
-        value={money.rawMinor}
-        max={money.rawMinor}
-        part={money.weightedMinor}
-        label={label}
-      />
-    </div>
   );
 }

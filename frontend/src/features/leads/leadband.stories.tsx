@@ -12,6 +12,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { LeadScreen } from "./leads";
+import { SIGNAL_CATALOG } from "./leadsignals.fixture";
 
 type Lead = components["schemas"]["Lead"];
 
@@ -57,6 +58,9 @@ function bandStory(fixture: Lead, extra: RouteMap = {}) {
     installFetchStub({
       "GET /me": meRoute({ lead: ["read", "update"], activity: ["read"] }),
       "GET /leads/l-1": () => jsonResponse(fixture),
+      // The Overview's signal card reads the catalog; unanswered, it draws a
+      // second alert beside the band's.
+      "GET /lead-signal-catalog": () => jsonResponse(SIGNAL_CATALOG),
       ...extra,
     });
     return (
@@ -96,9 +100,16 @@ export const WriteRefused: Story = {
       ),
   }),
   play: async ({ canvasElement }) => {
-    // state: the step is pressed, and the refusal follows the write
+    // state: the step is pressed in the status chip's ladder, and the refusal follows the write
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByTestId("lead-step-engaged"));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^Lead status: / }),
+    );
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByTestId(
+        "lead-step-engaged",
+      ),
+    );
     await canvas.findByRole("alert");
   },
 };

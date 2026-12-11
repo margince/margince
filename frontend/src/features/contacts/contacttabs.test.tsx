@@ -72,6 +72,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 // The one deal every fixture below seats this contact on: `deal_roles` names
@@ -480,12 +481,12 @@ describe("the deals tab", () => {
     expect(screen.getByText(en["co.roleLabel.economic_buyer"])).toBeTruthy();
   });
 
-  // The card draws its money, its close date and its company off the deal
-  // itself: `deal_roles` names neither. The committee used to live a second
-  // time in a panel of its own below this list, read off `commercial.deal`;
-  // it is folded into the matching card instead, so the panel is gone rather
-  // than repeating a deal this list already names.
+  // The card reads its money, close date and company off the deal itself. The
+  // committee folds into the matching card, not into a panel of its own.
   it("draws the deal's money, close date and company on its card, and folds the committee in", async () => {
+    // Before the close date, so the card shows the day; reads keep real timers.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-01T12:00:00Z"));
     stubWithSession(
       {
         "GET /deals/d-1": () =>

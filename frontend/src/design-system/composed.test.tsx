@@ -60,7 +60,7 @@ describe("DealCard + PipelineBoard", () => {
   it("renders value/age and the stalled aging flag (AC-pipeline-5)", () => {
     render(<DealCard deal={deal} href="#/deals/d1" zone="Europe/Berlin" />);
     expect(screen.getByText(wholeFigure)).toBeTruthy();
-    expect(screen.getByText("Stalled")).toBeTruthy();
+    expect(screen.getByText("Stalled · 62d idle")).toBeTruthy();
     expect(screen.getByRole("link").className).not.toContain("stalled");
   });
 
@@ -71,7 +71,7 @@ describe("DealCard + PipelineBoard", () => {
     render(<DealCard deal={deal} href="#/deals/d1" zone="Europe/Berlin" />);
     const name = screen.getByRole("link", { name: "Fleet retrofit" });
     const figure = screen.getByText(wholeFigure);
-    const stall = screen.getByText("Stalled");
+    const stall = screen.getByText("Stalled · 62d idle");
     const follows = (a: Node, b: Node) =>
       (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     expect(follows(name, figure)).toBe(true);
@@ -185,14 +185,14 @@ describe("DealCard + PipelineBoard", () => {
     ).toEqual(["/#/deals/d1"]);
   });
 
-  // A company has three readings on a card and only one of them is blank. The
-  // named one carries its monogram, the withheld one carries the mask every
-  // other surface draws over a withheld value, and a deal that names no company
-  // draws nothing — the one case where an empty slot states the truth.
-  it("names a company it was given, with the monogram beside it", () => {
+  // A company has three readings on a card, and only one is blank. The named
+  // one is a caption under the deal. The withheld one carries the mask of every
+  // withheld value. A deal that names no company draws nothing, the one case
+  // where an empty slot states the truth.
+  it("names a company it was given as a caption, with no monogram", () => {
     render(<DealCard deal={deal} href="#/deals/d1" zone="Europe/Berlin" />);
     expect(screen.getByText("Brandt Automotive")).toBeTruthy();
-    expect(screen.getByText("BA")).toBeTruthy();
+    expect(screen.queryByText("BA")).toBeNull();
     expect(screen.queryByLabelText(MASK)).toBeNull();
   });
 

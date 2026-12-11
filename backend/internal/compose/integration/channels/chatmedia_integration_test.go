@@ -604,6 +604,8 @@ func TestAZaloImageAndFileReachHistoryAsFiles(t *testing.T) {
 	img := c.filesOf(t, "zalo_oa", "zm-img")
 	if len(img) != 1 || img[0].contentType != "image/png" || img[0].withheld {
 		t.Errorf("the image kept as %+v, want one png with its bytes", img)
+	} else if name := img[0].filename; !strings.HasPrefix(name, "Photo 2025-11-2") || !strings.HasSuffix(name, ".png") {
+		t.Errorf("the unnamed image kept as %q, want a photo named by its send minute", name)
 	}
 	file := c.filesOf(t, "zalo_oa", "zm-file")
 	if len(file) != 1 || file[0].filename != "bao-gia.pdf" || file[0].contentType != "application/pdf" {

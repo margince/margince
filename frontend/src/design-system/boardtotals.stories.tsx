@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LocaleProvider } from "../i18n";
-import { ColumnTotals } from "./boardtotals";
+import { BoardRates, ColumnTotals } from "./boardtotals";
 import type { BoardMoneyColumn } from "./pipelineboard";
 
 // The money that heads one stage of the deals board, drawn at a column's width.
@@ -43,7 +43,7 @@ export const OpenStage: Story = {
   args: { money: stage({}), label: "Open value" },
 };
 
-// Deals left out and converted money, named under the figures.
+// Deals left out, named under the figures; the rates' day is in the tip.
 export const WithNotes: Story = {
   args: {
     label: "Open value",
@@ -62,7 +62,7 @@ export const WithNotes: Story = {
   },
 };
 
-// A won stage states what it holds; its bar is full.
+// A won stage states what it holds.
 export const WonStage: Story = {
   args: {
     label: "Open value",
@@ -70,10 +70,35 @@ export const WonStage: Story = {
   },
 };
 
-// A stage with no measured total shows the absent mark and an empty bar.
+// A stage with no measured total shows the absent mark.
 export const NoTotal: Story = {
   args: {
     label: "Open value",
     money: stage({ rawMinor: null, weightedMinor: null }),
   },
+};
+
+// The day of the exchange rates, said once under the board, not in every band.
+export const ExchangeRatesOnce: Story = {
+  render: () => (
+    <BoardRates
+      columns={[
+        stage({
+          asOf: "2026-12-11T08:00:00Z",
+          deals: [
+            {
+              id: "d1",
+              name: "Globex US",
+              company: "",
+              companyId: "",
+              valueMinor: 3_100_000,
+              currency: "USD",
+              idleSince: "2026-12-01T08:00:00Z",
+              measuredAt: Date.parse("2026-12-11T08:00:00Z"),
+            },
+          ],
+        }),
+      ]}
+    />
+  ),
 };

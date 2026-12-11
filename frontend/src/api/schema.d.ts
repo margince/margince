@@ -48004,6 +48004,12 @@ export interface components {
              * @enum {string}
              */
             readonly message_move?: "needs_reply" | "waiting_for_them" | "none";
+            /**
+             * @description Present when `kind=message`, the reader may read it, and files came with it. Each file
+             *     the chat message carried, in the order they were stored. Metadata only; the bytes come
+             *     from `GET /attachments/{id}`.
+             */
+            readonly message_files?: components["schemas"]["EmailAttachmentSummary"][];
             /** @description The provider's own conversation id (Gmail threadId, Graph conversationId, the RFC822 References root), stamped by capture. It is what makes a thread a thread: grouping by subject would merge two unrelated "Re: Update" exchanges and split one that was renamed mid-conversation. Null on anything capture did not thread: a note, a task, a message whose provider offered none. */
             readonly thread_key?: string | null;
             /**

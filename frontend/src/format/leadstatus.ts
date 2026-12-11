@@ -20,13 +20,13 @@ export function leadStatusLabel(status: LeadStatus): MessageKey {
 
 export type LeadStatusLook = Readonly<{ kind: StatusKind; dot: boolean }>;
 
-// An engaged lead has answered, so the move is the rep's: attention, with the
-// dot a status that waits on the reader wears. An archived lead waits on nobody.
+// An engaged lead has answered, so the move is the rep's: the dot a status that
+// waits on the reader wears. Neutral, since amber is for a missed SLA. An
+// archived lead waits on nobody.
 export function leadStatusLook(
   status: LeadStatus,
   archived: boolean,
 ): LeadStatusLook {
-  if (status === "engaged" && !archived)
-    return { kind: "attention", dot: true };
+  if (status === "engaged" && !archived) return { kind: "neutral", dot: true };
   return { kind: status === "promoted" ? "done" : "neutral", dot: false };
 }

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Floors for the column layout: the widest figure each numeric column holds on
-// screen, and the longest word of each header.
+// screen, and the whole label of each header.
 
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -49,26 +49,21 @@ function paddingOf(cell: HTMLTableCellElement): number {
 }
 
 /**
- * The longest word of a header, with the sort arrow's slot and the cell's
- * padding. A header wraps only between words, so a narrower column clips one.
+ * A header's whole label on its one line, with the sort arrow's slot and the
+ * cell's padding. A narrower column would cut the label.
  */
 function headerWidth(cell: HTMLTableCellElement): number {
-  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
-  const range = document.createRange();
-  let widest = 0;
-  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
-    for (const word of (text.textContent ?? "").matchAll(/\S+/g)) {
-      range.setStart(text, word.index);
-      range.setEnd(text, word.index + word[0].length);
-      // A hyphenated word comes back in pieces, one per line.
-      const pieces = Array.from(range.getClientRects());
-      widest = Math.max(
-        widest,
-        pieces.reduce((sum, piece) => sum + piece.width, 0),
-      );
-    }
+  const label = cell.querySelector(".lt-head-label");
+  if (!label) {
+    return 0;
   }
-  if (widest === 0) {
+  const range = document.createRange();
+  range.selectNodeContents(label);
+  const inked = Array.from(range.getClientRects()).reduce(
+    (sum, piece) => sum + piece.width,
+    0,
+  );
+  if (inked === 0) {
     return 0;
   }
   const arrow = cell.querySelector(".lt-arrow")?.getBoundingClientRect().width;
@@ -77,7 +72,7 @@ function headerWidth(cell: HTMLTableCellElement): number {
     arrow && button
       ? arrow + (Number.parseFloat(getComputedStyle(button).columnGap) || 0)
       : 0;
-  return Math.ceil(widest + slot + paddingOf(cell)) + 1;
+  return Math.ceil(inked + slot + paddingOf(cell)) + 1;
 }
 
 /** Where each column that passes `measured` sits, as `index:key` pairs. */
@@ -138,8 +133,8 @@ function readFigures(
 }
 
 /**
- * Raises `held` to each header's longest word as drawn now. Only `held`: a
- * reader may drag a column narrower than its header.
+ * Raises `held` to each header's label as drawn now. Only `held`: a reader may
+ * drag a column narrower than its header.
  */
 function readHeaders(
   table: HTMLTableElement,
