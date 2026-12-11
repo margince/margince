@@ -730,6 +730,8 @@ export const ExpandMailInsideAThread: Story = {
             partial: false,
             entries: [
               entry("expand-thread-mail", "2026-08-14T15:20:00Z", {
+                // A subject titles the thread, so its words show under it.
+                subject: "Re: Fleet renewal",
                 direction: "inbound",
                 counterparts: "Dana Buyer",
                 emailSummary: {
