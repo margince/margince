@@ -5072,6 +5072,8 @@
   "deliveryReason.noMailbox": "Chưa có hộp thư nào được kết nối để gửi. Hãy kết nối hộp thư trong phần cài đặt.",
   "deliveryReason.cannotSend": "Kết nối hộp thư này không gửi được email. Hãy kết nối một hộp thư gửi được trong phần cài đặt.",
   "deliveryReason.replyWindowClosed": "Thời hạn trả lời khách hàng đã hết trước khi tin trả lời này được gửi đi. Hãy trả lời lại khi khách hàng nhắn tiếp.",
+  "deliveryReason.recipientRefused": "Ứng dụng nhắn tin không chuyển tin tới khách hàng này: họ đã chặn bạn, hoặc tài khoản của họ không còn. Hãy liên hệ họ bằng cách khác.",
+  "deliveryReason.recipientNotAllowed": "Số này chỉ được nhắn tới các số điện thoại trong danh sách nhận, và khách hàng này không có trong đó. Hãy thêm họ vào danh sách trong phần cài đặt của nhà cung cấp, hoặc gửi từ một số không có danh sách.",
   "deliveryReason.sharedMailbox": "Bạn không còn đọc hộp thư chung mà email trả lời này thuộc về, hoặc hộp thư đó đã tắt trả lời. Hãy liên hệ quản trị viên rồi viết lại email trả lời.",
   "deliveryReason.senderInactive": "Tài khoản người gửi không còn được gửi email. Quản trị viên có thể khôi phục.",
   "deliveryReason.fileGone": "Một tệp đính kèm không còn dùng được. Hãy viết lại email với tệp đó.",

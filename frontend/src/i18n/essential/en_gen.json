@@ -5072,6 +5072,8 @@
   "deliveryReason.noMailbox": "No mailbox is connected to send from. Connect your mailbox in your settings.",
   "deliveryReason.cannotSend": "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
   "deliveryReason.replyWindowClosed": "The customer’s reply window closed before this reply went out. Reply again once the customer writes.",
+  "deliveryReason.recipientRefused": "The messaging app will not deliver to this customer: they blocked you, or their account is gone. Reach them another way.",
+  "deliveryReason.recipientNotAllowed": "This number may message only the phones on its recipient list, and this customer is not on it. Add them to the list in the provider’s settings, or send from a number without one.",
   "deliveryReason.sharedMailbox": "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
   "deliveryReason.senderInactive": "The sender’s account may no longer send mail. An admin can restore it.",
   "deliveryReason.fileGone": "A file attached to the message is no longer available. Write the message again with the file.",
