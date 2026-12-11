@@ -181,7 +181,7 @@ export const ContactsListWithCreatePhone: Story = {
   tags: ["uat-phone"],
 };
 
-/** The first-run list offers New contact and Import vCards after its sentence. */
+/** The first-run list offers New contact after its sentence. */
 export const ContactsListFirstRun: Story = { render: renderForWriter([]) };
 
 // The list stories below are all about what the TABLE shows, so they share one
