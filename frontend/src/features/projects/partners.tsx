@@ -113,7 +113,7 @@ export function PartnersScreen() {
         title={pageName}
         state={state}
         unit="unit.partners"
-        emptyNote={t("partner.listEmptyNote", {
+        emptyAction={t("partner.listEmptyNote", {
           more: t("record.moreActions"),
           setUp: t("company.partnerSetUp"),
         })}

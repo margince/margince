@@ -1,4 +1,6 @@
 /** @vitest-environment happy-dom */
+
+import { focusManager } from "@tanstack/react-query";
 import {
   act,
   cleanup,
@@ -273,21 +275,22 @@ describe("ListTable: pending, error and empty states", () => {
     expect(container.querySelector(".lt-bone")).toBeTruthy();
   });
 
-  it("shows the server's error detail and retries on demand", async () => {
+  it("names what did not load, keeps the server's own words off it, and retries on demand", async () => {
     const user = userEvent.setup();
     const fetchPage = vi
       .fn<(query: ListQuery, cursor: string | null) => Promise<ListPage<Row>>>()
-      // A server problem, not a bare Error: the body reports the detail the
-      // API sent. A failure with no problem behind it falls back to the
-      // generic copy rather than putting an internal message on the screen.
       .mockRejectedValueOnce(
-        new ProblemError({ detail: "missing scope contacts:read" }),
+        new ProblemError({ status: 500, detail: "pq: relation missing" }),
+      )
+      // The list's one quick retry.
+      .mockRejectedValueOnce(
+        new ProblemError({ status: 500, detail: "pq: relation missing" }),
       )
       .mockResolvedValue(emptyPage());
     render(<ListTableHarness fetchPage={fetchPage} />);
 
-    await screen.findByText(englishCopy["common.error"]);
-    expect(screen.getByText("missing scope contacts:read")).toBeTruthy();
+    await screen.findByText("Contacts did not load.");
+    expect(screen.queryByText(/relation missing/)).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
@@ -322,6 +325,132 @@ describe("ListTable: pending, error and empty states", () => {
     } finally {
       window.location.hash = "";
     }
+  });
+
+  it("withholds the whole list from a role that cannot read it", async () => {
+    const fetchPage = vi.fn(async () => {
+      throw new ProblemError({ status: 403, code: "permission_denied" });
+    });
+    render(<ListTableHarness fetchPage={fetchPage} />);
+
+    await screen.findByText(
+      "Your role cannot read Contacts. An administrator can grant access.",
+    );
+    expect(screen.queryByPlaceholderText("Search")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("keeps the rows in hand and offers no verb when a re-read is withheld", async () => {
+    const fetchPage = vi
+      .fn<(query: ListQuery, cursor: string | null) => Promise<ListPage<Row>>>()
+      .mockResolvedValueOnce({
+        data: [{ id: "r-1", name: "Anna Weber" }],
+        page: { next_cursor: null, has_more: false },
+      })
+      .mockRejectedValue(
+        new ProblemError({ status: 403, code: "permission_denied" }),
+      );
+    render(<ListTableHarness fetchPage={fetchPage} />);
+    expect(await screen.findByText("Anna Weber")).toBeTruthy();
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    expect(
+      await screen.findByText(
+        "Your role cannot read Contacts. An administrator can grant access.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Anna Weber")).toBeTruthy();
+    expect(screen.queryByText(englishCopy["table.dialsRefused"])).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["table.clearFilters"] }),
+    ).toBeNull();
+  });
+
+  it("reads a refusal under a filter as a refused dial, not a withheld list", async () => {
+    window.location.hash = "#/contacts?stage=lead";
+    const user = userEvent.setup();
+    const fetchPage = vi.fn(async (query: ListQuery) => {
+      if (query.filters.stage) {
+        throw new ProblemError({ status: 403, code: "permission_denied" });
+      }
+      return emptyPage();
+    });
+    try {
+      render(<ListTableHarness fetchPage={fetchPage} />);
+
+      await screen.findByText(englishCopy["table.dialsRefused"]);
+      expect(screen.queryByText(/Your role cannot read/)).toBeNull();
+      await user.click(
+        screen.getByRole("button", { name: englishCopy["table.clearFilters"] }),
+      );
+      await screen.findByRole("cell", { name: "No Contacts yet." });
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
+  it("names no role refusal under refused dials, only the reference", async () => {
+    window.location.hash = "#/contacts?stage=lead";
+    const fetchPage = vi.fn(async () => {
+      throw new ProblemError({
+        status: 403,
+        code: "permission_denied",
+        request_id: "r-1",
+      });
+    });
+    try {
+      render(<ListTableHarness fetchPage={fetchPage} />);
+
+      await screen.findByText(englishCopy["table.dialsRefused"]);
+      expect(screen.getByText("Reference: r-1")).toBeTruthy();
+      expect(
+        screen.queryByText(englishCopy["common.permissionDenied"]),
+      ).toBeNull();
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
+  it("says a filter no chip names narrows the list, and Clear filters takes it off", async () => {
+    window.location.hash = "#/contacts?min_score=80";
+    const user = userEvent.setup();
+    const fetchPage = vi.fn(async (_query: ListQuery) => emptyPage());
+    try {
+      render(<ListTableHarness fetchPage={fetchPage} />);
+
+      await screen.findByText("No Contacts match these filters.");
+      await user.click(
+        screen.getByRole("button", { name: englishCopy["table.clearFilters"] }),
+      );
+      await screen.findByRole("cell", { name: "No Contacts yet." });
+      expect(fetchPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: {} }),
+        null,
+        expect.anything(),
+      );
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
+  it("reads the filters a list opens on as no narrowing", async () => {
+    const fetchPage = vi.fn(async (_query: ListQuery) => emptyPage());
+    render(
+      <ListTableHarness
+        fetchPage={fetchPage}
+        initialFilters={{ status: "open" }}
+      />,
+    );
+
+    await screen.findByRole("cell", { name: "No Contacts yet." });
+    expect(
+      screen.queryByRole("button", { name: englishCopy["table.clearFilters"] }),
+    ).toBeNull();
   });
 
   it("renders the table's own empty state once the list loads with no rows", async () => {

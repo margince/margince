@@ -4092,6 +4092,12 @@ export const en = {
   "table.clearFilters": "Clear filters",
   "table.dialsRefused": "This list cannot be shown with these filters.",
   "table.none": "No {unit} yet.",
+  "table.noneIn": "No {unit} in {scope} yet.",
+  "table.noMatchesSearch": "No {unit} match “{query}”.",
+  "table.clearSearch": "Clear search",
+  "table.failed": "{unit} did not load.",
+  "table.withheld":
+    "Your role cannot read {unit}. An administrator can grant access.",
   "table.actions": "Actions",
   "table.rangeLoaded": "{first}-{last} of {count} loaded",
   "table.rangeIn": "{range} in {scope}",
@@ -7368,6 +7374,8 @@ export const en = {
   "deals.filterCountry": "Country",
   "deals.filterCountryAll": "Any country",
   "deals.filterRefused": "Your role cannot narrow deals by {dial}.",
+  "deals.stageFilterStale":
+    "The stage filter could not be applied. This pipeline has no such stage.",
   "deals.rangeFrom": "From {value}",
   "deals.rangeTo": "Up to {value}",
   "deals.valueAtLeast": "At least ({currency})",
@@ -23028,11 +23036,6 @@ export const en = {
   "project.phase.pursuing": "Pursuing",
   "project.phase.delivering": "Delivering",
   "project.phase.closed": "Closed",
-  "project.emptyTitle": "No projects yet",
-  "project.emptyBody":
-    "A project is the work a deal is about. It starts in the initiative phase during the deal and continues after the deal is won, when delivery is tracked here.",
-  "project.emptyKey":
-    "Each project gets a short key. Email with the key in brackets in its subject is filed under the project automatically.",
   "project.history.title": "Phase history",
   "project.history.empty": "No phase change recorded yet.",
   "project.history.moved": "{from} → {to}",
