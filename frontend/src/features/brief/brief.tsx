@@ -72,6 +72,7 @@ import {
   loadWorklistScreen,
   openQueue,
 } from "./brief.queue";
+import { MEETING, rowsFrom } from "./brief.schedule";
 import { BriefSuggestions } from "./brief.suggestions";
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
@@ -99,13 +100,12 @@ export function BriefScreen() {
     />
   );
   // The way into the reader's own Today: it always opens Mine, Today, every
-  // category, so the number is the one the opened list shows.
+  // category. So the orb's number is the one the opened list shows.
   const queueFigure = useQueueFigure(day);
   const queueToggle = (
     <PageAsideToggle
       controlled={{
         open: queueOpen,
-        ...queueFigure,
         labels: {
           show: t("brief.queue.show"),
           hide: t("brief.queue.hide"),
@@ -136,7 +136,6 @@ export function BriefScreen() {
       week={address.team ? undefined : review.data}
       firstName={firstName}
       now={new Date(nowMs)}
-      pending={query.isPending}
       briefedAt={morning ? brief.data?.generated_at : undefined}
       controls={morning ? undefined : dials}
       titleAside={morning || address.team ? undefined : <WeekStepper />}
@@ -170,8 +169,8 @@ export function BriefScreen() {
           address={address}
           query={query}
           glance={glance}
-          figure={queueFigure?.countLabel}
-          all={queueFigure?.allLabel}
+          figure={queueFigure}
+          stamped={morning && Boolean(brief.data?.generated_at)}
         />
       </div>
       <BriefQueue />
@@ -186,17 +185,22 @@ function BriefBody({
   query,
   glance,
   figure,
-  all,
+  stamped,
 }: Readonly<{
   address: BriefAddress;
   query: ReturnType<typeof useWorklist>;
   glance: ReactNode;
   figure?: string;
-  all?: string;
+  stamped: boolean;
 }>) {
   if (address.view === "weekly") return <WeeklyPage team={address.team} />;
   return (
-    <PersonalMorning query={query} glance={glance} figure={figure} all={all} />
+    <PersonalMorning
+      query={query}
+      glance={glance}
+      figure={figure}
+      stamped={stamped}
+    />
   );
 }
 
@@ -213,15 +217,14 @@ function PersonalMorning({
   query,
   glance,
   figure,
-  all,
+  stamped,
 }: Readonly<{
   query: ReturnType<typeof useWorklist>;
-  /** The greeting and the day in one sentence, which open the top card. */
   glance: ReactNode;
   /** The Worklist's count, in words, under the ring. */
   figure?: string;
-  /** The way to the rest of the day's work, when there is more than one. */
-  all?: string;
+  /** The head already says when the brief was prepared. */
+  stamped: boolean;
 }>) {
   const handled = useHandledForYou();
   const [selected, setSelected] = useState("");
@@ -280,13 +283,11 @@ function PersonalMorning({
   return (
     <>
       <div className="brief-morning page-pane arrive-stack">
-        {firstDay && <FirstDayPanel />}
         <HorizonCard
           day={day}
           onOrb={openQueue}
           head={glance}
           figure={figure}
-          more={all}
           focus={
             <BriefFeed
               day={day}
@@ -296,13 +297,16 @@ function PersonalMorning({
               refreshFailed={query.isRefetchError}
               onRetry={() => void query.refetch()}
               waiting={waiting}
+              stamped={stamped}
               leadOnly
             />
           }
           foot={
             day && (
               <>
-                <ScheduleWithMeetings day={day} state={state} />
+                {rowsFrom(day, MEETING).length > 0 && (
+                  <ScheduleWithMeetings day={day} state={state} />
+                )}
                 <BriefCoverage
                   day={day}
                   run={brief.data}
@@ -312,6 +316,7 @@ function PersonalMorning({
             )
           }
         />
+        {firstDay && <FirstDayPanel />}
         {readsDeals && (
           <FollowThrough
             day={day}

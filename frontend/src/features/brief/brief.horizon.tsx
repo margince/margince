@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { Button, Card } from "../../design-system/atoms";
+import { Card } from "../../design-system/atoms";
 import { MarginceCoreScene } from "../../design-system/margince-core";
 import { formatNumber } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
+import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
 import type { Worklist } from "../../lib/worklisttypes";
 import "./brief.horizon.css";
 
@@ -21,15 +20,24 @@ const SEGMENT_GAP = 10;
 
 type Pressure = "urgent" | "due" | "planned";
 
-/** The kind each segment stands for, in the order the day is worked. */
-function segmentsOf(day: Worklist | undefined): Pressure[] {
+const PRESSURE_WORDS: Readonly<Record<Pressure, PluralBase>> = {
+  urgent: "brief.horizon.urgent",
+  due: "brief.horizon.due",
+  planned: "brief.horizon.planned",
+};
+
+function pressuresOf(day: Worklist | undefined): [Pressure, number][] {
   const buckets = day?.summary.buckets;
   if (!buckets) return [];
-  const parts: readonly [Pressure, number][] = [
+  return [
     ["urgent", buckets.urgent],
     ["due", buckets.due_today],
     ["planned", buckets.planned],
   ];
+}
+
+function segmentsOf(day: Worklist | undefined): Pressure[] {
+  const parts = pressuresOf(day);
   const total = parts.reduce((sum, [, count]) => sum + count, 0);
   const shown = Math.min(total, MOST_SEGMENTS);
   return Array.from({ length: shown }, (_, index) => {
@@ -43,23 +51,12 @@ function segmentsOf(day: Worklist | undefined): Pressure[] {
   });
 }
 
-/** The orb inside a ring of the day's open work; pressed, it opens that work. */
-function DayOrb({
-  day,
-  onOpen,
-}: Readonly<{ day: Worklist | undefined; onOpen?: () => void }>) {
-  const t = useT();
+function Dial({ day }: Readonly<{ day: Worklist | undefined }>) {
   const segments = segmentsOf(day);
   const step = RING_C / Math.max(segments.length, 1);
   const length = segments.length > 1 ? step - SEGMENT_GAP : RING_C;
   return (
-    <button
-      type="button"
-      className="hz-orb"
-      onClick={onOpen}
-      disabled={!onOpen}
-      aria-label={t("brief.horizon.orb")}
-    >
+    <span className="hz-dial">
       <svg className="hz-ring" viewBox="0 0 220 220" aria-hidden="true">
         <circle className="hz-ring-halo" cx="110" cy="110" r={RING_R - 12} />
         {segments.length === 0 && (
@@ -79,7 +76,59 @@ function DayOrb({
         ))}
       </svg>
       <MarginceCoreScene size="md" className="hz-core" />
+    </span>
+  );
+}
+
+/** The count under the orb is the button's accessible name. */
+function DayOrb({
+  day,
+  figure,
+  onOpen,
+}: Readonly<{
+  day: Worklist | undefined;
+  figure?: string;
+  onOpen?: () => void;
+}>) {
+  const t = useT();
+  const count = figure && <span className="hz-figure">{figure}</span>;
+  if (!onOpen) {
+    return (
+      <div className="hz-orb">
+        <Dial day={day} />
+        {count}
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="hz-orb"
+      onClick={onOpen}
+      aria-label={figure ? undefined : t("brief.horizon.orb")}
+    >
+      <Dial day={day} />
+      {count}
     </button>
+  );
+}
+
+function DaySplit({ day }: Readonly<{ day: Worklist | undefined }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const held = pressuresOf(day).filter(([, count]) => count > 0);
+  if (held.length === 0) return null;
+  return (
+    <ul className="t-caption hz-split">
+      {held.map(([kind, count]) => (
+        <li key={kind}>
+          <span className={`hz-swatch is-${kind}`} aria-hidden="true" />
+          {plural(PRESSURE_WORDS[kind], count, {
+            count: formatNumber(count, locale),
+          })}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -92,67 +141,33 @@ export function HorizonCard({
   onOrb,
   head,
   focus,
-  more,
   figure,
   foot,
 }: Readonly<{
   day: Worklist | undefined;
   /** Opens the day's whole list from the orb. */
   onOrb?: () => void;
-  /** The greeting, its facts and the day in one sentence. */
   head: ReactNode;
   /** The work in hand. */
   focus: ReactNode;
-  /** Names the way to the rest of the day's work, under the work in hand. */
-  more?: string;
   /** What the ring stands for, in words. */
-  figure?: ReactNode;
+  figure?: string;
   /** The day's meetings, on one line. */
   foot?: ReactNode;
 }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const buckets = day?.summary.buckets;
   return (
     <Card as="div" className="hz-card">
-      <div className="hz-main">
-        <div className="hz-greet">{head}</div>
-        <div className="hz-focus">{focus}</div>
-        {more && onOrb && (
-          <div className="hz-more">
-            <Button variant="link" align="start" onClick={onOrb}>
-              {more}
-              <ArrowRight aria-hidden />
-            </Button>
-          </div>
-        )}
+      <div className="hz-body">
+        <div className="hz-main">
+          <div className="hz-greet">{head}</div>
+          <div className="hz-focus">{focus}</div>
+        </div>
+        <div className="hz-side">
+          <DayOrb day={day} figure={figure} onOpen={onOrb} />
+          <DaySplit day={day} />
+        </div>
+        {foot && <div className="hz-foot">{foot}</div>}
       </div>
-      <div className="hz-side">
-        <DayOrb day={day} onOpen={onOrb} />
-        {figure &&
-          (onOrb ? (
-            <Button
-              variant="link"
-              align="start"
-              className="hz-figure"
-              onClick={onOrb}
-            >
-              {figure}
-            </Button>
-          ) : (
-            <p className="hz-figure">{figure}</p>
-          ))}
-        {buckets && segmentsOf(day).length > 0 && (
-          <p className="t-caption hz-split">
-            {t("brief.horizon.split", {
-              urgent: formatNumber(buckets.urgent, locale),
-              due: formatNumber(buckets.due_today, locale),
-              planned: formatNumber(buckets.planned, locale),
-            })}
-          </p>
-        )}
-      </div>
-      {foot && <div className="hz-foot">{foot}</div>}
     </Card>
   );
 }

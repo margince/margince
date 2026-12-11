@@ -66,7 +66,6 @@ reach features/brief/brief.readings.honesty.ts features/worklist/worklist.querie
 reach features/brief/brief.schedule.stories.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.schedule.test.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.schedule.tsx features/worklist/worklist.queries.ts
-reach features/brief/brief.sentence.test.ts features/worklist/worklist.queries.ts
 reach features/brief/brief.sentence.ts features/worklist/worklist.queries.ts
 reach features/brief/brief.stories.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.tsx features/automations/approvaldrawer.tsx

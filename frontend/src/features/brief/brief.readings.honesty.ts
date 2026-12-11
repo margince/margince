@@ -3,7 +3,7 @@
 
 import type { Worklist } from "../worklist/worklist.queries";
 
-// What the day's sentence and card may CLAIM: whether the rows the day carries
+// What the day's card may claim: whether the rows the day carries
 // are the whole of it. Each is a question about the day's data that a test can
 // ask directly.
 
@@ -24,15 +24,4 @@ export function laneUnread(day: Worklist): boolean {
 // the server has to say it.
 export function scopeWasCut(day: Worklist): boolean {
   return day.scope_truncated === true;
-}
-
-// The categories the server marked as stopped at a bound.
-export function boundedCategories(day: Worklist): ReadonlySet<string> {
-  const out = new Set<string>();
-  for (const count of day.counts) {
-    if (count.more_available) {
-      out.add(count.category);
-    }
-  }
-  return out;
 }

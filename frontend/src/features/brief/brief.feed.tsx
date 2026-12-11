@@ -42,6 +42,7 @@ export function BriefFeed({
   queueToggle,
   waiting,
   leadOnly,
+  stamped,
 }: Readonly<{
   day: Worklist | undefined;
   state: SectionState;
@@ -55,6 +56,8 @@ export function BriefFeed({
   waiting?: ReactNode;
   /** Draws the card in hand alone, as Home's top card does. */
   leadOnly?: boolean;
+  /** The page already says when Margince looked, so a clear day names no time. */
+  stamped?: boolean;
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -126,7 +129,7 @@ export function BriefFeed({
           <PendingBody label={t("brief.feed.loading")} lines={6} />
         </Card>
       ) : shown === "empty" && day ? (
-        <CaughtUp asOf={day.as_of} />
+        <CaughtUp asOf={day.as_of} untimed={stamped} />
       ) : (
         <SurfaceState
           state={shown}
@@ -174,7 +177,7 @@ function ShownOf({
 }: Readonly<{
   shown: number;
   total: number | undefined;
-  /** One card is drawn, and its "then …" link walks the rest: no count to state. */
+  /** One card is drawn, and its "Next" line walks the rest: no count to state. */
   alone: boolean;
 }>) {
   const t = useT();

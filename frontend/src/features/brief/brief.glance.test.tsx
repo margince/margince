@@ -236,7 +236,7 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
 
 // ── The opening block is two lines, and one of them is a control ──
 
-describe("BriefGlance — the chips in the morning's sentence", () => {
+describe("BriefGlance — the morning's head", () => {
   function renderMorning(briefedAt?: string) {
     const lead = waitingEmailRow();
     const day = readingsDay({}, [
@@ -261,19 +261,9 @@ describe("BriefGlance — the chips in the morning's sentence", () => {
     return lead;
   }
 
-  it("summarizes the focus count without repeating its leading card", () => {
-    const lead = renderMorning();
-    const sentence = screen.getByTestId("glance-sentence");
-    expect(sentence.textContent).toContain("1 customer request");
-    expect(sentence.textContent).not.toContain(lead.title);
-    expect(screen.queryByRole("button", { name: "Sonya Beck" })).toBeNull();
-  });
-
-  it("does not repeat the schedule in the agenda", () => {
+  it("leaves the day's counts to the card under it", () => {
     renderMorning();
-    expect(screen.getByTestId("glance-sentence").textContent).not.toContain(
-      "Weber GmbH",
-    );
+    expect(screen.queryByTestId("glance-sentence")).toBeNull();
   });
 
   it("says the agent wrote the brief only when it was given the run", () => {
@@ -281,7 +271,19 @@ describe("BriefGlance — the chips in the morning's sentence", () => {
     expect(screen.getByText(/^Prepared by Margince at /)).toBeTruthy();
     cleanup();
     renderMorning();
-    expect(screen.queryByText(/^Prepared by Margince at /)).toBeNull();
+    expect(screen.queryByText(/^Prepared by Margince/)).toBeNull();
+  });
+
+  it("names the day a brief was prepared once it is not today", () => {
+    renderMorning("2026-09-02T12:00:00Z");
+    expect(
+      screen.getByText(/^Prepared by Margince yesterday at /),
+    ).toBeTruthy();
+    cleanup();
+    renderMorning("2026-08-30T12:00:00Z");
+    expect(
+      screen.getByText(/^Prepared by Margince on 30 Aug at /),
+    ).toBeTruthy();
   });
 });
 

@@ -2,8 +2,7 @@
  *
  * The card holds the greeting, the work in hand and the orb ringed by the day,
  * with the day's meetings along its foot. Under it: the reader's open deals as
- * one row of board cards, then what Margince finished. One column throughout;
- * the context a rail used to hold now lives in the card. */
+ * one row of board cards, then what Margince finished. */
 
 .hz-head {
   display: flex;
@@ -17,7 +16,7 @@
 }
 /* The day's date opens the head, the controls at its end. */
 .hz-head > .glance-facts {
-  flex: 1 1 auto;
+  flex: 1 1 12rem;
   min-width: 0;
   margin: 0;
   color: var(--textSecondary);
@@ -31,33 +30,15 @@
 }
 
 /* ── The card ─────────────────────────────────────────────────────────────── */
-/* White into a soft periwinkle toward the orb, the Writing voice ground: the
-   card is where Margince speaks, so its tint is the agent's. */
+/* DESIGN.md section 10 allows this card one wash and no shadow of its own. */
 .card.hz-card {
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  /* The task keeps a reading width, and the orb takes the room beyond it. */
-  grid-template-columns: minmax(0, 52rem) minmax(15rem, 1fr);
-  grid-template-areas:
-    "main side"
-    "foot foot";
-  align-items: center;
-  gap: var(--space-8) var(--space-10);
-  padding: var(--space-12) var(--space-12) var(--space-6); /* ds:ignore the Home hero card breathes wider than a plain card */
-  border: 1px solid color-mix(in srgb, var(--aiText) 22%, var(--borderSubtle));
-  background-image:
-    radial-gradient(
-      55% 90% at 85% 40%,
-      color-mix(in srgb, var(--aiText) 11%, transparent),
-      transparent 75%
-    ),
-    linear-gradient(
-      100deg,
-      transparent 40%,
-      color-mix(in srgb, var(--aiText) 6%, transparent)
-    );
-  /* A pane in a column rests on its ground and edge, as a Focus card does. */
+  container: hz-card / inline-size;
+  padding: 0;
+  background-image: radial-gradient(
+    55% 90% at 85% 40%,
+    color-mix(in srgb, var(--aiText) 9%, transparent),
+    transparent 75%
+  );
   box-shadow: none;
 }
 :root[data-theme="dark"] .card.hz-card {
@@ -67,45 +48,30 @@
     transparent 75%
   );
 }
-/* A field of fine dots fading out from the orb, under everything else. */
-.card.hz-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--aiText) 22%, transparent) 1px,
-    transparent 1.2px
-  );
-  background-size: 18px 18px;
-  mask-image: radial-gradient(40% 70% at 85% 45%, black, transparent 75%);
-  opacity: 0.6;
-}
-/* A hairline of light along the top edge. */
-.card.hz-card::after {
-  content: "";
-  position: absolute;
-  inset-inline: 10%;
-  inset-block-start: 0;
-  block-size: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--aiText) 45%, transparent),
-    transparent
-  );
-}
-.hz-main,
-.hz-side,
-.hz-foot {
-  position: relative;
+.hz-body {
+  display: grid;
+  grid-template-columns: minmax(0, 52rem) minmax(13rem, 1fr);
+  grid-template-areas:
+    "main side"
+    "foot foot";
+  align-items: center;
+  gap: var(--space-6) var(--space-8);
+  padding: var(
+    --space-8
+  ); /* ds:ignore the Home hero keeps one wider inset on every side */
 }
 .hz-main {
   grid-area: main;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  min-width: 0;
+}
+.hz-greet {
+  grid-area: greet;
+}
+.hz-focus {
+  grid-area: focus;
   min-width: 0;
 }
 .hz-side {
@@ -113,16 +79,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  padding-inline-end: var(--space-4);
-  text-align: center;
+  gap: var(--space-2);
+}
+.hz-foot:empty {
+  display: none;
 }
 .hz-foot {
   grid-area: foot;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-block-start: var(--space-5);
+  padding-block-start: var(--space-6);
   border-block-start: 1px solid var(--borderSubtle);
 }
 
@@ -137,10 +104,6 @@
 }
 .hz-main .glance-greeting-name {
   font-weight: inherit;
-}
-/* An unwritten opening sentence holds no line here: the title follows. */
-.hz-main .glance-sentence-hold:empty {
-  display: none;
 }
 
 /* The work in hand is the card's title: it sits on the card's own ground. */
@@ -185,15 +148,49 @@
   gap: var(--space-4);
   padding: 0;
 }
-/* Where it came from and when it is due lead, over the title. */
+/* The verdict, then the facts under it, then why, then what to do. */
+.hz-main .brief-triage-lead .worklist-row-title,
+.hz-main .brief-triage-title {
+  order: 1;
+}
 .hz-main .brief-triage-lead-head > .task-meta {
-  order: 0;
+  order: 2;
+}
+.hz-main
+  .brief-triage-lead
+  :is(
+    .worklist-row-ask,
+    .worklist-row-context,
+    .worklist-row-detail,
+    .worklist-row-proposal
+  ) {
+  order: 3;
+}
+.hz-main .brief-triage-lead .emailentry-shell {
+  order: 4;
+}
+/* Two lines of the message; the message itself, opened, holds the rest. */
+.hz-main .brief-triage-lead .emailentry__preview {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.hz-main .brief-triage-lead .emailentry-shell > .btn-link {
+  display: none;
+}
+.hz-main .task-meta-status {
+  margin-inline-start: 0;
+}
+.hz-main .brief-triage-lead .worklist-row-acts {
+  order: 8;
+}
+.hz-main .brief-triage-upnext {
+  order: 9;
 }
 .hz-main .brief-triage-lead p.worklist-row-title,
 .hz-main .brief-triage-title,
 .hz-main .brief-triage-title > .heading {
   display: block;
-  font: var(--fontDisplayLarge);
+  font: var(--fontDisplayMedium);
   color: var(--textPrimary);
   text-wrap: balance;
 }
@@ -204,41 +201,11 @@
   color: inherit;
   white-space: normal;
 }
-.hz-main .brief-triage-lead .worklist-row-title > :first-child {
-  display: inline;
-}
-.hz-main
-  .brief-triage-lead
-  .worklist-row-title:has(.brief-triage-then)
-  > :first-child::after {
-  content: ",";
-}
-/* A long name steps down a size, and its next clause with it. */
+/* A long name steps down a size, so it stays a headline and not a paragraph. */
 .hz-main .brief-triage-lead-long p.worklist-row-title,
 .hz-main .brief-triage-lead-long .brief-triage-title,
 .hz-main .brief-triage-lead-long .brief-triage-title > .heading {
-  font: var(--fontDisplayMedium);
-}
-.hz-main
-  .brief-triage-lead.brief-triage-lead-long
-  .btn.btn-link.brief-triage-then {
-  font: var(--fontHeadingXLarge);
-}
-/* What comes after it, as the title's second, quieter clause. */
-.hz-main .brief-triage-lead .btn.btn-link.brief-triage-then {
-  display: block;
-  block-size: auto;
-  margin: 0;
-  padding: 0;
-  font: var(--fontDisplayMedium);
-  /* Display-size text, so a lighter grey still reads at 3:1. */
-  color: color-mix(in srgb, var(--textSecondary) 60%, transparent);
-  white-space: normal;
-}
-.hz-main
-  .brief-triage-lead
-  .btn.btn-link.brief-triage-then:hover:not(:disabled, [aria-disabled="true"]) {
-  color: var(--textPrimary);
+  font: var(--fontHeadingXXLarge);
 }
 .hz-main
   .brief-triage-lead
@@ -267,41 +234,81 @@
 .hz-main .brief-triage-lead .worklist-row-acts > .overflow-menu {
   order: 3;
 }
-
-/* ── The orb and its ring ─────────────────────────────────────────────────── */
-/* The ring stands clear of the orb, so the orb keeps its own air. */
-.hz-orb {
-  position: relative;
-  display: grid;
-  place-items: center;
-  inline-size: 13.75rem;
-  aspect-ratio: 1;
-  margin-block-end: var(--space-3);
+/* A move's own reason reads over the verbs, never between two of them. */
+.hz-main .brief-triage-lead .worklist-row-acts > span {
+  order: -1;
+  flex-basis: 100%;
+  color: var(--textSecondary);
+}
+.hz-main .btn.btn-link.brief-triage-upnext {
+  align-self: start;
+  margin-inline-start: 0;
+  block-size: auto;
+  max-inline-size: 100%;
+  padding: 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
+  white-space: normal;
+}
+.hz-main
+  .btn.btn-link.brief-triage-upnext:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  color: var(--textPrimary);
+}
+.hz-main .brief-caughtup {
+  align-items: start;
   padding: 0;
   border: 0;
-  border-radius: var(--r-full);
   background: none;
-  color: inherit;
-  cursor: pointer;
+  box-shadow: none;
+  text-align: start;
 }
-.hz-orb:disabled {
-  cursor: default;
+.hz-main .brief-caughtup-mark {
+  display: none;
+}
+.hz-main .brief-caughtup > .heading {
+  font: var(
+    --fontDisplayMedium
+  ); /* ds:ignore a clear day is the hero's headline, set as the task's name is */
+}
+.hz-main .brief-caughtup-line {
+  font: var(--fontBodyLarge);
+  color: var(--textSecondary);
+}
+
+/* ── The orb and its ring ─────────────────────────────────────────────────── */
+.hz-orb {
+  --dialSize: 11rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: none;
+  color: var(--textPrimary);
+  font: var(--fontBody);
+  text-align: center;
+}
+button.hz-orb {
+  cursor: pointer;
 }
 .hz-orb:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
-.hz-orb::before {
-  content: "";
-  position: absolute;
-  inset: 18%;
-  border-radius: var(--r-full);
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--aiText) 22%, transparent),
-    transparent 70%
-  );
-  filter: blur(18px);
+.hz-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--dialSize);
+  aspect-ratio: 1;
 }
 .hz-ring {
   position: absolute;
@@ -319,31 +326,32 @@
   stroke: color-mix(in srgb, var(--aiText) 7%, transparent);
 }
 .hz-ring-track,
-.hz-ring-seg.is-planned {
-  stroke: color-mix(in srgb, var(--aiText) 14%, transparent);
+.hz-ring-seg.is-planned,
+.hz-swatch.is-planned {
+  --shade: color-mix(in srgb, var(--aiText) 22%, transparent);
 }
-.hz-ring-seg.is-urgent {
-  stroke: var(--aiText);
+.hz-ring-seg.is-urgent,
+.hz-swatch.is-urgent {
+  --shade: var(--aiText);
 }
-.hz-ring-seg.is-due {
-  stroke: color-mix(in srgb, var(--aiText) 45%, transparent);
+.hz-ring-seg.is-due,
+.hz-swatch.is-due {
+  --shade: color-mix(in srgb, var(--aiText) 50%, transparent);
 }
-/* A press opens the Worklist, so the dial answers a pointer: the glow warms,
-   the orb leans in and the ring turns a few degrees. */
-.hz-orb::before,
-.hz-orb .hz-core,
+.hz-ring circle:not(.hz-ring-halo) {
+  stroke: var(--shade);
+}
+.hz-dial .hz-core {
+  --coreSize: var(--dialSize);
+  --coreGlass: calc(var(--dialSize) * 1.09);
+  inline-size: var(--coreSize);
+  block-size: var(--coreSize);
+}
+.hz-core,
 .hz-ring {
   transition:
     scale var(--dur-move) var(--ease-spring),
-    rotate var(--dur-enter) var(--ease-out),
-    opacity var(--dur-move) var(--ease-out);
-}
-.hz-orb::before {
-  opacity: 0.8;
-}
-.hz-orb:hover:not(:disabled, [aria-disabled="true"])::before {
-  opacity: 1;
-  scale: 1.15;
+    rotate var(--dur-enter) var(--ease-out);
 }
 .hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-core {
   scale: 1.05;
@@ -351,38 +359,35 @@
 .hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-ring {
   rotate: -80deg;
 }
+.hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-figure {
+  color: var(--accentText);
+}
 @media (prefers-reduced-motion: reduce) {
   .hz-orb:hover:not(:disabled, [aria-disabled="true"]) :is(.hz-core, .hz-ring) {
     scale: none;
     rotate: -90deg;
   }
 }
-.hz-orb .hz-core {
-  --coreSize: 13.75rem;
-  --coreGlass: 15rem;
-  inline-size: var(--coreSize);
-  block-size: var(--coreSize);
-}
-.hz-figure {
-  margin: 0;
-  font: var(--fontBody);
-  color: var(--textPrimary);
-}
-/* The count opens the list it counts. Beside the big orb it keeps the
-   design's plain ink; on a phone it is the way in, so it reads as a link. */
-.hz-side .btn.btn-link.hz-figure {
-  block-size: auto;
-  padding: 0;
-  font: var(--fontBody);
-}
-@media (min-width: 641px) {
-  .hz-side .btn.btn-link.hz-figure:not(:hover) {
-    color: var(--textPrimary);
-  }
-}
 .hz-split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
+  padding: 0;
+  list-style: none;
   color: var(--textSecondary);
+}
+.hz-split > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.hz-swatch {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--r-full);
+  background: var(--shade);
 }
 
 /* ── The day's meetings on one line ───────────────────────────────────────── */
@@ -532,6 +537,10 @@
   position: relative;
   z-index: 1;
 }
+.hz-day-event > .t-num,
+.hz-day-event > .badge {
+  flex: none;
+}
 .hz-day-event > .t-num {
   color: var(--textSecondary);
 }
@@ -554,8 +563,8 @@
   opacity: 0.55;
 }
 
-/* With no timed meeting the panel's own words stand in the foot, flat. */
 .hz-foot > .rail-schedule {
+  --padPanel: 0;
   border: 0;
   background: none;
   box-shadow: none;
@@ -632,75 +641,77 @@
   color: var(--warningText);
 }
 
-/* ── Narrower widths ──────────────────────────────────────────────────────── */
-@media (max-width: 1000px) {
-  .card.hz-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: var(--space-6); /* ds:ignore hero inset, tablet */
+/* The card's own width decides, so the rail's state never strands a verb. */
+@container hz-card (max-width: 52rem) {
+  .hz-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "greet"
+      "side"
+      "focus"
+      "foot";
+    gap: var(--space-4);
+    padding: var(
+      --space-6
+    ); /* ds:ignore the Home hero's inset on a narrower card */
+  }
+  .hz-main {
+    display: contents;
+  }
+  .hz-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
   }
   .hz-orb {
-    inline-size: 8rem;
+    --dialSize: 3.5rem;
+    flex-direction: row;
+    text-align: start;
   }
-  .hz-orb .hz-core {
-    --coreSize: 5.5rem;
-    --coreGlass: 4.5rem;
+  .hz-main .brief-triage-lead p.worklist-row-title,
+  .hz-main .brief-triage-title,
+  .hz-main .brief-triage-title > .heading,
+  .hz-main .brief-caughtup > .heading {
+    font: var(--fontHeadingXLarge);
+  }
+  .hz-main .brief-triage-lead-long p.worklist-row-title,
+  .hz-main .brief-triage-lead-long .brief-triage-title,
+  .hz-main .brief-triage-lead-long .brief-triage-title > .heading {
+    font: var(--fontHeadingLarge);
   }
   .hz-day {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
 }
-@media (max-width: 640px) {
-  .card.hz-card {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "side"
-      "main"
-      "foot";
-    padding: var(--space-5); /* ds:ignore hero inset, phone */
+@container hz-card (max-width: 34rem) {
+  .hz-body {
+    padding: var(--space-5); /* ds:ignore the Home hero's inset on a phone */
   }
-  /* The orb beside its two lines of figures, not over them. */
-  .hz-side {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
-    column-gap: var(--space-4);
-    justify-items: start;
-    padding: 0;
-    text-align: start;
+  .hz-main .glance-greeting {
+    font: var(--fontHeadingMedium);
+    font-weight: var(--fontWeightRegular);
   }
   .hz-orb {
-    grid-row: 1 / 3;
-    inline-size: 6rem;
-    margin: 0;
+    --dialSize: 3rem;
   }
-  .hz-figure {
-    align-self: end;
+  .hz-main .brief-triage-lead .worklist-row-acts {
+    flex-wrap: wrap;
   }
-  .hz-split {
-    align-self: start;
+  .hz-main .brief-triage-lead .worklist-row-acts::before {
+    content: none;
   }
-  .hz-orb .hz-core {
-    --coreSize: 4rem;
-    --coreGlass: 3.25rem;
+  .hz-main .brief-triage-lead .worklist-row-acts > :is(.btn-primary, .btn-ai) {
+    flex: 1 0 100%;
   }
-  .hz-main .brief-triage-lead p.worklist-row-title,
-  .hz-main .brief-triage-title,
-  .hz-main .brief-triage-title > .heading {
-    font: var(--fontDisplayMedium);
-  }
-  .hz-main .brief-triage-lead .btn.btn-link.brief-triage-then {
-    font: var(--fontHeadingXLarge);
-  }
-  .hz-main .brief-triage-lead-long p.worklist-row-title,
-  .hz-main .brief-triage-lead-long .brief-triage-title,
-  .hz-main .brief-triage-lead-long .brief-triage-title > .heading {
-    font: var(--fontHeadingXLarge);
-  }
-  .hz-main
-    .brief-triage-lead.brief-triage-lead-long
-    .btn.btn-link.brief-triage-then {
-    font: var(--fontHeadingLarge);
+  /* The model's reason in two lines; View details holds the rest. */
+  .hz-main .brief-triage-lead .worklist-row-ask {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
   }
   /* The line keeps its real scale and scrolls; mask its cut edges. */
   .hz-day-scroll {
@@ -712,6 +723,9 @@
       transparent
     );
   }
+}
+
+@media (max-width: 640px) {
   /* As the board swipes on a phone: the next card peeks, and no bar. */
   .hz-deals-row {
     grid-auto-columns: 82%;
@@ -719,42 +733,6 @@
     scrollbar-width: none;
   }
   .hz-deals-row::-webkit-scrollbar {
-    display: none;
-  }
-  /* The orb, the greeting and the count share the card's first rows, so the
-     task starts high. The count is the way to the rest, so the link goes. */
-  .card.hz-card {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "orb greet"
-      "orb figure"
-      "focus focus"
-      "foot foot";
-    row-gap: 0;
-  }
-  .hz-main,
-  .hz-side {
-    display: contents;
-  }
-  .hz-orb {
-    grid-area: orb;
-    align-self: center;
-  }
-  .hz-greet {
-    grid-area: greet;
-    align-self: end;
-  }
-  .hz-main .glance-greeting {
-    font: var(--fontHeadingMedium);
-    font-weight: var(--fontWeightRegular);
-  }
-  .hz-side .hz-figure {
-    grid-area: figure;
-    align-self: start;
-    margin-block-start: var(--space-1);
-  }
-  /* The ring already draws the split; the Worklist names it in full. */
-  .hz-split {
     display: none;
   }
   /* The count in the card opens the Worklist, so the head keeps one row: the
@@ -765,42 +743,7 @@
   .hz-head > .brief-dials {
     margin-inline-end: auto;
   }
-  .hz-focus {
-    grid-area: focus;
-    margin-block-start: var(--space-5);
-  }
-  .hz-foot {
-    grid-area: foot;
-    margin-block-start: var(--space-6);
-  }
-  .hz-more {
-    display: none;
-  }
-  /* One row of verbs: Done keeps its own width beside View details. */
-  .hz-main .brief-triage-lead .worklist-row-acts::before {
-    content: none;
-  }
-  .hz-main .brief-triage-lead .worklist-row-acts > :is(.btn-primary, .btn-ai) {
-    flex-grow: 0;
-  }
-  /* The model's reason in two lines; View details holds the rest. */
-  .hz-main .brief-triage-lead .worklist-row-ask {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-  }
-}
-/* The way to the rest of the day, read after the task's own buttons. */
-.hz-more {
-  margin-block-start: var(--space-4);
-}
-
-/* The count is a link drawn as text, so a thumb still gets the floor every
-   Button gets from base.css under a coarse pointer. */
-@media (pointer: coarse) {
-  .hz-side .btn.btn-link.hz-figure {
-    min-block-size: max(var(--controlHeight), 44px);
+  .hz-head > .glance-facts {
+    flex-basis: 100%;
   }
 }

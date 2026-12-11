@@ -414,7 +414,7 @@ it("names the host of a meeting in hand on Home's focus card", () => {
   expect(card?.textContent).toContain("hosted by Lena Fischer");
 });
 
-it("shows its first concrete reason without ranking or consequence narration", () => {
+it("says what happened once, without ranking or consequence narration", () => {
   stubApi({});
   const { container } = render(
     <BriefFeed day={readingsDay({}, [waitingEmailRow()])} state="ready" />,
@@ -422,7 +422,8 @@ it("shows its first concrete reason without ranking or consequence narration", (
   const card = inHand(container);
   expect(card.queryByText("Why first?")).toBeNull();
   expect(card.queryByText(/If ignored/)).toBeNull();
-  expect(card.getByText(/wrote last/)).toBeTruthy();
+  expect(card.getByText(en["worklist.ask.customer_waiting"])).toBeTruthy();
+  expect(card.queryByText(/wrote last/)).toBeNull();
 });
 
 it.each([true, false])(
@@ -707,32 +708,4 @@ it("waits for the day in the card's own frame", () => {
   const pending = container.querySelector(".brief-triage-pending");
   expect(pending?.querySelector('[role="status"]')).not.toBeNull();
   expect(screen.getByText(en["brief.feed.loading"])).toBeTruthy();
-});
-
-it("holds the opening sentence's line while the day is read, and its room after", () => {
-  stubApi({});
-  const now = new Date(2026, 6, 5, 9, 30, 0);
-  const glance = (pending: boolean) =>
-    render(
-      <BriefGlance
-        view="morning"
-        firstName="Ada"
-        now={now}
-        day={undefined}
-        week={undefined}
-        pending={pending}
-      />,
-    );
-  const reading = glance(true);
-  expect(
-    reading.container.querySelector(".glance-sentence-pending"),
-  ).not.toBeNull();
-  reading.unmount();
-  // A day that failed to load says nothing rather than holding a grey line.
-  const failed = glance(false);
-  expect(failed.container.querySelector(".glance-sentence-pending")).toBeNull();
-  // The line's room stays, empty, so the page under it does not move up.
-  const hold = failed.container.querySelector(".glance-sentence-hold");
-  expect(hold?.getAttribute("aria-hidden")).toBe("true");
-  expect(hold?.textContent).toBe("");
 });

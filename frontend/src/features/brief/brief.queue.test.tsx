@@ -383,6 +383,10 @@ it("opens a follow-up on the conversation it waits on", async () => {
   ).toBeTruthy();
 });
 
+function queueCount(count: string): string {
+  return en["brief.queue.count_other"].replace("{count}", count);
+}
+
 // THE BUTTON AND THE LIST IT OPENS NAME ONE QUEUE.
 //
 // The drawer keeps its scope in `queue_scope` and that survives the drawer
@@ -416,16 +420,12 @@ it("opens the reader's own Today and counts that list, whatever the drawer was l
   const user = userEvent.setup();
   render(<BriefScreen />);
 
-  // The reader's own three, the list the button opens, not the team's 42 a
-  // closed drawer was last narrowed to. Read off the count the switch
-  // carries, which sits beside its words rather than in them.
-  const toggle = await screen.findByRole("button", {
-    name: en["brief.queue.show"],
-  });
-  await waitFor(() => {
-    expect(toggle.querySelector(".optioncount")?.textContent).toContain("3");
-  });
-  await user.click(toggle);
+  // The orb counts the reader's own Today, the list it opens, never the scope a
+  // closed drawer was last narrowed to.
+  await screen.findByRole("button", { name: queueCount("3+") });
+  await user.click(
+    screen.getByRole("button", { name: en["brief.queue.show"] }),
+  );
   const hash = window.location.hash;
   expect(hash).toContain("queue=1");
   expect(hash).not.toContain("queue_scope");
@@ -456,12 +456,7 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
   render(<BriefScreen />);
 
   // Today's total leaves the System rows out, as the drawer's head does.
-  const toggle = await screen.findByRole("button", {
-    name: en["brief.queue.show"],
-  });
-  await waitFor(() =>
-    expect(toggle.querySelector(".optioncount")?.textContent).toContain("7"),
-  );
+  await screen.findByRole("button", { name: queueCount("7") });
   expect(views, "a closed drawer sent a second Worklist read").toEqual([
     "today",
   ]);
@@ -485,7 +480,7 @@ it("points from Home's one task to the rest of the day, counted from the same re
   render(<BriefScreen />);
 
   const all = await screen.findByRole("button", {
-    name: en["brief.horizon.all_other"].replace("{count}", "7"),
+    name: queueCount("7"),
   });
   expect(views, "the link sent a read of its own").toEqual(["today"]);
   await user.click(all);
@@ -529,11 +524,7 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
       }),
   });
   const { client } = render(<BriefScreen />);
-  const count = () =>
-    screen
-      .getByRole("button", { name: new RegExp(en["brief.queue.show"]) })
-      .querySelector(".optioncount")?.textContent;
-  await waitFor(() => expect(count()).toContain("7"));
+  await screen.findByRole("button", { name: queueCount("7") });
 
   await user.click(
     screen.getByRole("button", { name: new RegExp(en["brief.queue.show"]) }),
@@ -546,9 +537,10 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
     exact: true,
   });
 
-  await waitFor(() =>
-    expect(count(), "the closed drawer kept its own stale day").toContain("9"),
-  );
+  expect(
+    await screen.findByRole("button", { name: queueCount("9") }),
+    "the closed drawer kept its own stale day",
+  ).toBeTruthy();
 });
 
 it.each(["failed", "bounded", "scope"])(
@@ -577,12 +569,9 @@ it.each(["failed", "bounded", "scope"])(
       ).toBe("success"),
     );
     // The tabs draw the same "42+", so the way into the queue agrees with them.
-    const toggle = await screen.findByRole("button", {
-      name: new RegExp(en["brief.queue.show"]),
-    });
-    await waitFor(() =>
-      expect(toggle.querySelector(".optioncount")?.textContent).toBe("42+"),
-    );
+    expect(
+      await screen.findByRole("button", { name: queueCount("42+") }),
+    ).toBeTruthy();
   },
 );
 

@@ -19,6 +19,7 @@
 // It is NOT a fourth email row. `EmailEntry` is the row, and this returns it —
 // what lives here is only the question of when a queue line is one.
 
+import { shortWhen } from "../../components/taskmeta";
 import { EmailEntry } from "../../design-system/emailentry";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { useLocale } from "../../i18n";
@@ -38,6 +39,7 @@ import type { WorklistItem } from "./worklist.queries";
 export function WaitingEmailLine({
   item,
   onOpen,
+  short = false,
 }: Readonly<{
   item: WorklistItem;
   /**
@@ -48,6 +50,8 @@ export function WaitingEmailLine({
    * this line at all.
    */
   onOpen: (activityId: string) => void;
+  /** Dated as the card's chips are, so one card's dates agree. */
+  short?: boolean;
 }>) {
   const readerZone = useViewerZone();
   const { locale } = useLocale();
@@ -58,12 +62,16 @@ export function WaitingEmailLine({
   return (
     <EmailEntry
       summary={summary}
-      timestamp={formatActivityWhen(
-        summary.occurred_at,
-        summary.occurred_precision,
-        locale,
-        readerZone,
-      )}
+      timestamp={
+        short
+          ? shortWhen(summary, locale, readerZone, new Date())
+          : formatActivityWhen(
+              summary.occurred_at,
+              summary.occurred_precision,
+              locale,
+              readerZone,
+            )
+      }
       onOpen={() => onOpen(summary.activity_id)}
     />
   );
@@ -76,12 +84,14 @@ export function WaitingEmailLine({
 export function PromiseEmailLine({
   item,
   onOpen,
+  short,
 }: Readonly<{
   item: WorklistItem;
   onOpen: ((activityId: string) => void) | undefined;
+  short?: boolean;
 }>) {
   if (item.source !== "task" || !onOpen) {
     return null;
   }
-  return <WaitingEmailLine item={item} onOpen={onOpen} />;
+  return <WaitingEmailLine item={item} onOpen={onOpen} short={short} />;
 }

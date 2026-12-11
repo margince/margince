@@ -108,6 +108,23 @@ export const Card: Story = {
   ),
 };
 
+// A phone-wide card: the orb and its count sit in one row under the greeting.
+export const CardPhone: Story = {
+  render: () => (
+    <StoryProviders>
+      <div style={{ inlineSize: "22rem" }}>
+        <HorizonCard
+          day={day}
+          head={<Heading size="xlarge">Good morning, Mira</Heading>}
+          focus={<p>The lead task stands here.</p>}
+          figure="13 items in the Worklist"
+          foot={<DayLine day={day} now={at(12)} />}
+        />
+      </div>
+    </StoryProviders>
+  ),
+};
+
 // A day whose buckets are all empty draws the ring's track alone.
 export const CardQuietDay: Story = {
   globals: { theme: "dark" },

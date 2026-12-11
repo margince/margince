@@ -36,8 +36,8 @@ const LAST_HOUR = 18;
 // The stretch of the day a meeting's name may take on the line. Names closer
 // than this never share a row, and a longer name is cut to fit it.
 const NAME_MINUTES = 300;
-// Past this share of the line a pill opens leftward, so it stays inside the card.
-const END_SHARE = 0.7;
+// A name with less room than this before the line's end opens leftward.
+const MIN_NAME_MINUTES = 180;
 
 /** Minutes since local midnight on the reader's clock. */
 function minuteOfDay(utcMs: number, zone: string): number {
@@ -46,7 +46,8 @@ function minuteOfDay(utcMs: number, zone: string): number {
 }
 
 type Timed = Readonly<{ item: WorklistItem; start: number; minute: number }>;
-type Placed = Timed & Readonly<{ lane: number; opensLeft: boolean }>;
+type Placed = Timed &
+  Readonly<{ lane: number; opensLeft: boolean; reach: number }>;
 
 /** Each timed meeting at its start, by start. */
 function timedMeetings(day: Worklist, zone: string): Timed[] {
@@ -66,21 +67,25 @@ function timedMeetings(day: Worklist, zone: string): Timed[] {
 
 /**
  * Each meeting on the first row its name fits on beside the names already
- * drawn, or on a new row. A name opening leftward takes the stretch before
- * its start.
+ * drawn, or on a new row. A name never reaches past either end of the line,
+ * so it stays inside the card.
  */
 function inRows(
   timed: readonly Timed[],
-  opensLeft: (minute: number) => boolean,
+  roomBefore: (minute: number) => number,
+  span: number,
 ): Placed[] {
   const freeFrom: number[] = [];
   return timed.map((meeting) => {
-    const left = opensLeft(meeting.minute);
-    const from = left ? meeting.minute - NAME_MINUTES : meeting.minute;
+    const before = roomBefore(meeting.minute);
+    const after = span - before;
+    const left = after < MIN_NAME_MINUTES && before > after;
+    const reach = Math.min(NAME_MINUTES, left ? before : after);
+    const from = left ? meeting.minute - reach : meeting.minute;
     const fits = freeFrom.findIndex((free) => free <= from);
     const lane = fits >= 0 ? fits : freeFrom.length;
-    freeFrom[lane] = from + NAME_MINUTES;
-    return { ...meeting, lane, opensLeft: left };
+    freeFrom[lane] = from + reach;
+    return { ...meeting, lane, opensLeft: left, reach };
   });
 }
 
@@ -142,7 +147,7 @@ export function DayLine({
   const share = (minute: number) =>
     Math.max(0, Math.min(span, minute - first * 60)) / span;
   const x = (minute: number) => `${share(minute) * 100}%`;
-  const placed = inRows(timed, (minute) => share(minute) > END_SHARE);
+  const placed = inRows(timed, (minute) => share(minute) * span, span);
   const ahead = placed.filter(({ start }) => start > at);
   const next = ahead[0]?.item;
   const midnight = at - minuteOfDay(at, zone) * 60_000;
@@ -180,7 +185,6 @@ export function DayLine({
             {
               "--now": x(nowMinute),
               "--rows": Math.max(...placed.map(({ lane }) => lane)) + 1,
-              "--name": `${(NAME_MINUTES / span) * 100}%`,
               "--hours": last - first,
             } as CSSProperties
           }
@@ -203,14 +207,20 @@ export function DayLine({
             </span>
           )}
           <ol className="hz-day-items">
-            {placed.map(({ item, start, minute, lane, opensLeft }) => (
+            {placed.map(({ item, start, minute, lane, opensLeft, reach }) => (
               <li
                 key={item.id}
                 className={
                   start <= at ? "hz-day-meeting is-past" : "hz-day-meeting"
                 }
                 data-edge={opensLeft ? "end" : undefined}
-                style={{ "--x": x(minute), "--lane": lane } as CSSProperties}
+                style={
+                  {
+                    "--x": x(minute),
+                    "--lane": lane,
+                    "--name": `${(reach / span) * 100}%`,
+                  } as CSSProperties
+                }
               >
                 <span className="hz-day-dot" aria-hidden="true" />
                 <span className="hz-day-event">

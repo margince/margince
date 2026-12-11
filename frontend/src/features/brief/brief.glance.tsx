@@ -3,12 +3,14 @@
 
 import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge, Skeleton } from "../../design-system/atoms";
+import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { isoWeekOf } from "../../format/calendarday";
 import {
+  calendarDaysBetween,
   formatDateTime,
   formatDayLong,
+  formatDayMonthNearYear,
   formatDayRange,
   formatNumber,
   formatTimeOfDay,
@@ -19,7 +21,7 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { Worklist } from "../worklist/worklist.queries";
 import type { WeeklyReview } from "./brief.queries";
-import { type BriefSentence, briefSentence } from "./brief.sentence";
+import type { BriefSentence } from "./brief.sentence";
 import type { BriefView } from "./brief.view";
 import { weekSentence } from "./brief.weeksentence";
 
@@ -98,9 +100,6 @@ export type GlanceFacts = Readonly<{
   /** The reader's own name, or null while `/me` is still in flight. */
   firstName: string | null;
   now: Date;
-  /** The ranked queue this page is showing, for the opening sentence. Undefined
-   *  while it is in flight or after it failed — the sentence is then absent
-   *  rather than guessed at. */
   day: Worklist | undefined;
   /** The week that closed, for the weekly's opening sentence. Null when no week
    *  has been written yet; undefined while the read is in flight or after it
@@ -110,9 +109,6 @@ export type GlanceFacts = Readonly<{
    *  from the ranked queue, the weekly's from the counts the week was frozen
    *  with. Neither can describe the other. */
   view: BriefView;
-  /** The ranked queue is still being read, so the opening sentence's line is
-   *  held rather than pushing the page down when it lands. */
-  pending?: boolean;
   /** When the agent wrote the morning brief, for the provenance badge. Only
    *  the reader's own morning carries one. */
   briefedAt?: string;
@@ -203,9 +199,7 @@ export function GlanceFactsLine({
   day,
   briefedAt,
 }: Pick<GlanceFacts, "view" | "now" | "week" | "day" | "briefedAt">) {
-  const readerZone = useViewerZone();
   const t = useT();
-  const { locale } = useLocale();
   return (
     <div className="glance-facts t-caption">
       <GlanceWhen view={view} now={now} week={week} />
@@ -219,13 +213,25 @@ export function GlanceFactsLine({
       {briefedAt && (
         <p className="glance-briefed">
           <Sparkles size={12} aria-hidden="true" />
-          {t("brief.briefedAt", {
-            time: formatTimeOfDay(briefedAt, locale, readerZone),
-          })}
+          <BriefedAt at={briefedAt} now={now} />
         </p>
       )}
     </div>
   );
+}
+
+function BriefedAt({ at, now }: Readonly<{ at: string; now: Date }>) {
+  const zone = useViewerZone();
+  const t = useT();
+  const { locale } = useLocale();
+  const time = formatTimeOfDay(at, locale, zone);
+  const daysAgo = calendarDaysBetween(new Date(at), now, zone);
+  if (daysAgo <= 0) return t("brief.briefedAt", { time });
+  if (daysAgo === 1) return t("brief.briefedYesterday", { time });
+  return t("brief.briefedOn", {
+    date: formatDayMonthNearYear(at, locale, zone, now),
+    time,
+  });
 }
 
 export function BriefGlance({
@@ -234,7 +240,6 @@ export function BriefGlance({
   day,
   week,
   view,
-  pending,
   briefedAt,
   controls,
   titleAside,
@@ -244,9 +249,8 @@ export function BriefGlance({
   const t = useT();
   const hour = hourInZone(now, readerZone);
   const { locale } = useLocale();
-  const sentence = glanceSentence({ view, day, week }, t, locale);
-  // Small facts over the title, the title, then the day in one sentence; the
-  // view's dial stands at the end of the head.
+  // Small facts over the title, the title, then the week in one sentence;
+  // the view's dial stands at the end of the head.
   return (
     <header className="glance" data-testid="brief-glance">
       <div className="glance-head">
@@ -272,8 +276,8 @@ export function BriefGlance({
           </Heading>
           {titleAside}
         </div>
-        {!narratedWeek(view, week) && (
-          <GlanceOpening view={view} sentence={sentence} pending={pending} />
+        {view === "weekly" && !narratedWeek(week) && (
+          <GlanceOpening sentence={weekSentence(week, t, locale)} />
         )}
       </div>
       {controls}
@@ -283,19 +287,13 @@ export function BriefGlance({
 
 /** A week Margince narrated opens on that narration, under the head; the
  *  counted sentence stands in only where nobody wrote one. */
-function narratedWeek(view: BriefView, week: GlanceFacts["week"]): boolean {
-  return view === "weekly" && Boolean(week?.narrated_at && week.narrative);
+function narratedWeek(week: GlanceFacts["week"]): boolean {
+  return Boolean(week?.narrated_at && week.narrative);
 }
 
 function GlanceOpening({
-  view,
   sentence,
-  pending = false,
-}: Readonly<{
-  view: BriefView;
-  sentence: BriefSentence | null;
-  pending?: boolean;
-}>) {
+}: Readonly<{ sentence: BriefSentence | null }>) {
   const t = useT();
   if (sentence)
     return (
@@ -303,29 +301,5 @@ function GlanceOpening({
         {t(sentence.key, sentence.values)}
       </p>
     );
-  // The morning keeps the line whether or not a sentence lands. A day with no
-  // sentence would otherwise pull the whole page up a line once it is read.
-  if (view === "morning")
-    return pending ? (
-      <div
-        className="glance-sentence glance-sentence-pending"
-        aria-hidden="true"
-      >
-        <Skeleton width="6ch" />
-      </div>
-    ) : (
-      <div className="glance-sentence-hold" aria-hidden="true" />
-    );
   return <p className="glance-sentence">{t("brief.glance.introWeekly")}</p>;
-}
-
-function glanceSentence(
-  facts: Pick<GlanceFacts, "view" | "day" | "week">,
-  t: ReturnType<typeof useT>,
-  locale: ReturnType<typeof useLocale>["locale"],
-) {
-  if (facts.view === "morning") {
-    return briefSentence(facts.day, t, locale);
-  }
-  return weekSentence(facts.week, t, locale);
 }

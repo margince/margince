@@ -353,8 +353,8 @@ it("on Home the link names the task it moves to, and the queue is not drawn", as
   const user = userEvent.setup();
   render(triageOf([LEAD, second], LEAD, chosen, true));
 
-  const then = screen.getByRole("button", { name: "then Send the sheet." });
-  await user.click(then);
+  const next = screen.getByRole("button", { name: "Next: Send the sheet" });
+  await user.click(next);
   expect(chosen).toHaveBeenLastCalledWith(second);
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
 });

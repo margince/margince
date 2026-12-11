@@ -289,13 +289,15 @@ export function CalendarNotice({
   // the reader may, so it offers no link either.
   const roster = useConnectors().data;
   const refusal = captureRefusalOf(roster);
+  // A caption that is no sentence takes the next part after a middle dot.
+  const joint = /[.!?]$/.test(sentence) ? " " : " · ";
   return (
     <>
       {sentence}
-      {refusal !== null && ` ${t(refusal)}`}
+      {refusal !== null && `${joint}${t(refusal)}`}
       {roster !== undefined && refusal === null && (
         <>
-          {" "}
+          {joint}
           <AppLink
             className="link-button"
             href={routeHash(settingsHref("connections"))}

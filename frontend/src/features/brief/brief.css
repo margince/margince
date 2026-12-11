@@ -141,20 +141,6 @@
 .brief-morning > .brief-main {
   gap: var(--space-12);
 }
-/* Held while the day is read, one line high. It is as wide as the shortest
-   agenda ("1 lead"), so it never starts a line the sentence would not. */
-.glance-sentence-pending {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: top;
-  min-block-size: 1lh;
-}
-/* The same line, empty, where the read settled on no sentence. It sets the
-   sentence's font so that 1lh is the height the skeleton held. */
-.glance-sentence-hold {
-  min-block-size: 1lh;
-  font: var(--fontBodyLarge);
-}
 /* A section's name on this page is a quiet label over its rows, not a title:
    the greeting is the page's one headline and the card in hand its second. */
 .t-eyebrow.brief-section-label,

@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button, OptionCount } from "../design-system/atoms";
+import { Button } from "../design-system/atoms";
 import { useT } from "../i18n";
 import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
 import { useHasUnsavedChanges } from "./unsaved";
@@ -186,13 +186,6 @@ export function PageAsideToggle({
     open: boolean;
     labels: PaneWords;
     onToggle: () => void;
-    // How much is behind the pane, beside the verb — the queue's own total,
-    // so a reader knows what the switch opens before pressing it.
-    count?: number;
-    // The count is a floor, drawn "25+".
-    floor?: boolean;
-    // What the count counts, heard in place of the figure and shown on hover.
-    countLabel?: string;
   };
 }> = {}) {
   const t = useT();
@@ -223,13 +216,6 @@ export function PageAsideToggle({
     >
       <PanelRight aria-hidden="true" />
       {open ? words.hide : words.show}
-      {controlled?.count !== undefined && (
-        <OptionCount
-          count={controlled.count}
-          floor={controlled.floor}
-          label={controlled.countLabel}
-        />
-      )}
     </Button>
   );
 }

@@ -40,24 +40,16 @@ export function waitingHeading(firstDay: boolean): MessageKey {
   return firstDay ? "magic.heading.firstBrief" : "magic.heading.brief";
 }
 
-/** The Worklist's own total, and what it counts, for the switch that opens it. */
-export function useQueueFigure(day: Worklist | undefined) {
+/** The Worklist's own total, in words, for the orb that opens it; none at zero. */
+export function useQueueFigure(day: Worklist | undefined): string | undefined {
   const plural = usePlural();
   const { locale } = useLocale();
   const figure = day && pillFigure(day, "all", DEFAULT_VIEW);
-  if (!figure) return undefined;
+  if (!figure || figure.count === 0) return undefined;
   const count = floorFigure(
     formatNumber(figure.count, locale),
     figure.floor,
     figure.count,
   );
-  return {
-    ...figure,
-    countLabel: plural("brief.queue.count", figure.count, { count }),
-    // Home draws one task, so it says how to reach the rest when there are any.
-    allLabel:
-      figure.count > 1
-        ? plural("brief.horizon.all", figure.count, { count })
-        : undefined,
-  };
+  return plural("brief.queue.count", figure.count, { count });
 }

@@ -3,15 +3,19 @@
 
 import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
+import { useT } from "../../i18n";
 import { useRecordHref } from "../../lib/recordhref";
+import { askSentence, saysOpen } from "../../lib/worklistask";
 import {
   briefSubjectLabel,
   contactHref,
   employerOf,
   subjectHref,
 } from "../../lib/worklistcopy";
+import { cardLine, useHappenedClock } from "../../lib/worklisthappened";
 import type { HeldTouch } from "./worklist.pane";
 import type { WorklistItem } from "./worklist.queries";
+import { RowProposal } from "./worklist.row.answer";
 import type { RowReadings } from "./worklist.row.compact";
 
 // The frame already carries the date; the row retains its evidence and figures.
@@ -150,6 +154,61 @@ export function RowCaptions({
           ))}
         </p>
       )}
+    </>
+  );
+}
+
+// The card is read on its own, so it says what happened and what to do about
+// it. A queue row leaves that to the details its reader opens.
+export function useAskLine(item: WorklistItem, framed: boolean): string | null {
+  const t = useT();
+  const clock = useHappenedClock();
+  if (!framed) return null;
+  // A reminder Margince cannot check says so in place of its event. A row
+  // asking whether it may be done has its question below, not the stock ask.
+  const event = item.request_check ? null : cardLine(item, t, clock);
+  return event ?? (saysOpen(item) ? askSentence(item, t) : null);
+}
+
+export function cardTold(
+  framed: boolean,
+  reason: ReactNode,
+  line: string | null,
+): boolean {
+  return framed && (reason === undefined ? line !== null : Boolean(reason));
+}
+
+// The row says its one current reason; the rest are facts its Details lists.
+export function saidReason(
+  reasons: readonly string[],
+  told: boolean,
+  shown: readonly (string | undefined)[],
+): string[] {
+  if (told) return [];
+  return [...new Set(reasons)]
+    .filter((reason) => !shown.includes(reason))
+    .slice(0, 1);
+}
+
+// A null reason is the card withholding its stock line.
+export function RowAsk({
+  item,
+  framed,
+  line,
+  reason,
+}: Readonly<{
+  item: WorklistItem;
+  framed: boolean;
+  line: string | null;
+  reason?: ReactNode;
+}>) {
+  if (!framed) return null;
+  return (
+    <>
+      {reason === undefined
+        ? line && <p className="t-body worklist-row-ask">{line}</p>
+        : reason}
+      <RowProposal item={item} />
     </>
   );
 }
