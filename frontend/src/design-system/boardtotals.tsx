@@ -87,11 +87,14 @@ export function BoardRates({
 export function ColumnTotals({
   money,
   label,
+  notesRow,
 }: Readonly<{
   money: BoardMoneyColumn;
   /** What the open figure is: the stage's open value, or the part of it a
    *  filter left, named by the caller that set the filter. */
   label: string;
+  /** Whether any band on the board has a note, so this one keeps the line. */
+  notesRow: boolean;
 }>) {
   const t = useT();
   // An older response names no zone for its rates; the rates day is the
@@ -134,10 +137,11 @@ export function ColumnTotals({
         {tip}
       </span>
       <BandFoot money={money} figure={whole} gap={gap} />
-      {/* Always drawn, empty or not, so every band on the board is one height. */}
-      <span className="board-col-notes">
-        {gap && money.coverage && <GapNote coverage={money.coverage} />}
-      </span>
+      {notesRow && (
+        <span className="board-col-notes">
+          {gap && money.coverage && <GapNote coverage={money.coverage} />}
+        </span>
+      )}
     </div>
   );
 }

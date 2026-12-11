@@ -78,6 +78,29 @@ describe("DealCard close date", () => {
   it("leaves the year off a close date in this year", () => {
     expect(closes("2026-11-03")).toBe("closes 3 Nov");
   });
+
+  it("says nothing in the signal slot of an open deal with no close day", () => {
+    render(
+      <LocaleProvider initial="en">
+        <DealCard
+          deal={{
+            id: "d1",
+            name: "ERP connector",
+            company: "",
+            companyId: "",
+            valueMinor: 100_000,
+            currency: "EUR",
+            idleSince: "2026-09-15T12:00:00Z",
+            measuredAt: Date.parse("2026-09-15T12:00:00Z"),
+          }}
+          href="#/deals/d1"
+          zone="UTC"
+        />
+      </LocaleProvider>,
+    );
+    expect(document.querySelector(".deal-closes")).toBeNull();
+    expect(screen.queryByText(englishCopy["deal.undated"])).toBeNull();
+  });
 });
 
 describe("DealCard on a closed deal", () => {

@@ -50,7 +50,7 @@ function DealCloses({
 }
 
 // The card's close line: the caller's own words, the day a decided deal
-// closed, or the day an open one is expected to.
+// closed, or the day an open one is expected to. Without one it is empty.
 export function DealCardClose({
   deal,
   closed,
@@ -84,8 +84,9 @@ export function DealCardClose({
       </span>
     );
   }
+  // An open deal with no day says nothing: the words would fill most cards.
   if (!deal.closeDate) {
-    return <span className="deal-closes">{t("deal.undated")}</span>;
+    return null;
   }
   return (
     <DealCloses

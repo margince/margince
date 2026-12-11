@@ -67,7 +67,8 @@ const archivedVerbs = {
     </>
   ),
 };
-// The signal slot reads stalled first, then a missed close day, then the day.
+// The signal slot reads stalled first, then a missed close day, then the day,
+// and stays empty on an open deal with none of them.
 // `showOwner` is the board's call: false where every card has one owner.
 const states: { label: string; deal: BoardDeal; showOwner?: boolean }[] = [
   {
@@ -107,6 +108,13 @@ const states: { label: string; deal: BoardDeal; showOwner?: boolean }[] = [
       closeDate: "2026-09-10",
       probabilityPct: 50,
       owner: { id: "u-3", name: "Mia Wolf" },
+    }),
+  },
+  {
+    label: "No close date, so no signal",
+    deal: boardDeal({
+      name: "Warehouse sensors pilot",
+      probabilityPct: 20,
     }),
   },
   {

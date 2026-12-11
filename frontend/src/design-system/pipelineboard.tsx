@@ -3,6 +3,7 @@ import { useContext, useRef } from "react";
 import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MoneyCoverage } from "../lib/moneycoverage";
+import { hasGap } from "../lib/moneycoverage";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, OptionCount } from "./atoms";
 import { ColumnHead, StageChance } from "./boardcolumnhead";
@@ -275,6 +276,11 @@ function BoardLayout<Record extends BoardRecord>({
   const sections = useRef(new Map<string, HTMLElement>());
   const board = useRef<HTMLDivElement>(null);
   const columns = useMoves({ board, columns: given, onMove });
+  // Bands line up only with the same lines. So once one band has a note, the
+  // notes line shows in every band; otherwise in none.
+  const notesRow = columns.some(
+    (column) => !column.sumHidden && hasGap(moneyFor(column)?.coverage),
+  );
   const spokenCount =
     countLabel ??
     ((count: number) =>
@@ -416,6 +422,7 @@ function BoardLayout<Record extends BoardRecord>({
                   <ColumnTotals
                     money={money}
                     label={valueLabel ?? t("board.openValue")}
+                    notesRow={notesRow}
                   />
                 )}
                 <span className="sr-only" hidden={countHidden}>
