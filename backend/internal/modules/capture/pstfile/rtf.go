@@ -209,6 +209,16 @@ func (r *rtfReader) word() {
 	r.apply(word, num, hasNum)
 }
 
+// unicode writes a \\uN character, N being a signed 16-bit value, and arms the
+// skip of its fallback characters.
+func (r *rtfReader) unicode(n int) {
+	if r.shown() && r.drop == 0 {
+		r.flush()
+		r.out.WriteRune(rune(n & 0xFFFF))
+	}
+	r.drop = r.cur.uc
+}
+
 func (r *rtfReader) apply(word string, num int, hasNum bool) {
 	switch {
 	case word == "htmlrtf":
@@ -216,11 +226,7 @@ func (r *rtfReader) apply(word string, num int, hasNum bool) {
 	case word == "uc":
 		r.cur.uc = num
 	case word == "u" && hasNum:
-		if r.shown() && r.drop == 0 {
-			r.flush()
-			r.out.WriteRune(rune(uint16(num)))
-		}
-		r.drop = r.cur.uc
+		r.unicode(num)
 	case rtfSkipped[strings.ToLower(word)] && (!r.fromHTML || !r.cur.tag):
 		r.cur.skip = true
 	case word == "par" || word == "line" || word == "row":
