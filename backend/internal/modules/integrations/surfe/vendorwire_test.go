@@ -21,8 +21,9 @@ package surfe
 // What this still cannot see: a vendor that changes its API without this file
 // being re-recorded. Nothing offline can. The recording carries the date it
 // was read and the pages it came from. A suspected drift is answered by
-// reading them again. Nothing reads Surfe's live API, so a change there shows
-// only when a customer's enrichment fails. That gap is accepted.
+// reading them again. Nothing reads Surfe's live API, so a change there goes
+// unseen: a renamed `people` field makes Poll report no_match, not an error.
+// That gap is accepted.
 
 import (
 	"context"
