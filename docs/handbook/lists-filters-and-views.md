@@ -152,10 +152,10 @@ Also called: kanban, pipeline view, list view, card view.
 
 ### How do I hide columns or make the table more compact?
 To choose columns or row size in a Margince list, press **View** → **Columns**, or press **View** and then **Compact** (not on a phone). On record lists with two-line rows on a phone, **Columns** is offered on a computer only. See [What does a list show on a phone?](what-margince-is.md#what-does-a-list-show-on-a-phone).
-1. Under **Columns**, untick a column to hide it. The name column always stays. On **Filters and views**, every field of the record type is here. Only the first six start ticked. On **Contacts**, **Tags** and **Created** start unticked, and on **Deals**, **Tags**, **Referring partner**, **Last email** and **Status** do. On **Companies**, **Lifecycle**, **Relationship type**, **Description**, **Tags**, **Website** and **Created** do. On **Leads**, **Last activity**, **Origin**, **Referred by partner** and **Tags** do.
+1. Under **Columns**, untick a column to hide it; the name column always stays. On **Filters and views**, every field of the record type is here. Only the first six start ticked. On **Contacts**, **Tags** and **Created** start unticked, and on **Deals**, **Tags**, **Referring partner**, **Last email** and **Status** do. On **Companies**, **Lifecycle**, **Relationship type**, **Description**, **Tags**, **Website** and **Created** do. On **Leads**, **Last activity**, **Origin**, **Referred by partner** and **Tags** do.
 2. Press **View**, then **Compact**, to turn smaller rows On or Off.
 3. Drag the side of a column heading to make it wider or narrower. To move a column, drag the handle beside its name under **Columns**. With the keyboard, press ↑ or ↓ on the handle.
-4. On a narrow table, **Created** and then **Owner** start unticked, so the table fits the window. Tick them to bring them back.
+4. On a narrow table, **Created**, **Owner** and then a deal's **Probability** start unticked, so the table fits. Tick them to bring them back.
 For each list, your browser keeps how wide each column is, their order, which are hidden and **Compact**. Hidden columns and **Compact** are not saved in a view. On **Mine** there is no **Owner** column, because every row is yours.
 Also called: add column, remove column, reorder columns, change table layout.
 
