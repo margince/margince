@@ -211,9 +211,8 @@ function MessageMark({ entry }: Readonly<{ entry: TimelineEntry }>) {
   );
 }
 
-// What a message in a thread says. A mail with the server's summary draws it
-// through EmailWords, where the withheld rule lives; anything else draws its
-// body through the chronicle's TimelineBody.
+// A mail with the server's summary draws through EmailWords, where the
+// withheld rule lives; any other message draws its body through TimelineBody.
 function MessageWords({
   entry,
   t,

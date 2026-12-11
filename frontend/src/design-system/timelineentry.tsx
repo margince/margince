@@ -140,10 +140,8 @@ export type TimelineEntry = {
   /** The network a chat message went over, which words a refused credential. */
   channelProvider?: string | null;
   /**
-   * Opens the canonical detail for this message. The caller owns it, because
-   * the screen mounts the drawer, not the list. Absent leaves the row readable
-   * and not openable, which is what a surface with nowhere to open it should
-   * draw.
+   * Opens the canonical detail for this message; the screen that mounts the
+   * drawer owns it. Absent, the row stays readable and cannot be opened.
    */
   onOpenEmail?: () => void;
   /**
