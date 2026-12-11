@@ -8982,6 +8982,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.previewEmail": "Vorschau",
   "compose.selectedShow": "Ursprüngliche E-Mail anzeigen",
   "compose.selectedHide": "Ursprüngliche E-Mail ausblenden",
+  "compose.selectedShowMessage": "Ursprüngliche Nachricht anzeigen",
+  "compose.selectedHideMessage": "Ursprüngliche Nachricht ausblenden",
   "compose.quotedHeader": "Am {when} schrieb {who}:",
   "compose.quotedTeam": "Das Team",
   "compose.quotedYou": "du",

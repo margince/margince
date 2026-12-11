@@ -8949,6 +8949,8 @@ export const en = {
   "compose.previewEmail": "Preview",
   "compose.selectedShow": "Show original email",
   "compose.selectedHide": "Hide original email",
+  "compose.selectedShowMessage": "Show original message",
+  "compose.selectedHideMessage": "Hide original message",
   "compose.quotedHeader": "On {when}, {who} wrote:",
   "compose.quotedTeam": "Your team",
   "compose.quotedYou": "you",

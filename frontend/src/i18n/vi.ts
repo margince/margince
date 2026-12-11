@@ -8744,6 +8744,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.previewEmail": "Xem trước",
   "compose.selectedShow": "Hiện thư gốc",
   "compose.selectedHide": "Ẩn thư gốc",
+  "compose.selectedShowMessage": "Hiện tin nhắn gốc",
+  "compose.selectedHideMessage": "Ẩn tin nhắn gốc",
   "compose.quotedHeader": "Vào {when}, {who} đã viết:",
   "compose.quotedTeam": "Nhóm của bạn",
   "compose.quotedYou": "bạn",
