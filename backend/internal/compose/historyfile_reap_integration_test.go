@@ -19,9 +19,9 @@ import (
 // A history file is kept while a run can still read it, on both of its keys.
 //
 // The index sits beside the data file and no run names it, so it is judged by the
-// file it describes. A run that ended on an error keeps its page and a start again
-// continues it, so only an error with no page, a finished run or no run at all
-// leaves the file to the reaper.
+// file it describes. A run that ended on an error keeps its page, and a start
+// again continues it. Only an error with no page, a finished run or no run at
+// all leaves the file to the reaper.
 func TestTheSweepJudgesAHistoryFileAndItsIndexByTheRunsThatNameTheFile(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
