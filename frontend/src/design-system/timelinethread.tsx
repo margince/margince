@@ -13,6 +13,7 @@ import {
   outboundState,
   troubleReason,
 } from "./emailentry";
+import { isFilePlaceholder, MessageFiles } from "./messagefiles";
 import { type ContactOn, withWhom } from "./participants";
 import { type Visibility, VisibilityBadge } from "./visibility";
 import "./composed.css";
@@ -223,7 +224,12 @@ function MessageWords({
   if (entry.emailSummary) {
     return <EmailWords summary={entry.emailSummary} />;
   }
-  return entry.body ? <TimelineBody entry={entry} body={entry.body} /> : null;
+  // Beside the file it carried, the kind in brackets would say nothing.
+  const namesItsFile =
+    entry.messageFiles?.length && isFilePlaceholder(entry.body ?? "");
+  return entry.body && !namesItsFile ? (
+    <TimelineBody entry={entry} body={entry.body} />
+  ) : null;
 }
 
 /**
@@ -300,6 +306,9 @@ function ThreadMessage({
         </span>
         {trouble && <DeliveryTrouble reason={trouble} />}
         {showWords && <MessageWords entry={entry} t={t} />}
+        {!entry.withheld && entry.messageFiles?.length ? (
+          <MessageFiles files={entry.messageFiles} />
+        ) : null}
       </span>
       <span id={dateId} className="tl-msg-when t-num">
         {when}

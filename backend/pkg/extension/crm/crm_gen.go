@@ -1179,6 +1179,24 @@ func (e EmailAccessStatus) Valid() bool {
 	}
 }
 
+// Defines values for EmailAttachmentSummaryWithheldReason.
+const (
+	NotAddressed EmailAttachmentSummaryWithheldReason = "not_addressed"
+	Private      EmailAttachmentSummaryWithheldReason = "private"
+)
+
+// Valid indicates whether the value is a known member of the EmailAttachmentSummaryWithheldReason enum.
+func (e EmailAttachmentSummaryWithheldReason) Valid() bool {
+	switch e {
+	case NotAddressed:
+		return true
+	case Private:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EmailCalendarChangeAnswer.
 const (
 	EmailCalendarChangeAnswerAccepted  EmailCalendarChangeAnswer = "accepted"
@@ -2099,6 +2117,11 @@ type Activity struct {
 	// `email_summary.delivery`, so a chat reply the provider refused reads as not sent.
 	// Absent on a message captured from the chat, because Margince did not send it.
 	MessageDelivery *EmailDelivery `json:"message_delivery,omitempty"`
+
+	// MessageFiles Present when `kind=message`, the reader may read it, and files came with it. Each file
+	// the chat message carried, in the order they were stored. Metadata only; the bytes come
+	// from `GET /attachments/{id}`.
+	MessageFiles *[]EmailAttachmentSummary `json:"message_files,omitempty"`
 
 	// MessageMove Present exactly when `kind=message` and the reader may read it. Whose move the chat
 	// message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
@@ -3072,6 +3095,23 @@ type DealWinChanceEffectSignal string
 // contribution editor that can act on them; a value no server can emit is one a client
 // would branch on and never reach.
 type EmailAccessStatus string
+
+// EmailAttachmentSummary One file that came with the message. Metadata only; bytes are fetched separately.
+type EmailAttachmentSummary struct {
+	ByteSize *int `json:"byte_size,omitempty"`
+
+	// BytesWithheld True when the file was recorded by name, size and type only. There are no bytes to fetch; `withheld_reason` says why.
+	BytesWithheld *bool   `json:"bytes_withheld,omitempty"`
+	ContentType   *string `json:"content_type,omitempty"`
+	Filename      string  `json:"filename"`
+	Id            string  `json:"id"`
+
+	// WithheldReason Present when `bytes_withheld` is true. `private`: the message is private to its owner. `not_addressed`: no colleague here sent the message or was in its To line, so the bytes wait for a copy that was addressed to one.
+	WithheldReason *EmailAttachmentSummaryWithheldReason `json:"withheld_reason,omitempty"`
+}
+
+// EmailAttachmentSummaryWithheldReason Present when `bytes_withheld` is true. `private`: the message is private to its owner. `not_addressed`: no colleague here sent the message or was in its To line, so the bytes wait for a copy that was addressed to one.
+type EmailAttachmentSummaryWithheldReason string
 
 // EmailCalendarBefore defines model for EmailCalendarBefore.
 type EmailCalendarBefore struct {
@@ -4421,6 +4461,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "message_delivery")
 	}
 
+	if raw, found := object["message_files"]; found {
+		err = json.Unmarshal(raw, &a.MessageFiles)
+		if err != nil {
+			return fmt.Errorf("error reading 'message_files': %w", err)
+		}
+		delete(object, "message_files")
+	}
+
 	if raw, found := object["message_move"]; found {
 		err = json.Unmarshal(raw, &a.MessageMove)
 		if err != nil {
@@ -4991,6 +5039,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["message_delivery"], err = json.Marshal(a.MessageDelivery)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'message_delivery': %w", err)
+		}
+	}
+
+	if a.MessageFiles != nil {
+		object["message_files"], err = json.Marshal(a.MessageFiles)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'message_files': %w", err)
 		}
 	}
 

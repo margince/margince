@@ -1,0 +1,25 @@
+/* A chat message's files sit under its words, wrapping on a narrow screen. */
+.message-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+}
+/* A photo is shown, not named, at a size the thread can hold. */
+.message-file-picture {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--borderSubtle);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.message-file-picture img {
+  display: block;
+  max-width: min(240px, 100%);
+  max-height: 180px;
+  object-fit: cover;
+}
+.message-file-audio {
+  width: min(320px, 100%);
+}

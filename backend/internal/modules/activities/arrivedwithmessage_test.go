@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// arrivedWithMessageReaders are the statements that answer "the files this
-// message carried": the paperclip count and the mail's own file list.
+// arrivedWithMessageReaders answer "the files this message carried". They are the
+// paperclip count, a mail's file list and a chat message's files.
 //
 // Pinned by name because the question cannot be read off the shape.
 //
@@ -24,11 +24,12 @@ import (
 var arrivedWithMessageReaders = map[string]bool{
 	"attachmentcounts.go":  true,
 	"emailpresentation.go": true,
+	"messagefiles.go":      true,
 }
 
-// These two readers apply the fragment. Dropping it from either puts a link row
-// in a paperclip count or a mail's file list.
-func TestTheFilesAMessageCarriedAreAskedByTwoReaders(t *testing.T) {
+// These readers apply the fragment. Dropping it from one puts a link row in a
+// paperclip count, a mail's file list or a chat thread.
+func TestTheFilesAMessageCarriedAreAskedByTheirReaders(t *testing.T) {
 	entries, err := os.ReadDir(".")
 	if err != nil {
 		t.Fatal(err)
@@ -49,7 +50,7 @@ func TestTheFilesAMessageCarriedAreAskedByTwoReaders(t *testing.T) {
 		}
 		applying[name] = true
 		if !arrivedWithMessageReaders[name] {
-			t.Errorf("%s applies arrivedWithMessage and is not one of the two readers that answer "+
+			t.Errorf("%s applies arrivedWithMessage and is not one of the readers that answer "+
 				"what a message carried. If it is a third, add it here with what it answers", name)
 		}
 	}

@@ -35249,6 +35249,11 @@ type Activity struct {
 	// Absent on a message captured from the chat, because Margince did not send it.
 	MessageDelivery *EmailDelivery `json:"message_delivery,omitempty"`
 
+	// MessageFiles Present when `kind=message`, the reader may read it, and files came with it. Each file
+	// the chat message carried, in the order they were stored. Metadata only; the bytes come
+	// from `GET /attachments/{id}`.
+	MessageFiles *[]EmailAttachmentSummary `json:"message_files,omitempty"`
+
 	// MessageMove Present exactly when `kind=message` and the reader may read it. Whose move the chat
 	// message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
 	// still owed a reply, `waiting_for_them` on one a seat sent that is still the last
@@ -92263,6 +92268,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "message_delivery")
 	}
 
+	if raw, found := object["message_files"]; found {
+		err = json.Unmarshal(raw, &a.MessageFiles)
+		if err != nil {
+			return fmt.Errorf("error reading 'message_files': %w", err)
+		}
+		delete(object, "message_files")
+	}
+
 	if raw, found := object["message_move"]; found {
 		err = json.Unmarshal(raw, &a.MessageMove)
 		if err != nil {
@@ -92833,6 +92846,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["message_delivery"], err = json.Marshal(a.MessageDelivery)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'message_delivery': %w", err)
+		}
+	}
+
+	if a.MessageFiles != nil {
+		object["message_files"], err = json.Marshal(a.MessageFiles)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'message_files': %w", err)
 		}
 	}
 

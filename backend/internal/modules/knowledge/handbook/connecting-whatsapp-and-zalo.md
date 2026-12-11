@@ -108,7 +108,7 @@ If the tokens belong to another OA, or Zalo refuses them, nothing is saved and t
 Also called: connect Zalo OA, Zalo customer chat.
 
 ### How do I check that setup worked?
-To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
+To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once. A photo shows under its message, a voice message has a player, and any other file is a card you can open.
 
 Repeat with a customer already in Margince. **Waiting for first message** means no message has arrived, and the row says how to send a test message. **Capturing** means an event reached Margince, not that every message did. The row then shows **Last event received** with its date. That event may be a WhatsApp reaction, which Margince does not file, so check **History** for the message itself. Check with teammates inside and outside the reader team too.
 

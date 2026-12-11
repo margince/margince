@@ -135,6 +135,8 @@ export type TimelineEntry = {
    * shape as a mail's. Absent on one captured from the chat.
    */
   messageDelivery?: EmailSummary["delivery"] | null;
+  /** The files a readable chat message carried, which the thread draws. */
+  messageFiles?: readonly components["schemas"]["EmailAttachmentSummary"][];
   /** The network a chat message went over, which words a refused credential. */
   channelProvider?: string | null;
   /**
