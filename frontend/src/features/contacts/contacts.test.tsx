@@ -399,7 +399,7 @@ describe("ContactsScreen — search/sort/pagination (P-14)", () => {
 
     vi.useFakeTimers();
     try {
-      fireEvent.change(screen.getByPlaceholderText("Search"), {
+      fireEvent.change(screen.getByLabelText("Search"), {
         target: { value: "anna" },
       });
       act(() => {

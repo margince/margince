@@ -35,7 +35,10 @@ import {
   SaveViewAction,
   useSavedViewTabs,
 } from "../lists/savedviews";
-import { LegalReviewQueueLink } from "../privacy/legalreviews";
+import {
+  LegalReviewQueueLink,
+  useLegalReviewQueueOffered,
+} from "../privacy/legalreviews";
 import {
   type ClosedDeal,
   CloseReviewOffer,
@@ -59,6 +62,8 @@ import {
 import { dealColumns } from "./deals.columns";
 import { DealCreateAction, useCreateRefusal } from "./deals.createaction";
 import {
+  DEAL_FILTER_GROUPS,
+  DEAL_QUICK_FILTERS,
   dealRowSelection,
   dealViewDials,
   dealViews,
@@ -236,6 +241,7 @@ export function DealsScreen({
     boardColumns: view === "board" ? stageColumns.columns : undefined,
   });
   const tagChips = useTagChips();
+  const legalQueue = useLegalReviewQueueOffered();
   const rowSelection = dealRowSelection({
     view,
     chosen,
@@ -270,12 +276,9 @@ export function DealsScreen({
         rowKey={(deal) => deal.id}
         rowRoute={(deal) => ({ screen: "deals", id: deal.id })}
         refusal={createRefusal}
-        action={
-          <>
-            <LegalReviewQueueLink />
-            {createAction}
-          </>
-        }
+        action={createAction}
+        more={legalQueue && <LegalReviewQueueLink />}
+        searchHint="deals.searchHint"
         layout={layout}
         lead={lead}
         saveView={saveView}
@@ -301,6 +304,8 @@ export function DealsScreen({
         dataViews={savedViews.map((view) => railDealView(view, pipelineId))}
         selection={rowSelection}
         chips={surfaceChips}
+        quickFilters={DEAL_QUICK_FILTERS}
+        filterGroups={DEAL_FILTER_GROUPS}
         views={dealViews(viewerId)}
         {...dealsEmptyWords({
           t,

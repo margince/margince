@@ -115,7 +115,7 @@ describe("a short list that hides its chrome", () => {
   it("keeps every dial while it shows archived rows too", () => {
     render(<Short rows={testRows(3)} showingArchived />);
     expect(screen.getByRole("searchbox")).toBeTruthy();
-    expect(document.querySelector(".lt-count")).toHaveTextContent("1-3 of 3");
+    expect(document.querySelector(".lt-count")).toHaveTextContent("3 rows");
   });
 
   // Not yet known to be short: the rows that arrive may run past one page.
@@ -162,12 +162,12 @@ describe("a short list that hides its chrome", () => {
     expect(
       screen.getByRole("combobox", { name: englishCopy["table.rowsPerPage"] }),
     ).toBeTruthy();
-    expect(document.querySelector(".lt-count")).toHaveTextContent("1-25 of 40");
+    expect(document.querySelector(".lt-count")).toHaveTextContent("40 rows");
   });
 
-  it("keeps the header verb reachable under the narrow width, with no sort line", async () => {
+  it("keeps the header verb reachable on a phone, with no sort line", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: /max-width:\s*1100px/.test(query),
+      matches: /max-width:\s*(720|1100)px/.test(query),
       media: query,
       addEventListener: () => {},
       removeEventListener: () => {},

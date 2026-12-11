@@ -266,10 +266,10 @@ export function ScreenView({
   const shown = useShownAddress(asked);
   const loading = shown !== null && !samePage(shown, asked);
   return (
-    <Suspense fallback={<ScreenPending />}>
+    <Suspense fallback={<ScreenPending route={parseHash(asked)} />}>
       {/* The draft guard holds content while browser history can still move. */}
       {shown === null ? (
-        <ScreenPending />
+        <ScreenPending route={parseHash(asked)} />
       ) : (
         <UnsavedGuard address={shown} samePlace={samePage} onKeep={returnTo}>
           {(held, asking) => (

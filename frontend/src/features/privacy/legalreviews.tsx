@@ -52,11 +52,16 @@ import { calendarDayLabel, LegalReviewPack } from "./legalreviewpack";
 import "./privacy.css";
 
 /** The door from the deals page, for a reader who reviews. */
-export function LegalReviewQueueLink() {
-  const t = useT();
+/** Whether this reader has a legal review queue to open. */
+export function useLegalReviewQueueOffered(): boolean {
   const available = useLegalReviewAvailable();
   const reviewer = useCan("legal_review", "read");
-  if (!available || !reviewer) {
+  return available === true && reviewer;
+}
+
+export function LegalReviewQueueLink() {
+  const t = useT();
+  if (!useLegalReviewQueueOffered()) {
     return null;
   }
   return (

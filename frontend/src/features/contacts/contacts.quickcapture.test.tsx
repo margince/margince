@@ -91,6 +91,11 @@ async function openQuickCapture() {
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["list.headActions"],
+    }),
+  );
   await user.click(screen.getByTestId("quick-capture"));
   await user.type(screen.getByLabelText("Full name *"), "Dana Buyer");
   await user.type(

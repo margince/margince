@@ -10,6 +10,7 @@
 // set. Joined into a single object the counts read as part of one label, and
 // the row stopped saying what it is for.
 
+import { Check } from "lucide-react";
 import { floorFigure } from "../format/figure";
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
@@ -80,6 +81,41 @@ export function FilterPills<Value extends string>({
               )}
             </span>
           )}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** One narrowing a reader turns on or off with a press. */
+export type QuickFilter = Readonly<{
+  id: string;
+  label: string;
+  pressed: boolean;
+  onToggle: () => void;
+}>;
+
+/**
+ * A row of shortcuts into a list's own filters, any number pressed at once.
+ * Each pill is pressed while the filters it stands for apply, so a pill and the
+ * applied filter below it can never disagree.
+ */
+export function QuickFilters({
+  filters,
+  label,
+}: Readonly<{ filters: readonly QuickFilter[]; label: string }>) {
+  return (
+    <fieldset className="filterpills" aria-label={label}>
+      {filters.map((filter) => (
+        <button
+          key={filter.id}
+          type="button"
+          className="filterpill filterpill-quick"
+          aria-pressed={filter.pressed}
+          onClick={filter.onToggle}
+        >
+          {filter.pressed && <Check aria-hidden="true" strokeWidth={2} />}
+          {filter.label}
         </button>
       ))}
     </fieldset>

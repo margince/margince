@@ -19,6 +19,30 @@ type FilterOffer = Readonly<{
   term: string;
 }>;
 
+/** The list's search box: what is typed, and what the list searches by. */
+export type ListSearchControl = Readonly<{
+  value: string;
+  onChange: (next: string) => void;
+  /** Names what the box matches ("Search name or email"); "Search" without it. */
+  placeholder?: string;
+}>;
+
+function searchForRow(
+  typed: string,
+  remote: Readonly<{ failed: boolean; pending: boolean }>,
+  t: ReturnType<typeof useT>,
+) {
+  return {
+    value: "text-search",
+    label: t("list.searchFor", { query: typed }),
+    hint: remote.failed
+      ? t("list.filterSuggestionsFailed")
+      : remote.pending
+        ? t("table.filterSearching")
+        : undefined,
+  };
+}
+
 export function ListSearch({
   search,
   chips,
@@ -27,7 +51,7 @@ export function ListSearch({
   onFocus,
   menuOpen,
 }: Readonly<{
-  search: { value: string; onChange: (next: string) => void };
+  search: ListSearchControl;
   chips: readonly ListChip[];
   chosen: Readonly<Record<string, string>>;
   onPick?: (key: string, value: string, label: string) => void;
@@ -114,20 +138,11 @@ export function ListSearch({
   ]
     .filter((row) => chosen[row.chip] !== row.filterValue)
     .slice(0, 20);
+  // The choices open only with a filter to offer; "Search for" alone would
+  // repeat what Enter already does.
   const suggestions =
-    canFilter && term
-      ? [
-          ...offers,
-          {
-            value: "text-search",
-            label: t("list.searchFor", { query: search.value }),
-            hint: remote.failed
-              ? t("list.filterSuggestionsFailed")
-              : remote.pending
-                ? t("table.filterSearching")
-                : undefined,
-          },
-        ]
+    canFilter && term && (offers.length > 0 || remote.failed)
+      ? [...offers, searchForRow(search.value, remote, t)]
       : [];
   const list = useSuggestList({
     anchorRef: input,
@@ -155,7 +170,7 @@ export function ListSearch({
           {...(canFilter ? list.fieldAria : {})}
           type="search"
           value={search.value}
-          placeholder={t("list.search")}
+          placeholder={search.placeholder ?? t("list.search")}
           autoComplete="off"
           onChange={(event) => {
             search.onChange(event.target.value);

@@ -51,7 +51,7 @@ On **Board**, dragging a won or lost card onto an open column opens the same dia
 
 ### How do I bring back a deal that went cold?
 A deal that went cold is still open unless someone closed it. Margince marks an open deal **stalled** after more than 60 days with no activity, and real activity brings it back. A meeting booked for later keeps the deal off stalled until it starts or is called off.
-1. On **Deals**, turn on the **Stalled only** filter to find them.
+1. On **Deals**, press the **Stalled** quick filter to find them.
 2. Open the deal and send a mail, or use **Log activity** for a call, meeting or note.
 3. If the buyer asked you to wait, edit the deal and set **Wait until** to a later date. The mark stays hidden until then.
 
@@ -316,7 +316,7 @@ A date Margince set is a guess, marked "provisional close date, not confirmed by
 
 The deals board is one panel, with a line between stages. Each stage column loads 25 deals at a time. Click **Load more** under a column's cards to see more in that column only. Each column header carries the stage name, how many deals are in it and the stage's usual win probability, such as **40% chance**. That is the stage's **Win probability**; each deal can have its own. A Won or Lost stage shows none.
 
-Under the header, a band shows **Open value**: the stage total in whole units. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). On the **Needs attention** tab the band reads **Needs attention** and counts only the stalled deals. A Won or Lost stage's band reads **Won** or **Lost**, with how many deals it holds.
+Under the header, a band shows **Open value**: the stage total in whole units. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). While the **Stalled** quick filter is on, the band reads **Needs attention** and counts only the stalled deals. A Won or Lost stage's band reads **Won** or **Lost**, with how many deals it holds.
 
 When some deals in a stage have no price or no exchange rate, a last line in the band says how many. Every band then has that line, so all the bands line up. When a deal is in another currency, a line under the board gives the rate date, unless a filter holds the totals back. Point at a stage total, or move to it with Tab, to see the rate date. On an open stage it also shows the exact amounts and what expected means. An expected amount that is unknown shows as a line, not an amount.
 

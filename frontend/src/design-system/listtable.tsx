@@ -1,7 +1,14 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { AnsweredSearch } from "./answeredsearch";
 import { EmptyState, useScrollRegion } from "./atoms";
-import { ListSurface, type PageRange, rangeLine } from "./listsurface";
+import type { ListSelection } from "./listcolumn";
+import {
+  headCount,
+  type PageRange,
+  settledWithoutRows,
+  tallyOf,
+} from "./listhead";
+import { ListSurface } from "./listsurface";
 import { useColumnWidths, useFrozenEdge } from "./listtable.layout";
 import {
   orderedColumns,
@@ -86,8 +93,10 @@ export function ListTable<Row>({
   onViewChange,
   scopeKey = "",
   action,
+  more,
   refusal,
   caption,
+  banner,
   footer,
   hasMore = false,
   onLoadMore,
@@ -111,6 +120,8 @@ export function ListTable<Row>({
   changed,
   saveView,
   notice,
+  quick,
+  stated,
   body,
   bodyOwnsPaging = false,
   bodyEmpty = false,
@@ -281,7 +292,10 @@ export function ListTable<Row>({
     // total needs none.
     more: hasMore && serverTotal === undefined,
   };
+  const gridDials = gridDisplayDials(displayDials, bodyOwnsPaging, phone);
   const emptyBlock = <EmptyBlock>{emptyRow}</EmptyBlock>;
+  // Another body stands in for the grid: its rows cannot be seen or unticked.
+  const ticked = drawsOwnTable && holdsTicks(selection);
   const noRows = settledWithoutRows({
     bodyOwnsPaging,
     bodyEmpty,
@@ -296,6 +310,7 @@ export function ListTable<Row>({
         title={title}
         closed
         action={action}
+        more={more}
         refusal={refusal}
         caption={caption}
       >
@@ -315,16 +330,20 @@ export function ListTable<Row>({
         noRows,
         bodyOwnsPaging,
         bodyCount,
-        rangeLine(pending, {
-          ...onScreen,
-          scope: countScope,
-          sortedBy: sortedColumn(columns, sort)?.header,
-        }),
+        tallyOf(
+          onScreen,
+          unit,
+          countScope,
+          sortedColumn(columns, sort),
+          pending,
+        ),
       )}
       holdCount={holdsCount(bodyOwnsPaging, pending, dials, rows.length)}
       action={action}
+      more={more}
       refusal={refusal}
       caption={caption}
+      banner={banner}
       search={search}
       sort={sort}
       sortOptions={sortOptionsOf(columns)}
@@ -334,15 +353,16 @@ export function ListTable<Row>({
       archived={archived}
       layout={viewLayout}
       viewRows={viewRows}
-      // Both dials describe the grid, and a body that draws its own
-      // presentation would show controls that do nothing.
-      displayRows={bodyOwnsPaging ? undefined : displayDials.rows}
-      displayToggles={bodyOwnsPaging ? undefined : displayDials.toggles}
+      displayRows={gridDials.rows}
+      displayToggles={gridDials.toggles}
       changed={changed}
       tools={tools}
       lead={lead}
       saveView={saveView}
       notice={notice}
+      quick={quick}
+      stated={stated}
+      bulk={ticked && <ListBulkBar selection={selection} all={all} />}
       footer={
         <>
           {footer && <div className="lt-agg">{footer}</div>}
@@ -362,7 +382,6 @@ export function ListTable<Row>({
         </>
       }
     >
-      <ListBulkBar selection={selection} all={all} hidden={!drawsOwnTable} />
       {short && !problem && rows.length === 0 ? (
         emptyBlock
       ) : body != null ? (
@@ -404,36 +423,22 @@ function EmptyBlock({ children }: Readonly<{ children: ReactNode }>) {
   );
 }
 
-// No pager and no count over a list with nothing in it: the body says why.
-function settledWithoutRows({
-  bodyOwnsPaging,
-  bodyEmpty,
-  failed,
-  pending,
-  rows,
-}: Readonly<{
-  bodyOwnsPaging: boolean;
-  bodyEmpty: boolean;
-  failed: boolean;
-  pending: boolean;
-  rows: number;
-}>): boolean {
-  if (bodyOwnsPaging) {
-    return bodyEmpty || (failed && rows === 0);
-  }
-  return !pending && rows === 0;
+// Both dials describe the grid, and a body that draws its own presentation
+// would show controls that do nothing. A phone draws each row as a card, which
+// Compact cannot tighten.
+function gridDisplayDials(
+  dials: ReturnType<typeof useDisplayRows>,
+  bodyOwnsPaging: boolean,
+  phone: boolean,
+): Partial<ReturnType<typeof useDisplayRows>> {
+  if (bodyOwnsPaging) return {};
+  return phone ? { rows: dials.rows } : dials;
 }
 
-function headCount(
-  noRows: boolean,
-  bodyOwnsPaging: boolean,
-  bodyCount: ReactNode,
-  range: ReactNode,
-): ReactNode {
-  if (noRows) {
-    return undefined;
-  }
-  return bodyOwnsPaging ? bodyCount : range;
+function holdsTicks<Row>(
+  selection: ListSelection<Row> | undefined,
+): selection is ListSelection<Row> {
+  return selection !== undefined && selection.selected.size > 0;
 }
 
 // A body's failure is said once above it; with no rows in hand it stands alone.

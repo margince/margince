@@ -662,6 +662,13 @@
     border-radius: 0;
     padding: var(--space-4);
   }
+  /* A sheet that reads short rises from the bottom edge only as far as its
+     content, so the page it changes stays in view above it. */
+  .modal-drawer-fit {
+    height: auto;
+    align-self: end;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
   /* On a phone the lightbox is the whole screen: a document read on 390px has
      no room to spare for a frame around it. Its bands still pay their own
      padding, so it is not in the rule above. */

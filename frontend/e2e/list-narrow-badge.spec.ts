@@ -4,7 +4,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
-import { viewMenuName } from "../src/testing/listview.names";
 import { brandt } from "./mockapi/fixtures";
 import { page as listPage } from "./mockapi/server";
 import { mockApi } from "./seed";
@@ -13,10 +12,10 @@ test.beforeAll(async () => {
   await loadLocale("de");
 });
 
+/** Board or Table sits on the deals toolbar's row from tablet width up. */
 async function showDealsAsTable(page: Page) {
-  await page.getByRole("button", { name: viewMenuName("de") }).click();
   await page
-    .getByRole("dialog", { name: viewMenuName("de") })
+    .locator(".lt-layout")
     .getByRole("button", { name: de["deals.viewTable"], exact: true })
     .click();
 }

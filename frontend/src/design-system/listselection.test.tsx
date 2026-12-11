@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../i18n/en";
+import { viewMenuName } from "../testing/listview.names";
 import { useRowSelection } from "./listselection";
 import { ListTable } from "./listtable";
 import { columns, type Row, render, testRows } from "./listtable.testkit";
@@ -247,6 +248,22 @@ describe("selecting every row of a list", () => {
     await waitFor(() =>
       expect(screen.queryByText(/chosen/)).not.toBeInTheDocument(),
     );
+  });
+
+  it("stands in the toolbar's row while a row is ticked, and Escape clears it", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} />);
+    const view = { name: viewMenuName() };
+    expect(screen.getByRole("button", view)).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await screen.findByText("1 chosen");
+    expect(screen.queryByRole("button", view)).toBeNull();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByText(/chosen/)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("button", view)).toBeInTheDocument();
   });
 
   it("adds no row past the limit by hand, and still lets one be unticked", async () => {

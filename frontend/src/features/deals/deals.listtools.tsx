@@ -6,6 +6,7 @@ import {
 } from "react";
 import { searchCompanies } from "../../components/filterreference";
 import {
+  type FilterGroup,
   type FilterSpec,
   isNarrowed,
   type ListQuery,
@@ -13,6 +14,7 @@ import {
   listQueryFromParams,
   mergeScreenDials,
   paramsFromListQuery,
+  type QuickFilterSpec,
   type SavedViewTab,
   type ViewSpec,
   withListPage,
@@ -27,7 +29,12 @@ import { type Translator, useLocale, useT } from "../../i18n";
 import type { AcquisitionSource } from "../../lib/acquisitionsources.queries";
 import { useCan } from "../../lib/capability";
 import {
+  BEFORE_TODAY,
+  CLOSE_DAY_DIAL,
   roleRefusedDealDials,
+  THIS_MONTH,
+  VALUE_DIAL,
+  WIN_PROBABILITY_DIAL,
   withheldDealDials,
   withoutWithheldDials,
 } from "../../lib/dealranges";
@@ -102,14 +109,61 @@ export function dealFilterChips(
 }
 
 /**
- * The Deals screen's view tabs: All and Mine, then Needs attention. Stalled is
- * the one alarm the list can filter by, so it is what that tab narrows to.
+ * The deal list's one-press narrowings, each a shortcut into its own dials. An
+ * overdue deal is an open one whose expected close has passed: a won or lost
+ * deal's close day is the day it closed.
+ */
+// The deal list's Filters step, a filter of each kind at a glance. The groups
+// are the deal's place in the pipeline, who works it, its account and source.
+export const DEAL_FILTER_GROUPS: readonly FilterGroup[] = [
+  {
+    label: "deals.filterGroupPipeline",
+    keys: [
+      "stage_id",
+      CLOSE_DAY_DIAL,
+      VALUE_DIAL,
+      WIN_PROBABILITY_DIAL,
+      "status",
+      "stalled",
+      "currency",
+      "commercial_motion",
+      "priority",
+    ],
+  },
+  { label: "deals.filterGroupOwnership", keys: ["owner", "owner_team"] },
+  {
+    label: "deals.filterGroupAccount",
+    keys: ["company_id", "country", "tag_id"],
+  },
+  {
+    label: "deals.filterGroupOrigin",
+    keys: [
+      "acquisition_source",
+      "partner_company_id",
+      "partner_sourced",
+      "link_type",
+    ],
+  },
+];
+
+export const DEAL_QUICK_FILTERS: readonly QuickFilterSpec[] = [
+  {
+    label: "deals.quickClosingThisMonth",
+    filters: { [CLOSE_DAY_DIAL]: THIS_MONTH },
+  },
+  {
+    label: "deals.quickOverdue",
+    filters: { status: "open", [CLOSE_DAY_DIAL]: BEFORE_TODAY },
+  },
+  { label: "deals.filterStalled", filters: { stalled: "true" } },
+];
+
+/**
+ * The Deals screen's view tabs: All and Mine. Stalled is a quick filter, so a
+ * link that carries `stalled=true` lands with it pressed.
  */
 export function dealViews(viewerId: string | undefined): readonly ViewSpec[] {
-  return [
-    ...standardViews(viewerId, { sort: "" }),
-    { label: "deals.viewAttention", sort: "", filters: { stalled: "true" } },
-  ];
+  return standardViews(viewerId, { sort: "" });
 }
 
 // One pipeline is no choice, so it gets no picker. Two or more lead the

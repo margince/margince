@@ -5,23 +5,22 @@
 The list screens in Margince are **Contacts**, **Companies**, **Leads**, **Deals** and **Projects** in the sidebar. How to create and edit a single record is in [Contacts, companies, leads, deals and projects](records.md) and [Leads, deals and projects](leads-deals-and-projects.md).
 
 ## How a list screen looks
+Every Margince list screen has the same three rows. The header row holds the view tabs (**All**, **Mine**), the count ("200 contacts") and the create button; on a phone, drag the tabs. The toolbar row holds the **Search** box and one **View** button, and the rows sit under it. On **Deals** with several pipelines, a button before the search names the pipeline you see; press it to pick another. A table ends with the pages, **Previous**, **Next** and **Rows per page**; a board has **Load more** in each **Deals** column and one below **Leads**. Click a row to open the record.
 
-Every Margince list screen has the same three rows. The header row holds the view tabs (**All**, **Mine**), the count ("1-25 of 200") and the create button; on a phone, drag the tabs. The toolbar row holds the **Search** box and one **View** button, and the rows sit under it. On **Deals** with several pipelines, a button before the search names the pipeline you see; press it to pick another. A table ends with the pages, **Previous**, **Next** and **Rows per page**; a board has **Load more** in each **Deals** column and one below **Leads**. Click a row to open the record.
+Other actions wait under **⋯** before the create button, such as **Import vCards** on **Contacts** or **Partners** on **Companies**. On a narrow screen, the create button moves under **⋯** too. After four saved views, the rest wait under **Views** at the end of the tabs. Except on a phone, **Deals** and **Leads** have a **Board** / **Table** switch before **View**. On **Deals**, **Leads** and **Companies**, [quick filters](#what-are-quick-filters) sit under the toolbar.
 
-**View** opens a panel: a small window on a computer, a full screen on a phone. On **Deals** and **Leads** the **Table** / **Board** switch is at the top. Then comes one row for each setting: **Filters**, **Sort** and **Columns**. Each row shows its value now, and a dot when it differs from how the list opens (never for **Default order**). Press a row to open its step, and press the step's name at the top to go back. Next come **Show archived** and **Compact**, which are On or Off.
+**View** opens a panel: a small window on a computer, a sheet from the bottom on a phone. On a phone, the **Board** / **Table** switch is at the top of it. Then comes one row for each setting: **Filters**, **Sort** and **Columns**. Each row shows its value now, and a dot when it differs from how the list opens (never for **Default order**). Press a row to open its step, and press the step's name at the top to go back. Next come **Show archived** and, except on a phone, **Compact**, which are On or Off.
 
 **Save view** and **Manage views** are at the bottom. Each change applies at once. The address keeps the search, **Table** or **Board**, **Pipeline**, the filters, the sort and **Show archived**, so a copied link opens the same list. **Columns** and **Compact** stay out of the address.
 
 The button shows how many filters apply, such as "2 filters". It shows a dot when the list no longer matches the view tab you picked. Filters you applied show as chips in one row under the search. Press a chip to change it, or press its **⋮** button and choose **Delete filter**. You add a filter in **View** → **Filters**, which lists every filter. A filter already applied opens on its value and ends with **Delete filter**.
 
-What each list offers:
-
 | List | Search | Filters | Tabs | Table and board | Bulk actions |
 |---|---|---|---|---|---|
 | **Contacts** | name or job title, or exact email | Owner, Team, Tag | All, Mine, Shared with me | table only | Assign owner, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Companies** | name, legal name or industry, or exact domain | Owner, Team, **Company size**, Partner kinds, Relationship stage and Stage meaning (if you may see partners), Tag, Lifecycle, Relationship type, Activity | All, Mine, Customers, Prospects | table only | Assign owner, Add or Remove tag, Create task, Add to Shortlist, Archive |
-| **Leads** | name, company name or job title, or exact email or LinkedIn URL | Status, Score, Response, Origin, Owner, Team, Tag, **Industry**, **Country**, **Company size** | Mine, All, Unassigned, New and unassigned, New, Contacted, Engaged, Hot, Overdue | both | Assign, Disqualify |
-| **Deals** | name or description | Owner, Team, Stage, Company, Tag, Close date, Value, Currency, **Country**, Status, Stalled only, Partner-sourced, Probability, Motion, Priority, Linked as, Source, Partner | All, Mine, Needs attention | both, opens on Board | Assign owner, Move to stage, Add or Remove tag, Create task, Add to Shortlist, Archive |
+| **Leads** | name, company name or job title, or exact email or LinkedIn URL | Status, Score, Response, Origin, Owner, Team, Tag, **Industry**, **Country**, **Company size** | Mine, All, Unassigned, Overdue | both | Assign, Disqualify |
+| **Deals** | name or description | Owner, Team, Stage, Company, Tag, Close date, Value, Currency, **Country**, Status, Stalled, Partner-sourced, Probability, Motion, Priority, Linked as, Source, Partner | All, Mine | both, opens on Board | Assign owner, Move to stage, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Projects** | name or project key | Owner, Team, Phase | All, Delivering | table only | none |
 
 **Response** on Leads shows only while a target for the first answer is turned on, and so does the **Overdue** tab. **Industry**, **Country** and **Company size** on Leads read the company the lead is linked to. A lead counts under its own typed **Industry** in three cases. It has no linked company, that company has no industry, or you cannot open that company. They show only if you may open companies. On Deals, **Value** shows once your company has a main currency, and **Linked as**, **Source** and **Partner** only when there is something to pick.
@@ -51,8 +50,12 @@ To filter a list in Margince, open the list and press **View** → **Filters**. 
 A row must match every filter, and each filter holds one value.
 Also called: narrow down, refine, facet, filter by.
 
+### What are quick filters?
+Quick filters are buttons in one row under the toolbar. Press one to apply its filters, and press it again to take them off. A pressed one shows a tick and has no chips, but **View** → **Filters** still lists its filters. On **Deals** they are **Closing this month**, **Overdue** (open, with an expected close before today) and **Stalled**. On **Leads** they are **Hot** (a score of 80 or more), **New** and **Due soon**, and on **Companies** **Dormant**, **Partners** and **Unassigned**.
+Also called: one-click filters, filter buttons.
+
 ### How do I clear all the filters on a list?
-To clear the filters on a Margince list, delete each filter chip with its **⋮** button → **Delete filter**. Or press **All** in the view tabs. When nothing matches, the list says "No contacts match these filters." (or companies, leads, deals). It shows a **Clear filters** button, which removes every filter at once.
+To clear the filters on a Margince list, delete each filter chip with its **⋮** button → **Delete filter**, and press each pressed quick filter again. Or press **All** in the view tabs. When nothing matches, the list says "No contacts match these filters." (or companies, leads, deals). It shows a **Clear filters** button, which removes every filter at once.
 On the **Mine** tab, an empty list says "No contacts owned by you." with **Show all**, which removes only the owner filter.
 When only a search narrows the list, it says "No contacts match “acme”." with **Clear search**.
 
@@ -84,10 +87,10 @@ To see the records owned by anyone on a team in Margince, press **View** → **F
 Also called: my team's deals, accounts of a sales team, records owned by a team.
 
 ### How do I filter deals by company or stage?
-To filter deals by company or stage in Margince, open **Deals**, press **View** → **Filters**, and pick **Company** or **Stage**.
+To filter deals by company or stage in Margince, open **Deals**, press **View** → **Filters**, and pick **Company** or **Stage**. The filters there come in groups: **Pipeline**, **Ownership**, **Account** and **Origin**.
 1. For **Company**, type part of the company's name and pick it.
 2. For **Stage**, pick a stage of the pipeline shown. The pipeline button before the search decides which stages you can pick. Changing the pipeline clears the stage filter.
-3. **Stalled only** shows open deals with no activity for more than 60 days.
+3. **Stalled** shows open deals with no activity for more than 60 days.
 4. **Value** takes a lowest and a highest amount, or one of them, in your company's main currency. An open deal in another currency counts at today's rate. A won or lost deal counts at the rate of the day it closed. A deal with no value, or with no rate for its currency, is left out.
 5. **Currency** shows deals priced in one currency. **Country** shows deals whose company has its address there; a deal with no company is left out.
 A company's own **Deals and projects** tab also lists its deals.
@@ -126,7 +129,7 @@ Also called: closing this quarter, filter by close date, deals due to close, exp
 To sort deals by value in Margince, open **Deals**, switch to **Table**, and click the **Value** heading. Or press **View** → **Sort** and pick **Value**. The biggest deal comes first. Deals in other currencies are compared in your base currency: a closed deal at the rate it closed at, an open one at today's rate. A deal whose currency has no rate yet comes last. Every list sorts the same way.
 1. Click a column heading, or press **View** → **Sort** and pick it in the **Sort** step.
 2. Click it again to switch between ascending and descending order.
-3. The **Sort** row then names it, for example "Value", and the count line adds "sorted by Value".
+3. The **Sort** row then names it, for example "Value", and the count line adds "sorted by Value". With the keyboard, the arrow keys move between the column headings and Enter sorts.
 4. **Default order**, first in the **Sort** step, goes back to the order the list has when no sort is picked.
 Also called: order by, biggest deals first, sort by amount, sort A to Z, newest first.
 
@@ -141,14 +144,14 @@ The columns you can sort on each Margince list are:
 Also called: sort options, order by column.
 
 ### How do I switch between the table and the board?
-To switch between table and board in Margince, open **Deals** or **Leads**, press **View**, and pick **Table** or **Board** at the top of the panel.
+To switch between table and board in Margince, open **Deals** or **Leads** and press **Board** or **Table** before **View**. On a phone, press **View** and pick it at the top of the panel.
 - **Deals** opens on **Board**: one column for each stage of the pipeline shown. You drag a card to move the deal, or open its **…** menu and choose where it goes. See [The pipeline](the-pipeline.md).
 - **Leads** opens on **Table**. Its **Board** has a column for each status, and you drag a card between New, Contacted and Engaged.
 Filters and search still work on the board. When every match of a search is in a column off screen, the board names those columns and moves to the first one. Ticking many rows, **Columns**, **Compact** and **Save view** are on the table only.
 Also called: kanban, pipeline view, list view, card view.
 
 ### How do I hide columns or make the table more compact?
-To choose columns or row size in a Margince list, press **View** → **Columns**, or press **View** and then **Compact**. On record lists with two-line rows on a phone, **Columns** is offered on a computer only. See [What does a list show on a phone?](what-margince-is.md#what-does-a-list-show-on-a-phone).
+To choose columns or row size in a Margince list, press **View** → **Columns**, or press **View** and then **Compact** (not on a phone). On record lists with two-line rows on a phone, **Columns** is offered on a computer only. See [What does a list show on a phone?](what-margince-is.md#what-does-a-list-show-on-a-phone).
 1. Under **Columns**, untick a column to hide it. The name column always stays. On **Filters and views**, every field of the record type is here. Only the first six start ticked. On **Companies**, **Description**, **Tags**, **Website** and **Contacts** start unticked. On **Leads**, **Last activity**, **Origin**, **Referred by partner** and **Tags** do.
 2. Press **View**, then **Compact**, to turn smaller rows On or Off.
 3. Drag the side of a column heading to make it wider or narrower. To move a column, drag the handle beside its name under **Columns**. With the keyboard, press ↑ or ↓ on the handle.
@@ -156,19 +159,17 @@ For each list, your browser keeps how wide each column is, their order, which ar
 Also called: add column, remove column, reorder columns, change table layout.
 
 ### How do I show more rows per page?
-To show more rows on a Margince list, open **Rows per page** at the bottom of the list. Pick **25 per page**, **50 per page** or **100 per page**.
-Use **Previous** and **Next**, or a page number, to move through the pages. The count at the top says which rows show, for example "1-25 of 200", and the same count sits beside or under the page numbers. The page numbers end with the last page, and a screen narrower than a computer's shows fewer of them, with arrows for **Previous** and **Next**. Where Margince does not have the full count, the count says "loaded" and the page numbers end with "…" until the last page is read.
-
+To show more rows on a Margince list, pick **25 per page**, **50 per page** or **100 per page** under **Rows per page** at the bottom.
+Use **Previous** and **Next**, or a page number, to move through the pages. The count at the top says how many there are ("200 contacts"), and the one by the page numbers says which rows show ("1-25 of 200"). The page numbers end with the last page, and a screen narrower than a computer's shows fewer of them, with arrows for **Previous** and **Next**. Where Margince does not have the full count, the count says "loaded" and the page numbers end with "…" until the last page is read.
 Also called: page size, see all records, load more.
 
 ## Archived records on a list
 ### How do I see archived records?
-To see archived records in Margince, open the list (**Contacts**, **Companies**, **Leads**, **Deals** or **Projects**) and press **View** → **Show archived**. Archived rows show with the live ones, with an **Archived** mark, until you press **Show archived** again. On **Leads**, disqualified and qualified leads are the archived ones, and the **Status** filter set to **Qualified** or **Disqualified** lists them without **Show archived**. An archived record opens read-only, and **Undo** on its archive entry in its history brings back a contact, company or deal. See [Contacts, companies, leads, deals and projects](records.md).
+To see archived records in Margince, open the list (**Contacts**, **Companies**, **Leads**, **Deals** or **Projects**) and press **View** → **Show archived**. Archived rows show with the live ones, with an **Archived** mark and an **Archived shown** chip under the search, until you press **Show archived** again. On **Leads**, disqualified and qualified leads are the archived ones, and the **Status** filter set to **Qualified** or **Disqualified** lists them without **Show archived**. An archived record opens read-only, and **Undo** on its archive entry in its history brings back a contact, company or deal. See [Contacts, companies, leads, deals and projects](records.md).
 Also called: show deleted, find an archived contact, closed records, inactive.
 
 ## Views
-
-A view in Margince is a tab in a list's header row that sets the list's filters and order in one press. Each list has its own views, such as **All** and **Mine**, and you can add your own with **Save view**. A saved view keeps the search text, the filters, the sort, **Show archived** and the rows per page. It does not keep hidden columns or **Compact**.
+A view in Margince is a tab in a list's header row that sets the list's filters and order in one press. Each list has its own views, such as **All** and **Mine**, and you can add your own with **Save view**. A saved view keeps the search text, the filters, the sort, **Show archived** and the rows per page. It does not keep hidden columns or **Compact**. A filter that the view tab you picked already names has no chip, and a search does not change the tab.
 
 **Saved views are yours.** A view you save is private: colleagues do not see it, and you cannot see theirs. To give colleagues the same set of records, build the filter on **Filters and views** and save it as a **Live List**. You share that with a team or with everyone. See [Live Lists and Shortlists](#live-lists-and-shortlists).
 
@@ -206,7 +207,6 @@ Each colleague sees only the records they could already see. Sharing a single re
 Also called: team view, shared list, share a filter, share a segment.
 
 ## Filters and views: detailed filters
-
 **Filters and views** in the sidebar (under **Work**) is the Margince screen for a filter that a list's toolbar cannot build. That means many rules, "any of" instead of "all of", groups inside groups, custom fields, and a colleague other than you. Its filters cover **Contacts**, **Companies**, **Deals** and **Leads**. A filter runs again every time you look, so it always shows the matches of today.
 
 The screen opens on the library of every saved view and list you can use, which you can narrow by search and by record type. A view saved on a list, **Projects** included, opens that list and says which, such as "Saved on the Contacts list". **Mine** holds your saved views and every list you own, whoever can find it. **Shared with me** holds the lists that someone else owns or that have no owner. With Lists off, one group, **Saved views**, holds your views. Each row shows its record type, **Kind** and **Who can find it**, and **Show archived** adds archived lists.
@@ -238,7 +238,7 @@ Also called: natural-language filter, AI filter, describe a segment.
 ### What can I filter on in Filters and views?
 The fields on **Filters and views** in Margince are:
 - **Contacts**: **Owner**, **Owner team**, **Tag** and custom fields.
-- **Companies** add **Industry** (picked from the list of industries), **Size**, **Lifecycle**, **Relationship type**, **Domain**, and what the company runs (**Mail system**, **Hosting**, **Operated service**, **Technology**). The **Customers** tab on **Companies** shows companies at **Onboarding**, **Live** or **Customer**. It and **Prospects** keep the sort you picked.
+- **Companies** add **Industry** (picked from the list of industries), **Size**, **Lifecycle**, **Relationship type**, **Domain**, and what the company runs (**Mail system**, **Hosting**, **Operated service**, **Technology**). The **Customers** tab on **Companies** shows companies at **Onboarding**, **Live** or **Customer**, as does the **Customers** choice of the **Lifecycle** filter. It and **Prospects** keep the sort you picked.
 - **Deals** add **Pipeline**, **Stage**, **Company**, **Partner**, **Project**, **Status**, **Win probability**, **Company industry**, **Company size** and **Company lifecycle**.
 Custom fields have a **Custom field** mark. Your own company is never in a company filter.
 Also called: filter fields, which attributes can I filter.
@@ -249,14 +249,13 @@ To save a filter built on **Filters and views**, fill at least one condition and
 2. Press **Save view** or **Save list**. A saved view opens as its own page, and a Live List opens the list's page.
 
 To use a saved view again, press its name in the library. It opens and shows its conditions as a sentence. Press **Edit conditions**, change them, then press **Save changes**, or **Save as new view** to keep both. If the view changed somewhere else since you opened it, Margince saves nothing and offers **Reload view**. A view with conditions from here shows as a tab on its list, with an arrow, and that tab opens it here.
-
 Also called: save a segment, keep an advanced search.
 
 ## Selecting several records
 ### How do I select several records at once?
-To select many records in Margince, open **Contacts**, **Companies**, **Leads** or **Deals** as a **Table**. Tick the box at the start of each row. A bar shows above the rows saying "{count} selected", with the actions for that list. Archived rows have no box, and neither do closed deals or qualified and disqualified leads. **Projects** have no way to tick many rows: change those one at a time.
+To select many records in Margince, open **Contacts**, **Companies**, **Leads** or **Deals** as a **Table**. Tick the box at the start of each row. A bar saying "{count} selected" then takes the toolbar's place, with the actions for that list. A role that may only read a list sees no boxes. Archived rows have no box, and neither do closed deals or qualified and disqualified leads. **Projects** have no way to tick many rows: change those one at a time.
 
-The box in the name column's heading ticks every row on the page that has a box. Once one row is ticked, the bar ends with **Select all**, which ticks every record that matches the list. One change takes at most 500 records, so **Select all** stops at 500 and says so. On a long list it takes a moment, and the bar says how far it is, for example "Selecting 150 of 500…". **Clear selection** unticks them all.
+The box in the name column's heading ticks every row on the page that has a box. Once one row is ticked, the bar ends with **Select all**, which ticks every record that matches the list. One change takes at most 500 records, so **Select all** stops at 500 and says so. On a long list it takes a moment, and the bar says how far it is, for example "Selecting 150 of 500…". **Esc** or the bar's **✕** unticks them all.
 Also called: multi-select, bulk edit, mass update, select all.
 
 ### How do I reassign several contacts, companies or deals to a colleague?
@@ -267,28 +266,27 @@ On **Leads**, pick the colleague, or **Unassigned**, under **Choose owner** and 
 Also called: bulk reassign, hand over accounts, transfer deals, a colleague left, reassign all their contacts.
 
 ### What can I do to several records at once?
-The bar for many rows on **Contacts**, **Companies** and **Deals** offers **Assign owner**, **Add tag**, **Remove tag**, **Create task**, **Add to Shortlist** and **Archive**. On **Deals** it also offers **Move to stage**: pick an open stage under **Pick a stage** and press **Move**. On **Leads** it offers **Assign** and **Disqualify** (with a **Reason**). **Add to Shortlist** shows only when there is a Shortlist of that record type you may change. Every change first shows what it will do. Your own company is never archived.
+The bar for many rows on **Contacts**, **Companies** and **Deals** offers **Assign owner**. Under **More** are **Add tag**, **Remove tag**, **Create task**, **Add to Shortlist** and **Archive**. On **Deals** it also offers **Move to stage**: pick an open stage under **Pick a stage** and press **Move**. On **Leads** it offers **Assign** and **Disqualify** (with a **Reason**). **Add to Shortlist** shows only when there is a Shortlist of that record type you may change. Every change first shows what it will do, and your own company is never archived.
 
 A change of more than 10 records shows a "Large change" warning. On **Leads**, **Assign** and **Disqualify** ask first and name how many leads change, with the same warning above 10. You cannot win or lose many deals at once or change custom fields on many records at once. After a change, the message that says how many changed has an **Undo** button, which opens a window where **Undo change** puts it back. **Disqualify** has no bulk **Undo**. **Move to stage** lists the deals it leaves alone first, and its **Undo** moves each deal back as a new move in the stage history.
 
 Also called: bulk actions, mass archive, bulk disqualify.
 
 ### Can I tag several records at once?
-Yes. To tag many records in Margince, tick them on the **Contacts**, **Companies** or **Deals** table. Choose **Pick a tag** in the bar for many rows, and press **Add tag** or **Remove tag**.
+Yes. To tag many records in Margince, tick them on the **Contacts**, **Companies** or **Deals** table. In the bar for many rows, press **More** → **Add tag** or **Remove tag**, and pick the tag.
 1. A window shows how many records will change, and each record left as it is with its reason. For example "Already has this tag" or "No permission to change".
 2. Press **Add tag** or **Remove tag** to confirm. **Undo** in the message takes the tag off only the records it just tagged.
 To work with the tagged records after that, use **View** → **Filters** → **Tag** on the list.
 Also called: bulk tag, mass tag, tag many contacts, label several deals at once.
 
 ### Can I create a task for several records at once?
-Yes. Tick the records on the **Contacts**, **Companies** or **Deals** table and press **Create task** in the bar for many rows.
+Yes. Tick the records on the **Contacts**, **Companies** or **Deals** table and press **More** → **Create task** in the bar for many rows.
 1. Fill in **What has to be done**, and if you want a **Due date** and an **Assignee**. Without an assignee the tasks are yours.
 2. Press **Preview**, check the window, and press **Create tasks**. Each record gets its own task.
 The message says how many were created, such as "5 tasks created.", and its **Undo** archives them. A task someone has completed or edited since is left as it is.
 Also called: bulk task, follow up with many, mass follow-up.
 
 ## Live Lists and Shortlists
-
 A list in Margince is a named set of one kind of record (contacts, companies, deals or leads) that you and your colleagues work from. There are two kinds. A **Live List** is a saved filter: its members are whatever matches the filter now. So records join it and leave it on their own as they change. A **Shortlist** is picked by hand: a record is on it because someone put it there, and it stays until someone takes it off.
 
 Lists live on **Filters and views**. A list you own is under **Mine**, also when you share it. A list someone else owns is under **Shared with me**. It shows its kind, record type, how many members you can see and who can find it. A private list can be found by its owner and its steward. So its row reads **Only me**, **You and its steward**, **Its owner**, **Its steward** or **Its owner and steward**.

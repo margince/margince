@@ -411,8 +411,8 @@ export const PinnedWhileScrolling: Story = {
 };
 
 // Row selection for a bulk action. The checkbox sits in the identity cell,
-// which stays put while the rest scrolls. The bar above the grid carries the
-// count, the verbs, Select all and Clear selection. The header box ticks the
+// which stays put while the rest scrolls. The bar takes the toolbar's row and
+// carries ✕, the count, the verbs and Select all. The header box ticks the
 // page. Two rows come pre-selected so the bar is on screen.
 function SelectableSurface({
   columns: drawn = columns,

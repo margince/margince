@@ -319,8 +319,8 @@ async function expectCountLine(canvasElement: HTMLElement) {
   await within(canvasElement).findByText("9 deals in Sales");
 }
 
-// View opened over the board: Board or Table first, then the pipeline it
-// counts, which the count line names too.
+// View opened over the board: the pipeline it counts, which the count line
+// names too. Board or Table heads the panel on a phone and the toolbar wider.
 async function boardPanelOpen({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) {
@@ -355,8 +355,8 @@ export const PipelineStep: Story = {
   },
 };
 
-// One pipeline is no choice: View offers Board or Table and no Pipeline row,
-// and the count line still names the pipeline.
+// One pipeline is no choice: View offers no Pipeline row, and the count line
+// still names the pipeline.
 export const OnePipelineViewPanel: Story = {
   render: () => {
     installBoardStub();

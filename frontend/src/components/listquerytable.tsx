@@ -5,21 +5,11 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  type ListChip,
-  type ListColumn,
-  type ListRefusal,
-  type ListSelection,
-  ListTable as ListSurface,
-  type ViewRow,
-} from "../design-system/listtable";
+import { ListTable as ListSurface } from "../design-system/listtable";
 import { useT } from "../i18n";
-import type { MessageKey } from "../i18n/en";
-import type { CfObject } from "../lib/customfields.logic";
 import { entryDepth } from "../lib/historydepth";
 import {
   navigate,
-  type Route,
   routeHash,
   samePage,
   useHash,
@@ -31,14 +21,9 @@ import {
   useNarrowedFromOutside,
   useUrlParams,
 } from "../lib/urlstate";
+import { useSeatRefusal } from "../lib/writerefusal";
 import { useListCustomFields } from "./listcustomfields";
-import type {
-  FilterSpec,
-  ListState,
-  RailView,
-  SavedViewTab,
-  ViewSpec,
-} from "./listquery";
+import type { RailView } from "./listquery";
 import { filtersKey, ReadFailure, readFailureOf } from "./listqueryfailure";
 import {
   listPageOf,
@@ -46,14 +31,17 @@ import {
   SEARCH_DEBOUNCE_MS,
   withListPage,
 } from "./listqueryparams";
+import type { ListQueryTableProps } from "./listquerytable.props";
 import {
   chosenFor,
+  groupedChips,
   pickedFilters,
   translateChip,
   translateView,
   useActiveView,
   withOpenedView,
 } from "./listqueryviews";
+import { quickFilterRow } from "./listquickfilters";
 
 /**
  * The list surface bound to the server query. Every screen renders the same
@@ -75,13 +63,18 @@ export function ListTable<Row>({
   layoutKey = unit,
   chips = [],
   dataChips = [],
+  quickFilters = [],
+  filterGroups = [],
   views = [],
   dataViews = [],
   action,
+  more,
   refusal,
   caption,
+  banner,
   footer,
   searchable = true,
+  searchHint,
   showArchivedToggle = true,
   tools,
   lead,
@@ -100,105 +93,9 @@ export function ListTable<Row>({
   countScope,
   selection,
   hideShortChrome,
-}: Readonly<{
-  /**
-   * The page's own name, for a screen where this table is the page. Handed
-   * through to the design-system surface, which documents the obligation that
-   * comes with it: the screen also joins `SELF_HEADED_SCREENS`.
-   */
-  title?: ReactNode;
-  customFieldsKind?: CfObject;
-  state: ListState<Row>;
-  columns: readonly ListColumn<Row>[];
-  rowKey: (row: Row) => string;
-  /** Row selection for a bulk action; see the design-system ListTable. */
-  selection?: ListSelection<Row>;
-  /**
-   * A second view of the same query, rendered instead of the grid. The
-   * surface keeps its search, chips, views and page-size dial. See the
-   * design-system ListTable's own `body`.
-   */
-  body?: ReactNode;
-  /** The alternate body renders its own complete-count/load-more contract. */
-  bodyOwnsPaging?: boolean;
-  /** The body settled with nothing in it; see the design-system table. */
-  bodyEmpty?: boolean;
-  /** The count for a body that pages itself; see the design-system table. */
-  bodyCount?: ReactNode;
-  /** What the table's count names its rows as part of (the deals pipeline). */
-  countScope?: string;
-  /** See the design-system table's own `hideShortChrome`. */
-  hideShortChrome?: boolean;
-  /**
-   * Where a row's record lives. One declaration drives both ways in: clicking
-   * the row navigates, and the identity cell becomes a real link that opens in
-   * a new tab. Declaring them separately is how the two drift apart.
-   */
-  rowRoute?: (row: Row) => Route;
-  /** Message key for the plural noun in the empty state. */
-  unit: MessageKey;
-  /**
-   * Names the table for the column widths and order it remembers. Defaults to
-   * `unit`; two tables that share a unit pass keys of their own.
-   */
-  layoutKey?: string;
-  chips?: readonly FilterSpec[];
-  /**
-   * Chips whose options are runtime record names rather than message keys:
-   * the stages of a pipeline, the companies on the workspace. Already
-   * translated by definition, since the server is what named them.
-   */
-  dataChips?: readonly ListChip[];
-  views?: readonly ViewSpec[];
-  /**
-   * View tabs whose labels are server strings rather than message keys: the
-   * reader's own saved views. Rendered after the screen's built-in presets, so
-   * All/Mine/A-Z keep their positions as a saved view is added or removed.
-   */
-  dataViews?: readonly SavedViewTab[];
-  action?: ReactNode;
-  /** Why `action` is refused; see the design-system ListTable. */
-  refusal?: ListRefusal;
-  /** What this list is, for the lists that need saying. Never the screen name. */
-  caption?: MessageKey;
-  footer?: ReactNode;
-  /** False for a list whose GET has no `q` param, e.g. /partners. */
-  searchable?: boolean;
-  showArchivedToggle?: boolean;
-  /** A verb that is not a dial, at the toolbar's end; see `ListSurface`. */
-  tools?: ReactNode;
-  /** A scope picker before the search (the deals pipeline); see `Toolbar`. */
-  lead?: ReactNode;
-  /** Table or Board, at the top of the View panel; see `ListSurface`. */
-  layout?: ReactNode;
-  /** The screen's own dials in the View panel (a pipeline); see `ListSurface`. */
-  viewRows?: readonly ViewRow[];
-  /** Save view and Manage views, in the View panel's footer. */
-  saveView?: ReactNode;
-  /** A line under the search; see `ListSurface`. */
-  notice?: ReactNode;
-  /**
-   * What the empty table says under its generic line, when this screen knows
-   * why it is empty. Example: a filter the reader's role cannot apply.
-   */
-  emptyNote?: ReactNode;
-  /**
-   * What the empty table says in place of its generic line and Clear filters.
-   * Example: a "Mine" view for a reader who owns nothing, with the way back.
-   */
-  emptyLine?: ReactNode;
-  /** What to do next while nothing exists; see the design-system table. */
-  emptyAction?: ReactNode;
-  /**
-   * What this list is reading, when the screen narrows it by something that
-   * is neither a chip nor a filter. Passed to the surface, which resets the
-   * reader to page 1 when it changes. Deals is the case: its pipeline picker
-   * is screen state. So switching pipelines leaves `filters` untouched while
-   * the result set changes entirely.
-   */
-  scopeKey?: string;
-}>): ReactNode {
+}: ListQueryTableProps<Row>): ReactNode {
   const t = useT();
+  const seatRefused = useSeatRefusal();
   const { rows, query, setQuery, isPending } = state;
   // The rendered page is a dial like the rest, so it comes from the address.
   // Read here rather than threaded through ListState: it is the only dial the
@@ -246,7 +143,7 @@ export function ListTable<Row>({
       q: "",
       includeArchived: false,
     })),
-    ...dataViews,
+    ...dataViews.map((tab) => ({ ...tab, saved: true })),
   ];
   const [view, pickView, openedView] = useActiveView(railViews, query, state);
   // No tab lit means the list departs from every view this rail offers.
@@ -256,11 +153,15 @@ export function ListTable<Row>({
   // which chips there are must see it. Reading `chips` alone once made picking
   // Unassigned send `owner=unassigned:true` instead of `unassigned=true`, and
   // the server answered the whole list.
-  const allChips: readonly ListChip[] = [
-    ...chips.map((chip) => translateChip(chip, t)),
-    ...dataChips,
-    ...custom.chips,
-  ];
+  const allChips = groupedChips(
+    [
+      ...chips.map((chip) => translateChip(chip, t)),
+      ...dataChips,
+      ...custom.chips,
+    ],
+    filterGroups,
+    t,
+  );
   // Keyed on the filters, which are what the list reads. The table treats a
   // new `chosen` identity as the reader narrowing the list and resets to
   // page 1. So this identity must change only when the answer changes.
@@ -380,6 +281,14 @@ export function ListTable<Row>({
       ...prev,
       filters: pickedFilters(allChips, prev.filters, key, value),
     }));
+  const { quick, stated } = quickFilterRow(
+    quickFilters,
+    allChips,
+    query.filters,
+    railViews[view]?.filters,
+    t,
+    (next) => setQuery((prev) => ({ ...prev, filters: next(prev.filters) })),
+  );
 
   return (
     <ListSurface<Row>
@@ -394,8 +303,10 @@ export function ListTable<Row>({
       emptyLine={emptyLine}
       emptyAction={emptyAction}
       action={action}
+      more={more}
       refusal={refusal}
       caption={caption ? t(caption) : undefined}
+      banner={banner}
       footer={footer}
       tools={tools}
       lead={lead}
@@ -404,11 +315,14 @@ export function ListTable<Row>({
       changed={changed}
       saveView={withOpenedView(saveView, openedView)}
       notice={notice}
+      quick={quick}
+      stated={stated}
       search={
         searchable
           ? {
               value: localSearch,
               answered: query.q,
+              placeholder: searchHint && t(searchHint),
               onChange: (next) => {
                 typed.current = next;
                 setLocalSearch(next);
@@ -472,7 +386,8 @@ export function ListTable<Row>({
       bodyEmpty={bodyEmpty}
       bodyCount={bodyCount}
       countScope={countScope}
-      selection={selection}
+      // A seat that may not write has no bulk verb, so no row takes a tick.
+      selection={seatRefused === undefined ? selection : undefined}
       pending={isPending}
       problem={
         failure && (

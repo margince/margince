@@ -1,18 +1,12 @@
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { openingCase } from "../format/collate";
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import type { Locale } from "../i18n/locale";
-import { useNarrowViewport } from "../lib/viewport";
-import { OverflowMenu } from "./atoms";
+import type { QuickFilter } from "./filterpills";
+import { countSays, HeadActions, type PageRange } from "./listhead";
 import { useCloseOnEscape, useCloseOnOutsideClick } from "./listmenu";
+import type { ListSearchControl } from "./listsearch";
 import {
   type ListChip,
   type ListView,
@@ -77,8 +71,10 @@ export function ListSurface({
   count,
   holdCount = false,
   action,
+  more,
   refusal,
   caption,
+  banner,
   search,
   sort,
   sortOptions = [],
@@ -95,6 +91,9 @@ export function ListSurface({
   lead,
   saveView,
   notice,
+  quick,
+  stated,
+  bulk,
   children,
   footer,
 }: Readonly<{
@@ -138,6 +137,11 @@ export function ListSurface({
   /** The one primary action for this surface, e.g. "New contact". */
   action?: ReactNode;
   /**
+   * Every other head verb, and a link to a page beside the list: behind ⋯, so
+   * the head shows one verb.
+   */
+  more?: ReactNode;
+  /**
    * Why the head's action is refused: one line under the head, so the head
    * keeps one row. A refused verb names it by `refusal.id`, as `CreateAction`'s
    * `refusalId`.
@@ -149,8 +153,10 @@ export function ListSurface({
    * and repeating it here would title the surface twice.
    */
   caption?: ReactNode;
+  /** A note about the whole list that the reader can dismiss, a `Callout`, under the head. */
+  banner?: ReactNode;
   /** Omit for a list whose GET has no `q` param; the box is then not rendered. */
-  search?: { value: string; onChange: (next: string) => void };
+  search?: ListSearchControl;
   chips?: readonly ListChip[];
   chosen?: Readonly<Record<string, string>>;
   /** Called with "" to clear. */
@@ -190,6 +196,15 @@ export function ListSurface({
    * could not get: a failed saved-views read, with its Retry.
    */
   notice?: ReactNode;
+  /** One-press shortcuts into `chips`, in a row under the search. */
+  quick?: readonly QuickFilter[];
+  /** The filters the head states; see `Toolbar`. */
+  stated?: Readonly<Record<string, string>>;
+  /**
+   * The bar of verbs over the rows ticked now, drawn in the search's row, so
+   * ticking a row moves no row. A list too short for a toolbar gets one for it.
+   */
+  bulk?: ReactNode;
   /** The body: a scrolling table, a Kanban board, whatever this surface holds. */
   children: ReactNode;
   /** Under the body — the table's pager, or nothing at all. */
@@ -204,7 +219,7 @@ export function ListSurface({
   );
   // A list can turn short under an open panel. It keeps its toolbar until the
   // panel closes, so the panel never vanishes under the reader.
-  const chromeless = closed || (bare && openMenu === null);
+  const chromeless = closed || (bare && openMenu === null && !bulk);
   const tabs = closed ? [] : views;
   const root = useRef<HTMLDivElement>(null);
   const focused = useRef<Element | null>(null);
@@ -236,7 +251,7 @@ export function ListSurface({
 
   return (
     <div className="lt" ref={root}>
-      {(!chromeless || title || tabs.length > 0 || action) && (
+      {(!chromeless || title || tabs.length > 0 || action || more) && (
         <div className="lt-head">
           {title && (
             // Out of the tab order; a press that takes its own button away
@@ -254,7 +269,7 @@ export function ListSurface({
           )}
           <div className="lt-head-end">
             {!chromeless && <HeadCount hold={holdCount}>{count}</HeadCount>}
-            <HeadActions>{action}</HeadActions>
+            <HeadActions primary={action} more={more} />
           </div>
         </div>
       )}
@@ -265,6 +280,7 @@ export function ListSurface({
         </p>
       )}
       {caption && <p className="lt-caption">{caption}</p>}
+      {banner && <div className="lt-banner">{banner}</div>}
 
       {!chromeless && (
         <Toolbar
@@ -284,6 +300,9 @@ export function ListSurface({
           lead={lead}
           saveView={saveView}
           notice={notice}
+          quick={quick}
+          stated={stated}
+          bulk={bulk}
           openMenu={openMenu}
           setOpenMenu={setOpenMenu}
         />
@@ -300,96 +319,6 @@ export function ListSurface({
     </div>
   );
 }
-
-/**
- * A list header's verbs, folded into ONE menu once the row stops holding them.
- *
- * The SAME nodes move into the menu; nothing is rendered twice. That is what
- * `OverflowMenu` is for — it takes the caller's own controls as children and
- * never unmounts them once they are up, so a verb that opens a dialog still has
- * somewhere to hand focus back to. A second, hidden copy of every verb would
- * give a screen reader two controls of one name and mount every dialog twice.
- *
- * `keepMounted`, and it is load-bearing rather than a hint: the menu otherwise
- * defers its children to the first open, and a header verb that reads its
- * opening state once at mount is then dead — `#/deals/new` opened no create
- * dialog at all below this width, and pressing the menu opened one nobody had
- * asked for. One menu per page and a handful of buttons in it, so there is
- * nothing to defer here anyway.
- *
- * It reads the VIEWPORT rather than the header's own box: a container query
- * cannot move an element into a menu, and measuring the row would mean laying
- * it out overflowing first and then reflowing it, which a reader sees.
- */
-function HeadActions({ children }: Readonly<{ children: ReactNode }>) {
-  const t = useT();
-  const narrow = useNarrowViewport();
-  const verbs = narrow ? (
-    <OverflowMenu label={t("list.headActions")} glyphs="action" keepMounted>
-      {children}
-    </OverflowMenu>
-  ) : (
-    children
-  );
-  return children ? <span className="lt-actions">{verbs}</span> : null;
-}
-
-/**
- * The count sentence: the one thing on the header row that gives way, since the
- * tabs and verbs are what a reader presses (listtable.css `.lt-head-end`). It
- * arrives as a node, so the truncation tip reads the words the node rendered.
- */
-function HeadCount({
-  hold,
-  children,
-}: Readonly<{ hold: boolean; children: ReactNode }>) {
-  const says =
-    children !== undefined && children !== null && children !== false;
-  // A first load holds the line, since most lists have rows to count.
-  const [held, setHeld] = useState(true);
-  if (!hold && held !== says) {
-    setHeld(says);
-  }
-  const [text, setText] = useState("");
-  const tip = useTruncationTooltip<HTMLSpanElement>(text);
-  useEffect(() => setText(tip.ref.current?.textContent ?? ""));
-  if (!says && !(hold && held)) {
-    return null;
-  }
-  return (
-    <span className="lt-count" ref={tip.ref} {...tip.trigger}>
-      {children}
-      {tip.tip}
-    </span>
-  );
-}
-
-/** The table's range line, or none while it is pending or has nothing to say. */
-export function rangeLine(
-  pending: boolean,
-  line: ComponentProps<typeof CountLine>,
-): ReactNode {
-  return !pending && countSays(line.total, line.sortedBy) ? (
-    <CountLine {...line} />
-  ) : undefined;
-}
-
-/** Whether `CountLine` has words: rows to count, or an order to name. */
-export function countSays(total: number, sortedBy?: string): boolean {
-  return total > 0 || Boolean(sortedBy);
-}
-
-/** The rows on screen out of the set, and whether the set is only the rows loaded. */
-export type PageRange = Readonly<{
-  first: number;
-  last: number;
-  total: number;
-  /**
-   * The server holds pages past the ones counted. `total` is then how many rows
-   * have been LOADED, not how many exist, and the words say which it is.
-   */
-  more?: boolean;
-}>;
 
 /** "26-50 of 1,024", as the count line and the pager both say it. */
 export function rangeText(
@@ -450,5 +379,35 @@ export function CountLine({
       {counted}
       {order && (counted ? `, ${order}` : openingCase(order, locale))}
     </>
+  );
+}
+
+/**
+ * The count sentence: the one thing on the header row that gives way, since the
+ * tabs and verbs are what a reader presses (listtable.css `.lt-head-end`). It
+ * arrives as a node, so the truncation tip reads the words the node rendered.
+ */
+function HeadCount({
+  hold,
+  children,
+}: Readonly<{ hold: boolean; children: ReactNode }>) {
+  const says =
+    children !== undefined && children !== null && children !== false;
+  // A first load holds the line, since most lists have rows to count.
+  const [held, setHeld] = useState(true);
+  if (!hold && held !== says) {
+    setHeld(says);
+  }
+  const [text, setText] = useState("");
+  const tip = useTruncationTooltip<HTMLSpanElement>(text);
+  useEffect(() => setText(tip.ref.current?.textContent ?? ""));
+  if (!says && !(hold && held)) {
+    return null;
+  }
+  return (
+    <span className="lt-count" ref={tip.ref} {...tip.trigger}>
+      {children}
+      {tip.tip}
+    </span>
   );
 }

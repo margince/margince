@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { isRealCalendarDay } from "../format/calendarday";
+import { isRealCalendarDay, shiftCalendarDay } from "../format/calendarday";
 import { fiscalQuarter } from "./fiscalquarter";
 import { problemFieldErrorsOf } from "./problem";
 
@@ -19,6 +19,16 @@ export const VALUE_DIAL = "value";
 /** The probability dial: a "min..max" pair of whole percents, 0 to 100. */
 export const WIN_PROBABILITY_DIAL = "win_probability";
 export const THIS_QUARTER = "this_quarter";
+/** The calendar month holding today, held as a word like THIS_QUARTER. */
+export const THIS_MONTH = "this_month";
+/** Every day before today: an open deal there is past its expected close. */
+export const BEFORE_TODAY = "before_today";
+
+const CLOSE_DAY_WORDS: ReadonlySet<string> = new Set([
+  THIS_QUARTER,
+  THIS_MONTH,
+  BEFORE_TODAY,
+]);
 
 const RANGE_SEPARATOR = "..";
 
@@ -82,20 +92,35 @@ export function parsePercentRange(
   return parseNumberRange(value, PERCENT);
 }
 
-/** The dial's value as a day range, with THIS_QUARTER counted from `today`. */
+/** The dial's value as a day range, with a word counted from `today`. */
 export function closeDayRange(
   value: string | undefined,
   today: string,
   fiscalStartMonth: number,
 ): DayRange | undefined {
-  return value === THIS_QUARTER
-    ? fiscalQuarter(today, fiscalStartMonth)
-    : parseDayRange(value);
+  switch (value) {
+    case THIS_QUARTER:
+      return fiscalQuarter(today, fiscalStartMonth);
+    case THIS_MONTH:
+      return calendarMonthOf(today);
+    case BEFORE_TODAY:
+      return { to: shiftCalendarDay(today, -1) };
+    default:
+      return parseDayRange(value);
+  }
+}
+
+function calendarMonthOf(day: string): Readonly<{ from: string; to: string }> {
+  const first = `${day.slice(0, 8)}01`;
+  const nextFirst = shiftCalendarDay(first, 31).slice(0, 8);
+  return { from: first, to: shiftCalendarDay(`${nextFirst}01`, -1) };
 }
 
 /** Whether a stored dial value is one the list can send. */
 export function admitCloseDay(value: string | undefined) {
-  return value === THIS_QUARTER || parseDayRange(value) ? value : undefined;
+  return (value && CLOSE_DAY_WORDS.has(value)) || parseDayRange(value)
+    ? value
+    : undefined;
 }
 
 export function admitValueRange(value: string | undefined) {

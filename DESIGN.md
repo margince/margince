@@ -910,6 +910,12 @@ and verbs with the more button. It has five readings where the page has figures,
 - **Ask Margince**: the ask field, an answer as a pane like the 360 with its citations, the two-tier
   contract, and the passport steps;
 - the **Project 360**;
+- the **record lists**: the name, the view tabs and a count in secondary ink ("153 contacts · sorted
+  by Name") share one row. The one filled verb ends it,
+  and every other verb waits behind the more button before it. Under it, one toolbar row: the search,
+  Board | Table where a list has both, and View at the row's end. Quick filters, where a list has
+  them, sit under the toolbar as pills. Ticked rows put the bulk bar in the toolbar's place, at its
+  height, with two or three verbs and the rest behind More;
 - **Filters & views**: a library of saved views and lists in two panels, **Mine** and **Shared
   with me**, on one set of columns. Search and record-type pills sit above them. A filter is built
   on its own page, the predicate tree beside the records it finds;
@@ -937,6 +943,7 @@ The primitives in the catalog keep their names and `props`; this is how each one
 | `StatCard` | The **reading card**: the ground of its level with its hairline and an 8px corner, 138px tall. The eyebrow is its label, with the basis as words with a dotted underline at the end of the label. The figure is at 26px in the display face, tabular (down to 20px where five share a small row). The basis is at 12.5px at the foot. |
 | `FieldGrid` / `FieldRow` | The field row in the details panel: a 96px label with its glyph in `--ink3`, the value in `--ink`, "Add …" in `--ink4` when empty, and the dotted evidence underline when a machine read it. |
 | `ListTable` / `DataTable` | 44px rows; hairlines between rows; figures aligned right. Edge to edge inside its zone. A `ListTable` header is 12px 500 in `--textSecondary`, on one line, cut short with "…"; lines between columns show only in **Compact** rows; the name in the identity cell is 500 beside a 24px chip; a ticked row takes an accent tint. |
+| `QuickFilters` | Outlined pills under a list's toolbar, one per set of filters. A pressed pill takes the inset ground, the control's line and a leading tick, so the state never rests on colour alone. 44px tall on a touch screen. |
 | `RecordTabs` | Quiet: the open tab in `--ink` with a 2px accent underline, a neutral one on hover and never a fill; counts as plain tabular figures at the small body size. The page decides the rule under the strip: a record page draws one hairline across its column. |
 | `SegmentedControl` | `--bg3` track, the pressed part white on the resting shadow, 12px. |
 | `Modal` | White, `--r-lg` (8px) radius, `--shadow-pop`, a scrim of `rgba(24,24,27,.4)`. Five intents, each one a fixed width, but never wider than the glass: a confirm at 440px, a form at 600px, a drawer at 560px, a reading drawer at 880px, and the lightbox at 1240px. The drawers come in from the right with the same surface. On a phone a confirm stays a card over the scrim, and the rest become a full-screen sheet. On a desktop, a form, or a drawer with no bands whose body is one form stack followed by its action row, scrolls that stack, so the title and the actions stay put. A drawer with bands scrolls its body between its head and foot. |

@@ -43,7 +43,7 @@ describe("CompaniesScreen — search/sort/pagination (P-14)", () => {
 
     vi.useFakeTimers();
     try {
-      fireEvent.change(screen.getByPlaceholderText("Search"), {
+      fireEvent.change(screen.getByLabelText("Search"), {
         target: { value: "brandt" },
       });
       act(() => {
@@ -208,7 +208,8 @@ describe("CompaniesScreen — whose account each row is", () => {
     await waitFor(() =>
       expect(screen.getByText("Brandt Automotive GmbH")).toBeTruthy(),
     );
-    expect(screen.getByText("Unassigned")).toBeTruthy();
+    const row = screen.getByRole("row", { name: /Brandt Automotive GmbH/ });
+    expect(within(row).getByText("Unassigned")).toBeTruthy();
   });
 });
 

@@ -125,9 +125,7 @@ describe("the deals board's counts", () => {
     );
     render(<DealsScreen />);
 
-    expect(
-      await screen.findByText("1-2 of 2 loaded in Sales"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("2 loaded in Sales")).toBeInTheDocument();
   });
 
   // A zero over a column still reading would say the stage is empty.
@@ -202,9 +200,7 @@ describe("the deals board's counts", () => {
     );
     render(<DealsScreen />);
 
-    expect(
-      await screen.findByText("1-2 of 2 loaded in Sales"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("2 loaded in Sales")).toBeInTheDocument();
   });
 
   // The cards a failed re-read left may no longer be all the column holds.
@@ -231,9 +227,7 @@ describe("the deals board's counts", () => {
 
     expect(await within(column("s1")).findByRole("alert")).toBeTruthy();
     expect(within(column("s1")).getByText("Fleet one")).toBeTruthy();
-    expect(
-      await screen.findByText("1-2 of 2 loaded in Sales"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("2 loaded in Sales")).toBeInTheDocument();
   });
 });
 

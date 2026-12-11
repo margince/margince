@@ -138,6 +138,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: end;
+  /* A reading about the rows, below the tabs and verbs a reader presses. */
+  color: var(--textSecondary);
 }
 
 .lt-actions {
@@ -162,6 +164,11 @@
   padding: var(--space-2) var(--space-4);
 }
 .lt-caption {
+  border-bottom: 1px solid var(--borderSubtle);
+}
+/* A dismissable note about the list, a band under the head like the caption. */
+.lt-banner {
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--borderSubtle);
 }
 
@@ -251,7 +258,19 @@
   background: currentColor;
 }
 
-.lt-applied {
+/* Table or Board, beside the search from a tablet up (`Toolbar`). */
+.lt-layout {
+  flex: none;
+}
+
+/* View keeps the row's end whether or not a search stands before it, so it
+   is where a reader left it on every list. */
+.lt-tools > .lt-menu-wrap:has(.lt-vtrigger) {
+  margin-inline-start: auto;
+}
+
+.lt-applied,
+.lt-quick {
   flex: 1 1 100%;
   min-inline-size: 0;
 }
@@ -452,6 +471,10 @@
 .lt-frow > .lt-menu-wrap:has(> .lt-frow-more) {
   margin-inline-start: calc(-1 * var(--controlHeight));
 }
+/* A flag row has no value to draw over, so its "⋮" follows the name. */
+.lt-frow-flag > .lt-menu-wrap:has(> .lt-frow-more) {
+  margin-inline-start: 0;
+}
 .lt-frow-seg.lt-frow-value {
   min-inline-size: 0;
   padding-block: var(--space-1);
@@ -615,6 +638,13 @@
 /* The attribute search, at the top of the Filter button's first step. Full
  * width of the menu rather than the fixed 180px of the search box in the
  * toolbar itself — this one has no icon competing for the space. */
+/* A heading over a group of filters, in the menu's caption voice. */
+.lt-fgroup {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1) var(--space-3);
+  color: var(--textSecondary);
+}
+
 .lt-fsearch {
   display: block;
   padding: var(--space-1) var(--space-2);
@@ -1765,17 +1795,20 @@
      The rules that do it are in the 1100px block above, which covers this
      width too. */
 
-  /* The applied filters are ONE line that scrolls sideways, each row whole. */
+  /* The quick filters and the applied filters are each ONE line that scrolls
+     sideways, each pill and row whole. */
   .lt-applied {
     position: relative;
   }
-  .lt-applied-rows {
+  .lt-applied-rows,
+  .lt-quick > .filterpills {
     position: relative;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .lt-applied-rows::-webkit-scrollbar {
+  .lt-applied-rows::-webkit-scrollbar,
+  .lt-quick > .filterpills::-webkit-scrollbar {
     display: none;
   }
   .lt-applied .lt-frow {
@@ -1945,7 +1978,25 @@
   min-inline-size: 9rem;
 }
 
-/* Select all and Clear sit at the bar's far end, apart from the verbs. */
+/* In the toolbar the bar takes the search's row and its height, so ticking a
+   row moves no row; it needs no edge of its own there. */
+.lt-bulkbar-row {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+  min-block-size: var(--controlHeight);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  margin-bottom: 0;
+}
+@media (min-width: 721px) {
+  .lt-bulkbar-row {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Select all sits at the bar's far end, apart from the verbs. */
 .lt-bulkall {
   display: inline-flex;
   align-items: center;
@@ -2059,6 +2110,13 @@
   }
 }
 
+/* The search's place in a list still loading its code (`ListSkeleton`). */
+.lt-skeleton-search {
+  inline-size: min(20rem, 100%);
+  block-size: var(--controlHeight);
+  border-radius: var(--r-control);
+}
+
 /* An empty short list says so in one sentence, a band of the surface like its
    caption, on the surface's own ground. */
 .lt-emptyline {
@@ -2078,6 +2136,9 @@
   .lt-vtrigger,
   .lt-vtab,
   .lt-frow,
+  .lt-frow-more,
+  .lt-vtoggle-alone,
+  .lt-quick .filterpill,
   .lt-pager button,
   .lt-tools .select-control.input,
   .lt-tools input.input,

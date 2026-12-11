@@ -24,6 +24,7 @@ import {
   type ListReach,
   ListTable,
   listFetchLimit,
+  type QuickFilterSpec,
   useListQuery,
   useTagChips,
 } from "../../components/listquery";
@@ -77,8 +78,17 @@ import { companyTypeLabel, useCompanyTypeDirectory } from "./companytypes";
 import { displayHost } from "./companywebsite";
 
 // The stages of an account we deliver for, in funnel order. The Customers tab and
-// the Lifecycle option that names them hold the same value, so the two agree.
+// the Lifecycle option hold this value under one name, so the two agree.
 const DELIVERING = ["onboarding", "live", "customer"].join(",");
+
+const COMPANY_QUICK_FILTERS: readonly QuickFilterSpec[] = [
+  {
+    label: labelFor(DORMANCY_LABELS, "dormant"),
+    filters: { dormancy: "dormant" },
+  },
+  { label: "company.quickPartners", filters: { relationship_type: "partner" } },
+  { label: "list.filterOwnerUnassigned", filters: { unassigned: "true" } },
+];
 
 // The address holds one stage, or several comma-joined. One goes as `status`,
 // several as `status_any`. A value that names no stage is dropped, not sent.
@@ -238,37 +248,33 @@ export function CompaniesScreen({
           />
         }
         refusal={refusal}
+        more={
+          <Button
+            action="open"
+            onClick={() => navigate({ screen: "partners" })}
+          >
+            {t("nav.partners")}
+          </Button>
+        }
+        searchHint="companies.searchHint"
         action={
-          <>
-            <Button
-              action="open"
-              onClick={() => navigate({ screen: "partners" })}
-            >
-              {t("nav.partners")}
-            </Button>
-            <CreateAction
-              label={t("create.company")}
-              requires={{ object: "company", action: "create" }}
-              refusalId={refusal?.id}
-              invalidate="companies"
-              screen="companies"
-              listCreate={{ open: startCreating }}
-              create={(values, rows, key) =>
-                createCompany(values, rows, cf.toBody(values), t, key)
-              }
-              resolveExisting={(_code, id) => ({ screen: "companies", id })}
-              onCreated={(company) => {
-                offerDomainContacts(queryClient, company);
-                void announceCompanyDuplicates(
-                  queryClient,
-                  toast,
-                  t,
-                  company.id,
-                );
-              }}
-              fields={[...companyCreateFields(t, locale), ...cf.formFields]}
-            />
-          </>
+          <CreateAction
+            label={t("create.company")}
+            requires={{ object: "company", action: "create" }}
+            refusalId={refusal?.id}
+            invalidate="companies"
+            screen="companies"
+            listCreate={{ open: startCreating }}
+            create={(values, rows, key) =>
+              createCompany(values, rows, cf.toBody(values), t, key)
+            }
+            resolveExisting={(_code, id) => ({ screen: "companies", id })}
+            onCreated={(company) => {
+              offerDomainContacts(queryClient, company);
+              void announceCompanyDuplicates(queryClient, toast, t, company.id);
+            }}
+            fields={[...companyCreateFields(t, locale), ...cf.formFields]}
+          />
         }
         columns={[
           {
@@ -473,6 +479,7 @@ export function CompaniesScreen({
             })),
           },
         ]}
+        quickFilters={COMPANY_QUICK_FILTERS}
         dataViews={savedViews}
         // The two cuts carry no sort, so the reader's own order survives the
         // change of tab.
