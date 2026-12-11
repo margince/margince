@@ -281,14 +281,15 @@ export function ListTable<Row>({
       ...prev,
       filters: pickedFilters(allChips, prev.filters, key, value),
     }));
-  const { quick, stated } = quickFilterRow(
-    quickFilters,
-    allChips,
-    query.filters,
-    railViews[view]?.filters,
+  const { quick, stated } = quickFilterRow({
+    specs: quickFilters,
+    chips: allChips,
+    filters: query.filters,
+    litTab: railViews[view]?.filters,
     t,
-    (next) => setQuery((prev) => ({ ...prev, filters: next(prev.filters) })),
-  );
+    onFilters: (next) =>
+      setQuery((prev) => ({ ...prev, filters: next(prev.filters) })),
+  });
 
   return (
     <ListSurface<Row>

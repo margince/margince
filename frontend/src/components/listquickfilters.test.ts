@@ -53,14 +53,14 @@ function row(
   litTab?: Readonly<Record<string, string>>,
 ) {
   const next: Record<string, string>[] = [];
-  const drawn = quickFilterRow(
-    [OVERDUE, UNASSIGNED, STALLED],
-    CHIPS,
+  const drawn = quickFilterRow({
+    specs: [OVERDUE, UNASSIGNED, STALLED],
+    chips: CHIPS,
     filters,
     litTab,
     t,
-    (step) => next.push(step(filters)),
-  );
+    onFilters: (step) => next.push(step(filters)),
+  });
   return { ...drawn, next };
 }
 

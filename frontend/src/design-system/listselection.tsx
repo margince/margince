@@ -275,8 +275,8 @@ export function ListBulkBar<Row>({
   );
 }
 
-// Escape belongs first to whatever is open over the list. A menu, a picker or
-// a dialog takes its own Escape; only a key nothing else answers clears.
+// Escape clears only while the reader is in this list, or nowhere at all.
+// A menu of the head or toolbar, or a dialog, takes its own Escape first.
 function useClearOnEscape(
   bar: RefObject<HTMLElement | null>,
   clear: () => void,
@@ -289,7 +289,8 @@ function useClearOnEscape(
         event.key !== "Escape" ||
         event.defaultPrevented ||
         !list ||
-        list.querySelector('[aria-expanded="true"]') ||
+        !focusIsIn(list) ||
+        list.querySelector(':is(.lt-head, .lt-tools) [aria-expanded="true"]') ||
         coveredByDialog(list)
       ) {
         return;
@@ -299,4 +300,9 @@ function useClearOnEscape(
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [bar]);
+}
+
+function focusIsIn(list: Element): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body || list.contains(active);
 }

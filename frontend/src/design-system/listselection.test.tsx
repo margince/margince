@@ -32,6 +32,7 @@ function PagedList({
   counted = false,
   reported,
   inFlight,
+  searched = false,
 }: Readonly<{
   total: number;
   perRead: number;
@@ -45,6 +46,8 @@ function PagedList({
   reported?: number;
   /** Holds each read until the test lets it land, as a network does. */
   inFlight?: (() => void)[];
+  /** The list has a search box, which the bulk bar stands in for. */
+  searched?: boolean;
 }>) {
   const all = testRows(total);
   const [held, setHeld] = useState(perRead);
@@ -63,6 +66,11 @@ function PagedList({
       onLoadMore={() => (inFlight ? inFlight.push(land) : land())}
       body={body}
       onRowClick={onRowClick}
+      search={
+        searched
+          ? { value: "", answered: "", onChange: () => undefined }
+          : undefined
+      }
       action={
         <button type="button" onClick={() => setNarrowed(!narrowed)}>
           Narrow
@@ -74,7 +82,14 @@ function PagedList({
         selectable,
         onChange: chosen.onChange,
         label: (row) => `Select ${row.name}`,
-        bar: <span>{chosen.selected.size} chosen</span>,
+        bar: (
+          <>
+            <span>{chosen.selected.size} chosen</span>
+            <button type="button" onClick={chosen.clear}>
+              Archive
+            </button>
+          </>
+        ),
       }}
     />
   );
@@ -264,6 +279,56 @@ describe("selecting every row of a list", () => {
       expect(screen.queryByText(/chosen/)).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("button", view)).toBeInTheDocument();
+  });
+
+  it("hands focus to the search when ✕ takes the bar away", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} searched />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.click(screen.getByRole("button", { name: clearSelection }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("searchbox", { name: "Search" }),
+      ),
+    );
+  });
+
+  it("hands focus to the search when a verb empties the selection", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} searched />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.click(screen.getByRole("button", { name: "Archive" }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("searchbox", { name: "Search" }),
+      ),
+    );
+  });
+
+  it("hands focus to View when a list with no search loses its bar", async () => {
+    const user = userEvent.setup();
+    render(<PagedList total={10} perRead={10} />);
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    await user.click(screen.getByRole("button", { name: clearSelection }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: viewMenuName() }),
+      ),
+    );
+  });
+
+  it("keeps the selection when Escape is pressed outside the list", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <PagedList total={10} perRead={10} />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Select Row 01" }));
+    screen.getByRole("button", { name: "Elsewhere" }).focus();
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("1 chosen")).toBeInTheDocument();
   });
 
   it("adds no row past the limit by hand, and still lets one be unticked", async () => {

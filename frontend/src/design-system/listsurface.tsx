@@ -231,9 +231,14 @@ export function ListSurface({
     element?.addEventListener("focusin", remember);
     return () => element?.removeEventListener("focusin", remember);
   }, []);
-  // The toolbar and the bare switch swap whole, so focus taken with one goes
-  // to the other's control for the same dials.
+  const bulkShown = Boolean(bulk);
+  const barWasShown = useRef(bulkShown);
+  // The toolbar, the bare switch and the bulk bar swap whole. Focus taken with
+  // one lands on what replaced it: the switch and View for each other, and the
+  // search (else View) for the bulk bar.
   useEffect(() => {
+    const barClosed = barWasShown.current && !bulkShown;
+    barWasShown.current = bulkShown;
     const lost = focused.current;
     if (
       lost === null ||
@@ -243,11 +248,9 @@ export function ListSurface({
       return;
     }
     root.current
-      ?.querySelector<HTMLElement>(
-        chromeless ? ".lt-tools .lt-vtoggle" : ".lt-tools .lt-vtrigger",
-      )
+      ?.querySelector<HTMLElement>(rescueOf(chromeless, barClosed))
       ?.focus();
-  }, [chromeless]);
+  }, [chromeless, bulkShown]);
 
   return (
     <div className="lt" ref={root}>
@@ -410,4 +413,11 @@ function HeadCount({
       {tip.tip}
     </span>
   );
+}
+
+function rescueOf(chromeless: boolean, barClosed: boolean): string {
+  if (chromeless) return ".lt-tools .lt-vtoggle";
+  return barClosed
+    ? ".lt-tools :is(.lt-search-input, .lt-vtrigger)"
+    : ".lt-tools .lt-vtrigger";
 }

@@ -112,13 +112,13 @@ export type ListTableProps<Row> = Readonly<{
   more?: ReactNode;
   /** The head's refusal line: ListSurface's `refusal`. */
   refusal?: ListRefusal;
+  /** A dismissable note under the head; see `ListSurface`. */
+  banner?: ReactNode;
   /**
    * A standing note about what this list is, when the list needs one. The
    * screen's name is not it: the shell already says which screen you are on,
    * and repeating it here would title the surface twice.
    */
-  /** A dismissable note under the head; see `ListSurface`. */
-  banner?: ReactNode;
   caption?: ReactNode;
   /** An aggregate row under the table, e.g. a count and a total value. */
   footer?: ReactNode;

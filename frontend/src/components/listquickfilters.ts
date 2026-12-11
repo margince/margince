@@ -64,29 +64,27 @@ export function toggledQuickFilter(
 }
 
 /**
- * The filters the list's head already says: the lit tab's and each pressed
- * quick filter's. An applied row that only repeats one of them is not drawn,
- * and the View panel still lists it.
+ * The quick filters a list draws, and what its head states with them: the lit
+ * tab's filters and each pressed quick filter's. An applied row that only
+ * repeats one of them is not drawn, and the View panel still lists it.
+ * `onFilters` takes the filters a press leaves, from the filters it was
+ * pressed on.
  */
-export function statedByHead(
-  litTab: Readonly<Record<string, string>> | undefined,
-  pressed: readonly Readonly<Record<string, string>>[],
-): Readonly<Record<string, string>> {
-  return Object.assign({}, litTab, ...pressed);
-}
-
-/**
- * The quick filters a list draws, and what its head states with them. `onFilters`
- * takes the filters a press leaves, from the filters it was pressed on.
- */
-export function quickFilterRow(
-  specs: readonly QuickFilterSpec[],
-  chips: readonly ListChip[],
-  filters: Filters,
-  litTab: Filters | undefined,
-  t: ReturnType<typeof useT>,
-  onFilters: (next: (prev: Filters) => Record<string, string>) => void,
-): { quick: QuickFilter[]; stated: Filters } {
+export function quickFilterRow({
+  specs,
+  chips,
+  filters,
+  litTab,
+  t,
+  onFilters,
+}: Readonly<{
+  specs: readonly QuickFilterSpec[];
+  chips: readonly ListChip[];
+  filters: Filters;
+  litTab: Filters | undefined;
+  t: ReturnType<typeof useT>;
+  onFilters: (next: (prev: Filters) => Record<string, string>) => void;
+}>): { quick: QuickFilter[]; stated: Filters } {
   const offered = specs.filter((spec) =>
     quickFilterOffered(chips, spec.filters),
   );
@@ -101,9 +99,6 @@ export function quickFilterRow(
       onToggle: () =>
         onFilters((prev) => toggledQuickFilter(chips, prev, spec.filters)),
     })),
-    stated: statedByHead(
-      litTab,
-      pressed.map((spec) => spec.filters),
-    ),
+    stated: Object.assign({}, litTab, ...pressed.map((spec) => spec.filters)),
   };
 }
