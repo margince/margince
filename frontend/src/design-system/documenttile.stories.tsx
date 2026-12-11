@@ -112,10 +112,10 @@ export const Picture: Story = {
     filename: "Photo 2026-12-11 08-45.jpg",
     title: "Photo 2026-12-11 08-45.jpg",
     anchor: {
-      href: "/v1/attachments/photo",
+      href: "/v1/attachments/photo.png",
       download: "Photo 2026-12-11 08-45.jpg",
     },
-    picture: "/v1/attachments/photo",
+    picture: "/v1/attachments/photo.png",
     meta: ["Message attachment", "11 Dec 2026"],
   },
 };

@@ -878,7 +878,7 @@ export const ChatThreadWithFiles: Story = {
                 body: "Mẫu này còn hàng không?",
                 messageFiles: [
                   {
-                    id: "chat-photo",
+                    id: "photo.png",
                     filename: "photo.jpg",
                     content_type: "image/jpeg",
                     byte_size: 48_211,
