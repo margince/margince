@@ -41,7 +41,7 @@ Also called: which AI tool works with Margince, Claude, Codex, Gemini, ChatGPT, 
 
 | Assistant | How we connected it | Jobs done reliably | Can I trust it? |
 |---|---|---:|---|
-| `claude-sonnet-5-5` | Claude Code CLI | 82 of 82 (7 not yet run) | 🟢 Yes |
+| `claude-sonnet-5-5` | Claude Code CLI | 87 of 87 (2 not yet run) | 🟢 Yes |
 | `claude-sonnet-5-5` | Claude Agent SDK | 2 of 2 (87 not yet run) | ⚪ Not enough tested yet |
 | `gemini-4-hydrogen-medium` | Antigravity CLI | 81 of 81 (8 not yet run) | 🟢 Yes |
 | `gpt-5.6-sol` | Codex CLI | 81 of 83 (6 not yet run) | 🟡 Mostly |

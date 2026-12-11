@@ -101,7 +101,8 @@ const (
 	// Raised by 1 for the job registry cases of the read-only period, which read
 	// the unexported registry.
 	// Raised by 1 for the meeting reminder pass's own test file.
-	composeRootTestFiles = 1_949
+	// Raised by 1 for the history file sweep cases, which drive the unexported reaper.
+	composeRootTestFiles = 1_950
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -357,8 +358,9 @@ const (
 	// Raised by 52 test lines for the reminder fault cases, which drive the
 	// unexported reminder pass helper.
 	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
+	// Raised by 69 for the history file sweep cases, which drive the unexported reaper.
 	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
-	composeRootTestLines = 370_571
+	composeRootTestLines = 370_640
 )
 
 // A read under these floors stopped early or read the wrong place, and would

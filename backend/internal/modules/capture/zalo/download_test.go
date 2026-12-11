@@ -10,6 +10,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -81,14 +82,40 @@ func TestOnlyFileAttachmentsAreDownloadable(t *testing.T) {
 func TestTheDefaultHostsAreZalosOwn(t *testing.T) {
 	c := NewClient(nil, "", "")
 	for raw, want := range map[string]bool{
-		"https://f21-zpc.zdn.vn/a":      true,
-		"https://photo-zpl.zadn.vn/a":   true,
-		"https://example.test/a":        false,
-		"https://zdn.vn.example.test/a": false,
-		"http://f21-zpc.zdn.vn/a":       false,
+		"https://f21-zpc.zdn.vn/a":       true,
+		"https://photo-zpl.zadn.vn/a":    true,
+		"https://example.test/a":         false,
+		"https://zdn.vn.example.test/a":  false,
+		"http://f21-zpc.zdn.vn/a":        false,
+		"https://file-stal-8.dlfl.vn/a":  true,
+		"https://do36.dlfl.vn/a":         true,
+		"https://dlfl.vn.example.test/a": false,
 	} {
 		if got := c.cdn.Allows(raw); got != want {
 			t.Errorf("Allows(%q) = %v, want %v", raw, got, want)
 		}
+	}
+}
+
+func TestAFileEventDownloadsFromADefaultHost(t *testing.T) {
+	c := NewClient(nil, "", "")
+	for _, name := range []string{"user_send_file.json", "oa_send_file.json"} {
+		ev, err := Decode(fixture(t, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if raw := ev.Message.Attachments[0].URL; !c.cdn.Allows(raw) {
+			t.Errorf("%s: the default hosts refuse %q", name, raw)
+		}
+	}
+}
+
+func TestARefusedHostIsNamedWithoutTheSignedLink(t *testing.T) {
+	_, err := NewClient(nil, "", "").Download(context.Background(), Attachment{Type: "file", URL: "https://files.example.test/x.pdf?sig=secret"}, 1024)
+	if !errors.Is(err, ErrRejected) {
+		t.Fatalf("got %v, want ErrRejected", err)
+	}
+	if msg := err.Error(); !strings.Contains(msg, `"files.example.test"`) || strings.Contains(msg, "sig=") {
+		t.Errorf("error %q must name the host and leave out the link", msg)
 	}
 }

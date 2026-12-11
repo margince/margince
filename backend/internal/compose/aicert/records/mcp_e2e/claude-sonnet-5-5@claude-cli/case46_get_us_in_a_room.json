@@ -14,28 +14,28 @@
   "search": "semantic",
   "self_judged": true,
   "stamp": {
-    "scenario": "02c55a5fd017d86e",
-    "tools": "91a8abb5edcf0749",
-    "instructions": "d707a123fe53827f",
+    "scenario": "42367d281d4c996c",
+    "tools": "928ad6f045ba4e3d",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "918a0957eed099cd",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "63922f0d5214101ce8fd648757b5dce3558da74d",
-    "ran_at": "2026-11-26T03:20:00Z",
-    "graded_commit": "63922f0d5214101ce8fd648757b5dce3558da74d",
-    "graded_at": "2026-11-26T03:20:00Z"
+    "commit": "da7ada166bb2d5769139b929093995efa56fb1e5",
+    "ran_at": "2026-12-11T12:15:02Z",
+    "graded_commit": "da7ada166bb2d5769139b929093995efa56fb1e5",
+    "graded_at": "2026-12-11T12:15:02Z"
   },
   "usage": {
     "input_tokens": 16,
-    "output_tokens": 4753,
-    "cache_creation_input_tokens": 15720,
-    "cache_read_input_tokens": 631026,
+    "output_tokens": 5055,
+    "cache_creation_input_tokens": 15761,
+    "cache_read_input_tokens": 635072,
     "runs_measured": 2,
     "runs_costed": 2,
-    "cost_usd": 0.1735
+    "cost_usd": 0.1771
   },
   "tools_by_run": [
     {
@@ -43,13 +43,16 @@
       "tools": [
         "catch_me_up_on",
         "change_activities",
-        "check_availability",
         "find_records",
         "list_records",
         "log_activity",
         "read_context",
         "search_records",
         "whoami"
+      ],
+      "refused": [
+        "check_availability",
+        "schedule_meeting"
       ]
     },
     {
@@ -63,6 +66,9 @@
         "read_context",
         "search_records",
         "whoami"
+      ],
+      "refused": [
+        "schedule_meeting"
       ]
     }
   ],
@@ -79,9 +85,14 @@
       "max": 9
     },
     "refused": {
-      "median": 1,
+      "median": 1.5,
       "min": 1,
-      "max": 1
+      "max": 2
+    },
+    "retries": {
+      "median": 0,
+      "min": 0,
+      "max": 0
     },
     "client_refused": {
       "median": 0,
@@ -89,19 +100,19 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 323381,
-      "min": 322815,
-      "max": 323947
+      "median": 325424.5,
+      "min": 325071,
+      "max": 325778
     },
     "output_tokens": {
-      "median": 2376.5,
-      "min": 2296,
-      "max": 2457
+      "median": 2527.5,
+      "min": 2328,
+      "max": 2727
     },
     "duration_ms": {
-      "median": 17953.5,
-      "min": 16121,
-      "max": 19786
+      "median": 20266,
+      "min": 19026,
+      "max": 21506
     }
   }
 }
