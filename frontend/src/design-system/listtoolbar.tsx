@@ -218,5 +218,5 @@ function archivedToggle(archived: Archived, t: Translator): ViewToggle {
 /** Show archived for a list with no View panel, as the panel draws it. */
 export function ArchivedSwitch({ archived }: Readonly<{ archived: Archived }>) {
   const t = useT();
-  return <ToggleRow toggle={archivedToggle(archived, t)} />;
+  return <ToggleRow toggle={archivedToggle(archived, t)} alone />;
 }

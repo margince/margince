@@ -101,7 +101,7 @@ function directionLine(
  * direction and loses everything the delivery says, so it can claim neither
  * that the message went nor that it did not.
  */
-type OutboundState =
+export type OutboundState =
   | NonNullable<EmailSummary["delivery"]>["state"]
   | "unconfirmed"
   | "withheld";
@@ -125,7 +125,9 @@ const OUTBOUND_PHRASE: Record<
 };
 
 // A parked send the provider may have accepted reads as unconfirmed, not as unsent.
-function outboundState(delivery: EmailSummary["delivery"]): OutboundState {
+export function outboundState(
+  delivery: EmailSummary["delivery"],
+): OutboundState {
   if (
     delivery?.state === "parked" &&
     deliveryUnconfirmed(delivery.reason_code)
@@ -144,12 +146,23 @@ function outboundState(delivery: EmailSummary["delivery"]): OutboundState {
 export function troubleReason(
   delivery: EmailSummary["delivery"],
   t: ReturnType<typeof useT>,
+  channelProvider?: string,
 ): string | null {
   if (delivery?.state !== "parked" && delivery?.state !== "bounced") {
     return null;
   }
-  // Only an email activity carries a summary, so a refused credential here is a mailbox's.
-  return deliveryReasonSentence(t, delivery.reason_code);
+  // A mail names no network, so a refused credential there is a mailbox's.
+  return deliveryReasonSentence(t, delivery.reason_code, channelProvider);
+}
+
+/** Why a message did not arrive, drawn the same on a mail row and a chat message. */
+export function DeliveryTrouble({ reason }: Readonly<{ reason: string }>) {
+  return (
+    <span className="emailentry__trouble">
+      <AlertTriangle aria-hidden="true" />
+      {reason}
+    </span>
+  );
 }
 
 /**
@@ -442,12 +455,7 @@ export function EmailEntry({
           not; this is the part a rep can act on, and it is the message the
           park or the bounce was recorded with rather than a phrase invented
           here. */}
-      {row.trouble && (
-        <span className="emailentry__trouble">
-          <AlertTriangle aria-hidden="true" />
-          {row.trouble}
-        </span>
-      )}
+      {row.trouble && <DeliveryTrouble reason={row.trouble} />}
     </>
   );
 

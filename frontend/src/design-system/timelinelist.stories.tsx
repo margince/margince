@@ -730,6 +730,8 @@ export const ExpandMailInsideAThread: Story = {
             partial: false,
             entries: [
               entry("expand-thread-mail", "2026-08-14T15:20:00Z", {
+                // A subject titles the thread, so its words show under it.
+                subject: "Re: Fleet renewal",
                 direction: "inbound",
                 counterparts: "Dana Buyer",
                 emailSummary: {
@@ -769,5 +771,54 @@ export const ExpandMailInsideAThread: Story = {
       throw new Error("Words no longer open the reader");
     await userEvent.click(opener);
     await expect(threadOpenCount).toBe(1);
+  },
+};
+
+// A reply the provider refused reads as not sent, with the reason under it.
+// composed.thread.delivery.test.tsx checks the words; this story shows them.
+export const RefusedChatReplyInAThread: Story = {
+  render: () => {
+    const chat = (
+      id: string,
+      atIso: string,
+      overrides: Partial<TimelineEntry>,
+    ): TimelineEntry =>
+      entry(id, atIso, {
+        kind: "message",
+        counterparts: "Dana Buyer",
+        channelProvider: "whatsapp",
+        provenance: { kind: "connector", connector: "whatsapp" },
+        ...overrides,
+      });
+    return (
+      <ul className="timeline">
+        <ThreadRow
+          zone={ZONE}
+          group={{
+            id: "refused-reply",
+            kind: "thread",
+            partial: false,
+            entries: [
+              chat("refused-reply-out", "2026-08-14T15:21:00Z", {
+                // A chat has no subject, so its newest words title the thread.
+                title: "Yes, we hold the price until Friday.",
+                direction: "outbound",
+                body: "Yes, we hold the price until Friday.",
+                provenance: { kind: "human", self: true },
+                messageDelivery: {
+                  state: "parked",
+                  reason_code: "recipient_not_allowed",
+                },
+              }),
+              chat("refused-reply-in", "2026-08-14T15:20:00Z", {
+                title: "Can you hold the price until Friday?",
+                direction: "inbound",
+                body: "Can you hold the price until Friday?",
+              }),
+            ],
+          }}
+        />
+      </ul>
+    );
   },
 };

@@ -62,13 +62,7 @@ reach features/brief/brief.queue.tsx features/worklist/worklist.address.ts
 reach features/brief/brief.queue.tsx features/worklist/worklist.header.tsx
 reach features/brief/brief.queue.tsx features/worklist/worklist.return.tsx
 reach features/brief/brief.queue.tsx features/worklist/worklist.tsx
-reach features/brief/brief.rail.test.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.readings.honesty.ts features/worklist/worklist.queries.ts
-reach features/brief/brief.readings.meetings.ts features/worklist/worklist.queries.ts
-reach features/brief/brief.readings.sideread.test.tsx features/worklist/worklist.queries.ts
-reach features/brief/brief.readings.test.tsx features/worklist/worklist.queries.ts
-reach features/brief/brief.readings.test.tsx features/worklist/worklist.tsx
-reach features/brief/brief.readings.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.schedule.stories.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.schedule.test.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.schedule.tsx features/worklist/worklist.queries.ts
@@ -214,8 +208,6 @@ reach features/leads/leads.testkit.tsx features/settings/writetohost.tsx
 reach features/leads/leads.tsx features/mail/openemaildrawer.tsx
 reach features/leads/leads.tsx features/records/recordtab.ts
 reach features/leads/leadvocab.rows.tsx features/settings/settingsnav.tsx
-reach features/lists/filterslibrary.tsx features/voice-knowledge/library.css
-reach features/lists/listlibrary.tsx features/voice-knowledge/library.css
 reach features/mail/compose.head.tsx features/projects/projectrecord.ts
 reach features/mail/compose.timeline.test.tsx features/records/timelineactions.tsx
 reach features/mail/composeanchor.ts features/companies/company360.tsx

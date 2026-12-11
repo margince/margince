@@ -54,6 +54,9 @@ Also called: narrow down, refine, facet, filter by.
 ### How do I clear all the filters on a list?
 To clear the filters on a Margince list, delete each filter chip with its **⋮** button → **Delete filter**. Or press **All** in the view tabs. When nothing matches, the list says "No contacts match these filters." (or companies, leads, deals). It shows a **Clear filters** button, which removes every filter at once.
 On the **Mine** tab, an empty list says "No contacts owned by you." with **Show all**, which removes only the owner filter.
+When only a search narrows the list, it says "No contacts match “acme”." with **Clear search**.
+
+A list with nothing in it yet says "No contacts yet." with a link that opens the form for the first one. The link is missing if your role cannot create that record. When a list cannot load, it says "Contacts did not load." with a reference for your administrator and a **Retry** button. If your role cannot read a list, it says "Your role cannot read contacts. An administrator can grant access." and shows no search, tabs or count.
 Also called: reset filters, show everything again, remove filter.
 
 ### How do I see only my records, or the records I own?
@@ -159,7 +162,6 @@ Use **Previous** and **Next**, or a page number, to move through the pages. The 
 Also called: page size, see all records, load more.
 
 ## Archived records on a list
-
 ### How do I see archived records?
 To see archived records in Margince, open the list (**Contacts**, **Companies**, **Leads**, **Deals** or **Projects**) and press **View** → **Show archived**. Archived rows show with the live ones, with an **Archived** mark, until you press **Show archived** again. On **Leads**, disqualified and qualified leads are the archived ones, and the **Status** filter set to **Qualified** or **Disqualified** lists them without **Show archived**. An archived record opens read-only, and **Undo** on its archive entry in its history brings back a contact, company or deal. See [Contacts, companies, leads, deals and projects](records.md).
 Also called: show deleted, find an archived contact, closed records, inactive.
@@ -207,10 +209,10 @@ Also called: team view, shared list, share a filter, share a segment.
 
 **Filters and views** in the sidebar (under **Work**) is the Margince screen for a filter that a list's toolbar cannot build. That means many rules, "any of" instead of "all of", groups inside groups, custom fields, and a colleague other than you. Its filters cover **Contacts**, **Companies**, **Deals** and **Leads**. A filter runs again every time you look, so it always shows the matches of today.
 
-The screen opens on the library of every saved view and list you can use. You can narrow it by search and by record type. A view saved on a list, **Projects** included, opens that list and says which, such as "Saved on the Contacts list". **Mine** holds your saved views and every list you own, whoever can find it. **Shared with me** holds the lists that someone else owns or that have no owner. With Lists off, one group, **Saved views**, holds your views.
+The screen opens on the library of every saved view and list you can use, which you can narrow by search and by record type. A view saved on a list, **Projects** included, opens that list and says which, such as "Saved on the Contacts list". **Mine** holds your saved views and every list you own, whoever can find it. **Shared with me** holds the lists that someone else owns or that have no owner. With Lists off, one group, **Saved views**, holds your views. Each row shows its record type, **Kind** and **Who can find it**, and **Show archived** adds archived lists.
 
 ### How do I build a filter?
-To build a detailed filter in Margince, open **Filters and views** in the sidebar. Press **New filter** and pick **Contacts**, **Companies**, **Deals** or **Leads**.
+To build a detailed filter in Margince, open **Filters and views** in the sidebar. Press **New filter** and pick **Contacts**, **Companies**, **Deals** or **Leads**. With nothing saved yet, the record types show on the screen itself.
 1. The new filter opens with two ways to start. Under **Build it condition by condition**, press **Add condition**.
 2. Pick a field under **Select field**. Then pick how to compare (**is**, **is not**, **is any of**, **contains**…) and the value. A typed value ignores capitals, blanks before or after it, and marks such as the one in "Müller". So **is** "cto" finds "CTO", and **contains** "Muller" finds "Müller", as **Search** does.
 3. Press **Add condition** for more. The **and** between conditions means all of them must match.
@@ -251,7 +253,6 @@ To use a saved view again, press its name in the library. It opens and shows its
 Also called: save a segment, keep an advanced search.
 
 ## Selecting several records
-
 ### How do I select several records at once?
 To select many records in Margince, open **Contacts**, **Companies**, **Leads** or **Deals** as a **Table**. Tick the box at the start of each row. A bar shows above the rows saying "{count} selected", with the actions for that list. Archived rows have no box, and neither do closed deals or qualified and disqualified leads. **Projects** have no way to tick many rows: change those one at a time.
 
@@ -390,7 +391,6 @@ If Margince says "Lists are switched off for this installation.", whoever runs y
 Also called: lists missing, Live Lists not available.
 
 ## Exporting a list
-
 ### How do I export a list to CSV or Excel?
 To export records from Margince, build a filter on **Filters and views**. Press **Export CSV** or **Export JSON** beside the count of **Matching records**. A Live List or Shortlist exports with **Export CSV** beside its name. The **Contacts**, **Companies**, **Deals** and **Leads** screens have no export button.
 1. Open **Filters and views**, press **New filter** and pick **Contacts**, **Companies**, **Deals** or **Leads**.

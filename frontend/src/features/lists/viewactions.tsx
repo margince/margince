@@ -18,7 +18,7 @@ import {
   useSavedViews,
   useSaveView,
   viewNameTaken,
-} from "../../lib/savedviews.queries";
+} from "./savedviews.queries";
 import { viewNameRefusal } from "./viewnamerefusal";
 
 /**

@@ -310,6 +310,9 @@ func TestImportantChangesPostsOnlyAMaterialEmailOutcome(t *testing.T) {
 			t.Fatalf("a deadline change must post once: %q", got)
 		}
 		post := got[0]
+		if strings.Count(post, "https://crm.test/") != 1 || !strings.Contains(post, "Written by Margince · https://crm.test/#/deals/"+r.e.deal.String()+"?entry="+deadline.String()) {
+			t.Errorf("expected a single footer linking the email: %q", post)
+		}
 		for _, want := range []string{"14 March", "1 March", "https://crm.test/#/deals/" + r.e.deal.String()} {
 			if !strings.Contains(post, want) {
 				t.Errorf("post lacks %q: %q", want, post)
@@ -496,7 +499,7 @@ func TestSavedPostingModesKeepTheirMeaning(t *testing.T) {
 		if len(got) != 1 || !strings.Contains(got[0], "Email update: The customer asked about the check-in time.") || strings.Contains(got[0], "Hi Alex") || strings.Contains(got[0], "Check-in") {
 			t.Fatalf("All updates posted the email text instead of its summary: %q", got)
 		}
-		if want := "Open in History: https://crm.test/#/deals/" + r.e.deal.String() + "?entry=" + routine.String(); !strings.Contains(got[0], want) {
+		if want := "Written by Margince · https://crm.test/#/deals/" + r.e.deal.String() + "?entry=" + routine.String(); !strings.Contains(got[0], want) {
 			t.Fatalf("the post does not link the History entry %q: %q", want, got)
 		}
 	})

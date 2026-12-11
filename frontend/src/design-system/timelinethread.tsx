@@ -2,8 +2,17 @@ import { Lock, Send } from "lucide-react";
 import { useId, useState } from "react";
 import { formatNumber } from "../format/format";
 import { type Locale, translatePlural, useLocale, useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { Avatar, Badge, Button } from "./atoms";
-import { attachmentCount, EmailFiles, EmailWords } from "./emailentry";
+import {
+  attachmentCount,
+  DeliveryTrouble,
+  EmailFiles,
+  EmailWords,
+  type OutboundState,
+  outboundState,
+  troubleReason,
+} from "./emailentry";
 import { type ContactOn, withWhom } from "./participants";
 import { type Visibility, VisibilityBadge } from "./visibility";
 import "./composed.css";
@@ -95,6 +104,29 @@ function threadParticipants(
 // says "we" unless the reader logged it themselves. A captured mail names
 // the other side, not which seat sent it. So "you" on a colleague's mail
 // would be a claim the row cannot make.
+// Our message's verb per delivery state, named and bare. A withheld row keeps
+// the verb it had, because it says nothing about the send at all.
+const THREAD_OUTBOUND: Record<
+  OutboundState,
+  readonly [MessageKey, MessageKey]
+> = {
+  pending: ["timeline.thread.sendingTo", "timeline.thread.sending"],
+  sent: ["timeline.thread.sentTo", "timeline.thread.sent"],
+  parked: ["timeline.thread.notSentTo", "timeline.thread.notSent"],
+  unconfirmed: ["timeline.thread.unconfirmedTo", "timeline.thread.unconfirmed"],
+  bounced: ["timeline.thread.bouncedTo", "timeline.thread.bounced"],
+  withheld: ["timeline.thread.sentTo", "timeline.thread.sent"],
+};
+
+// The send behind a message of ours, mail or chat. A withheld message tells
+// none, as the mail row tells none.
+function deliveryOf(entry: TimelineEntry) {
+  if (entry.withheld) {
+    return undefined;
+  }
+  return entry.emailSummary?.delivery ?? entry.messageDelivery ?? undefined;
+}
+
 function messageLead(
   entry: TimelineEntry,
   t: ReturnType<typeof useT>,
@@ -120,12 +152,11 @@ function messageLead(
         ? entry.provenance.author?.display_name
         : undefined;
     const self = entry.provenance.kind === "human" && entry.provenance.self;
+    const [named, bare] = THREAD_OUTBOUND[outboundState(deliveryOf(entry))];
     return {
       actor:
         author ?? (self ? t("timeline.thread.you") : t("timeline.thread.we")),
-      verb: who
-        ? t("timeline.thread.sentTo", { who })
-        : t("timeline.thread.sent"),
+      verb: who ? t(named, { who }) : t(bare),
     };
   }
   // No direction recorded: the row names who it was with, or failing that
@@ -222,6 +253,11 @@ function ThreadMessage({
   const wordsId = useId();
   const dateId = useId();
   const lead = messageLead(entry, t);
+  const trouble = troubleReason(
+    deliveryOf(entry),
+    t,
+    entry.channelProvider ?? undefined,
+  );
   const visibility = messageVisibilityState(entry);
   const onOpen = threadMessageOpener(entry);
   const [now] = useState(() => new Date());
@@ -262,6 +298,7 @@ function ThreadMessage({
             count={entry.withheld ? 0 : entry.commitmentReviewCount}
           />
         </span>
+        {trouble && <DeliveryTrouble reason={trouble} />}
         {showWords && <MessageWords entry={entry} t={t} />}
       </span>
       <span id={dateId} className="tl-msg-when t-num">

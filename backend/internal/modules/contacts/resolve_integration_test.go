@@ -45,6 +45,66 @@ func TestResolveFindsAContactByAClaimedAddress(t *testing.T) {
 	}
 }
 
+// A contact create refuses an address a live lead holds. The check an agent
+// runs before that create names the lead rather than answering "free".
+func TestResolveNamesTheLiveLeadThatHoldsAContactsAddress(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+	lead, _, err := e.store.CreateLead(ctx, CreateLeadInput{
+		FullName: new("Lena Hafen"), Email: new("lena@hafenkontor.example"), Source: "manual",
+	})
+	if err != nil {
+		t.Fatalf("CreateLead: %v", err)
+	}
+
+	out, err := e.store.Resolve(ctx, []ResolveCandidate{
+		{Kind: ResolveContact, Name: "Lena Hafen", Emails: []string{"LENA@hafenkontor.example"}},
+	})
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+
+	if len(out) != 1 || len(out[0].Refs) != 1 {
+		t.Fatalf("got %+v, want one answer naming the lead", out)
+	}
+	ref := out[0].Refs[0]
+	if ref.Kind != ResolveLead || ref.ID.String() != lead.Id.String() || !ref.Exact || ref.MatchedOn != LaneEmail {
+		t.Errorf("ref = %+v, want an exact address hit on lead %s", ref, lead.Id)
+	}
+}
+
+// A lead holding the address does not stop the name match. A caller who cannot
+// read the lead still gets the contact the name names, so the answer tells them
+// nothing about the lead.
+func TestALeadHoldingTheAddressLeavesTheNameMatchStanding(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+	contact, _ := e.seedEmployedContact(ctx, t, "Jane Doe", "jane@acme.example", "Acme GmbH", "acme.example")
+	lead, _, err := e.store.CreateLead(ctx, CreateLeadInput{
+		FullName: new("J. Doe"), Email: new("guess@acme.example"), Source: "manual",
+	})
+	if err != nil {
+		t.Fatalf("CreateLead: %v", err)
+	}
+
+	out, err := e.store.Resolve(ctx, []ResolveCandidate{
+		{Kind: ResolveContact, Name: "Jane Doe", Emails: []string{"guess@acme.example"}},
+	})
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+
+	kinds := map[string]ResolveKind{}
+	for _, ref := range out[0].Refs {
+		kinds[ref.ID.String()] = ref.Kind
+	}
+	if kinds[contact.String()] != ResolveContact || kinds[lead.Id.String()] != ResolveLead {
+		t.Errorf("refs = %+v, want the name-matched contact %s and the lead %s", out[0].Refs, contact.UUID, lead.Id)
+	}
+}
+
 // TWO ADDRESSES NAMING TWO CONTACTS IS A CONTRADICTION, and the read reports both.
 //
 // The ladder ROUTES this — its email lane takes the lowest contact id across

@@ -5,6 +5,7 @@ import { EntityRef } from "../../components/entityref";
 import { ListTable, useListQuery } from "../../components/listquery";
 import {
   createdColumn,
+  EmptyCreateLink,
   lastActivityColumn,
   mineEmptyLine,
   ownerColumn,
@@ -175,6 +176,13 @@ function ContactsList({
         emptyLine={
           mineEmptyLine({ t, state, viewerId, unit: "unit.contacts" }) ??
           sharedEmptyLine({ t, state, unit: "unit.contacts" })
+        }
+        emptyAction={
+          <EmptyCreateLink
+            screen="contacts"
+            requires={{ object: "contact", action: "create" }}
+            label={t("create.contact")}
+          />
         }
         refusal={refusal}
         action={

@@ -2399,8 +2399,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.bandCount_other": "{count} việc",
   "brief.focus.context": "Xem chi tiết",
   "brief.focus.next": "Công việc tiếp theo",
+  "brief.focus.then": "tiếp theo là {task}.",
+  "brief.horizon.split":
+    "{urgent} khẩn · {due} đến hạn hôm nay · {planned} đã lên lịch",
   "brief.queue.back": "Quay lại Danh sách công việc",
+  "brief.queue.lead": "Mọi việc bạn đang có, không chỉ hôm nay.",
   "brief.queue.title": "Danh sách công việc",
+  "brief.horizon.all_one": "Xem tất cả {count} mục trong Danh sách công việc",
+  "brief.horizon.all_other": "Xem tất cả {count} mục trong Danh sách công việc",
+  "brief.horizon.orb": "Mở Danh sách công việc",
   "brief.queue.show": "Xem Danh sách công việc",
   "brief.queue.count_one": "{count} mục trong Danh sách công việc",
   "brief.queue.count_other": "{count} mục trong Danh sách công việc",
@@ -2418,7 +2425,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.schedule.reconnect": "Kết nối lại lịch",
   "brief.schedule.nextAt": "Cuộc họp tiếp theo lúc {time}",
   "brief.schedule.clearRest": "Hôm nay không còn cuộc họp bên ngoài nào",
-  "brief.readings.riskPartial": "Chỉ tính deal đã có giá",
+  "brief.readings.unpriced": "Chưa có giá trị",
   "brief.readings.unpricedCount_one": "{count} deal chưa định giá · không tính",
   "brief.readings.unpricedCount_other":
     "{count} deal chưa định giá · không tính",
@@ -2511,14 +2518,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.changes.undone": "Đã hoàn tác",
   "brief.updates.title": "Cập nhật",
   "brief.task.undated": "Chưa có hạn",
-  "brief.readings.unpriced": "Chưa có giá trị",
-  "brief.readings.noDealWork": "Không có",
-  "brief.readings.noDealWorkWhy": "Hôm nay chưa ghi nhận deal rủi ro",
-  "brief.readings.unavailable": "Chưa đếm",
-  "brief.readings.unavailable.urgent": "Nguồn không khả dụng",
-  "brief.readings.unavailable.meetings": "Lịch không khả dụng",
-  "brief.readings.unavailable.leads": "Việc cần làm không khả dụng",
-  "brief.readings.unavailable.decisions": "Nguồn không khả dụng",
   "brief.feed.incomplete":
     "Chưa tải được mục nào. Không thể kiểm tra một phần công việc.",
   "brief.week.workRecorded": "Có công việc hoàn tất trong tuần này.",
@@ -2542,7 +2541,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "magic.why.forecast_date_basis":
     "Ước tính chưa được xác nhận từ {sample_count} deal đã thắng: trung vị {median_days} ngày mỗi giai đoạn, còn {remaining_stages} giai đoạn.",
   "magic.undescribed": "Hoạt động chưa được mô tả",
-  "brief.readings.risk": "Giá trị pipeline có rủi ro",
   "theme.toDark": "Giao diện tối",
   "theme.toLight": "Giao diện sáng",
   // Ba lựa chọn giao diện — menu tài khoản hiện cả ba cùng lúc, nên mỗi nhãn nói
@@ -3470,7 +3468,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.mail.receivedOn": "Đã nhận ngày {date}",
   "deal.mail.none": "Chưa có email nào về deal này",
   "deal.mail.viewAll": "Xem toàn bộ hoạt động",
-  "deal.closesProvisional": "ngày chốt dự kiến, chưa được xác nhận",
+  "deal.closesProvisional": "ngày chốt dự kiến, chưa ai xác nhận",
   "record.notShown": "Không hiển thị",
   "reading.restricted": "Bị hạn chế",
   "format.notForecast": "Chưa dự báo",
@@ -4050,6 +4048,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "table.clearFilters": "Bỏ bộ lọc",
   "table.dialsRefused": "Không thể hiển thị danh sách với bộ lọc này.",
   "table.none": "Chưa có {unit} nào.",
+  "table.noneIn": "Chưa có {unit} nào trong {scope}.",
+  "table.noMatchesSearch": "Không có {unit} nào khớp với “{query}”.",
+  "table.clearSearch": "Bỏ tìm kiếm",
+  "table.failed": "Không tải được {unit}.",
+  "table.withheld":
+    "Vai trò hiện tại không xem được {unit}. Quản trị viên có thể cấp quyền truy cập.",
   "table.actions": "Thao tác",
   "table.rangeLoaded": "{first} đến {last} trong số {count} đã tải",
   "table.rangeIn": "{range} thuộc {scope}",
@@ -4408,6 +4412,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.thread.them": "Phía họ",
   "timeline.thread.sentTo": "đã gửi tới {who}",
   "timeline.thread.sent": "đã gửi",
+  "timeline.thread.sendingTo": "đang chờ gửi tới {who}",
+  "timeline.thread.sending": "đang chờ gửi",
+  "timeline.thread.notSentTo": "chưa gửi được tới {who}",
+  "timeline.thread.notSent": "chưa gửi được",
+  "timeline.thread.unconfirmedTo": "chưa xác nhận đã gửi tới {who}",
+  "timeline.thread.unconfirmed": "chưa xác nhận đã gửi",
+  "timeline.thread.bouncedTo": "đã gửi tới {who}, nhưng bị trả lại",
+  "timeline.thread.bounced": "đã gửi, nhưng bị trả lại",
   "timeline.filters.kind": "Loại hoạt động",
   "timeline.filters.kind.all": "Mọi loại",
   "timeline.filters.kind.email": "Email",
@@ -7210,6 +7222,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deals.filterCountry": "Quốc gia",
   "deals.filterCountryAll": "Mọi quốc gia",
   "deals.filterRefused": "Vai trò hiện tại không lọc được deal theo {dial}.",
+  "deals.stageFilterStale":
+    "Không áp dụng được bộ lọc giai đoạn. Pipeline này không có giai đoạn đó.",
   "deals.rangeFrom": "Từ {value}",
   "deals.rangeTo": "Đến {value}",
   "deals.valueAtLeast": "Tối thiểu ({currency})",
@@ -7864,35 +7878,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể mở rộng khung thời gian của trợ lý AI, nên phê duyệt chưa có hiệu lực.",
   "brief.panel.decisions": "Phê duyệt",
   "brief.rail.quietSchedule": "Không có lịch hẹn",
+  "brief.deals.title": "Deal đang mở",
+  "brief.deals.all": "Xem deal",
+  "brief.deals.needsYou": "Cần bạn xử lý",
   "brief.panel.schedule": "Lịch họp khách hàng",
-  "brief.readings.label": "Số liệu hôm nay",
-  "brief.readings.floorTip":
-    "Một nguồn đã chạm giới hạn, nên con số này là mức tối thiểu.",
-  "brief.readings.urgent": "Khẩn cấp",
-  "brief.readings.urgentBasis": "Khách đang chờ · cam kết đến hạn",
-  "brief.readings.decisions": "Chờ bạn duyệt",
-  "brief.readings.decisionsBasis": "Đề xuất và kiểm tra hồ sơ",
-  "brief.readings.decisionsBlocking_one": "1 đang chặn việc với khách hàng",
-  "brief.readings.decisionsBlocking_other":
-    "{count} đang chặn việc với khách hàng",
   "brief.snooze.done": "Đã tạm hoãn đến {at}",
   "brief.snooze.undo": "Hoàn tác",
-  "brief.readings.meetings": "Lịch họp hôm nay",
-  "brief.readings.meetingsBasis": "Còn lại trong lịch hôm nay",
-  "brief.readings.needsPrep_one": "1 cần chuẩn bị",
-  "brief.readings.needsPrep_other": "{count} cần chuẩn bị",
-  "brief.readings.prepUnknown": "Chưa kiểm tra khâu chuẩn bị",
-  "brief.readings.prepared": "Đã chuẩn bị đủ",
-  "brief.readings.calendarNotConnectedWhy":
-    "Kết nối lịch để thống kê đủ các cuộc họp.",
-  "brief.readings.calendarUnreadable": "Không đồng bộ",
-  "brief.readings.calendarUnreadableWhy": "Kết nối lại lịch để đếm cuộc họp.",
-  "brief.readings.nextMeeting": "Cuộc họp tiếp theo: {date} · {subject}",
-  "brief.readings.nextMeetingUntitled": "Cuộc họp tiếp theo: {date}",
-  "brief.readings.leads": "Tìm khách mới",
-  "brief.readings.leadsBasis": "Việc đã lên lịch cho lead",
-  "brief.readings.leadsDue": "Hạn tiếp theo {value}",
-  "brief.rail": "Ngữ cảnh",
   "brief.firstDay.title": "Ngày đầu tiên của bạn trên Trang chủ",
   "brief.firstDay.what":
     "Trang chủ cho thấy việc cần bạn hôm nay, những gì Margince đã làm cho bạn và các cuộc họp của bạn. Mỗi sáng, trang mở đầu bằng Bản tin sáng của bạn.",
@@ -7903,7 +7894,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.firstDay.turnOn": "Bật chuẩn bị qua đêm",
   "brief.firstDay.briefLater":
     "Bản tin sáng của bạn sẽ hiện trên Trang chủ khi đã được chuẩn bị.",
-  "brief.rail.numbers": "Số liệu",
   "extensionReports.withheld": "Đã ẩn: quá ít bản ghi để hiển thị",
   "extensionReports.unavailable": "Không tải được báo cáo này.",
   "extensionReports.empty": "Chưa có gì để hiển thị.",
@@ -8744,6 +8734,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.previewEmail": "Xem trước",
   "compose.selectedShow": "Hiện thư gốc",
   "compose.selectedHide": "Ẩn thư gốc",
+  "compose.selectedShowMessage": "Hiện tin nhắn gốc",
+  "compose.selectedHideMessage": "Ẩn tin nhắn gốc",
   "compose.quotedHeader": "Vào {when}, {who} đã viết:",
   "compose.quotedTeam": "Nhóm của bạn",
   "compose.quotedYou": "bạn",
@@ -22325,7 +22317,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // Giao di\u1ec7n B\u1ed9 l\u1ecdc & Ch\u1ee7 \u0111\u1ec1.
   "filters.title": "Bộ lọc và chế độ xem",
   "filters.subtitle":
-    "Tất cả chế độ xem và danh sách đã lưu bạn có thể dùng, hoặc tạo bộ lọc mới tại đây.",
+    "Chế độ xem và danh sách đã lưu mà bạn mở được, và nơi bắt đầu mọi bộ lọc mới.",
   "filters.library.loading": "Đang tải chế độ xem và danh sách",
   "filters.library.search": "Tìm chế độ xem và danh sách",
   "filters.library.all": "Tất cả",
@@ -22334,8 +22326,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.new.companies": "Bộ lọc công ty mới",
   "filters.new.deals": "Bộ lọc deal mới",
   "filters.new.leads": "Bộ lọc lead mới",
-  "filters.library.whichRecords": "Lọc loại hồ sơ nào?",
-  "filters.library.mine": "Gói cá nhân.",
+  "filters.library.whichRecords": "Bộ lọc này lọc loại hồ sơ nào?",
+  "filters.library.mine": "Của tôi",
   "filters.library.shared": "Được chia sẻ với tôi",
   "filters.library.views": "Chế độ xem đã lưu",
   "filters.library.kindView": "Chế độ xem đã lưu",
@@ -22357,11 +22349,28 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.records.project_other": "{count} dự án",
   "filters.library.recordsSeen": "{records} bạn xem được",
   "filters.library.mineEmpty":
-    "Chế độ xem và danh sách bạn đã lưu sẽ hiện ở đây.",
-  "filters.library.sharedEmpty": "Chưa có ai chia sẻ danh sách với bạn.",
+    "Lưu bộ lọc thành chế độ xem, hoặc tạo danh sách chọn tay.",
+  "filters.library.sharedEmpty":
+    "Danh sách được chia sẻ với bạn sẽ hiện ở đây.",
   "filters.library.noHits":
     "Không có chế độ xem hay danh sách nào khớp với “{q}”.",
   "filters.library.clearSearch": "Xóa tìm kiếm",
+  "filters.library.noneArchived": "Không có danh sách nào trong kho lưu trữ",
+  "filters.library.showArchivedLists": "Xem danh sách trong kho lưu trữ",
+  "filters.library.clearSearchAndType": "Xóa tìm kiếm và loại",
+  "filters.library.explainView": "mở lại bộ lọc, chỉ dành cho bạn",
+  "filters.library.explainLive": "tự cập nhật, và có thể chia sẻ",
+  "filters.library.explainShortlist": "chứa các hồ sơ bạn tự tay chọn",
+  "filters.library.itemsCount_one": "{count} chế độ xem hoặc danh sách",
+  "filters.library.itemsCount_other": "{count} chế độ xem hoặc danh sách",
+  "filters.library.itemsAtLeast_one":
+    "Ít nhất {count} chế độ xem hoặc danh sách",
+  "filters.library.itemsAtLeast_other":
+    "Ít nhất {count} chế độ xem hoặc danh sách",
+  "filters.library.viewsCount_one": "{count} chế độ xem đã lưu",
+  "filters.library.viewsCount_other": "{count} chế độ xem đã lưu",
+  "filters.library.viewsAtLeast_one": "Ít nhất {count} chế độ xem đã lưu",
+  "filters.library.viewsAtLeast_other": "Ít nhất {count} chế độ xem đã lưu",
   "filters.library.noTypeHits.contacts":
     "Chưa có chế độ xem hay danh sách liên hệ nào.",
   "filters.library.noTypeHits.companies":
@@ -22371,19 +22380,26 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.noTypeHits.leads":
     "Chưa có chế độ xem hay danh sách lead nào.",
   "filters.library.noTypeHits.projects": "Chưa có danh sách dự án nào.",
-  "filters.library.truncated":
-    "Đang hiển thị {limit} mục đầu tiên. Tìm kiếm để thu hẹp danh sách.",
-  "filters.library.listsFailed": "Không thể tải danh sách.",
-  "filters.library.viewsFailed": "Không thể tải chế độ xem đã lưu.",
-  "filters.library.showArchived": "Xem danh sách trong kho lưu trữ",
-  "filters.library.hideArchived": "Ẩn danh sách trong kho lưu trữ",
+  "filters.library.truncatedViews_one":
+    "Chỉ {count} chế độ xem đã lưu đầu tiên được tải.",
+  "filters.library.truncatedViews_other":
+    "Chỉ {count} chế độ xem đã lưu đầu tiên được tải.",
+  "filters.library.truncatedLists_one":
+    "Chỉ {count} danh sách đầu tiên được tải. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.truncatedLists_other":
+    "Chỉ {count} danh sách đầu tiên được tải. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.readsFailed": "Không thể tải chế độ xem đã lưu và danh sách",
+  "filters.library.readFailedCause":
+    "Hãy thử lại sau giây lát, và liên hệ quản trị viên nếu lỗi vẫn tiếp diễn.",
+  "filters.library.listsFailed": "Không thể tải danh sách",
+  "filters.library.viewsFailed": "Không thể tải chế độ xem đã lưu",
   "filters.library.firstRunTitle":
     "Chưa có chế độ xem hay danh sách nào được lưu",
   "filters.library.firstRunBody":
-    "Bộ lọc tìm hồ sơ theo các trường. Lưu bộ lọc thành chế độ xem cho riêng bạn, hoặc thành danh sách tự cập nhật để đồng nghiệp cũng tìm thấy.",
+    "Bộ lọc tìm hồ sơ theo các trường. Giữ kết quả theo một trong ba cách:",
   "filters.library.viewsEmptyTitle": "Chưa có chế độ xem đã lưu",
   "filters.library.viewsEmptyBody":
-    "Bộ lọc tìm hồ sơ theo các trường. Lưu bộ lọc thành chế độ xem để mở lại sau.",
+    "Bộ lọc tìm hồ sơ theo các trường. Giữ kết quả thành chế độ xem đã lưu:",
   "filters.objectLabel": "Loại hồ sơ",
   "filters.tab.contacts": "Liên hệ",
   "filters.tab.companies": "C\u00f4ng ty",
@@ -22596,6 +22612,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. H\u00e3y k\u1ebft n\u1ed1i m\u1ed9t h\u1ed9p th\u01b0 g\u1eedi \u0111\u01b0\u1ee3c trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.replyWindowClosed":
     "Thời hạn trả lời khách hàng đã hết trước khi tin trả lời này được gửi đi. Hãy trả lời lại khi khách hàng nhắn tiếp.",
+  "deliveryReason.recipientRefused":
+    "Nhà cung cấp đã từ chối chuyển tin này, và gửi lại cũng không thay đổi được. Hãy kiểm tra địa chỉ hoặc số của liên hệ, hoặc liên lạc với họ bằng cách khác.",
+  "deliveryReason.recipientNotAllowed":
+    "Số này chỉ được nhắn tới các số điện thoại trong danh sách nhận, và liên hệ này không có trong đó. Hãy thêm họ vào danh sách trong phần cài đặt của nhà cung cấp rồi gửi lại câu trả lời, hoặc gửi từ một số không có danh sách.",
   "deliveryReason.sharedMailbox":
     "B\u1ea1n kh\u00f4ng c\u00f2n \u0111\u1ecdc h\u1ed9p th\u01b0 chung m\u00e0 email tr\u1ea3 l\u1eddi n\u00e0y thu\u1ed9c v\u1ec1, ho\u1eb7c h\u1ed9p th\u01b0 \u0111\u00f3 \u0111\u00e3 t\u1eaft tr\u1ea3 l\u1eddi. H\u00e3y li\u00ean h\u1ec7 qu\u1ea3n tr\u1ecb vi\u00ean r\u1ed3i vi\u1ebft l\u1ea1i email tr\u1ea3 l\u1eddi.",
   "deliveryReason.senderInactive":
@@ -22714,11 +22734,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "project.phase.pursuing": "Đang theo đuổi",
   "project.phase.delivering": "Đang triển khai",
   "project.phase.closed": "Đã đóng",
-  "project.emptyTitle": "Chưa có dự án nào",
-  "project.emptyBody":
-    "Dự án là phần việc mà một deal hướng tới. Dự án bắt đầu ở giai đoạn khởi xướng trong lúc deal diễn ra và tiếp tục sau khi chốt deal, khi tiến độ triển khai được theo dõi ở đây.",
-  "project.emptyKey":
-    "Mỗi dự án có một mã ngắn. Email có mã trong ngoặc vuông ở tiêu đề sẽ tự động được xếp vào dự án.",
   "project.history.title": "Lịch sử giai đoạn",
   "project.history.empty": "Chưa ghi nhận thay đổi giai đoạn nào.",
   "project.history.moved": "{from} → {to}",

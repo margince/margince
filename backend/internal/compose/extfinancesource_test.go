@@ -6,10 +6,12 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/pkg/extension"
 	"github.com/margince/margince/backend/pkg/extension/accounting"
@@ -152,6 +154,31 @@ func TestASourceFailureNamesTheUnitAndKeepsItsCause(t *testing.T) {
 		if !errors.Is(err, cause) || !strings.Contains(err.Error(), `"books"`) {
 			t.Errorf("%s() = %v, want the cause wrapped with the unit's name", call, err)
 		}
+	}
+}
+
+// A unit's vendor outage is the job vocabulary's provider outage on every read,
+// and any other unit failure keeps no class it did not name.
+func TestAUnitVendorOutageReadsAsTheProviderOutage(t *testing.T) {
+	for name, tc := range map[string]struct {
+		cause error
+		class string
+	}{
+		"outage": {fmt.Errorf("%w: books answered 503", extension.ErrVendorUnreachable), "provider_unusable"},
+		"other":  {errors.New("books answered 400"), ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			books := composeBooks((&recordingSource{fail: tc.cause}).declare("books"))
+			provider, _ := books.Open("books", accounting.Connection{})
+			_, customersErr := provider.Customers(context.Background())
+			_, invoicesErr := provider.InvoicesFor(context.Background(), "C-1")
+			_, documentErr := provider.InvoiceDocument(context.Background(), "INV-7")
+			for call, err := range map[string]error{"Check": provider.Check(context.Background()), "Customers": customersErr, "InvoicesFor": invoicesErr, "InvoiceDocument": documentErr} {
+				if got := jobs.ClassFor(err); got != tc.class || !errors.Is(err, tc.cause) {
+					t.Errorf("%s() = %v reads as class %q, want %q with the cause kept", call, err, got, tc.class)
+				}
+			}
+		})
 	}
 }
 

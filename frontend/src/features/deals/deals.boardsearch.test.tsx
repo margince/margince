@@ -33,16 +33,14 @@ describe("the deals board under a search", () => {
     }
   });
 
-  it("says nothing matches and offers to clear when no column holds a card", async () => {
+  it("says nothing matches the search and offers to clear it when no column holds a card", async () => {
     window.location.hash = "#/deals?q=zzz";
     vi.stubGlobal("fetch", stubBackend([]));
     render(<DealsScreen />);
 
-    expect(
-      await screen.findByText(/No deals match these filters\./),
-    ).toBeTruthy();
+    expect(await screen.findByText("No deals match “zzz”.")).toBeTruthy();
     await userEvent.click(
-      screen.getByRole("button", { name: englishCopy["aicalls.clear"] }),
+      screen.getByRole("button", { name: englishCopy["table.clearSearch"] }),
     );
     await waitFor(() =>
       expect(screen.getByPlaceholderText(/Search/)).toHaveValue(""),
@@ -58,6 +56,6 @@ describe("the deals board under a search", () => {
     render(<DealsScreen />);
 
     expect(await screen.findByText("Fleet one")).toBeTruthy();
-    expect(screen.queryByText(/No deals match these filters\./)).toBeNull();
+    expect(screen.queryByText(/No deals match/)).toBeNull();
   });
 });
