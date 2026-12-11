@@ -96,9 +96,9 @@ func (w *meetingDeliveryWorker) remind(ctx context.Context, store *activities.St
 
 // reminderFault is what one reminder's send leaves the pass to answer for. A
 // host who may no longer send settles the reminder as unavailable, as a refused
-// fireAs does: the host is told, the reminder is no longer due, and no retry
-// changes it. So the pass counts no fault for it, only for a refusal it could
-// not record.
+// fireAs does. The host is told, and the reminder is no longer due. No retry
+// changes it, so the pass counts no fault for it. Only a refusal it could not
+// record stays a fault.
 func reminderFault(sendErr error, refuse func() error) error {
 	if !errors.Is(sendErr, apperrors.ErrPermissionDenied) {
 		return sendErr
