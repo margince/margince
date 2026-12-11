@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Building2, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
@@ -12,15 +11,11 @@ import { browserZone } from "../format/timezone";
 import { useLocale } from "../i18n";
 import { playOpenViewStep } from "../testing/listview.play";
 import { phoneRow } from "../testing/phonerow";
+import { AppLink } from "./applink";
 import { Badge, Button, OverflowMenu } from "./atoms";
 import { Avatar } from "./avatar";
 import type { ListChip } from "./listsurface";
-import {
-  CellStrip,
-  type EmptyAction,
-  type ListColumn,
-  ListTable,
-} from "./listtable";
+import { CellStrip, type ListColumn, ListTable } from "./listtable";
 import { SelectionBar } from "./selectionbar";
 
 // The list surface every record screen renders into: header, controls, rows and
@@ -144,6 +139,8 @@ function Surface({
   rows,
   columns: shownColumns = columns,
   noAction = false,
+  initialSearch = "",
+  initialChosen = {},
   ...rest
 }: Readonly<{
   rows: Company[];
@@ -153,6 +150,11 @@ function Surface({
   columns?: ListColumn<Company>[];
   pending?: boolean;
   problem?: ReactNode;
+  withheld?: ReactNode;
+  emptyAction?: ReactNode;
+  /** The search and the filters the story opens on. */
+  initialSearch?: string;
+  initialChosen?: Record<string, string>;
   hasMore?: boolean;
   hideShortChrome?: boolean;
   /** Leaves the header verb out, for the stories of a list inside a settings card. */
@@ -161,19 +163,13 @@ function Surface({
   note?: string;
   /** The caller's sentence under the empty line, for the story that shows it. */
   emptyNote?: string;
-  /** The head's verbs in place of "New company". */
-  action?: ReactNode;
-  /** The head's filled verb, for the stories that show it unfolded. */
-  primaryAction?: ReactNode;
-  /** The first record's verb, for the first-run story. */
-  emptyAction?: EmptyAction;
   /** Passed through, for the story that holds the page itself. */
   page?: number;
   onPage?: (next: number) => void;
 }>) {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [sort, setSort] = useState("display_name");
-  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [chosen, setChosen] = useState<Record<string, string>>(initialChosen);
   const [view, setView] = useState(0);
 
   const needle = search.trim().toLowerCase();
@@ -308,15 +304,15 @@ export const Pending: Story = {
   render: () => <Surface rows={[]} pending />,
 };
 
-// The read failed. Same rule as pending: the surface stays, the body carries
-// the reason and whatever retry the caller supplies.
+// The read failed. The surface stays and the body says it once, with the
+// caller's Retry; no count or pager stands over the rows that did not come.
 export const Failed: Story = {
   render: () => (
     <Surface
       rows={[]}
       problem={
         <>
-          <p>Couldn't load this view.</p>
+          <p>Companies did not load.</p>
           <Button>Retry</Button>
         </>
       }
@@ -324,11 +320,49 @@ export const Failed: Story = {
   ),
 };
 
+// The reader may not read this list: its sentence alone, with no tab, dial,
+// count or pager, since none of them could change that.
+export const Withheld: Story = {
+  render: () => (
+    <Surface
+      rows={[]}
+      withheld="Your role cannot read companies. An administrator can grant access."
+    />
+  ),
+};
+
 // Nothing exists yet, which is not the same as nothing matching: this copy does
-// not offer to clear filters, because there are none to clear. Search or filter
-// the Default story down to nothing to see the other empty state.
+// not offer to clear filters, because there are none to clear.
 export const Empty: Story = {
   render: () => <Surface rows={[]} />,
+};
+
+// Nothing yet, with the screen's own create verb after the sentence.
+export const EmptyWithAVerb: Story = {
+  render: () => (
+    <Surface
+      rows={[]}
+      emptyAction={
+        <AppLink className="lt-linkish" href="#/companies/new">
+          New company
+        </AppLink>
+      }
+    />
+  ),
+};
+
+// Nothing matches the chosen filters: the sentence says so and Clear filters
+// undoes them.
+export const NoMatchFilters: Story = {
+  render: () => (
+    <Surface rows={companies(12)} initialChosen={{ industry: "Mining" }} />
+  ),
+};
+
+// Nothing matches the search alone: the sentence quotes it and Clear search
+// empties the box.
+export const NoMatchSearch: Story = {
+  render: () => <Surface rows={companies(12)} initialSearch="zzqxv" />,
 };
 
 // The caller's own note under that line, for an emptiness only the screen can
@@ -341,49 +375,6 @@ export const EmptyWithANote: Story = {
       emptyNote="Companies arrive from the nightly import — the first run lands tomorrow."
     />
   ),
-};
-
-// A list nothing narrows yet, with the verb that adds its first record after
-// the sentence, read from the start edge.
-export const FirstRunWithItsVerb: Story = {
-  render: () => (
-    <Surface
-      rows={[]}
-      emptyAction={{
-        glyph: Building2,
-        verb: <Button variant="link">New company</Button>,
-      }}
-    />
-  ),
-};
-
-// The head's filled verb stands outside the menu the other verbs fold into.
-// So it stays in reach where the head is too narrow for them all.
-export const PrimaryActionWhereTheHeadFolds: Story = {
-  render: () => (
-    <Surface
-      rows={companies(12)}
-      title="Companies"
-      action={<Button>Import</Button>}
-      primaryAction={
-        <Button variant="primary">
-          <Plus aria-hidden /> New company
-        </Button>
-      }
-    />
-  ),
-  parameters: {
-    layout: "fullscreen",
-    viewport: {
-      options: {
-        laptop: {
-          name: "Laptop (1024px)",
-          styles: { width: "1024px", height: "768px" },
-        },
-      },
-    },
-  },
-  globals: { viewport: { value: "laptop" } },
 };
 
 // A caption says what a list IS when it needs saying.

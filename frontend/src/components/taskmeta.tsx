@@ -52,11 +52,14 @@ export function TaskMeta({
   item,
   link,
   taskType,
+  calm = false,
 }: Readonly<{
   item: WorklistItem;
   link?: (href: string) => string;
   /** The task's type from its own read, over the one the row carries. */
   taskType?: TaskType;
+  /** Under a headline the due day is read as a fact, so it takes no alarm. */
+  calm?: boolean;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -77,7 +80,7 @@ export function TaskMeta({
   return (
     <span className="task-meta">
       {when && (
-        <Badge tone={dueTone(item)} icon={CalendarDays}>
+        <Badge tone={calm ? "default" : dueTone(item)} icon={CalendarDays}>
           {when}
         </Badge>
       )}

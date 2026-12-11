@@ -139,9 +139,10 @@ export function BriefQueue() {
           the band is spaced is the shared drawer's (atoms.css) — this head adds
           nothing, because a queue title is not a different kind of title. */}
       <DrawerHead>
-        <Heading size="large" id={titleId} className="t-h2">
+        <Heading size="large" id={titleId} className="t-h2 modal-title">
           {t("brief.queue.title")}
         </Heading>
+        <p className="t-caption">{t("brief.queue.lead")}</p>
       </DrawerHead>
       <DrawerBody className="brief-queue-body" ref={body}>
         <WorklistReturnScope>

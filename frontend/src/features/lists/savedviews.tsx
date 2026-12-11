@@ -20,13 +20,13 @@ import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { type ViewResource, viewPageHref } from "../../lib/filtersaddress";
 import { problemMessageOf } from "../../lib/problem";
+import { ManageViewsButton } from "./savedviews.manage";
 import {
   type SavedView,
   useSavedViews,
   useSaveView,
   viewNameTaken,
-} from "../../lib/savedviews.queries";
-import { ManageViewsButton } from "./savedviews.manage";
+} from "./savedviews.queries";
 import { listStateFrom, viewOpening } from "./savedviews.state";
 import { viewNameRefusal } from "./viewnamerefusal";
 

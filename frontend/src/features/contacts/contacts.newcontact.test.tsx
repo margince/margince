@@ -197,15 +197,9 @@ describe("The Contacts list's create", () => {
     window.location.hash = "#/contacts";
     const user = userEvent.setup();
     renderList();
-    const head = await screen.findByTestId("new-record");
-    const name = englishCopy["create.contact"];
-    await waitFor(() =>
-      expect(screen.getAllByRole("button", { name })).toHaveLength(2),
-    );
-    const verb = screen
-      .getAllByRole("button", { name })
-      .find((button) => button !== head);
-    if (!verb) throw new Error("the first-run list offers no New contact");
+    const verb = await screen.findByRole("link", {
+      name: englishCopy["create.contact"],
+    });
     await user.click(verb);
     // The list's own dials ride along, so closing the form leaves the list as it was.
     expect(window.location.hash).toBe("#/contacts/new?sort=-created_at");

@@ -276,6 +276,34 @@ export function formatTimeOfDay(
   }).format(new Date(utcIso));
 }
 
+/** The hour alone, as a clock face's mark: "09", or "09 AM" on a 12-hour clock. */
+export function formatHourOfDay(
+  utcIso: string,
+  locale: Locale,
+  zone: string,
+): string {
+  assertIanaZone(zone);
+  // A locale's own word for "o'clock" is dropped; the day period is kept.
+  return dateTimeFormat(locale, {
+    timeZone: zone,
+    hour: "2-digit",
+    hourCycle: hourCycle(),
+  })
+    .formatToParts(new Date(utcIso))
+    .filter((part) => part.type === "hour" || part.type === "dayPeriod")
+    .map((part) => part.value)
+    .join(" ");
+}
+
+/**
+ * A wall-clock hour as a clock face's mark, for a scale drawn in the reader's
+ * own hours. It is no instant, so no summer time gap can move or refuse it.
+ */
+export function formatWallHour(hour: number, locale: Locale): string {
+  const instant = new Date(Date.UTC(2000, 0, 1, hour % 24)).toISOString();
+  return formatHourOfDay(instant, locale, "UTC");
+}
+
 export function formatDateTime(
   utcIso: string,
   locale: Locale,

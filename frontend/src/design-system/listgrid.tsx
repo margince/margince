@@ -11,7 +11,7 @@ import { opensRow } from "../lib/linkclick";
 import { rememberListOrder } from "../lib/listreturn";
 import { useHash } from "../lib/router";
 import { AppLink } from "./applink";
-import { Checkbox, EmptyState, type useScrollRegion } from "./atoms";
+import { Checkbox, type useScrollRegion } from "./atoms";
 import type { ListColumn, ListSelection } from "./listcolumn";
 import { useListFocusHandoff } from "./listfocus";
 import {
@@ -21,7 +21,6 @@ import {
   phoneCells,
   phoneContent,
 } from "./listgrid.phone";
-import type { EmptyAction } from "./listtable.props";
 import "./listgrid.css";
 import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
 import { HeaderCell } from "./listheader";
@@ -34,7 +33,7 @@ import {
   floorStyle,
   type useFrozenEdge,
 } from "./listtable.layout";
-import { sortState } from "./listtable.query";
+import { type EmptyCause, sortState } from "./listtable.query";
 
 /**
  * The selection checkbox in the identity cell. Its click is its own: it must
@@ -385,69 +384,85 @@ function DataRow<Row>({
   );
 }
 
-/**
- * The empty line has three states. What narrows the set decides the
- * sentence, and whether it is clearable decides whether Clear is offered.
- * A screen's own scope narrows the set and no button here can clear it.
- * A caller's `line` replaces both, for a view that names its own emptiness.
- * `action` speaks only when nothing narrows the list and no `line` replaces
- * it: a narrowed list would invite the reader to create what a dial hid.
- */
+/** None yet with the create verb, or none matching with the Clear that undoes
+ *  it. A caller's `line` replaces them, for a view that names its own. */
 export function EmptyRow({
-  unit,
-  narrowed,
-  filtered,
-  onClear,
   line,
   emptyNote,
-  action,
-}: Readonly<{
-  unit: string;
-  narrowed: boolean;
-  filtered: boolean;
-  onClear: () => void;
-  line?: ReactNode;
-  emptyNote?: ReactNode;
-  action?: EmptyAction;
-}>) {
-  const t = useT();
-  if (action && !narrowed && (line === undefined || line === null)) {
-    return (
-      <>
-        <EmptyState glyph={action.glyph} action={action.verb}>
-          {t("table.none", { unit })}
-        </EmptyState>
-        {emptyNote && <p className="lt-empty-note">{emptyNote}</p>}
-      </>
-    );
-  }
+  ...sentence
+}: EmptySentenceProps & Readonly<{ line?: ReactNode; emptyNote?: ReactNode }>) {
   return (
     <>
-      {line ?? (
-        <>
-          {narrowed
-            ? t("table.noMatches", { unit })
-            : t("table.none", { unit })}
-          {filtered && (
-            <>
-              {" "}
-              <ClearFilters onClear={onClear} label={t("table.clearFilters")} />
-            </>
-          )}
-        </>
-      )}
+      {line ?? <EmptySentence {...sentence} />}
       {/* Under either line: the caller knows which emptiness it explains. */}
       {emptyNote && <p className="lt-empty-note">{emptyNote}</p>}
     </>
   );
 }
 
-function ClearFilters({
+type EmptySentenceProps = Readonly<{
+  unit: string;
+  cause: EmptyCause;
+  /** The search the rows answer, quoted while it alone narrows them. */
+  searched: string;
+  /** The scope the count line names ("Sales"), for the sentence of none yet. */
+  scope?: string;
+  onClear: () => void;
+  onClearSearch: () => void;
+  /** The verb that makes the first record, offered only while none exists. */
+  create?: ReactNode;
+}>;
+
+function EmptySentence({
+  unit,
+  cause,
+  searched,
+  scope,
+  onClear,
+  onClearSearch,
+  create,
+}: EmptySentenceProps) {
+  const t = useT();
+  switch (cause) {
+    case "filtered":
+      return (
+        <>
+          {t("table.noMatches", { unit })}{" "}
+          <ClearDial onClear={onClear} label={t("table.clearFilters")} />
+        </>
+      );
+    case "searched":
+      return (
+        <>
+          {t("table.noMatchesSearch", { unit, query: searched })}{" "}
+          <ClearDial
+            onClear={onClearSearch}
+            label={t("table.clearSearch")}
+            toSearch
+          />
+        </>
+      );
+    case "scoped":
+      return t("table.noMatches", { unit });
+    case "none":
+      return (
+        <>
+          {scope
+            ? t("table.noneIn", { unit, scope })
+            : t("table.none", { unit })}
+          {create && <> {create}</>}
+        </>
+      );
+  }
+}
+
+function ClearDial({
   onClear,
   label,
-}: Readonly<{ onClear: () => void; label: string }>) {
+  toSearch = false,
+}: Readonly<{ onClear: () => void; label: string; toSearch?: boolean }>) {
   const button = useRef<HTMLButtonElement>(null);
-  useListFocusHandoff(button);
+  useListFocusHandoff(button, toSearch);
   return (
     <button ref={button} type="button" className="lt-linkish" onClick={onClear}>
       {label}

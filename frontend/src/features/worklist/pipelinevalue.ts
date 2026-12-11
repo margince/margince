@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { Locale, PluralTranslator } from "../i18n";
-import { floorFigure } from "./figure";
-import { formatNumber } from "./format";
+import { floorFigure } from "../../format/figure";
+import { formatNumber } from "../../format/format";
+import type { Locale, PluralTranslator } from "../../i18n";
 
 export function pipelineValueDetail(
   reading: Readonly<{

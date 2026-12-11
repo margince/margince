@@ -5,9 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button } from "../design-system/atoms";
 import {
-  type EmptyAction,
   type ListChip,
   type ListColumn,
   type ListRefusal,
@@ -15,12 +13,10 @@ import {
   ListTable as ListSurface,
   type ViewRow,
 } from "../design-system/listtable";
-import { stable } from "../format/collate";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { CfObject } from "../lib/customfields.logic";
 import { entryDepth } from "../lib/historydepth";
-import { problemMessageOf, problemStatus } from "../lib/problem";
 import {
   navigate,
   type Route,
@@ -43,6 +39,7 @@ import type {
   SavedViewTab,
   ViewSpec,
 } from "./listquery";
+import { filtersKey, ReadFailure, readFailureOf } from "./listqueryfailure";
 import {
   listPageOf,
   ownDials,
@@ -60,13 +57,12 @@ import {
 
 /**
  * The list surface bound to the server query. Every screen renders the same
- * state ladder: skeletons while pending, an error with a retry, otherwise the
- * table. Search, sort and filters go back into the ListQuery, so the server
- * answers them.
+ * state ladder: skeletons while pending, the withheld sentence for a 403, a
+ * failure with its Retry, otherwise the table. Search, sort and filters go back
+ * into the ListQuery, so the server answers them.
  *
- * The empty case belongs to the table, not this ladder. The table knows if the
- * list is empty because nothing exists yet or because the filters excluded
- * everything. Only the second case should offer to clear them.
+ * The empty case belongs to the table, which knows whether nothing exists yet
+ * or the filters or the search excluded everything.
  */
 export function ListTable<Row>({
   title,
@@ -193,7 +189,8 @@ export function ListTable<Row>({
    * Example: a "Mine" view for a reader who owns nothing, with the way back.
    */
   emptyLine?: ReactNode;
-  emptyAction?: EmptyAction;
+  /** What to do next while nothing exists; see the design-system table. */
+  emptyAction?: ReactNode;
   /**
    * What this list is reading, when the screen narrows it by something that
    * is neither a chip nor a filter. Passed to the surface, which resets the
@@ -204,7 +201,7 @@ export function ListTable<Row>({
   scopeKey?: string;
 }>): ReactNode {
   const t = useT();
-  const { rows, query, setQuery, isPending, isError, error, refetch } = state;
+  const { rows, query, setQuery, isPending } = state;
   // The rendered page is a dial like the rest, so it comes from the address.
   // Read here rather than threaded through ListState: it is the only dial the
   // table owns by default.
@@ -277,9 +274,7 @@ export function ListTable<Row>({
   // Sorted, so re-picking the same value cannot reorder the object and read as
   // a change. setFilter deletes a composite param and re-adds it. That moves
   // its insertion order without moving what it selects.
-  const narrowKey = JSON.stringify(
-    Object.entries(query.filters).sort(([a], [b]) => stable(a, b)),
-  );
+  const narrowKey = filtersKey(query.filters);
   // Rebuilt every render, so a dial shows what is chosen the moment its
   // options arrive. Nothing resets on this (`narrowKey` is the trigger), so a
   // fresh object here costs nothing.
@@ -343,12 +338,8 @@ export function ListTable<Row>({
     return () => clearTimeout(timer);
   }, [localSearch, setQuery, searchable]);
 
-  // Neither state replaces the surface. The header, the dials and the primary
-  // action belong to the screen rather than to the response. So they stay put,
-  // and only the body reports what happened.
-  // A 422 refuses the list's own dials, a sort or filter from an old link or
-  // saved view. A retry asks the same thing again; clearing them does not.
-  const refusedDials = isError && problemStatus(error) === 422;
+  // A failure keeps the surface: the header, the dials and the primary action
+  // belong to the screen rather than to the response.
   const clearDials = () => {
     committed.current = "";
     typed.current = "";
@@ -360,22 +351,7 @@ export function ListTable<Row>({
       filters: { ...state.initialFilters },
     }));
   };
-  const problem = isError ? (
-    <>
-      <p>{t(refusedDials ? "table.dialsRefused" : "common.error")}</p>
-      {/* ds:ignore the cause under a headline with its own Retry, a composite */}
-      <p className="listquery-cause">{problemMessageOf(error, t)}</p>
-      {refusedDials ? (
-        <Button className="listquery-retry" onClick={clearDials}>
-          {t("table.clearFilters")}
-        </Button>
-      ) : (
-        <Button className="listquery-retry" onClick={() => refetch()}>
-          {t("common.retry")}
-        </Button>
-      )}
-    </>
-  ) : undefined;
+  const { filteredBy, withheld, failure } = readFailureOf(state, t(unit), t);
 
   // Pressing a tab pins it and restores the list state it holds. The surface
   // rewrites sort and filters; this layer rewrites the ListQuery dials the
@@ -439,6 +415,13 @@ export function ListTable<Row>({
               onChange: (next) => {
                 typed.current = next;
                 setLocalSearch(next);
+                // An emptied box has no word to settle: the whole list answers now.
+                if (next === "") {
+                  committed.current = "";
+                  setQuery((prev) =>
+                    prev.q === "" ? prev : { ...prev, q: "" },
+                  );
+                }
               },
             }
           : undefined
@@ -454,6 +437,7 @@ export function ListTable<Row>({
       views={railViews}
       activeView={view}
       narrowKey={narrowKey}
+      filteredBy={filteredBy}
       scopeKey={scopeKey}
       onViewChange={applyViewState}
       archived={
@@ -493,7 +477,18 @@ export function ListTable<Row>({
       countScope={countScope}
       selection={selection}
       pending={isPending}
-      problem={problem}
+      problem={
+        failure && (
+          <ReadFailure
+            kind={failure}
+            error={state.error}
+            unit={t(unit)}
+            onClearDials={clearDials}
+            onRetry={() => state.refetch()}
+          />
+        )
+      }
+      withheld={withheld}
     />
   );
 }

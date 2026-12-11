@@ -56,6 +56,8 @@ func sendOutcome(err error) error {
 		return fmt.Errorf("%w: %w", connector.ErrAuthRejected, err)
 	case errors.Is(err, ErrOutsideWindow):
 		return fmt.Errorf("%w: %w", connector.ErrOutsideReplyWindow, err)
+	case errors.Is(err, ErrRecipientNotListed):
+		return fmt.Errorf("%w: %w", connector.ErrRecipientNotAllowed, err)
 	case errors.Is(err, ErrRecipientInvalid):
 		return fmt.Errorf("%w: %w", connector.ErrRecipientUnreachable, err)
 	case errors.Is(err, ErrUnreachable):

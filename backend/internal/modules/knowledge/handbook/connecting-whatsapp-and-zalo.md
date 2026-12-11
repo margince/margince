@@ -133,6 +133,10 @@ A member of the account's reader team can, for a Telegram Business, WhatsApp Bus
 
 The reply shows once in **History**, also when the network reports it back. The team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
 
+When the network refuses a reply for good, **History** says it was not sent and shows the reason under it. Its reply task stays open. While Margince still tries again, the reply reads as waiting to send, with no reason. A reply the network takes and only later fails to deliver still reads as sent.
+
+The WhatsApp test number from Meta may message only the phones on its recipient list. To reach another phone, add it in Meta under **API Setup**, then **Manage phone number list**, and send the reply again. Or reply from a real number.
+
 **Reply** stays visible but is off when the reply cannot go, and it says why:
 
 - you are not in the team that reads the account;
@@ -141,7 +145,7 @@ The reply shows once in **History**, also when the network reports it back. The 
 - the account is not connected.
 
 Then reply in the network's own app: Telegram, the WhatsApp Business app or OA Admin chat. Margince captures that reply when the network delivers it. A WhatsApp number used only through the Meta API has no app. Once its window has closed, you can reply when the customer writes again. An assistant cannot send the reply; a member of the reader team sends it.
-Also called: reply to Telegram Business, reply to WhatsApp, reply to Zalo, Reply is off, reply window.
+Also called: reply to Telegram Business, reply to WhatsApp, reply to Zalo, Reply is off, reply window, reply not sent, recipient list.
 
 ### Which legal entity is the Telegram bot for?
 When your company has more than one legal entity, the bot's row shows **Legal entity of Telegram**. A new bot is for your default entity.

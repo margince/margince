@@ -35243,6 +35243,12 @@ type Activity struct {
 	// MeetingStatus Set only when kind=meeting.
 	MeetingStatus *ActivityMeetingStatus `json:"meeting_status,omitempty"`
 
+	// MessageDelivery Present when `kind=message`, the reader may read it, and Margince staged a send for
+	// it. What became of that send, with the same states and reason codes as
+	// `email_summary.delivery`, so a chat reply the provider refused reads as not sent.
+	// Absent on a message captured from the chat, because Margince did not send it.
+	MessageDelivery *EmailDelivery `json:"message_delivery,omitempty"`
+
 	// MessageMove Present exactly when `kind=message` and the reader may read it. Whose move the chat
 	// message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
 	// still owed a reply, `waiting_for_them` on one a seat sent that is still the last
@@ -53693,7 +53699,8 @@ type EmailDelivery struct {
 	// `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
 	// `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
 	// `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed` or `unknown`. More codes may come; a client shows a neutral
+	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed`,
+	// `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
 	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
 	ReasonCode *string `json:"reason_code,omitempty"`
 
@@ -92248,6 +92255,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "meeting_status")
 	}
 
+	if raw, found := object["message_delivery"]; found {
+		err = json.Unmarshal(raw, &a.MessageDelivery)
+		if err != nil {
+			return fmt.Errorf("error reading 'message_delivery': %w", err)
+		}
+		delete(object, "message_delivery")
+	}
+
 	if raw, found := object["message_move"]; found {
 		err = json.Unmarshal(raw, &a.MessageMove)
 		if err != nil {
@@ -92811,6 +92826,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["meeting_status"], err = json.Marshal(a.MeetingStatus)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'meeting_status': %w", err)
+		}
+	}
+
+	if a.MessageDelivery != nil {
+		object["message_delivery"], err = json.Marshal(a.MessageDelivery)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'message_delivery': %w", err)
 		}
 	}
 

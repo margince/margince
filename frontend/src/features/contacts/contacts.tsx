@@ -5,6 +5,7 @@ import { EntityRef } from "../../components/entityref";
 import { ListTable, useListQuery } from "../../components/listquery";
 import {
   createdColumn,
+  EmptyCreateLink,
   lastActivityColumn,
   mineEmptyLine,
   ownerColumn,
@@ -37,7 +38,7 @@ import {
   SaveViewAction,
   useSavedViewTabs,
 } from "../lists/savedviews";
-import { ContactCreateAction, useContactsEmptyAction } from "./contactcreate";
+import { ContactCreateAction } from "./contactcreate";
 import { CONTACTS_LIST_KEY, fetchContactsPage } from "./contacts.queries";
 
 // Contacts list + contact 360 (B-EP09.10a/b). Every row carries its
@@ -135,10 +136,6 @@ function ContactsList({
   });
   const importRefusal = useVCardImportRefusal();
   const refusal = useListRefusal(createRefusal ?? importRefusal);
-  const emptyAction = useContactsEmptyAction(
-    createRefusal === undefined,
-    importRefusal === undefined,
-  );
 
   return (
     <div className="wrap">
@@ -151,7 +148,13 @@ function ContactsList({
           mineEmptyLine({ t, state, viewerId, unit: "unit.contacts" }) ??
           sharedEmptyLine({ t, state, unit: "unit.contacts" })
         }
-        emptyAction={emptyAction}
+        emptyAction={
+          <EmptyCreateLink
+            screen="contacts"
+            requires={{ object: "contact", action: "create" }}
+            label={t("create.contact")}
+          />
+        }
         refusal={refusal}
         primaryAction={
           <ContactCreateAction

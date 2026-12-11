@@ -286,7 +286,7 @@ describe("ContactsScreen (B-EP09.10a)", () => {
     expect(hrefs).toContain("/#/contacts/p-1");
   });
 
-  it("renders the honest error state with the RFC7807 detail", async () => {
+  it("withholds the list from a role that cannot read contacts", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -294,6 +294,7 @@ describe("ContactsScreen (B-EP09.10a)", () => {
           {
             type: "about:blank",
             title: "Forbidden",
+            status: 403,
             detail: "missing scope contacts:read",
           },
           403,
@@ -301,10 +302,13 @@ describe("ContactsScreen (B-EP09.10a)", () => {
       ),
     );
     render(<ContactsScreen />);
-    await waitFor(() =>
-      expect(screen.getByText(englishCopy["common.error"])).toBeTruthy(),
-    );
-    expect(screen.getByText("missing scope contacts:read")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Your role cannot read contacts. An administrator can grant access.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("missing scope contacts:read")).toBeNull();
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 });
 

@@ -23,13 +23,13 @@ import {
 import { useCreateList, useListsAvailable } from "../../lib/lists.queries";
 import { blankRequired, refusalSentences } from "../../lib/problem";
 import type { Route } from "../../lib/router";
-import { filterStateFrom, useSaveView } from "../../lib/savedviews.queries";
 import { encode, type Node } from "../../lib/segmentpredicate";
 import {
   type ListAudience,
   ListAudienceFields,
   useDefaultAudience,
 } from "./listsharing";
+import { filterStateFrom, useSaveView } from "./savedviews.queries";
 
 export type SavedKind = "view" | "list";
 

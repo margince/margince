@@ -1,7 +1,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
-import { Building2 } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
 import { ListTable } from "./listtable";
@@ -12,10 +11,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const firstRun = {
-  glyph: Building2,
-  verb: <button type="button">Add the first row</button>,
-};
+const firstRun = <button type="button">Add the first row</button>;
 
 describe("the verb on an empty list's line", () => {
   it("offers the first record on a list with nothing in it", () => {

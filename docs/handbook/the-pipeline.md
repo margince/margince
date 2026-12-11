@@ -6,7 +6,6 @@ The pipeline in Margince is the ladder of stages every deal moves through. Deals
 That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at.
 
 ## Deal tasks
-
 ### How do I move a deal to the next stage?
 To move a deal to another stage in Margince, open the deal from **Deals** and press its stage under its name. That opens its **Stage** ladder; click the stage you want. Or use the **…** menu on its card on the **Board** view, or drag the card to another column.
 1. Open **Deals** in the sidebar and open the deal, or switch the list to **Board**.
@@ -322,6 +321,8 @@ Under the header, a band shows **Open value**: the stage total in full. Under it
 The bar is empty when the stage has no total or the expected amount is unknown. When a deal in the stage is in another currency, a last line gives the date of the exchange rates used. It also says how many deals have no price, when some have none. Point at the stage total, or move to it with Tab, to see what expected means and the rate date. An expected amount that is unknown shows as a line, not an amount.
 
 The totals at the top of each column count every matching deal, the ones not loaded yet too. While the totals are still loading, or if they fail to load, a column shows the count of its loaded cards instead. A column that is still loading shows no count. If a column fails to load, it shows its own error and **Retry**, and the other columns stay as they are. If a later page fails, the cards already loaded stay, an error shows, and **Load more** tries that page again. The **Table** view loads one list.
+
+If every column fails to load, the board says so once, with the reference and **Retry**, and hides the deal count. A link to a stage the pipeline no longer has shows no deals, and the board says that filter cannot be used.
 
 The totals count every deal you may see, which are the deals the board shows as cards. They are held back when the board includes archived deals. They are also held back when you narrow the board by stage, tag, search, team or unassigned deals. A range such as close date or value holds them back too. A tag filter, for example, shows "Loaded deals only. No total while a tag filter is on."
 

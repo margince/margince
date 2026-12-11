@@ -1219,9 +1219,12 @@
   }
 }
 
+/* Left in its zone, at the column heads' inset: a wide table scrolls, and a
+   sentence centred across it can sit off screen. It wraps like prose. */
 .lt-empty td {
-  padding: var(--space-6);
-  text-align: center;
+  padding: var(--space-4) var(--space-3);
+  text-align: start;
+  white-space: normal;
 }
 
 .lt-linkish {
@@ -1685,7 +1688,6 @@
 
   .lt-empty td {
     display: block;
-    text-align: center;
   }
   .lt-empty td::before {
     content: none;
@@ -2052,10 +2054,4 @@
   :root:has(.lt-foot) .toast-region {
     --lt-foot-row: max(var(--controlHeight), 44px);
   }
-}
-
-/* A first-run empty row is a zone's line with its verb, read from the start
-   edge as `EmptyState`'s line is everywhere else. */
-.lt-empty td:has(> .empty-line) {
-  text-align: start;
 }
