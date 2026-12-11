@@ -100,8 +100,10 @@ export function monogramOf(name: string, kind: AvatarKind): string {
   const split = name.split(/[\s@._+\p{Pd}]+/u).filter(Boolean);
   const parts = kind === "company" ? brandOf(split) : split;
   const initials = parts.map(initialOf).filter(Boolean).slice(0, 2).join("");
-  // With no letter left, the brand's first character, never the legal form's.
-  return initials || ([...(parts[0] ?? split[0] ?? "")][0] ?? "");
+  // With no letter left, the brand's first visible character, never the legal
+  // form's. A zero-width or other format character would draw an empty chip.
+  const brand = (parts.length > 0 ? parts : split).join("");
+  return initials || (brand.match(/[^\p{Cf}\s]/u)?.[0] ?? "");
 }
 
 // The legal forms a company name ends in, as the split leaves them ("Co." loses

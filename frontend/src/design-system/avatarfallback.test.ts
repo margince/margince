@@ -190,4 +190,9 @@ describe("the initials", () => {
     expect(monogramOf("42", "human")).toBe("4");
     expect(monogramOf("", "human")).toBe("");
   });
+
+  it("skip an invisible character before a name's first visible one", () => {
+    expect(monogramOf("Công ty TNHH \u200B123", "company")).toBe("1");
+    expect(monogramOf("\u200B\u2060", "human")).toBe("");
+  });
 });
