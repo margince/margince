@@ -46,6 +46,7 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   reply_window_closed: "deliveryReason.replyWindowClosed",
   recipient_refused: "deliveryReason.recipientRefused",
   recipient_not_allowed: "deliveryReason.recipientNotAllowed",
+  undelivered: "deliveryReason.undelivered",
 };
 
 /**

@@ -49670,7 +49670,9 @@ components:
           type: [string, 'null']
           description: |
             What stopped it, as a code a client turns into a sentence in the reader's language.
-            `bounced` for a bounce. For a parked message a consent refusal carries the consent
+            `bounced` for a mail bounce. A chat message the provider took and later could not deliver
+            carries `undelivered`, or the refusal code a send refused for that cause parks with. For a
+            parked message a consent refusal carries the consent
             engine's reason code, such as `footer_incomplete`. Otherwise one of
             `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
             `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,

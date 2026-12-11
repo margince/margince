@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
+	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
@@ -121,23 +122,14 @@ var (
 	broadcastKeyword = regexp.MustCompile(`(?i)@(channel|here|everyone)`)
 )
 
-// chatSignature closes every bot text, so a reader knows who wrote it and
-// where the record lives.
-func chatSignature(target string) string {
-	if target == "" {
-		return "Written by Margince"
-	}
-	return "Written by Margince · " + target
-}
-
-func (record chatRecord) signature(origin string) string {
-	return chatSignature(mailcopy.Destination(origin, mailcopy.RecordFragment(record.kind, record.id.String())))
+func (record chatRecord) destination(origin string) string {
+	return mailcopy.Destination(origin, mailcopy.RecordFragment(record.kind, record.id.String()))
 }
 
 // chatCardText is the card: what the record is and where it stands. The
 // amount stays out: a channel is read by everyone in it, and the amount is
 // masked from members who may not see it.
-func chatCardText(record chatRecord, origin, provider string) string {
+func chatCardText(record chatRecord, origin, provider string) messaging.ChannelText {
 	var facts []string
 	if record.stage != "" {
 		facts = append(facts, record.stage)
@@ -159,7 +151,7 @@ func chatCardText(record chatRecord, origin, provider string) string {
 	if len(facts) > 0 {
 		lines = append(lines, strings.Join(facts, " · "))
 	}
-	return strings.Join(append(lines, record.signature(origin)), "\n")
+	return messaging.WithFooter(strings.Join(lines, "\n"), record.destination(origin))
 }
 
 type postLine struct {
@@ -167,23 +159,26 @@ type postLine struct {
 	target string
 }
 
-func (line postLine) render(record chatRecord, origin string) string {
-	footer := record.signature(origin)
-	if line.target != "" {
-		footer = chatSignature(line.target)
+func (line postLine) render(record chatRecord, origin string) messaging.ChannelText {
+	target := line.target
+	if target == "" {
+		target = record.destination(origin)
 	}
-	return "• " + line.text + "\n" + footer
+	return messaging.WithFooter("• "+line.text, target)
 }
 
-func chatPostText(record chatRecord, lines []postLine, origin string) string {
+func chatPostText(record chatRecord, lines []postLine, origin string) messaging.ChannelText {
 	if len(lines) == 0 {
-		return "An update here is no longer shared.\n" + record.signature(origin)
+		return messaging.WithFooter("An update here is no longer shared.", record.destination(origin))
 	}
-	parts := make([]string, 0, len(lines))
-	for _, line := range lines {
-		parts = append(parts, line.render(record, origin))
+	var parts messaging.ChannelText
+	for i, line := range lines {
+		if i > 0 {
+			parts = append(parts, messaging.TextPart{Text: "\n"})
+		}
+		parts = append(parts, line.render(record, origin)...)
 	}
-	return strings.Join(parts, "\n")
+	return parts
 }
 
 // Only Dispact resolves mentions by email. Slack and Teams receive a display name.

@@ -196,6 +196,22 @@ func TestDispatchParksNamingTheListWhenTheSenderMayNotMessageThisRecipient(t *te
 	}
 }
 
+// A chat reply refused for a closed reply window parks at once with that reason.
+// No retry reopens the window; only the customer writing again does.
+func TestDispatchParksAChatReplyRefusedForAClosedReplyWindow(t *testing.T) {
+	sender := &fakeSender{err: connector.ErrOutsideReplyWindow}
+	store := &fakeStore{delivery: liveDelivery()}
+	d := newTestDispatcher(store, fakeResolver{sender: sender, granted: []string{sendScope}}, &stubConsent{})
+
+	got, _ := dispatch(context.Background(), d, store.delivery.ID)
+	if got != OutcomeParked {
+		t.Fatalf("outcome = %v, want OutcomeParked, not a retry", got)
+	}
+	if code := deliveryreason.Code(store.parked); code != deliveryreason.ReplyWindowClosed {
+		t.Errorf("parked as %q (%s), want %s", store.parked, code, deliveryreason.ReplyWindowClosed)
+	}
+}
+
 // An adapter that refuses the file set it was handed parks at once, and this is
 // the one park class that is a DECISION of ours rather than a provider condition
 // — so a retry produces it again, identically, every time.
