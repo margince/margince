@@ -240,9 +240,9 @@ the handbook page. This section is for those who run Margince.
   `business_reply_needs_human`, `business_reply_no_reply_right` (the owner did not let the bot reply),
   `business_reply_window_closed` or `business_reply_account_offline`. A forward kept under its source key answers
   `conversation_capture_only`. An agent's staging check refuses it the same way.
-- Besides a reply from the reader team, the account sends a question into a thread: it asks a confirmed
-  member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply. A refused credential is shown as needing a new connection.
-  `connector.AllowChannelSend` decides both kinds.
+- The account also asks a confirmed member who wrote what they forwarded. It asks in the thread,
+  through the bot and the link's `business_connection_id`.
+  `connector.AllowChannelSend` decides who may be asked; `ChatSenders.For` then needs a connected link that lets the bot reply. A refused credential is shown as needing a new connection.
 - An edit changes the text of the filed message. A delete in Telegram removes nothing on a company account, because
   every member of that team may delete there. A delete that comes in before the message is noted, so a copy that
   comes in after it is not filed.

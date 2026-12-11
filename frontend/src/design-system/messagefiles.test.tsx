@@ -30,6 +30,7 @@ describe("a chat message's files", () => {
   });
 
   it("previews a photo by its stored type, even with no extension", async () => {
+    const user = userEvent.setup();
     render(
       <LocaleProvider initial="en">
         <FilePreviewProvider>
@@ -39,7 +40,7 @@ describe("a chat message's files", () => {
         </FilePreviewProvider>
       </LocaleProvider>,
     );
-    await userEvent.click(screen.getByRole("link", { name: "IMG" }));
+    await user.click(screen.getByRole("link", { name: "IMG" }));
     expect(await screen.findByRole("dialog", { name: "IMG" })).toBeTruthy();
   });
 
