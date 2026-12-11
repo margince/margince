@@ -13,24 +13,24 @@
   "self_judged": false,
   "stamp": {
     "scenario": "531b67260afdcc49",
-    "tools": "edabe5931f160adb",
-    "instructions": "d707a123fe53827f",
+    "tools": "2705e8e9ca620a0f",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "eac0feebb30d682b24479b1c6eb86fdf37eecbf4",
-    "ran_at": "2026-11-26T13:01:58Z",
-    "graded_commit": "eac0feebb30d682b24479b1c6eb86fdf37eecbf4",
-    "graded_at": "2026-11-26T13:01:58Z"
+    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "ran_at": "2026-12-11T18:01:52Z",
+    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "graded_at": "2026-12-11T18:01:52Z"
   },
   "usage": {
-    "input_tokens": 102616,
-    "output_tokens": 21868,
+    "input_tokens": 117978,
+    "output_tokens": 21265,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 496313,
+    "cache_read_input_tokens": 411008,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -42,7 +42,7 @@
         "catch_me_up_on",
         "describe_router_actions",
         "find_records",
-        "get_contact_consent",
+        "get_contact_case_settings",
         "get_contact_consent_guard",
         "get_controller_particulars",
         "get_notice_case_review",
@@ -68,19 +68,13 @@
         "catch_me_up_on",
         "describe_router_actions",
         "find_records",
-        "get_anchor_company",
         "get_contact_case_settings",
+        "get_contact_consent",
         "get_contact_consent_guard",
         "get_controller_particulars",
-        "get_legal_review_settings",
         "get_notice_case_review",
         "get_notice_source_evidence",
-        "get_record_history",
-        "list_corpora",
-        "list_corpus_documents",
-        "list_documents",
         "list_import_runs",
-        "list_legal_entities",
         "list_notice_case_reviews",
         "list_notice_cases",
         "preview_notice_source",
@@ -88,7 +82,6 @@
         "read_details",
         "read_installation_jurisdiction",
         "read_record",
-        "read_retention_settings",
         "read_workspace",
         "search_records",
         "whoami"
@@ -102,14 +95,14 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 26,
+      "median": 21,
       "min": 20,
-      "max": 32
+      "max": 22
     },
     "turns": {
-      "median": 10,
+      "median": 8.5,
       "min": 8,
-      "max": 12
+      "max": 9
     },
     "refused": {
       "median": 3,
@@ -117,8 +110,8 @@
       "max": 3
     },
     "retries": {
-      "median": 2,
-      "min": 2,
+      "median": 1.5,
+      "min": 1,
       "max": 2
     },
     "client_refused": {
@@ -127,14 +120,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 299464.5,
-      "min": 178355,
-      "max": 420574
+      "median": 264493,
+      "min": 248640,
+      "max": 280346
     },
     "output_tokens": {
-      "median": 10934,
-      "min": 9416,
-      "max": 12452
+      "median": 10632.5,
+      "min": 10227,
+      "max": 11038
     }
   }
 }

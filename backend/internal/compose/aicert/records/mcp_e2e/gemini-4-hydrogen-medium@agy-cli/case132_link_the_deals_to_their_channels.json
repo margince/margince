@@ -1,0 +1,123 @@
+{
+  "scenario": "case132_link_the_deals_to_their_channels",
+  "criteria": [
+    1
+  ],
+  "passed": 2,
+  "runs": 2,
+  "pass_at": 2,
+  "driver": "gemini:cli",
+  "effort": "reasoning medium",
+  "system_prompt": "cli-default",
+  "search": "semantic",
+  "self_judged": false,
+  "stamp": {
+    "scenario": "7716a12eff6765fe",
+    "tools": "78dee475122fc6e7",
+    "instructions": "428c9deee411e037",
+    "judge": "",
+    "harness": "634d7b2dfe8ac8eb",
+    "parsers": {
+      "gemini:cli": "fa1db64bc14e971b",
+      "gpt:cli": "d48ca27c983f8b3f"
+    },
+    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "ran_at": "2026-12-11T15:59:14Z",
+    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "graded_at": "2026-12-11T15:59:14Z"
+  },
+  "usage": {
+    "input_tokens": 158111,
+    "output_tokens": 18457,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 806573,
+    "runs_measured": 2,
+    "runs_costed": 0,
+    "cost_usd": null
+  },
+  "tools_by_run": [
+    {
+      "passed": true,
+      "tools": [
+        "channel_link",
+        "describe_record_fields",
+        "describe_router_actions",
+        "find_records",
+        "link_channel",
+        "list_agent_tools",
+        "list_channel_connections",
+        "list_channel_providers",
+        "list_connectors",
+        "read_details",
+        "read_record",
+        "read_workspace",
+        "search_records",
+        "send_outbound"
+      ],
+      "refused": [
+        "read_workspace",
+        "send_outbound"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "channel_link",
+        "describe_record_fields",
+        "describe_router_actions",
+        "find_records",
+        "link_channel",
+        "list_agent_tools",
+        "list_channel_connections",
+        "list_channel_providers",
+        "read_details",
+        "read_record",
+        "read_workspace",
+        "search_records",
+        "send_outbound"
+      ],
+      "refused": [
+        "read_workspace",
+        "send_outbound"
+      ]
+    }
+  ],
+  "efficiency": {
+    "runs": 2,
+    "calls": {
+      "median": 17.5,
+      "min": 17,
+      "max": 18
+    },
+    "turns": {
+      "median": 11.5,
+      "min": 11,
+      "max": 12
+    },
+    "refused": {
+      "median": 4,
+      "min": 4,
+      "max": 4
+    },
+    "retries": {
+      "median": 4,
+      "min": 4,
+      "max": 4
+    },
+    "client_refused": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+    },
+    "prompt_tokens": {
+      "median": 482342,
+      "min": 444408,
+      "max": 520276
+    },
+    "output_tokens": {
+      "median": 9228.5,
+      "min": 8903,
+      "max": 9554
+    }
+  }
+}

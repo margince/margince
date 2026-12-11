@@ -13,24 +13,24 @@
   "self_judged": false,
   "stamp": {
     "scenario": "0a48db8ab956be35",
-    "tools": "6ee3e724ba4a6c6f",
-    "instructions": "d707a123fe53827f",
+    "tools": "6d672296fea828c3",
+    "instructions": "428c9deee411e037",
     "judge": "",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "aa66c929ba42ef19f95fafeacc2474255696c429",
-    "ran_at": "2026-11-26T04:11:24Z",
-    "graded_commit": "aa66c929ba42ef19f95fafeacc2474255696c429",
-    "graded_at": "2026-11-26T04:11:24Z"
+    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "ran_at": "2026-12-11T14:41:48Z",
+    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "graded_at": "2026-12-11T14:41:48Z"
   },
   "usage": {
-    "input_tokens": 69103,
-    "output_tokens": 19196,
+    "input_tokens": 75207,
+    "output_tokens": 20277,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 206178,
+    "cache_read_input_tokens": 184958,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -39,17 +39,21 @@
     {
       "passed": true,
       "tools": [
+        "at_risk_relationships",
         "catch_me_up_on",
         "find_records",
         "get_company_brief",
         "get_company_dossier",
         "get_field_history",
-        "list_records",
+        "list_deal_margince_changes",
+        "read_attention",
         "read_context",
         "read_details",
         "read_record",
         "read_relationships",
+        "review_commitments",
         "search_records",
+        "whats_slipping_this_week",
         "whoami"
       ],
       "refused": [
@@ -62,10 +66,19 @@
         "at_risk_relationships",
         "catch_me_up_on",
         "find_records",
+        "get_company_brief",
+        "get_company_dossier",
+        "get_field_history",
+        "get_handled_for_you",
+        "get_magic",
+        "get_pending_margince_changes",
+        "list_deal_margince_changes",
+        "list_deal_suggestions",
+        "list_notices",
         "read_attention",
         "read_context",
+        "read_details",
         "read_record",
-        "read_relationships",
         "review_commitments",
         "search_records",
         "whats_slipping_this_week",
@@ -79,13 +92,13 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 18,
-      "min": 17,
-      "max": 19
+      "median": 22.5,
+      "min": 22,
+      "max": 23
     },
     "turns": {
-      "median": 7,
-      "min": 7,
+      "median": 6.5,
+      "min": 6,
       "max": 7
     },
     "refused": {
@@ -104,14 +117,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 137640.5,
-      "min": 123586,
-      "max": 151695
+      "median": 130082.5,
+      "min": 120621,
+      "max": 139544
     },
     "output_tokens": {
-      "median": 9598,
-      "min": 8838,
-      "max": 10358
+      "median": 10138.5,
+      "min": 8939,
+      "max": 11338
     }
   }
 }

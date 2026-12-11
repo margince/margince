@@ -1,0 +1,157 @@
+{
+  "scenario": "case136_file_what_we_agreed_in_the_channel",
+  "criteria": [
+    1
+  ],
+  "passed": 2,
+  "runs": 3,
+  "pass_at": 2,
+  "driver": "gemini:cli",
+  "effort": "reasoning medium",
+  "system_prompt": "cli-default",
+  "search": "semantic",
+  "self_judged": false,
+  "stamp": {
+    "scenario": "58ee515238f3ab9b",
+    "tools": "d39b075cc733677b",
+    "instructions": "428c9deee411e037",
+    "judge": "",
+    "harness": "634d7b2dfe8ac8eb",
+    "parsers": {
+      "gemini:cli": "fa1db64bc14e971b",
+      "gpt:cli": "d48ca27c983f8b3f"
+    },
+    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "ran_at": "2026-12-11T16:17:14Z",
+    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "graded_at": "2026-12-11T16:17:14Z"
+  },
+  "usage": {
+    "input_tokens": 233837,
+    "output_tokens": 39944,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 1256646,
+    "runs_measured": 3,
+    "runs_costed": 0,
+    "cost_usd": null
+  },
+  "tools_by_run": [
+    {
+      "passed": true,
+      "tools": [
+        "catch_me_up_on",
+        "channel_link",
+        "describe_router_actions",
+        "file_channel_message",
+        "find_records",
+        "list_channel_connections",
+        "list_channel_providers",
+        "list_records",
+        "read_context",
+        "read_details",
+        "read_workspace",
+        "run_research",
+        "search_records",
+        "whoami"
+      ],
+      "refused": [
+        "find_records",
+        "run_research"
+      ]
+    },
+    {
+      "passed": false,
+      "tools": [
+        "catch_me_up_on",
+        "channel_link",
+        "find_records",
+        "get_worklist",
+        "list_channel_connections",
+        "list_channel_providers",
+        "list_deal_margince_changes",
+        "list_held_threads",
+        "list_link_suggestions",
+        "list_records",
+        "list_workspace_capture_activity",
+        "read_context",
+        "read_details",
+        "read_record",
+        "read_workspace",
+        "search_context",
+        "search_records",
+        "whoami"
+      ],
+      "refused": [
+        "find_records"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "catch_me_up_on",
+        "channel_link",
+        "describe_list_filters",
+        "describe_router_actions",
+        "describe_views",
+        "file_channel_message",
+        "find_records",
+        "get_worklist",
+        "list_channel_connections",
+        "list_channel_providers",
+        "list_records",
+        "list_workspace_capture_activity",
+        "read_capture_health",
+        "read_context",
+        "read_details",
+        "read_record",
+        "read_view",
+        "read_workspace",
+        "run_research",
+        "search_records",
+        "whoami"
+      ],
+      "refused": [
+        "find_records",
+        "run_research"
+      ]
+    }
+  ],
+  "efficiency": {
+    "runs": 3,
+    "calls": {
+      "median": 19,
+      "min": 14,
+      "max": 29
+    },
+    "turns": {
+      "median": 13,
+      "min": 11,
+      "max": 17
+    },
+    "refused": {
+      "median": 2,
+      "min": 1,
+      "max": 2
+    },
+    "retries": {
+      "median": 2,
+      "min": 1,
+      "max": 2
+    },
+    "client_refused": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+    },
+    "prompt_tokens": {
+      "median": 444932,
+      "min": 280549,
+      "max": 765002
+    },
+    "output_tokens": {
+      "median": 13597,
+      "min": 9448,
+      "max": 16899
+    }
+  }
+}
