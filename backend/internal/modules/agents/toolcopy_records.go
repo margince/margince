@@ -81,7 +81,8 @@ var createRecordCopy = toolCopy{
 	Instead: "Record a signed contract with change_offers action record_contract, never as a deal. " +
 		"A vCard file goes through change_capture. Before creating one contact or company that might " +
 		"already exist, ask find_records engine identify: it runs the duplicate check a create runs, " +
-		"on name spellings, emails, phones and domains. A second copy is a problem that then needs " +
+		"on name spellings, emails, phones and domains. A lead it names is promoted, not created. " +
+		"A second copy is a problem that then needs " +
 		"resolve_duplicates to undo. A record that shares only " +
 		"a name, with a different email, phone or employer, is not proof of a duplicate. When the " +
 		"check finds a contact with the same name at the same employer, ask the human whether " +

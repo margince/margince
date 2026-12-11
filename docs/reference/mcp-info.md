@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 245.2 KB |
+| Tool catalog | 245.3 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64166 |
+| Approx. wire tokens | 64196 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.3 KB | 20% | Yes, every step |
-| Input schemas | 149.7 KB | 61% | Yes, every step |
+| Input schemas | 149.8 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **201.0 KB** | **81%** | **the recurring cost** |
+| **Description + input schema** | **201.1 KB** | **81%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -83,11 +83,11 @@ descriptions and input schemas are what each step pays for.
 | [`change_tags`](#change_tags) | Change tags |  |  | 647 |
 | [`check_availability`](#check_availability) | Check calendar availability | yes |  | 375 |
 | [`commit_import`](#commit_import) | Commit an import |  |  | 274 |
-| [`create_record`](#create_record) | Create a record |  | [`ui://margince/create-followups.html`](#create_followups_view) | 911 |
+| [`create_record`](#create_record) | Create a record |  | [`ui://margince/create-followups.html`](#create_followups_view) | 921 |
 | [`decide_approvals`](#decide_approvals) | Approve or reject staged actions |  |  | 486 |
 | [`draft_outbound`](#draft_outbound) | Draft an email or follow-ups |  |  | 523 |
 | [`enrich`](#enrich) | Enrich a company from its website |  |  | 445 |
-| [`find_records`](#find_records) | Find records | yes |  | 2117 |
+| [`find_records`](#find_records) | Find records | yes |  | 2136 |
 | [`list_approvals`](#list_approvals) | List what is waiting for a decision | yes | [`ui://margince/approval-queue.html`](#approval_queue_view) | 475 |
 | [`list_documents`](#list_documents) | List a record's documents or read one | yes |  | 351 |
 | [`preview_import`](#preview_import) | Preview an import |  |  | 1017 |
@@ -2661,17 +2661,17 @@ its date, occurred_precision "day". Set meeting_status held only when the user s
 place. Record a signed contract with change_offers action record_contract, never as a deal. A vCard
 file goes through change_capture. Before creating one contact or company that might already exist,
 ask find_records engine identify: it runs the duplicate check a create runs, on name spellings,
-emails, phones and domains. A second copy is a problem that then needs resolve_duplicates to undo. A
-record that shares only a name, with a different email, phone or employer, is not proof of a
-duplicate. When the check finds a contact with the same name at the same employer, ask the human
-whether it is the same contact before you link anything to it; two colleagues can share a name.
-Giving a contact its employer by creating an employment relationship files any same-name contact at
-that employer for review: the result carries it as duplicate_candidates, and you report the pair as
-filed, unresolved until the reviewer decides. When the user says where they met the contact, pass
-that word as offer_tag, also when they want to decide on the tag themselves: it puts no tag on the
-record and stores nothing, the answer says whether that tag already exists, and change_tags still
-needs their yes. The new record's id comes back in the result; keep it for anything that links to
-it.
+emails, phones and domains. A lead it names is promoted, not created. A second copy is a problem
+that then needs resolve_duplicates to undo. A record that shares only a name, with a different
+email, phone or employer, is not proof of a duplicate. When the check finds a contact with the same
+name at the same employer, ask the human whether it is the same contact before you link anything to
+it; two colleagues can share a name. Giving a contact its employer by creating an employment
+relationship files any same-name contact at that employer for review: the result carries it as
+duplicate_candidates, and you report the pair as filed, unresolved until the reviewer decides. When
+the user says where they met the contact, pass that word as offer_tag, also when they want to decide
+on the tag themselves: it puts no tag on the record and stores nothing, the answer says whether that
+tag already exists, and change_tags still needs their yes. The new record's id comes back in the
+result; keep it for anything that links to it.
 ```
 
 Renders its result in [`ui://margince/create-followups.html`](#create_followups_view), visible to `model`.
@@ -3269,7 +3269,7 @@ next_cursor to read on.
             "type": "array"
           },
           "kind": {
-            "description": "Which record type this payload is asking about. Leads are not resolved.",
+            "description": "Which record type this payload is asking about. A contact also matches the live lead that holds one of its addresses.",
             "enum": [
               "contact",
               "company"
@@ -3315,7 +3315,7 @@ next_cursor to read on.
       "type": "string"
     },
     "engine": {
-      "description": "search: records ranked by how well their text matches your words; list: one record type by its filters, newest first; query: a typed plan of fields, operators and one join; meaning: passages whose meaning matches; identify: which existing contact or company a name, email or domain is",
+      "description": "search: records ranked by how well their text matches your words; list: one record type by its filters, newest first; query: a typed plan of fields, operators and one join; meaning: passages whose meaning matches; identify: which existing contact or company a name, email or domain is, and which lead holds an email",
       "enum": [
         "identify",
         "list",
