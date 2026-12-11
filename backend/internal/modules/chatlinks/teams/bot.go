@@ -52,7 +52,7 @@ func (b *Bot) Me(ctx context.Context) (chatwire.Bot, error) {
 	if json.Unmarshal(raw, &team) != nil || team.ID != b.team || team.Archived {
 		return chatwire.Bot{}, chatwire.ErrNotMember
 	}
-	path := "/teams/" + url.PathEscape(b.team) + "/installedApps?$expand=teamsAppDefinition"
+	path := "/teams/" + url.PathEscape(b.team) + "/installedApps?$expand=teamsAppDefinition($expand=bot)"
 	for range 20 {
 		raw, err := b.graph.http.Call(ctx, http.MethodGet, path, nil)
 		if err != nil {
@@ -62,7 +62,9 @@ func (b *Bot) Me(ctx context.Context) (chatwire.Bot, error) {
 		var page struct {
 			Apps []struct {
 				Definition struct {
-					App string `json:"azureADAppId"`
+					Bot struct {
+						ID string `json:"id"`
+					} `json:"bot"`
 				} `json:"teamsAppDefinition"`
 			} `json:"value"`
 			Next string `json:"@odata.nextLink"`
@@ -71,7 +73,7 @@ func (b *Bot) Me(ctx context.Context) (chatwire.Bot, error) {
 			return chatwire.Bot{}, chatwire.ErrUnreachable
 		}
 		for _, app := range page.Apps {
-			if app.Definition.App == b.app {
+			if b.app != "" && app.Definition.Bot.ID == b.app {
 				b.installationVerified = true
 				return chatwire.Bot{ID: b.member, TeamID: b.graph.tenant, Name: team.Name}, nil
 			}
