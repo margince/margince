@@ -282,13 +282,16 @@ function useCloseOnFocusOut(
 }
 
 /** A filter over a list is a pressed button (README), in the rows' shape;
- * a list with no panel draws it alone. */
-export function ToggleRow({ toggle }: Readonly<{ toggle: ViewToggle }>) {
+ * a list with no panel draws it `alone`. */
+export function ToggleRow({
+  toggle,
+  alone = false,
+}: Readonly<{ toggle: ViewToggle; alone?: boolean }>) {
   const t = useT();
   return (
     <button
       type="button"
-      className="lt-mi lt-vrow lt-vtoggle"
+      className={`lt-mi lt-vrow lt-vtoggle${alone ? " lt-vtoggle-alone" : ""}`}
       aria-pressed={toggle.checked}
       onClick={() => toggle.onChange(!toggle.checked)}
     >
@@ -297,11 +300,14 @@ export function ToggleRow({ toggle }: Readonly<{ toggle: ViewToggle }>) {
       <span className="lt-vrow-value" aria-hidden="true">
         {toggle.checked ? t("list.viewToggleOn") : t("list.viewToggleOff")}
       </span>
-      <Check
-        strokeWidth={1.8}
-        aria-hidden="true"
-        className={`lt-caret lt-mi-more${toggle.checked ? "" : " lt-vcheck-off"}`}
-      />
+      {/* Alone, no check: one that comes and goes would move the words. */}
+      {!alone && (
+        <Check
+          strokeWidth={1.8}
+          aria-hidden="true"
+          className={`lt-caret lt-mi-more${toggle.checked ? "" : " lt-vcheck-off"}`}
+        />
+      )}
     </button>
   );
 }

@@ -22327,7 +22327,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // Giao di\u1ec7n B\u1ed9 l\u1ecdc & Ch\u1ee7 \u0111\u1ec1.
   "filters.title": "Bộ lọc và chế độ xem",
   "filters.subtitle":
-    "Tất cả chế độ xem và danh sách đã lưu bạn có thể dùng, hoặc tạo bộ lọc mới tại đây.",
+    "Chế độ xem và danh sách đã lưu mà bạn mở được, và nơi bắt đầu mọi bộ lọc mới.",
   "filters.library.loading": "Đang tải chế độ xem và danh sách",
   "filters.library.search": "Tìm chế độ xem và danh sách",
   "filters.library.all": "Tất cả",
@@ -22336,8 +22336,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.new.companies": "Bộ lọc công ty mới",
   "filters.new.deals": "Bộ lọc deal mới",
   "filters.new.leads": "Bộ lọc lead mới",
-  "filters.library.whichRecords": "Lọc loại hồ sơ nào?",
-  "filters.library.mine": "Gói cá nhân.",
+  "filters.library.whichRecords": "Bộ lọc này lọc loại hồ sơ nào?",
+  "filters.library.mine": "Của tôi",
   "filters.library.shared": "Được chia sẻ với tôi",
   "filters.library.views": "Chế độ xem đã lưu",
   "filters.library.kindView": "Chế độ xem đã lưu",
@@ -22359,11 +22359,28 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.records.project_other": "{count} dự án",
   "filters.library.recordsSeen": "{records} bạn xem được",
   "filters.library.mineEmpty":
-    "Chế độ xem và danh sách bạn đã lưu sẽ hiện ở đây.",
-  "filters.library.sharedEmpty": "Chưa có ai chia sẻ danh sách với bạn.",
+    "Lưu bộ lọc thành chế độ xem, hoặc tạo danh sách chọn tay.",
+  "filters.library.sharedEmpty":
+    "Danh sách được chia sẻ với bạn sẽ hiện ở đây.",
   "filters.library.noHits":
     "Không có chế độ xem hay danh sách nào khớp với “{q}”.",
   "filters.library.clearSearch": "Xóa tìm kiếm",
+  "filters.library.noneArchived": "Không có danh sách nào trong kho lưu trữ",
+  "filters.library.showArchivedLists": "Xem danh sách trong kho lưu trữ",
+  "filters.library.clearSearchAndType": "Xóa tìm kiếm và loại",
+  "filters.library.explainView": "mở lại bộ lọc, chỉ dành cho bạn",
+  "filters.library.explainLive": "tự cập nhật, và có thể chia sẻ",
+  "filters.library.explainShortlist": "chứa các hồ sơ bạn tự tay chọn",
+  "filters.library.itemsCount_one": "{count} chế độ xem hoặc danh sách",
+  "filters.library.itemsCount_other": "{count} chế độ xem hoặc danh sách",
+  "filters.library.itemsAtLeast_one":
+    "Ít nhất {count} chế độ xem hoặc danh sách",
+  "filters.library.itemsAtLeast_other":
+    "Ít nhất {count} chế độ xem hoặc danh sách",
+  "filters.library.viewsCount_one": "{count} chế độ xem đã lưu",
+  "filters.library.viewsCount_other": "{count} chế độ xem đã lưu",
+  "filters.library.viewsAtLeast_one": "Ít nhất {count} chế độ xem đã lưu",
+  "filters.library.viewsAtLeast_other": "Ít nhất {count} chế độ xem đã lưu",
   "filters.library.noTypeHits.contacts":
     "Chưa có chế độ xem hay danh sách liên hệ nào.",
   "filters.library.noTypeHits.companies":
@@ -22373,19 +22390,26 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.noTypeHits.leads":
     "Chưa có chế độ xem hay danh sách lead nào.",
   "filters.library.noTypeHits.projects": "Chưa có danh sách dự án nào.",
-  "filters.library.truncated":
-    "Đang hiển thị {limit} mục đầu tiên. Tìm kiếm để thu hẹp danh sách.",
-  "filters.library.listsFailed": "Không thể tải danh sách.",
-  "filters.library.viewsFailed": "Không thể tải chế độ xem đã lưu.",
-  "filters.library.showArchived": "Xem danh sách trong kho lưu trữ",
-  "filters.library.hideArchived": "Ẩn danh sách trong kho lưu trữ",
+  "filters.library.truncatedViews_one":
+    "Chỉ {count} chế độ xem đã lưu đầu tiên được tải.",
+  "filters.library.truncatedViews_other":
+    "Chỉ {count} chế độ xem đã lưu đầu tiên được tải.",
+  "filters.library.truncatedLists_one":
+    "Chỉ {count} danh sách đầu tiên được tải. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.truncatedLists_other":
+    "Chỉ {count} danh sách đầu tiên được tải. Tìm kiếm để thấy phần còn lại.",
+  "filters.library.readsFailed": "Không thể tải chế độ xem đã lưu và danh sách",
+  "filters.library.readFailedCause":
+    "Hãy thử lại sau giây lát, và liên hệ quản trị viên nếu lỗi vẫn tiếp diễn.",
+  "filters.library.listsFailed": "Không thể tải danh sách",
+  "filters.library.viewsFailed": "Không thể tải chế độ xem đã lưu",
   "filters.library.firstRunTitle":
     "Chưa có chế độ xem hay danh sách nào được lưu",
   "filters.library.firstRunBody":
-    "Bộ lọc tìm hồ sơ theo các trường. Lưu bộ lọc thành chế độ xem cho riêng bạn, hoặc thành danh sách tự cập nhật để đồng nghiệp cũng tìm thấy.",
+    "Bộ lọc tìm hồ sơ theo các trường. Giữ kết quả theo một trong ba cách:",
   "filters.library.viewsEmptyTitle": "Chưa có chế độ xem đã lưu",
   "filters.library.viewsEmptyBody":
-    "Bộ lọc tìm hồ sơ theo các trường. Lưu bộ lọc thành chế độ xem để mở lại sau.",
+    "Bộ lọc tìm hồ sơ theo các trường. Giữ kết quả thành chế độ xem đã lưu:",
   "filters.objectLabel": "Loại hồ sơ",
   "filters.tab.contacts": "Liên hệ",
   "filters.tab.companies": "C\u00f4ng ty",

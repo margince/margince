@@ -131,6 +131,24 @@ const ARCHIVED: List = {
   archived_at: "2026-06-01T00:00:00Z",
 };
 
+/** A row at every column's edge: a health badge beside a long name, a
+ * five-figure count with its pulse, and a long team name. */
+const HARD_LIST: List = {
+  ...liveList,
+  id: "L-hard",
+  name: "Q1 enterprise renewals shared with the whole strategic accounts team for weekly review",
+  purpose: "",
+  sharing: "team",
+  team_id: TEAM_ID,
+  owner_id: OTHER_OWNER_ID,
+  health: "invalid",
+  visible_count: 12345,
+  since_last_visit: { since: "2026-09-28T17:00:00Z", entered: 12, left: 3 },
+};
+
+const LONG_TEAM_NAME =
+  "DACH Enterprise Strategic Accounts and Partner Channel Sales";
+
 const VOCABULARY: FilterVocabulary = {
   resource: "contact",
   fields: [
@@ -163,22 +181,36 @@ function routes(
     views?: readonly SavedView[];
     lists?: readonly List[];
     listsFail?: boolean;
+    viewsFail?: boolean;
+    /** Neither catalog read ever answers. */
+    readsPending?: boolean;
     truncated?: boolean;
     /** Every `GET /lists` after the first, the capped one, never answers. */
     searchPending?: boolean;
     mePending?: boolean;
+    teamName?: string;
   }> = {},
 ) {
   globalThis.location.hash = options.hash ?? "#/filters";
   let listReads = 0;
   const page = (data: readonly unknown[]) =>
-    jsonResponse({ data, page: { has_more: options.truncated === true } });
+    options.readsPending
+      ? new Promise<Response>(() => {})
+      : jsonResponse({ data, page: { has_more: options.truncated === true } });
   installFetchStub({
     "GET /me": options.mePending
       ? () => new Promise<Response>(() => {})
       : listsMe(options.listsOn ?? true, [TEAM_ID]),
-    "GET /teams": () => jsonResponse(teamsPage),
-    "GET /views": () => page(options.views ?? VIEWS),
+    "GET /teams": () =>
+      jsonResponse({
+        ...teamsPage,
+        data: teamsPage.data.map((team) => ({
+          ...team,
+          name: options.teamName ?? team.name,
+        })),
+      }),
+    "GET /views": () =>
+      options.viewsFail ? FAILED() : page(options.views ?? VIEWS),
     "GET /lists": () => {
       listReads += 1;
       if (options.searchPending && listReads > 1) {
@@ -213,7 +245,8 @@ export const NothingSharedWithMe: Story = {
   },
 };
 
-// Nothing saved yet: one plate, and no search or pills to narrow nothing.
+// Nothing saved yet: one note naming the three kinds, the record types that
+// start a first filter, and no search or pills to narrow nothing.
 export const FirstRun: Story = {
   render: () => {
     routes({ views: [], lists: [] });
@@ -244,6 +277,20 @@ export const CutToCompanies: Story = {
   },
 };
 
+// The reads are out: the toolbar is up, each group holds its place.
+export const Loading: Story = {
+  render: () => {
+    routes({ readsPending: true });
+    return <FiltersScreen />;
+  },
+};
+
+export const LoadingDark: Story = {
+  ...Loading,
+  globals: { theme: "dark" },
+};
+
+// Each no-hits line offers the one verb that undoes what hid the rows.
 export const NoHits: Story = {
   render: () => {
     routes({ hash: "#/filters?q=zzz" });
@@ -251,8 +298,25 @@ export const NoHits: Story = {
   },
 };
 
-// The lists did not load: each group says so, and the reader's own keeps its
-// saved views.
+export const NoTypeHits: Story = {
+  render: () => {
+    routes({
+      hash: "#/filters?type=leads",
+      lists: LISTS.filter((list) => list.entity_type !== "lead"),
+    });
+    return <FiltersScreen />;
+  },
+};
+
+export const NoHitsUnderAType: Story = {
+  render: () => {
+    routes({ hash: "#/filters?q=zzz&type=deals" });
+    return <FiltersScreen />;
+  },
+};
+
+// The lists did not load: one notice stands above the groups. The reader's own
+// group keeps its saved views; the shared one would hold only the failure.
 export const PartialFailureListsDown: Story = {
   render: () => {
     routes({ listsFail: true });
@@ -260,8 +324,29 @@ export const PartialFailureListsDown: Story = {
   },
 };
 
-// A read stopped at the server's cap: the pills drop their counts, which
-// would be floors, and a line says the search reaches further.
+export const PartialFailureViewsDown: Story = {
+  render: () => {
+    routes({ viewsFail: true });
+    return <FiltersScreen />;
+  },
+};
+
+// Both reads failed: one notice whose Retry asks both again, and no group. The
+// server sent only its status phrase, so the cause is the catalog's own line.
+export const BothReadsDown: Story = {
+  render: () => {
+    routes({ listsFail: true, viewsFail: true });
+    return <FiltersScreen />;
+  },
+};
+
+export const BothReadsDownDark: Story = {
+  ...BothReadsDown,
+  globals: { theme: "dark" },
+};
+
+// Both reads stopped at the server's cap: the pills drop their counts and the
+// group counts read as floors. Each read's note names it, once, in its group.
 export const Truncated: Story = {
   render: () => {
     routes({ truncated: true });
@@ -282,6 +367,62 @@ export const ArchivedShown: Story = {
     routes({ hash: "#/filters?archived=1", lists: [...LISTS, ARCHIVED] });
     return <FiltersScreen />;
   },
+};
+
+// Archived lists asked for when there are none: the toggle says so beside it,
+// on one line, and the toolbar keeps its height.
+export const ArchivedNone: Story = {
+  render: () => {
+    routes({ hash: "#/filters?archived=1" });
+    return <FiltersScreen />;
+  },
+};
+
+// That row on a tablet. The name keeps its floor beside the health badge, the
+// count and its pulse show whole, and the team name is cut.
+export const HardData: Story = {
+  globals: { viewport: { value: "tablet" } },
+  render: () => {
+    routes({ lists: [...LISTS, HARD_LIST], teamName: LONG_TEAM_NAME });
+    return <FiltersScreen />;
+  },
+};
+
+export const HardDataWide: Story = {
+  render: HardData.render,
+};
+
+// Names and captions longer than the row are cut at every width.
+export const LongContent: Story = {
+  render: () => {
+    routes({
+      views: [
+        view(
+          "v-long",
+          "Contacts in Berlin and Brandenburg who came to the spring partner day",
+          "contacts",
+          { and: [{ field: "city", op: "eq", value: "Berlin" }] },
+        ),
+      ],
+      lists: [
+        {
+          ...liveList,
+          id: "L-long",
+          name: "Renewal watch for every account management region in the DACH market",
+          purpose:
+            "Contracts up for renewal before March, owned by account management and reviewed each week",
+          team_id: TEAM_ID,
+        },
+      ],
+    });
+    return <FiltersScreen />;
+  },
+};
+
+export const LongContentPhone: Story = {
+  ...LongContent,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };
 
 export const RowMenuOpen: Story = {
@@ -324,7 +465,7 @@ export const TypePickerOpenDark: Story = {
   globals: { theme: "dark" },
 };
 
-// At 390px the verb leads at its widest, New Shortlist beside it, and each
+// At 390px New filter leads with New Shortlist beside it, and each
 // row folds its facts under its name.
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
@@ -333,6 +474,17 @@ export const Phone: Story = {
     routes();
     return <FiltersScreen />;
   },
+};
+
+export const PhoneDark: Story = {
+  ...Phone,
+  globals: { viewport: { value: "phone" }, theme: "dark" },
+};
+
+export const FirstRunPhone: Story = {
+  ...FirstRun,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };
 
 // The session has not answered: one pending body, and neither layout.

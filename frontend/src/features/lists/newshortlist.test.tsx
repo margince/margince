@@ -15,7 +15,7 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../../testing/story-utils";
-import { NewShortlistAction } from "./listlibrary";
+import { NewShortlistAction } from "./newshortlist";
 
 afterEach(() => {
   cleanup();

@@ -22,6 +22,7 @@ import { AccountSettings } from "./account-settings";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   act(() => setSingleKeyShortcutsOn(true));
   act(() => setThemeChoice("system"));
 });
