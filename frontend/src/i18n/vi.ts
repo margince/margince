@@ -7825,9 +7825,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.glance.nightAnon": "Đang làm việc khuya",
   "brief.glance.introWeekly":
     "Xem lại kết quả và lên kế hoạch cho bước tiếp theo.",
-  "brief.suggestions.review": "Xem các cơ hội được gợi ý",
-  "brief.suggestions.reviewCount_one": "Xem {count} cơ hội được gợi ý",
-  "brief.suggestions.reviewCount_other": "Xem {count} cơ hội được gợi ý",
+  "brief.suggestions.title": "Cơ hội được gợi ý",
+  "brief.suggestions.count_one": "{count} cơ hội được gợi ý",
+  "brief.suggestions.count_other": "{count} cơ hội được gợi ý",
+  "brief.suggestions.show": "Xem",
+  "brief.suggestions.hide": "Ẩn",
   "brief.suggestions.notAnnotated":
     "Đã xếp hạng cho hôm nay. Bản rà soát qua đêm chưa viết đánh giá cho các cơ hội này.",
   "brief.suggestions.noAssessment":

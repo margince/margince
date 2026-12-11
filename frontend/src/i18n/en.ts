@@ -7996,9 +7996,11 @@ export const en = {
   "brief.glance.night": "Working late, {name}",
   "brief.glance.nightAnon": "Working late",
   "brief.glance.introWeekly": "Review results and plan your next steps.",
-  "brief.suggestions.review": "Review deal suggestions",
-  "brief.suggestions.reviewCount_one": "Review {count} deal suggestion",
-  "brief.suggestions.reviewCount_other": "Review {count} deal suggestions",
+  "brief.suggestions.title": "Deal suggestions",
+  "brief.suggestions.count_one": "{count} deal suggestion",
+  "brief.suggestions.count_other": "{count} deal suggestions",
+  "brief.suggestions.show": "Review",
+  "brief.suggestions.hide": "Hide",
   "brief.suggestions.notAnnotated":
     "Ranked for today. The overnight review has not written an assessment for these deals yet.",
   "brief.suggestions.noAssessment":

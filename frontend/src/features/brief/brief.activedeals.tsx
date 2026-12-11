@@ -2,14 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { toBoardDeal } from "../../components/boarddeal";
 import { useCompanyMarksByID } from "../../components/companymarks";
 import { AppLink } from "../../design-system/applink";
 import { DealCard } from "../../design-system/dealcard";
-import { Eyebrow } from "../../design-system/eyebrow";
+import { OverviewCard } from "../../design-system/overviewcard";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useHealthScope } from "../../lib/healthscope";
@@ -134,7 +133,6 @@ export function ActiveDeals({
 }: Readonly<{ day: Worklist | undefined; enabled: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
-  const titleId = useId();
   const zone = useViewerZone();
   const viewer = useMe(false).data?.user;
   const ownerId = viewer?.id;
@@ -148,26 +146,28 @@ export function ActiveDeals({
   if (shown.length === 0) return null;
   const steps = openSteps(pipelines ?? []);
   return (
-    <section className="hz-deals" aria-labelledby={titleId}>
-      <div className="hz-deals-head">
-        <Eyebrow as="h2" size="small" id={titleId}>
-          {t("brief.deals.title")}
-        </Eyebrow>
-        <AppLink
-          className="entity-link t-caption"
-          href={routeHash({ screen: "deals" })}
-        >
+    <OverviewCard
+      title={t("brief.deals.title")}
+      action={
+        <AppLink className="btn btn-link" href={routeHash({ screen: "deals" })}>
           {t("brief.deals.all")}
         </AppLink>
-      </div>
+      }
+    >
       <ol className="hz-deals-row">
         {shown.map((deal) => {
           const step = deal.stage_id ? steps.get(deal.stage_id) : undefined;
           const work = named.get(deal.id);
           return (
-            <li key={deal.id}>
+            <li
+              key={deal.id}
+              className={
+                deal.expected_close_date ? undefined : "hz-deal-undated"
+              }
+            >
               <DealCard
-                deal={toBoardDeal(deal, naming)}
+                // The stage steps already gauge progress; a ring is a second one.
+                deal={{ ...toBoardDeal(deal, naming), probabilityPct: null }}
                 href={routeHash({ screen: "deals", id: deal.id })}
                 zone={zone}
                 standing={
@@ -190,6 +190,6 @@ export function ActiveDeals({
           );
         })}
       </ol>
-    </section>
+    </OverviewCard>
   );
 }

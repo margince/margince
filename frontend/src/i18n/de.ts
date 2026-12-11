@@ -8039,9 +8039,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.glance.nightAnon": "Noch bei der Arbeit",
   "brief.glance.introWeekly":
     "Prüfe die Ergebnisse und plane deine nächsten Schritte.",
-  "brief.suggestions.review": "Deal-Vorschläge ansehen",
-  "brief.suggestions.reviewCount_one": "{count} Deal-Vorschlag ansehen",
-  "brief.suggestions.reviewCount_other": "{count} Deal-Vorschläge ansehen",
+  "brief.suggestions.title": "Deal-Vorschläge",
+  "brief.suggestions.count_one": "{count} Deal-Vorschlag",
+  "brief.suggestions.count_other": "{count} Deal-Vorschläge",
+  "brief.suggestions.show": "Ansehen",
+  "brief.suggestions.hide": "Ausblenden",
   "brief.suggestions.notAnnotated":
     "Für heute priorisiert. Die nächtliche Prüfung hat zu diesen Deals noch keine Einschätzung geschrieben.",
   "brief.suggestions.noAssessment":

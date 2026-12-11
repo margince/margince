@@ -13,7 +13,6 @@ import { useTaskUpdate } from "../../components/taskactions";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
-import { FlatPanelHeads } from "../../design-system/panel";
 import { greetingNameOf } from "../../format/greetingname";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
@@ -280,7 +279,7 @@ function PersonalMorning({
   const answeredDay = dayAnswered(state, [handled, ...dealReads]);
   return (
     <>
-      <div className="brief-morning arrive-stack">
+      <div className="brief-morning page-pane arrive-stack">
         {firstDay && <FirstDayPanel />}
         <HorizonCard
           day={day}
@@ -322,9 +321,7 @@ function PersonalMorning({
             firstDay={firstDay}
           />
         )}
-        <FlatPanelHeads value>
-          <CustomerPaymentsCard enabled={answeredDay} />
-        </FlatPanelHeads>
+        <CustomerPaymentsCard enabled={answeredDay} />
       </div>
       {linkedTask && (
         <TaskDetailModal

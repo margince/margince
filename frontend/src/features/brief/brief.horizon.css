@@ -26,7 +26,7 @@
 .brief-morning {
   display: flex;
   flex-direction: column;
-  gap: var(--space-10);
+  gap: var(--gapCards);
   min-width: 0;
 }
 
@@ -57,7 +57,8 @@
       transparent 40%,
       color-mix(in srgb, var(--aiText) 6%, transparent)
     );
-  box-shadow: var(--shadow-rest);
+  /* A pane in a column rests on its ground and edge, as a Focus card does. */
+  box-shadow: none;
 }
 :root[data-theme="dark"] .card.hz-card {
   background-image: radial-gradient(
@@ -561,23 +562,12 @@
 }
 
 /* ── Open deals ───────────────────────────────────────────────────────────── */
-.hz-deals {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.hz-deals-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
+/* A card keeps a board card's width, so two deals do not stretch into banners. */
 .hz-deals-row {
   position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(11rem, 1fr);
+  grid-auto-columns: minmax(12rem, 18rem);
   gap: var(--gapCards);
   margin: 0;
   padding: 0;
@@ -598,7 +588,11 @@
   display: none;
 }
 .hz-deals-row .deal-card .deal-value {
-  font: var(--fontHeadingLarge);
+  font: var(--fontPlateFigure);
+}
+/* A deal with no close date says nothing there rather than "no close date". */
+.hz-deals-row .hz-deal-undated .deal-closes {
+  display: none;
 }
 .hz-deals-row .deal-card .deal-standing {
   flex-direction: column;
@@ -718,8 +712,14 @@
       transparent
     );
   }
+  /* As the board swipes on a phone: the next card peeks, and no bar. */
   .hz-deals-row {
     grid-auto-columns: 82%;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .hz-deals-row::-webkit-scrollbar {
+    display: none;
   }
   /* The orb, the greeting and the count share the card's first rows, so the
      task starts high. The count is the way to the rest, so the link goes. */
