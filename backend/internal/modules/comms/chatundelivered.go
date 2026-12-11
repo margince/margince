@@ -39,9 +39,10 @@ const chatUndeliveredReason = "the messaging provider accepted this message and 
 
 // RecordChatUndelivered marks the chat message the report names as bounced,
 // with the reason a refused send of the same cause parks with. It reports
-// whether a row was marked. It must name one sent row's account, message id
-// and recipient. Status stays sent, and no address is stopped. bounce_recipient
-// stays empty: channel_user_id names the customer, and erasure clears that alone.
+// whether a row was marked. It must name one transmitted row's account,
+// message id and recipient. Status stays as it is, and no address is stopped.
+// bounce_recipient stays empty: channel_user_id names the customer, and
+// erasure clears that alone.
 func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivered) (bool, error) {
 	if _, err := storekit.Actor(ctx); err != nil {
 		return false, err
@@ -60,26 +61,39 @@ func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivere
 	recipient := strings.TrimPrefix(report.Recipient, "+")
 	var marked bool
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var activityID ids.ActivityID
-		err := tx.QueryRow(ctx, `
-			UPDATE comms_outbound
-			   SET bounced_at = @at, bounce_kind = @kind, bounce_reason = @bounce_reason
-			 WHERE connection_id = @connection AND provider = @chat_provider AND provider_message_id = @provider_message
-			   AND ltrim(channel_user_id, '+') = @recipient
-			   AND status IN ('pending', 'sent') AND bounced_at IS NULL
-			RETURNING activity_id`, report.matching(recipient, pgx.StrictNamedArgs{
+		activityID, err := markUndeliveredTx(ctx, tx, report, recipient, pgx.StrictNamedArgs{
 			"at": s.now().UTC(), "kind": string(kind), "bounce_reason": reason,
-		})).Scan(&activityID)
+		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return receiptPendingTx(ctx, tx, report, recipient, s.now().UTC())
 		}
 		if err != nil {
-			return fmt.Errorf("comms: recording the undelivered chat message: %w", err)
+			return err
 		}
 		marked = true
 		return auditBounceTx(ctx, tx, activityID, report.ProviderMessageID, kind, reason)
 	})
 	return marked, err
+}
+
+// transmittedSQL holds for the statuses a mail bounce marks, plus a park after
+// the receipt write failed: ParkTransmitted keeps the provider's id on it.
+const transmittedSQL = `status IN ('pending', 'sent', 'parked')`
+
+// markUndeliveredTx sets the bounce mark on the row the report names and
+// returns its activity, or pgx.ErrNoRows when no unmarked row matches.
+func markUndeliveredTx(ctx context.Context, tx pgx.Tx, report ChatUndelivered, recipient string, mark pgx.StrictNamedArgs) (ids.ActivityID, error) {
+	var activityID ids.ActivityID
+	err := tx.QueryRow(ctx, `
+		UPDATE comms_outbound
+		   SET bounced_at = @at, bounce_kind = @kind, bounce_reason = @bounce_reason
+		 WHERE connection_id = @connection AND provider = @chat_provider AND provider_message_id = @provider_message
+		   AND ltrim(channel_user_id, '+') = @recipient AND `+transmittedSQL+` AND bounced_at IS NULL
+		RETURNING activity_id`, report.matching(recipient, mark)).Scan(&activityID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return activityID, fmt.Errorf("comms: recording the undelivered chat message: %w", err)
+	}
+	return activityID, err
 }
 
 // matching adds the keys that name the report's row to a statement's own
@@ -114,7 +128,7 @@ func receiptPendingTx(ctx context.Context, tx pgx.Tx, report ChatUndelivered, re
 		   AND status = 'pending' AND provider_message_id IS NULL AND handover_at > @since)
 		    OR EXISTS (SELECT 1 FROM comms_outbound
 		 WHERE connection_id = @connection AND provider = @chat_provider AND provider_message_id = @provider_message
-		   AND ltrim(channel_user_id, '+') = @recipient AND status IN ('pending', 'sent') AND bounced_at IS NULL)`,
+		   AND ltrim(channel_user_id, '+') = @recipient AND `+transmittedSQL+` AND bounced_at IS NULL)`,
 		report.matching(recipient, pgx.StrictNamedArgs{"since": now.Add(-receiptPendingWindow)})).Scan(&pending)
 	if err != nil {
 		return fmt.Errorf("comms: looking for a reply in flight: %w", err)
