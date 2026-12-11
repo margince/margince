@@ -44,8 +44,7 @@ describe("a chat message that carried files", () => {
 
   it("keeps a caption as its title", () => {
     expect(
-      entryOf(message({ body: "Ảnh sản phẩm", message_files: [photo] }))
-        ?.title,
+      entryOf(message({ body: "Ảnh sản phẩm", message_files: [photo] }))?.title,
     ).toBe("Ảnh sản phẩm");
   });
 
