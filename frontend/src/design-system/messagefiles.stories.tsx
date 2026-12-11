@@ -21,7 +21,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// One file of each kind a chat sends: a photo is drawn, a voice note plays, and
+// One file of each kind a chat sends. A photo is drawn and a voice note plays;
 // a document or a vector image is a chip.
 export const EachKind: Story = {
   args: {

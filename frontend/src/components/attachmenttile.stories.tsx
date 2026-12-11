@@ -39,8 +39,8 @@ function chatFile(overrides: Partial<Attachment>): Attachment {
   };
 }
 
-// The files a chat left on a record: a photo with its bytes shows itself, while
-// one kept by name only and any other kind draw a page.
+// The files a chat left on a record. A photo with its bytes shows itself, while
+// one kept by name only, or of any other kind, draws a page.
 export const ChatFiles: Story = {
   args: { file: chatFile({}) },
   render: () => (

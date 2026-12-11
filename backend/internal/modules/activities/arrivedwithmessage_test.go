@@ -10,17 +10,12 @@ import (
 	"testing"
 )
 
-// arrivedWithMessageReaders answer "the files this message carried". They are the
-// paperclip count, a mail's file list and a chat message's files.
-//
-// Pinned by name because the question cannot be read off the shape.
-//
-// Nine statements in the tree read `attachment` for an activity. Seven must
-// keep a link row: erasure reaches it, a subject access answer lists it, an
-// export carries it.
-//
-// A census of that shape would fail on correct code. The quickest way to green
-// it would be to exclude link rows from erasure.
+// arrivedWithMessageReaders answer "the files this message carried": the
+// paperclip count, a mail's file list and a chat message's files. They are
+// pinned by name because the question cannot be read off the shape. Seven of
+// the nine statements that read `attachment` for an activity must keep a link
+// row for erasure, access answers and export. A census by shape would fail on
+// correct code, and the quickest green would exclude link rows from erasure.
 var arrivedWithMessageReaders = map[string]bool{
 	"attachmentcounts.go":  true,
 	"emailpresentation.go": true,
