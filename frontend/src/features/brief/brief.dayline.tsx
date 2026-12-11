@@ -10,14 +10,13 @@ import {
   activityTimeOfDay,
 } from "../../format/activitywhen";
 import {
-  formatHourOfDay,
   formatNumber,
   formatTimeOfDay,
+  formatWallHour,
 } from "../../format/format";
 import { useNow } from "../../format/now";
 import { zoneOffsetMs } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { Locale } from "../../i18n/locale";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
@@ -188,7 +187,7 @@ export function DayLine({
           <div className="hz-day-hours t-caption t-num" aria-hidden="true">
             {hours.map((hour) => (
               <span key={hour} style={{ "--x": x(hour * 60) } as CSSProperties}>
-                {wallHourLabel(hour, locale)}
+                {formatWallHour(hour, locale)}
               </span>
             ))}
           </div>
@@ -267,11 +266,4 @@ function NextMeeting({
       )}
     </>
   );
-}
-
-// A tick names a wall-clock hour, not an instant. Formatting it on a fixed
-// UTC day means no summer time gap or skipped midnight can move or break it.
-export function wallHourLabel(hour: number, locale: Locale): string {
-  const instant = new Date(Date.UTC(2000, 0, 1, hour % 24)).toISOString();
-  return formatHourOfDay(instant, locale, "UTC");
 }

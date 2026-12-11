@@ -26,6 +26,7 @@ import {
   formatSignedMoney,
   formatTimeOfDay,
   formatUsdPerMTok,
+  formatWallHour,
   identifierNumber,
   isRenderableZone,
   MONEY_ABSENT,
@@ -378,6 +379,15 @@ describe("date/time formatting (B-EP09.17/19)", () => {
   it("renders the hour alone, without a locale's word for o'clock", () => {
     expect(formatHourOfDay(instant, "de", "Pacific/Auckland")).toBe("09");
     expect(formatHourOfDay(instant, "vi", "Pacific/Auckland")).toBe("09");
+  });
+
+  it("marks a wall-clock hour with no instant, so 24 reads as midnight", () => {
+    expect([2, 8, 18, 24].map((hour) => formatWallHour(hour, "en"))).toEqual([
+      "02",
+      "08",
+      "18",
+      "00",
+    ]);
   });
 
   it("refuses a fixed offset from the day-month and time renderings as well", () => {

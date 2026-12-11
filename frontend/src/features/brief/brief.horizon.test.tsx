@@ -15,7 +15,7 @@ import {
   stubApi,
 } from "../../testing/brief.testkit";
 import { ActiveDeals } from "./brief.activedeals";
-import { allMeetingsTimed, DayLine, wallHourLabel } from "./brief.dayline";
+import { allMeetingsTimed, DayLine } from "./brief.dayline";
 import { HorizonCard } from "./brief.horizon";
 
 afterEach(() => {
@@ -111,20 +111,6 @@ describe("DayLine without a calendar", () => {
     expect(
       getByText(en["brief.schedule.notConnected"], { exact: false }),
     ).toBeTruthy();
-  });
-});
-
-describe("wallHourLabel", () => {
-  it("names the wall-clock hour itself, so a summer time gap cannot shift it", () => {
-    expect([2, 8, 18].map((hour) => wallHourLabel(hour, "en"))).toEqual([
-      "02",
-      "08",
-      "18",
-    ]);
-  });
-
-  it("reads the line's end at 24 as midnight instead of failing", () => {
-    expect(wallHourLabel(24, "en")).toBe("00");
   });
 });
 
