@@ -9,6 +9,8 @@ import (
 	"golang.org/x/text/encoding/htmlindex"
 )
 
+const iso2022jp = "iso-2022-jp"
+
 // webCodepages maps a Windows code page id to a WHATWG encoding name. It covers
 // Windows 874 and 1250 to 1258, ISO 8859 parts 2 to 9 and 13 to 16, KOI8-R/U
 // and Mac Roman. East Asia gets Shift-JIS, GBK, Korean and Big5 plus the EUC,
@@ -19,8 +21,8 @@ var webCodepages = map[int]string{
 	1255: "windows-1255", 1256: "windows-1256", 1257: "windows-1257",
 	1258: "windows-1258",
 	932:  "shift_jis", 936: "gbk", 949: "euc-kr", 950: "big5",
-	20932: "euc-jp", 51932: "euc-jp", 50220: "iso-2022-jp",
-	50221: "iso-2022-jp", 50222: "iso-2022-jp", 51936: "gbk",
+	20932: "euc-jp", 51932: "euc-jp", 50220: iso2022jp,
+	50221: iso2022jp, 50222: iso2022jp, 51936: "gbk",
 	51949: "euc-kr", 54936: "gb18030",
 	20866: "koi8-r", 21866: "koi8-u", 10000: "macintosh",
 	28592: "iso-8859-2", 28593: "iso-8859-3", 28594: "iso-8859-4",
