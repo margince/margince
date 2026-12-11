@@ -16,12 +16,12 @@ import (
 	"github.com/margince/margince/backend/pkg/extension/accounting"
 )
 
-// ErrVendorUnreachable is a vendor that gave no usable answer for now: a
-// transport failure, a timeout, a 5xx or a rate limit that outlived the unit's
-// own retries. Wrap it, `fmt.Errorf("%w: ...", extension.ErrVendorUnreachable)`,
-// and the core reads the failure as the vendor's outage, which the next pass
-// retries, rather than as a fault it cannot classify. A finance source's reads
-// are where the core reads it.
+// ErrVendorUnreachable is a vendor that gave no usable answer for now. That is
+// a transport failure, a timeout, a 5xx or a rate limit that outlived the
+// unit's own retries. Wrap it: `fmt.Errorf("%w: ...", extension.ErrVendorUnreachable)`.
+// The core then reads the failure as the vendor's outage, which the next pass
+// retries. Unwrapped, it is a fault the core cannot classify. A finance
+// source's reads are where the core reads it.
 var ErrVendorUnreachable = errors.New("extension: the vendor gave no usable answer")
 
 // FinanceSource is one accounting system a unit can read.
