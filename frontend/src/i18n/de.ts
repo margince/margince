@@ -21278,9 +21278,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webhooks.event.engagement.reply.label": "Antwort eingegangen",
   "webhooks.event.engagement.reply.when":
     "Eine eingehende Nachricht kommt in einem Thread an, in dem du zuerst geschrieben hast.",
-  "webhooks.event.comms.delivery_bounced.label": "E-Mail unzustellbar",
+  "webhooks.event.comms.delivery_bounced.label": "Nachricht unzustellbar",
   "webhooks.event.comms.delivery_bounced.when":
-    "Das empfangende Mailsystem weist eine gesendete Nachricht zurück.",
+    "Das empfangende Mailsystem weist eine gesendete E-Mail zurück, oder WhatsApp meldet eine gesendete Antwort als nicht zugestellt.",
   "webhooks.eventGroup.files": "Dateien",
   "webhooks.event.attachment.created.label": "Datei hochgeladen",
   "webhooks.event.attachment.created.when":
@@ -23248,11 +23248,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.cannotSend":
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
   "deliveryReason.replyWindowClosed":
-    "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
+    "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort ankommen konnte. Antworte erneut, sobald der Kunde wieder schreibt.",
   "deliveryReason.recipientRefused":
     "Der Anbieter hat die Zustellung abgelehnt, und erneutes Senden ändert daran nichts. Prüfe die Adresse oder Nummer des Kontakts, oder erreiche den Kontakt auf anderem Weg.",
   "deliveryReason.recipientNotAllowed":
     "Diese Nummer darf nur die Telefonnummern auf ihrer Liste der Empfangenden anschreiben, und dieser Kontakt steht nicht darauf. Füge den Kontakt in den Einstellungen des Anbieters zur Liste hinzu und sende die Antwort erneut, oder sende von einer Nummer ohne Liste.",
+  "deliveryReason.undelivered":
+    "Der Anbieter hat die Nachricht angenommen und später gemeldet, dass er sie nicht zustellen konnte. Prüfe die Unterhaltung, und sende sie erneut oder erreiche den Kontakt auf anderem Weg.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":

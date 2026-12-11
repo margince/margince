@@ -213,6 +213,9 @@ func validateLink(req *LinkRequest) error {
 	}
 	switch req.Mode {
 	case ModeCreate:
+		if req.Provider == ProviderTeams {
+			return fmt.Errorf("create the channel in Teams and link it as an existing channel: %w", apperrors.ErrInvalidArgument)
+		}
 		req.Channel = ""
 		req.SummarizeHistory = nil
 	case ModeExisting:

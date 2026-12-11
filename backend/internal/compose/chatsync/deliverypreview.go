@@ -65,9 +65,9 @@ func (f *Filer) PreviewDelivery(ctx context.Context, kind string, recordID ids.U
 	if err := f.confirmDeliveryPreview(ctx, kind, recordID, link, grant, prepared.audience); err != nil {
 		return crmcontracts.ChannelDeliveryPreview{}, err
 	}
-	out := crmcontracts.ChannelDeliveryPreview{LinkId: crmcontracts.Id(link.ID), Version: link.Version, Provider: crmcontracts.MessengerProvider(link.Provider), Workspace: link.WorkspaceName, ChannelName: link.ChannelName, RootId: optionalPreviewRoot(link.RootID), OverviewText: chatCardText(record, origin, link.Provider), PendingUpdates: len(prepared.text), ExcludedUpdates: len(pending.Items) - len(prepared.text), Verbosity: crmcontracts.ChannelVerbosity(link.Verbosity), Audience: []crmcontracts.ChannelPreviewMember{}}
+	out := crmcontracts.ChannelDeliveryPreview{LinkId: crmcontracts.Id(link.ID), Version: link.Version, Provider: crmcontracts.MessengerProvider(link.Provider), Workspace: link.WorkspaceName, ChannelName: link.ChannelName, RootId: optionalPreviewRoot(link.RootID), OverviewText: chatCardText(record, origin, link.Provider).String(), PendingUpdates: len(prepared.text), ExcludedUpdates: len(pending.Items) - len(prepared.text), Verbosity: crmcontracts.ChannelVerbosity(link.Verbosity), Audience: []crmcontracts.ChannelPreviewMember{}}
 	if len(prepared.text) > 0 {
-		out.UpdateText = chatPostText(record, prepared.text, origin)
+		out.UpdateText = chatPostText(record, prepared.text, origin).String()
 	}
 	out.Audience = previewAudienceMembers(prepared.audience)
 	return out, nil

@@ -124,7 +124,7 @@ func (w *Flusher) send(ctx context.Context, session chatlinks.Session, pending c
 		if err != nil {
 			return err
 		}
-		if err := session.Chat.Update(ctx, pending.Link.ChannelSlug, rewrite.MessageID, chatPostText(record, lines, w.Origin)); err != nil {
+		if err := session.Chat.Update(ctx, pending.Link.ChannelSlug, rewrite.MessageID, chatPostText(record, lines, w.Origin).Markdown()); err != nil {
 			return err
 		}
 		if err := w.Store.MarkRewritten(ctx, pending.Link.ID, rewrite.MessageID, unfiled); err != nil {
@@ -156,7 +156,7 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 	if len(lines) == 0 {
 		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", carried, unfiled)
 	}
-	posted, err := chat.Post(ctx, pending.Link.ChannelSlug, chatPostText(record, lines, w.Origin), postID.String(), pending.Link.RootID)
+	posted, err := chat.Post(ctx, pending.Link.ChannelSlug, chatPostText(record, lines, w.Origin).Markdown(), postID.String(), pending.Link.RootID)
 	if err != nil {
 		return err
 	}
@@ -250,7 +250,7 @@ func (w *Flusher) refreshCard(ctx context.Context, chat chatlinks.Chat, link cha
 		return nil
 	}
 	text := chatCardText(record, w.Origin, link.Provider)
-	fingerprint := chatFingerprint(text)
+	fingerprint := chatFingerprint(text.Markdown())
 	if link.CardMessageID != "" && fingerprint == link.CardFingerprint {
 		return nil
 	}

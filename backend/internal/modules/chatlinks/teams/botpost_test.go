@@ -59,7 +59,7 @@ func TestBotUsesConnectorReferencesAndNeverAppOnlyGraphMessageWrites(t *testing.
 			case "/teams/TEAM":
 				response = map[string]string{"id": "TEAM", "displayName": "Sales"}
 			case "/teams/TEAM/installedApps":
-				response = map[string]any{"value": []any{map[string]any{"teamsAppDefinition": map[string]string{"azureADAppId": "APP"}}}}
+				response = map[string]any{"value": []any{map[string]any{"teamsAppDefinition": map[string]any{"bot": map[string]string{"id": "APP"}}}}}
 			case "/teams/TEAM/channels/CHANNEL":
 				kind := "standard"
 				if private {

@@ -265,8 +265,9 @@ const (
 	// Raised by 13 for the meeting reminder pass settling a refused send without a
 	// fault, beside the reminder loop it serves.
 	// Raised by 2 for the history file upload declaring its keys in the ledger.
+	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
 	// Raised by 21 for the claim scope the two contact creates share, read where the key is claimed.
-	composeRootProductionLines = 234_797
+	composeRootProductionLines = 234_813
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
