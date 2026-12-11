@@ -333,7 +333,11 @@ export function WorklistRow({
             the badges below stay on both: they say where the row sits in the
             day, which the email row does not answer. */}
           {emailOpener && (
-            <WaitingEmailLine item={item} onOpen={emailOpener} short={framed} />
+            <WaitingEmailLine
+              item={item}
+              onOpen={emailOpener}
+              chipDated={framed}
+            />
           )}
           {/* Not drawn EMPTY. An email row is named by the message above, so
               its title line held nothing at all unless the day had a state to

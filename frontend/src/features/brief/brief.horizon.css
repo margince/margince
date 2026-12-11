@@ -223,7 +223,10 @@
 .hz-main .brief-triage-lead .worklist-row-acts > * {
   order: 2;
 }
-.hz-main .brief-triage-lead .worklist-row-acts > :is(.btn-primary, .btn-ai) {
+.hz-main
+  .brief-triage-lead
+  .worklist-row-acts
+  > :is(.btn-primary, .btn-ai, .worklist-answer) {
   order: 0;
 }
 .hz-main .brief-triage-lead .brief-triage-details {
@@ -409,17 +412,11 @@ button.hz-orb {
 .hz-day-prep {
   margin-block-start: var(--space-2);
 }
-.hz-day-scroll {
-  position: relative;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
+/* The line fits the card, so every pill on it is in view. */
 .hz-day-track {
   position: relative;
-  /* An hour keeps its width however long the day runs. */
-  min-inline-size: calc(var(--hours, 10) * 3.6rem);
-  /* The hours, the axis, then one row of names per lane. */
+  min-inline-size: 0;
+  /* The hours, the axis, then one row of pills per lane in use. */
   block-size: calc(
     var(--space-8) +
     var(--rows, 1) *
@@ -482,7 +479,6 @@ button.hz-orb {
   align-items: start;
   gap: var(--space-2);
   inline-size: max-content;
-  max-inline-size: var(--name);
 }
 .hz-day-meeting[data-edge="end"] {
   align-items: end;
@@ -541,15 +537,12 @@ button.hz-orb {
 .hz-day-event > .badge {
   flex: none;
 }
-.hz-day-event > .t-num {
+.hz-day-event > .t-num,
+.hz-day-event .btn-valuelabel .t-num {
   color: var(--textSecondary);
 }
-/* A name longer than its stretch of the line is cut, so it never runs into
-   the next name on its row. */
+/* A pill shows a name whole or not at all (brief.daylayout.ts picks which). */
 .hz-day-event .btn-valuelabel {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
@@ -647,8 +640,8 @@ button.hz-orb {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "greet"
-      "side"
       "focus"
+      "side"
       "foot";
     gap: var(--space-4);
     padding: var(
@@ -702,7 +695,10 @@ button.hz-orb {
   .hz-main .brief-triage-lead .worklist-row-acts::before {
     content: none;
   }
-  .hz-main .brief-triage-lead .worklist-row-acts > :is(.btn-primary, .btn-ai) {
+  .hz-main
+    .brief-triage-lead
+    .worklist-row-acts
+    > :is(.btn-primary, .btn-ai, .worklist-answer) {
     flex: 1 0 100%;
   }
   /* The model's reason in two lines; View details holds the rest. */
@@ -712,16 +708,6 @@ button.hz-orb {
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
-  }
-  /* The line keeps its real scale and scrolls; mask its cut edges. */
-  .hz-day-scroll {
-    mask-image: linear-gradient(
-      90deg,
-      transparent,
-      currentColor 1rem,
-      currentColor calc(100% - 1.5rem),
-      transparent
-    );
   }
 }
 

@@ -30,7 +30,7 @@ const meetingAt = (id: string, hour: number): WorklistItem =>
   meetingRow(id, true, new Date(at(hour)).toISOString());
 
 describe("DayLine", () => {
-  it("places each meeting at its start, moving a crowded one to a row of its own", () => {
+  it("marks the meetings that have started", () => {
     const day = readingsDay({}, [
       meetingAt("m-9", 9),
       meetingAt("m-10", 10),
@@ -41,35 +41,29 @@ describe("DayLine", () => {
     const meetings = [
       ...container.querySelectorAll<HTMLElement>(".hz-day-meeting"),
     ];
-    expect(meetings.map((li) => li.style.getPropertyValue("--lane"))).toEqual([
-      "0",
-      "1",
-      "2",
-    ]);
     expect(meetings.map((li) => li.classList.contains("is-past"))).toEqual([
       true,
       true,
       false,
     ]);
-    // Late in the day a pill opens leftward, so it stays inside the card.
-    expect(meetings.map((li) => li.getAttribute("data-edge"))).toEqual([
-      null,
-      null,
-      "end",
-    ]);
   });
 
-  it("moves a name that opens leftward off the row of the meeting before it", () => {
-    const day = readingsDay({}, [meetingAt("m-14", 14), meetingAt("m-16", 16)]);
-    const { container } = render(<DayLine day={day} now={at(12)} />);
+  it("offers the next meeting's brief only where the card above does not", () => {
+    const day = readingsDay({}, [meetingAt("m-10", 10), meetingAt("m-14", 14)]);
+    const prepare = { name: en["worklist.verb.open_meeting_brief"] };
+    const line = (briefOnCard?: string) =>
+      render(
+        <DayLine
+          day={day}
+          now={at(9)}
+          onPrepareMeeting={() => undefined}
+          briefOnCard={briefOnCard}
+        />,
+      );
 
-    const meetings = [
-      ...container.querySelectorAll<HTMLElement>(".hz-day-meeting"),
-    ];
-    expect(meetings.map((li) => li.style.getPropertyValue("--lane"))).toEqual([
-      "0",
-      "1",
-    ]);
+    expect(line("m-14").getByRole("button", prepare)).toBeTruthy();
+    cleanup();
+    expect(line("m-10").queryByRole("button", prepare)).toBeNull();
   });
 
   it("draws nothing for a day whose meetings have no start time", () => {
@@ -95,6 +89,69 @@ describe("DayLine", () => {
     expect(allMeetingsTimed(readingsDay({}, [meetingAt("m-10", 10)]))).toBe(
       true,
     );
+  });
+});
+
+describe("DayLine names", () => {
+  // happy-dom lays nothing out, so each face of a pill and the line are given
+  // the widths a browser measures on a phone: the name has no room.
+  function phoneWidths() {
+    const box = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const width = { named: 400, timed: 140, bare: 60 }[
+          this.dataset.face === "named" || this.dataset.face === "timed"
+            ? this.dataset.face
+            : "bare"
+        ];
+        return this.dataset.face
+          ? new DOMRect(0, 100, width, 20)
+          : new DOMRect(0, 0, 0, 0);
+      });
+    const line = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains("hz-day-track") ? 300 : 0;
+      });
+    return () => {
+      box.mockRestore();
+      line.mockRestore();
+    };
+  }
+
+  it("draws a name whole beside its time where it fits", () => {
+    const day = readingsDay({}, [meetingAt("m-10", 10)]);
+    const { container } = render(
+      <DayLine day={day} now={at(9)} onOpenMeeting={() => undefined} />,
+    );
+
+    const pill = container.querySelector<HTMLElement>(".hz-day-event");
+    expect(pill?.querySelector(":scope > .t-num")).not.toBeNull();
+    expect(pill?.querySelector("button .sr-only")).toBeNull();
+  });
+
+  it("leaves a name with no room to the time alone, and shows it on focus", async () => {
+    const restore = phoneWidths();
+    try {
+      const meeting = meetingAt("m-10", 10);
+      const day = readingsDay({}, [meeting]);
+      const title = meeting.title ?? "";
+      const { container, getByRole } = render(
+        <DayLine day={day} now={at(9)} onOpenMeeting={() => undefined} />,
+      );
+
+      const pill = container.querySelector<HTMLElement>(".hz-day-event");
+      expect(pill?.querySelector(":scope > .t-num")).toBeNull();
+      const open = getByRole("button", { name: new RegExp(title) });
+      expect(open.querySelector(".t-num")?.textContent).toMatch(
+        /\d{1,2}:\d{2}/,
+      );
+      expect(open.querySelector(".sr-only")?.textContent).toBe(title);
+      fireEvent.focus(open);
+      await waitFor(() => expect(getByRole("tooltip").textContent).toBe(title));
+    } finally {
+      restore();
+    }
   });
 });
 

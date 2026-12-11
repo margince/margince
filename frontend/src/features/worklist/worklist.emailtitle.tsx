@@ -40,6 +40,7 @@ export function WaitingEmailLine({
   item,
   onOpen,
   short = false,
+  chipDated = false,
 }: Readonly<{
   item: WorklistItem;
   /**
@@ -52,6 +53,8 @@ export function WaitingEmailLine({
   onOpen: (activityId: string) => void;
   /** Dated as the card's chips are, so one card's dates agree. */
   short?: boolean;
+  /** The card's chips already date this message, so the line does not. */
+  chipDated?: boolean;
 }>) {
   const readerZone = useViewerZone();
   const { locale } = useLocale();
@@ -63,14 +66,16 @@ export function WaitingEmailLine({
     <EmailEntry
       summary={summary}
       timestamp={
-        short
-          ? shortWhen(summary, locale, readerZone, new Date())
-          : formatActivityWhen(
-              summary.occurred_at,
-              summary.occurred_precision,
-              locale,
-              readerZone,
-            )
+        chipDated
+          ? undefined
+          : short
+            ? shortWhen(summary, locale, readerZone, new Date())
+            : formatActivityWhen(
+                summary.occurred_at,
+                summary.occurred_precision,
+                locale,
+                readerZone,
+              )
       }
       onOpen={() => onOpen(summary.activity_id)}
     />

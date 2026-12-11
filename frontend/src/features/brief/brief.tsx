@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useId,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { PageAsideToggle } from "../../components/pageaside";
 import { useTaskUpdate } from "../../components/taskactions";
 import { Modal } from "../../design-system/atoms";
@@ -228,6 +222,8 @@ function PersonalMorning({
 }>) {
   const handled = useHandledForYou();
   const [selected, setSelected] = useState("");
+  // The meeting whose brief the card in hand offers; the day line then does not.
+  const [briefOnCard, setBriefOnCard] = useState<string>();
   const [params] = useUrlParams();
   // Finishing a task also changes the advice on its deal and contact.
   const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
@@ -299,13 +295,18 @@ function PersonalMorning({
               waiting={waiting}
               stamped={stamped}
               leadOnly
+              onBriefOffered={setBriefOnCard}
             />
           }
           foot={
             day && (
               <>
                 {rowsFrom(day, MEETING).length > 0 && (
-                  <ScheduleWithMeetings day={day} state={state} />
+                  <DaySchedule
+                    day={day}
+                    state={state}
+                    briefOnCard={briefOnCard}
+                  />
                 )}
                 <BriefCoverage
                   day={day}
@@ -434,25 +435,6 @@ function FocusDetails({
   );
 }
 
-// The schedule, whose meeting titles open the meeting over Home.
-function ScheduleWithMeetings({
-  day,
-  state,
-}: Readonly<Omit<ComponentProps<typeof DaySchedule>, "onOpenMeeting">>) {
-  const [meeting, setMeeting] = useState<string | null>(null);
-  return (
-    <>
-      <DaySchedule day={day} state={state} onOpenMeeting={setMeeting} />
-      {meeting && (
-        <ActivityDetailModal
-          activityId={meeting}
-          onClose={() => setMeeting(null)}
-        />
-      )}
-    </>
-  );
-}
-
 const loadDetails = () => import("../worklist/taskdetailmodal");
 const loadPane = () => import("../worklist/worklist.pane");
 const loadApproval = () => import("../automations/approvaldrawer");
@@ -465,12 +447,6 @@ const TaskDetailModal = lazy(
 
 const MeetingDetailModal = lazy(
   async () => ({ default: (await loadDetails()).MeetingDetailModal }),
-  "complete",
-  Quiet,
-);
-
-const ActivityDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).ActivityDetailModal }),
   "complete",
   Quiet,
 );

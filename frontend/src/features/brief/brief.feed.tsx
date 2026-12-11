@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useLayoutEffect, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Button, Card, PendingBody } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -28,6 +28,7 @@ import { HOME_DAY_TIMING } from "./elementtiming";
 
 import "../worklist/worklist.css";
 import { useViewerZone } from "../../lib/viewerzone";
+import { briefMeetingOf } from "../../lib/worklistcopy";
 import { pillFigure } from "../../lib/worklistcounts";
 import { worklistLaneHref } from "../../lib/worklistrouting";
 import "./brief.feed.css";
@@ -43,6 +44,7 @@ export function BriefFeed({
   waiting,
   leadOnly,
   stamped,
+  onBriefOffered,
 }: Readonly<{
   day: Worklist | undefined;
   state: SectionState;
@@ -58,6 +60,8 @@ export function BriefFeed({
   leadOnly?: boolean;
   /** The page already says when Margince looked, so a clear day names no time. */
   stamped?: boolean;
+  /** Told which meeting's brief the card in hand offers, so nothing else does. */
+  onBriefOffered?: (meetingId: string | undefined) => void;
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -72,6 +76,7 @@ export function BriefFeed({
   const rows = waitingRows(day);
   const { at, choose } = useCardChoice(rows);
   const lead = rows[at];
+  useTellBriefOffered(lead, state, onBriefOffered);
   const partial = Boolean(
     !day?.focus ||
       day.readings?.more_available ||
@@ -192,6 +197,17 @@ function ShownOf({
       })}
     </span>
   );
+}
+
+// Before paint, so a second way into the same brief never shows.
+function useTellBriefOffered(
+  lead: WorklistItem | undefined,
+  state: SectionState,
+  tell: ((meetingId: string | undefined) => void) | undefined,
+) {
+  const offered =
+    lead && state !== "loading" ? briefMeetingOf(lead) : undefined;
+  useLayoutEffect(() => tell?.(offered), [offered, tell]);
 }
 
 function useCardChoice(rows: readonly WorklistItem[]) {

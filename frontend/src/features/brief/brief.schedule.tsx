@@ -72,6 +72,7 @@ export function SchedulePanel({
   state,
   onOpenMeeting,
   onPrepareMeeting,
+  briefOnCard,
   now,
 }: Readonly<{
   day: Worklist | undefined;
@@ -80,6 +81,8 @@ export function SchedulePanel({
   onOpenMeeting?: (id: string) => void;
   /** Has Margince write the next meeting's brief; without it there is no button. */
   onPrepareMeeting?: (id: string) => void;
+  /** The meeting whose brief the card above already offers, so this does not. */
+  briefOnCard?: string;
   /** The clock "starts in" counts from; the live minute when absent. */
   now?: number;
 }>) {
@@ -113,7 +116,11 @@ export function SchedulePanel({
                 key={item.id}
                 item={item}
                 onOpenMeeting={onOpenMeeting}
-                onPrepare={item === next ? onPrepareMeeting : undefined}
+                onPrepare={
+                  item === next && item.id !== briefOnCard
+                    ? onPrepareMeeting
+                    : undefined
+                }
                 countdownFrom={item === next ? at : undefined}
               />
             ))}
@@ -206,7 +213,6 @@ function MeetingRow({
         )}
         {onPrepare && (
           <Button
-            variant="ai"
             className="rail-schedule-prep"
             onClick={() => onPrepare(item.id)}
           >
@@ -417,10 +423,25 @@ function roomOfContact(item: WorklistItem): MeetingRoom | undefined {
 export function MeetingTitle({
   item,
   onOpenMeeting,
-}: Readonly<{ item: WorklistItem; onOpenMeeting?: (id: string) => void }>) {
+  shown,
+}: Readonly<{
+  item: WorklistItem;
+  onOpenMeeting?: (id: string) => void;
+  /** Drawn in the title's place; the title stays the control's name. */
+  shown?: string;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const title = itemTitle(item, t, locale);
+  const label =
+    shown === undefined ? (
+      title
+    ) : (
+      <>
+        <span className="t-caption t-num">{shown}</span>{" "}
+        <span className="sr-only">{title}</span>
+      </>
+    );
   // A meeting row's title opens the meeting itself; its record is a click on.
   if (item.source === MEETING && onOpenMeeting) {
     return (
@@ -430,17 +451,17 @@ export function MeetingTitle({
         className="btn-valuelabel"
         onClick={() => onOpenMeeting(item.id)}
       >
-        {title}
+        {label}
       </Button>
     );
   }
   const href = rowHref(item) ?? (item.move ? moveHref(item) : undefined);
   return href ? (
     <AppLink className="entity-link t-body" href={href}>
-      {title}
+      {label}
     </AppLink>
   ) : (
-    <span className="t-body">{title}</span>
+    <span className="t-body">{label}</span>
   );
 }
 

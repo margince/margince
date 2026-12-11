@@ -429,14 +429,15 @@
      so a verb never wraps alone onto a line of its own. */
   .brief-triage-lead
     .worklist-row-acts:has(
-      > :not(.btn-primary, .btn-ai, .overflow-menu)
+      > :not(.btn-primary, .btn-ai, .worklist-answer, .overflow-menu)
     )::before {
     content: "";
     order: 1;
     flex-basis: 100%;
   }
   .brief-triage-lead .worklist-row-acts > .btn-primary,
-  .brief-triage-lead .worklist-row-acts > .btn-ai {
+  .brief-triage-lead .worklist-row-acts > .btn-ai,
+  .brief-triage-lead .worklist-row-acts > .worklist-answer {
     flex-grow: 1;
   }
 }

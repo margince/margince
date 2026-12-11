@@ -9,7 +9,11 @@ import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import type { TaskType } from "../../lib/tasktype";
 import { type WriteTo, WriteToProvider } from "../../lib/writeto";
-import { taskRow, waitingEmailRow } from "../../testing/brief.fixtures";
+import {
+  meetingRow,
+  taskRow,
+  waitingEmailRow,
+} from "../../testing/brief.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -429,4 +433,22 @@ it("the card in hand reaches its controls in the order it draws them", async () 
   expect(at(title)).toBeLessThan(at(chip));
   expect(at(chip)).toBeLessThan(at(details));
   expect(at(details)).toBeLessThan(at(done));
+});
+
+it("a meeting card offers its brief as a plain verb that still leads", async () => {
+  stubReader();
+  const meeting: WorklistItem = {
+    ...meetingRow("m-1", false),
+    with_contact: "c-1",
+    move: { action: "open_meeting_brief", activity_id: "m-1" },
+  };
+  render(triageOf([meeting], meeting));
+
+  const card = within(await screen.findByRole("article"));
+  const prepare = await card.findByRole("link", {
+    name: en["worklist.verb.open_meeting_brief"],
+  });
+  // The drafting move keeps the card's one indigo; the brief stands plain.
+  expect(prepare.classList.contains("btn-ai")).toBe(false);
+  expect(prepare.classList.contains("worklist-answer")).toBe(true);
 });

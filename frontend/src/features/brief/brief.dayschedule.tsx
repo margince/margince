@@ -2,17 +2,32 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ComponentProps, useState } from "react";
+import { lazy } from "../../i18n/lazy";
 import { allMeetingsTimed, DayLine } from "./brief.dayline";
-import { MeetingBriefDrawer } from "./brief.deferred";
+import { MeetingBriefDrawer, Quiet } from "./brief.deferred";
 import { SchedulePanel } from "./brief.schedule";
 
-// The day's meetings, whose next meeting's brief opens over Home.
+const ActivityDetailModal = lazy(
+  async () => ({
+    default: (await import("../worklist/taskdetailmodal")).ActivityDetailModal,
+  }),
+  "complete",
+  Quiet,
+);
+
+// The day's meetings, each opening over Home, as the next one's brief does.
 export function DaySchedule({
   day,
   state,
-  onOpenMeeting,
+  briefOnCard,
   now,
-}: Readonly<Omit<ComponentProps<typeof SchedulePanel>, "onPrepareMeeting">>) {
+}: Readonly<
+  Omit<
+    ComponentProps<typeof SchedulePanel>,
+    "onPrepareMeeting" | "onOpenMeeting"
+  >
+>) {
+  const [meeting, setMeeting] = useState<string | null>(null);
   const [prepFor, setPrepFor] = useState<string | null>(null);
   // Mounted from the first open on, so closing the brief plays its exit.
   const [briefAsked, setBriefAsked] = useState(false);
@@ -27,17 +42,25 @@ export function DaySchedule({
       {day && allMeetingsTimed(day) ? (
         <DayLine
           day={day}
-          onOpenMeeting={onOpenMeeting}
+          onOpenMeeting={setMeeting}
           onPrepareMeeting={prepare}
+          briefOnCard={briefOnCard}
           now={now}
         />
       ) : (
         <SchedulePanel
           day={day}
           state={state}
-          onOpenMeeting={onOpenMeeting}
+          onOpenMeeting={setMeeting}
           onPrepareMeeting={prepare}
+          briefOnCard={briefOnCard}
           now={now}
+        />
+      )}
+      {meeting && (
+        <ActivityDetailModal
+          activityId={meeting}
+          onClose={() => setMeeting(null)}
         />
       )}
       {/* Opening it is what has Margince write the brief. */}

@@ -130,6 +130,7 @@ export function RowActs({
       lead={lead}
       primary={primary}
       onOpenEmail={onOpenEmail}
+      framed={framed}
     />
   );
   // A card keeps one line of verbs: its answer, Done and the way on. The
@@ -256,17 +257,21 @@ function RowAnswer({
   lead,
   primary,
   onOpenEmail,
+  framed,
 }: Readonly<{
   item: WorklistItem;
   lead: RoutedVerb | undefined;
   primary?: ReactNode;
   onOpenEmail?: (id: string) => void;
+  framed?: boolean;
 }>) {
   const t = useT();
   const quiet = useQuietVerbs();
   return (
     <>
-      {!item.batch && <PreparedMove item={item} onOpenEmail={onOpenEmail} />}
+      {!item.batch && (
+        <PreparedMove item={item} onOpenEmail={onOpenEmail} framed={framed} />
+      )}
       {lead && (
         <AppLink className={NAVIGATING_VERB} href={lead.destination}>
           {VERB_LABEL[lead.action](t)}
@@ -308,7 +313,12 @@ function BatchVerb({ onReview }: Readonly<{ onReview: () => void }>) {
 function PreparedMove({
   item,
   onOpenEmail,
-}: Readonly<{ item: WorklistItem; onOpenEmail?: (id: string) => void }>) {
+  framed,
+}: Readonly<{
+  item: WorklistItem;
+  onOpenEmail?: (id: string) => void;
+  framed?: boolean;
+}>) {
   const t = useT();
   const quiet = useQuietVerbs();
   const check = useCurrentMove<
@@ -358,12 +368,17 @@ function PreparedMove({
       </Button>
     );
   }
+  // Home's card keeps its one indigo verb for the drafting move, so the
+  // meeting brief stands there plain, and still leads as the card's answer.
+  const plainBrief =
+    framed === true && item.move?.action === "open_meeting_brief";
   const modelWrites =
-    moveOpensComposer(item) || item.move?.action === "open_meeting_brief";
+    moveOpensComposer(item) ||
+    (item.move?.action === "open_meeting_brief" && !plainBrief);
   return (
     <>
       <AppLink
-        className={modelWrites ? preparedVerb(quiet) : NAVIGATING_VERB}
+        className={moveFace(modelWrites, plainBrief, quiet)}
         href={move}
         aria-busy={check.isPending}
         aria-disabled={check.isPending}
@@ -402,6 +417,14 @@ const NAVIGATING_VERB = "btn btn-ghost";
 // card in hand, outlined in a list.
 function preparedVerb(quiet: boolean): string {
   return `btn ${faceClass(atRegionVolume("ai", quiet))}`;
+}
+function moveFace(
+  modelWrites: boolean,
+  plainBrief: boolean,
+  quiet: boolean,
+): string {
+  if (modelWrites) return preparedVerb(quiet);
+  return plainBrief ? `${NAVIGATING_VERB} worklist-answer` : NAVIGATING_VERB;
 }
 // Reviewing the deal is what a brief item asks, so it is the card's filled
 // verb and outlined down the queue.

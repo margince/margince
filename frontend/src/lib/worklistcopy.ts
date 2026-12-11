@@ -248,6 +248,15 @@ export function meetingBriefHref(
   return `${routeHash(ENTITY[record.kind].route(record.id))}?${BRIEF_PARAM}=${meeting}`;
 }
 
+/** The meeting whose brief the row's own answer opens, when that is its move. */
+export function briefMeetingOf(item: WorklistItem): string | undefined {
+  return item.move?.action === "open_meeting_brief" &&
+    !item.batch &&
+    moveHref(item)
+    ? item.move.activity_id
+    : undefined;
+}
+
 export function moveHref(item: WorklistItem): string | undefined {
   // Older servers attached a deal move to its task too. Keep the task action
   // consistent while client and server versions can differ.
