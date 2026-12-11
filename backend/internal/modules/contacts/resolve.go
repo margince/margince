@@ -206,13 +206,14 @@ func resolveContact(ctx context.Context, tx pgx.Tx, c ResolveCandidate, consumer
 	if err != nil {
 		return ResolveOutcome{}, err
 	}
+	// The leads stay out of whether the fuzzy tier runs. A lead the caller
+	// cannot read would otherwise hide a contact match they can.
 	leads, err := leadHoldersOf(ctx, tx, c.Emails)
 	if err != nil {
 		return ResolveOutcome{}, err
 	}
-	keyed = append(keyed, leads...)
 	if len(keyed) > 0 {
-		return ResolveOutcome{Refs: keyed}, nil
+		return ResolveOutcome{Refs: append(keyed, leads...)}, nil
 	}
 	match, err := DedupeContact(ctx, tx, ContactCandidate{
 		FullName:     c.Name,
@@ -223,7 +224,9 @@ func resolveContact(ctx context.Context, tx pgx.Tx, c ResolveCandidate, consumer
 	if err != nil {
 		return ResolveOutcome{}, err
 	}
-	return contactOutcome(match), nil
+	outcome := contactOutcome(match)
+	outcome.Refs = append(outcome.Refs, leads...)
+	return outcome, nil
 }
 
 // exactContactOwners is every DISTINCT contact the candidate's keys name, in

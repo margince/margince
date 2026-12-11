@@ -64,9 +64,8 @@ func (e *LeadHoldsIdentityError) MessageFault() (code, message string) {
 	return CodeLeadHoldsEmail, e.Error()
 }
 
-// FaultReference names the holders the caller may read, with the details
-// leadHoldsProblem gives the REST door. A door that renders only prose can then
-// name the lead to promote. A hidden holder names nothing.
+// FaultReference names the holders the caller may read, for every door. A
+// hidden holder names nothing.
 func (e *LeadHoldsIdentityError) FaultReference() map[string]any {
 	if len(e.LeadIDs) == 0 {
 		return map[string]any{}
