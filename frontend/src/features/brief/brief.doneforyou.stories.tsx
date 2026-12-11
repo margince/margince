@@ -224,7 +224,10 @@ export const ChangedDeals: Story = {
     return (
       <StoryProviders>
         <OpenSourceProvider openSource={() => undefined}>
-          <DoneForYou completed={() => null} />
+          {/* Home's column, so the section takes Home's hairline rows. */}
+          <div className="brief-morning">
+            <DoneForYou completed={() => null} />
+          </div>
         </OpenSourceProvider>
       </StoryProviders>
     );

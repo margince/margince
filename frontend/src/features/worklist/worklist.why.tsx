@@ -8,6 +8,7 @@
 // ranks against the rest of the queue.
 
 import { type ReactNode, useId } from "react";
+import { TaskExplanationSections } from "../../components/taskexplanation";
 import { Button } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
@@ -34,7 +35,6 @@ import { consequenceLine } from "./worklist.consequence";
 import type { WorklistItem } from "./worklist.queries";
 import { codedDetail } from "./worklist.reader";
 import { inlineDecision, rowAnswer } from "./worklist.row.answer";
-import { TaskExplanationSections } from "./worklist.taskexplanation";
 
 import "./worklist.why.css";
 
