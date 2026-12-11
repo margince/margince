@@ -343,7 +343,7 @@ target for that new build. The shipped sheet may not match it.
 ### More, and less
 
 One layout holds a record with nothing on file and a record with 40 deals. A pane is there only
-when it has something to say. An empty zone is one line in its place with its verb ("No deals yet ·
+when it has something to say. An empty zone is one line in its place with its verb ("No deals yet.
 New deal"), and a withheld zone is its sentence. The order of zones never changes with content.
 
 A thin company leads with the deep-read card where the 360 would be. A thin contact shows its readings
@@ -940,7 +940,7 @@ The primitives in the catalog keep their names and `props`; this is how each one
 | `RecordTabs` | Quiet: the open tab in `--ink` with a 2px accent underline, a neutral one on hover and never a fill; counts as plain tabular figures at the small body size. The page decides the rule under the strip: a record page draws one hairline across its column. |
 | `SegmentedControl` | `--bg3` track, the pressed part white on the resting shadow, 12px. |
 | `Modal` | White, `--r-lg` (8px) radius, `--shadow-pop`, a scrim of `rgba(24,24,27,.4)`. Five intents, each one a fixed width, but never wider than the glass: a confirm at 440px, a form at 600px, a drawer at 560px, a reading drawer at 880px, and the lightbox at 1240px. The drawers come in from the right with the same surface. On a phone a confirm stays a card over the scrim, and the rest become a full-screen sheet. On a desktop, a form, or a drawer with no bands whose body is one form stack followed by its action row, scrolls that stack, so the title and the actions stay put. A drawer with bands scrolls its body between its head and foot. |
-| `EmptyState` | Aligned left in its own zone, `--ink3`, one sentence and one verb. |
+| `EmptyState` | Aligned left in its own zone, `--ink3`, one sentence and one verb. A record list's empty line is the same: left-aligned at every width, with the verb as a link after the sentence ("No deals yet. New deal"). A list the reader's role cannot read says so in that line, with no tabs, count or pager above it. |
 | `Callout` | A card on a soft wash of the tone's colour. The glyph of the tone and the heading sit on one line, with a body below if there is one. The glyph is in the ink of the tone: a filled Material mark, except `ai`, which keeps the lucide `Sparkles`. The heading (bold) and the body are in plain ink. The verbs are aligned right at the end of the heading line, with the dismiss after them. A callout must have a heading; a heading alone is the most common callout. In a narrow card the verbs drop under the words. Six tones: `info`, `success`, `warning`, `danger`, `discovery` (new to this reader; no verdict) and `ai`. Borders inside the card follow the wash. No `className`. |
 | `StagingCard` / `DecisionCard` | The agent's row: `--aiBg`, `--r-md` (8px) radius, the indigo mark on its own tile (no label beside it: the tile is the claim), the verdict word at 15px 600 (amber when warning, green when calm), the sentence in `--ink`, `What this rests on · n sources` in `--aiText`, and the agent's verb in `--ai`. A staged change is a row with a dashed `--aiLine` edge, Accept and Dismiss. |
 | `Kbd` | 10px legend on a 20px cap, at least 20px wide, with a `--line` outline and a 4px radius. On the search field and the ask field. |

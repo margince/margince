@@ -100,7 +100,8 @@ const (
 	// Greeting and reader-language cases exercise private Server factories and wiring.
 	// Raised by 1 for the job registry cases of the read-only period, which read
 	// the unexported registry.
-	composeRootTestFiles = 1_948
+	// Raised by 1 for the meeting reminder pass's own test file.
+	composeRootTestFiles = 1_949
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -259,7 +260,11 @@ const (
 	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
 	// Raised by 15 for the capture pause a lapsed license's read-only period lets run.
 	// Raised by 11 for the history requests binding their mailbox once before validation, estimate and start.
-	composeRootProductionLines = 234_750
+	// Raised by 11 for the finance seam carrying a unit's vendor outage onto the
+	// connector outage, beside the unit adapter it wraps.
+	// Raised by 13 for the meeting reminder pass settling a refused send without a
+	// fault, beside the reminder loop it serves.
+	composeRootProductionLines = 234_774
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -344,7 +349,11 @@ const (
 	// Saved greeting choices are checked against the sender’s own private mail.
 	// Raised by 9 for the business reply recheck's cases in the resolver's translation table.
 	// Raised by 55 for the job registry cases of the read-only period.
-	composeRootTestLines = 370_328
+	// Raised by 27 test lines for the vendor outage case, which opens the
+	// unexported finance adapter on all four reads.
+	// Raised by 52 test lines for the reminder fault cases, which drive the
+	// unexported reminder pass helper.
+	composeRootTestLines = 370_407
 )
 
 // A read under these floors stopped early or read the wrong place, and would

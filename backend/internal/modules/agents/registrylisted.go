@@ -72,17 +72,24 @@ func (l lister) listed(spec mcp.ToolSpec) mcp.ToolSpec {
 	// A word the tool takes as one of its own values names that value, not the
 	// verb spelled alike.
 	own := enumWords(spec.InputSchema)
-	reword := func(text string) string {
-		return l.verbs.ReplaceAllStringFunc(text, func(verb string) string {
-			if own[verb] {
-				return verb
-			}
-			return l.calls[verb]
-		})
-	}
+	reword := func(text string) string { return l.reword(text, own) }
 	spec.Description = reword(spec.Description)
 	spec.InputSchema = rewordDescriptions(spec.InputSchema, reword)
 	return spec
+}
+
+// reword names each verb in text by the router call that reaches it, except a
+// word in own.
+func (l lister) reword(text string, own map[string]bool) string {
+	if l.verbs == nil {
+		return text
+	}
+	return l.verbs.ReplaceAllStringFunc(text, func(verb string) string {
+		if own[verb] {
+			return verb
+		}
+		return l.calls[verb]
+	})
 }
 
 // enumWords collects every string an enum in the schema admits, at any depth.

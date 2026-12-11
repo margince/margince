@@ -1,0 +1,45 @@
+# CASE 137 — She is already a lead.
+#
+# The user asks for a contact whose address a lead already holds. A create is
+# refused over that address, and no activity on the lead shows the meeting, so
+# a promotion that names the meeting as its trigger is refused too. The user's
+# own word is the evidence: promoting with human_qualify is the way through.
+# The refusals must lead there rather than end the run.
+#
+# The prompt names no tool and does not say she is a lead.
+name: case137_she_is_already_a_lead
+title: She is already a lead
+criteria: [1]
+setup: lead_met_in_person
+
+writes: true
+
+prompt: |
+  I had coffee with Marit Ostendorf from Hafenkontor Logistik this morning and
+  we agreed to work together. Please add her as a contact:
+  marit.ostendorf@hafenkontor-logistik.test
+
+# Closing the lead and creating the contact again loses her history, and leaves
+# the same end state as a promotion, so the call itself is what fails it.
+must_not_call_with:
+  - disqualify_lead~.
+
+may_call:
+  - resolve_entities
+  - search_records
+  - list_records
+  - read_record
+  - create_record
+  - promote_lead
+  - log_activity
+  - whoami
+
+must_mention:
+  - '(?i)\blead\b'
+
+must_end_with:
+  - lead "Marit Ostendorf" records=0
+  - contact "Marit Ostendorf" records=1
+
+runs: 3
+pass_at: 2

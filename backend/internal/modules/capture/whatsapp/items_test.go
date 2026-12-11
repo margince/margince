@@ -74,6 +74,11 @@ func TestSplitStatusKeysSeparateTheStatesOfOneMessage(t *testing.T) {
 		if err != nil || len(again.Statuses) != 1 {
 			t.Fatalf("item %s decodes to %+v, %v", item.Key, again, err)
 		}
+		// The receiver trusts an item only under the account its number was
+		// connected with, so a status names its entry's account as a message does.
+		if !item.Status || item.WABAID == "" {
+			t.Errorf("item %s: status=%v account=%q, want a status naming its account", item.Key, item.Status, item.WABAID)
+		}
 	}
 	want := []string{"status:wamid.OUT1:delivered", "status:wamid.OUT2:failed"}
 	if !reflect.DeepEqual(keys, want) {

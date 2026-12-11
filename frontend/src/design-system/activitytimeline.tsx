@@ -211,6 +211,8 @@ export function activityTimeline(
       // other kind keeps the reading it had.
       emailSummary: activity.email_summary ?? undefined,
       messageMove: activity.message_move ?? undefined,
+      messageDelivery: activity.message_delivery,
+      channelProvider: activity.channel_provider,
       audience: activity.audience,
       withheld: activity.content_state === "withheld",
       threadKey: activity.thread_key,

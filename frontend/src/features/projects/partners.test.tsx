@@ -657,16 +657,16 @@ describe("PartnersScreen", () => {
     );
   });
 
-  it("says how to add a partner when there is none", async () => {
+  it("says how to add a partner when there is none, on the empty line itself", async () => {
     stubFetch(async () =>
       jsonResponse({ data: [], page: { next_cursor: null, has_more: false } }),
     );
     render(<PartnersScreen />);
 
     expect(
-      await screen.findByText(
-        "Open a company and choose More actions → Set up partner program.",
-      ),
+      await screen.findByRole("cell", {
+        name: "No partners yet. Open a company and choose More actions → Set up partner program.",
+      }),
     ).toBeTruthy();
   });
 

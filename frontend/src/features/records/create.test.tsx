@@ -142,12 +142,16 @@ describe("contact create flow", () => {
     stubApi({});
     const user = userEvent.setup();
     render(<ContactsScreen />);
-    await user.click(screen.getByText(en["create.contact"]));
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await screen.findByLabelText("Full name *");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    await user.click(screen.getByText(en["create.contact"]));
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await user.type(await screen.findByLabelText("Full name *"), "Peter Neu");
     await user.keyboard("{Escape}");
     await user.click(
@@ -155,13 +159,16 @@ describe("contact create flow", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    await user.click(screen.getByText(en["create.contact"]));
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await screen.findByLabelText("Full name *");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("posts the typed values with source=manual and navigates to the new 360", async () => {
+    const user = userEvent.setup();
     const captured: Captured[] = [];
     stubApi(
       {
@@ -180,15 +187,14 @@ describe("contact create flow", () => {
       captured,
     );
     render(<ContactsScreen />);
-    await userEvent.click(screen.getByText(en["create.contact"]));
-    await userEvent.type(
-      await screen.findByLabelText("Full name *"),
-      "Peter Neu",
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
     );
-    await userEvent.click(screen.getByText("Add email"));
-    await userEvent.type(screen.getByLabelText("Email *"), "peter@neu.example");
-    await userEvent.click(screen.getByRole("radio", { name: "Primary" }));
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await user.type(await screen.findByLabelText("Full name *"), "Peter Neu");
+    await user.click(screen.getByText("Add email"));
+    await user.type(screen.getByLabelText("Email *"), "peter@neu.example");
+    await user.click(screen.getByRole("radio", { name: "Primary" }));
+    await user.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(window.location.hash).toBe("#/contacts/p-new"));
     const post = captured.find((entry) => entry.key === "POST /contacts");
     expect(post?.body).toMatchObject({
@@ -222,7 +228,9 @@ describe("contact create flow", () => {
     );
     const user = userEvent.setup();
     render(<ContactsScreen />);
-    await user.click(screen.getByText(en["create.contact"]));
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await user.type(await screen.findByLabelText("Full name *"), "Peter Neu");
 
     await user.click(screen.getByText("Add email"));
@@ -264,6 +272,7 @@ describe("contact create flow", () => {
   });
 
   it("renders the server's 422 detail verbatim and stays open", async () => {
+    const user = userEvent.setup();
     stubApi({
       "POST /contacts": () =>
         jsonResponse(
@@ -272,13 +281,15 @@ describe("contact create flow", () => {
         ),
     });
     render(<ContactsScreen />);
-    await userEvent.click(screen.getByText(en["create.contact"]));
-    await userEvent.type(await screen.findByLabelText("Full name *"), "x");
-    await userEvent.type(
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
+    await user.type(await screen.findByLabelText("Full name *"), "x");
+    await user.type(
       screen.getByLabelText("LinkedIn"),
       "https://www.linkedin.com/in/dana-buyer",
     );
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() =>
       expect(screen.getByText("full_name must not be blank")).toBeTruthy(),
     );
