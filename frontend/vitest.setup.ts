@@ -184,6 +184,11 @@ if (typeof window !== "undefined") {
     }
   });
 
+  // A test DOM never goes idle. Idle work, such as Home's preload, would still
+  // be importing chunks as a short file's worker tears down.
+  globalThis.requestIdleCallback = () => 0;
+  globalThis.cancelIdleCallback = () => {};
+
   // The Margince Core draws its liquid on a WebGL canvas; jsdom has no GL
   // context. Returning null is the same signal a browser without WebGL gives,
   // and the Core has a REQUIRED CSS rendering of every state for exactly that

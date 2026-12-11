@@ -46,9 +46,6 @@ export function render(ui: ReactNode): RenderResult & { client: QueryClient } {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  // The browser never goes idle in a case. Home's idle preload would still be
-  // importing chunks when a short file ends and its worker tears down.
-  vi.stubGlobal("requestIdleCallback", () => 0);
   // A wrapper rather than a wrapped tree, so `rerender` keeps the providers.
   const result = rtlRender(ui, {
     wrapper: ({ children }) => (
