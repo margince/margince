@@ -45,8 +45,10 @@ only once the webhook URL is saved. So the webhook comes before the connect:
    file `zalo_verifier<code>.html`. Paste that name, or the meta tag Zalo shows, into **Enter Zalo’s file** on the
    setup's domain step and choose **Save file**. Then choose **Verify** in Zalo. The DNS TXT record also works, and
    Margince takes no part in it.
-2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
-   message events.
+2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa`. Search the event list for
+   `user_send` and then for `oa_send`, and turn on every event each search finds. Zalo sends one event per kind of
+   message, so with `oa_send_image` or `oa_send_file` off, a photo or file sent from OA Admin never reaches
+   Margince.
 3. Copy the OA secret key that the page now shows.
 
 The api answers `GET /zalo_verifier<code>.html` at the root of its host for the one code saved in
@@ -133,6 +135,9 @@ echo of its own question to a colleague before filing. While a newer receipt wai
 account has one. If nothing newer arrives 3 minutes after the reply line appears, the line names the webhook events
 for messages the OA sends and keeps waiting. **Done** does not wait for the reply.
 
+A text from the customer and a text reply pass both checks. Neither check sees an event that is off, such as
+`user_send_image` or `oa_send_file`. So send a photo and a file each way, and check that they reach the thread.
+
 ## Who reads the messages
 
 A held seat shows its messages to the reader team only. `PATCH /v1/channel-connections/zalo-oa/{id}/visibility` with
@@ -143,7 +148,8 @@ the change keep their audience.
 ## What Zalo expects of the webhook
 
 Zalo expects a `200` within two seconds and retries a failed delivery after 30 seconds, 5 minutes,
-15 minutes, 30 minutes and one hour.
+15 minutes, 30 minutes and one hour. Zalo does not send a `403` again. An event for an OA with no live connection
+answers `403`, as no key signs it, so a message sent while the OA is disconnected is never filed.
 
 ## What the webhook does with an event
 
@@ -178,7 +184,9 @@ The `zalo_oa_ingest` job files the message through the same entry as every chat 
 still live. A customer's message and an OA Admin reply are one thread per customer on one contact. A reader of
 the seat can reply from Margince within 48 hours after the customer's last message, the free consultation window.
 Zalo reports the sent reply back as an OA message, and capture files that copy onto the reply. The worker keeps the files of a
-message. It downloads them over https, from allowed hosts only, and it checks each redirect. The limits are 25 MiB for
+message. It downloads them over https, from the hosts in `DefaultMediaHosts`
+([`zalo/download.go`](../../backend/internal/modules/capture/zalo/download.go)) only, and it checks each redirect.
+A file from any other host is not kept. The worker logs the link's own host, which may have redirected to the refused one. The limits are 25 MiB for
 a file, 20 files and 50 MiB for a message. A file that is too large, is refused, fails its checksum, or stays
 unavailable after retries is not kept. The message is still filed with a note that the file was not kept, as for
 mail. A caption stays the message text. A connection disconnected between storing and filing, or a customer erased

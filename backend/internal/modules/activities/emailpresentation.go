@@ -262,20 +262,12 @@ func callerIsSenderSeat(ctx context.Context, tx pgx.Tx, id ids.ActivityID) (bool
 // the content gate above admitted the caller, so it carries no second gate of
 // its own — the parent decided, exactly as ListAttachments' parent check does.
 func readEmailAttachments(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]crmcontracts.EmailAttachmentSummary, error) {
-	args := []any{id.UUID}
-	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
-	// Only a copied-only row keeps the fingerprint of what it withheld
-	// (WithheldFile.Checksum), so the fingerprint tells it from a private one.
-	query := `
-		SELECT at.id, at.filename, at.byte_size, at.content_type, at.bytes_withheld,
-		       CASE WHEN NOT at.bytes_withheld THEN NULL
-		            WHEN at.checksum IS NOT NULL THEN ` + arg(crmcontracts.EmailAttachmentSummaryWithheldReasonNotAddressed) + `
-		            ELSE ` + arg(crmcontracts.EmailAttachmentSummaryWithheldReasonPrivate) + ` END
+	rows, err := tx.Query(ctx, `
+		SELECT at.id, at.filename, at.byte_size, at.content_type, at.bytes_withheld, at.checksum IS NOT NULL
 		  FROM attachment at
-		 WHERE at.entity_type = 'activity' AND at.entity_id = $1 AND at.archived_at IS NULL
-		   AND ` + arrivedWithMessage("at") + `
-		 ORDER BY at.created_at, at.id`
-	rows, err := tx.Query(ctx, query, args...)
+		 WHERE at.entity_type = 'activity' AND at.entity_id = @email_activity AND at.archived_at IS NULL
+		   AND `+arrivedWithMessage("at")+`
+		 ORDER BY at.created_at, at.id`, pgx.StrictNamedArgs{"email_activity": id.UUID})
 	if err != nil {
 		return nil, err
 	}
@@ -284,17 +276,29 @@ func readEmailAttachments(ctx context.Context, tx pgx.Tx, id ids.ActivityID) ([]
 	for rows.Next() {
 		var a crmcontracts.EmailAttachmentSummary
 		var raw ids.UUID
-		var withheld bool
-		var reason *string
-		if err := rows.Scan(&raw, &a.Filename, &a.ByteSize, &a.ContentType, &withheld, &reason); err != nil {
+		var withheld, fingerprinted bool
+		if err := rows.Scan(&raw, &a.Filename, &a.ByteSize, &a.ContentType, &withheld, &fingerprinted); err != nil {
 			return nil, err
 		}
 		a.BytesWithheld = &withheld
-		a.WithheldReason = (*crmcontracts.EmailAttachmentSummaryWithheldReason)(reason)
+		if withheld {
+			a.WithheldReason = withheldReason(fingerprinted)
+		}
 		a.Id = openapi_types.UUID(raw)
 		out = append(out, a)
 	}
 	return out, rows.Err()
+}
+
+// withheldReason says why a file came without its bytes. Only a copied-only row
+// keeps the fingerprint of what it withheld (WithheldFile.Checksum), so the
+// fingerprint tells it from a private one.
+func withheldReason(fingerprinted bool) *crmcontracts.EmailAttachmentSummaryWithheldReason {
+	reason := crmcontracts.EmailAttachmentSummaryWithheldReasonPrivate
+	if fingerprinted {
+		reason = crmcontracts.EmailAttachmentSummaryWithheldReasonNotAddressed
+	}
+	return &reason
 }
 
 // withheldSummary is the row a caller outside the audience still sees: when it

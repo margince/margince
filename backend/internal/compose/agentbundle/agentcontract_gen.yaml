@@ -42900,6 +42900,14 @@ components:
             still owed a reply, `waiting_for_them` on one a seat sent that is still the last
             word with them, `none` otherwise. Past the waiting horizon, unless someone kept it,
             a message owed a reply is `none`, as for mail.
+        message_files:
+          type: array
+          readOnly: true
+          items: {$ref: '#/components/schemas/EmailAttachmentSummary'}
+          description: |-
+            Present when `kind=message`, the reader may read it, and files came with it. Each file
+            the chat message carried, in the order they were stored. Metadata only; the bytes come
+            from `GET /attachments/{id}`.
         thread_key:
           type: [string, 'null']
           readOnly: true

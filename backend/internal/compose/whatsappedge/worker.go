@@ -88,7 +88,7 @@ func (m Media) refs(msg whatsapp.Message) []chatedge.MediaRef {
 		return nil
 	}
 	return []chatedge.MediaRef{{
-		Ordinal: 1, Name: media.Filename, DeclaredType: media.MimeType,
+		Ordinal: 1, Name: media.Filename, DeclaredType: media.MimeType, Kind: media.Type,
 		Download: func(ctx context.Context, connection ids.UUID, limit int64) ([]byte, error) {
 			token, err := m.Token(ctx, connection)
 			if errors.Is(err, pgx.ErrNoRows) {

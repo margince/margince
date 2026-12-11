@@ -97,7 +97,7 @@ Also called: connect a company number, WhatsApp Coexistence.
 To connect a Zalo OA, choose **Add customer channel**, then **Zalo Official Account**. On a **Zalo Official Account** card with no OA yet, **Set up** on the **Official Account** row opens the same steps. The steps follow the order Zalo sets:
 
 1. **Zalo app**: create an app in **Zalo for Developers** and link the OA. Copy the App ID and app secret key. Under **Official Account API**, turn on the groups for OA details, messages and **Quản lý người dùng**. Wait for Zalo to approve them. Add the domain Margince shows under **Domain verification** and choose the HTML file. In Margince, choose **Enter Zalo’s file**, paste its name and save, then choose **Verify** in Zalo.
-2. **Webhook**: save the webhook URL on the app's **Webhook** page and turn on the events. Zalo then shows the OA secret key. Saving the URL sends a check. Once a check of the URL reaches Margince, the step shows a ticked line with its time.
+2. **Webhook**: save the webhook URL on the app's **Webhook** page. Search the events for `user_send`, then for `oa_send`, and turn on every one you find. Zalo has one event per kind of message, so with photo or file events off, those never reach Margince. Zalo then shows the OA secret key. Saving the URL sends a check. Once a check of the URL reaches Margince, the step shows a ticked line with its time.
 3. **Connect**: in **API Explorer**, choose **Version 4** and **OA Access Token**, pick the OA and allow access. The OA administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
 
 Margince checks the tokens with Zalo before it saves them. In **Add customer channel**, one ticked line shows that Zalo accepted the tokens. A second names the OA they open, as Zalo shows it, or gives its OA ID when Zalo shows no name. Check that it is the right one.
@@ -109,6 +109,8 @@ Also called: connect Zalo OA, Zalo customer chat.
 
 ### How do I check that setup worked?
 To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
+
+For a Zalo OA, also send a photo and a file each way. The test message steps pass on text alone, so they cannot tell that a photo or file event is off. Each file should show under its message, as the next answers describe.
 
 Repeat with a customer already in Margince. **Waiting for first message** means no message has arrived, and the row says how to send a test message. **Capturing** means an event reached Margince, not that every message did. The row then shows **Last event received** with its date. That event may be a WhatsApp reaction, which Margince does not file, so check **History** for the message itself. Check with teammates inside and outside the reader team too.
 
@@ -164,6 +166,10 @@ Also called: bot reply refused, held channel reply, Telegram reply blocked.
 
 ### Which messages and files are kept?
 WhatsApp and Zalo capture supported customer messages and native-app replies. Photos and files are downloaded within the capture limits; a missing file or one over the size limit leaves a notice beside the message. Content the provider cannot read here can appear as a file note. Group chats and old-chat imports are outside these capture steps. Check the file types your team uses during setup.
+
+A photo shows under its message, a voice message has a button to start it, and any other file is a card you can open. A file Margince kept by name only is a card with no picture and nothing to open. A voice message that cannot be started, such as one kept before Margince could tell its kind, is a card too.
+
+A photo or voice message most often comes with no name. Then Margince names it as it captures it, by its kind and the second it was sent, in the **Company time zone**, such as `Photo 2026-12-11 08-45-30.jpg`. A later file in the same message adds its place, such as `(2)`, before the dot. A file captured before Margince named files this way keeps the name it had. On the **Documents** tab a photo shows as a small picture.
 Also called: WhatsApp photos, Zalo documents, missing attachment.
 
 ### How does a message find an existing customer?
