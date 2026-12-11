@@ -125,6 +125,18 @@ describe("columnLayout", () => {
     expect(layout.slack).toBe("0px");
   });
 
+  it("keeps a date led by a warning badge wider than a plain date, even when squeezed", () => {
+    const deals: SizedColumn[] = [
+      { key: "name", fixed: true },
+      { key: "close", holds: "flaggedDate" },
+      { key: "created", holds: "date" },
+    ];
+    const tight = columnLayout(deals, {}, 400);
+    expect(px(tight.widthOf(deals[1]))).toBe(210);
+    expect(px(tight.widthOf(deals[2]))).toBe(120);
+    expect(px(columnLayout(deals, {}, 1800).widthOf(deals[1]))).toBe(290);
+  });
+
   it("leaves the trailing gap the width a lone date column cannot use", () => {
     const dragged = { name: 300, email: 200, owner: 250, lastActivity: 130 };
     const layout = columnLayout(contacts, dragged, 1800);

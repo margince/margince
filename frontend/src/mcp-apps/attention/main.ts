@@ -101,7 +101,7 @@ function row(r: Row): HTMLElement {
 /** A deal's tile: its monogram on a quiet square, as a list of companies
  *  reads in the app. */
 function dealTile(name: string): HTMLElement {
-  const node = el("span", "attention-tile", monogramOf(name));
+  const node = el("span", "attention-tile", monogramOf(name, "deal"));
   node.setAttribute("aria-hidden", "true");
   return node;
 }

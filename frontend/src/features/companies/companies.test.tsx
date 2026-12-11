@@ -290,6 +290,14 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
     }
     expect(within(row).getByText("3")).toBeTruthy();
     expect(within(row).queryByText("0")).toBeNull();
+    // Blank, not the dash: the dash says a count is known to be empty.
+    const column = screen
+      .getAllByRole("columnheader")
+      .findIndex((header) =>
+        header.textContent?.startsWith(englishCopy["company.openDealCount"]),
+      );
+    expect(column).toBeGreaterThan(0);
+    expect(row.querySelectorAll("td")[column]).toHaveTextContent(/^$/);
   });
 });
 

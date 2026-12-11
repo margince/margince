@@ -96,6 +96,6 @@ it("says a deal has no exchange rate beside the converted total, and when rates 
   const total = screen.getByText("€900");
   act(() => total.focus());
   expect(await screen.findByRole("tooltip")).toHaveTextContent(
-    /1 deal has no exchange rate \(JPY\).*01\/10\/2026/,
+    /1 deal has no exchange rate \(JPY\).*1 Oct 2026/,
   );
 });

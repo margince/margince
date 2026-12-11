@@ -82,7 +82,7 @@ export function avatar(
   const node = el(
     "span",
     `avatar avatar-fallback avatar-${size}`,
-    monogramOf(name),
+    monogramOf(name, kind),
   );
   node.dataset.tone = toneOf(identity || name);
   node.dataset.shape = avatarShapeOf(kind);
