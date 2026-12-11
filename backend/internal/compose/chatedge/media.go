@@ -81,8 +81,9 @@ func downloadContext(ctx context.Context) (context.Context, context.CancelFunc) 
 
 // attach downloads each file of the message into its Parts and tallies what was
 // not kept into its PartDrops. A failure that may pass is returned, except on the
-// job's last attempt, where the file is dropped so the message still files.
-func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttempt bool, msg *connector.ChatMessage) error {
+// job's last attempt, where the file is dropped so the message still files. An
+// unnamed file is named by its send time in zone.
+func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttempt bool, zone *time.Location, msg *connector.ChatMessage) error {
 	if len(refs) == 0 {
 		return nil
 	}
@@ -113,7 +114,7 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 			sniffed := extension.SniffContentType(body)
 			msg.Parts = append(msg.Parts, connector.Part{
 				Ordinal:      ref.Ordinal,
-				Filename:     extension.SafeFilename(ref.Name, ref.Ordinal),
+				Filename:     partName(ref, sniffed, msg.OccurredAt, zone),
 				ContentType:  sniffed,
 				DeclaredType: extension.DeclaredTypeDisagreement(ref.DeclaredType, sniffed),
 				Body:         body,

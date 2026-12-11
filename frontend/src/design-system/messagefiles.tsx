@@ -19,6 +19,11 @@ const PICTURE_TYPES: ReadonlySet<string> = new Set([
   "image/webp",
 ]);
 
+/** Whether a stored file of `type` is a picture an <img> may draw. */
+export function isPictureType(type: string | null | undefined): boolean {
+  return PICTURE_TYPES.has(type ?? "");
+}
+
 // A chat network files a wordless message as its kind in brackets: "[image]",
 // "[voice message]". Beside the file itself it says nothing.
 const KIND_PLACEHOLDER = /^\[[\p{L} _-]+\]$/u;

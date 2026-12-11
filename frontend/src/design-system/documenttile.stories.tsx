@@ -105,3 +105,17 @@ export const Row: Story = {
     meta: ["Offer", "12 Oct"],
   },
 };
+
+// A stored picture shows itself on the stage, as a photo kept from a chat does.
+export const Picture: Story = {
+  args: {
+    filename: "Photo 2026-12-11 08-45.jpg",
+    title: "Photo 2026-12-11 08-45.jpg",
+    anchor: {
+      href: "/v1/attachments/photo",
+      download: "Photo 2026-12-11 08-45.jpg",
+    },
+    picture: "/v1/attachments/photo",
+    meta: ["Message attachment", "11 Dec 2026"],
+  },
+};

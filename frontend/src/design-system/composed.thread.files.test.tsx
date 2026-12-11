@@ -112,3 +112,11 @@ describe("isFilePlaceholder", () => {
     expect(isFilePlaceholder(body)).toBe(want);
   });
 });
+
+describe("the source of a chat thread", () => {
+  it("reads Via Zalo, never the provider key", () => {
+    thread({ subject: "Hỏi giá", body: "Còn hàng không?" });
+    expect(screen.getAllByText("Via Zalo").length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("zalo_oa");
+  });
+});

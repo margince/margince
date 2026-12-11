@@ -46,6 +46,45 @@ describe("the source a file arrived by, on a library tile", () => {
   });
 });
 
+describe("the stage of a library tile", () => {
+  const stage = (overrides: Partial<Attachment>) => {
+    const { container } = render(
+      <LocaleProvider initial="en">
+        <AttachmentTile
+          file={{
+            ...file("zalo_oa"),
+            filename: "Photo 2026-12-11 08-45.jpg",
+            category: "message_attachment",
+            content_type: "image/jpeg",
+            ...overrides,
+          }}
+        />
+      </LocaleProvider>,
+    );
+    return container.querySelector(".board-doc-stage");
+  };
+
+  it("shows a chat photo as the picture it is", () => {
+    const picture = stage({})?.querySelector("img");
+    expect(picture?.getAttribute("src")).toBe("/v1/attachments/a-1");
+    expect(stage({})?.querySelector(".board-doc-page")).toBeNull();
+  });
+
+  it.each([
+    ["a document", { content_type: "application/pdf" }],
+    ["a file kept by name only", { bytes_withheld: true }],
+    ["a picture by link", { url: "https://example.test/a.jpg" }],
+    [
+      "a vector image, which may carry script",
+      { content_type: "image/svg+xml" },
+    ],
+  ])("draws a page for %s", (_, overrides: Partial<Attachment>) => {
+    const drawn = stage(overrides);
+    expect(drawn?.querySelector("img")).toBeNull();
+    expect(drawn?.querySelector(".board-doc-page")).not.toBeNull();
+  });
+});
+
 function cutFile(id: string, category: Attachment["category"]): Attachment {
   return {
     id,

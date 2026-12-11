@@ -48,6 +48,15 @@
   box-shadow: var(--shadow-rest);
 }
 
+/* A picture fills the stage edge to edge; the kind stamp stays over it. */
+.board-doc-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .board-doc-page-line {
   display: block;
   height: 4px;
@@ -176,9 +185,12 @@
   display: none;
 }
 
+/* In flow, yet still over a picture that fills the stage. */
 .board-doc-row .board-doc-kind,
 .board-doc-row .board-doc-mark {
-  position: static;
+  position: relative;
+  inset: auto;
+  z-index: 1;
 }
 
 .board-doc-row .board-doc-body {
