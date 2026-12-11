@@ -9,13 +9,14 @@ import {
   activityStartsIn,
   activityTimeOfDay,
 } from "../../format/activitywhen";
+import { calendarDay } from "../../format/calendarday";
 import {
   formatHourOfDay,
   formatNumber,
   formatTimeOfDay,
 } from "../../format/format";
 import { useNow } from "../../format/now";
-import { zoneOffsetMs } from "../../format/timezone";
+import { instantAtWallClock, zoneOffsetMs } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -145,7 +146,9 @@ export function DayLine({
   const placed = inRows(timed, (minute) => share(minute) > END_SHARE);
   const ahead = placed.filter(({ start }) => start > at);
   const next = ahead[0]?.item;
-  const midnight = at - minuteOfDay(at, zone) * 60_000;
+  // Each hour is read on the wall clock. On a summer time switch, the ticks
+  // still name the hours the reader's clock shows.
+  const today = calendarDay(new Date(at), zone);
   const hours = [];
   for (let hour = first; hour <= last; hour += 2) hours.push(hour);
   return (
@@ -189,7 +192,9 @@ export function DayLine({
             {hours.map((hour) => (
               <span key={hour} style={{ "--x": x(hour * 60) } as CSSProperties}>
                 {formatHourOfDay(
-                  new Date(midnight + hour * 3_600_000).toISOString(),
+                  new Date(
+                    instantAtWallClock(today, hour * 3_600_000, zone),
+                  ).toISOString(),
                   locale,
                   zone,
                 )}

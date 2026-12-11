@@ -8,6 +8,10 @@ import { mockApi } from "./seed";
  */
 
 async function openHome(page: Page, height: number) {
+  test.skip(
+    Boolean(process.env.BASE_URL),
+    "Home's cards come from the mock API's fixture.",
+  );
   await page.setViewportSize({ width: 1280, height });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockApi(page);

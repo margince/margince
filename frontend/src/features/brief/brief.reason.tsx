@@ -5,6 +5,7 @@
 // its own records. Opening its details reads the same cached answer.
 
 import { type ReactNode, useRef } from "react";
+import { WrittenBy, type WrittenByWriter } from "../../components/citations";
 import {
   explanationParts,
   useTaskExplanation,
@@ -33,18 +34,21 @@ export function useLeadReason(taskId: string, enabled: boolean): ReactNode {
     .filter((sentence) => sentence !== undefined)
     .map((sentence) => sentence.text)
     .join(" ");
-  if (!text) return undefined;
-  return <ReasonLine text={text} />;
+  if (!text || !explanation.data) return undefined;
+  return <ReasonLine text={text} by={explanation.data.generated_by} />;
 }
 
 // The line keeps the card's own class, so it takes the place the card's
-// stock line had.
-function ReasonLine({ text }: Readonly<{ text: string }>) {
+// stock line had. The writer leads it, so a two-line clamp never hides who wrote it.
+function ReasonLine({
+  text,
+  by,
+}: Readonly<{ text: string; by: WrittenByWriter }>) {
   const line = useRef<HTMLParagraphElement>(null);
   useAiReveal(line, text);
   return (
     <p ref={line} className="t-body worklist-row-ask">
-      {text}
+      <WrittenBy by={by} /> {text}
     </p>
   );
 }
