@@ -40965,6 +40965,12 @@ type BackfillStatus struct {
 	// FileName Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.
 	FileName *string `json:"file_name,omitempty"`
 
+	// FileRef Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`.
+	FileRef *string `json:"file_ref,omitempty"`
+
+	// FolderIds Set with `file_ref`: the folders the run reads. Empty means the default selection.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
+
 	// LastErrorClass Error class only; detail lives in system_log (0078 rationale).
 	LastErrorClass *string `json:"last_error_class,omitempty"`
 
@@ -53687,7 +53693,7 @@ type EmailDelivery struct {
 	// `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
 	// `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
 	// `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed` or `unknown`. More codes may come; a client shows a neutral
 	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
 	ReasonCode *string `json:"reason_code,omitempty"`
 
@@ -60031,7 +60037,7 @@ type LicenseEntitlement struct {
 	//
 	// The two results are the server's, so a client cannot arrive at a different answer
 	// than the one the installation acts on. `in_grace` says the license is past its expiry
-	// and the module still accepts it. The installation is locked from `expiry` on, as
+	// and the module still accepts it. The installation refuses changes from `expiry` on, as
 	// `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
 	// warning opens as long before `expiry` as the grace period runs after it. The module
 	// reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -60071,7 +60077,9 @@ type LicenseEntitlement struct {
 	// every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 	// request routes, and a seat's own credential routes. Background jobs wait instead of
 	// running; they do not fail. A license that was refused, or is past its expiry, locks the
-	// installation the same way with `license_lapsed`, also with no grace period.
+	// installation the same way with `license_lapsed`. For a license past its expiry, a
+	// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+	// describes.
 	Trial *LicenseTrial `json:"trial,omitempty"`
 }
 
@@ -60088,7 +60096,7 @@ type LicenseEntitlementState string
 //
 // The two results are the server's, so a client cannot arrive at a different answer
 // than the one the installation acts on. `in_grace` says the license is past its expiry
-// and the module still accepts it. The installation is locked from `expiry` on, as
+// and the module still accepts it. The installation refuses changes from `expiry` on, as
 // `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
 // warning opens as long before `expiry` as the grace period runs after it. The module
 // reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -60121,8 +60129,8 @@ type LicenseHolder struct {
 	Id string `json:"id"`
 
 	// InGrace The license is past `expiry` and the grace period still accepts it. The
-	// installation is locked all the same; the license check refuses the license
-	// only after `grace_until`.
+	// installation refuses changes all the same, read-only for 10 days and locked after
+	// them; the license check refuses the license only after `grace_until`.
 	InGrace bool `json:"in_grace"`
 
 	// RenewalDue Expiry is within the warning window, or already past it. True whenever `in_grace`
@@ -60145,7 +60153,9 @@ type LicenseHolder struct {
 // every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 // request routes, and a seat's own credential routes. Background jobs wait instead of
 // running; they do not fail. A license that was refused, or is past its expiry, locks the
-// installation the same way with `license_lapsed`, also with no grace period.
+// installation the same way with `license_lapsed`. For a license past its expiry, a
+// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+// describes.
 type LicenseTrial struct {
 	// Ended Whether `ends_at` has passed, as the server decides it, so a client with a wrong clock shows the state the installation acts on.
 	Ended bool `json:"ended"`
@@ -61467,8 +61477,11 @@ type MeResponse struct {
 	// InstallationBrand The installation's own company as every seat already sees it on screen: its name and its marks, for the app's brand block. Absent until the installation has described itself. Deliberately nothing else: the rest of the company profile (`getAnchorCompany`) is an administrator's read, and this projection is not a way around it.
 	InstallationBrand *InstallationBrand `json:"installation_brand,omitempty"`
 
-	// LicenseLapsed True when this installation's license was refused or is past its expiry. There is no grace period. The installation is locked as `trial_ended` describes, and refused changes answer `license_lapsed`, until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial.
+	// LicenseLapsed True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes.
 	LicenseLapsed *bool `json:"license_lapsed,omitempty"`
+
+	// LicenseReadOnlyUntil Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+	LicenseReadOnlyUntil *time.Time `json:"license_read_only_until,omitempty"`
 
 	// NonProduction True when the installation runs a non-production posture (MARGINCE_ENV=dev|test). DEPRECATED as the gate for the "Reset data" action: read `data_reset_available` instead. A deployment being non-production is not consent to purge its tenant data, and inferring one from the other is why a `staging` installation full of real internal users could be wiped through the API.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set

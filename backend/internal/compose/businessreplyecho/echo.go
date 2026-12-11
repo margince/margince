@@ -7,6 +7,8 @@ package businessreplyecho
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -33,10 +36,19 @@ func New(now func() time.Time) capture.BusinessReplyEcho {
 			return ids.ActivityID{}, false, err
 		}
 		if !send.Unnumbered.IsZero() {
-			if err := comms.NumberBusinessReplyTx(ctx, tx, send.Unnumbered, providerMessageID); err != nil {
+			if err := copyRaced(comms.NumberBusinessReplyTx(ctx, tx, send.Unnumbered, providerMessageID, copiedAt)); err != nil {
 				return ids.ActivityID{}, false, err
 			}
 		}
 		return send.Activity, false, nil
 	}
+}
+
+// copyRaced names a reply another copy already numbered, so the job files this
+// copy again and the account is not marked failing.
+func copyRaced(err error) error {
+	if errors.Is(err, apperrors.ErrConflict) {
+		return fmt.Errorf("%w: %w", capture.ErrBusinessReplyCopyRaced, err)
+	}
+	return err
 }

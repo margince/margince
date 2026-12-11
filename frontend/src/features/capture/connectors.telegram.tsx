@@ -8,7 +8,6 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { usePanelFocusAfterWrite } from "../../design-system/panel";
 import { ProviderListNote, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
@@ -40,6 +39,7 @@ import {
   useConnectionWriting,
 } from "./connectors.channelrows";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
+import { MessagingRowMenu } from "./connectors.rowmenu";
 import { TelegramSetupDialog } from "./connectors.telegramsetup";
 import { BotConnectForm } from "./telegram-connect-form";
 
@@ -187,41 +187,20 @@ function BotConnectionRow({
         action={tokenFirst ? replaceToken : undefined}
         menu={
           menued && (
-            <OverflowMenu
+            <MessagingRowMenu
               label={t("table.rowActions", { name: account })}
               pending={writing}
-              glyphs="action"
-            >
-              <MenuGroup>
-                {onCheck && (
-                  <Button
-                    action="review"
-                    aria-haspopup="dialog"
-                    onClick={onCheck}
-                  >
-                    {t("connectors.telegramSetup.check")}
-                  </Button>
-                )}
-                {!tokenFirst && replaceToken}
-                {onRetry && (
-                  <Button action="retry" onClick={onRetry}>
-                    {t("connectors.business.retryEvents")}
-                  </Button>
-                )}
-              </MenuGroup>
-              {onDisconnect && (
-                <MenuGroup>
-                  <Button
-                    action="disconnect"
-                    variant="danger"
-                    aria-haspopup="dialog"
-                    onClick={onDisconnect}
-                  >
-                    {t("connectors.disconnect")}
-                  </Button>
-                </MenuGroup>
-              )}
-            </OverflowMenu>
+              check={
+                onCheck && {
+                  label: "connectors.telegramSetup.check",
+                  open: onCheck,
+                }
+              }
+              onCredentials={tokenFirst ? undefined : onEdit}
+              credentialsLabel="connectors.telegramEditToken"
+              onRetry={onRetry}
+              onDisconnect={onDisconnect}
+            />
           )
         }
       >

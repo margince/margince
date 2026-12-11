@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
+import { ErrorLine } from "../../design-system/errorline";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -192,16 +194,18 @@ export function ArrivalSteps({
 
 /** The line after a filed test message: a reply typed in the provider's own
  *  app, which the provider sends back to be filed in the same conversation.
- *  `ask` says where to reply, `missing` why no reply may have come, and
- *  `failure` why the account's newest delivery was not filed. */
+ *  `ask` says where to reply, `app` links to that place, `missing` why no
+ *  reply may have come, and `failure` why the newest delivery was not filed. */
 export function ReplyEchoStep({
   echo,
   ask,
+  app,
   missing,
   failure,
 }: Readonly<{
   echo: ReplyEcho;
   ask: string;
+  app?: ReactNode;
   missing: string;
   failure?: string;
 }>) {
@@ -240,7 +244,9 @@ export function ReplyEchoStep({
         state="current"
         title={t("addChannel.echo.notFiled")}
         caption={`${ask} ${missing}`}
-      />
+      >
+        {app}
+      </ChecklistStep>
     );
   }
   return (
@@ -249,7 +255,9 @@ export function ReplyEchoStep({
       waitingLabel={t("addChannel.listening")}
       title={t("addChannel.echo.title")}
       caption={ask}
-    />
+    >
+      {app}
+    </ChecklistStep>
   );
 }
 
@@ -285,5 +293,62 @@ export function WebhookCheckStep({
       title={t(copy.waiting)}
       caption={t(copy.waitingHelp)}
     />
+  );
+}
+
+/** The connect step of an account already connected, with what the connect
+ *  in this flow proved. A check can write at the provider, so it runs on a
+ *  press, or at once when the admin opened the account's Setup guide. */
+export function AccountRecheck<Result>({
+  queryKey,
+  run,
+  proved,
+  auto = false,
+  facts,
+  nav,
+}: Readonly<{
+  queryKey: readonly unknown[];
+  run: () => Promise<Result>;
+  proved?: Result;
+  auto?: boolean;
+  facts: (result: Result) => ReactNode;
+  nav: StepNav;
+}>) {
+  const t = useT();
+  const check = useQuery({
+    queryKey,
+    queryFn: run,
+    initialData: proved,
+    enabled: auto && proved === undefined,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const result =
+    check.data !== undefined && !check.isError ? check.data : undefined;
+  return (
+    <>
+      {result !== undefined && facts(result)}
+      <ErrorLine error={!check.isFetching && check.isError && check.error} />
+      <div>
+        <Button
+          pending={check.isFetching}
+          onClick={() => {
+            void check.refetch();
+          }}
+        >
+          {t("connectors.check.again")}
+        </Button>
+      </div>
+      <StepActions
+        nav={nav}
+        waitFor={
+          check.isFetching || check.isError
+            ? t("addChannel.fixFirst")
+            : undefined
+        }
+      />
+    </>
   );
 }

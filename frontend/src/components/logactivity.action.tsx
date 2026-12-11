@@ -27,8 +27,9 @@ export function LogActivityAction({
   onLogged,
   about,
 }: Readonly<{
-  entityType: EntityKind;
-  entityId: string;
+  // Absent for a task that names no record yet, as Home's Add task files it.
+  entityType?: EntityKind;
+  entityId?: string;
   // A suggestion opens the kind it already asked for.
   askedKind?: OpeningKind;
   // Rendered already open, with no trigger button, for a caller that is itself
@@ -81,7 +82,7 @@ export function LogActivityAction({
         describedBy={about ? aboutId : undefined}
         intent="drawer"
       >
-        <DrawerHead className="logactivity-head">
+        <DrawerHead>
           <Heading size="large" id={titleId} className="t-h2">
             {/* The heading answers the verb that opened it: a reader who
                 pressed "Add task" reads "Log activity" as the wrong dialog. */}

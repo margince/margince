@@ -120,11 +120,38 @@ export const TokenRefusedAndFailedWork: Story = {
   },
 };
 // A number that has had messages, all filed: Capturing, with the last message's
-// time and no test hint.
+// time, no test hint, and who answers its new conversations.
 export const Capturing: Story = {
   render: () => {
     stubWithSession(
       {
+        "GET /users": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000a1",
+                display_name: "Rita Reader",
+                status: "active",
+                is_agent: false,
+                can_own_records: true,
+              },
+            ],
+            page: { has_more: false },
+          }),
+        "GET /channel-connections/wa-live/conversation-handling": () =>
+          jsonResponse({
+            reader_ids: [],
+            automation: {
+              id: "plan-live",
+              name: "WhatsApp handling",
+              status: "enabled",
+              version: 1,
+              params: {
+                mode: "one_colleague",
+                routing: { owners: ["018f3a1b-0000-7000-8000-0000000000a1"] },
+              },
+            },
+          }),
         "GET /teams": () =>
           jsonResponse({
             data: [

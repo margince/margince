@@ -19,6 +19,9 @@ type Message struct {
 	FolderSpecial string
 	ReceivedAt    time.Time
 	MIME          []byte
+	// Damaged is set, with no MIME, when the file cannot yield this message.
+	// The walk goes on, so one bad message does not stop the rest.
+	Damaged error
 }
 
 // Property ids of a message and its sub-tables.
@@ -60,8 +63,8 @@ const (
 
 // Walk calls fn for every message of the chosen folders (nil means all mail
 // folders), in folder id order and then message node id order. It stops at
-// the first context or callback error. A message the file cannot yield is an
-// ErrDamaged error naming the folder and node.
+// the first context or callback error. A message the file cannot yield is passed
+// with Damaged set, naming the node, so the caller can count it and go on.
 func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) error) error {
 	if err := r.loadFolders(); err != nil {
 		return err
@@ -109,6 +112,9 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, 
 			return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
 		}
 		m, err := r.message(f, id)
+		if errors.Is(err, ErrDamaged) && !errors.Is(err, errShared) {
+			return fn(Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, Damaged: fmt.Errorf("message %#x: %w", id, err)})
+		}
 		if err != nil {
 			return fmt.Errorf("folder %q message %#x: %w", f.path, id, err)
 		}
@@ -121,10 +127,11 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, 
 func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	n, err := r.nodeByNID(nid)
 	if err != nil {
-		return Message{}, err
+		return Message{}, shared(err)
 	}
 	if n == nil {
-		return Message{}, damaged("message", "node listed in the folder is missing")
+		// A key damaged in a shared page looks the same, so a miss refuses the file.
+		return Message{}, shared(damaged("message", "node listed in the folder is missing"))
 	}
 	p, err := r.openPC(n)
 	if err != nil {

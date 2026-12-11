@@ -65,3 +65,28 @@ func TestAStartRefusesWhenItsFileIsGoneBeforeOpeningARun(t *testing.T) {
 		t.Fatalf("a start without its file = %v, want the file check's refusal", err)
 	}
 }
+
+func TestAFileRunStatusNamesItsStoredFileAndFolders(t *testing.T) {
+	t.Parallel()
+	ctx, reg, _, _ := newCaptureRegistryFixture(t)
+	connectFixtureConnection(ctx, t, reg)
+	actor, _ := principal.Actor(ctx)
+	user, mailbox := ids.From[ids.UserKind](actor.UserID), capture.ProviderMailbox("gmail")
+	_, err := reg.StartFileBackfill(ctx, mailbox, user,
+		[]byte(`{"file":"ws/u/ref-9.pst","name":"a.pst","folders":[11,12]}`), connector.BackfillEstimate{Messages: 1},
+		func(context.Context) error { return nil },
+		func(context.Context, pgx.Tx, ids.UUID) error { return nil })
+	if err != nil {
+		t.Fatalf("StartFileBackfill: %v", err)
+	}
+	run, err := reg.BackfillStatus(ctx, mailbox, user)
+	if err != nil || run == nil {
+		t.Fatalf("BackfillStatus = %v, %v", run, err)
+	}
+	if run.FileRef == nil || *run.FileRef != "ref-9" {
+		t.Errorf("file ref = %v, want ref-9", run.FileRef)
+	}
+	if got := run.FolderIDs; len(got) != 2 || got[0] != "11" || got[1] != "12" {
+		t.Errorf("folder ids = %v, want [11 12]", got)
+	}
+}

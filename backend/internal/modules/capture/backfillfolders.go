@@ -42,6 +42,25 @@ func (r *Registry) BackfillFolders(ctx context.Context, mailbox Mailbox, userID 
 	return lister.ListBackfillFolders(ctx, auth)
 }
 
+// ResolveBackfillMailbox names the one live connection a request without
+// connection_id means, so folder validation, estimate and start all address
+// the same row. If it disconnects meanwhile, the later steps find no connection
+// and refuse instead of landing on another mailbox.
+func (r *Registry) ResolveBackfillMailbox(ctx context.Context, mailbox Mailbox, userID ids.UserID) (Mailbox, error) {
+	if err := r.requireCapturingMember(ctx, userID); err != nil {
+		return Mailbox{}, err
+	}
+	var id ids.UUID
+	err := r.db.Tx(ctx, func(tx pgx.Tx) (err error) {
+		id, err = r.connectionForUser(ctx, tx, mailbox, userID)
+		return err
+	})
+	if err != nil {
+		return Mailbox{}, err
+	}
+	return Mailbox{Provider: mailbox.Provider, ID: id}, nil
+}
+
 // WithPickedBackfillFolders checks each picked id against the mailbox's
 // offered list and answers a context carrying the pick, which the estimate and
 // the start read. No ids means no pick, and no provider call.

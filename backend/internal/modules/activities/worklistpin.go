@@ -61,6 +61,9 @@ func (s *Store) PinWorklistRow(ctx context.Context, row WorklistRowRef) error {
 		return err
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
+		if err := ensurePinnedRowVisible(ctx, tx, row); err != nil {
+			return err
+		}
 		if row.Source == string(crmcontracts.WorklistItemSourceTask) {
 			if err := lockTaskAdoption(ctx, tx, row.RowID); err != nil {
 				return err
@@ -87,6 +90,40 @@ func (s *Store) PinWorklistRow(ctx context.Context, row WorklistRowRef) error {
 		}
 		return recordPin(ctx, tx, reader, row, pinActionPinned)
 	})
+}
+
+// recordLanes are the lanes whose row id is a deal or a contact, and the
+// table that row lives in.
+var recordLanes = map[crmcontracts.WorklistItemSource]string{
+	crmcontracts.WorklistItemSourceDealAtRisk:        linkEntityDeal,
+	crmcontracts.WorklistItemSourceRelationshipDecay: linkEntityContact,
+}
+
+// ensurePinnedRowVisible asks of a pin the gate its row's record has. An
+// activity lane asks what Done asks of the same row. A deal or contact lane
+// asks the record's read grant and then its row scope. A row the reader
+// cannot see, or one that is gone, answers as one that does not exist.
+func ensurePinnedRowVisible(ctx context.Context, tx pgx.Tx, row WorklistRowRef) error {
+	source := crmcontracts.WorklistItemSource(row.Source)
+	if _, onActivity := doneOnActivity[source]; onActivity {
+		id, err := activityRow(row, "")
+		if err != nil {
+			return err
+		}
+		return auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID)
+	}
+	table, onRecord := recordLanes[source]
+	if !onRecord {
+		return nil
+	}
+	if err := auth.Require(ctx, table, principal.ActionRead); err != nil {
+		return err
+	}
+	id, err := ids.Parse(row.RowID)
+	if err != nil {
+		return apperrors.ErrNotFound
+	}
+	return auth.EnsureVisibleLive(ctx, tx, table, id)
 }
 
 // UnpinWorklistRow gives the row back to the ranking.

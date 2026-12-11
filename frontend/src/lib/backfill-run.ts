@@ -259,14 +259,13 @@ export function useBackfillRun({
     status.data?.window !== initialWindow;
   const isSetup =
     !previewHeld && (status.data?.state === "none" || restarting || awaitsHeld);
-  // A listing that fails is no picker. The import is still offered as before,
-  // so there is no retry and no error to show.
+  // A failed listing is shown with a retry; the import stays startable on the
+  // administrator's folders, as with a listing that is empty.
   const folders = useQuery({
     queryKey: ["backfill-folders", mailbox.provider, mailbox.id],
     queryFn: () => readFolders(mailbox),
     enabled: offerFolders && isSetup,
     retry: false,
-    staleTime: Number.POSITIVE_INFINITY,
   });
 
   // Start waits for the listing, so a press cannot launch an import that
@@ -318,6 +317,10 @@ export function useBackfillRun({
     folders: folders.data?.folders ?? [],
     foldersPartial: folders.data?.partial ?? false,
     foldersLoading,
+    foldersFailed: folders.isError,
+    // A retry resets the query to pending, so a past failure marks it.
+    foldersRetrying: folders.isFetching && folders.errorUpdateCount > 0,
+    retryFolders: () => void folders.refetch(),
     folderIds,
     setFolderIds,
     /** A start made outside the pick (the file path) was accepted: the pick

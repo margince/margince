@@ -314,7 +314,7 @@ Find what the account's row under **Telegram Business accounts** shows in the ta
 | **Delayed** | Messages arrive but nothing has been filed for 10 minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |
-| **Reply** is off on a business chat | It says why: you are not in the reader team, the owner did not let the bot reply, or the customer last wrote more than 24 hours ago | Reply in the Telegram app, or see [Can I reply from Margince?](connecting-whatsapp-and-zalo.md#can-i-reply-from-margince) |
+| **Reply** is off on a business chat | It says why: you are not in the reader team, the owner did not let the bot reply, or no customer message is recent enough | Reply in the network's own app, or see [Can I reply from Margince?](connecting-whatsapp-and-zalo.md#can-i-reply-from-margince) |
 
 Also called: Telegram Business not working, messages missing, account not showing.
 
@@ -328,7 +328,7 @@ To import your old emails into Margince, pick a window under **Import past email
 1. When you connect, pick a window from **3 months** to **10 years**, or **None**. 6 months is the default.
 2. Once you are signed in, a small import starts on its own. The **Past email** row shows how far it is.
 3. A larger one waits for you. The row says **Waiting for you**, shows how many emails it covers, and offers **Start import**.
-4. Later, choose **Import older email**, pick **How far back**, and press **Start import**. On Outlook, if your administrator allows it, tick folders under **Extra folders**; they replace the administrator's extras.
+4. Later, choose **Import older email** and pick **How far back**. On Outlook, if your administrator allows it, tick each folder you want, then press **Start import**.
 **Stop** keeps what was imported so far. IMAP mailboxes have no past email import, and the window can only be widened later. For an Outlook data file, see [Importing an Outlook data file](importing-a-pst-file.md).
 Also called: backfill, import past mail, sync old emails, email history.
 

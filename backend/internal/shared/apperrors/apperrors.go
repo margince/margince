@@ -150,7 +150,8 @@ var (
 
 	// ErrLicenseLapsed: this INSTALLATION's license expired or was refused, so
 	// it changes nothing until a valid license is entered (403 license_lapsed).
-	// There is no grace period after the expiry, and it never clears with time.
+	// The 10-day read-only period after the expiry refuses changes too, and the
+	// lock never clears with time.
 	ErrLicenseLapsed = errors.New("the license of this installation has expired or was refused: an admin enters a valid license key, or contacts the Margince team for one")
 )
 

@@ -7,7 +7,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
-import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { type FilterResource, useFilterVocabulary } from "../../lib/filterdata";
@@ -18,6 +17,11 @@ import type { UrlParams } from "../../lib/urlstate";
 import { filterSentence, useSentenceWords } from "./filtersentence";
 import { mergeReferencedIds, referencedIdsOf } from "./filtersentence.names";
 import {
+  type CutShortRead,
+  cutShortNotes,
+  type GroupRead,
+  isCut,
+  isFirstRun,
   type LibraryCut,
   type LibraryGroup,
   type LibraryItem,
@@ -25,6 +29,7 @@ import {
   resourceOf,
   sortForReader,
   treeOf,
+  visibleGroups,
   withFound,
 } from "./library";
 
@@ -48,18 +53,23 @@ export type LibraryReads = Readonly<{
   failed: boolean;
   viewsPending: boolean;
   viewsFailed: boolean;
+  viewsError: unknown;
   listsPending: boolean;
   listsFailed: boolean;
+  listsError: unknown;
   /** The list rows on screen answer the previous archived toggle, not this one. */
   listsHeld: boolean;
   /** A capped library's search the server has not answered: still paused, or out. */
   searchPending: boolean;
-  unsettled: (group: LibraryGroup) => boolean;
+  readOf: (group: LibraryGroup) => GroupRead;
   truncated: boolean;
+  viewsTruncated: boolean;
+  listsTruncated: boolean;
   /** Every read answered in full, so a count is the whole figure. */
   countable: boolean;
-  /** How many rows a truncated read stopped at, formatted. */
-  limit: string;
+  /** How many rows each read stopped at; 0 for a read that answered in full. */
+  viewsLimit: number;
+  listsLimit: number;
   retryViews: () => void;
   retryLists: () => void;
 }>;
@@ -103,30 +113,37 @@ export function useLibraryReads(
   const listsFailed = listsOn && listRead.isError;
   // Taken from the uncut reads: a search the server answered in full still
   // leaves the library itself past its cap, and a count over it would be short.
-  const truncatedRows = [
-    views.data?.truncated ? (viewRows?.length ?? 0) : 0,
-    listsTruncated ? (cappedRows?.length ?? 0) : 0,
-  ];
+  const viewsTruncated = views.data?.truncated === true;
+  const viewsCut = viewsTruncated ? (viewRows?.length ?? 0) : 0;
+  const listsCut = listsTruncated ? (lists.data?.sent ?? 0) : 0;
   const settled = !viewsPending && !listsPending;
   const failed = viewsFailed || listsFailed;
-  const truncated = truncatedRows.some((rows) => rows > 0);
+  const truncated = viewsTruncated || listsTruncated;
   return {
     items,
     settled,
     failed,
     viewsPending,
     viewsFailed,
+    viewsError: views.error,
     listsPending,
     listsFailed,
+    listsError: listRead.error,
     listsHeld,
     searchPending: search.pending,
-    unsettled: (group) =>
-      listsPending ||
-      listsFailed ||
-      (group === "mine" && (viewsPending || viewsFailed)),
+    readOf: (group) => {
+      const withViews = group === "mine";
+      if (listsPending || (withViews && viewsPending)) {
+        return "pending";
+      }
+      return listsFailed || (withViews && viewsFailed) ? "failed" : "answered";
+    },
     truncated,
+    viewsTruncated,
+    listsTruncated,
     countable: settled && !failed && !truncated && !listsHeld,
-    limit: formatNumber(Math.max(...truncatedRows), locale),
+    viewsLimit: viewsCut,
+    listsLimit: listsCut,
     retryViews: () => void views.refetch(),
     retryLists: () => void listRead.refetch(),
   };
@@ -154,8 +171,56 @@ function useServerSearch(cut: LibraryCut, capped: boolean) {
   };
 }
 
+export type LibraryLayout = Readonly<{
+  firstRun: boolean;
+  narrowed: boolean;
+  groups: readonly LibraryGroup[];
+  /** The cut left no row, and every read that could hold one has answered. */
+  cutEmpty: boolean;
+  notesOf: (group: LibraryGroup | null) => CutShortRead[];
+}>;
+
+/** Which groups the page draws for the rows the cut leaves, and where each
+ * cut-short read is said. */
+export function libraryLayout(
+  cut: LibraryCut,
+  reads: LibraryReads,
+  shown: readonly LibraryItem[],
+  readerId: string | undefined,
+  listsOn: boolean,
+): LibraryLayout {
+  const hasItems =
+    !isFirstRun(reads.items) || (cut.archived && reads.items.length > 0);
+  // A cut read is never a first run: a row past its cap may be one the library opens.
+  const firstRun =
+    reads.settled && !reads.failed && !reads.truncated && !hasItems;
+  const narrowed = isCut(cut);
+  const groups = firstRun
+    ? []
+    : visibleGroups(
+        listsOn ? ["mine", "shared"] : ["mine"],
+        shown,
+        readerId,
+        narrowed,
+        reads.readOf,
+      );
+  // Nothing matched only once every read, a capped library's server search
+  // included, has answered: until then the match may be out or refused.
+  const cutEmpty =
+    reads.settled &&
+    !reads.failed &&
+    narrowed &&
+    hasItems &&
+    shown.length === 0;
+  const notesOf = cutShortNotes(groups, {
+    views: reads.viewsTruncated,
+    lists: reads.listsTruncated,
+  });
+  return { firstRun, narrowed, groups, cutEmpty, notesOf };
+}
+
 /** `value` once it has held still as long as the list search waits. */
-function usePaused(value: string): string {
+export function usePaused(value: string): string {
   const [paused, setPaused] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => setPaused(value), SEARCH_DEBOUNCE_MS);

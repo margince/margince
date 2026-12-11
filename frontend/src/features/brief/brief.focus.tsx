@@ -24,10 +24,14 @@ import { emailNamesRow } from "../../lib/worklistemailrow";
 import type { WorklistItem } from "../worklist/worklist.queries";
 import { OneRowWrite, useRowDone, WorklistRow } from "../worklist/worklist.row";
 import { useListed } from "../worklist/worklist.row.captions";
+import { useLeadReason } from "./brief.reason";
 import { TaskCard, TaskTick, taskName } from "./brief.taskcard";
 
 import "./brief.feed.css";
 import { identity } from "./brief.focuslink";
+
+// Characters past which Home's headline takes the next size down.
+const LONG_NAME = 40;
 
 export function Triage({
   rows,
@@ -36,6 +40,7 @@ export function Triage({
   onChoose,
   onOpenEmail,
   onContext,
+  leadOnly = false,
 }: Readonly<{
   rows: readonly WorklistItem[];
   at: number;
@@ -43,6 +48,8 @@ export function Triage({
   onChoose: (item: WorklistItem) => void;
   onOpenEmail: (id: string) => void;
   onContext?: (item: WorklistItem) => void;
+  /** Draws the card in hand alone; its "then …" link walks the rest. */
+  leadOnly?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -77,20 +84,19 @@ export function Triage({
   // Until the task and its contact are read, Done's weight is a guess, so its
   // place is held rather than drawn filled and then quieted.
   const weighing = taskPending || step.pending;
+  const reason = useLeadReason(lead.id, leadOnly && isTask);
   // Next steps past a task without answering it; past the last it wraps.
-  // It sits at the title's end, apart from the verbs that answer the task.
+  // On Home it names the task it moves to, as the title's second clause.
   const next = rows.length > 1 ? rows[(at + 1) % rows.length] : undefined;
   const nextLink = next && (
-    <Button
-      variant="link"
-      className="brief-triage-next"
-      onClick={() => {
+    <NextLink
+      next={next}
+      leadOnly={leadOnly}
+      onPress={() => {
         pressed.current = true;
         onChoose(next);
       }}
-    >
-      {t("brief.focus.next")} <ArrowRight aria-hidden />
-    </Button>
+    />
   );
   // Every row opens on what it asks and why it is here, first on the line.
   const details = onContext && (
@@ -113,6 +119,9 @@ export function Triage({
   // The open card says what to do, then its chips, then the deal's figures.
   // With no line of its own from the producer, the row's ask is its line.
   const told = Boolean(briefContextTitle(lead) || lead.detail);
+  // A headline past a short sentence steps down a size, so it stays a headline.
+  const longName =
+    leadOnly && taskName(lead, viewer, t, locale).length > LONG_NAME;
   const inbox = lead.email_summary?.display_status;
   // The chips are read after the name, so they follow it in the page too. They
   // sit in the head after a message's own title, or else under the row's title.
@@ -126,7 +135,12 @@ export function Triage({
           {nextLink}
         </div>
       )}
-      <TaskMeta item={lead} link={listed} taskType={task && taskTypeOf(task)} />
+      <TaskMeta
+        item={lead}
+        link={listed}
+        taskType={task && taskTypeOf(task)}
+        calm={leadOnly}
+      />
       {inbox && (
         <p className="t-caption brief-triage-facts">
           {t(`visibility.${inbox}`)}
@@ -146,14 +160,7 @@ export function Triage({
                 replays its arrival. The press is answered on the card. */}
             <div ref={takeFocus} tabIndex={-1} className="brief-triage-frame">
               <OneRowWrite item={lead}>
-                <Card
-                  as="article"
-                  className={
-                    told
-                      ? "brief-triage-lead"
-                      : "brief-triage-lead brief-triage-lead-asks"
-                  }
-                >
+                <Card as="article" className={leadClass(told, longName)}>
                   <LeadTick item={lead} />
                   <div className="brief-triage-body">
                     {emailNamesRow(lead) && head}
@@ -172,8 +179,10 @@ export function Triage({
                       }
                       context={details}
                       verbs={cardVerbs}
+                      reason={reason}
                       menu={step.others}
                       titleEnd={emailNamesRow(lead) ? undefined : nextLink}
+                      titleMarks={!leadOnly}
                       underTitle={emailNamesRow(lead) ? undefined : head}
                       quiet={step.fills}
                       answerPending={weighing}
@@ -186,7 +195,7 @@ export function Triage({
               </OneRowWrite>
             </div>
           </li>
-        ) : (
+        ) : leadOnly ? null : (
           <QueuedCard
             key={identity(item)}
             item={item}
@@ -228,4 +237,43 @@ function QueuedCard({
 /** The tick on the card in hand, sharing the one write its row's verbs use. */
 function LeadTick({ item }: Readonly<{ item: WorklistItem }>) {
   return <TaskTick item={item} rowDone={useRowDone(item)} />;
+}
+
+/** Next past the card in hand; on Home, the title's "then …" clause. */
+function NextLink({
+  next,
+  leadOnly,
+  onPress,
+}: Readonly<{ next: WorklistItem; leadOnly: boolean; onPress: () => void }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const viewer = useMe(false).data?.user;
+  return (
+    <Button
+      variant="link"
+      align={leadOnly ? "start" : undefined}
+      className={
+        leadOnly ? "brief-triage-next brief-triage-then" : "brief-triage-next"
+      }
+      onClick={onPress}
+    >
+      {leadOnly ? (
+        t("brief.focus.then", { task: taskName(next, viewer, t, locale) })
+      ) : (
+        <>
+          {t("brief.focus.next")} <ArrowRight aria-hidden />
+        </>
+      )}
+    </Button>
+  );
+}
+
+function leadClass(told: boolean, longName: boolean): string {
+  return [
+    "brief-triage-lead",
+    told ? "" : "brief-triage-lead-asks",
+    longName ? "brief-triage-lead-long" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }

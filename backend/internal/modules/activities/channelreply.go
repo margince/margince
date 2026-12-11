@@ -74,28 +74,13 @@ func (s *Store) prepareChannelReply(
 	if provider == "" {
 		return outboundChannelMessage{}, &NotAChannelConversationError{Kind: string(anchor.Kind)}
 	}
-	// A send accepted with no bot to carry it would park where the rep never sees it.
-	capable, err := s.canSend(ctx, provider)
-	if err != nil {
-		return outboundChannelMessage{}, err
-	}
-	if !capable {
-		return outboundChannelMessage{}, &ChannelNotSendCapableError{Provider: provider}
-	}
-	var entity ids.UUID
-	if err := s.tx(ctx, func(tx pgx.Tx) error {
-		var err error
-		entity, err = storekit.WorkspaceBotEntity(ctx, tx, provider)
-		return err
-	}); err != nil {
-		return outboundChannelMessage{}, err
-	}
 	conversation, err := s.resolveConversation(ctx, anchorID, provider)
 	if err != nil {
 		return outboundChannelMessage{}, err
 	}
-	if conversation.business != nil {
-		entity = conversation.business.entity
+	entity, err := s.channelSendingEntity(ctx, provider, conversation)
+	if err != nil {
+		return outboundChannelMessage{}, err
 	}
 	// Files resolve to snapshots under the sender's own read gate. One that
 	// cannot be resolved refuses the whole reply, so none goes with fewer files.
@@ -171,4 +156,27 @@ func (s *Store) answerChannelRefusal(ctx context.Context, message outboundChanne
 		refusal = &repeatedSendError{refusal: refusal}
 	}
 	return refusal
+}
+
+// channelSendingEntity is the legal entity a channel reply speaks for. A business reply goes
+// out through the account's own link, which the conversation already proved
+// live. Any other reply needs the workspace bot, or it would park unseen.
+func (s *Store) channelSendingEntity(ctx context.Context, provider string, conversation channelConversation) (ids.UUID, error) {
+	if conversation.business != nil {
+		return conversation.business.entity, nil
+	}
+	capable, err := s.canSend(ctx, provider)
+	if err != nil {
+		return ids.Nil, err
+	}
+	if !capable {
+		return ids.Nil, &ChannelNotSendCapableError{Provider: provider}
+	}
+	var entity ids.UUID
+	err = s.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		entity, err = storekit.WorkspaceBotEntity(ctx, tx, provider)
+		return err
+	})
+	return entity, err
 }

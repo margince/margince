@@ -158,7 +158,7 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		return subject
 	},
 	"archiveSavedView": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		return byID(made(t, e, "/v1/views", AnyMap{"resource": "deals", "name": "Archive fixture view", "query": AnyMap{}}), AnyMap{"name": "Edited"})
+		return byID(made(t, e, "/v1/views", AnyMap{"resource": "deals", "name": "Archive fixture view " + ids.NewV7().String()[24:], "query": AnyMap{}}), AnyMap{"name": "Edited"})
 	},
 	"archiveWebForm": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
 		return byID(made(t, e, "/v1/web-forms", AnyMap{"name": "Archive fixture form", "sender": "browser", "allowed_origins": []string{"https://site.example"}}), AnyMap{"name": "Edited"})
@@ -173,17 +173,18 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		return byID(created.Subscription, AnyMap{"event_types": []string{"deal.updated"}})
 	},
 	"archiveTag": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		return byID(made(t, e, "/v1/tags", AnyMap{"name": "Archive fixture tag"}), AnyMap{"description": "edited after archive"})
+		return byID(made(t, e, "/v1/tags", AnyMap{"name": "Archive fixture tag " + ids.NewV7().String()[24:]}), AnyMap{"description": "edited after archive"})
 	},
 	"archiveLegalEntity": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		entity := made(t, e, "/v1/legal-entities", AnyMap{"display_name": "Fixture Wien", "legal_name": "Fixture Wien GmbH", "country": "at"})
+		suffix := ids.NewV7().String()[24:]
+		entity := made(t, e, "/v1/legal-entities", AnyMap{"display_name": "Fixture Wien " + suffix, "legal_name": "Fixture Wien " + suffix + " GmbH", "country": "at"})
 		return byID(entity, AnyMap{"display_name": "Edited Wien"})
 	},
 	"archiveServiceMember": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
 		return byID(made(t, e, "/v1/users/service-members", AnyMap{"extension": "archivefixture", "display_name": "Archive fixture feed"}), nil)
 	},
 	"archiveRole": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		role := made(t, e, "/v1/roles", AnyMap{"copy_from": "rep", "name": "Archive fixture role"})
+		role := made(t, e, "/v1/roles", AnyMap{"copy_from": "rep", "name": "Archive fixture role " + ids.NewV7().String()[24:]})
 		return archivedSubject{params: map[string]string{"key": role.Key}, record: role.Key, version: role.Version, edit: AnyMap{"name": "Edited"}}
 	},
 	"deleteVoiceProfile": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
@@ -197,7 +198,7 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		return byID(made(t, e, "/v1/deal-rooms", AnyMap{"deal_id": deal.ID, "title": "Archive fixture room"}), AnyMap{"title": "Edited"})
 	},
 	"archiveOfferTemplate": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		template := AnyMap{"name": "Archive fixture template", "layout": AnyMap{"logo_url": "https://example.test/logo.png"}}
+		template := AnyMap{"name": "Archive fixture template " + ids.NewV7().String()[24:], "layout": AnyMap{"logo_url": "https://example.test/logo.png"}}
 		return byID(made(t, e, "/v1/offer-templates", template), AnyMap{"name": "Edited", "layout": template["layout"]})
 	},
 	"archiveOffer": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
@@ -214,11 +215,12 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		return byID(made(t, e, "/v1/contracts", AnyMap{"company_id": company.ID, "title": "Archive fixture MSA", "value_basis": "total"}), AnyMap{"title": "Edited"})
 	},
 	"archiveCorpus": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		corpus := made(t, e, "/v1/knowledge/corpora", AnyMap{"name": "Archive fixture corpus", "topic_statement": "How this product is operated."})
+		corpus := made(t, e, "/v1/knowledge/corpora", AnyMap{"name": "Archive fixture corpus " + ids.NewV7().String()[24:], "topic_statement": "How this product is operated."})
 		return byID(corpus, AnyMap{"name": "Edited"})
 	},
 	"archiveConsentPurpose": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		purpose := made(t, e, "/v1/consent-purposes", AnyMap{"key": "archive_fixture_" + ids.NewV7().String()[24:], "label": "Archive fixture purpose"})
+		suffix := ids.NewV7().String()[24:]
+		purpose := made(t, e, "/v1/consent-purposes", AnyMap{"key": "archive_fixture_" + suffix, "label": "Archive fixture purpose " + suffix})
 		return byID(purpose, AnyMap{"label": "Edited"})
 	},
 	"removeProjectStakeholder": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
