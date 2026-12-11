@@ -94,7 +94,7 @@ export function toneOf(key: string): AvatarTone {
  * punctuation an address uses too, so `jane.doe@example.com` reads "JD" and
  * not the "J" every colleague named J would share. A digit tells no names
  * apart, so "N6" is "N". A company's legal form is no part of its brand, so
- * "Acme GmbH" is "A"; a person's name keeps every part ("Se Jin Park").
+ * "Acme GmbH" is "A"; a human's name keeps every part ("Se Jin Park").
  */
 export function monogramOf(name: string, kind: AvatarKind): string {
   const split = name.split(/[\s@._+\p{Pd}]+/u).filter(Boolean);

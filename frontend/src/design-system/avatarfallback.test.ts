@@ -148,7 +148,7 @@ describe("the initials", () => {
     expect(monogramOf("Ana-Sofía Ruiz", "human")).toBe("AS");
   });
 
-  it("keep a person's name whole, even where a part spells a legal form", () => {
+  it("keep a human's name whole, even where a part spells a legal form", () => {
     expect(monogramOf("Se Jin Park", "human")).toBe("SJ");
     expect(monogramOf("Se-ri Pak", "human")).toBe("SR");
     expect(monogramOf("Ag Ahmed", "human")).toBe("AA");

@@ -6,7 +6,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import type { Locale } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
-import { listsMe } from "../../testing/lists.fixtures";
+import { listsMe, shortlist } from "../../testing/lists.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -72,7 +72,7 @@ function page(
     installFetchStub({
       "GET /records/lead/l-1/tags": () => jsonResponse(tags),
       "GET /records/lead/l-1/lists": () =>
-        jsonResponse({ data: [{ id: "s-1", name: "Launch references" }] }),
+        jsonResponse({ data: [{ ...shortlist, entity_type: "lead" }] }),
       "GET /users": () =>
         jsonResponse({
           data: [
@@ -165,31 +165,41 @@ export const Lists: Story = {
   render: page(base, "en", undefined, true),
   play: async () => {
     // state: the lists arrive and the page fades in from opacity 0
-    const lists = within(await screen.findByRole("region", { name: "Lists" }));
-    const add = await lists.findByRole("button", {
-      name: englishCopy["lists.addToShortlist"],
-    });
-    await waitFor(() => expect(add).toBeVisible());
+    const lists = within(
+      await screen.findByRole("region", {
+        name: englishCopy["lists.record.title"],
+      }),
+    );
+    const chip = await lists.findByText(shortlist.name);
+    await waitFor(() => expect(chip).toBeVisible());
   },
 };
+
+// The owner list opens from the Edit named `section`, once the roster arrives.
+function openOwnerList(section: string) {
+  return async () => {
+    // state: the owner list opens on a press once the roster arrives
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: `Edit ${section}` }),
+    );
+    const list = within(await screen.findByRole("dialog"));
+    await list.findByRole("option", { name: "Dana Fischer" });
+  };
+}
 
 /** The team's one change is the owner, so its Edit opens the owner list at once: the pick is the save. */
 export const OwnerList: Story = {
   render: page({ ...base, owner_id: "u-2" }),
-  play: async () => {
-    // state: the owner list opens on a press once the roster arrives
-    const user = userEvent.setup();
-    await user.click(
-      await screen.findByRole("button", {
-        name: `Edit ${englishCopy["record.details.team"]}`,
-      }),
-    );
-    const list = within(await screen.findByRole("dialog"));
-    await list.findByRole("option", { name: "Dana Fischer" });
-  },
+  play: openOwnerList(englishCopy["record.details.team"]),
 };
 
-export const OwnerListPhone: Story = { ...OwnerList, tags: ["uat-phone"] };
+/** On a phone the team folds into Details, and as its one section its Edit rides on the fold's head. */
+export const OwnerListPhone: Story = {
+  ...OwnerList,
+  tags: ["uat-phone"],
+  play: openOwnerList(englishCopy["record.details.title"]),
+};
 
 /** About's Edit opens one dialog with the fields the section shows; a linked company's name is fixed, with why. */
 export const AboutEdit: Story = {
