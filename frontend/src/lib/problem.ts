@@ -45,7 +45,10 @@ export {
 function problemDetail(
   problem: unknown,
   t?: (key: MessageKey) => string,
-  labels?: FieldLabels,
+  {
+    labels,
+    serverText = true,
+  }: { labels?: FieldLabels; serverText?: boolean } = {},
 ): string | null {
   const copyKey =
     archivedRecordCopy(problem) ??
@@ -65,7 +68,7 @@ function problemDetail(
   ) {
     return faultSentence(fault, locale, labels);
   }
-  if (locale && locale !== "en") return null;
+  if (!serverText || (locale && locale !== "en")) return null;
   if (isRecord(problem)) {
     // A field present but blank puts no words on the screen, like an absent one.
     // So it falls through to the title, then to the caller's own copy, instead
@@ -242,14 +245,21 @@ export function problemMessageOf(
   if (refusedWrite !== null) return t(refusedWrite);
   const detail =
     error instanceof ProblemError
-      ? problemDetail(error.problem, t, labels)
+      ? problemDetail(error.problem, t, { labels })
       : null;
   const message = detail ?? fallback ?? t("common.errorNoCause");
+  const reference = problemReferenceOf(error, t);
+  return reference ? `${message} ${reference}` : message;
+}
+
+/** "Reference: <id>" for a failure the server stamped with its request id. */
+export function problemReferenceOf(
+  error: unknown,
+  t: (key: MessageKey) => string,
+): string | null {
   const reference =
     error instanceof ProblemError ? problemRequestId(error.problem) : null;
-  return reference
-    ? `${message} ${t("common.errorReference")}: ${reference}`
-    : message;
+  return reference ? `${t("common.errorReference")}: ${reference}` : null;
 }
 
 // Its counterpart: the one place a failure the reader is not shown reaches the
@@ -265,6 +275,22 @@ export function logUnexpectedError(error: unknown): void {
   if (!(error instanceof ProblemError || error instanceof ConnectivityError)) {
     console.error(error);
   }
+}
+
+/**
+ * A failure in the catalog's own words with its request reference. Null where
+ * only the server's text would say it, under a heading that names the failure.
+ */
+export function problemCatalogMessageOf(
+  error: unknown,
+  t: (key: MessageKey) => string,
+): string | null {
+  if (!(error instanceof ProblemError)) return null;
+  const parts = [
+    problemDetail(error.problem, t, { serverText: false }),
+    problemReferenceOf(error, t),
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? parts.join(" ") : null;
 }
 
 // The same per-field assertions read off a query/mutation failure, on the same

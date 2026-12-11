@@ -4185,6 +4185,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.dialsRefused":
     "Mit diesen Filtern lässt sich die Liste nicht anzeigen.",
   "table.none": "Noch keine {unit}.",
+  "table.noneIn": "Noch keine {unit} in {scope}.",
+  "table.noMatchesSearch": "Keine {unit} passen zu „{query}“.",
+  "table.clearSearch": "Suche zurücksetzen",
+  "table.failed": "{unit} konnten nicht geladen werden.",
+  "table.withheld":
+    "Deine Rolle kann keine {unit} lesen. Admins können den Zugriff freigeben.",
   "table.actions": "Aktionen",
   "table.rangeLoaded": "{first}-{last} von {count} geladen",
   "table.rangeIn": "{range} in {scope}",
@@ -4551,6 +4557,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.thread.them": "Die Gegenseite",
   "timeline.thread.sentTo": "an {who} gesendet",
   "timeline.thread.sent": "gesendet",
+  "timeline.thread.sendingTo": "an {who} geschrieben · wartet auf Versand",
+  "timeline.thread.sending": "geschrieben · wartet auf Versand",
+  "timeline.thread.notSentTo": "an {who} geschrieben · nicht gesendet",
+  "timeline.thread.notSent": "geschrieben · nicht gesendet",
+  "timeline.thread.unconfirmedTo": "an {who} geschrieben · unbestätigt",
+  "timeline.thread.unconfirmed": "geschrieben · unbestätigt",
+  "timeline.thread.bouncedTo": "an {who} gesendet · nicht zugestellt",
+  "timeline.thread.bounced": "gesendet · nicht zugestellt",
   "timeline.filters.kind": "Aktivitätstyp",
   "timeline.filters.kind.all": "Alle Typen",
   "timeline.filters.kind.email": "E-Mail",
@@ -7415,6 +7429,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.filterCountry": "Land",
   "deals.filterCountryAll": "Jedes Land",
   "deals.filterRefused": "Deine Rolle kann Deals nicht nach {dial} eingrenzen.",
+  "deals.stageFilterStale":
+    "Der Phasenfilter wurde nicht angewendet. Diese Pipeline hat keine solche Phase.",
   "deals.rangeFrom": "Ab {value}",
   "deals.rangeTo": "Bis {value}",
   "deals.valueAtLeast": "Mindestens ({currency})",
@@ -23211,6 +23227,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
   "deliveryReason.replyWindowClosed":
     "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
+  "deliveryReason.recipientRefused":
+    "Der Anbieter hat die Zustellung abgelehnt, und erneutes Senden ändert daran nichts. Prüfe die Adresse oder Nummer des Kontakts, oder erreiche den Kontakt auf anderem Weg.",
+  "deliveryReason.recipientNotAllowed":
+    "Diese Nummer darf nur die Telefonnummern auf ihrer Liste der Empfangenden anschreiben, und dieser Kontakt steht nicht darauf. Füge den Kontakt in den Einstellungen des Anbieters zur Liste hinzu und sende die Antwort erneut, oder sende von einer Nummer ohne Liste.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":
@@ -23328,11 +23348,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "project.phase.pursuing": "Im Vertrieb",
   "project.phase.delivering": "In Umsetzung",
   "project.phase.closed": "Abgeschlossen",
-  "project.emptyTitle": "Noch keine Projekte",
-  "project.emptyBody":
-    "Ein Projekt ist die Arbeit, um die es in einem Deal geht. Das Projekt beginnt während des Deals in der Phase „Initiative“ und läuft weiter, wenn der Deal gewonnen ist. Dann wird hier die Umsetzung verfolgt.",
-  "project.emptyKey":
-    "Jedes Projekt erhält ein Kürzel. E-Mails mit dem Kürzel in eckigen Klammern im Betreff werden automatisch unter dem Projekt abgelegt.",
   "project.history.title": "Phasenverlauf",
   "project.history.empty": "Noch kein Phasenwechsel erfasst.",
   "project.history.moved": "{from} → {to}",
