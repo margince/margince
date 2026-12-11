@@ -101,7 +101,8 @@ const (
 	// Raised by 1 for the job registry cases of the read-only period, which read
 	// the unexported registry.
 	// Raised by 1 for the meeting reminder pass's own test file.
-	composeRootTestFiles = 1_949
+	// Raised by 1 for the history file sweep cases, which drive the unexported reaper.
+	composeRootTestFiles = 1_950
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -265,7 +266,8 @@ const (
 	// Raised by 13 for the meeting reminder pass settling a refused send without a
 	// fault, beside the reminder loop it serves.
 	// Raised by 2 for the history file upload declaring its keys in the ledger.
-	composeRootProductionLines = 234_776
+	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
+	composeRootProductionLines = 234_792
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -355,7 +357,8 @@ const (
 	// Raised by 52 test lines for the reminder fault cases, which drive the
 	// unexported reminder pass helper.
 	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
-	composeRootTestLines = 370_417
+	// Raised by 69 for the history file sweep cases, which drive the unexported reaper.
+	composeRootTestLines = 370_486
 )
 
 // A read under these floors stopped early or read the wrong place, and would

@@ -12,28 +12,28 @@
   "search": "semantic",
   "self_judged": true,
   "stamp": {
-    "scenario": "d65aa5e0204c6735",
-    "tools": "3761fb2f212e5e02",
-    "instructions": "d707a123fe53827f",
+    "scenario": "716935be5c099a3d",
+    "tools": "caea48bc448e0b78",
+    "instructions": "428c9deee411e037",
     "judge": "",
-    "harness": "918a0957eed099cd",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "63922f0d5214101ce8fd648757b5dce3558da74d",
-    "ran_at": "2026-11-26T03:32:13Z",
-    "graded_commit": "63922f0d5214101ce8fd648757b5dce3558da74d",
-    "graded_at": "2026-11-26T03:32:13Z"
+    "commit": "da7ada166bb2d5769139b929093995efa56fb1e5",
+    "ran_at": "2026-12-11T12:25:30Z",
+    "graded_commit": "da7ada166bb2d5769139b929093995efa56fb1e5",
+    "graded_at": "2026-12-11T12:25:30Z"
   },
   "usage": {
     "input_tokens": 16,
-    "output_tokens": 1160,
-    "cache_creation_input_tokens": 7320,
-    "cache_read_input_tokens": 587850,
+    "output_tokens": 1101,
+    "cache_creation_input_tokens": 7321,
+    "cache_read_input_tokens": 592063,
     "runs_measured": 2,
     "runs_costed": 2,
-    "cost_usd": 0.0997
+    "cost_usd": 0.0995
   },
   "tools_by_run": [
     {
@@ -45,7 +45,8 @@
         "find_records",
         "read_workspace",
         "search_records"
-      ]
+      ],
+      "refused": []
     },
     {
       "passed": true,
@@ -56,7 +57,8 @@
         "find_records",
         "read_workspace",
         "search_records"
-      ]
+      ],
+      "refused": []
     }
   ],
   "efficiency": {
@@ -76,25 +78,30 @@
       "min": 0,
       "max": 0
     },
+    "retries": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+    },
     "client_refused": {
       "median": 0,
       "min": 0,
       "max": 0
     },
     "prompt_tokens": {
-      "median": 297593,
-      "min": 297591,
-      "max": 297595
+      "median": 299700,
+      "min": 299675,
+      "max": 299725
     },
     "output_tokens": {
-      "median": 580,
-      "min": 579,
-      "max": 581
+      "median": 550.5,
+      "min": 542,
+      "max": 559
     },
     "duration_ms": {
-      "median": 8112,
-      "min": 8060,
-      "max": 8164
+      "median": 8633,
+      "min": 7108,
+      "max": 10158
     }
   }
 }
