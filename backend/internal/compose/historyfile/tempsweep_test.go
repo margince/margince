@@ -34,3 +34,24 @@ func TestSweepTempRemovesOnlyOldCopiesOfOurs(t *testing.T) {
 		}
 	}
 }
+
+func TestSweepTempIgnoresAMalformedDirectoryPattern(t *testing.T) {
+	sweepTemp("broken[", clocktest.Now(t))
+}
+
+func TestSweepTempSurvivesACopyItCannotRemove(t *testing.T) {
+	dir := t.TempDir()
+	name := filepath.Join(dir, "margince-history-stuck.pst")
+	if err := os.WriteFile(name, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	now := clocktest.Now(t)
+	if err := os.Chtimes(name, now.Add(-2*staleTempAge), now.Add(-2*staleTempAge)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	sweepTemp(dir, now)
+}

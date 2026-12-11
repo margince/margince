@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/pstfile"
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -410,4 +411,20 @@ func TestASharedMailboxReplaceAsksTheSharedSeatThenClears(t *testing.T) {
 	cleared = false
 	errIs(t, s.sharedReplace(ids.UUID{})(t.Context(), s.user, func(context.Context) error { cleared = true; return nil }), capture.ErrBackfillRunning)
 	isTrue(t, !cleared, "a live run refuses before anything is cleared")
+}
+
+type failingLedger struct{}
+
+func (failingLedger) Record(context.Context, storedobjects.Kind, string) error {
+	return errors.New("ledger down")
+}
+
+func TestAFileWhoseKeysCannotBeDeclaredIsNotStored(t *testing.T) {
+	s := newSeamed()
+	prefix := Prefix(s.seat.Workspace, s.user)
+	_, err := put(t.Context(), s.blob, failingLedger{}, prefix, bytes.NewReader([]byte("y")), 1, historyIndex, []byte("{}"), runClear)
+	if err == nil {
+		t.Fatal("want the declaration failure")
+	}
+	eq(t, 0, s.stored(t), "nothing is stored when the declaration failed")
 }
