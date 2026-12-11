@@ -6,13 +6,13 @@
 // all read through here, so one write refreshes every one of them.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../api/client";
-import type { components } from "../api/schema";
-import { ifMatch } from "../api/version";
-import { foldForMatch } from "../format/collate";
-import { tabOfViewResource, type ViewResource } from "./filtersaddress";
-import { unwrap } from "./problem";
-import { decode, encode, type Node } from "./segmentpredicate";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import { ifMatch } from "../../api/version";
+import { foldForMatch } from "../../format/collate";
+import { tabOfViewResource, type ViewResource } from "../../lib/filtersaddress";
+import { unwrap } from "../../lib/problem";
+import { decode, encode, type Node } from "../../lib/segmentpredicate";
 
 export type SavedView = components["schemas"]["SavedView"];
 

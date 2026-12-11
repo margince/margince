@@ -23,14 +23,6 @@ import {
 } from "../../lib/filtersaddress";
 import { useListsAvailable } from "../../lib/lists.queries";
 import { problemCodeOf, problemMessageOf } from "../../lib/problem";
-import {
-  filterStateFrom,
-  filterTreeOf,
-  openableTree,
-  type SavedView,
-  useSavedView,
-  useSaveView,
-} from "../../lib/savedviews.queries";
 import { type Group, type Node, rootGroup } from "../../lib/segmentpredicate";
 import { useAddressWriters } from "../../lib/urlstate";
 import { useFilterDraft, useFirstAnswer, wireSignature } from "./filterdraft";
@@ -53,6 +45,14 @@ import { type SavedKind, SaveFilterModal, useLandOnSaved } from "./filtersave";
 import { filterSentence, useSentenceWords } from "./filtersentence";
 import { referencedIdsOf } from "./filtersentence.names";
 import { type Reread, useReload } from "./filterview.reload";
+import {
+  filterStateFrom,
+  filterTreeOf,
+  openableTree,
+  type SavedView,
+  useSavedView,
+  useSaveView,
+} from "./savedviews.queries";
 import { DeleteViewAction, RenameViewAction } from "./viewactions";
 import "./filters.css";
 

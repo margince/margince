@@ -1219,9 +1219,12 @@
   }
 }
 
+/* Left in its zone, at the column heads' inset: a wide table scrolls, and a
+   sentence centred across it can sit off screen. It wraps like prose. */
 .lt-empty td {
-  padding: var(--space-6);
-  text-align: center;
+  padding: var(--space-4) var(--space-3);
+  text-align: start;
+  white-space: normal;
 }
 
 .lt-linkish {
@@ -1685,7 +1688,6 @@
 
   .lt-empty td {
     display: block;
-    text-align: center;
   }
   .lt-empty td::before {
     content: none;

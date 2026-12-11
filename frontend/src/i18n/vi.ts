@@ -4048,6 +4048,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "table.clearFilters": "Bỏ bộ lọc",
   "table.dialsRefused": "Không thể hiển thị danh sách với bộ lọc này.",
   "table.none": "Chưa có {unit} nào.",
+  "table.noneIn": "Chưa có {unit} nào trong {scope}.",
+  "table.noMatchesSearch": "Không có {unit} nào khớp với “{query}”.",
+  "table.clearSearch": "Bỏ tìm kiếm",
+  "table.failed": "Không tải được {unit}.",
+  "table.withheld":
+    "Vai trò hiện tại không xem được {unit}. Quản trị viên có thể cấp quyền truy cập.",
   "table.actions": "Thao tác",
   "table.rangeLoaded": "{first} đến {last} trong số {count} đã tải",
   "table.rangeIn": "{range} thuộc {scope}",
@@ -7216,6 +7222,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deals.filterCountry": "Quốc gia",
   "deals.filterCountryAll": "Mọi quốc gia",
   "deals.filterRefused": "Vai trò hiện tại không lọc được deal theo {dial}.",
+  "deals.stageFilterStale":
+    "Không áp dụng được bộ lọc giai đoạn. Pipeline này không có giai đoạn đó.",
   "deals.rangeFrom": "Từ {value}",
   "deals.rangeTo": "Đến {value}",
   "deals.valueAtLeast": "Tối thiểu ({currency})",
@@ -22728,11 +22736,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "project.phase.pursuing": "Đang theo đuổi",
   "project.phase.delivering": "Đang triển khai",
   "project.phase.closed": "Đã đóng",
-  "project.emptyTitle": "Chưa có dự án nào",
-  "project.emptyBody":
-    "Dự án là phần việc mà một deal hướng tới. Dự án bắt đầu ở giai đoạn khởi xướng trong lúc deal diễn ra và tiếp tục sau khi chốt deal, khi tiến độ triển khai được theo dõi ở đây.",
-  "project.emptyKey":
-    "Mỗi dự án có một mã ngắn. Email có mã trong ngoặc vuông ở tiêu đề sẽ tự động được xếp vào dự án.",
   "project.history.title": "Lịch sử giai đoạn",
   "project.history.empty": "Chưa ghi nhận thay đổi giai đoạn nào.",
   "project.history.moved": "{from} → {to}",

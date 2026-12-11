@@ -117,17 +117,20 @@ const renewals = {
   })),
 };
 
-function installBoardStub(pipelines: readonly (typeof sales)[] = [sales]) {
+function installBoardStub(
+  pipelines: readonly (typeof sales)[] = [sales],
+  answerDeals: () => Response = () =>
+    jsonResponse({
+      data: boardDeals,
+      page: { next_cursor: null, has_more: false },
+    }),
+) {
   // A story before this one may have left the table in the address.
   window.location.hash = "#/deals";
   installFetchStub({
     "GET /pipelines": () =>
       jsonResponse({ data: pipelines, page: { next_cursor: null } }),
-    "GET /deals": () =>
-      jsonResponse({
-        data: boardDeals,
-        page: { next_cursor: null, has_more: false },
-      }),
+    "GET /deals": answerDeals,
     "POST /reports/deals-by-stage": () =>
       jsonResponse({
         report: "deals-by-stage",
@@ -180,6 +183,61 @@ function installBoardStub(pipelines: readonly (typeof sales)[] = [sales]) {
 export const BoardInListSurface: Story = {
   render: () => {
     installBoardStub();
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** Every column's read failed: the board says so once, with no count. */
+export const BoardFailed: Story = {
+  render: () => {
+    installBoardStub([sales], () =>
+      jsonResponse({ status: 500, code: "internal" }, 500),
+    );
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** A role that cannot read deals: the head verbs and one sentence. */
+export const BoardWithheld: Story = {
+  render: () => {
+    installBoardStub([sales], () =>
+      jsonResponse({ status: 403, code: "permission_denied" }, 403),
+    );
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** No deal yet: the empty sentence carries the create verb. */
+export const BoardNoneYet: Story = {
+  render: () => {
+    installBoardStub([sales], () =>
+      jsonResponse({ data: [], page: { next_cursor: null, has_more: false } }),
+    );
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** A link to a stage this pipeline does not hold: named, with no chip. */
+export const BoardStaleStage: Story = {
+  render: () => {
+    installBoardStub();
+    window.location.hash = "#/deals?stage_id=gone";
     return (
       <StoryProviders>
         <DealsScreen />

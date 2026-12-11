@@ -17,7 +17,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SEARCH_DEBOUNCE_MS } from "../../design-system/debouncedsearch";
 import { en } from "../../i18n/en";
 import type { List } from "../../lib/lists.queries";
-import type { SavedView } from "../../lib/savedviews.queries";
 import {
   liveList,
   OTHER_OWNER_ID,
@@ -26,6 +25,7 @@ import {
 } from "../../testing/lists.fixtures";
 import { FiltersScreen } from "./filters";
 import { filterView, mountFilters } from "./filters.testkit";
+import type { SavedView } from "./savedviews.queries";
 
 // What the library says about the cut and the reads under it. That is the pill
 // counts, the result a screen reader hears, where a read stopped, and why.

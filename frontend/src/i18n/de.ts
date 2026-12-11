@@ -4185,6 +4185,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.dialsRefused":
     "Mit diesen Filtern lässt sich die Liste nicht anzeigen.",
   "table.none": "Noch keine {unit}.",
+  "table.noneIn": "Noch keine {unit} in {scope}.",
+  "table.noMatchesSearch": "Keine {unit} passen zu „{query}“.",
+  "table.clearSearch": "Suche zurücksetzen",
+  "table.failed": "{unit} konnten nicht geladen werden.",
+  "table.withheld":
+    "Deine Rolle kann keine {unit} lesen. Admins können den Zugriff freigeben.",
   "table.actions": "Aktionen",
   "table.rangeLoaded": "{first}-{last} von {count} geladen",
   "table.rangeIn": "{range} in {scope}",
@@ -7423,6 +7429,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.filterCountry": "Land",
   "deals.filterCountryAll": "Jedes Land",
   "deals.filterRefused": "Deine Rolle kann Deals nicht nach {dial} eingrenzen.",
+  "deals.stageFilterStale":
+    "Der Phasenfilter wurde nicht angewendet. Diese Pipeline hat keine solche Phase.",
   "deals.rangeFrom": "Ab {value}",
   "deals.rangeTo": "Bis {value}",
   "deals.valueAtLeast": "Mindestens ({currency})",
@@ -23342,11 +23350,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "project.phase.pursuing": "Im Vertrieb",
   "project.phase.delivering": "In Umsetzung",
   "project.phase.closed": "Abgeschlossen",
-  "project.emptyTitle": "Noch keine Projekte",
-  "project.emptyBody":
-    "Ein Projekt ist die Arbeit, um die es in einem Deal geht. Das Projekt beginnt während des Deals in der Phase „Initiative“ und läuft weiter, wenn der Deal gewonnen ist. Dann wird hier die Umsetzung verfolgt.",
-  "project.emptyKey":
-    "Jedes Projekt erhält ein Kürzel. E-Mails mit dem Kürzel in eckigen Klammern im Betreff werden automatisch unter dem Projekt abgelegt.",
   "project.history.title": "Phasenverlauf",
   "project.history.empty": "Noch kein Phasenwechsel erfasst.",
   "project.history.moved": "{from} → {to}",

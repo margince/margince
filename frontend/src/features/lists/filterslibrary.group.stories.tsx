@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import type { SavedView } from "../../lib/savedviews.queries";
 import {
   listsMe,
   liveList,
@@ -20,6 +19,7 @@ import {
 import { LibraryGroupPanel } from "./filterslibrary.group";
 import type { LibraryReads } from "./filterslibrary.reads";
 import { type CutShortRead, type LibraryItem, libraryItems } from "./library";
+import type { SavedView } from "./savedviews.queries";
 
 // One group of the library: its rows run edge to edge in the panel. What its
 // reads have not answered yet stands in a padded band of its own.
