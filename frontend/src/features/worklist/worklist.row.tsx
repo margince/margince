@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { MayBeDone } from "../../components/maybedone";
 import { subjectChipped } from "../../components/taskmeta";
 import { TaskNextStepsPending } from "../../components/tasknextsteps";
@@ -56,7 +56,7 @@ import {
   useListed,
 } from "./worklist.row.captions";
 import { CompactRowLine, type RowReadings } from "./worklist.row.compact";
-import { RowActs } from "./worklist.rowverbs";
+import { FoldsEqualVerbs, RowActs } from "./worklist.rowverbs";
 import "./worklist.row.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import { PreparationNote } from "./worklist.ready";
@@ -66,6 +66,7 @@ import {
   rowAnswer,
 } from "./worklist.row.answer";
 import { Rank, RowLead, RowText, titleLinks } from "./worklist.row.cells";
+import { RowTaskStep } from "./worklist.rowstep";
 
 // Preserve server order while naming each group member once.
 function namedMembers(item: WorklistItem): string[] {
@@ -132,6 +133,8 @@ export function WorklistRow({
   pick,
   titleEnd,
   underTitle,
+  titleMarks = true,
+  reason,
 }: Readonly<{
   item: WorklistItem;
   /** The row's selection checkbox, drawn beside its rank where the list
@@ -152,6 +155,11 @@ export function WorklistRow({
   titleEnd?: ReactNode;
   /** Drawn under the title's own lines, so it follows them in reading order. */
   underTitle?: ReactNode;
+  /** Whether the title line carries its marks; a title set as a headline
+   *  leaves them to the chips under it. */
+  titleMarks?: boolean;
+  /** A framed card's written reason, drawn in place of the stock line. */
+  reason?: ReactNode;
   /** A CARD around this row says whose it is, why it is here and where it
    *  stands, so the row withholds those captions and the verb that only
    *  reaches its record. The Brief's card is the only frame there is. */
@@ -190,6 +198,7 @@ export function WorklistRow({
   // The due day is the server's bucket, counted on the company's clock (B1),
   // so the day comparison and the due-day text read that clock.
   const companyZone = useCompanyZone();
+  const dueTold = useDueTold(item);
   // Inside the drawer a row's record links carry the way back to it.
   const listed = useListed();
   const target = rowHref(item);
@@ -341,11 +350,13 @@ export function WorklistRow({
               titleEnd={titleEnd}
               underTitle={underTitle}
               chipped={chipped}
+              marks={titleMarks}
+              dueTold={dueTold}
             />
           )}
           <BusinessReplyLine item={item} href={href} density={density} />
           <PromiseEmailLine item={item} onOpen={onOpenEmail} />
-          <RowAsk item={item} framed={framed} />
+          <RowAsk item={item} framed={framed} reason={reason} />
           <PreparationNote item={item} />
           {responsibility && <p className="t-caption">{responsibility}</p>}
           <DepartedOwnerCaption owner={item.owner} />
@@ -376,7 +387,7 @@ export function WorklistRow({
             equals={answer.equals}
             onReview={onReview}
             context={context}
-            verbs={verbs}
+            verbs={rowVerbs(item, verbs, framed)}
             menu={joinedMenu(menu, answer.menu)}
             framed={framed}
             titled={titleLinks(emailOpener, href, source.open)}
@@ -414,6 +425,12 @@ function CompactKind({ item }: Readonly<{ item: WorklistItem }>) {
   );
 }
 
+// A card brings its own step; a queue row offers the one its type asks for.
+function rowVerbs(item: WorklistItem, verbs: ReactNode, framed: boolean) {
+  if (framed || verbs !== undefined) return verbs;
+  return <RowTaskStep item={item} />;
+}
+
 // A held answer keeps its place in the line, in no weight it may then lose.
 function heldAnswer(answer: RowPlacement, held: boolean): RowPlacement {
   if (!held || !answer.primary) return answer;
@@ -429,6 +446,13 @@ function joinedMenu(surface: ReactNode, lane: ReactNode): ReactNode {
       {lane}
     </>
   );
+}
+
+// On calm cards a task's due day is its one state. The chip line says it with
+// the date, so the title does not say it again.
+function useDueTold(item: WorklistItem): boolean {
+  const calmCards = useContext(FoldsEqualVerbs);
+  return calmCards && item.source === "task" && Boolean(item.due_at);
 }
 
 function framedName(
@@ -457,7 +481,8 @@ function framedName(
 function RowAsk({
   item,
   framed,
-}: Readonly<{ item: WorklistItem; framed: boolean }>) {
+  reason,
+}: Readonly<{ item: WorklistItem; framed: boolean; reason?: ReactNode }>) {
   const t = useT();
   const clock = useHappenedClock();
   if (!framed) return null;
@@ -468,7 +493,7 @@ function RowAsk({
   const line = event ?? ask;
   return (
     <>
-      {line && <p className="t-body worklist-row-ask">{line}</p>}
+      {reason ?? (line && <p className="t-body worklist-row-ask">{line}</p>)}
       <RowProposal item={item} />
     </>
   );
