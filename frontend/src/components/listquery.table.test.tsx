@@ -1,4 +1,6 @@
 /** @vitest-environment happy-dom */
+
+import { focusManager } from "@tanstack/react-query";
 import {
   act,
   cleanup,
@@ -336,6 +338,37 @@ describe("ListTable: pending, error and empty states", () => {
     );
     expect(screen.queryByPlaceholderText("Search")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("keeps the rows in hand and offers no verb when a re-read is withheld", async () => {
+    const fetchPage = vi
+      .fn<(query: ListQuery, cursor: string | null) => Promise<ListPage<Row>>>()
+      .mockResolvedValueOnce({
+        data: [{ id: "r-1", name: "Anna Weber" }],
+        page: { next_cursor: null, has_more: false },
+      })
+      .mockRejectedValue(
+        new ProblemError({ status: 403, code: "permission_denied" }),
+      );
+    render(<ListTableHarness fetchPage={fetchPage} />);
+    expect(await screen.findByText("Anna Weber")).toBeTruthy();
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    expect(
+      await screen.findByText(
+        "Your role cannot read Contacts. An administrator can grant access.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Anna Weber")).toBeTruthy();
+    expect(screen.queryByText(englishCopy["table.dialsRefused"])).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["table.clearFilters"] }),
+    ).toBeNull();
   });
 
   it("reads a refusal under a filter as a refused dial, not a withheld list", async () => {

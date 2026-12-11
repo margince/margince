@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button } from "../design-system/atoms";
 import {
   type ListChip,
   type ListColumn,
@@ -14,12 +13,11 @@ import {
   ListTable as ListSurface,
   type ViewRow,
 } from "../design-system/listtable";
-import { openingCase, stable } from "../format/collate";
-import { useLocale, useT } from "../i18n";
+import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { CfObject } from "../lib/customfields.logic";
 import { entryDepth } from "../lib/historydepth";
-import { problemCatalogMessageOf, problemStatus } from "../lib/problem";
+import { problemStatus } from "../lib/problem";
 import {
   navigate,
   type Route,
@@ -42,6 +40,7 @@ import type {
   SavedViewTab,
   ViewSpec,
 } from "./listquery";
+import { filtersKey, ReadFailure, readFailureKind } from "./listqueryfailure";
 import {
   listPageOf,
   ownDials,
@@ -351,19 +350,21 @@ export function ListTable<Row>({
       filters: { ...state.initialFilters },
     }));
   };
-  const status = isError ? problemStatus(error) : 0;
-  const dialed =
-    query.q !== "" || narrowKey !== filtersKey(state.initialFilters ?? {});
+  const failure = readFailureKind(
+    isError ? problemStatus(error) : 0,
+    query.q !== "" || narrowKey !== filtersKey(state.initialFilters ?? {}),
+  );
+  // Rows still in hand stay, with the withheld sentence as their failure line.
   const withheld =
-    status === 403 && !dialed && rows.length === 0
+    isError && failure === "withheld" && rows.length === 0
       ? t("table.withheld", { unit: t(unit) })
       : undefined;
   const problem =
     isError && withheld === undefined ? (
       <ReadFailure
+        kind={failure}
         error={error}
         unit={t(unit)}
-        refusedDials={status === 422 || status === 403}
         onClearDials={clearDials}
         onRetry={refetch}
       />
@@ -494,48 +495,5 @@ export function ListTable<Row>({
       problem={problem}
       withheld={withheld}
     />
-  );
-}
-
-function filtersKey(filters: Readonly<Record<string, string>>): string {
-  return JSON.stringify(
-    Object.entries(filters).sort(([a], [b]) => stable(a, b)),
-  );
-}
-
-/** A refusal of the list's own dials (an old link's filter) offers Clear
- *  filters, since a retry would only ask the same again. */
-function ReadFailure({
-  error,
-  unit,
-  refusedDials,
-  onClearDials,
-  onRetry,
-}: Readonly<{
-  error: unknown;
-  unit: string;
-  refusedDials: boolean;
-  onClearDials: () => void;
-  onRetry: () => void;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const cause = problemCatalogMessageOf(error, t);
-  return (
-    <>
-      <p>
-        {refusedDials
-          ? t("table.dialsRefused")
-          : openingCase(t("table.failed", { unit }), locale)}
-      </p>
-      {/* ds:ignore the cause under a headline with its own verb, a composite */}
-      {cause && <p className="listquery-cause">{cause}</p>}
-      <Button
-        className="listquery-retry"
-        onClick={refusedDials ? onClearDials : onRetry}
-      >
-        {refusedDials ? t("table.clearFilters") : t("common.retry")}
-      </Button>
-    </>
   );
 }
