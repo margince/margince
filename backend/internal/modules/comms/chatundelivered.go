@@ -38,9 +38,9 @@ const chatUndeliveredReason = "the messaging provider accepted this message and 
 
 // RecordChatUndelivered marks the chat message the report names as bounced,
 // with the reason a refused send of the same cause parks with. It reports
-// whether a row was marked; a second report for one message marks nothing.
-// The report must name the business account, provider message id and recipient
-// of one sent row. Status stays sent, and no address is stopped.
+// whether a row was marked. It must name one sent row's account, message id
+// and recipient. Status stays sent, and no address is stopped. bounce_recipient
+// stays empty: channel_user_id names the customer, and erasure clears that alone.
 func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivered) (bool, error) {
 	if _, err := storekit.Actor(ctx); err != nil {
 		return false, err
@@ -62,7 +62,7 @@ func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivere
 		var activityID ids.ActivityID
 		err := tx.QueryRow(ctx, `
 			UPDATE comms_outbound
-			   SET bounced_at = @at, bounce_kind = @kind, bounce_reason = @bounce_reason, bounce_recipient = @recipient
+			   SET bounced_at = @at, bounce_kind = @kind, bounce_reason = @bounce_reason
 			 WHERE connection_id = @connection AND provider = @provider AND provider_message_id = @provider_message
 			   AND ltrim(channel_user_id, '+') = @recipient
 			   AND status IN ('pending', 'sent') AND bounced_at IS NULL

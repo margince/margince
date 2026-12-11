@@ -469,12 +469,12 @@ Payload for commission.decided, an entry was approved, paid, or voided.
 
 Record: `activity` · version 1
 
-Payload for comms.delivery_bounced. The receiving mail system returned a sent message (comms/store.go's RecordBounce). The entity is the sent message's timeline activity. The kind separates the two facts a consumer can act on. A `hard` bounce means the address does not accept mail, and retrying sends to nobody. A `soft` bounce is a temporary refusal, such as a full mailbox or greylisting, and says nothing lasting about the address.
+Payload for comms.delivery_bounced. The receiving mail system returned a sent message (comms/bounce.go's RecordBounce). Or a messaging provider took a chat message and later reported it undelivered (RecordChatUndelivered). The entity is the sent message's timeline activity. The kind separates the two facts a consumer can act on. A `hard` bounce means the address does not accept mail, and retrying sends to nobody. A `soft` bounce is a temporary refusal, such as a full mailbox or greylisting, and says nothing lasting about the address.
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|
 | `data.kind` | string: `hard`, `soft` | yes | Whether the refusal is durable (`hard`) or temporary (`soft`). |
-| `data.message_id` | string | yes | The bounced message's own RFC 5322 Message-ID, the identity the delivery report named, and the key the outbound record was matched on. |
+| `data.message_id` | string | yes | The identity the delivery report named, which the outbound record was matched on. A mail carries its RFC 5322 Message-ID, and a chat message the provider's message id. |
 | `data.reason` | string | no | The delivery report's stated reason, bounded and safe to show an operator; empty when the report carried none. |
 
 ### `company.archived`

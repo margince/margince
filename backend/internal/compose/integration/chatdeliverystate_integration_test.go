@@ -169,6 +169,10 @@ func TestAReplyReportedUndeliveredReadsAsNotDelivered(t *testing.T) {
 	if status := d.WsScalar(t, `SELECT status FROM comms_outbound WHERE provider_message_id = 'wamid.LATE'`); status != "sent" {
 		t.Errorf("status = %q, want sent: the provider did take the reply", status)
 	}
+	if kept := d.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE provider_message_id = 'wamid.LATE'
+		AND bounce_recipient IS NOT NULL`); kept != 0 {
+		t.Errorf("the bounce copied the customer's number; erasure clears only channel_user_id")
+	}
 	if stops := d.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE status = 'stopped'`); stops != 0 {
 		t.Errorf("%d deliveries were stopped; a chat bounce stops no address", stops)
 	}

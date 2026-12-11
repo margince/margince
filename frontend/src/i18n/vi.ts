@@ -20674,9 +20674,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webhooks.event.engagement.reply.label": "Đã nhận phản hồi",
   "webhooks.event.engagement.reply.when":
     "Tin nhắn đến xuất hiện trong chuỗi thư mà bạn viết trước.",
-  "webhooks.event.comms.delivery_bounced.label": "Email bị trả lại",
+  "webhooks.event.comms.delivery_bounced.label": "Tin nhắn không chuyển được",
   "webhooks.event.comms.delivery_bounced.when":
-    "Hệ thống thư bên nhận trả lại một tin nhắn đã gửi.",
+    "Hệ thống thư bên nhận trả lại một email đã gửi, hoặc WhatsApp báo một tin trả lời đã gửi không chuyển được.",
   "webhooks.eventGroup.files": "Tệp",
   "webhooks.event.attachment.created.label": "Đã tải tệp lên",
   "webhooks.event.attachment.created.when": "Một tệp được tải lên hồ sơ.",
@@ -22611,7 +22611,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.cannotSend":
     "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. H\u00e3y k\u1ebft n\u1ed1i m\u1ed9t h\u1ed9p th\u01b0 g\u1eedi \u0111\u01b0\u1ee3c trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.replyWindowClosed":
-    "Thời hạn trả lời khách hàng đã hết trước khi tin trả lời này được gửi đi. Hãy trả lời lại khi khách hàng nhắn tiếp.",
+    "Thời hạn trả lời khách hàng đã hết trước khi tin trả lời này đến được với họ. Hãy trả lời lại khi khách hàng nhắn tiếp.",
   "deliveryReason.recipientRefused":
     "Nhà cung cấp đã từ chối chuyển tin này, và gửi lại cũng không thay đổi được. Hãy kiểm tra địa chỉ hoặc số của liên hệ, hoặc liên lạc với họ bằng cách khác.",
   "deliveryReason.recipientNotAllowed":

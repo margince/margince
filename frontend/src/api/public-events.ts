@@ -1476,9 +1476,9 @@ export interface components {
             /** @description Which class of notification was decided about (automation, approval_pending, coach). */
             class: string;
         };
-        /** @description Payload for comms.delivery_bounced. The receiving mail system returned a sent message (comms/store.go's RecordBounce). The entity is the sent message's timeline activity. The kind separates the two facts a consumer can act on. A `hard` bounce means the address does not accept mail, and retrying sends to nobody. A `soft` bounce is a temporary refusal, such as a full mailbox or greylisting, and says nothing lasting about the address. */
+        /** @description Payload for comms.delivery_bounced. The receiving mail system returned a sent message (comms/bounce.go's RecordBounce). Or a messaging provider took a chat message and later reported it undelivered (RecordChatUndelivered). The entity is the sent message's timeline activity. The kind separates the two facts a consumer can act on. A `hard` bounce means the address does not accept mail, and retrying sends to nobody. A `soft` bounce is a temporary refusal, such as a full mailbox or greylisting, and says nothing lasting about the address. */
         PublicEventCommsDeliveryBounced: {
-            /** @description The bounced message's own RFC 5322 Message-ID — the identity the delivery report named, and the key the outbound record was matched on. */
+            /** @description The identity the delivery report named, which the outbound record was matched on. A mail carries its RFC 5322 Message-ID, and a chat message the provider's message id. */
             message_id: string;
             /**
              * @description Whether the refusal is durable (`hard`) or temporary (`soft`).

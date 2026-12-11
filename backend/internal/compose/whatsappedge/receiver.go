@@ -192,6 +192,11 @@ func (r *Receiver) recordFailures(ctx context.Context, statuses []whatsapp.Item,
 			if status.State != whatsapp.StatusFailed {
 				continue
 			}
+			if status.MessageID == "" || status.RecipientID == "" {
+				// A retry carries the same incomplete status, so it is skipped, not retried.
+				r.Log.WarnContext(ctx, "whatsapp: a failed status names no message or customer and marks nothing")
+				continue
+			}
 			marked, err := r.Undelivered.RecordChatUndelivered(ctx, comms.ChatUndelivered{
 				Connection: trusted[item.PhoneNumberID].connection, Provider: whatsapp.Provider,
 				ProviderMessageID: status.MessageID, Recipient: status.RecipientID,

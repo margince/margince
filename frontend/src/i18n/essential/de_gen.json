@@ -5090,7 +5090,7 @@
   "deliveryReason.connectionRejectedChannel": "Der Anbieter akzeptiert die Zugangsdaten dieses Kanals nicht mehr. Ein Admin ersetzt sie bei diesem Kanal unter Einstellungen → Anbindungen.",
   "deliveryReason.noMailbox": "Kein Postfach zum Senden ist verbunden. Verbinde dein Postfach in den Einstellungen.",
   "deliveryReason.cannotSend": "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
-  "deliveryReason.replyWindowClosed": "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
+  "deliveryReason.replyWindowClosed": "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort ankommen konnte. Antworte erneut, sobald der Kunde wieder schreibt.",
   "deliveryReason.recipientRefused": "Der Anbieter hat die Zustellung abgelehnt, und erneutes Senden ändert daran nichts. Prüfe die Adresse oder Nummer des Kontakts, oder erreiche den Kontakt auf anderem Weg.",
   "deliveryReason.recipientNotAllowed": "Diese Nummer darf nur die Telefonnummern auf ihrer Liste der Empfangenden anschreiben, und dieser Kontakt steht nicht darauf. Füge den Kontakt in den Einstellungen des Anbieters zur Liste hinzu und sende die Antwort erneut, oder sende von einer Nummer ohne Liste.",
   "deliveryReason.undelivered": "Der Anbieter hat die Nachricht angenommen und später gemeldet, dass er sie nicht zustellen konnte. Prüfe die Unterhaltung, und sende sie erneut oder erreiche den Kontakt auf anderem Weg.",

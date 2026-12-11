@@ -20972,9 +20972,9 @@ export const en = {
   "webhooks.event.engagement.reply.label": "Reply received",
   "webhooks.event.engagement.reply.when":
     "An inbound message arrives in a thread you wrote in first.",
-  "webhooks.event.comms.delivery_bounced.label": "Email bounced",
+  "webhooks.event.comms.delivery_bounced.label": "Message bounced",
   "webhooks.event.comms.delivery_bounced.when":
-    "The receiving mail system returns a sent message.",
+    "The receiving mail system returns a sent email, or WhatsApp reports a sent reply undelivered.",
   "webhooks.eventGroup.files": "Files",
   "webhooks.event.attachment.created.label": "File uploaded",
   "webhooks.event.attachment.created.when": "A file is uploaded to a record.",
@@ -22915,7 +22915,7 @@ export const en = {
   "deliveryReason.cannotSend":
     "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
   "deliveryReason.replyWindowClosed":
-    "The customer’s reply window closed before this reply went out. Reply again once the customer writes.",
+    "The customer’s reply window closed before this reply could reach them. Reply again once the customer writes.",
   "deliveryReason.recipientRefused":
     "The provider refused to deliver to this recipient, and sending again will not change that. Check their address or number, or reach them another way.",
   "deliveryReason.recipientNotAllowed":

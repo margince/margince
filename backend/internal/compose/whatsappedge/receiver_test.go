@@ -178,3 +178,21 @@ func TestAFailedStatusThatCannotBeRecordedIsAskedForAgain(t *testing.T) {
 		t.Errorf("got %v, want the retryable unavailable error", err)
 	}
 }
+
+// A failed status that names no customer can match no reply. It is skipped, so
+// the messages beside it are still stored and Meta is not asked to retry.
+func TestAFailedStatusNamingNoCustomerIsSkipped(t *testing.T) {
+	reports := &undeliveredReports{err: errors.New("a skipped status reached the store")}
+	receiver := &whatsappedge.Receiver{
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:         slog.Default(),
+		Undelivered: reports,
+	}
+	body := statusDelivery("p1", `{"id":"wamid.N","status":"failed","timestamp":"1764000300"}`)
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); err != nil {
+		t.Fatalf("Receive: %v, want the incomplete status skipped", err)
+	}
+	if len(reports.got) != 0 {
+		t.Errorf("reports = %+v, want none", reports.got)
+	}
+}
