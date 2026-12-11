@@ -2,9 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { Button } from "../design-system/atoms";
+import { Callout } from "../design-system/callout";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { refreshCompanyContacts } from "../lib/companycontacts.keys";
@@ -16,6 +18,7 @@ import {
   unwrap,
 } from "../lib/problem";
 import { heldByColleagueCopy } from "../lib/problemcodecopy";
+import { navigate } from "../lib/router";
 import { useAddedNotice } from "./addednotice";
 import {
   companyChoice,
@@ -201,6 +204,63 @@ function duplicateConflicts(
   ];
 }
 
+// A key an earlier press of this form spent. That press may have made the
+// contact, so a new key goes out only when the reader asks.
+const SPENT_KEY_CODES: ReadonlySet<string> = new Set([
+  "idempotency_key_conflict",
+  "idempotency_key_failed",
+]);
+
+function spentKey(error: unknown): boolean {
+  return SPENT_KEY_CODES.has(problemCodeOf(error) ?? "");
+}
+
+// The form's answer when its key is spent: look in Contacts, or create anyway.
+function SpentKeyNotice({
+  onCreateAnyway,
+  pending,
+}: Readonly<{
+  onCreateAnyway: () => void;
+  pending?: boolean;
+}>) {
+  const t = useT();
+  return (
+    <Callout
+      tone="warning"
+      kind="outcome"
+      title={t("contact.savedBefore.title")}
+      actions={
+        <>
+          <Button
+            type="button"
+            onClick={() => navigate({ screen: "contacts" })}
+          >
+            {t("contact.savedBefore.openList")}
+          </Button>
+          <Button type="button" pending={pending} onClick={onCreateAnyway}>
+            {t("contact.savedBefore.createAnyway")}
+          </Button>
+        </>
+      }
+    >
+      {t("contact.savedBefore.body")}
+    </Callout>
+  );
+}
+
+function newContactNotice(
+  error: unknown,
+  resend: (extra: Record<string, unknown>) => void,
+  pending: boolean,
+): ReactNode | null {
+  return (
+    leadHeldNoticeFor(error, resend, pending) ??
+    (spentKey(error) ? (
+      <SpentKeyNotice pending={pending} onCreateAnyway={() => resend({})} />
+    ) : null)
+  );
+}
+
 /**
  * A contact typed in by hand. On a company's page the company is already
  * chosen, so its box is left out and the reader stays on the company.
@@ -223,6 +283,7 @@ export function NewContactAction({
   const cf = useObjectCustomFields("contact", "create");
   const fields = newContactFields(t, company === undefined, cf.formFields);
   const [duplicate, setDuplicate] = useState<DuplicateAt>();
+  const listKey = company?.listKey ?? "contacts";
   return (
     <CreateAction
       label={t("create.contact")}
@@ -230,7 +291,7 @@ export function NewContactAction({
       requires={{ object: "contact", action: "create" }}
       refusalId={refusalId}
       primary={primary}
-      invalidate={company?.listKey ?? "contacts"}
+      invalidate={listKey}
       screen="contacts"
       stay={company !== undefined}
       listCreate={listCreate}
@@ -253,7 +314,18 @@ export function NewContactAction({
           t,
           queryClient,
           setDuplicate,
-        );
+        ).catch((error: unknown) => {
+          // The press that spent the key may have saved the contact, so the
+          // lists a save refreshes are read again before the reader looks.
+          if (spentKey(error)) {
+            void queryClient.invalidateQueries({ queryKey: [listKey] });
+            void refreshCompanyContacts(
+              queryClient,
+              filed.company_id || undefined,
+            );
+          }
+          throw error;
+        });
       }}
       onCreated={(contact, saved) => {
         void refreshCompanyContacts(
@@ -267,7 +339,7 @@ export function NewContactAction({
       conflict={duplicateConflicts(t, queryClient, duplicate)}
       existingLink={(existing) => <ExistingContactLink id={existing.id} />}
       resolveExisting={(_code, id) => ({ screen: "contacts", id })}
-      refusalNotice={leadHeldNoticeFor}
+      refusalNotice={newContactNotice}
       fields={fields}
     />
   );

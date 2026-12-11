@@ -63,6 +63,9 @@ type replayTarget struct {
 	// caller is retrying an operation whose answer they are entitled to only
 	// while they can still see what it says.
 	companions []companionRef
+	// claimScope is the endpoint a key is spent on when routes that make one
+	// record share it. A key spent on either route is then spent on both.
+	claimScope string
 }
 
 // companionRef is one record a body points at, and where its id sits.
@@ -174,6 +177,10 @@ const (
 	salesGoalPlanReplayNote = "a plan carries no owner column a scope reads; it answers the seller's draft and history, so the reporting module owns the probe"
 )
 
+// contactCreateScope joins the two contact creates: one form sends either under
+// one key. It is the full create's own endpoint, so it names no other route's claims.
+const contactCreateScope = "POST /v1/contacts"
+
 var replayableOperations = map[string]replayTarget{
 	"POST /v1/users/{id}/merge":       {object: replayMemberAdminObject, rowNote: "the response is only a boolean acknowledgment; it contains no member record or private content"},
 	"POST /v1/scheduling/invitations": {object: tableActivity, table: tableActivity, idPath: "id"},
@@ -189,7 +196,7 @@ var replayableOperations = map[string]replayTarget{
 	},
 	// Row-scoped records: both gates apply, and the object and the table are
 	// the same word by construction (policy.coreObjects mirrors the table).
-	"POST /v1/contacts": {object: tableContact, table: tableContact, idPath: "id"},
+	"POST /v1/contacts": {object: tableContact, table: tableContact, idPath: "id", claimScope: contactCreateScope},
 	"POST /v1/contacts/{id}/employer": {
 		object: tableContact, table: tableContact, idPath: wrappedContactID,
 		companions: []companionRef{{table: tableCompany, idPath: companionCompanyField}},
@@ -197,6 +204,7 @@ var replayableOperations = map[string]replayTarget{
 	"POST /v1/contacts/quick-capture": {
 		object: tableContact, table: tableContact, idPath: wrappedContactID,
 		companions: []companionRef{{table: tableCompany, idPath: companionCompanyField}},
+		claimScope: contactCreateScope,
 	},
 	"PATCH /v1/contacts/{id}":      {object: tableContact, table: tableContact, idPath: "id"},
 	"POST /v1/contacts/{id}/merge": {object: tableContact, table: tableContact, idPath: "id"},

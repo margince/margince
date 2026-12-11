@@ -80,7 +80,8 @@ func idempotency(pool *pgxpool.Pool, probes map[string]replayProbe, restore repl
 				return
 			}
 			route := r.Method + " " + chi.RouteContext(r.Context()).RoutePattern()
-			if _, replayable := replayableOperations[route]; !replayable {
+			target, replayable := replayableOperations[route]
+			if !replayable {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -103,11 +104,7 @@ func idempotency(pool *pgxpool.Pool, probes map[string]replayProbe, restore repl
 				return
 			}
 			r.Body = io.NopCloser(bytes.NewReader(body))
-			sum := sha256.Sum256(body)
-			digest := hex.EncodeToString(sum[:])
-			// The concrete path, not the pattern: the contract scopes the
-			// key per request-path, so /deals/A and /deals/B never collide.
-			endpoint := r.Method + " " + r.URL.Path
+			endpoint, digest := claimIdentity(target, r.Method+" "+r.URL.Path, route, body)
 
 			outcome, hold, stored, err := claimKey(r.Context(), pool, retryHolder(actor), key, endpoint, digest)
 			if err != nil && admittedByTheTool(r) { // a tool's caller asked for at most once, so it is refused
@@ -150,6 +147,22 @@ func idempotency(pool *pgxpool.Pool, probes map[string]replayProbe, restore repl
 			}
 		})
 	}
+}
+
+// claimIdentity is the endpoint a key is spent on and the digest a retry must
+// match. The concrete path, not the pattern, so /deals/A and /deals/B never collide.
+func claimIdentity(target replayTarget, path, route string, body []byte) (endpoint, digest string) {
+	endpoint, digested := path, body
+	if target.claimScope != "" {
+		endpoint = target.claimScope
+		// The home route digests its body alone, as a replica without the scope does.
+		// Another route digests itself too, so a switch of route never matches.
+		if route != target.claimScope {
+			digested = append([]byte(route+"\n"), body...)
+		}
+	}
+	sum := sha256.Sum256(digested)
+	return endpoint, hex.EncodeToString(sum[:])
 }
 
 type storedResponse struct {
@@ -300,7 +313,7 @@ func resolveClaimRow(ctx context.Context, tx pgx.Tx, principalID, key, endpoint,
 		// necessarily in flight — it may already carry a stored response, or a
 		// different request digest — and the four verdicts below are what
 		// decide which. Reading it is the difference between answering
-		// "already used with a different request body" and telling that caller
+		// "already used with a different request" and telling that caller
 		// their own retry is still running.
 		//
 		// The read blocks rather than racing: the losing INSERT waited on the

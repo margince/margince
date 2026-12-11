@@ -8287,6 +8287,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.leadHeld.noConvert": "Hãy nhờ chủ sở hữu lead chuyển đổi lead này.",
   "contact.leadHeld.convert": "Chuyển đổi lead",
   "contact.leadHeld.open": "Mở lead",
+  "contact.savedBefore.title": "Liên hệ này có thể đã tồn tại",
+  "contact.savedBefore.body":
+    "Một lần thử trước có thể đã tạo liên hệ này. Kiểm tra Liên hệ trước khi tạo lại.",
+  "contact.savedBefore.createAnyway": "Vẫn tạo",
+  "contact.savedBefore.openList": "Mở Liên hệ",
   "approval.preview.leadHoldsEmail":
     "Một lead đã có địa chỉ email hoặc hồ sơ LinkedIn này. Hãy chuyển đổi lead thay vì tạo liên hệ.",
   "dedupe.viewExisting": "Xem hồ sơ hiện có",

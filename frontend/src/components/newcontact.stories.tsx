@@ -272,6 +272,33 @@ export const ServerFailure: Story = {
   },
 };
 
+export const KeySpentByAnEarlierPress: Story = {
+  render: form({
+    writes: {
+      "POST /contacts/quick-capture": () =>
+        jsonResponse(
+          {
+            title: "Conflict",
+            status: 409,
+            code: "idempotency_key_conflict",
+            detail:
+              "this idempotency key was already used with a different request",
+          },
+          409,
+        ),
+    },
+  }),
+  play: async (context: Canvas) => {
+    // state: the refusal arrives only after a save
+    const user = userEvent.setup();
+    const dialog = await typeReachable(user, context, "dana@brandt.example");
+    await user.click(
+      dialog.getByRole("button", { name: englishCopy["create.saveContact"] }),
+    );
+    await dialog.findByText(englishCopy["contact.savedBefore.body"]);
+  },
+};
+
 export const SavingContact: Story = {
   render: form({ writes: neverAnswers }),
   play: async (context: Canvas) => {

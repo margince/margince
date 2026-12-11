@@ -486,6 +486,106 @@ describe("where New contact sends the contact", () => {
   });
 });
 
+describe("when New contact’s key was spent by an earlier press", () => {
+  const spent = (code: string) =>
+    json(
+      {
+        title: "Conflict",
+        status: 409,
+        code,
+        detail:
+          "this idempotency key was already used with a different request",
+      },
+      409,
+    );
+
+  it.each(["idempotency_key_conflict", "idempotency_key_failed"])(
+    "says the contact may exist instead of the server’s words (%s)",
+    async (code) => {
+      stubApi(() => spent(code));
+      mount();
+      const user = await openNewContact();
+
+      await user.click(createContact());
+
+      expect(
+        await screen.findByText(englishCopy["contact.savedBefore.body"]),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/idempotency key/)).not.toBeInTheDocument();
+    },
+  );
+
+  it("reads the contacts list again, so the saved contact can show there", async () => {
+    stubApi(() => spent("idempotency_key_conflict"));
+    const client = mount();
+    client.setQueryData(["contacts", {}], emptyPage);
+    const user = await openNewContact();
+
+    await user.click(createContact());
+
+    await screen.findByText(englishCopy["contact.savedBefore.body"]);
+    expect(stale(client, ["contacts", {}])).toBe(true);
+  });
+
+  it("reads the company’s contacts again on the company’s page", async () => {
+    stubApi(() => spent("idempotency_key_conflict"));
+    window.location.hash = "#/companies/c-1";
+    const listKey = companyContactsListKey("c-1");
+    const client = mount({ id: "c-1", name: NORDLICHT.display_name, listKey });
+    client.setQueryData([listKey, {}], emptyPage);
+    const user = await openNewContact();
+
+    await user.click(createContact());
+
+    await screen.findByText(englishCopy["contact.savedBefore.body"]);
+    expect(stale(client, [listKey, {}])).toBe(true);
+  });
+
+  it("opens Contacts to look for the contact", async () => {
+    stubApi(() => spent("idempotency_key_conflict"));
+    window.location.hash = "#/companies/c-1";
+    mount();
+    const user = await openNewContact();
+    await user.click(createContact());
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["contact.savedBefore.openList"],
+      }),
+    );
+
+    expect(window.location.hash).toBe("#/contacts");
+  });
+
+  it("creates anyway under a new key only when asked", async () => {
+    let answered = 0;
+    const { writes } = stubApi((path) =>
+      answered++ === 0
+        ? spent("idempotency_key_conflict")
+        : json(
+            path === "/contacts/quick-capture" ? { contact: created } : created,
+            201,
+          ),
+    );
+    window.location.hash = "#/contacts";
+    mount();
+    const user = await openNewContact();
+    await user.click(createContact());
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["contact.savedBefore.createAnyway"],
+      }),
+    );
+
+    await waitFor(() => expect(window.location.hash).toBe("#/contacts/p-new"));
+    expect(writes).toHaveLength(2);
+    expect(writes[1]?.body).toEqual(writes[0]?.body);
+    expect(writes[1]?.key).toMatch(UUID);
+    expect(writes[1]?.key).not.toBe(writes[0]?.key);
+  });
+});
+
 describe("after New contact saves", () => {
   it("opens the new contact from the list", async () => {
     stubApi();

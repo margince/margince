@@ -8493,6 +8493,11 @@ export const en = {
   "contact.leadHeld.noConvert": "Ask the lead’s owner to convert the lead.",
   "contact.leadHeld.convert": "Convert the lead",
   "contact.leadHeld.open": "Open the lead",
+  "contact.savedBefore.title": "This contact may already exist",
+  "contact.savedBefore.body":
+    "An earlier attempt may have created it. Check Contacts before you create it again.",
+  "contact.savedBefore.createAnyway": "Create anyway",
+  "contact.savedBefore.openList": "Open Contacts",
   "approval.preview.leadHoldsEmail":
     "A lead already has this email address or LinkedIn profile. Convert the lead instead of creating a contact.",
   "dedupe.viewExisting": "View existing record",

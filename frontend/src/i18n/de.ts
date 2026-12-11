@@ -8510,6 +8510,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Frage das Mitglied, dem der Lead gehört, ihn umzuwandeln.",
   "contact.leadHeld.convert": "Lead umwandeln",
   "contact.leadHeld.open": "Lead öffnen",
+  "contact.savedBefore.title": "Dieser Kontakt existiert möglicherweise schon",
+  "contact.savedBefore.body":
+    "Ein früherer Versuch hat ihn möglicherweise schon erstellt. Prüfe die Kontakte, bevor du ihn erneut erstellst.",
+  "contact.savedBefore.createAnyway": "Trotzdem erstellen",
+  "contact.savedBefore.openList": "Kontakte öffnen",
   "approval.preview.leadHoldsEmail":
     "Ein Lead hat diese E-Mail-Adresse oder dieses LinkedIn-Profil schon. Wandle den Lead um, statt einen Kontakt zu erstellen.",
   "dedupe.viewExisting": "Vorhandenen Datensatz ansehen",
