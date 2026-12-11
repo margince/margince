@@ -161,7 +161,7 @@ func TestDispatchParksNamingTheRecipientWhenTheProviderRefusesToDeliverToThem(t 
 	if code := deliveryreason.Code(store.parked); code != deliveryreason.RecipientRefused {
 		t.Errorf("parked as %q (%s), want %s", store.parked, code, deliveryreason.RecipientRefused)
 	}
-	if !strings.Contains(store.parked, "recipient") || !strings.Contains(store.parked, "blocked") {
+	if !strings.Contains(store.parked, "recipient") || !strings.Contains(store.parked, "will not deliver") {
 		t.Errorf("park reason %q does not tell the operator that the recipient is the cause", store.parked)
 	}
 	// The credential wording is what this park must NOT reuse: rotating a

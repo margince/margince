@@ -66,7 +66,7 @@ describe("our chat reply in a thread", () => {
     ).toBeTruthy();
   });
 
-  it("says a reply still on its way is sending, with no reason", () => {
+  it("says a reply still waiting for its send is waiting, with no reason", () => {
     chat({ state: "pending" });
     expect(
       screen.getByText(

@@ -773,3 +773,61 @@ export const ExpandMailInsideAThread: Story = {
     await expect(threadOpenCount).toBe(1);
   },
 };
+
+// A reply the provider refused reads as not sent, with the reason under it.
+export const RefusedChatReplyInAThread: Story = {
+  render: () => {
+    const chat = (
+      id: string,
+      atIso: string,
+      overrides: Partial<TimelineEntry>,
+    ): TimelineEntry =>
+      entry(id, atIso, {
+        kind: "message",
+        counterparts: "Dana Buyer",
+        channelProvider: "whatsapp",
+        provenance: { kind: "connector", connector: "whatsapp" },
+        ...overrides,
+      });
+    return (
+      <ul className="timeline">
+        <ThreadRow
+          zone={ZONE}
+          group={{
+            id: "refused-reply",
+            kind: "thread",
+            partial: false,
+            entries: [
+              chat("refused-reply-out", "2026-08-14T15:21:00Z", {
+                // A chat has no subject, so its newest words title the thread.
+                title: "Yes, we hold the price until Friday.",
+                direction: "outbound",
+                body: "Yes, we hold the price until Friday.",
+                provenance: { kind: "human", self: true },
+                messageDelivery: {
+                  state: "parked",
+                  reason_code: "recipient_not_allowed",
+                },
+              }),
+              chat("refused-reply-in", "2026-08-14T15:20:00Z", {
+                title: "Can you hold the price until Friday?",
+                direction: "inbound",
+                body: "Can you hold the price until Friday?",
+              }),
+            ],
+          }}
+        />
+      </ul>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("wrote to Dana Buyer · not sent"),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText(/may message only the phones on its recipient list/),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/sent to Dana Buyer/)).toBeNull();
+  },
+};

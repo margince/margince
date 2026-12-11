@@ -4469,8 +4469,8 @@ export const en = {
   "timeline.thread.them": "Them",
   "timeline.thread.sentTo": "sent to {who}",
   "timeline.thread.sent": "sent",
-  "timeline.thread.sendingTo": "wrote to {who} · sending",
-  "timeline.thread.sending": "wrote · sending",
+  "timeline.thread.sendingTo": "wrote to {who} · waiting to send",
+  "timeline.thread.sending": "wrote · waiting to send",
   "timeline.thread.notSentTo": "wrote to {who} · not sent",
   "timeline.thread.notSent": "wrote · not sent",
   "timeline.thread.unconfirmedTo": "wrote to {who} · unconfirmed",
@@ -22942,9 +22942,9 @@ export const en = {
   "deliveryReason.replyWindowClosed":
     "The customer’s reply window closed before this reply went out. Reply again once the customer writes.",
   "deliveryReason.recipientRefused":
-    "The messaging app will not deliver to this customer: they blocked you, or their account is gone. Reach them another way.",
+    "The provider refused to deliver to this recipient, and sending again will not change that. Check their address or number, or reach them another way.",
   "deliveryReason.recipientNotAllowed":
-    "This number may message only the phones on its recipient list, and this customer is not on it. Add them to the list in the provider’s settings, or send from a number without one.",
+    "This number may message only the phones on its recipient list, and this contact is not on it. Add them to the list in the provider’s settings and send the reply again, or send from a number without one.",
   "deliveryReason.sharedMailbox":
     "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
   "deliveryReason.senderInactive":

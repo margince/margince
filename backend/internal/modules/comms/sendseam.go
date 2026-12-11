@@ -196,8 +196,7 @@ const unknownOutcomeReason = "the provider never confirmed whether this message 
 // to address records. It names the RECIPIENT because that is the true cause, and
 // it says what does not help: the two actions an operator would otherwise reach
 // for — retry, and reconnect the channel — are both wasted here.
-const unreachableRecipientReason = "the messaging provider will not deliver to this recipient: " +
-	"they blocked the sender, or their account no longer exists. " +
+const unreachableRecipientReason = "the messaging provider will not deliver to this recipient. " +
 	"Retrying and reconnecting the channel both change nothing — reach them another way"
 
 // recipientNotAllowedReason is what a delivery records when its recipient is
