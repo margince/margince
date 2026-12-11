@@ -39,7 +39,7 @@ import type {
   SavedViewTab,
   ViewSpec,
 } from "./listquery";
-import { filtersKey, readFailureOf } from "./listqueryfailure";
+import { filtersKey, ReadFailure, readFailureOf } from "./listqueryfailure";
 import {
   listPageOf,
   ownDials,
@@ -349,12 +349,7 @@ export function ListTable<Row>({
       filters: { ...state.initialFilters },
     }));
   };
-  const { filteredBy, withheld, problem } = readFailureOf(
-    state,
-    t(unit),
-    t,
-    clearDials,
-  );
+  const { filteredBy, withheld, failure } = readFailureOf(state, t(unit), t);
 
   // Pressing a tab pins it and restores the list state it holds. The surface
   // rewrites sort and filters; this layer rewrites the ListQuery dials the
@@ -479,7 +474,17 @@ export function ListTable<Row>({
       countScope={countScope}
       selection={selection}
       pending={isPending}
-      problem={problem}
+      problem={
+        failure && (
+          <ReadFailure
+            kind={failure}
+            error={state.error}
+            unit={t(unit)}
+            onClearDials={clearDials}
+            onRetry={() => state.refetch()}
+          />
+        )
+      }
       withheld={withheld}
     />
   );

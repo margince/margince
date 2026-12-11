@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useRef } from "react";
+import { useRef } from "react";
 import { Button } from "../design-system/atoms";
 import { useListFocusHandoff } from "../design-system/listfocus";
 import { openingCase, stable } from "../format/collate";
@@ -52,13 +52,12 @@ export function readFailureOf<Row>(
   state: ListState<Row>,
   unit: string,
   t: Translator,
-  onClearDials: () => void,
 ): Readonly<{
   filteredBy: readonly string[];
   withheld?: string;
-  problem?: ReactNode;
+  failure?: ReadFailureKind;
 }> {
-  const { query, isError, error, rows, refetch } = state;
+  const { query, isError, error, rows } = state;
   const filteredBy = filtersApart(query.filters, state.initialFilters ?? {});
   if (!isError) return { filteredBy };
   const kind = readFailureKind(
@@ -69,16 +68,7 @@ export function readFailureOf<Row>(
   if (kind === "withheld" && rows.length === 0) {
     return { filteredBy, withheld: withheldSentence(t, unit) };
   }
-  const problem = (
-    <ReadFailure
-      kind={kind}
-      error={error}
-      unit={unit}
-      onClearDials={onClearDials}
-      onRetry={() => refetch()}
-    />
-  );
-  return { filteredBy, problem };
+  return { filteredBy, failure: kind };
 }
 
 export function ReadFailure({
