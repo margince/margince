@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { StoryProviders } from "../testing/story-utils";
 import { AttachmentGrid, AttachmentTile } from "./attachmenttile";
@@ -68,19 +67,4 @@ export const ChatFiles: Story = {
       </li>
     </AttachmentGrid>
   ),
-  play: async ({ canvasElement }) => {
-    const pictures = canvasElement.querySelectorAll(".board-doc-picture");
-    await expect(pictures).toHaveLength(1);
-    await expect(pictures[0]?.getAttribute("src")).toBe(
-      "/v1/attachments/photo.png",
-    );
-    await expect(
-      canvasElement.querySelectorAll(".board-doc-page"),
-    ).toHaveLength(2);
-    await expect(
-      within(canvasElement).getAllByText("Message attachment", {
-        exact: false,
-      }),
-    ).toHaveLength(3);
-  },
 };

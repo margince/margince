@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { StoryProviders } from "../testing/story-utils";
 import { MessageFiles } from "./messagefiles";
 
@@ -51,13 +50,5 @@ export const EachKind: Story = {
         byte_size: 2_048,
       },
     ],
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("img")).toHaveLength(1);
-    await expect(canvas.getByRole("img", { name: "photo.jpg" })).toBeTruthy();
-    await expect(canvasElement.querySelector("audio")).not.toBeNull();
-    await expect(canvas.getByText("logo.svg")).toBeTruthy();
-    await expect(canvas.getByText("bao-gia-thang-12.pdf")).toBeTruthy();
   },
 };

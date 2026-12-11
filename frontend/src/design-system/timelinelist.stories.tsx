@@ -892,6 +892,7 @@ export const ChatThreadWithFiles: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: a thread's files show only once its folded messages are opened
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { expanded: false }));
     await expect(canvas.getByRole("img", { name: "photo.jpg" })).toBeTruthy();
