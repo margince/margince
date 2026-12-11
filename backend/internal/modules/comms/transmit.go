@@ -185,6 +185,12 @@ func (d *Dispatcher) classifySendFailure(ctx context.Context, del Delivery, err 
 	// the pair an operator most easily confuses, and the whole value of telling
 	// them apart is that each row says which one it was.
 	if errors.Is(err, connector.ErrRecipientUnreachable) {
+		// Only the provider's code says which refusal this was.
+		slog.WarnContext(ctx, "comms: the provider refused the recipient; the delivery is parked",
+			"delivery_id", del.ID, "provider", del.Provider, "err", err)
+		if errors.Is(err, connector.ErrRecipientNotAllowed) {
+			return d.park(ctx, del.ID, recipientNotAllowedReason)
+		}
 		return d.park(ctx, del.ID, unreachableRecipientReason)
 	}
 	// The adapter refused the file set itself. This is a DECISION rather than a

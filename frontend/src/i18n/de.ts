@@ -4553,6 +4553,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.thread.them": "Die Gegenseite",
   "timeline.thread.sentTo": "an {who} gesendet",
   "timeline.thread.sent": "gesendet",
+  "timeline.thread.sendingTo": "an {who} geschrieben · wird gesendet",
+  "timeline.thread.sending": "geschrieben · wird gesendet",
+  "timeline.thread.notSentTo": "an {who} geschrieben · nicht gesendet",
+  "timeline.thread.notSent": "geschrieben · nicht gesendet",
+  "timeline.thread.unconfirmedTo": "an {who} geschrieben · unbestätigt",
+  "timeline.thread.unconfirmed": "geschrieben · unbestätigt",
+  "timeline.thread.bouncedTo": "an {who} gesendet · nicht zugestellt",
+  "timeline.thread.bounced": "gesendet · nicht zugestellt",
   "timeline.filters.kind": "Aktivitätstyp",
   "timeline.filters.kind.all": "Alle Typen",
   "timeline.filters.kind.email": "E-Mail",
@@ -23237,6 +23245,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
   "deliveryReason.replyWindowClosed":
     "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
+  "deliveryReason.recipientRefused":
+    "Die Messaging-App stellt an diesen Kunden nicht zu: Er hat dich blockiert, oder sein Konto gibt es nicht mehr. Erreiche ihn auf anderem Weg.",
+  "deliveryReason.recipientNotAllowed":
+    "Diese Nummer darf nur die Telefonnummern auf ihrer Empfängerliste anschreiben, und dieser Kunde steht nicht darauf. Füge ihn in den Einstellungen des Anbieters zur Liste hinzu, oder sende von einer Nummer ohne Liste.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":

@@ -200,6 +200,11 @@ const unreachableRecipientReason = "the messaging provider will not deliver to t
 	"they blocked the sender, or their account no longer exists. " +
 	"Retrying and reconnecting the channel both change nothing — reach them another way"
 
+// recipientNotAllowedReason is what a delivery records when its recipient is
+// missing from the sender's allowed list. A test number has such a list.
+const recipientNotAllowedReason = "the messaging provider lets this sender message only the recipients on its allowed list, " +
+	"and this recipient is not on it. Add them to the list in the provider's settings, or send from a number without one"
+
 // filesNotCarriedReason is what a delivery refused BELOW the carriage gate
 // records — the connector honouring its own bounds when its declaration and its
 // send path disagree, or the read seam refusing an aggregate no declared bound

@@ -4408,6 +4408,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.thread.them": "Phía họ",
   "timeline.thread.sentTo": "đã gửi tới {who}",
   "timeline.thread.sent": "đã gửi",
+  "timeline.thread.sendingTo": "đang gửi tới {who}",
+  "timeline.thread.sending": "đang gửi",
+  "timeline.thread.notSentTo": "chưa gửi được tới {who}",
+  "timeline.thread.notSent": "chưa gửi được",
+  "timeline.thread.unconfirmedTo": "chưa xác nhận đã gửi tới {who}",
+  "timeline.thread.unconfirmed": "chưa xác nhận đã gửi",
+  "timeline.thread.bouncedTo": "đã gửi tới {who}, nhưng bị trả lại",
+  "timeline.thread.bounced": "đã gửi, nhưng bị trả lại",
   "timeline.filters.kind": "Loại hoạt động",
   "timeline.filters.kind.all": "Mọi loại",
   "timeline.filters.kind.email": "Email",
@@ -22622,6 +22630,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "K\u1ebft n\u1ed1i h\u1ed9p th\u01b0 n\u00e0y kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. H\u00e3y k\u1ebft n\u1ed1i m\u1ed9t h\u1ed9p th\u01b0 g\u1eedi \u0111\u01b0\u1ee3c trong ph\u1ea7n c\u00e0i \u0111\u1eb7t.",
   "deliveryReason.replyWindowClosed":
     "Thời hạn trả lời khách hàng đã hết trước khi tin trả lời này được gửi đi. Hãy trả lời lại khi khách hàng nhắn tiếp.",
+  "deliveryReason.recipientRefused":
+    "Ứng dụng nhắn tin không chuyển tin tới khách hàng này: họ đã chặn bạn, hoặc tài khoản của họ không còn. Hãy liên hệ họ bằng cách khác.",
+  "deliveryReason.recipientNotAllowed":
+    "Số này chỉ được nhắn tới các số điện thoại trong danh sách nhận, và khách hàng này không có trong đó. Hãy thêm họ vào danh sách trong phần cài đặt của nhà cung cấp, hoặc gửi từ một số không có danh sách.",
   "deliveryReason.sharedMailbox":
     "B\u1ea1n kh\u00f4ng c\u00f2n \u0111\u1ecdc h\u1ed9p th\u01b0 chung m\u00e0 email tr\u1ea3 l\u1eddi n\u00e0y thu\u1ed9c v\u1ec1, ho\u1eb7c h\u1ed9p th\u01b0 \u0111\u00f3 \u0111\u00e3 t\u1eaft tr\u1ea3 l\u1eddi. H\u00e3y li\u00ean h\u1ec7 qu\u1ea3n tr\u1ecb vi\u00ean r\u1ed3i vi\u1ebft l\u1ea1i email tr\u1ea3 l\u1eddi.",
   "deliveryReason.senderInactive":
