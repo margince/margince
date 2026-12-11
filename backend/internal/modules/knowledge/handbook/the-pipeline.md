@@ -318,7 +318,7 @@ The deals board is one panel, with a line between stages. Each stage column load
 
 Under the header, a band shows **Open value**: the stage total in whole units. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). On the **Needs attention** tab the band reads **Needs attention** and counts only the stalled deals. A Won or Lost stage's band reads **Won** or **Lost**, with how many deals it holds.
 
-When some deals in a stage have no price or no exchange rate, a last line in the band says how many. Every band then has that line, so the bands stay one height. When a deal on the board is in another currency, a line under the board gives the date of the exchange rates used. Point at the stage total, or move to it with Tab, to see the exact amounts, what expected means and the rate date. An expected amount that is unknown shows as a line, not an amount.
+When some deals in a stage have no price or no exchange rate, a last line in the band says how many. Every band then has that line, so all the bands line up. When a deal on the board is in another currency, a line under the board gives the date of the exchange rates used. Point at the stage total, or move to it with Tab, to see the exact amounts, what expected means and the rate date. An expected amount that is unknown shows as a line, not an amount.
 
 The totals at the top of each column count every matching deal, the ones not loaded yet too. While the totals are still loading, or if they fail to load, a column shows the count of its loaded cards instead. A column that is still loading shows no count. If a column fails to load, it shows its own error and **Retry**, and the other columns stay as they are. If a later page fails, the cards already loaded stay, an error shows, and **Load more** tries that page again. The **Table** view loads one list.
 
@@ -360,22 +360,21 @@ A deal card on the board can carry four badges:
 
 Today the board shows only **stalled** and **archived**.
 
-A deal is single-threaded when you have exchanged messages with only one
-contact at the company. Contacts listed on the deal do not count: a deal can list many of them
-and still be single-threaded.
+A deal is single-threaded when you have exchanged messages with only one contact at the company. Contacts listed on the deal do not count: a deal can list many of them and still be single-threaded.
 
 ## What a deal card shows
 
-A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. At the end of that line is one warning or the close date: **Stalled** with the days since the last activity, else **Overdue** with the days past the close date, else the day the deal is expected to close. An open deal with no close date shows nothing there. A value you may not see shows as dots. A line of flags follows only when something needs you: **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email.
+A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. A value you may not see shows as dots.
 
-The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
+At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled · 64d idle". Else a deal past its close date shows the days since that date, such as "Overdue 5d". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
+
+A line of flags follows only when something needs you: **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email. The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
 
 The mail on a card says when mail last moved on the deal, and which way. An envelope means a message they sent, and an arrow one you sent. Rest the mouse on it to see the last few subjects without opening the deal. **View all activity** opens the deal's own timeline. It counts the mail everybody in the company can read, the same way the stalled badge does. A message shared only with the humans on it does not move it, so two colleagues always read the same date off the same card.
 
 ## Archiving a deal
 
-Archiving a deal is different from closing it. A closed deal is a finished
-part of your business; an archived deal has left your lists.
+Archiving a deal is different from closing it. A closed deal is a finished part of your business; an archived deal has left your lists.
 
 To archive a deal, open it and choose **More actions** → **Archive deal**, or
 tick several on the list and use **Archive**. A Team lead, Management, Ops or
