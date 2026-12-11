@@ -100,7 +100,8 @@ const (
 	// Greeting and reader-language cases exercise private Server factories and wiring.
 	// Raised by 1 for the job registry cases of the read-only period, which read
 	// the unexported registry.
-	composeRootTestFiles = 1_948
+	// Raised by 1 for the meeting reminder pass's own test file.
+	composeRootTestFiles = 1_949
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -261,8 +262,11 @@ const (
 	// Raised by 11 for the history requests binding their mailbox once before validation, estimate and start.
 	// Raised by 11 for the finance seam carrying a unit's vendor outage onto the
 	// connector outage, beside the unit adapter it wraps.
+	// Raised by 13 for the meeting reminder pass settling a refused send without a
+	// fault, beside the reminder loop it serves.
+	// Raised by 2 for the history file upload declaring its keys in the ledger.
 	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
-	composeRootProductionLines = 234_777
+	composeRootProductionLines = 234_792
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -349,7 +353,10 @@ const (
 	// Raised by 55 for the job registry cases of the read-only period.
 	// Raised by 27 test lines for the vendor outage case, which opens the
 	// unexported finance adapter on all four reads.
-	composeRootTestLines = 370_355
+	// Raised by 52 test lines for the reminder fault cases, which drive the
+	// unexported reminder pass helper.
+	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
+	composeRootTestLines = 370_417
 )
 
 // A read under these floors stopped early or read the wrong place, and would

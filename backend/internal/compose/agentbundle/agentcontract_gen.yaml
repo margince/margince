@@ -38580,7 +38580,7 @@ components:
       description: One contact or company named in a payload, by every key it carries.
       required: [kind]
       properties:
-        kind: {type: string, enum: [contact, company], description: Which record type this candidate is. Leads are not resolved.}
+        kind: {type: string, enum: [contact, company], description: 'Which record type this candidate is. A contact also matches the live lead that holds one of its addresses, when the caller may read that lead.'}
         ref: {type: string, description: 'Your own label, echoed back on its answer so a batch lines up. Never stored.'}
         name: {type: string, description: 'Full name for a contact, trading name for a company.'}
         legal_name: {type: string, description: 'The registered company name, when it differs from the trading name. Read for a company only.'}
