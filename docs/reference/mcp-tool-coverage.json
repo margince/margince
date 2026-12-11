@@ -21,7 +21,7 @@
       "cases_with_a_committed_run": 82,
       "cases_that_reached_their_bar": 82,
       "cases_below_their_bar": 0,
-      "cases_measured_on_an_earlier_listing": 82,
+      "cases_measured_on_an_earlier_listing": 81,
       "runs": 171,
       "passed": 167,
       "reliability": 0.9766081871345029,
@@ -84,7 +84,7 @@
       "cases_with_a_committed_run": 83,
       "cases_that_reached_their_bar": 81,
       "cases_below_their_bar": 2,
-      "cases_measured_on_an_earlier_listing": 83,
+      "cases_measured_on_an_earlier_listing": 82,
       "runs": 175,
       "passed": 164,
       "reliability": 0.9371428571428572,
@@ -4888,29 +4888,26 @@
           "efficiency": {
             "runs": 3,
             "calls": {
-              "median": 4,
+              "median": 5,
               "min": 4,
-              "max": 4
+              "max": 5
             },
             "turns": {
-              "median": 5,
+              "median": 6,
               "min": 5,
-              "max": 5
+              "max": 6
             },
             "refused": {
               "median": 1,
-              "min": 0,
+              "min": 1,
               "max": 1
             },
             "retries": {
               "median": 1,
-              "min": 0,
+              "min": 1,
               "max": 1
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy"
-          ]
+          }
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -4923,25 +4920,22 @@
           "efficiency": {
             "runs": 3,
             "calls": {
-              "median": 6,
-              "min": 4,
-              "max": 10
+              "median": 7,
+              "min": 6,
+              "max": 11
             },
             "turns": null,
             "refused": {
-              "median": 4,
+              "median": 1,
               "min": 1,
               "max": 5
             },
             "retries": {
-              "median": 4,
+              "median": 1,
               "min": 1,
               "max": 4
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy"
-          ]
+          }
         }
       ]
     },
@@ -13942,7 +13936,6 @@
         "case124_log_it_with_read_access",
         "case126_file_it_i_approve",
         "case127_log_the_call_again",
-        "case137_she_is_already_a_lead",
         "case20_put_it_in_the_board_pack",
         "case22_can_i_trust_the_numbers",
         "case23_find_us_a_slot",
