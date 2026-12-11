@@ -114,3 +114,13 @@ func classify(status int, g GraphError, retryAfter time.Duration) error {
 }
 
 func isRateLimited(err error) bool { return errors.Is(err, connector.ErrRateLimited) }
+
+// StatusFailure maps the codes of a failed delivery status onto the shared send
+// vocabulary, as a refused send's answer is mapped. The first code is the cause.
+func StatusFailure(codes []int) error {
+	var g GraphError
+	if len(codes) > 0 {
+		g.Code = codes[0]
+	}
+	return sendOutcome(classify(http.StatusOK, g, 0))
+}

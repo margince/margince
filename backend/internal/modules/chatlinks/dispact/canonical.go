@@ -134,11 +134,11 @@ func (c *CanonicalClient) Post(ctx context.Context, id, text, key, root string) 
 	if err != nil {
 		return chatwire.Posted{}, err
 	}
-	return c.PostReviewed(ctx, id, text, key, root, expected)
+	return c.PostReviewed(ctx, id, messaging.PlainText(text), key, root, expected)
 }
 
 // PostReviewed checks the expected audience before a shared post.
-func (c *CanonicalClient) PostReviewed(ctx context.Context, id, text, key, root, expected string) (chatwire.Posted, error) {
+func (c *CanonicalClient) PostReviewed(ctx context.Context, id string, text messaging.ChannelText, key, root, expected string) (chatwire.Posted, error) {
 	if root != "" {
 		page, err := c.Thread(ctx, id, root, "")
 		if err != nil {
@@ -162,15 +162,15 @@ func (c *CanonicalClient) PostReviewed(ctx context.Context, id, text, key, root,
 	if err := c.reviewedAudience(ctx, id, expected); err != nil {
 		return chatwire.Posted{}, err
 	}
-	return c.Client.Post(ctx, immutableChannelRef(id), text, key, root)
+	return c.Client.Post(ctx, immutableChannelRef(id), text.Markdown(), key, root)
 }
 
 // UpdateReviewed checks the reviewed audience before replacing a shared message.
-func (c *CanonicalClient) UpdateReviewed(ctx context.Context, id, message, text, expected string) error {
+func (c *CanonicalClient) UpdateReviewed(ctx context.Context, id, message string, text messaging.ChannelText, expected string) error {
 	if err := c.reviewedAudience(ctx, id, expected); err != nil {
 		return err
 	}
-	return c.Update(ctx, immutableChannelRef(id), message, text)
+	return c.Update(ctx, immutableChannelRef(id), message, text.Markdown())
 }
 
 func (c *CanonicalClient) reviewedAudience(ctx context.Context, id, expected string) error {

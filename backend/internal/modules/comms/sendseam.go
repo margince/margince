@@ -204,6 +204,27 @@ const unreachableRecipientReason = "the messaging provider will not deliver to t
 const recipientNotAllowedReason = "the messaging provider lets this sender message only the recipients on its allowed list, " +
 	"and this recipient is not on it. Add them to the list in the provider's settings, or send from a number without one"
 
+// replyWindowClosedReason is what a reply records when the customer last wrote
+// too long ago for the provider to carry it.
+func replyWindowClosedReason(provider string) string {
+	return fmt.Sprintf("the customer's %s reply window closed before the reply went out; reply again once the customer writes", provider)
+}
+
+// recipientRefusalReason words a provider's definite refusal of one recipient.
+// A refused send parks with it. A sent message reported failed later bounces
+// with it, so both say the same thing about the same refusal.
+func recipientRefusalReason(err error, provider string) (string, bool) {
+	switch {
+	case errors.Is(err, connector.ErrRecipientNotAllowed):
+		return recipientNotAllowedReason, true
+	case errors.Is(err, connector.ErrRecipientUnreachable):
+		return unreachableRecipientReason, true
+	case errors.Is(err, connector.ErrOutsideReplyWindow):
+		return replyWindowClosedReason(provider), true
+	}
+	return "", false
+}
+
 // filesNotCarriedReason is what a delivery refused BELOW the carriage gate
 // records — the connector honouring its own bounds when its declaration and its
 // send path disagree, or the read seam refusing an aggregate no declared bound

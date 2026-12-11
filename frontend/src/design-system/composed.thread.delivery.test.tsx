@@ -66,6 +66,17 @@ describe("our chat reply in a thread", () => {
     ).toBeTruthy();
   });
 
+  it("says a reply the provider took and later could not deliver was not delivered, and why", () => {
+    chat({ state: "bounced", reason_code: "undelivered" });
+    expect(
+      screen.getByText(
+        en["timeline.thread.bouncedTo"].replace("{who}", "Dũng"),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(en["deliveryReason.undelivered"])).toBeTruthy();
+    expect(screen.queryByText(en["deliveryReason.bounced"])).toBeNull();
+  });
+
   it("says a reply still waiting for its send is waiting, with no reason", () => {
     chat({ state: "pending" });
     expect(

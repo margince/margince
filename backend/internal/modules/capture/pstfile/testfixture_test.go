@@ -26,6 +26,7 @@ type wmsg struct {
 	rcpts                               []wrcpt
 	atts                                []watt
 	latin1                              bool
+	cpid                                int // message code page, 1252 when zero
 }
 
 type wfolder struct {
@@ -146,7 +147,11 @@ func (w *pstWriter) writeFolder(f *wfolder, nid, parent uint32, seq *ids) {
 }
 
 func (w *pstWriter) writeMessage(m *wmsg, nid, parent uint32) {
-	props := []wprop{pUni(0x001A, "IPM.Note"), pInt(propCPID, 1252)}
+	cp := 1252
+	if m.cpid != 0 {
+		cp = m.cpid
+	}
+	props := []wprop{pUni(0x001A, "IPM.Note"), pInt(propCPID, uint32(cp))}
 	str := func(id uint16, s string) {
 		if s == "" {
 			return
@@ -248,6 +253,7 @@ func (w *pstWriter) btree(ptype byte, entries [][]byte, leafSize int) bref {
 		}
 		p[488], p[489], p[490], p[491] = byte(len(group)), byte(pageBody/size), byte(size), byte(level)
 		p[496], p[497] = ptype, ptype
+		copy(p[500:], u32(blockCRC(p[:496])))
 		copy(p[504:], u64(uint64(ib)))
 		w.buf = append(w.buf, p...)
 		key := make([]byte, 8)

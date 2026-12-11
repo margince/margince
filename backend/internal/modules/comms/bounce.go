@@ -149,19 +149,7 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 			return fmt.Errorf("comms: recording the bounce: %w", err)
 		}
 		marked = true
-
-		// action "update": the ledger's verb list is closed, and a bounce IS an
-		// update to the delivery's record — the evidence carries what changed.
-		auditID, err := storekit.AuditEvent(ctx, tx, "update", "activity", activityID.UUID,
-			map[string]any{"bounce": map[string]any{"message_id": report.MessageID, "kind": string(report.Kind), "reason": reason}})
-		if err != nil {
-			return err
-		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventCommsDeliveryBounced{
-			MessageId: report.MessageID,
-			Kind:      crmcontracts.PublicEventCommsDeliveryBouncedKind(report.Kind),
-			Reason:    reasonPtr(reason),
-		}); err != nil {
+		if err := auditBounceTx(ctx, tx, activityID, report.MessageID, report.Kind, reason); err != nil {
 			return err
 		}
 		// ONLY A HARD BOUNCE stops the address. A soft one is a full mailbox or
@@ -178,6 +166,25 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 		return s.stopIfHard(ctx, tx, report, id)
 	})
 	return marked, err
+}
+
+// auditBounceTx writes the audit row and the bounced event of one marked
+// delivery, on the transaction that marked it. Mail and chat bounces both call it.
+func auditBounceTx(
+	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, messageID string, kind connector.BounceKind, reason string,
+) error {
+	// The ledger's verb list is closed, and a bounce is an update to the
+	// delivery's record. The evidence carries what changed.
+	auditID, err := storekit.AuditEvent(ctx, tx, "update", "activity", activityID.UUID,
+		map[string]any{"bounce": map[string]any{"message_id": messageID, "kind": string(kind), "reason": reason}})
+	if err != nil {
+		return err
+	}
+	return storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventCommsDeliveryBounced{
+		MessageId: messageID,
+		Kind:      crmcontracts.PublicEventCommsDeliveryBouncedKind(kind),
+		Reason:    reasonPtr(reason),
+	})
 }
 
 // stopVerifiedHard stops an address whose report named a message this
