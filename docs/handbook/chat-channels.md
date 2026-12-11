@@ -69,7 +69,7 @@ A link saved as **Milestones only** before posts **Important changes** now. A ch
 version requires a new review.
 
 An email or a WhatsApp message on the record is never posted as its text. The post is a short summary of
-what happened and why it matters, with a link to the message's entry in History. Greetings, signatures,
+what happened and why it matters. Select **Written by Margince** beneath the summary to open that message’s entry in History. In a post with several updates, each footer opens its own entry. Greetings, signatures,
 contact details, legal notes and quoted old mail are left out. The summary keeps dates, conditions and
 "no" answers. A request stays a request until the message says yes.
 

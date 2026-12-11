@@ -35,6 +35,18 @@ Reinstall after changing app permissions. A successful send does not prove reply
 5. Add the app separately to each private or shared channel you intend to link. Installation in the parent team does not grant access to those channels.
 6. Connect a personal Teams account, then link an existing channel. Create channels and manage their members in Teams. Review the complete audience before enabling automatic CRM posts.
 
+### Set the callback addresses
+
+In the Azure Bot resource, enable the Microsoft Teams channel. Under **Configuration**, set the messaging endpoint to the event address shown in Margince. Its path is `/v1/channel-events/teams/bot`. In the Entra app registration, add the personal Messenger callback as a **Web** redirect URI. Its path is `/v1/messenger/teams/callback`.
+
+For a localhost test, Microsoft needs a public HTTPS route to the bot endpoint. If the tunnel address changes, update the Azure Bot configuration. A localhost redirect can return the tester’s browser to Margince on the same machine. For customer use, set the callback addresses on a stable host and use a Margince web address that channel members can open. A History link to localhost opens the reader’s own machine.
+
+### Make the app available to a customer
+
+Publishing to your organization's Teams catalog makes the package available there. For a private customer deployment, the customer's Teams administrator can upload a package configured for that deployment, allow it under their policies and install it in the intended team. Public Teams Store distribution requires Microsoft approval. See [Microsoft’s Teams app publishing guide](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/apps-publish-overview).
+
+Check sign-in and consent in the customer's Microsoft directory. A registration that accepts accounts only in your organization cannot sign in a user from another directory for personal Messenger. Verify the customer team's bot installation and channel access in Margince before enabling posts.
+
 Teams message notifications can be unavailable even when channel reads work. Margince continues polling in that case. An outside or unknown audience blocks automatic sharing; channel access alone does not grant permission to disclose a CRM record.
 
 The manifest and membership requirements follow [Microsoft's channel app guidance](https://learn.microsoft.com/en-us/microsoftteams/platform/build-apps-for-shared-private-channels). Slack's distribution limits are described in its [history rate-limit notice](https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps/).
@@ -42,5 +54,9 @@ The manifest and membership requirements follow [Microsoft's channel app guidanc
 ## Check the connection
 
 Use test conversations before enabling automatic sharing. Confirm the sender, a direct message, a group, replies, member changes, a file-only message, reconnect and revoked access. Check that a denied channel leaves other channels working, and that switching service rejects an old consent callback.
+
+For channel sync, file a decision with a deadline from the test channel into the linked record. File the same message again and check that History contains one note. Send a long inbound email to the record with a decision, deadline and quoted earlier correspondence. Check that the channel summary keeps the decision and deadline. Select **Written by Margince** from the channel and verify that it opens that email in History.
+
+To retire a test channel, unlink its record and delete the channel in Teams. Keeping the app in the catalog allows it to be installed again. Restore any temporary upload policy assignments once testing is complete.
 
 Local HTTP fixtures cover provider responses without accounts. They do not replace these checks against the registered apps. Keep automatic sharing off until the intended audience and access have been checked.
