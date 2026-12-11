@@ -4,10 +4,15 @@
 package whatsappedge_test
 
 import (
+	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/whatsappedge"
@@ -52,5 +57,33 @@ func TestTheChallengeNamesTheNumberWhoseTokenMatched(t *testing.T) {
 	query.Set("hub.verify_token", "token-three")
 	if _, matched, err := receiver.Challenge(context.Background(), query); !errors.Is(err, capture.ErrWhatsAppEventRejected) || matched != ids.Nil {
 		t.Errorf("an unknown token answered %v, %v; want the rejection and no number", matched, err)
+	}
+}
+
+// A read receipt for our own number is no item of another number. It is skipped
+// without the foreign-number line, which reads as a misrouted delivery.
+func TestADeliveryStatusOfAConnectedNumberIsNotLoggedAsAnotherNumbers(t *testing.T) {
+	var logged bytes.Buffer
+	receiver := &whatsappedge.Receiver{
+		Endpoints: fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:       slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug})),
+	}
+	body := []byte(`{"object":"whatsapp_business_account","entry":[{"id":"waba","changes":[{"field":"messages","value":` +
+		`{"messaging_product":"whatsapp","metadata":{"display_phone_number":"1","phone_number_id":"p1"},` +
+		`"statuses":[{"id":"wamid.B","status":"read","timestamp":"1764000300","recipient_id":"491701234567"}]}}]}]}`)
+	mac := hmac.New(sha256.New, []byte("app-secret"))
+	mac.Write(body)
+	receipt, err := receiver.Receive(context.Background(), body, "sha256="+hex.EncodeToString(mac.Sum(nil)))
+	if err != nil {
+		t.Fatalf("Receive: %v", err)
+	}
+	if receipt.Stored != 0 || receipt.Skipped != 1 {
+		t.Errorf("receipt = %+v, want the status skipped and nothing stored", receipt)
+	}
+	if strings.Contains(logged.String(), "no message of a number") {
+		t.Errorf("a status of the connected number was logged as another number's item:\n%s", logged.String())
+	}
+	if !strings.Contains(logged.String(), "delivery statuses") {
+		t.Errorf("the skipped status was not logged as a status:\n%s", logged.String())
 	}
 }

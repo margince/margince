@@ -16,16 +16,18 @@ import {
   useListQuery,
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
-import { lastActivityColumn, ownerColumn } from "../../components/recordlist";
-import { Badge, EmptyState } from "../../design-system/atoms";
-import { Heading } from "../../design-system/heading";
+import {
+  EmptyCreateLink,
+  lastActivityColumn,
+  ownerColumn,
+} from "../../components/recordlist";
+import { Badge } from "../../design-system/atoms";
 import { ABSENT } from "../../format/absent";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import { PROJECTS_INITIAL_SORT } from "../../lib/listopenings";
 import { unwrap } from "../../lib/problem";
-import { useSavedViews } from "../../lib/savedviews.queries";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   SavedViewsFailure,
@@ -139,11 +141,7 @@ export function ProjectKeyTag({
   );
 }
 
-/**
- * The create affordance, shared by the list's header and its first-run plate.
- * One element rather than two renderings, so the dialog behind both is the
- * same dialog with the same fields.
- */
+/** The list header's create verb; `#/projects/new` opens its form. */
 function NewProjectAction({ open }: Readonly<{ open: boolean }>) {
   const t = useT();
   const form = useProjectCreateForm();
@@ -175,7 +173,6 @@ export function ProjectsScreen({
   const pageName = usePageName("projects");
   const { locale } = useLocale();
   const readerZone = useViewerZone();
-  const views = useSavedViews("projects");
   const savedViews = useSavedViewTabs("projects");
   const ownerChips = useOwnerChips();
   const state = useListQuery<Project>({
@@ -184,45 +181,7 @@ export function ProjectsScreen({
     fetchPage: fetchProjectsPage,
     readsAtOffset: { rowKey: (project) => project.id },
   });
-  // Held back until the first page has answered: the first-run plate below
-  // mounts its own copy of this verb, and a button pressed in the table's
-  // header a moment before the plate replaces it would open a dialog the
-  // swap throws away.
-  const createAction = !state.isPending && (
-    <NewProjectAction open={startCreating} />
-  );
-  // First run: nothing exists and nothing narrows the list. It waits for the
-  // views read, since a saved view is reachable only from the rail.
-  const firstRun =
-    !state.isPending &&
-    !state.isError &&
-    views.isSuccess &&
-    savedViews.length === 0 &&
-    state.rows.length === 0 &&
-    state.query.q === "" &&
-    !state.query.includeArchived &&
-    Object.keys(state.query.filters).length === 0;
-
-  if (firstRun) {
-    return (
-      <div className="wrap">
-        {/* The page's own name, at the size and the level the populated arm
-            prints it at inside the table's header. The shell prints none on
-            this screen — Projects heads itself (SELF_HEADED_SCREENS), which the
-            table's `title` below honours — so without this the plate REPLACED
-            the page's name instead of standing under it and the route carried
-            no h1 at all. A first run is exactly when a reader most needs to be
-            told where they are. */}
-        <Heading size="xlarge" className="projects-title t-display">
-          {pageName}
-        </Heading>
-        <EmptyState title={t("project.emptyTitle")} action={createAction}>
-          <p>{t("project.emptyBody")}</p>
-          <p>{t("project.emptyKey")}</p>
-        </EmptyState>
-      </div>
-    );
-  }
+  const createAction = <NewProjectAction open={startCreating} />;
 
   return (
     <div className="wrap">
@@ -232,6 +191,13 @@ export function ProjectsScreen({
         state={state}
         unit="unit.projects"
         action={createAction}
+        emptyAction={
+          <EmptyCreateLink
+            screen="projects"
+            requires={{ object: "project", action: "create" }}
+            label={t("project.new")}
+          />
+        }
         columns={[
           {
             key: "name",

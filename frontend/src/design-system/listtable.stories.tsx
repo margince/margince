@@ -11,6 +11,7 @@ import { browserZone } from "../format/timezone";
 import { useLocale } from "../i18n";
 import { playOpenViewStep } from "../testing/listview.play";
 import { phoneRow } from "../testing/phonerow";
+import { AppLink } from "./applink";
 import { Badge, Button, OverflowMenu } from "./atoms";
 import { Avatar } from "./avatar";
 import type { ListChip } from "./listsurface";
@@ -138,6 +139,8 @@ function Surface({
   rows,
   columns: shownColumns = columns,
   noAction = false,
+  initialSearch = "",
+  initialChosen = {},
   ...rest
 }: Readonly<{
   rows: Company[];
@@ -147,6 +150,11 @@ function Surface({
   columns?: ListColumn<Company>[];
   pending?: boolean;
   problem?: ReactNode;
+  withheld?: ReactNode;
+  emptyAction?: ReactNode;
+  /** The search and the filters the story opens on. */
+  initialSearch?: string;
+  initialChosen?: Record<string, string>;
   hasMore?: boolean;
   hideShortChrome?: boolean;
   /** Leaves the header verb out, for the stories of a list inside a settings card. */
@@ -159,9 +167,9 @@ function Surface({
   page?: number;
   onPage?: (next: number) => void;
 }>) {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [sort, setSort] = useState("display_name");
-  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [chosen, setChosen] = useState<Record<string, string>>(initialChosen);
   const [view, setView] = useState(0);
 
   const needle = search.trim().toLowerCase();
@@ -296,15 +304,15 @@ export const Pending: Story = {
   render: () => <Surface rows={[]} pending />,
 };
 
-// The read failed. Same rule as pending: the surface stays, the body carries
-// the reason and whatever retry the caller supplies.
+// The read failed. The surface stays and the body says it once, with the
+// caller's Retry; no count or pager stands over the rows that did not come.
 export const Failed: Story = {
   render: () => (
     <Surface
       rows={[]}
       problem={
         <>
-          <p>Couldn't load this view.</p>
+          <p>Companies did not load.</p>
           <Button>Retry</Button>
         </>
       }
@@ -312,11 +320,49 @@ export const Failed: Story = {
   ),
 };
 
+// The reader may not read this list: its sentence alone, with no tab, dial,
+// count or pager, since none of them could change that.
+export const Withheld: Story = {
+  render: () => (
+    <Surface
+      rows={[]}
+      withheld="Your role cannot read companies. An administrator can grant access."
+    />
+  ),
+};
+
 // Nothing exists yet, which is not the same as nothing matching: this copy does
-// not offer to clear filters, because there are none to clear. Search or filter
-// the Default story down to nothing to see the other empty state.
+// not offer to clear filters, because there are none to clear.
 export const Empty: Story = {
   render: () => <Surface rows={[]} />,
+};
+
+// Nothing yet, with the screen's own create verb after the sentence.
+export const EmptyWithAVerb: Story = {
+  render: () => (
+    <Surface
+      rows={[]}
+      emptyAction={
+        <AppLink className="lt-linkish" href="#/companies/new">
+          New company
+        </AppLink>
+      }
+    />
+  ),
+};
+
+// Nothing matches the chosen filters: the sentence says so and Clear filters
+// undoes them.
+export const NoMatchFilters: Story = {
+  render: () => (
+    <Surface rows={companies(12)} initialChosen={{ industry: "Mining" }} />
+  ),
+};
+
+// Nothing matches the search alone: the sentence quotes it and Clear search
+// empties the box.
+export const NoMatchSearch: Story = {
+  render: () => <Surface rows={companies(12)} initialSearch="zzqxv" />,
 };
 
 // The caller's own note under that line, for an emptiness only the screen can

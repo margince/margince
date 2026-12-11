@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -157,7 +158,10 @@ func TestDispatchParksNamingTheRecipientWhenTheProviderRefusesToDeliverToThem(t 
 	if got != OutcomeParked {
 		t.Fatalf("outcome = %v, want OutcomeParked — no retry reaches a recipient the provider refuses", got)
 	}
-	if !strings.Contains(store.parked, "recipient") || !strings.Contains(store.parked, "blocked") {
+	if code := deliveryreason.Code(store.parked); code != deliveryreason.RecipientRefused {
+		t.Errorf("parked as %q (%s), want %s", store.parked, code, deliveryreason.RecipientRefused)
+	}
+	if !strings.Contains(store.parked, "recipient") || !strings.Contains(store.parked, "will not deliver") {
 		t.Errorf("park reason %q does not tell the operator that the recipient is the cause", store.parked)
 	}
 	// The credential wording is what this park must NOT reuse: rotating a
@@ -169,6 +173,26 @@ func TestDispatchParksNamingTheRecipientWhenTheProviderRefusesToDeliverToThem(t 
 	// make the NEXT attempt park as an unknown outcome has to be retracted.
 	if store.cleared != 1 {
 		t.Errorf("the in-flight marker was cleared %d time(s), want 1 — the provider gave a definite answer", store.cleared)
+	}
+}
+
+// A sender limited to a list of recipients, such as a test number, parks with
+// the reason that names the list. The customer blocked nobody, and the list is
+// what the business edits to let the message through.
+func TestDispatchParksNamingTheListWhenTheSenderMayNotMessageThisRecipient(t *testing.T) {
+	sender := &fakeSender{err: connector.ErrRecipientNotAllowed}
+	store := &fakeStore{delivery: liveDelivery()}
+	d := newTestDispatcher(store, fakeResolver{sender: sender, granted: []string{sendScope}}, &stubConsent{})
+
+	got, _ := dispatch(context.Background(), d, store.delivery.ID)
+	if got != OutcomeParked {
+		t.Fatalf("outcome = %v, want OutcomeParked", got)
+	}
+	if code := deliveryreason.Code(store.parked); code != deliveryreason.RecipientNotAllowed {
+		t.Errorf("parked as %q (%s), want %s", store.parked, code, deliveryreason.RecipientNotAllowed)
+	}
+	if strings.Contains(store.parked, "blocked") {
+		t.Errorf("park reason %q blames the customer for the sender's own list", store.parked)
 	}
 }
 

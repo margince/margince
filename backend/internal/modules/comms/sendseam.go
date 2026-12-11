@@ -196,9 +196,13 @@ const unknownOutcomeReason = "the provider never confirmed whether this message 
 // to address records. It names the RECIPIENT because that is the true cause, and
 // it says what does not help: the two actions an operator would otherwise reach
 // for — retry, and reconnect the channel — are both wasted here.
-const unreachableRecipientReason = "the messaging provider will not deliver to this recipient: " +
-	"they blocked the sender, or their account no longer exists. " +
+const unreachableRecipientReason = "the messaging provider will not deliver to this recipient. " +
 	"Retrying and reconnecting the channel both change nothing — reach them another way"
+
+// recipientNotAllowedReason is what a delivery records when its recipient is
+// missing from the sender's allowed list. A test number has such a list.
+const recipientNotAllowedReason = "the messaging provider lets this sender message only the recipients on its allowed list, " +
+	"and this recipient is not on it. Add them to the list in the provider's settings, or send from a number without one"
 
 // filesNotCarriedReason is what a delivery refused BELOW the carriage gate
 // records — the connector honouring its own bounds when its declaration and its

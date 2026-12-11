@@ -29,6 +29,7 @@ import (
 type Handler struct {
 	Registry *capture.Registry
 	Blob     blobstore.Store
+	Ledger   Ledger
 	Log      *slog.Logger
 
 	Wired    func(w http.ResponseWriter, r *http.Request, op string) bool
@@ -211,7 +212,7 @@ func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provi
 	}()
 	// The upload took time, and a run may have started on the member's file
 	// meanwhile. Store clears the old file only while no run is live, under the lock a start takes.
-	out, err := Store(ctx, h.Blob, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)), func(ctx context.Context, wipe func(context.Context) error) error {
+	out, err := Store(ctx, h.Blob, h.Ledger, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)), func(ctx context.Context, wipe func(context.Context) error) error {
 		return replaceOf(ctx, userID, wipe)
 	})
 	if err != nil {

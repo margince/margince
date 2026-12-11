@@ -13,7 +13,6 @@ import {
   PROJECTS_INITIAL_SORT,
 } from "../../lib/listopenings";
 import type { List } from "../../lib/lists.queries";
-import type { SavedView } from "../../lib/savedviews.queries";
 import { isGroup } from "../../lib/segmentpredicate";
 import { parseParams } from "../../lib/urlstate";
 import {
@@ -43,6 +42,7 @@ import {
   visibleGroups,
   withFound,
 } from "./library";
+import type { SavedView } from "./savedviews.queries";
 
 // The library as data: which rows it holds, where each sits, the order a
 // reader reads them in, and what a cut leaves.

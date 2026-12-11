@@ -49,13 +49,13 @@ Reinstall after changing app permissions. A successful send does not prove reply
 
 In the Azure Bot resource, enable the Microsoft Teams channel. Under **Configuration**, set the messaging endpoint to the event address shown in Margince. Its path is `/v1/channel-events/teams/bot`. In the Entra app registration, add the personal Messenger callback as a **Web** redirect URI. Its path is `/v1/messenger/teams/callback`.
 
-For a localhost test, Microsoft needs a public HTTPS route to the bot endpoint. If the tunnel address changes, update the Azure Bot configuration. A localhost redirect can return the tester’s browser to Margince on the same machine. For customer use, set the callback addresses on a stable host and use a Margince web address that channel members can open. A History link to localhost opens the reader’s own machine.
+For a localhost test, Microsoft needs a public HTTPS route to the bot endpoint. Margince builds both addresses from `MARGINCE_API_BASE_URL`, or from `MARGINCE_PUBLIC_BASE_URL` when it is not set. If that base is the tunnel, update both the Azure Bot messaging endpoint and the Entra redirect each time the tunnel address changes. To keep a localhost redirect, set the base to localhost and enter the bot endpoint with the tunnel host in place of localhost. For customer use, set the callback addresses on a stable host and use a Margince web address that channel members can open. A History link to localhost opens the reader’s own machine.
 
 ### Make the app available to a customer
 
-Publishing to your organization's Teams catalog makes the package available there. For a private customer deployment, the customer's Teams administrator can upload a package configured for that deployment, allow it under their policies and install it in the intended team. Public Teams Store distribution requires Microsoft approval. See [Microsoft’s Teams app publishing guide](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/apps-publish-overview).
+Publishing to your own tenant's Teams app catalog makes the package available there. For a private customer deployment, the customer's Teams administrator can upload a package configured for that deployment, allow it under their policies and install it in the intended team. Public Teams Store distribution requires Microsoft approval. See [Microsoft’s Teams app publishing guide](https://learn.microsoft.com/en-us/microsoftteams/platform/concepts/deploy-and-publish/apps-publish-overview).
 
-Check sign-in and consent in the customer's Microsoft directory. A registration that accepts accounts only in your organization cannot sign in a user from another directory for personal Messenger. Verify the customer team's bot installation and channel access in Margince before enabling posts.
+Check sign-in and consent in the customer's Microsoft directory. A registration that accepts accounts only in your own Microsoft directory cannot sign in a user from another directory for personal Messenger. Verify the customer team's bot installation and channel access in Margince before enabling posts.
 
 Teams message notifications can be unavailable even when channel reads work. Margince continues polling in that case. An outside or unknown audience blocks automatic sharing; channel access alone does not grant permission to disclose a CRM record.
 
@@ -65,9 +65,9 @@ The manifest and membership requirements follow [Microsoft’s channel app guida
 
 Use test conversations before enabling automatic sharing. Confirm the sender, a direct message, a group, replies, member changes, a file-only message, reconnect and revoked access. Check that a denied channel leaves other channels working, and that switching service rejects an old consent callback.
 
-For channel sync, file a decision with a deadline from the test channel into the linked record. File the same message again and check that History contains one note. Send a long inbound email to the record with a decision, deadline and quoted earlier correspondence. Check that the channel summary keeps the decision and deadline. Select **Written by Margince** from the channel and verify that it opens that email in History.
+For channel sync, select **Preview and enable posts** on the linked record first, then **Enable CRM updates**. Do this for the Slack and the Teams test channel. A new channel link has posts turned off, so an email cannot reach the channel before this step. Then file a decision with a deadline from the test channel into the linked record. File the same message again and check that History contains one note. Send a long inbound email to the record with a decision, deadline and quoted earlier correspondence. Check that the channel summary keeps the decision and deadline. Select **Written by Margince** from the channel and verify that it opens that email in History.
 
-For a Slack test, use **Create a channel** in Margince, confirm the new channel is private and check its members. Test **Link an existing channel** separately. Enable reviewed posts in the private test channel before testing email delivery.
+For a Slack test, use **Create a channel** in Margince, confirm the new channel is private and check its members. Test **Link an existing channel** separately.
 
 To retire a test channel, unlink its record, then archive the disposable channel in Slack or delete it in Teams. Keeping the app in the catalog allows it to be installed again. Restore any temporary upload policy assignments once testing is complete.
 

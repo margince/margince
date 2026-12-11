@@ -248,6 +248,7 @@ func (w *pstWriter) btree(ptype byte, entries [][]byte, leafSize int) bref {
 		}
 		p[488], p[489], p[490], p[491] = byte(len(group)), byte(pageBody/size), byte(size), byte(level)
 		p[496], p[497] = ptype, ptype
+		copy(p[500:], u32(blockCRC(p[:496])))
 		copy(p[504:], u64(uint64(ib)))
 		w.buf = append(w.buf, p...)
 		key := make([]byte, 8)
