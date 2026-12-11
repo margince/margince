@@ -169,7 +169,7 @@ WhatsApp and Zalo capture supported customer messages and native-app replies. Ph
 
 A photo shows under its message, a voice message has a button to start it, and any other file is a card you can open. A voice message that cannot be started, such as one kept before Margince could tell its kind, is a card too.
 
-A photo or voice message comes with no name. Margince names it by its kind and the second it was sent, in the **Company time zone**, such as `Photo 2026-12-11 08-45-30.jpg`. A later file in the same message adds its place, such as `(2)`, before the dot. On the **Documents** tab a photo shows as a small picture.
+A photo or voice message most often comes with no name. Then Margince names it by its kind and the second it was sent, in the **Company time zone**, such as `Photo 2026-12-11 08-45-30.jpg`. A later file in the same message adds its place, such as `(2)`, before the dot. On the **Documents** tab a photo shows as a small picture.
 Also called: WhatsApp photos, Zalo documents, missing attachment.
 
 ### How does a message find an existing customer?
