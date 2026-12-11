@@ -8,8 +8,7 @@ surface is the contract (`backend/api/crm.yaml`, `/channel-connections*`).
 
 For the side that takes messages in (the connector seam, the one Sink, how the credential is kept), read
 [explanation/capture-connectors.md](../explanation/capture-connectors.md). For the side that sends (the
-staging row, the gates, the dispatcher), read
-[explanation/outbound-messaging.md](../explanation/outbound-messaging.md).
+staging row, the gates, the dispatcher), read [explanation/outbound-messaging.md](../explanation/outbound-messaging.md).
 
 > **One company per installation.** One installation serves one company, and the server works out which
 > one on its own, so nothing you do here picks a tenant. `channel_connection` has no tenant column at all,
@@ -238,8 +237,9 @@ the handbook page. This section is for those who run Margince.
   `capture.shared_posture_allowed`. Messages filed before the change keep their audience.
 - A reader-team member can reply from Margince through the account's link, within 24 hours of the last message from
   the customer; `connector.AllowChannelSend` decides. A refusal answers `422` with `business_reply_not_reader`,
-  `_needs_human`, `_no_reply_right` (the owner did not let the bot reply), `_window_closed` or `_account_offline`. A
-  forward kept under its source key answers `conversation_capture_only`. An agent's staging check refuses it the same way.
+  `business_reply_needs_human`, `business_reply_no_reply_right` (the owner did not let the bot reply),
+  `business_reply_window_closed` or `business_reply_account_offline`. A forward kept under its source key answers
+  `conversation_capture_only`. An agent's staging check refuses it the same way.
 - Besides a reply from the reader team, the account sends a question into a thread: it asks a confirmed
   member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply. A refused credential is shown as needing a new connection.
   `connector.AllowChannelSend` decides both kinds.

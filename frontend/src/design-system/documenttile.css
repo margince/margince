@@ -192,6 +192,10 @@
   inset: auto;
   z-index: 1;
 }
+/* The stamp only marks the kind, so a press on it still opens the file. */
+.board-doc-row .board-doc-kind {
+  pointer-events: none;
+}
 
 .board-doc-row .board-doc-body {
   flex: 1 1 0;

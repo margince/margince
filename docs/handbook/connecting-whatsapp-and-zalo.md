@@ -167,7 +167,7 @@ Also called: bot reply refused, held channel reply, Telegram reply blocked.
 ### Which messages and files are kept?
 WhatsApp and Zalo capture supported customer messages and native-app replies. Photos and files are downloaded within the capture limits; a missing file or one over the size limit leaves a notice beside the message. Content the provider cannot read here can appear as a file note. Group chats and old-chat imports are outside these capture steps. Check the file types your team uses during setup.
 
-A photo shows under its message, a voice message has a button to start it, and any other file is a card you can open. If your browser cannot start a voice message, it is a card too.
+A photo shows under its message, a voice message has a button to start it, and any other file is a card you can open. A voice message that cannot be started, such as one kept before Margince could tell its kind, is a card too.
 
 A photo or voice message comes with no name. Margince names it by its kind and the second it was sent, in the **Company time zone**, such as `Photo 2026-12-11 08-45-30.jpg`. A later file in the same message adds its place, such as `(2)`, before the dot. On the **Documents** tab a photo shows as a small picture.
 Also called: WhatsApp photos, Zalo documents, missing attachment.

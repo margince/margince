@@ -94,9 +94,47 @@ describe("the files of a chat message in a thread", () => {
     expect(screen.getByRole("link", { name: /logo\.svg/ })).toBeTruthy();
   });
 
+  it("keeps a bracketed caption that is not a kind", () => {
+    thread({ subject: "Hỏi giá", body: "[urgent]", messageFiles: [photo] });
+    expect(screen.getAllByText("[urgent]").length).toBeGreaterThan(0);
+  });
+
   it("shows no file of a message the reader may not read", () => {
     thread({ withheld: true, messageFiles: [photo] });
     expect(screen.queryByRole("img", { name: "photo.jpg" })).toBeNull();
+  });
+});
+
+describe("the files of a chat message outside any thread", () => {
+  it("shows a captured chat's screenshot on its own row", () => {
+    render(
+      <LocaleProvider initial="en">
+        <GroupedTimelineList
+          zone={browserZone()}
+          groups={[
+            {
+              id: "shot",
+              kind: "single",
+              partial: false,
+              entries: [
+                {
+                  id: "shot",
+                  kind: "message",
+                  title: "Chat",
+                  atIso: "2026-12-11T08:45:00Z",
+                  atPrecision: "instant",
+                  provenance: { kind: "human" },
+                  body: "[image]",
+                  messageFiles: [photo],
+                },
+              ],
+            },
+          ]}
+        />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("img", { name: "photo.jpg" })).toBeTruthy();
+    expect(screen.queryByText("[image]")).toBeNull();
   });
 });
 
@@ -106,6 +144,8 @@ describe("isFilePlaceholder", () => {
     ["[voice message]", true],
     [" [file] ", true],
     ["[image] see this", false],
+    ["[urgent]", false],
+    ["[sticker]", true],
     ["Chào bạn", false],
     ["", false],
   ])("%j → %s", (body, want) => {

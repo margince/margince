@@ -186,7 +186,7 @@ the seat can reply from Margince within 48 hours after the customer's last messa
 Zalo reports the sent reply back as an OA message, and capture files that copy onto the reply. The worker keeps the files of a
 message. It downloads them over https, from the hosts in `DefaultMediaHosts`
 ([`zalo/download.go`](../../backend/internal/modules/capture/zalo/download.go)) only, and it checks each redirect.
-A file from any other host is not kept, and the worker logs the host. The limits are 25 MiB for
+A file from any other host is not kept. The worker logs the link's own host, which may have redirected to the refused one. The limits are 25 MiB for
 a file, 20 files and 50 MiB for a message. A file that is too large, is refused, fails its checksum, or stays
 unavailable after retries is not kept. The message is still filed with a note that the file was not kept, as for
 mail. A caption stays the message text. A connection disconnected between storing and filing, or a customer erased

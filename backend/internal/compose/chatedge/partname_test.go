@@ -38,6 +38,7 @@ func TestAnUnnamedFileIsNamedByItsKindAndSendTime(t *testing.T) {
 		{"a type with no kind", MediaRef{}, "application/octet-stream", 1, time.UTC, "File 2026-12-11 01-45-30"},
 		{"a name of dots only", MediaRef{Name: ".."}, "image/gif", 1, time.UTC, "Photo 2026-12-11 01-45-30.gif"},
 		{"the sender's own name", MediaRef{Name: "bao-gia.pdf"}, "application/pdf", 1, hcm, "bao-gia.pdf"},
+		{"a sender's name that reads like the position name", MediaRef{Name: "attachment-1", Ordinal: 1}, "application/pdf", 1, hcm, "attachment-1"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

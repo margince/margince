@@ -41,12 +41,33 @@ export function isPictureType(type: string | null | undefined): boolean {
 }
 
 // A chat network files a wordless message as its kind in brackets: "[image]",
-// "[voice message]". Beside the file itself it says nothing.
-const KIND_PLACEHOLDER = /^\[[\p{L} _-]+\]$/u;
+// "[voice message]". Beside the file itself it says nothing. A caption such as
+// "[urgent]" is the sender's words, so only the kinds capture writes match. A
+// kind missing here only leaves its placeholder in view.
+const KIND_PLACEHOLDERS: ReadonlySet<string> = new Set([
+  "animation",
+  "attachment",
+  "audio",
+  "document",
+  "file",
+  "gif",
+  "image",
+  "photo",
+  "sticker",
+  "video",
+  "video note",
+  "voice",
+  "voice message",
+]);
 
 /** Whether a message's text only names the kind of file it carried. */
 export function isFilePlaceholder(body: string): boolean {
-  return KIND_PLACEHOLDER.test(body.trim());
+  const trimmed = body.trim();
+  return (
+    trimmed.startsWith("[") &&
+    trimmed.endsWith("]") &&
+    KIND_PLACEHOLDERS.has(trimmed.slice(1, -1))
+  );
 }
 
 /**

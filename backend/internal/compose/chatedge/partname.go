@@ -59,8 +59,10 @@ var declaredExtensions = map[string]string{
 // installation's zone. A later file of the message adds its place:
 // "Photo 2026-12-11 08-45-12 (2).jpg".
 func partName(ref MediaRef, sniffed string, sent time.Time, zone *time.Location, place int) string {
-	fallback := extension.SafeFilename("", ref.Ordinal)
-	if named := extension.SafeFilename(ref.Name, ref.Ordinal); named != fallback || sent.IsZero() {
+	// Only a name SafeFilename discards falls back to the ordinal, so a usable
+	// name, even "attachment-1", reads the same at any ordinal.
+	named := extension.SafeFilename(ref.Name, ref.Ordinal)
+	if named == extension.SafeFilename(ref.Name, ref.Ordinal+1) || sent.IsZero() {
 		return named
 	}
 	name := []string{unnamedWord(ref.Kind, sniffed), sent.In(zone).Format("2006-01-02 15-04-05")}
