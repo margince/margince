@@ -85,9 +85,9 @@ function Lines() {
   );
 }
 
-// A deal card's close line in each state: the day an open deal is expected to
-// close, with the year only when it is not this one, and the day a decided
-// deal closed. An open deal with no day draws nothing.
+// A deal card's close line in each state. An open deal shows its expected day,
+// with the year only when it is not this one. A decided deal shows the day it
+// closed, and an open deal with no day draws nothing.
 const meta: Meta<typeof DealCardClose> = {
   title: "Components/Text and data display/Deal card close line",
   component: DealCardClose,

@@ -12,8 +12,8 @@ type Deal = Readonly<{ id: string }>;
 
 const none = () => null;
 
-// A sortable name, a sortable figure, a plain column, a long label at the
-// narrowest width a drag allows, and the row menu, whose header is only read.
+// Sortable and plain columns, and the row menu, whose header is only read.
+// The long label sits at the narrowest width a drag allows.
 const COLUMNS: readonly (ListColumn<Deal> & { width: number })[] = [
   { key: "name", header: "Name", sort: "name", cell: none, width: 220 },
   {
@@ -75,7 +75,7 @@ function HeaderRow({ initial }: Readonly<{ initial: string }>) {
 }
 
 // The header row of a list table. Only a column with a server sort field is a
-// button; the sorted one shows its arrow, and a label wider than its column
+// button, and the sorted one shows its arrow. A label wider than its column
 // ends in "…".
 const meta = {
   title: "Components/Text and data display/List table header",
