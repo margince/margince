@@ -342,8 +342,8 @@ func referenceKeyFromItsOwner(t *testing.T, e *integration.Env, kind storedobjec
 			  INSERT INTO capture_connection (user_id, provider, status, credential_ref)
 			  VALUES ($1, 'gmail', 'connected', 'vault:test')
 			  RETURNING id)
-			INSERT INTO capture_backfill (connection_id, window_months, after_date, status, source)
-			SELECT conn.id, 12, DATE '2025-07-01', 'queued', jsonb_build_object('file', $2::text) FROM conn`,
+			INSERT INTO capture_backfill (connection_id, after_date, status, source)
+			SELECT conn.id, DATE '2025-07-01', 'queued', jsonb_build_object('file', $2::text) FROM conn`,
 			e.Rep1, key)
 	default:
 		t.Fatalf("kind %q has no owning row in this test, so the sweep's answer about it is "+
