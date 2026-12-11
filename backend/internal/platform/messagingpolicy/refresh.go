@@ -57,7 +57,7 @@ type SourceFinding struct {
 	// Detail is the size of the text read, or why none was.
 	Detail string
 
-	digest string
+	digest, versionsDigest string
 }
 
 // SourceReport is one policy folder's refresh.
@@ -79,7 +79,7 @@ func RefreshSources(ctx context.Context, fsys fs.FS, fetch FetchSource, today ti
 	if err != nil {
 		return SourceReport{}, err
 	}
-	run := sourceRefresh{fetch: fetch, today: elapsed.CalendarDay(today, time.UTC), texts: map[string]sourceText{}}
+	run := sourceRefresh{fetch: fetch, today: elapsed.CalendarDay(today, time.UTC), texts: map[sourceRead]sourceText{}}
 	report := SourceReport{Stamped: map[string][]byte{}}
 	for _, name := range layerNames(unit) {
 		raw, err := fs.ReadFile(fsys, name)
@@ -115,8 +115,14 @@ func layerNames(unit Unit) []string {
 type sourceRefresh struct {
 	fetch FetchSource
 	today time.Time
-	// texts keeps one answer per address, so two layers citing one page agree.
-	texts map[string]sourceText
+	// texts keeps one answer per read, so two layers citing one page agree.
+	texts map[sourceRead]sourceText
+}
+
+// sourceRead is one address read as a law's text, or as its list of versions.
+type sourceRead struct {
+	address string
+	list    bool
 }
 
 type sourceText struct {
@@ -152,8 +158,14 @@ func (r *sourceRefresh) layer(ctx context.Context, name string, raw []byte) ([]S
 			checked = earliest(checked, instrument.CheckedByHand, false)
 		case SourceUnchanged, SourceChanged, SourceFirstRead:
 			compared++
+			stamps := [][2]string{{"text-digest", finding.digest}}
+			if instrument.VersionsURL != "" {
+				stamps = append(stamps, [2]string{"versions-digest", finding.versionsDigest})
+			}
+			stamps = append(stamps, [2]string{"text-fetched", day(r.today)})
 			want.Instruments[i].TextDigest, want.Instruments[i].TextFetched = finding.digest, r.today
-			if lines, err = stampInstrument(lines, i, finding.digest, day(r.today)); err != nil {
+			want.Instruments[i].VersionsDigest = finding.versionsDigest
+			if lines, err = stampInstrument(lines, i, stamps); err != nil {
 				return nil, nil, fmt.Errorf("%s: %w", name, err)
 			}
 		}
@@ -185,48 +197,71 @@ func (r *sourceRefresh) instrument(ctx context.Context, layer string, in instrum
 		finding.Outcome = SourceNone
 		return finding
 	}
-	text := r.read(ctx, finding.Address)
+	text := r.read(ctx, sourceRead{address: finding.Address})
 	if text.err != nil {
 		finding.Outcome, finding.Detail = SourceUnread, text.err.Error()
 		return finding
 	}
 	finding.digest, finding.Detail = text.digest, text.size
-	switch in.TextDigest {
-	case "":
+	if in.TextVersion == textVersionAsPublished {
+		finding.Detail += ", one fixed text"
+	}
+	if in.VersionsURL != "" {
+		list := r.read(ctx, sourceRead{address: in.VersionsURL, list: true})
+		if list.err != nil {
+			finding.Outcome, finding.Detail = SourceUnread, "the version list: "+list.err.Error()
+			return finding
+		}
+		finding.versionsDigest, finding.Detail = list.digest, text.size+", version list "+list.size
+	}
+	// A text that moved is changed, even when its list is read for the first time.
+	switch {
+	case in.TextDigest == "":
 		finding.Outcome = SourceFirstRead
-	case text.digest:
-		finding.Outcome = SourceUnchanged
-	default:
+	case in.TextDigest != text.digest:
 		finding.Outcome = SourceChanged
+	case in.VersionsURL != "" && in.VersionsDigest == "":
+		finding.Outcome = SourceFirstRead
+	case in.VersionsDigest != finding.versionsDigest:
+		finding.Outcome = SourceChanged
+	default:
+		finding.Outcome = SourceUnchanged
 	}
 	return finding
 }
 
-func (r *sourceRefresh) read(ctx context.Context, address string) sourceText {
-	if text, read := r.texts[address]; read {
+func (r *sourceRefresh) read(ctx context.Context, source sourceRead) sourceText {
+	if text, read := r.texts[source]; read {
 		return text
 	}
+	// A list of versions is short, so only a law's text must reach the minimum.
+	// A list in XML or JSON may name its versions in attributes, so only an HTML
+	// page of one is reduced to its text.
+	least, reduce := minSourceText, isMarkup
+	if source.list {
+		least, reduce = 1, isHTML
+	}
 	var text sourceText
-	page, err := r.fetch(ctx, address)
+	page, err := r.fetch(ctx, source.address)
 	if err != nil {
 		text.err = err
 	} else {
-		text.digest, text.size, text.err = digestText(page)
+		text.digest, text.size, text.err = digestText(page, least, reduce)
 	}
-	r.texts[address] = text
+	r.texts[source] = text
 	return text
 }
 
-// digestText answers the SHA-256 of the text a page holds. Markup is reduced
-// to its text, because two fetches of one page differ in scripts and tokens.
-// Another type, such as a PDF, is digested as the bytes it is.
-func digestText(page SourcePage) (digest, size string, err error) {
+// digestText answers the SHA-256 of the text a page holds. A type reduce
+// reports is reduced to its text, because two fetches of one page differ in
+// scripts and tokens. Another type, such as a PDF, is digested as its bytes.
+func digestText(page SourcePage, least int, reduce func(contentType string) bool) (digest, size string, err error) {
 	content := page.Body
 	size = fmt.Sprintf("%d bytes", len(content))
-	if isMarkup(page.ContentType) {
+	if reduce(page.ContentType) {
 		text := webread.StripTags(string(page.Body))
-		if len([]rune(text)) < minSourceText {
-			return "", "", fmt.Errorf("the page holds %d characters of text, too few to be the law", len([]rune(text)))
+		if len([]rune(text)) < least {
+			return "", "", fmt.Errorf("the page holds %d characters of text, too few to read", len([]rune(text)))
 		}
 		content, size = []byte(text), fmt.Sprintf("%d characters", len([]rune(text)))
 	}
@@ -235,6 +270,12 @@ func digestText(page SourcePage) (digest, size string, err error) {
 	}
 	sum := sha256.Sum256(content)
 	return hex.EncodeToString(sum[:]), size, nil
+}
+
+// isHTML reports a web page. An answer that names no type is read as one.
+func isHTML(contentType string) bool {
+	media, _, err := mime.ParseMediaType(contentType)
+	return err != nil || media == "text/html"
 }
 
 // isMarkup reports a type whose text sits between tags. An answer that names

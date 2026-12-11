@@ -7,6 +7,7 @@ instruments:
   - name: "Telecommunicatiewet"
     provision: "art. 11.7"
     source-url: https://wetten.overheid.nl/BWBR0009950/
+    text-version: current
     text-digest: ea590318cd8b94c5ca229583246f5137e8507a853154c5b8b7c8cdc60bb04c2c
     text-fetched: 2026-12-09
 fixtures:

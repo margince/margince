@@ -6,9 +6,11 @@ instruments:
   - name: "Lei n.º 41/2004, de 18 de agosto"
     provision: "art. 13.º-A"
     source-url: https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2004-106523049
+    text-version: current
   - name: "Decreto-Lei n.º 7/2004, de 7 de janeiro"
     provision: "art. 22.º"
     source-url: https://diariodarepublica.pt/dr/detalhe/decreto-lei/7-2004-240775
+    text-version: as-published
 fixtures:
   - finding: objection_route
     triggers: pt/fixtures/advertising-without-objection-route.md

@@ -6,10 +6,12 @@ instruments:
   - name: Unsolicited Electronic Messages Ordinance (Cap. 593)
     provision: "ss. 8 to 10"
     source-url: https://www.elegislation.gov.hk/hk/cap593
+    text-version: current
   - name: "Personal Data (Privacy) Ordinance (Cap. 486), Part 6A"
     effective: 2013-04-01
     provision: "ss. 35C to 35G"
     source-url: https://www.elegislation.gov.hk/hk/cap486
+    text-version: current
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

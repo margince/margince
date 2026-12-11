@@ -6,8 +6,10 @@ instruments:
   - name: "Code de droit économique / Wetboek van economisch recht"
     provision: "art. XII.13"
     source-url: https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel
+    text-version: current
   - name: "Arrêté royal du 4 avril 2003 visant à réglementer l'envoi de publicités par courrier électronique"
     source-url: https://www.ejustice.just.fgov.be/eli/arrete/2003/04/04/2003011238/justel
+    text-version: current
 fixtures:
   - finding: objection_route
     triggers: be/fixtures/advertising-without-objection-route.md

@@ -7,6 +7,7 @@ instruments:
     effective: 2012-10-01
     provision: "arts. 19 and 20"
     source-url: https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021
+    text-version: current
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

@@ -48,8 +48,18 @@ type Instrument struct {
 	// hex. Empty records no refresh.
 	TextDigest string
 
-	// TextFetchedAt is the day TextDigest was taken.
+	// TextFetchedAt is the day TextDigest, and VersionsDigest with it, was
+	// taken.
 	TextFetchedAt time.Time
+
+	// VersionsURL is the publisher's list of the law's versions, read beside a
+	// text address that names one version. A new version leaves that text as
+	// it was, so only the list shows it. Empty states no list.
+	VersionsURL string
+
+	// VersionsDigest is the SHA-256 of the list a refresh last read, in
+	// lower-case hex. Empty records no read of it.
+	VersionsDigest string
 
 	// CheckedByHandAt is the day someone read a source no plain HTTP client
 	// can read. Zero means nobody did, and a refresh fetches the source.
@@ -83,8 +93,11 @@ func (i Instrument) Validate() error {
 // was read. It is a digest with its day and an address, or a check by hand
 // with its reader. A reader may hold a text that has no official address.
 func (i Instrument) validateRefresh() error {
-	if i.TextURL != "" {
-		if err := validateSourceURL(i.TextURL); err != nil {
+	for _, address := range []string{i.TextURL, i.VersionsURL} {
+		if address == "" {
+			continue
+		}
+		if err := validateSourceURL(address); err != nil {
 			return err
 		}
 	}
@@ -100,6 +113,12 @@ func (i Instrument) validateRefresh() error {
 		return errors.New("a source checked by hand states no text address and no text digest")
 	case i.TextDigest != "" && i.SourceURL == "" && i.TextURL == "":
 		return errors.New("a digest is recorded and no source was stated to read")
+	case !validSHA256(i.VersionsDigest):
+		return fmt.Errorf("versions digest %q is not a SHA-256 in lower-case hex", i.VersionsDigest)
+	case i.VersionsDigest != "" && (i.VersionsURL == "" || i.TextDigest == ""):
+		return errors.New("a versions digest is recorded beside its list's address and the text's digest")
+	case byHand && i.VersionsURL != "":
+		return errors.New("a source checked by hand states no version list")
 	}
 	return nil
 }

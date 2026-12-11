@@ -8,6 +8,7 @@ instruments:
     provision: "art. 398"
     source-url: https://eli.gov.pl/eli/DU/2024/1221/ogl
     text-url: https://eli.gov.pl/api/acts/DU/2024/1221/text.pdf
+    text-version: as-published
     text-digest: 6ffec62972a8c37d0533f1459a3b8936965c91fe8f044defb109924ef0e7cca4
     text-fetched: 2026-12-09
 marketing-exceptions: []

@@ -7,6 +7,7 @@ instruments:
   - name: "S.I. No. 336/2011, European Communities (Electronic Communications Networks and Services) (Privacy and Electronic Communications) Regulations 2011"
     provision: "Regulation 13"
     source-url: https://www.irishstatutebook.ie/eli/2011/si/336/made/en/print
+    text-version: as-published
     text-digest: 16ab7fe9dd240388abb7ebfa9189cdf589145e1cf66fdbde1fb7280282993f66
     text-fetched: 2026-12-09
 marketing-exceptions: []

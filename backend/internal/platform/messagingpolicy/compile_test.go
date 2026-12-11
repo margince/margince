@@ -89,7 +89,7 @@ func TestTheSourceIsRefused(t *testing.T) {
 	}
 }
 
-const actA = "instruments: [{name: Act A, provision: §1, source-url: https://example.org/a}]\n"
+const actA = "instruments: [{name: Act A, provision: §1, source-url: https://example.org/a, text-version: current}]\n"
 
 const reviewed = "source-checked: 2026-01-03\nreviewed: 2026-01-04\nreviewer: maintainers\n" + actA
 
@@ -122,7 +122,7 @@ func TestADraftLayerCompilesItsCitations(t *testing.T) {
 func TestAnInstrumentCompilesItsRefreshKeys(t *testing.T) {
 	digest := strings.Repeat("0f", 32)
 	policy, err := Compile(policyFS(country + "instruments:\n" +
-		"  - {name: Act A, source-url: https://example.org/a, text-url: https://example.org/a.pdf, text-digest: " + digest + ", text-fetched: 2026-03-09}\n" +
+		"  - {name: Act A, source-url: https://example.org/a, text-url: https://example.org/a.pdf, text-version: current, text-digest: " + digest + ", text-fetched: 2026-03-09}\n" +
 		"  - {name: Act B, source-url: https://example.org/b, checked-by-hand: 2026-02-20, checked-by: A. Reader}\n"))
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ func TestAnInstrumentCompilesItsRefreshKeys(t *testing.T) {
 	if day(byHand.CheckedByHandAt) != "2026-02-20" || byHand.CheckedBy != "A. Reader" || byHand.TextDigest != "" {
 		t.Errorf("the instrument checked by hand compiled to %+v", byHand)
 	}
-	if _, err := Compile(policyFS(country + "instruments: [{name: Act A, source-url: https://example.org/a, text-digest: " + digest + "}]\n")); err == nil {
+	if _, err := Compile(policyFS(country + "instruments: [{name: Act A, source-url: https://example.org/a, text-version: current, text-digest: " + digest + "}]\n")); err == nil {
 		t.Error("a digest with no fetch day compiled")
 	}
 }
@@ -257,4 +257,35 @@ func hyphenated(name string) string {
 		b.WriteRune(unicode.ToLower(r))
 	}
 	return b.String()
+}
+
+// A refresh compares the text it reads. A new version of a law shows only if
+// the address serves the version in force, or a list of versions is read too.
+func TestAFetchedInstrumentSaysHowANewVersionShows(t *testing.T) {
+	act := func(keys string) string {
+		return country + "instruments: [{name: Act A, source-url: https://example.org/a" + keys + "}]\n"
+	}
+	for name, front := range map[string]string{
+		"an address that serves the version in force": act(", text-version: current"),
+		"a list of versions":                          act(", versions-url: https://example.org/a/versions"),
+		"one fixed text":                              act(", text-version: as-published"),
+		"a check by hand":                             act(", checked-by-hand: 2026-02-20, checked-by: A. Reader"),
+		"no address":                                  country + "instruments: [{name: Act A}]\n",
+	} {
+		if _, err := Compile(policyFS(front)); err != nil {
+			t.Errorf("an instrument with %s was refused: %v", name, err)
+		}
+	}
+	for name, front := range map[string]string{
+		"neither":                 act(""),
+		"both":                    act(", text-version: current, versions-url: https://example.org/a/versions"),
+		"another text-version":    act(", text-version: latest"),
+		"a claim checked by hand": act(", text-version: current, checked-by-hand: 2026-02-20, checked-by: A. Reader"),
+		"a claim of no address":   country + "instruments: [{name: Act A, text-version: current}]\n",
+	} {
+		_, err := Compile(policyFS(front))
+		if err == nil || !strings.Contains(err.Error(), `instrument "Act A"`) {
+			t.Errorf("an instrument with %s compiled or was refused without its name: %v", name, err)
+		}
+	}
 }
