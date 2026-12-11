@@ -53,12 +53,13 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | GDPR | The EU General Data Protection Regulation, the law on personal data. |
 | German | The language of the German compliance pack and UI catalog. |
 | Germany | The country the German compliance pack is written for. |
+| GIF | A common image file format, saved as .gif. |
 | git | The version control tool the repository uses. |
 | GitHub | The site that hosts the repository, issues and pull requests. |
 | Gmail | Google's mail service, one of the mailboxes Margince connects to. |
 | Go | The programming language of the server. |
 | Google | The company behind Gmail and the Gemini models. |
-| grace | The grace period: the time after a licence expires in which the licence module still accepts it. Margince locks during the grace period. |
+| grace | The grace period: the time after a licence expires in which the licence module still accepts it. Margince is read-only for its first 10 days and locked for the rest. |
 | Gradion | The company that builds Margince and licenses it. |
 | Greek | The Greek alphabet and the language written in it. |
 | handoff | An SDR passing a prospect to an account executive, who accepts or returns it. |

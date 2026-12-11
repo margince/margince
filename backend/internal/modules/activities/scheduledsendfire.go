@@ -309,7 +309,7 @@ func (c claimedSend) replay() (SendOrigin, SendEmailInput, error) {
 	if err != nil {
 		return SendOrigin{}, SendEmailInput{}, err
 	}
-	if c.OriginKind == "reply" {
+	if c.OriginKind == originKindReply {
 		if c.Anchor == nil {
 			return SendOrigin{}, SendEmailInput{}, errors.New("scheduled send: a reply with no anchor")
 		}

@@ -25,21 +25,40 @@ import (
 var ErrBackfillFolderUnknown = errors.New("capture: the picked folder is not one this mailbox offers")
 
 // BackfillFolders lists the folders the owner may pick for a history import.
-// A provider with no folder picker offers none.
-func (r *Registry) BackfillFolders(ctx context.Context, mailbox Mailbox, userID ids.UserID) ([]connector.BackfillFolder, error) {
+// A provider with no folder picker offers none. The bool says the list is cut short.
+func (r *Registry) BackfillFolders(ctx context.Context, mailbox Mailbox, userID ids.UserID) ([]connector.BackfillFolder, bool, error) {
 	c, unseal, err := r.backfillConnector(ctx, mailbox, userID)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	lister, ok := c.(connector.BackfillFolderLister)
 	if !ok {
-		return nil, nil
+		return nil, false, nil
 	}
 	auth, err := unseal()
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	return lister.ListBackfillFolders(ctx, auth)
+}
+
+// ResolveBackfillMailbox names the one live connection a request without
+// connection_id means, so folder validation, estimate and start all address
+// the same row. If it disconnects meanwhile, the later steps find no connection
+// and refuse instead of landing on another mailbox.
+func (r *Registry) ResolveBackfillMailbox(ctx context.Context, mailbox Mailbox, userID ids.UserID) (Mailbox, error) {
+	if err := r.requireCapturingMember(ctx, userID); err != nil {
+		return Mailbox{}, err
+	}
+	var id ids.UUID
+	err := r.db.Tx(ctx, func(tx pgx.Tx) (err error) {
+		id, err = r.connectionForUser(ctx, tx, mailbox, userID)
+		return err
+	})
+	if err != nil {
+		return Mailbox{}, err
+	}
+	return Mailbox{Provider: mailbox.Provider, ID: id}, nil
 }
 
 // WithPickedBackfillFolders checks each picked id against the mailbox's
@@ -49,7 +68,7 @@ func (r *Registry) WithPickedBackfillFolders(ctx context.Context, mailbox Mailbo
 	if len(pick) == 0 {
 		return ctx, nil
 	}
-	offered, err := r.BackfillFolders(ctx, mailbox, userID)
+	offered, _, err := r.BackfillFolders(ctx, mailbox, userID)
 	if err != nil {
 		return ctx, err
 	}

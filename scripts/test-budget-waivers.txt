@@ -9,7 +9,7 @@
 # one fast runner result cannot remove a waiver from a package that still
 # varies enough to pass its ceiling on another run. A third field `covered`
 # means only a run with a coverage tail counts, as its ceiling was set under one.
-305 github.com/margince/margince/backend/gates
+274 github.com/margince/margince/backend/gates
 # Its ceiling was set from runs under -coverpkg=./...; CI runs it with or without
 # coverage depending on the PR, and an uncovered run takes about half as long.
 230 github.com/margince/margince/backend/internal/compose covered

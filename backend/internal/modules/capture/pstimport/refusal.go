@@ -10,6 +10,7 @@ import "errors"
 var (
 	ErrNotPST    = errors.New("pstimport: not an Outlook data file")
 	ErrANSI      = errors.New("pstimport: an ANSI data file")
+	ErrFourK     = errors.New("pstimport: a 4K-page data file")
 	ErrEncrypted = errors.New("pstimport: an encrypted data file")
 	ErrDamaged   = errors.New("pstimport: a damaged data file")
 	ErrTooLarge  = errors.New("pstimport: the data file exceeds a limit")

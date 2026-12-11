@@ -25,8 +25,10 @@ import (
 	"io/fs"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -194,8 +196,23 @@ func TestOnlyTheMergePathRetiresARecord(t *testing.T) {
 }
 
 // goSourceFiles lists every .go file under root, sorted so failures report in
-// a stable order.
+// a stable order. Each root is listed once per run: eight gates list the
+// whole module.
 func goSourceFiles(t *testing.T, root string) []string {
+	t.Helper()
+	held, _ := goSourceListings.LoadOrStore(filepath.Clean(root), onceForTheRun(func(t testing.TB) []string {
+		return listGoSourceFiles(t, root)
+	}))
+	listing, ok := held.(func(*testing.T) []string)
+	if !ok {
+		t.Fatalf("the listing of %s is held as %T", root, held)
+	}
+	return listing(t)
+}
+
+var goSourceListings sync.Map // clean root -> func(*testing.T) []string
+
+func listGoSourceFiles(t testing.TB, root string) []string {
 	t.Helper()
 	var out []string
 	err := gatekit.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -214,5 +231,5 @@ func goSourceFiles(t *testing.T, root string) []string {
 		t.Fatalf("no Go files under %s — the fitness function would pass vacuously", root)
 	}
 	sort.Strings(out)
-	return out
+	return slices.Clip(out)
 }

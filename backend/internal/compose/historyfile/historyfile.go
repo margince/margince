@@ -79,10 +79,28 @@ type Ledger interface {
 	Record(ctx context.Context, kind storedobjects.Kind, key string) error
 }
 
+// ErrFileGone says the file a start named was replaced or never stored.
+var ErrFileGone = errors.New("historyfile: no stored file has this reference")
+
+// Present says whether the file a start names is still stored. A start asks it
+// while it holds the member's file lock, which a replace also holds.
+func Present(ctx context.Context, blob blobstore.Store, prefix, ref string) error {
+	body, _, err := blob.Get(ctx, prefix+ref+".json")
+	if errors.Is(err, blobstore.ErrNotFound) {
+		return ErrFileGone
+	}
+	if err != nil {
+		return err
+	}
+	closeQuietly(body)
+	return nil
+}
+
 // Store reads the file, refuses it before anything is stored, and
 // then replaces the member's previous file with it. A nil ledger records
-// nothing, which only a test without a database relies on.
-func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string) (crmcontracts.HistoryFilePreview, error) {
+// nothing, which only a test without a database relies on. replace runs the clearing
+// of the previous file while no run is live, so a run cannot lose its source.
+func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string, replace func(context.Context, func(context.Context) error) error) (crmcontracts.HistoryFilePreview, error) {
 	if size > pstimport.MaxFileBytes {
 		return crmcontracts.HistoryFilePreview{}, httperr.BodyTooLargeRefusal(
 			"The file exceeds the " + strconv.FormatInt(pstimport.MaxFileBytes>>20, 10) + " MiB limit. Export part of the mailbox and import it in pieces.")
@@ -99,7 +117,12 @@ func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.
 	if err != nil {
 		return crmcontracts.HistoryFilePreview{}, err
 	}
-	prefix, ref := Prefix(seat.Workspace, userID), ids.NewV7().String()
+	return put(ctx, blob, ledger, Prefix(seat.Workspace, userID), file, size, idx, meta, replace)
+}
+
+// put replaces the stored file with the read one, once replace allows it.
+func put(ctx context.Context, blob blobstore.Store, ledger Ledger, prefix string, file io.ReaderAt, size int64, idx stored, meta []byte, replace func(context.Context, func(context.Context) error) error) (crmcontracts.HistoryFilePreview, error) {
+	ref := ids.NewV7().String()
 	for _, key := range []string{prefix + ref + ".pst", prefix + ref + ".json"} {
 		if ledger == nil {
 			break
@@ -108,8 +131,13 @@ func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.
 			return crmcontracts.HistoryFilePreview{}, fmt.Errorf("declaring the data file: %w", err)
 		}
 	}
-	if _, err := blob.DeletePrefix(ctx, prefix); err != nil {
-		return crmcontracts.HistoryFilePreview{}, fmt.Errorf("clearing the previous data file: %w", err)
+	if err := replace(ctx, func(ctx context.Context) error {
+		if err := drop(ctx, blob, prefix); err != nil {
+			return fmt.Errorf("clearing the previous data file: %w", err)
+		}
+		return nil
+	}); err != nil {
+		return crmcontracts.HistoryFilePreview{}, err
 	}
 	if err := blob.Put(ctx, prefix+ref+".pst", io.NewSectionReader(file, 0, size), size, "application/vnd.ms-outlook"); err != nil {
 		return crmcontracts.HistoryFilePreview{}, fmt.Errorf("storing the data file: %w", err)
@@ -161,10 +189,14 @@ func preview(ref string, x stored, chosen []uint64) crmcontracts.HistoryFilePrev
 	return out
 }
 
+func fileMissing() error {
+	return httperr.Validation("file_ref", "file_missing", "No uploaded file has this reference. Upload the file again.")
+}
+
 // Source checks the request against the stored index and builds
 // the run's source and its progress denominator.
 func Source(ctx context.Context, blob blobstore.Store, prefix string, req crmcontracts.StartHistoryFileRequest) (json.RawMessage, connector.BackfillEstimate, error) {
-	missing := httperr.Validation("file_ref", "file_missing", "No uploaded file has this reference. Upload the file again.")
+	missing := fileMissing()
 	if _, err := ids.Parse(req.FileRef); err != nil {
 		return nil, connector.BackfillEstimate{}, missing
 	}
@@ -213,6 +245,10 @@ func Source(ctx context.Context, blob blobstore.Store, prefix string, req crmcon
 // WriteError answers a failed upload or start. A refused file says what to do
 // next, and any other fault is logged and answered as a storage failure.
 func WriteError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
+	if errors.Is(err, ErrFileGone) {
+		httperr.Write(w, r, fileMissing())
+		return
+	}
 	if problem := Problem(err); problem != nil {
 		httperr.Write(w, r, problem)
 		return
@@ -241,6 +277,11 @@ func Problem(err error) error {
 		return &httperr.DetailedError{
 			Status: http.StatusUnprocessableEntity, Code: "pst_ansi",
 			Detail: "This is an older ANSI data file, which cannot be read. In Outlook, create a new Outlook data file (.pst), copy the mail into it and export that.",
+		}
+	case errors.Is(err, pstimport.ErrFourK):
+		return &httperr.DetailedError{
+			Status: http.StatusUnprocessableEntity, Code: "pst_four_k_pages",
+			Detail: "This data file uses the newer 4K-page format, which cannot be read yet. In Outlook, create a new Outlook data file (.pst) in the Unicode format, copy the mail into it and export that.",
 		}
 	case errors.Is(err, pstimport.ErrEncrypted):
 		return &httperr.DetailedError{

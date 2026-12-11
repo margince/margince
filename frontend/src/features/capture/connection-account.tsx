@@ -20,7 +20,6 @@ import {
 } from "../../format/connectorprovider";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { isLiveRun } from "../../lib/backfill-run";
 import {
   type ImportWindow,
   isOAuthConnectProvider,
@@ -40,6 +39,7 @@ import { problemMessageOf, throwProblem } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ImportPastEmailDialog } from "./backfill";
 import { type BringsInChange, BringsInDialog } from "./connection-bringsin";
+import { ImportMenuItems, useImportDialog } from "./connection-import";
 import { AccountServices } from "./connection-service";
 import { AccountSettings } from "./connection-settings";
 import {
@@ -104,7 +104,7 @@ function useAccountActions(
 ) {
   const connect = useConnectAccount();
   const [bringsInOpen, setBringsInOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const importing = useImportDialog();
   const [stop, setStop] = useState<PendingStop | null>(null);
   const [notesStop, setNotesStop] = useState(false);
   const vendor = vendorOfAccount(account);
@@ -158,7 +158,7 @@ function useAccountActions(
     reconnectAccount,
     changeServices,
     bringsIn: { open: bringsInOpen, set: setBringsInOpen },
-    importing: { open: importOpen, set: setImportOpen },
+    importing,
     stop: { pending: stop, set: setStop },
     notesStop: { open: notesStop, set: setNotesStop },
     stopAll: () =>
@@ -241,6 +241,7 @@ export function ConnectionAccountRow({
           reconnectInMenu={!offerReconnect}
           onBringsIn={() => actions.bringsIn.set(true)}
           onImport={() => actions.importing.set(true)}
+          onImportFile={actions.importing.openFile}
           onReconnect={actions.reconnectAccount}
           onUseForNewMail={useForNewMail}
           onDisconnect={actions.stopAll}
@@ -304,6 +305,7 @@ function AccountDialogs({
               <HistoryBaselineRow conn={mail} />
             </SettingList>
           }
+          fileFirst={importing.file}
           open={importing.open}
           onClose={() => importing.set(false)}
         />
@@ -350,6 +352,7 @@ function AccountMenu({
   reconnectInMenu,
   onBringsIn,
   onImport,
+  onImportFile,
   onReconnect,
   onUseForNewMail,
   onDisconnect,
@@ -361,6 +364,7 @@ function AccountMenu({
   reconnectInMenu: boolean;
   onBringsIn: () => void;
   onImport: () => void;
+  onImportFile: () => void;
   onReconnect: () => void;
   /** Absent unless this mailbox can become the one new mail goes out from. */
   onUseForNewMail?: () => void;
@@ -380,10 +384,12 @@ function AccountMenu({
             {t("connectors.menu.bringsIn")}
           </Button>
         )}
-        {canConnect && vendor && mail && !isLiveRun(mail.backfill?.state) && (
-          <Button action="importActivities" onClick={onImport}>
-            {t("connectors.menu.importOlder")}
-          </Button>
+        {canConnect && vendor && (
+          <ImportMenuItems
+            mail={mail}
+            onImport={onImport}
+            onImportFile={onImportFile}
+          />
         )}
         {canConnect && account.key !== "test_mailbox" && reconnectInMenu && (
           <Button action="reconnect" onClick={onReconnect}>

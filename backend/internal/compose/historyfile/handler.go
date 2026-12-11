@@ -49,8 +49,40 @@ type Handler struct {
 // seatFunc decides whether the caller may import a file now, for one mailbox.
 type seatFunc func(ctx context.Context, userID ids.UserID) (capture.FileSeat, error)
 
-// beginFunc opens the run over a stored source on one mailbox.
-type beginFunc func(ctx context.Context, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error)
+// replaceFunc clears the caller's stored file under the lock a start takes, and
+// only while no run is live.
+type replaceFunc func(ctx context.Context, userID ids.UserID, wipe func(context.Context) error) error
+
+// beginFunc opens the run over a stored source on one mailbox. stored says
+// whether the source's file is still there, once the start holds the file lock.
+type beginFunc func(ctx context.Context, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, stored func(context.Context) error, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error)
+
+// memberReplace is the replace for a member's mailbox. A test seat stands in
+// for the registry, which needs the database.
+func (h Handler) memberReplace(mailbox capture.Mailbox) replaceFunc {
+	return func(ctx context.Context, userID ids.UserID, wipe func(context.Context) error) error {
+		if h.Seat != nil {
+			if _, err := h.Seat(ctx, mailbox, userID); err != nil {
+				return err
+			}
+			return wipe(ctx)
+		}
+		return h.Registry.ReplaceFile(ctx, mailbox, userID, wipe)
+	}
+}
+
+// sharedReplace is the replace for an admin's file on a shared mailbox.
+func (h Handler) sharedReplace(id ids.UUID) replaceFunc {
+	return func(ctx context.Context, userID ids.UserID, wipe func(context.Context) error) error {
+		if h.SharedSeat != nil {
+			if _, err := h.SharedSeat(ctx, id, userID); err != nil {
+				return err
+			}
+			return wipe(ctx)
+		}
+		return h.Registry.ReplaceSharedFile(ctx, id, userID, wipe)
+	}
+}
 
 func (h Handler) memberSeat(mailbox capture.Mailbox) seatFunc {
 	return func(ctx context.Context, userID ids.UserID) (capture.FileSeat, error) {
@@ -133,16 +165,17 @@ func (h Handler) ready(w http.ResponseWriter, r *http.Request, op string, provid
 
 // UploadConnectorHistoryFile stores an uploaded data file and previews it.
 func (h Handler) UploadConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.UploadConnectorHistoryFileParams) {
-	h.upload(w, r, "UploadConnectorHistoryFile", provider, h.memberSeat(capture.MailboxNamed(string(provider), params.ConnectionId)))
+	mailbox := capture.MailboxNamed(string(provider), params.ConnectionId)
+	h.upload(w, r, "UploadConnectorHistoryFile", provider, h.memberSeat(mailbox), h.memberReplace(mailbox))
 }
 
 // UploadSharedMailboxHistoryFile stores an admin's data file for a shared mailbox.
 func (h Handler) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	h.upload(w, r, "UploadSharedMailboxHistoryFile", "", h.sharedSeat(ids.UUID(id)))
+	h.upload(w, r, "UploadSharedMailboxHistoryFile", "", h.sharedSeat(ids.UUID(id)), h.sharedReplace(ids.UUID(id)))
 }
 
-func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provider crmcontracts.CaptureProvider, seatOf seatFunc) {
-	userID, _, ok := h.ready(w, r, op, provider, seatOf)
+func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provider crmcontracts.CaptureProvider, seatOf seatFunc, replaceOf replaceFunc) {
+	userID, seat, ok := h.ready(w, r, op, provider, seatOf)
 	if !ok {
 		return
 	}
@@ -178,34 +211,41 @@ func (h Handler) upload(w http.ResponseWriter, r *http.Request, op string, provi
 		}
 	}()
 	// The upload took time, and a run may have started on the member's file
-	// meanwhile. Ask again now, so replacing it cannot pull the file from under one.
-	seat, err := seatOf(ctx, userID)
+	// meanwhile. Store clears the old file only while no run is live, under the lock a start takes.
+	out, err := Store(ctx, h.Blob, h.Ledger, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)), func(ctx context.Context, wipe func(context.Context) error) error {
+		return replaceOf(ctx, userID, wipe)
+	})
 	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	out, err := Store(ctx, h.Blob, h.Ledger, userID, seat, file, header.Size, path.Base(httperr.MultipartFilename(header)))
-	if err != nil {
-		WriteError(w, r, h.Log, err)
+		h.storeFailed(w, r, err)
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
+// storeFailed answers a failed upload. A live run or a refused caller comes
+// from the replace step and keeps the history run's answer; the rest is the file's.
+func (h Handler) storeFailed(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, capture.ErrBackfillRunning) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		h.fail(w, r, err)
+		return
+	}
+	WriteError(w, r, h.Log, err)
 }
 
 // StartConnectorHistoryFile opens a history run over a stored file.
 func (h Handler) StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider crmcontracts.CaptureProvider, params crmcontracts.StartConnectorHistoryFileParams) {
 	mailbox := capture.MailboxNamed(string(provider), params.ConnectionId)
 	h.start(w, r, "StartConnectorHistoryFile", provider, h.memberSeat(mailbox),
-		func(ctx context.Context, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
-			return h.Registry.StartFileBackfill(ctx, mailbox, userID, source, estimate, enqueue)
+		func(ctx context.Context, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, stored func(context.Context) error, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
+			return h.Registry.StartFileBackfill(ctx, mailbox, userID, source, estimate, stored, enqueue)
 		})
 }
 
 // StartSharedMailboxHistoryFile opens a history run over a stored file on a shared mailbox.
 func (h Handler) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
 	h.start(w, r, "StartSharedMailboxHistoryFile", "", h.sharedSeat(ids.UUID(id)),
-		func(ctx context.Context, _ ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
-			return h.Registry.StartSharedFileBackfill(ctx, ids.UUID(id), source, estimate, enqueue)
+		func(ctx context.Context, userID ids.UserID, source json.RawMessage, estimate connector.BackfillEstimate, stored func(context.Context) error, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
+			return h.Registry.StartSharedFileBackfill(ctx, ids.UUID(id), userID, source, estimate, stored, enqueue)
 		})
 }
 
@@ -224,9 +264,15 @@ func (h Handler) start(w http.ResponseWriter, r *http.Request, op string, provid
 		WriteError(w, r, h.Log, err)
 		return
 	}
+	prefix := Prefix(seat.Workspace, userID)
 	run, err := h.Schedule(r.Context(), func(ctx context.Context, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
-		return begin(ctx, userID, source, estimate, enqueue)
+		stored := func(ctx context.Context) error { return Present(ctx, h.Blob, prefix, req.FileRef) }
+		return begin(ctx, userID, source, estimate, stored, enqueue)
 	})
+	if errors.Is(err, ErrFileGone) {
+		WriteError(w, r, h.Log, err)
+		return
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return

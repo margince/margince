@@ -5,9 +5,10 @@
 
 package integration
 
-// The writes beside an archive answer an archived record the way its edit
-// does: 409 record_archived. TestEveryArchivedRecordAnswersTheSameWay covers
-// the archive operations themselves; these are the other writes on the record.
+// The archived answers a census of the contract cannot reach. A take queues
+// behind an archive, a removal repeats after its room closed, and a company
+// ends a program it never had. TestEveryWriteOnAnArchivedRecordAnswersArchived
+// holds every other write on an archived record.
 
 import (
 	"context"
@@ -38,18 +39,6 @@ func assertArchivedAnswer(t *testing.T, e *apptest.AppEnv, what, method, path st
 	if status := e.Call(t, method, path, payload, headers, &problem); status != http.StatusConflict || problem.Code != "record_archived" {
 		t.Errorf("%s → %d %q, want 409 record_archived", what, status, problem.Code)
 	}
-}
-
-func TestTakingAnArchivedTaskIsRefusedAsArchived(t *testing.T) {
-	t.Parallel()
-	e := archivingApp(t)
-	task := made(t, e, "/v1/activities", AnyMap{"kind": "task", "subject": "Archived task"})
-	archived(t, e, "/v1/activities/"+task.ID)
-	var row madeRecord
-	mustCall(t, e, "GET", "/v1/activities/"+task.ID, nil, http.StatusOK, &row)
-
-	assertArchivedAnswer(t, e, "taking an archived task", "POST", "/v1/activities/"+task.ID+"/take", nil,
-		map[string]string{"If-Match": strconv.FormatInt(row.Version, 10)})
 }
 
 // A take that queues behind an archive on the task's row reads that archive.
@@ -152,31 +141,6 @@ func TestARemovalRepeatedAfterTheRoomClosedAnswersTheRemovedDocument(t *testing.
 	}
 	if after := tracesOf(t, e, subject.record); after != before {
 		t.Errorf("the repeat in the closed room wrote audit or event rows: %d → %d", before, after)
-	}
-}
-
-func TestAMergeWithAnArchivedEndIsRefusedAsArchived(t *testing.T) {
-	t.Parallel()
-	e := archivingApp(t)
-	for _, kind := range []struct {
-		path string
-		make func(*testing.T, *apptest.AppEnv) madeRecord
-	}{
-		{"/v1/deals", madeDeal},
-		{"/v1/contacts", madeContact},
-		{"/v1/companies", madeCompany},
-	} {
-		t.Run(kind.path, func(t *testing.T) {
-			live, gone := kind.make(t, e), kind.make(t, e)
-			archived(t, e, kind.path+"/"+gone.ID)
-			before := tracesOf(t, e, live.ID) + tracesOf(t, e, gone.ID)
-
-			assertArchivedAnswer(t, e, "merging an archived source", "POST", kind.path+"/"+gone.ID+"/merge", AnyMap{"target_id": live.ID}, nil)
-			assertArchivedAnswer(t, e, "merging into an archived target", "POST", kind.path+"/"+live.ID+"/merge", AnyMap{"target_id": gone.ID}, nil)
-			if after := tracesOf(t, e, live.ID) + tracesOf(t, e, gone.ID); after != before {
-				t.Errorf("a refused merge wrote audit or event rows: %d → %d", before, after)
-			}
-		})
 	}
 }
 

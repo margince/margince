@@ -458,9 +458,11 @@ describe("the disclosure-duty queue", () => {
     });
     render(<NoticeCasesCard />);
 
-    expect(
-      await screen.findByText(en["notice.readOnlyForPrivacy"]),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByText(en["notice.readOnlyForPrivacy"]),
+      ).toBeInTheDocument(),
+    );
     expect(screen.queryByText("Lena Hoffmann")).not.toBeInTheDocument();
   });
 

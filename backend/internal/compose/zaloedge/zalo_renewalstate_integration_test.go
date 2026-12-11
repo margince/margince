@@ -218,6 +218,24 @@ func TestCheckSetupRenewsNowAndConfirmsTheOA(t *testing.T) {
 	}
 }
 
+// A check renews a pair the pass would not renew yet. When Zalo does not
+// answer, that pair still works, so the row shows no failed renewal.
+func TestACheckSetupZaloDoesNotAnswerLeavesAPairNotYetDueUnflagged(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	e.zalo.ExpiresIn = 90000
+	a := e.connect(t, "9993008", "k")
+	e.aged(t, a.conn.ID)
+
+	e.zalo.RefreshDown = true
+	if _, err := e.store.CheckZaloSetup(e.admin, a.conn.ID); zaloCode(err) != capture.ZaloCheckNotRenewed {
+		t.Fatalf("a check Zalo never answered got %v, want %s", err, capture.ZaloCheckNotRenewed)
+	}
+	if got := e.renewal(t, a.conn.ID); e.status(t, a.conn.ID) != "connected" || got.refusal != "" {
+		t.Errorf("after an unanswered check of a pair not yet due: %s with %+v, want connected with no refusal", e.status(t, a.conn.ID), got)
+	}
+}
+
 func TestACheckSetupZaloRefusesParksTheOAAsAPassDoes(t *testing.T) {
 	t.Parallel()
 	e := setup(t)

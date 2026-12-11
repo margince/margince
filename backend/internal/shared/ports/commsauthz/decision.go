@@ -166,6 +166,9 @@ type Request struct {
 	// it when a recipient resolves to marketing. False makes no claim, for a
 	// caller that composes no such footer.
 	OmitsAdvertisingDuties bool
+	// CarriesAdvertisingDuties says the caller composed this body with them.
+	// Staging records it, so transmit never re-derives what the body held.
+	CarriesAdvertisingDuties bool
 	// SendingEntity is the legal entity the message goes out for. Staging
 	// resolves it from the sender; transmit reads the one staging stored, and
 	// never the principal the dispatcher runs as. Zero means unknown, and then

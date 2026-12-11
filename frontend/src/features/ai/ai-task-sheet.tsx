@@ -22,6 +22,7 @@ import {
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
 import { Select } from "../../design-system/select";
+import { Row } from "../../design-system/stack";
 import { formatNumber } from "../../format/format";
 import { lockReasonOr, useRefusalId } from "../../format/settinglocks";
 import { useLocale, useT } from "../../i18n";
@@ -195,7 +196,11 @@ export function TaskSheet({
             .filter(Boolean)
             .join(" · ")}
         </p>
-        {decides ? <Badge>{t("aiTasks.decisionFirst")}</Badge> : null}
+        {decides ? (
+          <Row>
+            <Badge>{t("aiTasks.decisionFirst")}</Badge>
+          </Row>
+        ) : null}
       </DrawerHead>
       <DrawerBody>
         {canSeeCalls ? (

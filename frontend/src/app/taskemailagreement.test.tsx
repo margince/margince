@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { components } from "../api/schema";
 import { TimelineActions } from "../features/records/timelineactions";
@@ -50,7 +50,15 @@ function taskWith(target: EmailTarget | undefined): Activity {
 
 function stubTask(task: Activity) {
   installFetchStub({
-    "GET /me": meRoute({ activity: ["read", "update"] }, { seat: "full" }),
+    "GET /me": meRoute(
+      {
+        activity: ["read", "create", "update"],
+        company: ["read"],
+        lead: ["read"],
+        contact: ["read"],
+      },
+      { seat: "full" },
+    ),
     "GET /activities/task-1": () => jsonResponse(task),
   });
 }
@@ -99,6 +107,13 @@ test.each([
       </StoryProviders>,
     );
     await screen.findByRole("button", { name: "Open task" });
+    // The email verb waits on the seat's grants; an absent one has no event.
+    if (offered)
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: en["compose.writeEmail"] }),
+        ).toBeTruthy(),
+      );
     const onTimeline =
       screen.queryByRole("button", { name: en["compose.writeEmail"] }) !== null;
     cleanup();
@@ -107,6 +122,14 @@ test.each([
     await screen.findByText(SUBJECT);
     // A lead or company target needs no further read, so the verbs are drawn
     // with the task.
+    if (offered)
+      await waitFor(() =>
+        expect(
+          screen
+            .getByRole("button", { name: en["task.next.draftEmail"] })
+            .hasAttribute("disabled"),
+        ).toBe(false),
+      );
     const draft = screen.queryByRole("button", {
       name: en["task.next.draftEmail"],
     });
