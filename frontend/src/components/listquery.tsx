@@ -58,6 +58,7 @@ export {
   withoutScreenDials,
 } from "./listqueryparams";
 export { ListTable } from "./listquerytable";
+export type { FilterGroup } from "./listqueryviews";
 
 export type ListPage<Row> = {
   data: Row[];
@@ -89,6 +90,17 @@ export type FilterSpec = {
   /** The "no filter" entry, which is also how a chosen value is cleared. */
   allLabel: MessageKey;
   options: FilterOption[];
+  /** On or off, named once when applied; see `ListChip.flag`. */
+  flag?: boolean;
+};
+
+/**
+ * A one-press shortcut into the list's own filters: pressed while every one of
+ * `filters` applies, and pressing it again takes them off.
+ */
+export type QuickFilterSpec = {
+  label: MessageKey;
+  filters: Readonly<Record<string, string>>;
 };
 
 /** A screen's own preset: a named sort + filter preset, shown as a tab. */

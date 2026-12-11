@@ -288,6 +288,8 @@ export type SheetOpener =
       open: boolean;
       onOpenChange: (open: boolean) => void;
       onClose?: undefined;
+      /** The phone sheet is as tall as what it holds, up to the glass. */
+      fit?: boolean;
     }>
   | Readonly<{
       opener: "caller";
@@ -325,6 +327,7 @@ export function PopoverSheet(
     panelClassName,
     open,
     onOpenChange,
+    fit = false,
     children,
   } = props;
   if (!phone) {
@@ -356,7 +359,12 @@ export function PopoverSheet(
       >
         {label}
       </Button>
-      <SheetModal title={title} open={open} onClose={() => onOpenChange(false)}>
+      <SheetModal
+        title={title}
+        open={open}
+        onClose={() => onOpenChange(false)}
+        fit={fit}
+      >
         {children}
       </SheetModal>
     </>
@@ -367,16 +375,24 @@ function SheetModal({
   title,
   open,
   onClose,
+  fit = false,
   children,
 }: Readonly<{
   title: string;
   open: boolean;
   onClose: () => void;
+  fit?: boolean;
   children: ReactNode;
 }>) {
   const titleId = useId();
   return (
-    <Modal intent="drawer" open={open} onClose={onClose} labelledBy={titleId}>
+    <Modal
+      intent="drawer"
+      open={open}
+      onClose={onClose}
+      labelledBy={titleId}
+      fit={fit}
+    >
       <Heading size="large" id={titleId} className="t-h2 modal-title">
         {title}
       </Heading>

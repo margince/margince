@@ -4,7 +4,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
-import { viewMenuName } from "../src/testing/listview.names";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import { copy } from "./copy";
 import { mockApi } from "./seed";
@@ -18,11 +17,10 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
-/** Board or Table is a choice in the deals list's View panel. */
+/** Board or Table sits on the deals toolbar's row from tablet width up. */
 async function showDealsAsTable(page: Page) {
-  await page.getByRole("button", { name: viewMenuName("de") }).click();
   await page
-    .getByRole("dialog", { name: viewMenuName("de") })
+    .locator(".lt-layout")
     .getByRole("button", { name: de["deals.viewTable"], exact: true })
     .click();
 }

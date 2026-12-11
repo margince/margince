@@ -162,8 +162,11 @@ describe("acting on a list's members", () => {
     expect(
       screen.getByRole("button", { name: en["bulk.assign"] }),
     ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: en["bulk.moreVerbs"] }),
+    );
     expect(
-      screen.getByRole("button", { name: en["bulk.createTask"] }),
+      await screen.findByRole("button", { name: en["bulk.createTask"] }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: en["bulk.archive"] }),
@@ -188,7 +191,12 @@ describe("acting on a list's members", () => {
       await screen.findByRole("checkbox", { name: selectMiTek }),
     );
     await user.click(
-      screen.getByRole("button", { name: en["bulk.removeFromThisShortlist"] }),
+      screen.getByRole("button", { name: en["bulk.moreVerbs"] }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["bulk.removeFromThisShortlist"],
+      }),
     );
     await waitFor(() => expect(previews).toHaveLength(1));
     expect(previews[0]).toMatchObject({
@@ -212,7 +220,10 @@ describe("acting on a list's members", () => {
       await screen.findByRole("checkbox", { name: selectMiTek }),
     );
     await user.click(
-      screen.getByRole("button", { name: en["bulk.createTask"] }),
+      screen.getByRole("button", { name: en["bulk.moreVerbs"] }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: en["bulk.createTask"] }),
     );
     await user.type(
       await screen.findByRole("textbox", { name: en["bulk.taskSubject"] }),

@@ -11,13 +11,9 @@ import {
 } from "../testing/appliedfilterchecks";
 import { Button } from "./atoms";
 import { IconAction } from "./iconaction";
+import { countSays, TallyLine } from "./listhead";
 import { Menu, useCloseOnEscape } from "./listmenu";
-import {
-  CountLine,
-  countSays,
-  ListSurface,
-  type ListView,
-} from "./listsurface";
+import { ListSurface, type ListView } from "./listsurface";
 
 // The surface's header when its sentence is longer than the row: German runs
 // the count a third longer than English, and a list with six saved views and
@@ -60,23 +56,20 @@ function GermanSurface() {
       activeView={active}
       onViewChange={setActive}
       count={
-        <CountLine
-          first={1}
-          last={25}
+        <TallyLine
           total={1312}
+          unit="Unternehmen"
           more
           sortedBy="Zuletzt aktualisiert"
         />
       }
       action={
-        <>
-          <Button>Partner</Button>
-          <Button>
-            <Plus aria-hidden="true" />
-            Neues Unternehmen
-          </Button>
-        </>
+        <Button variant="primary">
+          <Plus aria-hidden="true" />
+          Neues Unternehmen
+        </Button>
       }
+      more={<Button action="open">Partner</Button>}
       search={{ value: query, onChange: setQuery }}
     >
       <p>Zeilen</p>
@@ -92,7 +85,7 @@ function RefusedSurface() {
     <ListSurface
       title="Unternehmen"
       views={VIEWS}
-      count={<CountLine first={1} last={25} total={1312} />}
+      count={<TallyLine total={1312} unit="Unternehmen" />}
       refusal={{
         id: refusalId,
         text: "Du hast einen Leseplatz. Frage einen Admin nach einem vollen Platz.",
@@ -155,7 +148,7 @@ function LinkTabSurface() {
       views={LINKED_VIEWS}
       activeView={active}
       onViewChange={setActive}
-      count={<CountLine first={1} last={25} total={86} />}
+      count={<TallyLine total={86} unit="Kontakte" />}
     >
       <p>Zeilen</p>
     </ListSurface>
@@ -173,9 +166,9 @@ export const LinkTabDark: Story = {
   render: () => <LinkTabSurface />,
 };
 
-// The verbs and the tab rail lie inside the card: neither is clipped or pushed
-// past its edge to keep the sentence on the first line. Below 1100px the verbs
-// are one overflow menu and a rail with more tabs than room scrolls sideways.
+// The verbs and the tab rail lie inside the card. Neither is clipped or pushed
+// past its edge to keep the sentence on the first line. Below 720px the verbs
+// are one overflow menu, and a rail with more tabs than room scrolls sideways.
 async function nothingPushedOut({
   canvasElement,
 }: {
@@ -247,7 +240,7 @@ function SearchedSurface() {
         views={VIEWS}
         count={
           pending || !countSays(rows) ? undefined : (
-            <CountLine first={1} last={rows} total={rows} />
+            <TallyLine total={rows} unit="Leads" />
           )
         }
         holdCount={pending || (query !== "" && rows === 0)}
@@ -292,7 +285,7 @@ export const CountHoldsItsLinePhone: Story = {
     const search = canvas.getByRole("searchbox");
     const loading = toolbarTop(canvasElement);
     await userEvent.click(some);
-    await canvas.findByText("1-25 von 25");
+    await canvas.findByText(/^25 Leads/);
     await expect(toolbarTop(canvasElement)).toBe(loading);
 
     await userEvent.type(search, "a");
@@ -301,7 +294,7 @@ export const CountHoldsItsLinePhone: Story = {
     );
     await expect(toolbarTop(canvasElement)).toBe(loading);
     await userEvent.click(some);
-    await canvas.findByText("1-25 von 25");
+    await canvas.findByText(/^25 Leads/);
     await expect(toolbarTop(canvasElement)).toBe(loading);
 
     await userEvent.type(search, "zzqx");
@@ -406,20 +399,16 @@ function LongFilters() {
   );
 }
 
-// On a phone the head's verbs fold into one menu, each led by its glyph.
+// On a phone the primary verb joins the rest in one menu, each led by its glyph.
 export const HeadVerbsFoldIntoAMenuPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: () => (
     <ListSurface
       title="Unternehmen"
-      count={<CountLine first={1} last={25} total={1312} />}
-      action={
-        <>
-          <Button action="open">Partner</Button>
-          <Button action="create">Neues Unternehmen</Button>
-        </>
-      }
+      count={<TallyLine total={1312} unit="Unternehmen" />}
+      action={<Button action="create">Neues Unternehmen</Button>}
+      more={<Button action="open">Partner</Button>}
     >
       <p>Zeilen</p>
     </ListSurface>
@@ -442,7 +431,7 @@ export const HeadVerbsFoldIntoAMenuPhone: Story = {
         [...(panel?.querySelectorAll(".btn > .action-glyph") ?? [])].map(
           (glyph) => glyph.getAttribute("data-action"),
         ),
-      ).toEqual(["open", "create"]),
+      ).toEqual(["create", "open"]),
     );
   },
 };

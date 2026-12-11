@@ -183,6 +183,7 @@ export function ProjectsScreen({
         state={state}
         unit="unit.projects"
         action={createAction}
+        searchHint="project.searchHint"
         emptyAction={
           <EmptyCreateLink
             screen="projects"

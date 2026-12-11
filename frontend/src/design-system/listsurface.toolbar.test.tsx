@@ -20,12 +20,8 @@ import {
 } from "../testing/listview.testkit";
 import { Button } from "./atoms";
 import { Heading } from "./heading";
-import {
-  CountLine,
-  type ListChip,
-  ListSurface,
-  type SortOption,
-} from "./listsurface";
+import { TallyLine } from "./listhead";
+import { type ListChip, ListSurface, type SortOption } from "./listsurface";
 import { Modal } from "./modal";
 
 // The toolbar as a reader meets it: the search, View and its panel's rows and
@@ -388,10 +384,10 @@ it("keeps the count line, blank, while a count is pending", () => {
 });
 
 it("says nothing for a settled list with no rows and no order", () => {
-  render(<CountLine first={1} last={0} total={0} />);
+  render(<TallyLine total={0} unit="deals" />);
   expect(document.body).toHaveTextContent(/^$/);
   cleanup();
-  render(<CountLine first={1} last={0} total={0} sortedBy="Name" />);
+  render(<TallyLine total={0} unit="deals" sortedBy="Name" />);
   expect(document.body).toHaveTextContent("Sorted by Name");
 });
 
@@ -399,20 +395,14 @@ it("names what the counted rows belong to, before the order", () => {
   render(
     <ListSurface
       count={
-        <CountLine
-          first={1}
-          last={2}
-          total={2}
-          scope="Sales"
-          sortedBy="Value"
-        />
+        <TallyLine total={2} unit="deals" scope="Sales" sortedBy="Value" />
       }
     >
       <p>rows</p>
     </ListSurface>,
   );
   expect(
-    screen.getByText("1-2 of 2 in Sales, sorted by Value"),
+    screen.getByText("2 deals in Sales · sorted by Value"),
   ).toBeInTheDocument();
 });
 

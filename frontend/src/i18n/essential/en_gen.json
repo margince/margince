@@ -2085,6 +2085,7 @@
   "filePreview.loading": "Loading file…",
   "filePreview.failedTitle": "File cannot be previewed",
   "filePreview.failed": "Download the file to open it in another application.",
+  "list.moreViews": "Views",
   "list.viewToggleOn": "On",
   "list.viewToggleOff": "Off",
   "list.viewMenu": "View",

@@ -63,6 +63,9 @@ describe("the deals table's pager", () => {
       screen.getByRole("button", { name: "Page 137" }),
     ).toBeInTheDocument();
     expect(document.querySelector(".lt-count")).toHaveTextContent(
+      /^3,412 deals/,
+    );
+    expect(document.querySelector(".lt-range")).toHaveTextContent(
       /^1-25 of 3,412/,
     );
   });

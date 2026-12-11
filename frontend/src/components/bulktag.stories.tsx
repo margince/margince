@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { OverflowMenu } from "../design-system/atoms";
 import {
   installFetchStub,
   jsonResponse,
@@ -10,8 +11,8 @@ import {
 } from "../testing/story-utils";
 import { TagVerbs } from "./bulktag";
 
-// "Add tag" and "Remove tag" in the bulk bar: a tag picker and the two verbs,
-// which wait for a tag to be picked.
+// "Add tag" and "Remove tag" under the bulk bar's More: each opens a tag
+// picker, and a pick opens the change's preview.
 const meta: Meta = {
   title: "Records/Bulk change/Tag",
   parameters: { layout: "padded" },
@@ -34,9 +35,11 @@ function Verbs() {
   });
   return (
     <StoryProviders>
-      <TagVerbs disabled={false} onPick={() => {}} />
+      <OverflowMenu label="More" text="More" face="button" glyphs="action">
+        <TagVerbs onPick={() => {}} />
+      </OverflowMenu>
     </StoryProviders>
   );
 }
 
-export const NoTagPicked: Story = { render: () => <Verbs /> };
+export const InMoreMenu: Story = { render: () => <Verbs /> };

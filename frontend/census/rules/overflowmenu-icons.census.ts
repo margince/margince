@@ -385,6 +385,10 @@ export const WORDS_ONLY = new Map<string, string>([
     "More sections lists the tabs that did not fit on the row: places",
   ],
   [
+    "src/design-system/viewtabs.tsx",
+    "Views lists the saved views past the rail's first four: a pick list",
+  ],
+  [
     "src/design-system/overflowmenu.stories.tsx",
     "the button and chip faces are shown on a list of places and a pick list",
   ],

@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Button, Checkbox } from "./atoms";
+import { coveredByDialog } from "./dialogfocus";
+import { IconAction } from "./iconaction";
 import type { ListSelection } from "./listcolumn";
 import { SelectionBar } from "./selectionbar";
 
@@ -203,8 +212,8 @@ export function PageSelectBox({ all }: Readonly<{ all: SelectAll }>) {
 }
 
 /**
- * "Select all" and "Clear selection", at the end of the bulk bar. "Select all"
- * goes once every matching row is selected, or the limit is reached.
+ * "Select all", at the end of the bulk bar. It goes once every matching row is
+ * selected, or the limit is reached.
  */
 export function SelectAllControls({
   all,
@@ -238,31 +247,62 @@ export function SelectAllControls({
           {t("bulk.selectAll")}
         </Button>
       )}
-      <Button variant="ghost" onClick={all.clear}>
-        {t("bulk.clearSelection")}
-      </Button>
     </span>
   );
 }
 
-/** The bulk bar over the grid, while anything is selected. */
+/**
+ * The bulk bar, in the toolbar's row while anything is selected. ✕ or Escape
+ * clears the selection and gives the row back to the search.
+ */
 export function ListBulkBar<Row>({
   selection,
   all,
-  hidden,
-}: Readonly<{
-  selection?: ListSelection<Row>;
-  all: SelectAll;
-  /** Another body stands in for the grid; its rows cannot be seen or unticked. */
-  hidden: boolean;
-}>) {
-  if (hidden || !selection || selection.selected.size === 0) {
-    return null;
-  }
+}: Readonly<{ selection: ListSelection<Row>; all: SelectAll }>) {
+  const t = useT();
+  const bar = useRef<HTMLDivElement>(null);
+  useClearOnEscape(bar, all.clear);
   return (
-    <SelectionBar>
+    <SelectionBar inToolbar barRef={bar}>
+      <IconAction
+        action="dismiss"
+        label={t("bulk.clearSelection")}
+        onClick={all.clear}
+      />
       {selection.bar}
       <SelectAllControls all={all} />
     </SelectionBar>
   );
+}
+
+// Escape clears only while the reader is in this list, or nowhere at all.
+// A menu of the head or toolbar, or a dialog, takes its own Escape first.
+function useClearOnEscape(
+  bar: RefObject<HTMLElement | null>,
+  clear: () => void,
+) {
+  const latest = useEffectEvent(clear);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const list = bar.current?.closest(".lt");
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        !list ||
+        !focusIsIn(list) ||
+        list.querySelector(':is(.lt-head, .lt-tools) [aria-expanded="true"]') ||
+        coveredByDialog(list)
+      ) {
+        return;
+      }
+      latest();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [bar]);
+}
+
+function focusIsIn(list: Element): boolean {
+  const active = document.activeElement;
+  return active === null || active === document.body || list.contains(active);
 }

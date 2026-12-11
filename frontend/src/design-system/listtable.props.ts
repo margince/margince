@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode, RefObject } from "react";
+import type { QuickFilter } from "./filterpills";
 import type { ListColumn, ListSelection } from "./listcolumn";
+import type { ListSearchControl } from "./listsearch";
 import type {
   ListChip,
   ListRefusal,
@@ -39,7 +41,7 @@ export type ListTableProps<Row> = Readonly<{
    * beside the page's name. Ignored unless `bodyOwnsPaging`.
    */
   bodyCount?: ReactNode;
-  /** What the table's count names its rows as part of; see `CountLine`'s `scope`. */
+  /** What the table's count names its rows as part of; see `TallyLine`'s `scope`. */
   countScope?: string;
   onRowClick?: (row: Row) => void;
   /**
@@ -72,11 +74,7 @@ export type ListTableProps<Row> = Readonly<{
    * `answered` is the search the rows answer, which `value` runs ahead of while
    * the typing settles. A `body` reads it as `AnsweredSearch`.
    */
-  search?: {
-    value: string;
-    answered: string;
-    onChange: (next: string) => void;
-  };
+  search?: ListSearchControl & Readonly<{ answered: string }>;
   /**
    * Omit when the data source refuses to sort: the headers then render inert,
    * so the table never offers a control the server would reject.
@@ -110,8 +108,12 @@ export type ListTableProps<Row> = Readonly<{
   onViewChange?: (index: number) => void;
   /** The one primary action for this surface, e.g. "New contact". */
   action?: ReactNode;
+  /** The head's other verbs, behind ⋯; see `ListSurface`. */
+  more?: ReactNode;
   /** The head's refusal line: ListSurface's `refusal`. */
   refusal?: ListRefusal;
+  /** A dismissable note under the head; see `ListSurface`. */
+  banner?: ReactNode;
   /**
    * A standing note about what this list is, when the list needs one. The
    * screen's name is not it: the shell already says which screen you are on,
@@ -194,4 +196,8 @@ export type ListTableProps<Row> = Readonly<{
   saveView?: ReactNode;
   /** A line under the search; see `ListSurface`. */
   notice?: ReactNode;
+  /** One-press shortcuts into the filters; see `ListSurface`. */
+  quick?: readonly QuickFilter[];
+  /** The filters the lit tab and pressed quick filters state; see `Toolbar`. */
+  stated?: Readonly<Record<string, string>>;
 }>;

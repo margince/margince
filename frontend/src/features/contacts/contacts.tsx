@@ -4,6 +4,8 @@ import { ArchivedBadge } from "../../components/archivedbadge";
 import { useBulkSelection } from "../../components/bulkverbs";
 import { EntityRef } from "../../components/entityref";
 import { ListTable, useListQuery } from "../../components/listquery";
+import { NewContactAction } from "../../components/newcontact";
+import { QuickCaptureAction } from "../../components/quickcapture";
 import {
   createdColumn,
   EmptyCreateLink,
@@ -43,7 +45,6 @@ import {
   SaveViewAction,
   useSavedViewTabs,
 } from "../lists/savedviews";
-import { ContactCreateActions } from "./contactcreate";
 import { CONTACTS_LIST_KEY, fetchContactsPage } from "./contacts.queries";
 import { contactSignal } from "./contactsignal";
 
@@ -84,32 +85,33 @@ export function ContactsScreen({
 // The ways a contact comes to exist. The vCard import is last: a reader
 // reaches for it with a stack of cards in hand. A seat refused them reads why
 // once, under the list's head, and each refused verb points at that sentence.
-function useContactListRefusal(): ListRefusal | undefined {
+function useContactListRefusal(): {
+  refusal: ListRefusal | undefined;
+  importRefused: boolean;
+  createRefused: boolean;
+} {
   const createRefusal = useActionRefusal({
     object: "contact",
     action: "create",
   });
   const importRefusal = useVCardImportRefusal();
-  return useListRefusal(createRefusal ?? importRefusal);
+  return {
+    refusal: useListRefusal(createRefusal ?? importRefusal),
+    importRefused: importRefusal !== undefined,
+    createRefused: createRefusal !== undefined,
+  };
 }
 
-function ContactListActions({
-  startCreating,
-  refusalId,
-}: Readonly<{
-  startCreating: boolean;
-  refusalId: string | undefined;
-}>) {
-  const importRefusal = useVCardImportRefusal();
+// A seat that may not add a contact sees New contact refused with its reason
+// once, not every way of adding one locked behind ⋯. A seat that may add but
+// not update keeps quick capture, and the import points at the sentence.
+function ContactListMore({
+  importRefusalId,
+}: Readonly<{ importRefusalId: string | undefined }>) {
   return (
     <>
-      <ContactCreateActions
-        startCreating={startCreating}
-        refusalId={refusalId}
-      />
-      <VCardImportAction
-        refusalId={importRefusal === undefined ? undefined : refusalId}
-      />
+      <QuickCaptureAction />
+      <VCardImportAction refusalId={importRefusalId} />
     </>
   );
 }
@@ -164,7 +166,7 @@ function ContactsList({
     recordType: "contact",
     labelOf: (contact) => contact.full_name,
   });
-  const refusal = useContactListRefusal();
+  const { refusal, importRefused, createRefused } = useContactListRefusal();
 
   return (
     <div className="wrap">
@@ -186,11 +188,19 @@ function ContactsList({
         }
         refusal={refusal}
         action={
-          <ContactListActions
-            startCreating={startCreating}
+          <NewContactAction
+            listCreate={{ open: startCreating }}
             refusalId={refusal?.id}
           />
         }
+        more={
+          !createRefused && (
+            <ContactListMore
+              importRefusalId={importRefused ? refusal?.id : undefined}
+            />
+          )
+        }
+        searchHint="contacts.searchHint"
         columns={[
           {
             key: "name",

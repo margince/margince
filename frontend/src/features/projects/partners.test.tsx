@@ -609,7 +609,7 @@ describe("PartnersScreen", () => {
 
     await waitFor(() => expect(screen.getByText("o-1")).toBeTruthy());
 
-    expect(screen.queryByPlaceholderText("Search")).toBeNull();
+    expect(screen.queryByLabelText("Search")).toBeNull();
     const panel = await openView(user);
     expect(
       within(panel).queryByRole("button", {

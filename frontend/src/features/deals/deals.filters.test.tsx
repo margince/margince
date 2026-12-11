@@ -69,8 +69,8 @@ describe("DealsScreen filters", () => {
     await screen.findByText("Fleet retrofit");
     expect(await screen.findByText("1 deal in Sales")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Pipeline:/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Table" })).toBeInTheDocument();
     const panel = within(await openView(user));
-    expect(panel.getByRole("button", { name: "Table" })).toBeInTheDocument();
     expect(panel.queryByRole("button", { name: /^Pipeline,/ })).toBeNull();
   });
 
@@ -131,9 +131,9 @@ describe("DealsScreen filters", () => {
     const user = userEvent.setup();
     await showLayout(user, "Table");
 
-    // The attribute and its one value share the label "Stalled only", so the
-    // value is picked from inside the step that lists it.
-    const values = await openFilterValues(user, "Stalled only");
+    // The attribute and its one value share the label "Stalled", so the value
+    // is picked from inside the step that lists it.
+    const values = await openFilterValues(user, "Stalled");
     await user.click(
       within(values).getByRole("radio", {
         name: englishCopy["deals.filterStalled"],
