@@ -43261,7 +43261,7 @@ export interface components {
         /** @description One contact or company named in a payload, by every key it carries. */
         EntityResolutionCandidate: {
             /**
-             * @description Which record type this candidate is. A contact also matches the live lead that holds one of its addresses.
+             * @description Which record type this candidate is. A contact also matches the live lead that holds one of its addresses, when the caller may read that lead.
              * @enum {string}
              */
             kind: "contact" | "company";
