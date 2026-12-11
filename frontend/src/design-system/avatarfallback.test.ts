@@ -143,22 +143,50 @@ describe.each(["light", "dark"] as const)("the %s tones", (theme) => {
 
 describe("the initials", () => {
   it("split a name, an address and a hyphenated name into two letters", () => {
-    expect(monogramOf("Anna Schulz")).toBe("AS");
-    expect(monogramOf("jane.doe@example.com")).toBe("JD");
-    expect(monogramOf("Ana-Sofía Ruiz")).toBe("AS");
+    expect(monogramOf("Anna Schulz", "human")).toBe("AS");
+    expect(monogramOf("jane.doe@example.com", "human")).toBe("JD");
+    expect(monogramOf("Ana-Sofía Ruiz", "human")).toBe("AS");
   });
 
-  it("skip digits and a company's legal form", () => {
-    expect(monogramOf("N6 GmbH")).toBe("N");
-    expect(monogramOf("Graustein 18 GmbH")).toBe("G");
-    expect(monogramOf("Brandt Automotive GmbH & Co. KG")).toBe("BA");
-    expect(monogramOf("Acme Robotics AG")).toBe("AR");
-    expect(monogramOf("Initech LLC")).toBe("I");
-    expect(monogramOf("3M")).toBe("M");
+  it("keep a person's name whole, even where a part spells a legal form", () => {
+    expect(monogramOf("Se Jin Park", "human")).toBe("SJ");
+    expect(monogramOf("Se-ri Pak", "human")).toBe("SR");
+    expect(monogramOf("Ag Ahmed", "human")).toBe("AA");
+  });
+
+  it("skip digits", () => {
+    expect(monogramOf("3M", "company")).toBe("M");
+    expect(monogramOf("Graustein 18 GmbH", "company")).toBe("G");
+  });
+
+  it.each([
+    ["N6 GmbH", "N"],
+    ["Brandt Automotive GmbH & Co. KG", "BA"],
+    ["Acme Robotics AG", "AR"],
+    ["Initech LLC", "I"],
+    ["Globex Corp.", "G"],
+    ["Hoang Long JSC", "HL"],
+  ])("drop the legal form %s ends in", (name, initials) => {
+    expect(monogramOf(name, "company")).toBe(initials);
+  });
+
+  it("never drop a company's first part, which names the brand", () => {
+    expect(monogramOf("AG Insurance", "company")).toBe("AI");
+    expect(monogramOf("Co-operative Group", "company")).toBe("CO");
+    expect(monogramOf("GmbH", "company")).toBe("G");
+  });
+
+  it.each([
+    ["Công ty TNHH Gradion", "G"],
+    ["Công ty Cổ phần Sao Mai", "SM"],
+    ["Công ty Gradion", "G"],
+    ["Công ty", "CT"],
+  ])("drop the Vietnamese form %s starts with", (name, initials) => {
+    expect(monogramOf(name, "company")).toBe(initials);
   });
 
   it("keep a first character for a name with no letter in it", () => {
-    expect(monogramOf("42")).toBe("4");
-    expect(monogramOf("")).toBe("");
+    expect(monogramOf("42", "human")).toBe("4");
+    expect(monogramOf("", "human")).toBe("");
   });
 });

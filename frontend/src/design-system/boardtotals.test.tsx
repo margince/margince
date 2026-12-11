@@ -175,7 +175,7 @@ describe("the value band under a board column's head", () => {
     // The server weighs each deal by its own probability, so the tip names no
     // single percentage for the stage.
     expect(tip).toContain(
-      "€1,062,548 open. €106,255 expected: each deal’s value times its chance of winning.",
+      "€1,062,548.00 open. €106,254.80 expected: each deal’s value times its chance of winning.",
     );
     expect(tip).not.toContain("10%");
     expect(tip).toContain(englishCopy["coverage.partialTip"]);

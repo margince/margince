@@ -1,10 +1,10 @@
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import { useBulkSelection } from "../../components/bulkverbs";
 import { EntityRef } from "../../components/entityref";
 import { ListTable, useListQuery } from "../../components/listquery";
 import {
-  ArchivedBadge,
   createdColumn,
   EmptyCreateLink,
   lastActivityColumn,

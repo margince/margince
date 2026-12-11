@@ -30,12 +30,6 @@ import type { Lead } from "./leadpresentation";
 import { DisqualifyDialog } from "./leads.disqualify";
 import { QualifyDialog } from "./leads.qualify";
 
-export function scoreTone(score: number): "success" | "warning" | undefined {
-  if (score >= 60) return "success";
-  if (score >= 40) return "warning";
-  return undefined;
-}
-
 /**
  * A lead's score as a neutral figure, the same in a row and on a card. A tone
  * by threshold read as a verdict the score does not give; amber stays for the

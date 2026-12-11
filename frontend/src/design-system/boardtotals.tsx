@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { formatNumber } from "../format/format";
+import { formatMoneyOrAbsent, formatNumber } from "../format/format";
 import { listDay, listDayNear, listMoney } from "../format/listformat";
 import { translatePlural, useLocale, useT } from "../i18n";
 import { useCompanyZone } from "../lib/companyzone";
@@ -76,6 +76,19 @@ export function BoardRates({
 }
 
 /**
+ * Whether the bands draw a notes line. Bands line up only with the same lines,
+ * so once one band has a note every band draws the line, and otherwise none.
+ */
+export function bandsHaveNotes<Column extends { sumHidden?: boolean }>(
+  columns: readonly Column[],
+  moneyFor: (column: Column) => BoardMoneyColumn | undefined,
+): boolean {
+  return columns.some(
+    (column) => !column.sumHidden && hasGap(moneyFor(column)?.coverage),
+  );
+}
+
+/**
  * A stage's money, as the band under its head: what is open and what the reader
  * can expect to win. A line under them names the deals a total left out. A
  * closed stage states what it holds instead.
@@ -103,6 +116,9 @@ export function ColumnTotals({
   const { locale } = useLocale();
   const whole = (minor: number | null) =>
     listMoney(minor, money.currency, locale);
+  const exact = (minor: number | null) =>
+    // list-format-exact: the tip states the exact figures the band rounds.
+    formatMoneyOrAbsent(minor, money.currency, locale);
   const gap = hasGap(money.coverage);
   const partialTip = usePartialTip(money.coverage);
   const reportZone = money.timezone ?? companyZone;
@@ -111,8 +127,8 @@ export function ColumnTotals({
       money.closed
         ? null
         : t("board.totalsTip", {
-            total: whole(money.rawMinor),
-            weighted: whole(money.weightedMinor),
+            total: exact(money.rawMinor),
+            weighted: exact(money.weightedMinor),
           }),
       partialTip,
       money.asOf &&

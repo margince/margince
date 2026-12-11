@@ -90,38 +90,62 @@ export function toneOf(key: string): AvatarTone {
 }
 
 /**
- * The initials a chip falls back to.
- *
- * Split on whitespace and on the punctuation an address uses, `+` included for
- * a plus-addressed inbox. The product often knows the signed-in reader only by
- * their address. Here `jane.doe@example.com` reads as "JD". A whitespace-only
- * split gives "J", and every colleague whose address starts with a J gets the
- * same chip. Two letters at most: a third is no monogram but text set too small
- * to read. A digit or a legal form tells no names apart, so "N6 GmbH" is "N".
+ * The initials a chip falls back to, two letters at most. Split on the
+ * punctuation an address uses too, so `jane.doe@example.com` reads "JD" and
+ * not the "J" every colleague named J would share. A digit tells no names
+ * apart, so "N6" is "N". A company's legal form is no part of its brand, so
+ * "Acme GmbH" is "A"; a person's name keeps every part ("Se Jin Park").
  */
-export function monogramOf(name: string): string {
-  const parts = name.split(/[\s@._+\p{Pd}]+/u).filter(Boolean);
-  const initials = parts
-    .filter((part) => !LEGAL_FORMS.has(part.toLowerCase()))
-    .map(initialOf)
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("");
-  return initials || ([...(parts[0] ?? "")][0] ?? "");
+export function monogramOf(name: string, kind: AvatarKind): string {
+  const split = name.split(/[\s@._+\p{Pd}]+/u).filter(Boolean);
+  const parts = kind === "company" ? brandOf(split) : split;
+  const initials = parts.map(initialOf).filter(Boolean).slice(0, 2).join("");
+  return initials || ([...(split[0] ?? "")][0] ?? "");
 }
 
 // The legal forms a company name ends in, as the split leaves them ("Co." loses
 // its dot). Lower case, the way a part is compared.
-const LEGAL_FORMS = new Set([
+const TRAILING_FORMS = new Set([
   "gmbh",
+  "ug",
   "ag",
-  "ltd",
-  "inc",
-  "llc",
-  "se",
   "kg",
+  "ohg",
+  "se",
   "co",
+  "ltd",
+  "plc",
+  "inc",
+  "corp",
+  "llc",
+  "jsc",
+  "tnhh",
+  "&",
 ]);
+
+// The forms a Vietnamese company name starts with, longest first, as parts.
+const LEADING_FORMS = [
+  ["công", "ty", "cổ", "phần"],
+  ["công", "ty", "tnhh"],
+  ["công", "ty"],
+];
+
+/** The parts that name the brand: the name without a leading or trailing legal
+ *  form, keeping at least one part. */
+function brandOf(parts: readonly string[]): readonly string[] {
+  const lower = parts.map((part) => part.normalize("NFC").toLowerCase());
+  const lead =
+    LEADING_FORMS.find(
+      (form) =>
+        form.length < parts.length &&
+        form.every((word, index) => lower[index] === word),
+    )?.length ?? 0;
+  let end = parts.length;
+  while (end > lead + 1 && TRAILING_FORMS.has(lower[end - 1] ?? "")) {
+    end -= 1;
+  }
+  return parts.slice(lead, end);
+}
 
 /** The part's first letter, upper-cased to one letter even where that spells
  *  two ("ß" is "SS"); empty for a part with no letter. */

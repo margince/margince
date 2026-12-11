@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { usePageName } from "../../app/pagemeta";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import { useBulkSelection } from "../../components/bulkverbs";
 import {
   companyCreateFields,
@@ -28,7 +29,6 @@ import {
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
 import {
-  ArchivedBadge,
   createdColumn,
   EmptyCreateLink,
   lastActivityColumn,
@@ -39,9 +39,12 @@ import {
 } from "../../components/recordlist";
 import { Avatar, Badge, Button } from "../../design-system/atoms";
 import type { ListChip } from "../../design-system/listsurface";
-import { CellStrip, useListRefusal } from "../../design-system/listtable";
+import {
+  AbsentCell,
+  CellStrip,
+  useListRefusal,
+} from "../../design-system/listtable";
 import { useToast } from "../../design-system/toast";
-import { ABSENT } from "../../format/absent";
 import { industryOptions, industryWords } from "../../format/industry";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
@@ -366,7 +369,7 @@ export function CompaniesScreen({
             key: "openDeals",
             header: t("company.openDealCount"),
             numeric: true,
-            cell: (company: Company) => company.open_deal_count ?? ABSENT,
+            cell: (company: Company) => company.open_deal_count ?? "",
             sort: "open_deal_count",
           },
           {
@@ -380,7 +383,7 @@ export function CompaniesScreen({
               company.status && company.status !== "unknown" ? (
                 <Badge>{t(labelFor(LIFECYCLE_LABELS, company.status))}</Badge>
               ) : (
-                ABSENT
+                <AbsentCell />
               ),
           },
           {
@@ -411,7 +414,7 @@ export function CompaniesScreen({
                   ))}
                 </CellStrip>
               ) : (
-                ABSENT
+                <AbsentCell />
               ),
           },
           ownerColumn<Company>(t),

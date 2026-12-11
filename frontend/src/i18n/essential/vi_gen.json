@@ -1911,7 +1911,7 @@
   "clipboard.copyFailedTitle": "Truy cập bộ nhớ tạm bị từ chối",
   "deal.card.moreContacts_one": "thêm 1 liên hệ",
   "deal.card.moreContacts_other": "thêm {count} liên hệ",
-  "deal.stalledFor": "Đình trệ {age}",
+  "deal.stalledIdle": "Đình trệ · im lặng {age}",
   "deal.overdueBy": "Quá hạn {age}",
   "deal.singleThreaded": "Chỉ một liên hệ",
   "deal.staged": "Chờ duyệt",

@@ -16,12 +16,10 @@ import { useTooltip } from "./tooltip";
  */
 function DealCloses({
   deal,
-  day,
   zone,
   dealLink,
 }: Readonly<{
   deal: BoardDeal;
-  day: string;
   zone: string;
   dealLink: RefObject<HTMLAnchorElement | null>;
 }>) {
@@ -29,8 +27,12 @@ function DealCloses({
   const { locale } = useLocale();
   const why = t("deal.closesProvisional");
   const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(why);
+  // An open deal with no day says nothing.
+  if (!deal.closeDate) {
+    return null;
+  }
   const words = t("deal.closes", {
-    date: listDayNear(day, locale, zone, new Date(deal.measuredAt)),
+    date: listDayNear(deal.closeDate, locale, zone, new Date(deal.measuredAt)),
   });
   if (!deal.closeDateProvisional) {
     return <span className="deal-closes">{words}</span>;
@@ -84,16 +86,5 @@ export function DealCardClose({
       </span>
     );
   }
-  // An open deal with no day says nothing: the words would fill most cards.
-  if (!deal.closeDate) {
-    return null;
-  }
-  return (
-    <DealCloses
-      deal={deal}
-      day={deal.closeDate}
-      zone={zone}
-      dealLink={dealLink}
-    />
-  );
+  return <DealCloses deal={deal} zone={zone} dealLink={dealLink} />;
 }

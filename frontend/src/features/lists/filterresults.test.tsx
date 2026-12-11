@@ -260,7 +260,7 @@ describe("a cell read by its field's type", () => {
     renderTyped({ cf_seats: 1234.5, cf_budget: 250000, cf_partner: true });
 
     expect(screen.getByText("1,234.5")).toBeTruthy();
-    expect(screen.getByText("€2,500")).toBeTruthy();
+    expect(screen.getByText("€2,500.00")).toBeTruthy();
     expect(screen.getByText(en["field.yes"])).toBeTruthy();
   });
 
@@ -291,7 +291,7 @@ describe("a cell read by its field's type", () => {
       { wrapper },
     );
 
-    expect(screen.getByText("€25,000")).toBeTruthy();
+    expect(screen.getByText("€25,000.00")).toBeTruthy();
     expect(screen.queryByText("2500000")).toBeNull();
   });
 });

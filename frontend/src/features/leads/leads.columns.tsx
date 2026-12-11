@@ -3,10 +3,10 @@
 // company, so the company has to be readable and sortable, and a long name in
 // front of it can no longer push it off the row.
 import type { components } from "../../api/schema";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import type { CreateFieldOption } from "../../components/create.fields";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
-  ArchivedBadge,
   createdColumn,
   lastActivityColumn,
   ownerColumn,

@@ -189,7 +189,7 @@ export function DealSignalBadge({ signal }: Readonly<{ signal: DealSignal }>) {
   const age = formatDaysShort(signal.days, locale);
   return (
     <Badge job="status" tone="warning">
-      {t(signal.kind === "stalled" ? "deal.stalledFor" : "deal.overdueBy", {
+      {t(signal.kind === "stalled" ? "deal.stalledIdle" : "deal.overdueBy", {
         age,
       })}
     </Badge>
@@ -419,7 +419,11 @@ export function DealCard({
             band sums the stage in the same form. */}
         <span className="deal-worth">
           <span className="deal-value">
-            {listMoney(deal.valueMinor, deal.currency, locale)}
+            {deal.valueWithheld ? (
+              <FieldGuard mode="masked" />
+            ) : (
+              listMoney(deal.valueMinor, deal.currency, locale)
+            )}
           </span>
           {deal.probabilityPct != null && (
             <DealProbability

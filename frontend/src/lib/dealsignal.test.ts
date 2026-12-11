@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { dealSignal } from "./dealsignal";
+import { dealSignal, overdueSignal, stallSignal } from "./dealsignal";
 
 const ZONE = "Europe/Berlin";
 // Read at noon on 11 Dec 2026 in the record's zone, whatever the machine's clock.
@@ -90,5 +90,27 @@ describe("a deal's signal", () => {
         ZONE,
       ),
     ).toEqual({ kind: "overdue", days: 1 });
+  });
+});
+
+// The table states each on its own: the stall under Last signal, the missed
+// day under Expected close, so one row can show both.
+describe("a deal's stall and missed close day, read apart", () => {
+  const both = {
+    stalled: true,
+    idleSince: "2026-11-17T09:00:00Z",
+    closeDate: "2026-12-06",
+  };
+
+  it("reads the stall whatever the close day", () => {
+    expect(stallSignal(both, NOW, ZONE)).toEqual({ kind: "stalled", days: 24 });
+    expect(stallSignal({ ...both, stalled: false }, NOW, ZONE)).toBeNull();
+  });
+
+  it("reads the missed close day of a stalled deal too", () => {
+    expect(overdueSignal(both, NOW, ZONE)).toEqual({
+      kind: "overdue",
+      days: 5,
+    });
   });
 });

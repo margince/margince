@@ -1,14 +1,14 @@
 import { type ReactNode, useRef } from "react";
 import type { components } from "../api/schema";
 import { AppLink } from "../design-system/applink";
-import { Badge, Button } from "../design-system/atoms";
+import { Button } from "../design-system/atoms";
 import { useListFocusHandoff } from "../design-system/listfocus";
 import type { ListChip } from "../design-system/listsurface.dials";
-import type { ListColumn } from "../design-system/listtable";
+import { AbsentCell, type ListColumn } from "../design-system/listtable";
 import { RowTags } from "../design-system/rowtags";
 import { ABSENT } from "../format/absent";
 import { listDay } from "../format/listformat";
-import { type useLocale, useT } from "../i18n";
+import type { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { RequiredGrant } from "../lib/capability";
 import { routeHash, type Screen } from "../lib/router";
@@ -60,18 +60,9 @@ export function tagsColumn<Row extends TaggedRecord>(
   return {
     key: "tags",
     header: t("tags.columnHeader"),
-    cell: (row) => (row.tags?.length ? <RowTags tags={row.tags} /> : ABSENT),
+    cell: (row) =>
+      row.tags?.length ? <RowTags tags={row.tags} /> : <AbsentCell />,
   };
-}
-
-/**
- * The mark of an archived record beside its name, the same on every list.
- * Neutral: an archived record asks nothing of the reader. `label` names a
- * closer way out of the list, such as a merged lead, in the same look.
- */
-export function ArchivedBadge({ label }: Readonly<{ label?: string }>) {
-  const t = useT();
-  return <Badge job="status">{label ?? t("record.archived")}</Badge>;
 }
 
 /** The filter chips an owner-scoped, taggable list opens with, in this order. */

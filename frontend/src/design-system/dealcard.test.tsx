@@ -103,6 +103,33 @@ describe("DealCard close date", () => {
   });
 });
 
+describe("DealCard amount", () => {
+  it("masks an amount the reader may not read, rather than drawing the dash", () => {
+    render(
+      <LocaleProvider initial="en">
+        <DealCard
+          deal={{
+            id: "d1",
+            name: "ERP connector",
+            company: "",
+            companyId: "",
+            valueMinor: null,
+            currency: null,
+            valueWithheld: true,
+            idleSince: "2026-06-01T12:00:00Z",
+            measuredAt: Date.parse("2026-06-10T12:00:00Z"),
+          }}
+          href="#/deals/d1"
+          zone="UTC"
+        />
+      </LocaleProvider>,
+    );
+    const value = document.querySelector(".deal-value");
+    expect(value).toHaveTextContent("••••");
+    expect(value).not.toHaveTextContent("—");
+  });
+});
+
 describe("DealCard on a closed deal", () => {
   function closedCard(closedAt: string | null): string {
     render(
@@ -160,7 +187,7 @@ describe("deal ages agree with the server calendar", () => {
         <DealCard deal={deal} href="#/deals/d1" zone={zone} />
       </LocaleProvider>,
     );
-    expect(screen.getByText(`Stalled ${days}d`)).toBeInTheDocument();
+    expect(screen.getByText(`Stalled · ${days}d idle`)).toBeInTheDocument();
     if (days > 0) {
       expect(screen.getByText(`${days} d ago`)).toBeInTheDocument();
     } else {

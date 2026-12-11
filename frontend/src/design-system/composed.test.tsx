@@ -60,7 +60,7 @@ describe("DealCard + PipelineBoard", () => {
   it("renders value/age and the stalled aging flag (AC-pipeline-5)", () => {
     render(<DealCard deal={deal} href="#/deals/d1" zone="Europe/Berlin" />);
     expect(screen.getByText(wholeFigure)).toBeTruthy();
-    expect(screen.getByText("Stalled 62d")).toBeTruthy();
+    expect(screen.getByText("Stalled · 62d idle")).toBeTruthy();
     expect(screen.getByRole("link").className).not.toContain("stalled");
   });
 
@@ -71,7 +71,7 @@ describe("DealCard + PipelineBoard", () => {
     render(<DealCard deal={deal} href="#/deals/d1" zone="Europe/Berlin" />);
     const name = screen.getByRole("link", { name: "Fleet retrofit" });
     const figure = screen.getByText(wholeFigure);
-    const stall = screen.getByText("Stalled 62d");
+    const stall = screen.getByText("Stalled · 62d idle");
     const follows = (a: Node, b: Node) =>
       (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     expect(follows(name, figure)).toBe(true);

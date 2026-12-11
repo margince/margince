@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Fragment, type ReactNode, useMemo } from "react";
+import { Fragment, isValidElement, type ReactNode, useMemo } from "react";
 import { ABSENT } from "../format/absent";
 import { useFoldedViewport } from "../lib/viewport";
 import type { ListColumn } from "./listcolumn";
@@ -71,7 +71,17 @@ export function phoneContent<Row>(
   const content = said === undefined ? column.cell(row) : said;
   // The dash holds a column's place in a table; a phone row has no column to
   // hold, so it leaves the fact out.
-  return content === ABSENT ? null : content;
+  return isValidElement(content) && content.type === AbsentCell
+    ? null
+    : content;
+}
+
+/**
+ * A cell whose value is known to be empty: the dash in a table, and no fact in
+ * a phone row. An element, so a value that reads as the dash stays a value.
+ */
+export function AbsentCell() {
+  return ABSENT;
 }
 
 /** A phone row's cells: line one's, then one caption cell; CSS leaves out a fact that renders nothing. */

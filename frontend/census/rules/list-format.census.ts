@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Every record list writes a day and an amount one way, through
-// src/format/listformat.ts, in its table cells and its board cards alike.
-//
-// The subjects are the modules that build a list's cells or cards. The banned
-// formatters are read from src/format/ too: each exported formatter of a day
-// or of money. A time of day is not the contract's.
+// Every record list writes a day and an amount through src/format/listformat.ts,
+// in its table cells and its board cards alike. A list module may not reach a
+// src/format/ export named /^format\w*(Date|Day|Money)(?!s)/ without Time, the
+// platform's day formatters, or an Intl date or currency format. The line under
+// `// list-format-exact: <reason>` may keep an exact figure, such as a tip.
 
 import ts from "typescript";
 import type { CensusFile, CensusRule, CensusTree } from "../tree";
 
 const CONTRACT = "src/format/listformat.ts";
 
-// The names a module that draws list cells or cards reads.
+// Hand-named: no module declares which types mark a list's cells or cards.
 const SUBJECT_NAMES: ReadonlySet<string> = new Set([
   "ListColumn",
   "ListTable",
@@ -22,30 +21,41 @@ const SUBJECT_NAMES: ReadonlySet<string> = new Set([
   "BoardMoneyColumn",
 ]);
 
-// The platform's own day formatters, which no format/ module exports.
+// Subjects the scan must find, whatever else it finds.
+const ANCHORS = [
+  "src/features/deals/deals.columns.tsx",
+  "src/design-system/pipelineboard.tsx",
+  "src/features/contacts/contacts.tsx",
+  "src/features/companies/companies.list.tsx",
+];
+const MIN_SUBJECTS = 35;
+
 const PLATFORM_FORMATTERS = ["toLocaleDateString", "dateTimeFormat"];
+const INTL_FORMATS: ReadonlySet<string> = new Set([
+  "DateTimeFormat",
+  "NumberFormat",
+]);
+const EXACT = /\/\/ list-format-exact: \S/;
+const FORMATTER_NAME = /^format\w*(Date|Day|Money)(?!s)/;
 
 const SHIPPED = (file: CensusFile) =>
   file.area === "src" &&
   file.source !== undefined &&
   !/\.(test|stories)\.tsx?$|testkit/.test(file.rel);
 
-/** Every identifier in the module outside an import or an export list. */
-function identifiers(source: ts.SourceFile): ts.Identifier[] {
-  const found: ts.Identifier[] = [];
-  const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
-    if (ts.isIdentifier(node)) found.push(node);
-    node.forEachChild(visit);
+function namesASubjectType(source: ts.SourceFile): boolean {
+  const visit = (node: ts.Node): boolean => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      return false;
+    }
+    if (ts.isIdentifier(node) && SUBJECT_NAMES.has(node.text)) return true;
+    return node.forEachChild(visit) ?? false;
   };
-  visit(source);
-  return found;
+  return visit(source);
 }
 
 const isSubject = (file: CensusFile) =>
-  SHIPPED(file) &&
-  file.source !== undefined &&
-  identifiers(file.source).some((name) => SUBJECT_NAMES.has(name.text));
+  SHIPPED(file) && file.source !== undefined && namesASubjectType(file.source);
 
 const banned = new WeakMap<CensusTree, ReadonlySet<string>>();
 
@@ -58,29 +68,106 @@ export function bannedFormatters(tree: CensusTree): ReadonlySet<string> {
   return names;
 }
 
+const exported = (node: ts.HasModifiers) =>
+  ts
+    .getModifiers(node)
+    ?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ??
+  false;
+
+function exportedNames(statement: ts.Statement): string[] {
+  if (ts.isFunctionDeclaration(statement) && exported(statement)) {
+    return statement.name ? [statement.name.text] : [];
+  }
+  if (ts.isVariableStatement(statement) && exported(statement)) {
+    return statement.declarationList.declarations.flatMap((declaration) =>
+      ts.isIdentifier(declaration.name) ? [declaration.name.text] : [],
+    );
+  }
+  if (
+    ts.isExportDeclaration(statement) &&
+    statement.exportClause &&
+    ts.isNamedExports(statement.exportClause)
+  ) {
+    return statement.exportClause.elements.map((element) => element.name.text);
+  }
+  return [];
+}
+
 function readFormatters(tree: CensusTree): Set<string> {
   const names = new Set(PLATFORM_FORMATTERS);
   for (const file of tree.files) {
     if (!SHIPPED(file) || !file.rel.startsWith("src/format/")) continue;
     if (file.rel === CONTRACT || file.source === undefined) continue;
-    for (const statement of file.source.statements) {
-      const name =
-        ts.isFunctionDeclaration(statement) &&
-        statement.modifiers?.some(
-          (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
-        )
-          ? statement.name?.text
-          : undefined;
-      if (
-        name &&
-        /^format\w*(Date|Day|Money)(?!s)/.test(name) &&
-        !/Time/.test(name)
-      ) {
-        names.add(name);
-      }
+    for (const name of file.source.statements.flatMap(exportedNames)) {
+      if (FORMATTER_NAME.test(name) && !/Time/.test(name)) names.add(name);
     }
   }
   return names;
+}
+
+function isCurrencyNumberFormat(call: ts.CallExpression): boolean {
+  const callee = ts.isPropertyAccessExpression(call.expression)
+    ? call.expression.name
+    : call.expression;
+  return (
+    ts.isIdentifier(callee) &&
+    callee.text === "numberFormat" &&
+    call.arguments.some(
+      (argument) =>
+        ts.isObjectLiteralExpression(argument) &&
+        argument.properties.some(
+          (property) =>
+            ts.isPropertyAssignment(property) &&
+            property.name.getText() === "style" &&
+            ts.isStringLiteral(property.initializer) &&
+            property.initializer.text === "currency",
+        ),
+    )
+  );
+}
+
+type Use = Readonly<{ node: ts.Node; name: string }>;
+
+/**
+ * Each banned formatter a module reaches, by the name it was exported under.
+ * An import alias counts as the formatter it names; a re-export is a use.
+ */
+function formatterUses(
+  source: ts.SourceFile,
+  formatters: ReadonlySet<string>,
+): Use[] {
+  const found: Use[] = [];
+  const aliases = new Map<string, string>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportSpecifier(node) || ts.isExportSpecifier(node)) {
+      const name = (node.propertyName ?? node.name).text;
+      if (!formatters.has(name)) return;
+      if (ts.isImportSpecifier(node)) aliases.set(node.name.text, name);
+      else found.push({ node, name });
+      return;
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "Intl" &&
+      INTL_FORMATS.has(node.name.text)
+    ) {
+      found.push({ node, name: `Intl.${node.name.text}` });
+      return;
+    }
+    if (ts.isCallExpression(node) && isCurrencyNumberFormat(node)) {
+      found.push({ node, name: "numberFormat currency" });
+    }
+    if (ts.isIdentifier(node)) {
+      const name =
+        aliases.get(node.text) ??
+        (formatters.has(node.text) ? node.text : undefined);
+      if (name) found.push({ node, name });
+    }
+    node.forEachChild(visit);
+  };
+  visit(source);
+  return found;
 }
 
 export const rule: CensusRule = {
@@ -107,22 +194,34 @@ export const rule: CensusRule = {
       ...missed.map(
         (file) => `${file.rel} declares a list column the subject scan missed`,
       ),
+      ...ANCHORS.filter((rel) => !held.has(rel)).map(
+        (rel) => `the subject scan missed ${rel}`,
+      ),
+      ...(corpus.length < MIN_SUBJECTS
+        ? [
+            `the subject scan found ${corpus.length} modules, under ${MIN_SUBJECTS}`,
+          ]
+        : []),
     ];
   },
   visit: (file, tree) => {
     if (file.source === undefined) return [];
-    const formatters = bannedFormatters(tree);
     const source = file.source;
-    return identifiers(source)
-      .filter((name) => formatters.has(name.text))
-      .map((name) => {
+    const lines = file.text.split("\n");
+    return formatterUses(source, bannedFormatters(tree)).flatMap(
+      ({ node, name }) => {
         const line =
-          source.getLineAndCharacterOfPosition(name.getStart(source)).line + 1;
-        return `${file.rel}:${line}: ${name.text}`;
-      });
+          source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+        return EXACT.test(lines[line - 2] ?? "")
+          ? []
+          : [`${file.rel}:${line}: ${name}`];
+      },
+    );
   },
   advice:
     "A list cell or card writes a day with `listDay` (a card: `listDayNear`) " +
     "and an amount with `listMoney`, from src/format/listformat.ts, so every " +
-    "list reads alike. A time of day is not the contract's and stays as it is.",
+    "list reads alike. A time of day is not the contract's and stays as it is. " +
+    "A figure that must stay exact, such as a tip under a rounded one, goes " +
+    "under a `// list-format-exact: <reason>` line.",
 };

@@ -39,7 +39,6 @@ function dealCompany(
   | "company"
   | "companyId"
   | "companyHref"
-  | "companyLogoUrl"
   | "companyWithheld"
   | "companyUnreadable"
 > {
@@ -61,7 +60,6 @@ function dealCompany(
       deal.company_id && mark?.name
         ? routeHash({ screen: "companies", id: deal.company_id })
         : undefined,
-    companyLogoUrl: mark?.logoUrl,
   };
 }
 
@@ -98,6 +96,7 @@ export function toBoardDeal(
     // have — a zero amount, or a euro sign over an unknown currency.
     valueMinor: deal.amount_minor ?? null,
     currency: deal.currency ?? null,
+    valueWithheld: deal.masked_fields?.includes("amount_minor") ?? false,
     probabilityPct:
       deal.status === "open" ? (deal.win_probability ?? null) : null,
     ...dealSignalFacts(deal),

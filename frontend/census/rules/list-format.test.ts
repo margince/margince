@@ -18,6 +18,8 @@ const FORMAT = {
     "export function formatDateTime(v: string) { return v; }",
     "export function formatDaysShort(v: number) { return String(v); }",
     "export function formatNumber(v: number) { return String(v); }",
+    "export const formatMoneyShort = (v: number) => String(v);",
+    'export { formatDayLabel } from "./daylabel";',
   ].join("\n"),
 };
 
@@ -78,14 +80,67 @@ describe("the list-format rule", () => {
     ).toEqual([]);
   });
 
+  it("fails an alias, a const formatter, a re-export and an Intl format built in place", () => {
+    expect(
+      plantedFindings(rule, [
+        FORMAT,
+        CONTRACT,
+        module(
+          "probe.columns.tsx",
+          [
+            'import { formatDate as fd, formatMoneyShort } from "../../format/format";',
+            "export const columns: ListColumn<Row>[] = [];",
+            "const day = fd(row.at);",
+            "const money = formatMoneyShort(row.amount);",
+            "const when = new Intl.DateTimeFormat(locale).format(at);",
+            'const price = numberFormat(locale, { style: "currency", currency }).format(v);',
+            'export { formatDayLabel } from "../../format/format";',
+          ].join("\n"),
+        ),
+      ]),
+    ).toEqual([
+      "src/features/probe/probe.columns.tsx:3: formatDate",
+      "src/features/probe/probe.columns.tsx:4: formatMoneyShort",
+      "src/features/probe/probe.columns.tsx:5: Intl.DateTimeFormat",
+      "src/features/probe/probe.columns.tsx:6: numberFormat currency",
+      "src/features/probe/probe.columns.tsx:7: formatDayLabel",
+    ]);
+  });
+
+  it("keeps an exact figure only on the line under a reasoned comment", () => {
+    expect(
+      plantedFindings(rule, [
+        FORMAT,
+        CONTRACT,
+        module(
+          "probe.columns.tsx",
+          [
+            'import { formatMoney } from "../../format/format";',
+            "export const columns: ListColumn<Row>[] = [];",
+            "// list-format-exact: the tip states the figure the cell rounds.",
+            "const tip = formatMoney(row.amount);",
+            "// list-format-exact:",
+            "const bare = formatMoney(row.amount);",
+            "const cell = formatMoney(row.amount);",
+          ].join("\n"),
+        ),
+      ]),
+    ).toEqual([
+      "src/features/probe/probe.columns.tsx:6: formatMoney",
+      "src/features/probe/probe.columns.tsx:7: formatMoney",
+    ]);
+  });
+
   it("reads its banned formatters from the format modules, not from a list of its own", () => {
     expect(
       [...bannedFormatters(treeOf([FORMAT, CONTRACT]))].sort(stable),
     ).toEqual([
       "dateTimeFormat",
       "formatDate",
+      "formatDayLabel",
       "formatDayMonthNearYear",
       "formatMoney",
+      "formatMoneyShort",
       "toLocaleDateString",
     ]);
   });
@@ -101,6 +156,11 @@ describe("the list-format rule", () => {
       "the formatter scan of src/format/ missed formatDayMonthNearYear",
       "src/format/listformat.ts is missing",
       "src/features/probe/probe.list.tsx declares a list column the subject scan missed",
+      "the subject scan missed src/features/deals/deals.columns.tsx",
+      "the subject scan missed src/design-system/pipelineboard.tsx",
+      "the subject scan missed src/features/contacts/contacts.tsx",
+      "the subject scan missed src/features/companies/companies.list.tsx",
+      "the subject scan found 1 modules, under 35",
     ]);
   });
 });

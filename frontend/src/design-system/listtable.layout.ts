@@ -45,6 +45,7 @@ const COLUMN_SIZES: Readonly<
     | "identity"
     | "numeric"
     | "date"
+    | "flaggedDate"
     | "colleague"
     | "score"
     | "email"
@@ -58,6 +59,8 @@ const COLUMN_SIZES: Readonly<
   numeric: { share: 0.9, min: 110, max: 200 },
   // "28. Sept. 2027" in German, the longest abbreviated date this tree ships.
   date: { share: 0.8, min: 120, max: 150 },
+  // A date led by a warning badge, "Überfällig seit 12 T" in German before it.
+  flaggedDate: { share: 0.8, min: 210, max: 290 },
   // A 20px avatar beside a full name.
   colleague: { share: 1, min: 150, max: 240 },
   // A score of up to three digits under a one-word header and its sort arrow.
@@ -79,7 +82,7 @@ export type SizedColumn = Readonly<{
   fixed?: boolean;
   numeric?: boolean;
   verbs?: boolean | "menu";
-  holds?: "date" | "colleague" | "score" | "email";
+  holds?: "date" | "flaggedDate" | "colleague" | "score" | "email";
 }>;
 
 /**

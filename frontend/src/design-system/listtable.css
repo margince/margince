@@ -900,10 +900,11 @@
 
 /* The header is a quiet label row in sentence case, at the small size in the
  * supporting ink: a table's headers are read once, and the rows are what the
- * eye is for. Its WEIGHT is the `thead th` rule in app.css, which every table
- * in the product reads. A hairline under them, the same rule every row draws.
- * A label stays on one line, so the row is one height; the column's floor
- * holds the whole label, and only a column dragged narrower cuts it. */
+ * eye is for. The `font` shorthand resets the weight, so the medium weight of
+ * app.css's `thead th` is stated again. A hairline under them, the same rule
+ * every row draws. A label stays on one line, so the row is one height; the
+ * column's floor holds the whole label, and only a column dragged narrower
+ * cuts it. */
 .lt-table th {
   position: sticky;
   top: 0;

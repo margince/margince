@@ -3,12 +3,11 @@ import { useContext, useRef } from "react";
 import { formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
 import type { MoneyCoverage } from "../lib/moneycoverage";
-import { hasGap } from "../lib/moneycoverage";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, OptionCount } from "./atoms";
 import { ColumnHead, StageChance } from "./boardcolumnhead";
 import { useMoves } from "./boardmoves";
-import { BoardRates, ColumnTotals } from "./boardtotals";
+import { BoardRates, bandsHaveNotes, ColumnTotals } from "./boardtotals";
 import { Callout } from "./callout";
 import "./composed.css";
 
@@ -45,9 +44,6 @@ export type BoardDeal = BoardRecord & {
    * link it is saying.
    */
   companyHref?: string;
-  /** The company's resolved mark. Absent leaves the monogram, which is the
-   *  floor rather than a fallback. */
-  companyLogoUrl?: string | null;
   /**
    * The company is not this reader's to read. The wire sent no id and named
    * the field in `masked_fields`, so the slot carries the mask, not a name.
@@ -85,6 +81,9 @@ export type BoardDeal = BoardRecord & {
    */
   valueMinor: number | null;
   currency: string | null;
+  /** The amount is not this reader's to read (`masked_fields`), so the card
+   *  draws the mask, not the dash a deal nobody priced shows. */
+  valueWithheld?: boolean;
   /**
    * The chance the deal is won, in percent. Null on a closed deal, whose stage
    * fixes it at 100 or 0, and on one the server named none for.
@@ -276,11 +275,7 @@ function BoardLayout<Record extends BoardRecord>({
   const sections = useRef(new Map<string, HTMLElement>());
   const board = useRef<HTMLDivElement>(null);
   const columns = useMoves({ board, columns: given, onMove });
-  // Bands line up only with the same lines. So once one band has a note, the
-  // notes line shows in every band; otherwise in none.
-  const notesRow = columns.some(
-    (column) => !column.sumHidden && hasGap(moneyFor(column)?.coverage),
-  );
+  const notesRow = bandsHaveNotes(columns, moneyFor);
   const spokenCount =
     countLabel ??
     ((count: number) =>
@@ -474,8 +469,11 @@ export function PipelineBoard<Record extends BoardRecord>(
   if (props.variant === "plain") {
     return <BoardLayout {...props} moneyFor={() => undefined} />;
   }
+  // Only the cards on screen: a folded column draws none.
   const showOwner = hasSeveralOwners(
-    props.columns.flatMap((column) => column.deals),
+    props.columns
+      .filter((column) => !column.collapsed)
+      .flatMap((column) => column.deals),
   );
   return (
     <BoardLayout

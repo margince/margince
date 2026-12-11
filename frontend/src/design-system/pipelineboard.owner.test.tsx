@@ -28,21 +28,25 @@ function deal(id: string, owner: DealOwnerSeat | null): BoardDeal {
   };
 }
 
-function ownerMarks(deals: BoardDeal[]): number {
+function column(stage: string, deals: BoardDeal[], collapsed?: boolean) {
+  return {
+    stage,
+    label: stage,
+    probabilityPct: 20,
+    rawMinor: 200_000,
+    weightedMinor: 40_000,
+    currency: "EUR",
+    deals,
+    collapsed,
+  };
+}
+
+function ownerMarks(deals: BoardDeal[], folded: BoardDeal[] = []): number {
   const { container } = render(
     <LocaleProvider initial="en">
       <PipelineBoard
-        columns={[
-          {
-            stage: "s1",
-            label: "Qualified",
-            probabilityPct: 20,
-            rawMinor: 200_000,
-            weightedMinor: 40_000,
-            currency: "EUR",
-            deals,
-          },
-        ]}
+        columns={[column("s1", deals), column("s2", folded, true)]}
+        onToggleColumn={() => undefined}
         cardHref={(each) => `#/deals/${each.id}`}
         zone={UTC_ZONE}
       />
@@ -58,6 +62,10 @@ describe("the owner's mark on a board's cards", () => {
 
   it("is left off when every card has the one owner, as on Mine", () => {
     expect(ownerMarks([deal("a", ana), deal("b", ana)])).toBe(0);
+  });
+
+  it("counts only the cards on screen, not those in a folded column", () => {
+    expect(ownerMarks([deal("a", ana)], [deal("b", ben)])).toBe(0);
   });
 
   it("counts an unowned card as an owner of its own", () => {

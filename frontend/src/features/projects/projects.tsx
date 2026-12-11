@@ -5,6 +5,7 @@ import { Hash } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import { usePageName } from "../../app/pagemeta";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import { CreateAction } from "../../components/create";
 import { EntityRef } from "../../components/entityref";
 import {
@@ -17,7 +18,6 @@ import {
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
 import {
-  ArchivedBadge,
   EmptyCreateLink,
   lastActivityColumn,
   ownerColumn,

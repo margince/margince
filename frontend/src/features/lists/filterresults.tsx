@@ -18,9 +18,9 @@
 import { useCompanyMarksByID } from "../../components/companymarks";
 import { type ListColumn, ListTable } from "../../design-system/listtable";
 import { ABSENT } from "../../format/absent";
-import { formatNumber } from "../../format/format";
+import { formatMoneyOrAbsent, formatNumber } from "../../format/format";
 import { INDUSTRY_FIELD, industryWords } from "../../format/industry";
-import { listDay, listMoney } from "../../format/listformat";
+import { listDay } from "../../format/listformat";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { ENTITY, type EntityKind, isEntityKind } from "../../lib/entity";
@@ -330,10 +330,12 @@ function numberText(
   locale: Locale,
 ): string {
   if (field?.type === "currency") {
-    return listMoney(value, field.currency, locale);
+    // list-format-exact: a custom money field keeps its minor digits.
+    return formatMoneyOrAbsent(value, field.currency, locale);
   }
   if (name.endsWith("_minor") && typeof row.currency === "string") {
-    return listMoney(value, row.currency, locale);
+    // list-format-exact: a deal's money column keeps its minor digits.
+    return formatMoneyOrAbsent(value, row.currency, locale);
   }
   return field?.type === "number" ? formatNumber(value, locale) : String(value);
 }

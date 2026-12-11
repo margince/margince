@@ -24,8 +24,8 @@ export type DealSignal = Readonly<{
 }>;
 
 /**
- * The one thing a deal's row and card warn about. A stall outranks a missed
- * close date: a deal nobody works will miss every date it is given. Null means
+ * The one thing a deal's card warns about. A stall outranks a missed close
+ * date: a deal nobody works will miss every date it is given. Null means
  * nothing is wrong, and the card states the close day in its place.
  */
 export function dealSignal(
@@ -33,13 +33,35 @@ export function dealSignal(
   now: number,
   zone: string,
 ): DealSignal | null {
-  if (deal.stalled) {
-    const idle = {
-      at: deal.idleSince,
-      precision: deal.idleSincePrecision ?? "instant",
-    };
-    return { kind: "stalled", days: activityCalendarDays(idle, now, zone) };
+  return stallSignal(deal, now, zone) ?? overdueSignal(deal, now, zone);
+}
+
+/**
+ * The stall, counted in days since the deal's last activity. The server's stall
+ * threshold does not reach the client, so the count is idle time, not time
+ * stalled.
+ */
+export function stallSignal(
+  deal: DealSignalFacts,
+  now: number,
+  zone: string,
+): DealSignal | null {
+  if (!deal.stalled) {
+    return null;
   }
+  const idle = {
+    at: deal.idleSince,
+    precision: deal.idleSincePrecision ?? "instant",
+  };
+  return { kind: "stalled", days: activityCalendarDays(idle, now, zone) };
+}
+
+/** The days an open deal is past its expected close day, on `zone`'s calendar. */
+export function overdueSignal(
+  deal: Pick<DealSignalFacts, "closeDate">,
+  now: number,
+  zone: string,
+): DealSignal | null {
   if (!deal.closeDate) {
     return null;
   }

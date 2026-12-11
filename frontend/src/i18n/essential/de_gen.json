@@ -1911,7 +1911,7 @@
   "clipboard.copyFailedTitle": "Zugriff auf die Zwischenablage verweigert",
   "deal.card.moreContacts_one": "1 weiterer Kontakt",
   "deal.card.moreContacts_other": "{count} weitere Kontakte",
-  "deal.stalledFor": "Stockt seit {age}",
+  "deal.stalledIdle": "Stockt · {age} still",
   "deal.overdueBy": "Überfällig seit {age}",
   "deal.archived": "Archiviert",
   "deal.singleThreaded": "Nur ein Kontakt",

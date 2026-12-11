@@ -63,7 +63,7 @@ export function Avatar({
   // image is removed while the fallback stays suppressed. The avatar is then
   // empty.
   const painted = Boolean(picture) && paintedSrc === picture && !broken;
-  const initials = monogramOf(name);
+  const initials = monogramOf(name, kind);
   // A chip with a live logo draws no tone at any moment. The initials wait on
   // a neutral ground, and only a logo that failed falls back to the tone.
   const logo = Boolean(picture) && !broken;

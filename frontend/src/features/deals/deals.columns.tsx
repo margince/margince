@@ -1,24 +1,24 @@
 import type { ReactNode } from "react";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import { dealSignalFacts, toBoardDeal } from "../../components/boarddeal";
 import { DealStatusBadge } from "../../components/dealstatusbadge";
 import { EntityRef, type OwnerNaming } from "../../components/entityref";
-import {
-  ArchivedBadge,
-  ownerColumn,
-  tagsColumn,
-} from "../../components/recordlist";
+import { ownerColumn, tagsColumn } from "../../components/recordlist";
 import { DealSignalBadge } from "../../design-system/dealcard";
-import type { ListColumn } from "../../design-system/listtable";
+import {
+  AbsentCell,
+  CellStrip,
+  type ListColumn,
+} from "../../design-system/listtable";
 import type { BoardMoneyColumn } from "../../design-system/pipelineboard";
 import { FieldGuard } from "../../design-system/rbac";
-import { ABSENT } from "../../format/absent";
 import { activityAge } from "../../format/activitywhen";
 import { formatPercent } from "../../format/format";
 import { listDay, listMoney } from "../../format/listformat";
 import type { Locale, useT } from "../../i18n";
 import { closeDayOf } from "../../lib/closeday";
 import type { StageTotals } from "../../lib/deals.queries";
-import { dealSignal } from "../../lib/dealsignal";
+import { overdueSignal, stallSignal } from "../../lib/dealsignal";
 import { inPositionOrder } from "../../lib/pipelines.queries";
 import type { CompanyNaming } from "./dealcompanymarks";
 import { lastMailColumn } from "./dealmailaside";
@@ -114,7 +114,7 @@ function companyCell(
   }
   const id = deal[field];
   if (!id) {
-    return ABSENT;
+    return <AbsentCell />;
   }
   return <EntityRef kind="company" id={id} asText />;
 }
@@ -127,7 +127,7 @@ function amountCell(deal: Deal, locale: Locale): ReactNode {
     return <FieldGuard mode="masked" />;
   }
   if (deal.amount_minor == null || !deal.currency) {
-    return ABSENT;
+    return <AbsentCell />;
   }
   return (
     <span className="t-num">
@@ -137,22 +137,49 @@ function amountCell(deal: Deal, locale: Locale): ReactNode {
 }
 
 /**
- * The stall or missed close day the deal's card warns about, in the same Badge,
- * else how long the deal has been quiet. The age is read from the deal's idle
- * base, so a deal with no activity yet counts from when it was created.
+ * The stall, else how long the deal has been quiet, else that nothing has
+ * happened on it yet. A missed close day is the Expected close cell's.
  */
-function lastSignalCell(deal: Deal, locale: Locale, zone: string): ReactNode {
+function lastSignalCell(
+  deal: Deal,
+  t: ReturnType<typeof useT>,
+  locale: Locale,
+  zone: string,
+): ReactNode {
   const now = Date.now();
-  const facts = dealSignalFacts(deal);
-  const signal = dealSignal(facts, now, zone);
-  if (signal) {
-    return <DealSignalBadge signal={signal} />;
+  const stall = stallSignal(dealSignalFacts(deal), now, zone);
+  if (stall) {
+    return <DealSignalBadge signal={stall} />;
+  }
+  if (!deal.last_activity_at) {
+    return t("deals.lastSignalNone");
   }
   return activityAge(
-    { at: facts.idleSince, precision: facts.idleSincePrecision ?? "instant" },
+    {
+      at: deal.last_activity_at,
+      precision: deal.last_activity_precision ?? "instant",
+    },
     now,
     locale,
     zone,
+  );
+}
+
+/** The close day, led by the warning when an open deal is past it. */
+function closeCell(deal: Deal, locale: Locale, zone: string): ReactNode {
+  const day = closeDayOf(deal);
+  if (!day) {
+    return <AbsentCell />;
+  }
+  const overdue = overdueSignal(dealSignalFacts(deal), Date.now(), zone);
+  const date = listDay(day, locale, zone);
+  return overdue ? (
+    <CellStrip>
+      <DealSignalBadge signal={overdue} />
+      <span>{date}</span>
+    </CellStrip>
+  ) : (
+    date
   );
 }
 
@@ -213,7 +240,8 @@ export function dealColumns(
       // the funnel shuffled, which is never what somebody sorting by stage
       // means.
       sort: "stage_id",
-      cell: (deal) => (deal.stage_id && stageName.get(deal.stage_id)) || ABSENT,
+      // Every deal has a stage, so a name not loaded yet is a wait, not a dash.
+      cell: (deal) => (deal.stage_id && stageName.get(deal.stage_id)) || "",
       phone: "caption",
     },
     {
@@ -232,7 +260,7 @@ export function dealColumns(
       numeric: true,
       cell: (deal) =>
         deal.win_probability == null ? (
-          ABSENT
+          <AbsentCell />
         ) : (
           <span className="t-num">
             {formatPercent(deal.win_probability / 100, locale)}
@@ -242,13 +270,10 @@ export function dealColumns(
     {
       key: "close",
       header: t("deals.close"),
-      holds: "date",
+      holds: "flaggedDate",
       sort: "close_day",
       phone: "caption",
-      cell: (deal) => {
-        const day = closeDayOf(deal);
-        return day ? listDay(day, locale, recordZone) : ABSENT;
-      },
+      cell: (deal) => closeCell(deal, locale, recordZone),
     },
     ownerColumn<Deal>(t),
     {
@@ -259,7 +284,7 @@ export function dealColumns(
       header: t("deals.lastSignal"),
       numeric: true,
       sort: "last_activity_at",
-      cell: (deal) => lastSignalCell(deal, locale, recordZone),
+      cell: (deal) => lastSignalCell(deal, t, locale, recordZone),
     },
     lastMailColumn(t, recordZone),
     {
