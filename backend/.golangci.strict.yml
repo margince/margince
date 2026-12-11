@@ -20,7 +20,6 @@ run:
     - bench
     - e2e_llm
     - voicelive
-    - vendorlive
     - rolesweep
     - e2e_agent_loop
     # The mail-import load test (docs/how-to/measure-mail-import.md).
