@@ -64,6 +64,32 @@ func (e *LeadHoldsIdentityError) MessageFault() (code, message string) {
 	return CodeLeadHoldsEmail, e.Error()
 }
 
+// FaultReference names the holders the caller may read, with the details
+// leadHoldsProblem gives the REST door. A door that renders only prose can then
+// name the lead to promote. A hidden holder names nothing.
+func (e *LeadHoldsIdentityError) FaultReference() map[string]any {
+	if len(e.LeadIDs) == 0 {
+		return map[string]any{}
+	}
+	leadIDs := make([]string, 0, len(e.LeadIDs))
+	for _, lead := range e.LeadIDs {
+		leadIDs = append(leadIDs, lead.String())
+	}
+	return map[string]any{"lead_ids": leadIDs, "field": e.Field, "convertible": e.Convertible}
+}
+
+// Unreferenced is the refusal without its holders, which decides the 409 and
+// the code.
+func (e *LeadHoldsIdentityError) Unreferenced() error { return leadHoldsFault{message: e.Error()} }
+
+// leadHoldsFault is a LeadHoldsIdentityError without its holders. It is a type
+// of its own because Unreferenced returning the receiver would recurse.
+type leadHoldsFault struct{ message string }
+
+func (f leadHoldsFault) Error() string                        { return f.message }
+func (leadHoldsFault) Is(target error) bool                   { return target == apperrors.ErrConflict }
+func (f leadHoldsFault) MessageFault() (code, message string) { return CodeLeadHoldsEmail, f.message }
+
 // contactKeys are the identity keys a contact write would give a contact.
 func contactKeys(emails []ContactEmailInput, social map[string]any) storekit.IdentityKeys {
 	var keys storekit.IdentityKeys

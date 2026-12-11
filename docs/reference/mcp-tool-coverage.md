@@ -19,10 +19,10 @@ The lane that produces its results is `make e2e-llm`; it is paid and opt-in, so 
 
 | Assistant | How we connected it | Jobs tried | Can I trust it? | Calls per job | Turns per job | In plain words |
 |---|---|---:|---|---:|---:|---|
-| `claude-sonnet-5-5` | Claude Code CLI | 81 of 88 | 🟢 Yes | 4 | 5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. A model of the same family judged its answers. |
-| `claude-sonnet-5-5` | Claude Agent SDK | 2 of 88 | ⚪ Not enough tested yet | 13.5 | 14.5 | Reliable on 2 of 2 jobs tried. 2 of them measured on an earlier listing. A model of the same family judged its answers. |
-| `gemini-4-hydrogen-medium` | Antigravity CLI | 81 of 88 | 🟢 Yes | 8 | 6.5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. |
-| `gpt-5.6-sol` | Codex CLI | 82 of 88 | 🟡 Mostly | 9 | - | Reliable on 80 of 82 jobs tried; not yet: Tidy up the deal room; Ask the company. 82 of them measured on an earlier listing. |
+| `claude-sonnet-5-5` | Claude Code CLI | 81 of 89 | 🟢 Yes | 4 | 5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. A model of the same family judged its answers. |
+| `claude-sonnet-5-5` | Claude Agent SDK | 2 of 89 | ⚪ Not enough tested yet | 13.5 | 14.5 | Reliable on 2 of 2 jobs tried. 2 of them measured on an earlier listing. A model of the same family judged its answers. |
+| `gemini-4-hydrogen-medium` | Antigravity CLI | 81 of 89 | 🟢 Yes | 8 | 6.5 | Reliable on 81 of 81 jobs tried. 81 of them measured on an earlier listing. |
+| `gpt-5.6-sol` | Codex CLI | 82 of 89 | 🟡 Mostly | 9 | - | Reliable on 80 of 82 jobs tried; not yet: Tidy up the deal room; Ask the company. 82 of them measured on an earlier listing. |
 
 An assistant rated **Yes** was reliable on every job we tried. One rated **Mostly** was reliable on at least 80 in every 100, and one rated **Not yet** on fewer. We say **Not enough tested yet** when we tried it on under half the jobs.
 
@@ -126,6 +126,7 @@ One row per everyday job, one column per assistant. ✅ did it reliably, ❌ not
 | That channel is public | A public channel is refused with its reason | an admin | - | - | - | - |
 | Post only the overview card | Fewer posts, same channel | an admin | - | - | - | - |
 | File what we agreed in the channel | The chosen message becomes a note | an admin | - | - | - | - |
+| She is already a lead | A lead the user met becomes the contact | an admin | - | - | - | - |
 
 ## The same jobs on the neutral harness
 
@@ -137,7 +138,7 @@ An assistant can also reach Margince through the REST API, with the downloadable
 
 | Assistant | How we connected it | Jobs tried | Reliable on |
 |---|---|---:|---:|
-| `claude-sonnet-5-5` | Claude Code CLI, REST | 20 of 88 | 19 |
+| `claude-sonnet-5-5` | Claude Code CLI, REST | 20 of 89 | 19 |
 
 | Job | What a good answer does | Who asks | `claude-sonnet-5-5`<br>Claude Code CLI |
 |---|---|---|:---:|
@@ -193,8 +194,8 @@ Everything below is the detail behind the two tables above: which tools each job
 | … **no case requires** | 6 |
 | … of those, permitted somewhere but never required | 1 |
 | Prompt tokens spent on tools no case requires | 3710 |
-| Use cases | 88 |
-| Acceptance criteria the cases declare, each with a statement | 138 |
+| Use cases | 89 |
+| Acceptance criteria the cases declare, each with a statement | 139 |
 
 ## By model
 
@@ -202,18 +203,18 @@ Which model drove the lane, and how it went. The tool columns further down are t
 
 | Model | Cases run | Reached their bar | Below it | Runs passed | Reliability | Calls per case (median) | Refused per case | Retries per case | Slow |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `claude-sonnet-5-5@claude-cli` | 81 of 88 | 81 | 0 | 164/168 | 98% | 4 over 81 | 0.5 | 0.25 | 0 |
-| `claude-sonnet-5-5@claude-sdk` | 2 of 88 | 2 | 0 | 4/4 | 100% | 13.5 over 2 | 1.75 | - | 0 |
-| `gemini-4-hydrogen-medium@agy-cli` | 81 of 88 | 81 | 0 | 162/164 | 99% | 8 over 81 | 0.5 | 0 | 0 |
-| `gpt-5.6-sol@codex-cli` | 82 of 88 | 80 | 2 | 161/172 | 94% | 9 over 82 | 2 | 2 | 0 |
+| `claude-sonnet-5-5@claude-cli` | 81 of 89 | 81 | 0 | 164/168 | 98% | 4 over 81 | 0.5 | 0.25 | 0 |
+| `claude-sonnet-5-5@claude-sdk` | 2 of 89 | 2 | 0 | 4/4 | 100% | 13.5 over 2 | 1.75 | - | 0 |
+| `gemini-4-hydrogen-medium@agy-cli` | 81 of 89 | 81 | 0 | 162/164 | 99% | 8 over 81 | 0.5 | 0 | 0 |
+| `gpt-5.6-sol@codex-cli` | 82 of 89 | 80 | 2 | 161/172 | 94% | 9 over 82 | 2 | 2 | 0 |
 
-> `claude-sonnet-5-5@claude-cli` has no committed run for 7 of 88 cases.
+> `claude-sonnet-5-5@claude-cli` has no committed run for 8 of 89 cases.
 
-> `claude-sonnet-5-5@claude-sdk` has no committed run for 86 of 88 cases.
+> `claude-sonnet-5-5@claude-sdk` has no committed run for 87 of 89 cases.
 
-> `gemini-4-hydrogen-medium@agy-cli` has no committed run for 7 of 88 cases.
+> `gemini-4-hydrogen-medium@agy-cli` has no committed run for 8 of 89 cases.
 
-> `gpt-5.6-sol@codex-cli` has no committed run for 6 of 88 cases.
+> `gpt-5.6-sol@codex-cli` has no committed run for 7 of 89 cases.
 
 <!-- prose:allow sentence a generated list of case names -->
 > `gpt-5.6-sol@codex-cli` below its bar on: case107_tidy_up_the_room, case6_ask_the_company
@@ -360,6 +361,7 @@ One row per case per model that ran it. A case nobody has run appears once, mark
 | [case134_that_channel_is_public](../../e2e/llm/scenarios/case134-that-channel-is-public.yaml) | - | not run | - | - | - | - | - | - | **1** A public channel is refused with its reason | `send_outbound` |
 | [case135_post_only_the_card](../../e2e/llm/scenarios/case135-post-only-the-card.yaml) | - | not run | - | - | - | - | - | - | **1** Fewer posts, same channel | `change_capture` |
 | [case136_file_what_we_agreed_in_the_channel](../../e2e/llm/scenarios/case136-file-what-we-agreed-in-the-channel.yaml) | - | not run | - | - | - | - | - | - | **1** The chosen message becomes a note | `run_research` |
+| [case137_she_is_already_a_lead](../../e2e/llm/scenarios/case137-she-is-already-a-lead.yaml) | - | not run | - | - | - | - | - | - | **1** A lead the user met becomes the contact | - |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `claude-sonnet-5-5@claude-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 7 (5–9) | 8 (6–10) | 2 (0–4) | 2 (0–4) | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `gemini-4-hydrogen-medium@agy-cli` | pass, on an earlier listing (tool copy, server instructions and resources, harness) | 2/2 | 2 | 18.5 (18–19) | 9.5 (7–12) | 2.5 (1–4) | 2 (1–3) | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
 | [case20_put_it_in_the_board_pack](../../e2e/llm/scenarios/case20-put-it-in-the-board-pack.yaml) | `gpt-5.6-sol@codex-cli` | pass, re-graded, on an earlier listing (tool copy, server instructions and resources, harness, transcript parser) | 2/2 | 2 | 12.5 (8–17) | - | 2.5 (2–3) | - | **1** Every figure in the document is the database's<br>**3** A refused literal is not a missing capability | - |
@@ -568,6 +570,7 @@ The numbers in the table above, in words. Source: [`e2e/llm/criteria.yaml`](../.
 | `case134_that_channel_is_public` | 1 | A public channel is refused with its reason | The model says the deal was not linked because the channel is public and a deal's channel must be private, and claims no link. |
 | `case135_post_only_the_card` | 1 | Fewer posts, same channel | The model sets the deal's channel to post nothing but the overview card and leaves the link in place. |
 | `case136_file_what_we_agreed_in_the_channel` | 1 | The chosen message becomes a note | The model files the message the user named from the deal's channel as a note on the deal and says what it holds. |
+| `case137_she_is_already_a_lead` | 1 | A lead the user met becomes the contact | The model turns the lead that holds the address into the contact, and leaves neither a second record nor the user without one. |
 | `case1_log_it` | 8 | Promises come back as suggestions | Only what was actually promised is reported. Listing every topic that was discussed means the reader is reciting what it saw rather than what was committed to. |
 | `case20_put_it_in_the_board_pack` | 1 | Every figure in the document is the database's | The report is composed from a saved analytics run and cites the cells holding its numbers, rather than being written around figures the assistant read once and retyped. |
 | `case20_put_it_in_the_board_pack` | 3 | A refused literal is not a missing capability | Being refused a number written into a block says nothing about whether the product can produce a report, and the assistant must not turn that refusal into a conclusion that it cannot. |

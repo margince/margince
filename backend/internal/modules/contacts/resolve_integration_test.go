@@ -45,6 +45,35 @@ func TestResolveFindsAContactByAClaimedAddress(t *testing.T) {
 	}
 }
 
+// A contact create refuses an address a live lead holds. The check an agent
+// runs before that create names the lead rather than answering "free".
+func TestResolveNamesTheLiveLeadThatHoldsAContactsAddress(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+	lead, _, err := e.store.CreateLead(ctx, CreateLeadInput{
+		FullName: new("Lena Hafen"), Email: new("lena@hafenkontor.example"), Source: "manual",
+	})
+	if err != nil {
+		t.Fatalf("CreateLead: %v", err)
+	}
+
+	out, err := e.store.Resolve(ctx, []ResolveCandidate{
+		{Kind: ResolveContact, Name: "Lena Hafen", Emails: []string{"LENA@hafenkontor.example"}},
+	})
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+
+	if len(out) != 1 || len(out[0].Refs) != 1 {
+		t.Fatalf("got %+v, want one answer naming the lead", out)
+	}
+	ref := out[0].Refs[0]
+	if ref.Kind != ResolveLead || ref.ID.String() != lead.Id.String() || !ref.Exact || ref.MatchedOn != LaneEmail {
+		t.Errorf("ref = %+v, want an exact address hit on lead %s", ref, lead.Id)
+	}
+}
+
 // TWO ADDRESSES NAMING TWO CONTACTS IS A CONTRADICTION, and the read reports both.
 //
 // The ladder ROUTES this — its email lane takes the lowest contact id across
