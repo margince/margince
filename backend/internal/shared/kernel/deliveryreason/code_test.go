@@ -28,6 +28,7 @@ func TestCodeNamesWhatStoppedTheDelivery(t *testing.T) {
 		"the customer's zalo_oa reply window closed before the reply went out; reply again once the customer writes":                                                                                                                                                                ReplyWindowClosed,
 		"the messaging provider will not deliver to this recipient. Retrying and reconnecting the channel both change nothing — reach them another way":                                                                                                                             RecipientRefused,
 		"the messaging provider lets this sender message only the recipients on its allowed list, and this recipient is not on it. Add them to the list in the provider's settings, or send from a number without one":                                                              RecipientNotAllowed,
+		"the messaging provider accepted this message and later reported it could not deliver it. Check the conversation, then send again or reach them another way":                                                                                                                Undelivered,
 		"something no park path writes": Unknown,
 		"":                              Unknown,
 	} {

@@ -17,7 +17,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/whatsappedge"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 type fixedEndpoints []capture.WhatsAppEndpoint
@@ -25,6 +27,34 @@ type fixedEndpoints []capture.WhatsAppEndpoint
 func (f fixedEndpoints) LiveEndpoints(context.Context) ([]capture.WhatsAppEndpoint, error) {
 	return f, nil
 }
+
+type undeliveredReports struct {
+	got []comms.ChatUndelivered
+	err error
+}
+
+func (u *undeliveredReports) RecordChatUndelivered(_ context.Context, report comms.ChatUndelivered) (bool, error) {
+	u.got = append(u.got, report)
+	return u.err == nil, u.err
+}
+
+func statusDelivery(phoneID string, statuses ...string) []byte {
+	return []byte(`{"object":"whatsapp_business_account","entry":[{"id":"waba","changes":[{"field":"messages","value":` +
+		`{"messaging_product":"whatsapp","metadata":{"display_phone_number":"1","phone_number_id":"` + phoneID + `"},` +
+		`"statuses":[` + strings.Join(statuses, ",") + `]}}]}]}`)
+}
+
+func signed(body []byte) string {
+	mac := hmac.New(sha256.New, []byte("app-secret"))
+	mac.Write(body)
+	return "sha256=" + hex.EncodeToString(mac.Sum(nil))
+}
+
+const (
+	failedStatus = `{"id":"wamid.F","status":"failed","timestamp":"1764000300","recipient_id":"491701234567",` +
+		`"errors":[{"code":131030,"title":"Recipient phone number not in allowed list"}]}`
+	readStatus = `{"id":"wamid.R","status":"read","timestamp":"1764000300","recipient_id":"491701234567"}`
+)
 
 // The receiver has no database here, so counting the refusal fails. The caller
 // must still get the rejection, not a 503 that would ask Meta to send it again.
@@ -65,15 +95,12 @@ func TestTheChallengeNamesTheNumberWhoseTokenMatched(t *testing.T) {
 func TestADeliveryStatusOfAConnectedNumberIsNotLoggedAsAnotherNumbers(t *testing.T) {
 	var logged bytes.Buffer
 	receiver := &whatsappedge.Receiver{
-		Endpoints: fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
-		Log:       slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:         slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelDebug})),
+		Undelivered: &undeliveredReports{},
 	}
-	body := []byte(`{"object":"whatsapp_business_account","entry":[{"id":"waba","changes":[{"field":"messages","value":` +
-		`{"messaging_product":"whatsapp","metadata":{"display_phone_number":"1","phone_number_id":"p1"},` +
-		`"statuses":[{"id":"wamid.B","status":"read","timestamp":"1764000300","recipient_id":"491701234567"}]}}]}]}`)
-	mac := hmac.New(sha256.New, []byte("app-secret"))
-	mac.Write(body)
-	receipt, err := receiver.Receive(context.Background(), body, "sha256="+hex.EncodeToString(mac.Sum(nil)))
+	body := statusDelivery("p1", readStatus)
+	receipt, err := receiver.Receive(context.Background(), body, signed(body))
 	if err != nil {
 		t.Fatalf("Receive: %v", err)
 	}
@@ -85,5 +112,106 @@ func TestADeliveryStatusOfAConnectedNumberIsNotLoggedAsAnotherNumbers(t *testing
 	}
 	if !strings.Contains(logged.String(), "delivery statuses") {
 		t.Errorf("the skipped status was not logged as a status:\n%s", logged.String())
+	}
+}
+
+// Only a failed status marks a reply, and it names the number's connection, the
+// message, the customer and the cause Meta gave.
+func TestAFailedStatusMarksTheReplyOfItsNumber(t *testing.T) {
+	connection := ids.NewV7()
+	reports := &undeliveredReports{}
+	receiver := &whatsappedge.Receiver{
+		Endpoints:   fixedEndpoints{{ConnectionID: connection, PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:         slog.Default(),
+		Undelivered: reports,
+	}
+	body := statusDelivery("p1", readStatus, failedStatus)
+	receipt, err := receiver.Receive(context.Background(), body, signed(body))
+	if err != nil {
+		t.Fatalf("Receive: %v", err)
+	}
+	if receipt.Stored != 0 || receipt.Skipped != 2 {
+		t.Errorf("receipt = %+v, want both statuses skipped", receipt)
+	}
+	if len(reports.got) != 1 {
+		t.Fatalf("reports = %+v, want the failed status alone", reports.got)
+	}
+	got := reports.got[0]
+	if got.Connection != connection || got.ProviderMessageID != "wamid.F" || got.Recipient != "491701234567" || got.Provider != "whatsapp" {
+		t.Errorf("report = %+v, want the failed reply of connection %v", got, connection)
+	}
+	if !errors.Is(got.Cause, connector.ErrRecipientNotAllowed) {
+		t.Errorf("cause = %v, want the recipient-list refusal", got.Cause)
+	}
+}
+
+// A status of a number this delivery's secret does not cover proves nothing
+// about a reply, so it marks none.
+func TestAFailedStatusOfAnotherNumberMarksNothing(t *testing.T) {
+	reports := &undeliveredReports{}
+	receiver := &whatsappedge.Receiver{
+		Endpoints: fixedEndpoints{
+			{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"},
+			{ConnectionID: ids.NewV7(), PhoneNumberID: "p2", WABAID: "waba", AppSecret: "other-secret"},
+		},
+		Log:         slog.Default(),
+		Undelivered: reports,
+	}
+	body := statusDelivery("p2", failedStatus)
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); err != nil {
+		t.Fatalf("Receive: %v", err)
+	}
+	if len(reports.got) != 0 {
+		t.Errorf("reports = %+v, want none for a number the secret does not cover", reports.got)
+	}
+}
+
+// A mark that could not be written asks Meta to deliver the statuses again.
+func TestAFailedStatusThatCannotBeRecordedIsAskedForAgain(t *testing.T) {
+	receiver := &whatsappedge.Receiver{
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:         slog.Default(),
+		Undelivered: &undeliveredReports{err: errors.New("database down")},
+	}
+	body := statusDelivery("p1", failedStatus)
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); !errors.Is(err, capture.ErrWhatsAppEventsUnavailable) {
+		t.Errorf("got %v, want the retryable unavailable error", err)
+	}
+}
+
+// A failed status that names no customer can match no reply. It is skipped, so
+// the messages beside it are still stored and Meta is not asked to retry.
+func TestAFailedStatusNamingNoCustomerIsSkipped(t *testing.T) {
+	reports := &undeliveredReports{err: errors.New("a skipped status reached the store")}
+	receiver := &whatsappedge.Receiver{
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:         slog.Default(),
+		Undelivered: reports,
+	}
+	body := statusDelivery("p1", `{"id":"wamid.N","status":"failed","timestamp":"1764000300"}`)
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); err != nil {
+		t.Fatalf("Receive: %v, want the incomplete status skipped", err)
+	}
+	if len(reports.got) != 0 {
+		t.Errorf("reports = %+v, want none", reports.got)
+	}
+}
+
+// A report that comes before its reply's receipt is asked for again, after the
+// other reports of the delivery are recorded.
+func TestAFailedStatusAheadOfItsReceiptIsAskedForAgain(t *testing.T) {
+	reports := &undeliveredReports{err: comms.ErrChatReceiptPending}
+	receiver := &whatsappedge.Receiver{
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:         slog.Default(),
+		Undelivered: reports,
+	}
+	second := strings.Replace(failedStatus, "wamid.F", "wamid.G", 1)
+	body := statusDelivery("p1", failedStatus, second)
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); !errors.Is(err, capture.ErrWhatsAppEventsUnavailable) {
+		t.Errorf("got %v, want the retryable unavailable error", err)
+	}
+	if len(reports.got) != 2 {
+		t.Errorf("reports = %d, want both failed statuses recorded before the retry", len(reports.got))
 	}
 }

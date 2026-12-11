@@ -222,8 +222,7 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 
 **Close** dismisses the guide. **Setup guide** in the account menu opens it again.
 
-Other fields, such as `history`, `smb_app_state_sync` and `account_update`, are acknowledged and stored nowhere.
-Subscribing to them changes nothing.
+Other fields, such as `history`, `smb_app_state_sync` and `account_update`, are acknowledged and change nothing.
 
 ## What the webhook does with a delivery
 
@@ -239,12 +238,13 @@ Subscribing to them changes nothing.
   two numbers under two Meta apps cannot file under each other.
 - Each message, echo, edit and revoke that passes is one `raw_capture` row (`source_system = whatsapp`) and one
   `whatsapp_ingest` job, written in one transaction. A redelivered item refreshes its row and queues no second job.
-- A delivery status and a reaction are acknowledged and store nothing.
+- A delivery status and a reaction store nothing. A `failed` status that names the number, message id and customer
+  of a sent reply marks that reply bounced, so **History** reads it as not delivered.
 - An item from an erased customer is dropped before anything is stored. A customer with a phone is keyed by the phone
   digits, and one with only a business-scoped user id by that id inside the WhatsApp Business Account.
 - An item that cannot be decoded is skipped and counted, and the rest of the batch is kept.
-- The call makes no request to Meta, so it answers inside Meta's time limit. A `503` means the delivery could not be
-  stored, and Meta retries it.
+- The call makes no request to Meta, so it answers inside Meta's time limit. A `503` means the delivery or a failed
+  status could not be stored, and Meta retries it.
 
 ## How a message is filed
 

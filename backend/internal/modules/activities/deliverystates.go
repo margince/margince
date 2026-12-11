@@ -36,6 +36,9 @@ type DeliveryState struct {
 	SentAt       *time.Time
 	BouncedAt    *time.Time
 	BounceReason *string
+	// Chat marks a messaging channel's send. Its bounce reason is Margince's
+	// own sentence, where a mail bounce carries the remote server's words.
+	Chat bool
 	// Files is what the message was staged with, read back from the snapshot
 	// the send wrote — never the live attachment list, which archiving a
 	// document later rewrites.
@@ -161,7 +164,7 @@ func contractDelivery(state DeliveryState, known bool) *crmcontracts.EmailDelive
 	case state.BouncedAt != nil:
 		out.State = crmcontracts.EmailDeliveryStateBounced
 		out.Reason = state.BounceReason
-		out.ReasonCode = ptrOrNil(deliveryreason.Bounced)
+		out.ReasonCode = ptrOrNil(bounceReasonCode(state))
 	case out.State == crmcontracts.EmailDeliveryStateParked:
 		out.Reason = state.Reason
 		out.ReasonCode = ptrOrNil(deliveryreason.Code(derefString(state.Reason)))
@@ -169,6 +172,18 @@ func contractDelivery(state DeliveryState, known bool) *crmcontracts.EmailDelive
 		out.DeliveredAt = state.SentAt
 	}
 	return &out
+}
+
+// bounceReasonCode names why a sent message came back. Only a chat bounce's
+// reason is read for a code, since a mail server's words may match a phrase.
+func bounceReasonCode(state DeliveryState) string {
+	if !state.Chat {
+		return deliveryreason.Bounced
+	}
+	if code := deliveryreason.Code(derefString(state.BounceReason)); code != deliveryreason.Unknown {
+		return code
+	}
+	return deliveryreason.Bounced
 }
 
 // contractDeliveryFiles renders the staged snapshot for the wire.
@@ -210,7 +225,7 @@ func withMessageDeliveries(ctx context.Context, tx pgx.Tx, page []crmcontracts.A
 	states := map[ids.UUID]DeliveryState{}
 	for rows.Next() {
 		var id ids.UUID
-		var state DeliveryState
+		state := DeliveryState{Chat: true}
 		if err := rows.Scan(&id, &state.Status, &state.Reason, &state.SentAt,
 			&state.BouncedAt, &state.BounceReason, &state.Files); err != nil {
 			rows.Close()
