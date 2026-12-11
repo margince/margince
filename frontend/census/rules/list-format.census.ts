@@ -105,13 +105,19 @@ function readFormatters(tree: CensusTree): Set<string> {
   return names;
 }
 
-function isCurrencyNumberFormat(call: ts.CallExpression): boolean {
-  const callee = ts.isPropertyAccessExpression(call.expression)
-    ? call.expression.name
-    : call.expression;
+const NUMBER_FORMAT = "numberFormat";
+
+// `numbers` holds every local name the module calls numberFormat by.
+function isCurrencyNumberFormat(
+  call: ts.CallExpression,
+  numbers: ReadonlySet<string>,
+): boolean {
+  const callee = call.expression;
+  const named = ts.isPropertyAccessExpression(callee)
+    ? callee.name.text === NUMBER_FORMAT
+    : ts.isIdentifier(callee) && numbers.has(callee.text);
   return (
-    ts.isIdentifier(callee) &&
-    callee.text === "numberFormat" &&
+    named &&
     call.arguments.some(
       (argument) =>
         ts.isObjectLiteralExpression(argument) &&
@@ -138,9 +144,13 @@ function formatterUses(
 ): Use[] {
   const found: Use[] = [];
   const aliases = new Map<string, string>();
+  const numbers = new Set([NUMBER_FORMAT]);
   const visit = (node: ts.Node): void => {
     if (ts.isImportSpecifier(node) || ts.isExportSpecifier(node)) {
       const name = (node.propertyName ?? node.name).text;
+      if (ts.isImportSpecifier(node) && name === NUMBER_FORMAT) {
+        numbers.add(node.name.text);
+      }
       if (!formatters.has(name)) return;
       if (ts.isImportSpecifier(node)) aliases.set(node.name.text, name);
       else found.push({ node, name });
@@ -155,7 +165,7 @@ function formatterUses(
       found.push({ node, name: `Intl.${node.name.text}` });
       return;
     }
-    if (ts.isCallExpression(node) && isCurrencyNumberFormat(node)) {
+    if (ts.isCallExpression(node) && isCurrencyNumberFormat(node, numbers)) {
       found.push({ node, name: "numberFormat currency" });
     }
     if (ts.isIdentifier(node)) {

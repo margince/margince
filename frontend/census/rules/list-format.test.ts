@@ -107,6 +107,45 @@ describe("the list-format rule", () => {
     ]);
   });
 
+  it("fails a currency numberFormat called directly or by an alias", () => {
+    expect(
+      plantedFindings(rule, [
+        FORMAT,
+        CONTRACT,
+        module(
+          "probe.columns.tsx",
+          [
+            'import { numberFormat, numberFormat as nf } from "../../format/formatters";',
+            "export const columns: ListColumn<Row>[] = [];",
+            'const price = numberFormat(locale, { style: "currency", currency });',
+            'const fee = nf(locale, { style: "currency", currency });',
+          ].join("\n"),
+        ),
+      ]),
+    ).toEqual([
+      "src/features/probe/probe.columns.tsx:3: numberFormat currency",
+      "src/features/probe/probe.columns.tsx:4: numberFormat currency",
+    ]);
+  });
+
+  it("spares a numberFormat that writes no currency, by its own name or an alias", () => {
+    expect(
+      plantedFindings(rule, [
+        FORMAT,
+        CONTRACT,
+        module(
+          "probe.columns.tsx",
+          [
+            'import { numberFormat, numberFormat as nf } from "../../format/formatters";',
+            "export const columns: ListColumn<Row>[] = [];",
+            'const share = numberFormat(locale, { style: "percent" });',
+            "const count = nf(locale, { maximumFractionDigits: 0 });",
+          ].join("\n"),
+        ),
+      ]),
+    ).toEqual([]);
+  });
+
   it("keeps an exact figure only on the line under a reasoned comment", () => {
     expect(
       plantedFindings(rule, [

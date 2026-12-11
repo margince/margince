@@ -6,6 +6,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
+import { carryCard } from "../testing/boardcarry";
 import type { DealOwnerSeat } from "./dealowner";
 import { type BoardDeal, PipelineBoard } from "./pipelineboard";
 
@@ -41,12 +42,17 @@ function column(stage: string, deals: BoardDeal[], collapsed?: boolean) {
   };
 }
 
-function ownerMarks(deals: BoardDeal[], folded: BoardDeal[] = []): number {
+function ownerMarks(
+  deals: BoardDeal[],
+  folded: BoardDeal[] = [],
+  onMove?: () => Promise<boolean>,
+): number {
   const { container } = render(
     <LocaleProvider initial="en">
       <PipelineBoard
         columns={[column("s1", deals), column("s2", folded, true)]}
         onToggleColumn={() => undefined}
+        onMove={onMove}
         cardHref={(each) => `#/deals/${each.id}`}
         zone={UTC_ZONE}
       />
@@ -66,6 +72,16 @@ describe("the owner's mark on a board's cards", () => {
 
   it("counts only the cards on screen, not those in a folded column", () => {
     expect(ownerMarks([deal("a", ana)], [deal("b", ben)])).toBe(0);
+  });
+
+  it("counts the cards as they stand while a move into a folded column is out", () => {
+    ownerMarks(
+      [deal("a", ana), deal("b", ben)],
+      [],
+      () => new Promise<boolean>(() => undefined),
+    );
+    carryCard("b", "s2");
+    expect(document.querySelectorAll(".deal-owner")).toHaveLength(0);
   });
 
   it("counts an unowned card as an owner of its own", () => {

@@ -17,6 +17,7 @@ import { formatPercent } from "../../format/format";
 import { listDay, listMoney } from "../../format/listformat";
 import type { Locale, useT } from "../../i18n";
 import { closeDayOf } from "../../lib/closeday";
+import { dealAmountWithheld } from "../../lib/dealamount";
 import type { StageTotals } from "../../lib/deals.queries";
 import { overdueSignal, stallSignal } from "../../lib/dealsignal";
 import { inPositionOrder } from "../../lib/pipelines.queries";
@@ -123,7 +124,7 @@ function companyCell(
 // board draw them. Withheld is not empty: reading a refused amount as an
 // unpriced deal is the defect this cell exists to prevent.
 function amountCell(deal: Deal, locale: Locale): ReactNode {
-  if (deal.masked_fields?.includes("amount_minor")) {
+  if (dealAmountWithheld(deal)) {
     return <FieldGuard mode="masked" />;
   }
   if (deal.amount_minor == null || !deal.currency) {

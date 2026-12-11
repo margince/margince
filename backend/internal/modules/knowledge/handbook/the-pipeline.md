@@ -318,7 +318,7 @@ The deals board is one panel, with a line between stages. Each stage column load
 
 Under the header, a band shows **Open value**: the stage total in whole units. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). On the **Needs attention** tab the band reads **Needs attention** and counts only the stalled deals. A Won or Lost stage's band reads **Won** or **Lost**, with how many deals it holds.
 
-When some deals in a stage have no price or no exchange rate, a last line in the band says how many. Every band then has that line, so all the bands line up. When a deal on the board is in another currency, a line under the board gives the date of the exchange rates used. Point at the stage total, or move to it with Tab, to see the exact amounts, what expected means and the rate date. An expected amount that is unknown shows as a line, not an amount.
+When some deals in a stage have no price or no exchange rate, a last line in the band says how many. Every band then has that line, so all the bands line up. When a deal on the board is in another currency, a line under the board gives the date of the exchange rates used. Point at a stage total, or move to it with Tab, to see the rate date. On an open stage it also shows the exact amounts and what expected means. An expected amount that is unknown shows as a line, not an amount.
 
 The totals at the top of each column count every matching deal, the ones not loaded yet too. While the totals are still loading, or if they fail to load, a column shows the count of its loaded cards instead. A column that is still loading shows no count. If a column fails to load, it shows its own error and **Retry**, and the other columns stay as they are. If a later page fails, the cards already loaded stay, an error shows, and **Load more** tries that page again. The **Table** view loads one list.
 
@@ -351,14 +351,15 @@ Both show on **Home** and on the deal page with **Undo**. Undo of a reopen close
 
 ## Badges on a deal card
 
-A deal card on the board can carry four badges:
+A deal card on the board can carry five badges:
 
 - **stalled**: nothing for 60 days
+- **overdue**: past its close date and not stalled
 - **archived**
 - **single-threaded**: you know one contact at this company
 - **staged**: the AI suggested something on this deal that nobody has accepted
 
-Today the board shows only **stalled** and **archived**.
+Today the board shows only **stalled**, **overdue** and **archived**.
 
 A deal is single-threaded when you have exchanged messages with only one contact at the company. Contacts listed on the deal do not count: a deal can list many of them and still be single-threaded.
 

@@ -10,6 +10,7 @@
 import type { components } from "../api/schema";
 import type { BoardDealMail } from "../design-system/dealcard";
 import type { BoardDeal } from "../design-system/pipelineboard";
+import { dealAmountWithheld } from "../lib/dealamount";
 import type { DealSignalFacts } from "../lib/dealsignal";
 import { idleSince } from "../lib/idlebase";
 import { routeHash } from "../lib/router";
@@ -96,7 +97,7 @@ export function toBoardDeal(
     // have — a zero amount, or a euro sign over an unknown currency.
     valueMinor: deal.amount_minor ?? null,
     currency: deal.currency ?? null,
-    valueWithheld: deal.masked_fields?.includes("amount_minor") ?? false,
+    valueWithheld: dealAmountWithheld(deal),
     probabilityPct:
       deal.status === "open" ? (deal.win_probability ?? null) : null,
     ...dealSignalFacts(deal),

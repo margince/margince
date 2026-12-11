@@ -183,6 +183,13 @@ describe("a deal's row on a phone", () => {
     expect(row.end).toEqual(["••••"]);
     expect(row.caption).toEqual(["••••", "Proposal", "2 Mar 2026"]);
   });
+
+  it("keeps an amount whose currency alone is withheld as withheld", async () => {
+    stubWindowWidth(390);
+    renderTable([{ ...deal, currency: null, masked_fields: ["currency"] }]);
+    const row = await phoneRowOf("Fleet retrofit");
+    expect(row.end).toEqual(["••••"]);
+  });
 });
 
 describe("the deals table's warnings", () => {

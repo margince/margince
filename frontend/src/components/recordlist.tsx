@@ -10,7 +10,7 @@ import { ABSENT } from "../format/absent";
 import { listDay } from "../format/listformat";
 import type { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import type { RequiredGrant } from "../lib/capability";
+import { type RequiredGrant, useCan } from "../lib/capability";
 import { routeHash, type Screen } from "../lib/router";
 import { GLOBAL_DIALS, hashWithParams, useUrlParams } from "../lib/urlstate";
 import { useActionRefusal } from "../lib/writerefusal";
@@ -60,9 +60,18 @@ export function tagsColumn<Row extends TaggedRecord>(
   return {
     key: "tags",
     header: t("tags.columnHeader"),
-    cell: (row) =>
-      row.tags?.length ? <RowTags tags={row.tags} /> : <AbsentCell />,
+    cell: (row) => <TagsCell tags={row.tags} />,
   };
+}
+
+// The server leaves a row's tags unset both when it has none and when the
+// reader may not read tags. Only the first is a known empty.
+function TagsCell({ tags }: Readonly<{ tags?: readonly RowTag[] }>) {
+  const readable = useCan("tag", "read");
+  if (tags?.length) {
+    return <RowTags tags={tags} />;
+  }
+  return readable ? <AbsentCell /> : null;
 }
 
 /** The filter chips an owner-scoped, taggable list opens with, in this order. */

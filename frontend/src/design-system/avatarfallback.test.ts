@@ -181,6 +181,7 @@ describe("the initials", () => {
     ["Công ty Cổ phần Sao Mai", "SM"],
     ["Công ty Gradion", "G"],
     ["Công ty", "CT"],
+    ["Công ty TNHH 123", "1"],
   ])("drop the Vietnamese form %s starts with", (name, initials) => {
     expect(monogramOf(name, "company")).toBe(initials);
   });

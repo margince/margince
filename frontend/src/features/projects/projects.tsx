@@ -85,15 +85,16 @@ async function fetchProjectsPage(
 }
 
 // A null company_id is a hidden customer only when masked_fields says so;
-// otherwise the project has none, as on the project page. Named, not linked:
-// the row is the project's link, and a link inside it is invalid markup.
+// otherwise the project has none, as on the project page. The desktop cell
+// sits outside the row's link, so it links to the company.
 function ProjectCompanyCell({
   project,
   none,
-}: Readonly<{ project: Project; none: ReactNode }>) {
+  asText,
+}: Readonly<{ project: Project; none: ReactNode; asText?: boolean }>) {
   const t = useT();
   if (project.company_id) {
-    return <EntityRef kind="company" id={project.company_id} asText />;
+    return <EntityRef kind="company" id={project.company_id} asText={asText} />;
   }
   return project.masked_fields?.includes("company_id") ? (
     <span data-testid="project-company-withheld">{t("state.withheld")}</span>
@@ -218,7 +219,7 @@ export function ProjectsScreen({
             phone: "caption",
             // A project with no company leaves the phone caption, not a dash.
             folded: (project: Project) => (
-              <ProjectCompanyCell project={project} none={null} />
+              <ProjectCompanyCell project={project} none={null} asText />
             ),
           },
           {
