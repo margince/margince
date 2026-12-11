@@ -590,6 +590,8 @@ test("archiving an account from one of its tabs goes back past the tabs to the l
   await rail(page, de["nav.companies"]).click();
   const row = page.getByRole("main").getByRole("link", { name: /Brandt/ });
   await expect(row).not.toHaveCount(0);
+  // The list spells its opening sort into its own entry once it mounts.
+  await expect(page).toHaveURL(/#\/companies\?sort=-created_at$/);
   const list = page.url();
   await row.first().click();
   await expect(page).toHaveURL(/#\/companies\/o-brandt$/);
