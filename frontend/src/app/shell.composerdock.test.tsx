@@ -4,17 +4,17 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import type { components } from "../../api/schema";
-import { writeMessage } from "../../design-system/richtext-testing";
-import { en } from "../../i18n/en";
+import type { components } from "../api/schema";
+import { writeMessage } from "../design-system/richtext-testing";
+import { ComposeDockProvider } from "../features/mail/composedock";
+import { en } from "../i18n/en";
 import {
   type Contact360,
   mount,
   recordHeader,
   view,
-} from "../../testing/contactpage.testkit";
-import { jsonResponse } from "../../testing/story-utils";
-import { ComposeDockProvider } from "../mail/composedock";
+} from "../testing/contactpage.testkit";
+import { jsonResponse } from "../testing/story-utils";
 
 afterEach(() => {
   cleanup();
