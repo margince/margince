@@ -28,7 +28,7 @@ export type ColumnSize = Readonly<{
 const COLUMN_SIZES = {
   identity: { share: 2.4, min: 180, first: 400 },
   // A deal's title, "Kraftwerk-solutions 22 – Expansion EMEA", read whole.
-  longName: { share: 2.4, min: 280, first: 440 },
+  longName: { share: 2.4, min: 260, first: 440 },
   numeric: { share: 0.9, min: 110, max: 200 },
   // "28. Sept. 2027" in German, the longest abbreviated date this tree ships.
   date: { share: 0.8, min: 120, max: 150 },
@@ -36,7 +36,9 @@ const COLUMN_SIZES = {
   flaggedDate: { share: 0.8, min: 210, max: 290 },
   // A row's live signal: "Touched 13d ago", or a warning badge such as
   // "Antwort überfällig seit 12 T", the longest in German.
-  signal: { share: 1.2, min: 140, max: 280 },
+  // It grows beside the name before the name takes all the room it could:
+  // "13 Dec · Send the pricing sheet" is read whole.
+  signal: { share: 1.2, min: 140, max: 280, first: 280 },
   // A 20px avatar beside a full name.
   colleague: { share: 1, min: 150, max: 240 },
   // A score of up to three digits under a one-word header and its sort arrow.
@@ -73,7 +75,7 @@ export type SizedColumn = Readonly<{
   verbs?: boolean | "menu";
   holds?: ColumnKind;
   initiallyHidden?: boolean;
-  narrowHidden?: boolean;
+  narrowHidden?: number;
 }>;
 
 // A column the list offers rather than draws takes half its kind's share once
@@ -103,27 +105,43 @@ function kindSize(column: SizedColumn): ColumnSize {
 }
 
 /**
- * The `narrowHidden` columns that start unticked so the default columns fit
- * `available` at their smallest widths, the last one given up first. So a
- * column goes only where the table would scroll sideways, and the name keeps
- * its floor. Nothing is given up before the box has been measured.
+ * The `narrowHidden` columns that start unticked so the shown columns fit
+ * `available` at their smallest widths. So a column goes only where the table
+ * would scroll sideways, and the name keeps its floor. `choices` are the
+ * reader's own ticks: they decide what is shown, and a ticked column stays.
+ * Nothing is given up before the box has been measured.
  */
 export function crowdedOut(
   columns: readonly SizedColumn[],
   available: number,
+  choices: Readonly<Record<string, boolean>> = {},
 ): readonly string[] {
-  const drawn = columns.filter((column) => !column.initiallyHidden);
+  const drawn = columns.filter(
+    (column) => !(choices[column.key] ?? column.initiallyHidden),
+  );
   const room = (column: SizedColumn) => sizeOf(column).min;
   let needed = drawn.reduce((sum, column) => sum + room(column), 0);
   const out: string[] = [];
-  for (const column of drawn.toReversed()) {
+  for (const column of givingWayOrder(drawn, choices)) {
     if (available <= 0 || needed <= available) {
       break;
     }
-    if (column.narrowHidden) {
-      out.push(column.key);
-      needed -= room(column);
-    }
+    out.push(column.key);
+    needed -= room(column);
   }
   return out;
+}
+
+function givingWayOrder(
+  drawn: readonly SizedColumn[],
+  choices: Readonly<Record<string, boolean>>,
+): readonly SizedColumn[] {
+  const rank = (column: SizedColumn) => column.narrowHidden ?? 0;
+  return drawn
+    .filter(
+      (column) =>
+        column.narrowHidden !== undefined && choices[column.key] === undefined,
+    )
+    .toReversed()
+    .toSorted((a, b) => rank(a) - rank(b));
 }

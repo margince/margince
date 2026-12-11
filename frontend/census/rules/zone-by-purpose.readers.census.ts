@@ -48,6 +48,10 @@ export const companyZoneSites: { file: string; why: string }[] = [
   },
   { file: "features/companies/companies.hierarchy.tsx", why: REPORTING },
   {
+    file: "features/companies/companies.list.tsx",
+    why: "The server cuts each account's dormancy rung on the company's calendar, so the row counts its quiet days on that calendar too, and the cell, the rung and the Dormant filter agree.",
+  },
+  {
     file: "design-system/boardtotals.tsx",
     why: "The rates day behind a converted total is the company's, counted on its clock like every report figure.",
   },

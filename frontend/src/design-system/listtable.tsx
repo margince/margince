@@ -140,8 +140,10 @@ export function ListTable<Row>({
     () => declared.filter((column) => !column.phoneOnly),
     [declared],
   );
-  // Joined, so a resize that crowds out no other column keeps `columns` as is.
-  const crowded = crowdedOut(offered, available).join(" ");
+  const display = useColumnDisplay(offered, widthsKey, (choices) =>
+    crowdedOut(offered, available, choices),
+  );
+  const crowded = display.givenWay;
   // Each derived list keeps its identity across a render that changed only the
   // widths, so the rows below skip that render (`gridBody`).
   const columns = useMemo(() => {
@@ -150,7 +152,6 @@ export function ListTable<Row>({
       out.has(column.key) ? { ...column, initiallyHidden: true } : column,
     );
   }, [offered, crowded]);
-  const display = useColumnDisplay(columns, widthsKey);
   const order = useColumnOrder(widthsKey);
   const placed = useMemo(
     () => orderedColumns(columns, order.order),

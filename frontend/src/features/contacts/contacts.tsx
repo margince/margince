@@ -10,7 +10,7 @@ import {
   createdColumn,
   EmptyCreateLink,
   mineEmptyLine,
-  ownerColumnUnlessMine,
+  ownerColumnUnlessOneOwner,
   sharedEmptyLine,
   sharedWithMeView,
   signalColumn,
@@ -312,7 +312,7 @@ function ContactsList({
             }),
             phone: "end",
           },
-          ...ownerColumnUnlessMine<Contact>(t, state, viewerId),
+          ...ownerColumnUnlessOneOwner<Contact>(t, state, viewerId),
           { ...tagsColumn<Contact>(t), initiallyHidden: true },
           {
             ...createdColumn<Contact>(t, locale, readerZone),

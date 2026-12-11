@@ -38,6 +38,15 @@ describe("a row's signal", () => {
     expect(touched.badge).toBeNull();
   });
 
+  it("says a touch inside the hour is just now, and one dated today is today", () => {
+    expect(
+      drawn({ kind: "touched", age: { unit: "hour", count: 0 } }).text,
+    ).toBe(en["list.signal.touchedJustNow"]);
+    expect(
+      drawn({ kind: "touched", age: { unit: "day", count: 0 } }).text,
+    ).toBe(en["list.signal.touchedToday"]);
+  });
+
   it("asks for action in a badge once a record has gone quiet", () => {
     const quiet = drawn({ kind: "quiet", days: 64 });
     expect(quiet.text).toBe("Quiet 64d");

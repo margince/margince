@@ -324,6 +324,8 @@ export function ListTable<Row>({
               value: localSearch,
               answered: query.q,
               placeholder: searchHint && t(searchHint),
+              shortPlaceholder:
+                searchHint && t("list.searchUnit", { unit: t(unit) }),
               onChange: (next) => {
                 typed.current = next;
                 setLocalSearch(next);

@@ -4004,6 +4004,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "list.headActions": "Thao tác khác",
   "list.search": "Tìm kiếm",
+  "list.searchUnit": "Tìm {unit}",
   "list.searchFor": "Tìm “{query}”",
   "list.filterSuggestionsFailed": "Không tải được gợi ý bộ lọc.",
   "list.showArchived": "Hiển thị mục đã chuyển vào kho lưu trữ",
@@ -4104,6 +4105,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "list.signal.neverTouched": "Chưa từng tương tác",
   "list.signal.quiet": "Im lặng {age}",
   "list.signal.touched": "Tương tác {age} trước",
+  "list.signal.touchedJustNow": "Tương tác vừa xong",
+  "list.signal.touchedToday": "Tương tác hôm nay",
   "list.signal.replyDue": "Cần phản hồi trong {age}",
   "list.signal.replyOverdue": "Phản hồi quá hạn {age}",
   "list.filterOwnerMe": "Bạn phụ trách",

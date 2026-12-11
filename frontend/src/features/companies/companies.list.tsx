@@ -30,7 +30,7 @@ import { useOwnerChips } from "../../components/ownerdials";
 import {
   EmptyCreateLink,
   mineEmptyLine,
-  ownerColumnUnlessMine,
+  ownerColumnUnlessOneOwner,
   standardViews,
 } from "../../components/recordlist";
 import { Button } from "../../design-system/atoms";
@@ -40,6 +40,7 @@ import { useToast } from "../../design-system/toast";
 import { industryOptions } from "../../format/industry";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
+import { useCompanyZone } from "../../lib/companyzone";
 import { labelFor } from "../../lib/labelfor";
 import { COMPANIES_INITIAL_SORT } from "../../lib/listopenings";
 import {
@@ -137,6 +138,7 @@ export function CompaniesScreen({
   );
   const { locale } = useLocale();
   const readerZone = useViewerZone();
+  const companyZone = useCompanyZone();
   const cf = useObjectCustomFields("company", "create");
   const state = useListQuery<Company>({
     key: "companies",
@@ -270,8 +272,9 @@ export function CompaniesScreen({
           t,
           locale,
           recordZone: readerZone,
+          ladderZone: companyZone,
           extensionTypes,
-          owner: ownerColumnUnlessMine<Company>(t, state, viewerId),
+          owner: ownerColumnUnlessOneOwner<Company>(t, state, viewerId),
         })}
         saveView={<SaveViewAction resource="companies" state={state} />}
         notice={<SavedViewsFailure resource="companies" />}

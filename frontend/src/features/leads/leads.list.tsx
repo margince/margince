@@ -18,7 +18,7 @@ import {
 import {
   EmptyCreateLink,
   mineEmptyLine,
-  ownerColumnUnlessMine,
+  ownerColumnUnlessOneOwner,
   standardViews,
   useOwnerTagChips,
 } from "../../components/recordlist";
@@ -323,7 +323,7 @@ function LeadsWorkbench({
         readerZone,
         origins.data,
         partners,
-        ownerColumnUnlessMine<Lead>(t, state, viewerId),
+        ownerColumnUnlessOneOwner<Lead>(t, state, viewerId),
       )}
       rowKey={(lead) => lead.id}
       selection={{

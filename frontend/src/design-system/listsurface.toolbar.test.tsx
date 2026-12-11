@@ -18,6 +18,7 @@ import {
   openViewStep,
   viewButton,
 } from "../testing/listview.testkit";
+import { stubWindowWidth } from "../testing/phonerow.testkit";
 import { Button } from "./atoms";
 import { Heading } from "./heading";
 import { TallyLine } from "./listhead";
@@ -27,7 +28,10 @@ import { Modal } from "./modal";
 // The toolbar as a reader meets it: the search, View and its panel's rows and
 // steps, and the applied filters under the search.
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function render(ui: ReactNode) {
   return rtlRender(<LocaleProvider initial="en">{ui}</LocaleProvider>);
@@ -672,6 +676,28 @@ it("stands a notice on its own line under the search, outside View", () => {
   expect(
     precedes(screen.getByRole("searchbox", { name: "Search" }), notice),
   ).toBe(true);
+});
+
+it("says the short placeholder on a phone and the full one wider", () => {
+  const search = {
+    value: "",
+    onChange: () => undefined,
+    placeholder: "Search name, job title or email",
+    shortPlaceholder: "Search contacts",
+  };
+  stubWindowWidth(390);
+  render(<ListSurface search={search}>{null}</ListSurface>);
+  expect(screen.getByRole("searchbox")).toHaveAttribute(
+    "placeholder",
+    "Search contacts",
+  );
+  cleanup();
+  stubWindowWidth(1440);
+  render(<ListSurface search={search}>{null}</ListSurface>);
+  expect(screen.getByRole("searchbox")).toHaveAttribute(
+    "placeholder",
+    "Search name, job title or email",
+  );
 });
 
 it("keeps a refused head verb in the head and the reason under it", () => {

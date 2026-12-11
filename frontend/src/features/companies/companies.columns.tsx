@@ -39,12 +39,15 @@ export function companyColumns({
   t,
   locale,
   recordZone,
+  ladderZone,
   extensionTypes,
   owner,
 }: Readonly<{
   t: Translate;
   locale: Locale;
   recordZone: string;
+  /** The installation's zone, the one the server cuts the dormancy rung in. */
+  ladderZone: string;
   extensionTypes: readonly { value: string; label: string }[];
   /** The Owner column, or none where the list holds only the reader's own. */
   owner: readonly ListColumn<Company>[];
@@ -127,7 +130,9 @@ export function companyColumns({
       sort: "open_deal_count",
     },
     {
-      ...signalColumn<Company>(t, recordZone, companySignal, {
+      // Days counted on the rung's own calendar, so "Quiet 60d" and the
+      // Dormant filter never disagree near midnight.
+      ...signalColumn<Company>(t, ladderZone, companySignal, {
         key: "lastActivity",
         sort: "last_activity_at",
       }),

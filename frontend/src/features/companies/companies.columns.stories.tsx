@@ -74,6 +74,7 @@ export const Defaults: Story = {
           t: (key, params) => translate("en", key, params),
           locale: "en",
           recordZone: UTC_ZONE,
+          ladderZone: UTC_ZONE,
           extensionTypes: [],
           owner: [],
         })}

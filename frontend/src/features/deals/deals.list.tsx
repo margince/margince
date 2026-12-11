@@ -15,7 +15,7 @@ import { useOwnerChips } from "../../components/ownerdials";
 import {
   EmptyCreateLink,
   mineEmptyLine,
-  ownerColumnUnlessMine,
+  ownerColumnUnlessOneOwner,
 } from "../../components/recordlist";
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
 import { ErrorLine } from "../../design-system/errorline";
@@ -281,7 +281,7 @@ export function DealsScreen({
           locale,
           readerZone,
           stageName,
-          ownerColumnUnlessMine<Deal>(t, listState, viewerId),
+          ownerColumnUnlessOneOwner<Deal>(t, listState, viewerId),
         )}
         rowKey={(deal) => deal.id}
         rowRoute={(deal) => ({ screen: "deals", id: deal.id })}

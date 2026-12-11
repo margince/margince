@@ -109,11 +109,6 @@ export function dealFilterChips(
   ];
 }
 
-/**
- * The deal list's one-press narrowings, each a shortcut into its own dials. An
- * overdue deal is an open one whose expected close has passed: a won or lost
- * deal's close day is the day it closed.
- */
 // The deal list's Filters step, a filter of each kind at a glance. The groups
 // are the deal's place in the pipeline, who works it, its account and source.
 export const DEAL_FILTER_GROUPS: readonly FilterGroup[] = [
@@ -147,6 +142,11 @@ export const DEAL_FILTER_GROUPS: readonly FilterGroup[] = [
   },
 ];
 
+/**
+ * The deal list's one-press narrowings, each a shortcut into its own dials. An
+ * overdue deal is an open one whose expected close has passed: a won or lost
+ * deal's close day is the day it closed.
+ */
 export const DEAL_QUICK_FILTERS: readonly QuickFilterSpec[] = [
   {
     label: "deals.quickClosingThisMonth",

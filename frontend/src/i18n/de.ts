@@ -4137,6 +4137,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "list.headActions": "Weitere Aktionen",
   "list.search": "Suchen",
+  "list.searchUnit": "{unit} suchen",
   "list.searchFor": "Nach „{query}“ suchen",
   "list.filterSuggestionsFailed":
     "Die Filtervorschläge konnten nicht geladen werden.",
@@ -4241,6 +4242,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "list.signal.neverTouched": "Nie kontaktiert",
   "list.signal.quiet": "Still seit {age}",
   "list.signal.touched": "Zuletzt vor {age}",
+  "list.signal.touchedJustNow": "Zuletzt gerade eben",
+  "list.signal.touchedToday": "Zuletzt heute",
   "list.signal.replyDue": "Antwort fällig in {age}",
   "list.signal.replyOverdue": "Antwort überfällig seit {age}",
   "list.filterOwnerMe": "Du",

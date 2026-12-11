@@ -23,6 +23,22 @@ describe("a row's touch signal", () => {
     });
   });
 
+  it("counts no whole unit for a touch inside the hour or dated today", () => {
+    const minutes = {
+      at: "2026-12-11T10:40:00Z",
+      precision: "instant",
+    } as const;
+    expect(touchSignal(minutes, NOW, ZONE)).toEqual({
+      kind: "touched",
+      age: { unit: "hour", count: 0 },
+    });
+    const dated = { at: "2026-12-11T12:00:00Z", precision: "day" } as const;
+    expect(touchSignal(dated, NOW, ZONE)).toEqual({
+      kind: "touched",
+      age: { unit: "day", count: 0 },
+    });
+  });
+
   it("stays a touch on the last day of the quiet span", () => {
     const at = { at: "2026-11-27T11:00:00Z", precision: "instant" } as const;
     expect(touchSignal(at, NOW, ZONE, quietPast14)).toEqual({

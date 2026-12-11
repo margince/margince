@@ -49,14 +49,14 @@ function Deals({ width }: Readonly<{ width: number }>) {
             key: "owner",
             header: "Owner",
             holds: "colleague",
-            narrowHidden: true,
+            narrowHidden: 2,
             cell: (row) => row.owner,
           },
           {
             key: "created",
             header: "Created",
             holds: "date",
-            narrowHidden: true,
+            narrowHidden: 1,
             cell: (row) => row.created,
           },
         ]}

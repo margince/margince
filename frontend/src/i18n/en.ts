@@ -4044,6 +4044,7 @@ export const en = {
 
   "list.headActions": "More actions",
   "list.search": "Search",
+  "list.searchUnit": "Search {unit}",
   "list.searchFor": "Search for “{query}”",
   "list.filterSuggestionsFailed": "Filter suggestions did not load.",
   "list.showArchived": "Show archived",
@@ -4148,6 +4149,8 @@ export const en = {
   "list.signal.neverTouched": "Never touched",
   "list.signal.quiet": "Quiet {age}",
   "list.signal.touched": "Touched {age} ago",
+  "list.signal.touchedJustNow": "Touched just now",
+  "list.signal.touchedToday": "Touched today",
   "list.signal.replyDue": "Reply due in {age}",
   "list.signal.replyOverdue": "Reply overdue {age}",
   "list.filterOwnerMe": "You",

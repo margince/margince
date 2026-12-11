@@ -26,7 +26,7 @@ import {
   lastActivityCell,
   mineEmptyLine,
   ownerColumn,
-  ownerColumnUnlessMine,
+  ownerColumnUnlessOneOwner,
   sharedEmptyLine,
   sharedWithMeView,
   signalColumn,
@@ -162,10 +162,16 @@ describe("the Mine empty note", () => {
 
 describe("the Owner column", () => {
   const keys = (query: Partial<ListQuery>, viewer: string | undefined) =>
-    ownerColumnUnlessMine(t, listOn(query), viewer).map((column) => column.key);
+    ownerColumnUnlessOneOwner(t, listOn(query), viewer).map(
+      (column) => column.key,
+    );
 
   it("is left out while the list holds only the reader's own rows", () => {
     expect(keys({ filters: { owner_id: "u-1" } }, "u-1")).toEqual([]);
+  });
+
+  it("is left out on the unassigned queue, where no row has an owner", () => {
+    expect(keys({ filters: { unassigned: "true" } }, "u-1")).toEqual([]);
   });
 
   it("stays on every other list, and before the reader is known", () => {

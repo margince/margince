@@ -87,6 +87,9 @@ function denseIn(value: unknown): boolean | null {
 export function useColumnDisplay(
   columns: readonly Readonly<{ key: string; initiallyHidden?: boolean }>[],
   widthsKey?: string,
+  crowded: (
+    choices: Readonly<Record<string, boolean>>,
+  ) => readonly string[] = () => [],
 ) {
   const [choices, setChoices] = useState<Readonly<Record<string, boolean>>>(
     () =>
@@ -97,15 +100,18 @@ export function useColumnDisplay(
           )
         : null) ?? {},
   );
-  const hidden: ReadonlySet<string> = useMemo(
-    () =>
-      new Set(
-        columns.flatMap((c) =>
-          (choices[c.key] ?? c.initiallyHidden) ? [c.key] : [],
-        ),
+  // Joined, so a resize that crowds out no other column keeps `hidden` as is.
+  const givenWay = crowded(choices).join(" ");
+  const hidden: ReadonlySet<string> = useMemo(() => {
+    const out = new Set(givenWay.split(" "));
+    return new Set(
+      columns.flatMap((c) =>
+        (choices[c.key] ?? (c.initiallyHidden || out.has(c.key)))
+          ? [c.key]
+          : [],
       ),
-    [columns, choices],
-  );
+    );
+  }, [columns, choices, givenWay]);
   const [dense, setDense] = useState(
     () =>
       (widthsKey
@@ -117,6 +123,7 @@ export function useColumnDisplay(
   );
   return {
     hidden,
+    givenWay,
     onToggleColumn: (key: string) => {
       const next = { ...choices, [key]: !hidden.has(key) };
       setChoices(next);

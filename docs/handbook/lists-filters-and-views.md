@@ -19,7 +19,7 @@ The button shows how many filters apply, such as "2 filters". It shows a dot whe
 |---|---|---|---|---|---|
 | **Contacts** | name or job title, or exact email | Owner, Team, Tag | All, Mine, Shared with me | table only | Assign owner, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Companies** | name, legal name or industry, or exact domain | Owner, Team, **Company size**, Partner kinds, Relationship stage and Stage meaning (if you may see partners), Tag, Lifecycle, Relationship type, Activity | All, Mine, Customers, Prospects | table only | Assign owner, Add or Remove tag, Create task, Add to Shortlist, Archive |
-| **Leads** | name, company name or job title, or exact email or LinkedIn URL | Status, Score, Response, Origin, Owner, Team, Tag, **Industry**, **Country**, **Company size** | Mine, All, Unassigned, Overdue | both | Assign, Disqualify |
+| **Leads** | name, company name or job title, or exact email or LinkedIn URL | Status, Score, Response, Origin, Owner, Team, Tag, **Industry**, **Country**, **Company size** | Mine, All, Unassigned, and Overdue while a first-answer target is on | both | Assign, Disqualify |
 | **Deals** | name or description | Owner, Team, Stage, Company, Tag, Close date, Value, Currency, **Country**, Status, Stalled, Partner-sourced, Probability, Motion, Priority, Linked as, Source, Partner | All, Mine | both, opens on Board | Assign owner, Move to stage, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Projects** | name or project key | Owner, Team, Phase | All, Delivering | table only | none |
 
@@ -155,8 +155,8 @@ To choose columns or row size in a Margince list, press **View** → **Columns**
 1. Under **Columns**, untick a column to hide it; the name column always stays. On **Filters and views**, every field of the record type is here. Only the first six start ticked. On **Contacts**, **Tags** and **Created** start unticked, and on **Deals**, **Tags**, **Referring partner**, **Last email** and **Status** do. On **Companies**, **Lifecycle**, **Relationship type**, **Description**, **Tags**, **Website** and **Created** do. On **Leads**, **Last activity**, **Origin**, **Referred by partner** and **Tags** do.
 2. Press **View**, then **Compact**, to turn smaller rows On or Off.
 3. Drag the side of a column heading to make it wider or narrower. To move a column, drag the handle beside its name under **Columns**. With the keyboard, press ↑ or ↓ on the handle.
-4. On a narrow table, **Created**, **Owner** and then a deal's **Probability** start unticked, so the table fits. Tick them to bring them back.
-For each list, your browser keeps how wide each column is, their order, which are hidden and **Compact**. Hidden columns and **Compact** are not saved in a view. On **Mine** there is no **Owner** column, because every row is yours.
+4. On a narrow table, **Created**, a deal's **Probability** and then **Owner** start unticked, so the table fits. Tick them to bring them back.
+For each list, your browser keeps how wide each column is, their order, which are hidden and **Compact**. Hidden columns and **Compact** are not saved in a view. On **Mine** there is no **Owner** column, because every row is yours, nor on a list of unassigned records.
 Also called: add column, remove column, reorder columns, change table layout.
 
 ### How do I show more rows per page?

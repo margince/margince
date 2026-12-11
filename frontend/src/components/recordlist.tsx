@@ -99,22 +99,23 @@ export function ownerColumn<Row extends OwnedRecord>(
     ),
     sort: "owner_id",
     holds: "colleague",
-    narrowHidden: true,
+    // Last to give way: who works a record matters more than when it began.
+    narrowHidden: 3,
   };
 }
 
 /**
- * The Owner column, or none while the list holds only the reader's own rows:
- * there every cell would name the reader.
+ * The Owner column, or none while every row has the same owner: the reader's
+ * own rows, or the unassigned queue. There each cell would say the same.
  */
-export function ownerColumnUnlessMine<Row extends OwnedRecord>(
+export function ownerColumnUnlessOneOwner<Row extends OwnedRecord>(
   t: Translate,
   state: Readonly<{ query: ListQuery }>,
   viewerId: string | undefined,
 ): readonly ListColumn<Row>[] {
-  const mine =
-    viewerId !== undefined && state.query.filters.owner_id === viewerId;
-  return mine ? [] : [ownerColumn<Row>(t)];
+  const { owner_id, unassigned } = state.query.filters;
+  const mine = viewerId !== undefined && owner_id === viewerId;
+  return mine || unassigned === "true" ? [] : [ownerColumn<Row>(t)];
 }
 
 /** The Created column, in the record zone, sortable by created_at. */
@@ -127,7 +128,7 @@ export function createdColumn<Row extends OwnedRecord>(
     key: "created",
     header: t("list.created"),
     holds: "date",
-    narrowHidden: true,
+    narrowHidden: 1,
     cell: (row) => (
       <span>
         {row.created_at ? listDay(row.created_at, locale, recordZone) : ABSENT}

@@ -53,11 +53,11 @@ export type ListColumn<Row> = PhonePlacement & {
   /** Starts unticked in the Display menu: offered rather than drawn. */
   initiallyHidden?: boolean;
   /**
-   * Starts unticked while the table is too narrow for its default columns, so
-   * it does not scroll sideways; the last such column goes first. A reader's
-   * own tick still wins.
+   * Starts unticked while the table is too narrow for the columns it shows, so
+   * it does not scroll sideways. The lowest number gives way first, and the
+   * later column within one number. A column the reader ticked never does.
    */
-  narrowHidden?: boolean;
+  narrowHidden?: number;
   /**
    * What the cell says in a phone row, the identity's included: `null` says
    * nothing, so the fact and its separator go; `undefined` keeps the cell.

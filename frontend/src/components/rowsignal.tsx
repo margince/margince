@@ -4,9 +4,9 @@
 import { Badge } from "../design-system/atoms";
 import { DealSignalBadge } from "../design-system/dealcard";
 import { CellStrip } from "../design-system/listtable";
-import { formatAgeParts } from "../format/format";
+import { type AgeParts, formatAgeParts } from "../format/format";
 import { listDayNear } from "../format/listformat";
-import { useLocale, useT } from "../i18n";
+import { type Locale, useLocale, useT } from "../i18n";
 import type { RowSignal } from "../lib/rowsignal";
 
 /**
@@ -34,9 +34,7 @@ export function RowSignalView({
     case "touched":
       return (
         <span className="lt-signal-fact">
-          {t("list.signal.touched", {
-            age: formatAgeParts(signal.age, locale),
-          })}
+          {touchedWords(signal.age, t, locale)}
         </span>
       );
     case "neverTouched":
@@ -72,6 +70,20 @@ export function RowSignalView({
     case "nextStep":
       return <NextStep signal={signal} now={now} zone={zone} />;
   }
+}
+
+/** A touch with no whole unit behind it is "just now", or "today" for a dated one. */
+function touchedWords(
+  age: AgeParts,
+  t: ReturnType<typeof useT>,
+  locale: Locale,
+): string {
+  if (age.count > 0) {
+    return t("list.signal.touched", { age: formatAgeParts(age, locale) });
+  }
+  return age.unit === "day"
+    ? t("list.signal.touchedToday")
+    : t("list.signal.touchedJustNow");
 }
 
 function NextStep({

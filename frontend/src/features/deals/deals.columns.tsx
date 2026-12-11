@@ -225,9 +225,9 @@ export function dealColumns(
       key: "probability",
       header: t("deal.winProbability"),
       numeric: true,
-      // Gives way on a narrow table before Expected close, whose cell carries
-      // the Overdue badge, and after Owner.
-      narrowHidden: true,
+      // Gives way on a narrow table before Owner and Expected close, whose
+      // cell carries the Overdue badge.
+      narrowHidden: 2,
       cell: (deal) =>
         deal.win_probability == null ? (
           <AbsentCell />

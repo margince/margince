@@ -188,13 +188,12 @@ describe("columnLayout", () => {
     );
   });
 
-  // The name keeps its own minimum, and the email column takes what is left
-  // of the room above its own.
+  // The name and the email column share the room past both their minimums.
   it("fits the seven default Contacts columns of a 1024px window in German", () => {
     const headers = { held: { company: 130 }, onScreen: {} };
     const layout = columnLayout(contactDefaults, {}, 950, headers);
     expect(contactDefaults.map((column) => px(layout.widthOf(column)))).toEqual(
-      [180, 130, 130, 120, 150, 120, 120],
+      [185, 125, 130, 120, 150, 120, 120],
     );
     expect(layout.floor).toBeCloseTo(950);
     // Ten pixels to spare: a scrollbar or a wider header still fits the row.
@@ -290,13 +289,13 @@ describe("columnLayout", () => {
 });
 
 describe("the sizes a list's own columns ask for", () => {
-  it("keeps a deal's long title at 280px however tight the page", () => {
+  it("keeps a deal's long title at 260px however tight the page", () => {
     const deals: SizedColumn[] = [
       { key: "name", fixed: true, holds: "longName" },
       { key: "stage" },
     ];
     const layout = columnLayout(deals, {}, 300);
-    expect(px(layout.widthOf(deals[0]))).toBe(280);
+    expect(px(layout.widthOf(deals[0]))).toBe(260);
   });
 
   it("keeps two tags and their count readable, and a whole phone number", () => {
@@ -308,6 +307,17 @@ describe("the sizes a list's own columns ask for", () => {
     const layout = columnLayout(columns, {}, 400);
     expect(px(layout.widthOf(columns[1]))).toBe(200);
     expect(px(layout.widthOf(columns[2]))).toBe(160);
+  });
+
+  it("lets a row's signal read whole before the name grows past it", () => {
+    const columns: SizedColumn[] = [
+      { key: "name", fixed: true },
+      { key: "status" },
+      { key: "signal", holds: "signal" },
+    ];
+    const layout = columnLayout(columns, {}, 700);
+    expect(px(layout.widthOf(columns[2]))).toBeGreaterThanOrEqual(240);
+    expect(px(layout.widthOf(columns[0]))).toBeGreaterThan(180);
   });
 
   it("gives a column the list only offers half the share of a default one", () => {
@@ -327,25 +337,47 @@ describe("crowdedOut", () => {
   const deals: SizedColumn[] = [
     { key: "name", fixed: true, holds: "longName" },
     { key: "stage" },
-    { key: "owner", holds: "colleague", narrowHidden: true },
+    { key: "owner", holds: "colleague", narrowHidden: 2 },
     { key: "tags", holds: "tags", initiallyHidden: true },
-    { key: "created", holds: "date", narrowHidden: true },
+    { key: "created", holds: "date", narrowHidden: 1 },
   ];
 
   it("gives up nothing where the defaults fit at their smallest widths", () => {
-    expect(crowdedOut(deals, 280 + 120 + 150 + 120)).toEqual([]);
+    expect(crowdedOut(deals, 260 + 120 + 150 + 120)).toEqual([]);
   });
 
-  it("gives up the last column that may go first, then the one before it", () => {
-    expect(crowdedOut(deals, 280 + 120 + 150)).toEqual(["created"]);
-    expect(crowdedOut(deals, 280 + 120)).toEqual(["created", "owner"]);
+  it("gives up the lowest number first, then the next", () => {
+    expect(crowdedOut(deals, 260 + 120 + 150)).toEqual(["created"]);
+    expect(crowdedOut(deals, 260 + 120)).toEqual(["created", "owner"]);
+  });
+
+  it("gives up the later column first where two share a number", () => {
+    const tied = deals.map((column) =>
+      column.key === "owner" ? { ...column, narrowHidden: 1 } : column,
+    );
+    expect(crowdedOut(tied, 260 + 120 + 150)).toEqual(["created"]);
   });
 
   it("gives a column up as soon as the table would scroll sideways", () => {
-    expect(crowdedOut(deals, 280 + 120 + 150 + 119)).toEqual(["created"]);
+    expect(crowdedOut(deals, 260 + 120 + 150 + 119)).toEqual(["created"]);
   });
 
   it("gives up nothing before the table has been measured", () => {
     expect(crowdedOut(deals, 0)).toEqual([]);
+  });
+
+  it("counts the room a column the reader unticked has freed", () => {
+    expect(crowdedOut(deals, 260 + 150 + 120, { stage: true })).toEqual([]);
+  });
+
+  it("makes room for a column the reader ticked by giving way first", () => {
+    expect(crowdedOut(deals, 260 + 120 + 150 + 120, { tags: false })).toEqual([
+      "created",
+      "owner",
+    ]);
+  });
+
+  it("never gives up a column the reader ticked", () => {
+    expect(crowdedOut(deals, 260, { created: false })).toEqual(["owner"]);
   });
 });

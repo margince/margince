@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import { holdsEveryWord, searchWords } from "../format/collate";
 import { translate, useLocale, useT } from "../i18n";
 import { isImeCommit } from "../lib/imecommit";
+import { usePhoneViewport } from "../lib/viewport";
 import { useDebouncedSearch } from "./debouncedsearch";
 import type { ListChip } from "./listsurface.dials";
 import { SuggestPopup, useSuggestList } from "./suggestlist";
@@ -25,6 +26,8 @@ export type ListSearchControl = Readonly<{
   onChange: (next: string) => void;
   /** Names what the box matches ("Search name or email"); "Search" without it. */
   placeholder?: string;
+  /** Said on a phone instead, where the longer placeholder is cut short. */
+  shortPlaceholder?: string;
 }>;
 
 function searchForRow(
@@ -60,6 +63,7 @@ export function ListSearch({
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  const phone = usePhoneViewport();
   const input = useRef<HTMLInputElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState(false);
@@ -170,7 +174,10 @@ export function ListSearch({
           {...(canFilter ? list.fieldAria : {})}
           type="search"
           value={search.value}
-          placeholder={search.placeholder ?? t("list.search")}
+          placeholder={
+            (phone && search.shortPlaceholder) ||
+            (search.placeholder ?? t("list.search"))
+          }
           autoComplete="off"
           onChange={(event) => {
             search.onChange(event.target.value);
