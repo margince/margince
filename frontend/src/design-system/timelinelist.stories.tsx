@@ -775,6 +775,7 @@ export const ExpandMailInsideAThread: Story = {
 };
 
 // A reply the provider refused reads as not sent, with the reason under it.
+// composed.thread.delivery.test.tsx checks the words; this story shows them.
 export const RefusedChatReplyInAThread: Story = {
   render: () => {
     const chat = (
@@ -819,15 +820,5 @@ export const RefusedChatReplyInAThread: Story = {
         />
       </ul>
     );
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      await canvas.findByText("wrote to Dana Buyer · not sent"),
-    ).toBeVisible();
-    await expect(
-      canvas.getByText(/may message only the phones on its recipient list/),
-    ).toBeVisible();
-    await expect(canvas.queryByText(/sent to Dana Buyer/)).toBeNull();
   },
 };
