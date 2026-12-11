@@ -123,7 +123,7 @@ describe("the files of a chat message outside any thread", () => {
                   title: "Chat",
                   atIso: "2026-12-11T08:45:00Z",
                   atPrecision: "instant",
-                  provenance: { kind: "human" },
+                  provenance: { kind: "human", self: true },
                   body: "[image]",
                   messageFiles: [photo],
                 },
