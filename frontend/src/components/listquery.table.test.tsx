@@ -273,21 +273,22 @@ describe("ListTable: pending, error and empty states", () => {
     expect(container.querySelector(".lt-bone")).toBeTruthy();
   });
 
-  it("shows the server's error detail and retries on demand", async () => {
+  it("names what did not load, keeps the server's own words off it, and retries on demand", async () => {
     const user = userEvent.setup();
     const fetchPage = vi
       .fn<(query: ListQuery, cursor: string | null) => Promise<ListPage<Row>>>()
-      // A server problem, not a bare Error: the body reports the detail the
-      // API sent. A failure with no problem behind it falls back to the
-      // generic copy rather than putting an internal message on the screen.
       .mockRejectedValueOnce(
-        new ProblemError({ detail: "missing scope contacts:read" }),
+        new ProblemError({ status: 500, detail: "pq: relation missing" }),
+      )
+      // The list's one quick retry.
+      .mockRejectedValueOnce(
+        new ProblemError({ status: 500, detail: "pq: relation missing" }),
       )
       .mockResolvedValue(emptyPage());
     render(<ListTableHarness fetchPage={fetchPage} />);
 
-    await screen.findByText(englishCopy["common.error"]);
-    expect(screen.getByText("missing scope contacts:read")).toBeTruthy();
+    await screen.findByText("Contacts did not load.");
+    expect(screen.queryByText(/relation missing/)).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Retry" }));
 
@@ -319,6 +320,42 @@ describe("ListTable: pending, error and empty states", () => {
         null,
         expect.anything(),
       );
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
+  it("withholds the whole list from a role that cannot read it", async () => {
+    const fetchPage = vi.fn(async () => {
+      throw new ProblemError({ status: 403, code: "permission_denied" });
+    });
+    render(<ListTableHarness fetchPage={fetchPage} />);
+
+    await screen.findByText(
+      "Your role cannot read Contacts. An administrator can grant access.",
+    );
+    expect(screen.queryByPlaceholderText("Search")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("reads a refusal under a filter as a refused dial, not a withheld list", async () => {
+    window.location.hash = "#/contacts?stage=lead";
+    const user = userEvent.setup();
+    const fetchPage = vi.fn(async (query: ListQuery) => {
+      if (query.filters.stage) {
+        throw new ProblemError({ status: 403, code: "permission_denied" });
+      }
+      return emptyPage();
+    });
+    try {
+      render(<ListTableHarness fetchPage={fetchPage} />);
+
+      await screen.findByText(englishCopy["table.dialsRefused"]);
+      expect(screen.queryByText(/Your role cannot read/)).toBeNull();
+      await user.click(
+        screen.getByRole("button", { name: englishCopy["table.clearFilters"] }),
+      );
+      await screen.findByRole("cell", { name: "No Contacts yet." });
     } finally {
       window.location.hash = "";
     }

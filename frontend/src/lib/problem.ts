@@ -46,6 +46,7 @@ function problemDetail(
   problem: unknown,
   t?: (key: MessageKey) => string,
   labels?: FieldLabels,
+  serverText = true,
 ): string | null {
   const copyKey =
     archivedRecordCopy(problem) ??
@@ -65,7 +66,7 @@ function problemDetail(
   ) {
     return faultSentence(fault, locale, labels);
   }
-  if (locale && locale !== "en") return null;
+  if (!serverText || (locale && locale !== "en")) return null;
   if (isRecord(problem)) {
     // A field present but blank puts no words on the screen, like an absent one.
     // So it falls through to the title, then to the caller's own copy, instead
@@ -265,6 +266,23 @@ export function logUnexpectedError(error: unknown): void {
   if (!(error instanceof ProblemError || error instanceof ConnectivityError)) {
     console.error(error);
   }
+}
+
+/**
+ * A failure in the catalog's own words with its request reference. Null where
+ * only the server's text would say it, under a heading that names the failure.
+ */
+export function problemCatalogMessageOf(
+  error: unknown,
+  t: (key: MessageKey) => string,
+): string | null {
+  if (!(error instanceof ProblemError)) return null;
+  const reference = problemRequestId(error.problem);
+  const parts = [
+    problemDetail(error.problem, t, undefined, false),
+    reference ? `${t("common.errorReference")}: ${reference}` : null,
+  ].filter((part) => part !== null);
+  return parts.length > 0 ? parts.join(" ") : null;
 }
 
 // The same per-field assertions read off a query/mutation failure, on the same

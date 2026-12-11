@@ -82,7 +82,7 @@ describe("a press that takes its own button away", () => {
     render(<ListTableHarness fetchPage={fetchPage} />);
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["table.clearFilters"],
+        name: englishCopy["table.clearSearch"],
       }),
     );
     expect(screen.getByRole("region")).toBeInTheDocument();

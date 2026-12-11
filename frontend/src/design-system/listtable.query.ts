@@ -21,7 +21,11 @@ export type SortableColumn = Readonly<{
 
 /** The dials a list table hands to its surface, as the caller passed them. */
 export type QueryDials = Readonly<{
-  search?: { value: string; onChange: (next: string) => void };
+  search?: {
+    value: string;
+    answered?: string;
+    onChange: (next: string) => void;
+  };
   sort?: SortControl;
   chips: readonly ListChip[];
   chosen: Readonly<Record<string, string>>;
@@ -69,19 +73,36 @@ export function sortedColumn<Column extends SortableColumn>(
  * by itself, since applying it writes its filters into `chosen`. Show archived
  * widens the set, so it is not one either.
  */
-export function filteredBy(dials: QueryDials): boolean {
+function filteredBy(dials: QueryDials): boolean {
   return (
     Boolean(dials.search?.value) || Object.values(dials.chosen).some(Boolean)
   );
 }
 
-/**
- * Whether anything cuts the set down, a screen's own scope included. No
- * button here can clear a scope, so this decides the empty sentence and
- * `filteredBy` decides whether a Clear is offered.
- */
+/** Whether anything cuts the set down, a screen's own scope included. */
 export function narrowedBy(dials: QueryDials): boolean {
   return filteredBy(dials) || Boolean(dials.scopeKey);
+}
+
+/**
+ * Why a settled list holds no rows, which picks its sentence and its verb. A
+ * scope the count line names is no narrowing ("No deals in Sales yet").
+ */
+export type EmptyCause = "none" | "filtered" | "searched" | "scoped";
+
+export function emptyCauseOf(
+  dials: QueryDials,
+  scopeNamed: boolean,
+): EmptyCause {
+  if (Object.values(dials.chosen).some(Boolean)) return "filtered";
+  if (searchedFor(dials)) return "searched";
+  if (dials.scopeKey && !scopeNamed) return "scoped";
+  return "none";
+}
+
+/** The words the rows answer, ahead of the box's while a word settles. */
+export function searchedFor(dials: QueryDials): string {
+  return dials.search?.answered ?? dials.search?.value ?? "";
 }
 
 function filterKeys(dials: QueryDials, extra: readonly string[] = []) {

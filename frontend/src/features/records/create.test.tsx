@@ -142,12 +142,16 @@ describe("contact create flow", () => {
     stubApi({});
     const user = userEvent.setup();
     render(<ContactsScreen />);
-    await user.click(screen.getByText(en["create.contact"]));
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await screen.findByLabelText("Full name *");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    await user.click(screen.getByText(en["create.contact"]));
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await user.type(await screen.findByLabelText("Full name *"), "Peter Neu");
     await user.keyboard("{Escape}");
     await user.click(
@@ -155,7 +159,9 @@ describe("contact create flow", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    await user.click(screen.getByText(en["create.contact"]));
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await screen.findByLabelText("Full name *");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -180,7 +186,9 @@ describe("contact create flow", () => {
       captured,
     );
     render(<ContactsScreen />);
-    await userEvent.click(screen.getByText(en["create.contact"]));
+    await userEvent.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await userEvent.type(
       await screen.findByLabelText("Full name *"),
       "Peter Neu",
@@ -222,7 +230,9 @@ describe("contact create flow", () => {
     );
     const user = userEvent.setup();
     render(<ContactsScreen />);
-    await user.click(screen.getByText(en["create.contact"]));
+    await user.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await user.type(await screen.findByLabelText("Full name *"), "Peter Neu");
 
     await user.click(screen.getByText("Add email"));
@@ -272,7 +282,9 @@ describe("contact create flow", () => {
         ),
     });
     render(<ContactsScreen />);
-    await userEvent.click(screen.getByText(en["create.contact"]));
+    await userEvent.click(
+      screen.getByRole("button", { name: en["create.contact"] }),
+    );
     await userEvent.type(await screen.findByLabelText("Full name *"), "x");
     await userEvent.type(
       screen.getByLabelText("LinkedIn"),

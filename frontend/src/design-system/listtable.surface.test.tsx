@@ -531,7 +531,7 @@ describe("dismissing a popup from the keyboard", () => {
 });
 
 describe("empty state", () => {
-  it("offers to clear filters only when the list is filtered", () => {
+  it("names the words a search found nothing for, and offers to clear only the search", () => {
     render(
       <ListTable
         rows={[]}
@@ -541,10 +541,13 @@ describe("empty state", () => {
         search={{ value: "acme", answered: "acme", onChange: () => {} }}
       />,
     );
-    expect(screen.getByText("No rows match these filters.")).toBeTruthy();
+    expect(screen.getByText("No rows match “acme”.")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: englishCopy["table.clearFilters"] }),
+      screen.getByRole("button", { name: englishCopy["table.clearSearch"] }),
     ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["table.clearFilters"] }),
+    ).toBeNull();
   });
 
   it("shows the plain none-yet copy when nothing is filtered", () => {
@@ -579,11 +582,9 @@ describe("empty state", () => {
       />,
     );
     expect(screen.queryByText(/No rows yet/)).toBeNull();
-    expect(screen.getByText("No rows match these filters.")).toBeTruthy();
-    // The order is still true, and still worth saying. It now opens the line
-    // rather than continuing one. So it starts in upper case, with no comma
-    // and nothing on its left.
-    expect(screen.getByText("Sorted by Name")).toBeTruthy();
+    expect(screen.getByText("No rows match “acme”.")).toBeTruthy();
+    // An order over no rows sorts nothing.
+    expect(screen.queryByText(/Sorted by/)).toBeNull();
   });
 
   it("says nothing exists only when nothing is narrowing, scope included", () => {

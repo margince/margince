@@ -24,6 +24,7 @@ import {
   pipelinesWithArchivedOptions,
 } from "./pipelines.queries";
 import { isOwnerNotMeasurable, throwProblem, unwrap } from "./problem";
+import { LIST_READ_RETRY } from "./readretry";
 import { parseTagIDs, parseTagMode, tagQueryParams } from "./tagfilter";
 import { useInstallationSettings } from "./uploadlimit";
 import { bandOfDial } from "./winprobabilitybands";
@@ -173,6 +174,7 @@ export function useDeals(
   // The rows one reader scope may see; nothing is read before /me names it.
   const readerScope = useHealthScope();
   return useInfiniteQuery({
+    ...LIST_READ_RETRY,
     enabled: enabled && readerScope !== undefined,
     queryKey: dealsListKey(readerScope ?? "", f, closeDay, limit, onwardLimit),
     // `as` steers useInfiniteQuery's TPageParam generic to the cursor type: a

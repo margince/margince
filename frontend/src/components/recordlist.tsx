@@ -1,5 +1,6 @@
 import { type ReactNode, useRef } from "react";
 import type { components } from "../api/schema";
+import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
 import { useListFocusHandoff } from "../design-system/listfocus";
 import type { ListChip } from "../design-system/listsurface.dials";
@@ -9,6 +10,9 @@ import { ABSENT } from "../format/absent";
 import { formatDateAbbrev } from "../format/format";
 import type { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import type { RequiredGrant } from "../lib/capability";
+import { routeHash, type Screen } from "../lib/router";
+import { useActionRefusal } from "../lib/writerefusal";
 import { OwnerName } from "./entityref";
 import { type ListState, useTagChips, type ViewSpec } from "./listquery";
 import { useOwnerChips } from "./ownerdials";
@@ -249,5 +253,23 @@ function ShowAll({
     >
       {label}
     </Button>
+  );
+}
+
+/** Opens the head's own create form at `#/<screen>/new`, so no second form is
+ *  mounted. Nothing while the reader may not create one. */
+export function EmptyCreateLink({
+  screen,
+  requires,
+  label,
+}: Readonly<{ screen: Screen; requires: RequiredGrant; label: string }>) {
+  const refused = useActionRefusal(requires) !== undefined;
+  if (refused) {
+    return null;
+  }
+  return (
+    <AppLink className="lt-linkish" href={routeHash({ screen, id: "new" })}>
+      {label}
+    </AppLink>
   );
 }
