@@ -33,7 +33,7 @@ export function retryStaleChunk(error: unknown): boolean {
  *  did so in the last minute. Reports whether it reloaded. */
 export function reloadForNewBuild(now: number = Date.now()): boolean {
   // Offline, every fetch fails, so a missing chunk says nothing about the build.
-  // A reload there swaps the app for the browser's offline page.
+  // A reload there replaces the app with an offline page.
   if (!deviceOnline()) return false;
   const key = STORAGE_KEYS.staleBuildReloadedAt;
   const last = Number(readStored(key));
