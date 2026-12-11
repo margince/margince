@@ -97,20 +97,35 @@ export function toneOf(key: string): AvatarTone {
  * their address. Here `jane.doe@example.com` reads as "JD". A whitespace-only
  * split gives "J", and every colleague whose address starts with a J gets the
  * same chip. Two letters at most: a third is no monogram but text set too small
- * to read.
+ * to read. A digit or a legal form tells no names apart, so "N6 GmbH" is "N".
  */
 export function monogramOf(name: string): string {
-  return name
-    .split(/[\s@._+\p{Pd}]+/u)
+  const parts = name.split(/[\s@._+\p{Pd}]+/u).filter(Boolean);
+  const initials = parts
+    .filter((part) => !LEGAL_FORMS.has(part.toLowerCase()))
+    .map(initialOf)
     .filter(Boolean)
     .slice(0, 2)
-    .map(initialOf)
     .join("");
+  return initials || ([...(parts[0] ?? "")][0] ?? "");
 }
 
-/** One letter per part, even where uppercasing a letter spells two: "ß"
- *  uppercases to "SS", and a chip is two letters at most. */
+// The legal forms a company name ends in, as the split leaves them ("Co." loses
+// its dot). Lower case, the way a part is compared.
+const LEGAL_FORMS = new Set([
+  "gmbh",
+  "ag",
+  "ltd",
+  "inc",
+  "llc",
+  "se",
+  "kg",
+  "co",
+]);
+
+/** The part's first letter, upper-cased to one letter even where that spells
+ *  two ("ß" is "SS"); empty for a part with no letter. */
 function initialOf(part: string): string {
-  const [first] = part;
-  return first === undefined ? "" : ([...first.toUpperCase()][0] ?? "");
+  const letter = part.match(/\p{L}/u)?.[0];
+  return letter === undefined ? "" : ([...letter.toUpperCase()][0] ?? "");
 }

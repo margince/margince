@@ -1,0 +1,66 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { UTC_ZONE } from "../format/timezone";
+import { LocaleProvider } from "../i18n";
+import type { DealOwnerSeat } from "./dealowner";
+import { type BoardDeal, PipelineBoard } from "./pipelineboard";
+
+afterEach(cleanup);
+
+const ana: DealOwnerSeat = { id: "u-ana", name: "Ana Lima" };
+const ben: DealOwnerSeat = { id: "u-ben", name: "Ben Okafor" };
+
+function deal(id: string, owner: DealOwnerSeat | null): BoardDeal {
+  return {
+    id,
+    name: `Deal ${id}`,
+    company: "",
+    companyId: "",
+    valueMinor: 100_000,
+    currency: "EUR",
+    idleSince: "2026-06-01T12:00:00Z",
+    measuredAt: Date.parse("2026-06-10T12:00:00Z"),
+    owner,
+  };
+}
+
+function ownerMarks(deals: BoardDeal[]): number {
+  const { container } = render(
+    <LocaleProvider initial="en">
+      <PipelineBoard
+        columns={[
+          {
+            stage: "s1",
+            label: "Qualified",
+            probabilityPct: 20,
+            rawMinor: 200_000,
+            weightedMinor: 40_000,
+            currency: "EUR",
+            deals,
+          },
+        ]}
+        cardHref={(each) => `#/deals/${each.id}`}
+        zone={UTC_ZONE}
+      />
+    </LocaleProvider>,
+  );
+  return container.querySelectorAll(".deal-owner").length;
+}
+
+describe("the owner's mark on a board's cards", () => {
+  it("is drawn on every owned card when the board holds several owners", () => {
+    expect(ownerMarks([deal("a", ana), deal("b", ben)])).toBe(2);
+  });
+
+  it("is left off when every card has the one owner, as on Mine", () => {
+    expect(ownerMarks([deal("a", ana), deal("b", ana)])).toBe(0);
+  });
+
+  it("counts an unowned card as an owner of its own", () => {
+    expect(ownerMarks([deal("a", ana), deal("b", null)])).toBe(1);
+  });
+});

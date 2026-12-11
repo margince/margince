@@ -243,8 +243,9 @@ describe("ContactsScreen (B-EP09.10a)", () => {
     // read as "works nowhere", which is the one thing an absent field does
     // not say.
     const bruno = screen.getByText("Bruno Klein").closest("tr");
-    expect(bruno?.textContent).not.toContain("Brandt AG");
-    expect(bruno?.textContent).not.toContain("—");
+    const headers = screen.getAllByRole("columnheader");
+    const company = headers.findIndex((th) => th.textContent === "Company");
+    expect(bruno?.children[company]?.textContent).toBe("");
   });
 
   // The row opens the CONTACT; the company cell opens the COMPANY. Two

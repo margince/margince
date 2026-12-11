@@ -1,17 +1,24 @@
 import type { ReactNode } from "react";
-import { toBoardDeal } from "../../components/boarddeal";
+import { dealSignalFacts, toBoardDeal } from "../../components/boarddeal";
 import { DealStatusBadge } from "../../components/dealstatusbadge";
 import { EntityRef, type OwnerNaming } from "../../components/entityref";
-import { ownerColumn, tagsColumn } from "../../components/recordlist";
-import { Badge } from "../../design-system/atoms";
-import { CellStrip, type ListColumn } from "../../design-system/listtable";
+import {
+  ArchivedBadge,
+  ownerColumn,
+  tagsColumn,
+} from "../../components/recordlist";
+import { DealSignalBadge } from "../../design-system/dealcard";
+import type { ListColumn } from "../../design-system/listtable";
 import type { BoardMoneyColumn } from "../../design-system/pipelineboard";
 import { FieldGuard } from "../../design-system/rbac";
+import { ABSENT } from "../../format/absent";
 import { activityAge } from "../../format/activitywhen";
-import { formatDate, formatMoney, formatPercent } from "../../format/format";
+import { formatPercent } from "../../format/format";
+import { listDay, listMoney } from "../../format/listformat";
 import type { Locale, useT } from "../../i18n";
 import { closeDayOf } from "../../lib/closeday";
 import type { StageTotals } from "../../lib/deals.queries";
+import { dealSignal } from "../../lib/dealsignal";
 import { inPositionOrder } from "../../lib/pipelines.queries";
 import type { CompanyNaming } from "./dealcompanymarks";
 import { lastMailColumn } from "./dealmailaside";
@@ -91,12 +98,8 @@ export function boardDealCount(
 /**
  * One of a deal's company references, as a table cell.
  *
- * Three readings, and only the last of them is blank. Withheld reads as
- * withheld: the wire sends the id as null and names the field in
- * `masked_fields`. So the null is a refusal rather than an absence, and a cell
- * that drew nothing would state the opposite. A reference the reader may see
- * resolves to the company's name. A deal that names no company has an empty
- * cell, which is the one case where empty is the truth.
+ * A withheld one is a null the wire names in `masked_fields`: a refusal, which
+ * the dash for a deal with no company would deny.
  *
  * `asText` because the row is already the link to the deal. A control nested
  * inside one is invalid markup, and the second route would go where the first
@@ -111,7 +114,7 @@ function companyCell(
   }
   const id = deal[field];
   if (!id) {
-    return null;
+    return ABSENT;
   }
   return <EntityRef kind="company" id={id} asText />;
 }
@@ -124,12 +127,32 @@ function amountCell(deal: Deal, locale: Locale): ReactNode {
     return <FieldGuard mode="masked" />;
   }
   if (deal.amount_minor == null || !deal.currency) {
-    return null;
+    return ABSENT;
   }
   return (
     <span className="t-num">
-      {formatMoney(deal.amount_minor, deal.currency, locale)}
+      {listMoney(deal.amount_minor, deal.currency, locale)}
     </span>
+  );
+}
+
+/**
+ * The stall or missed close day the deal's card warns about, in the same Badge,
+ * else how long the deal has been quiet. The age is read from the deal's idle
+ * base, so a deal with no activity yet counts from when it was created.
+ */
+function lastSignalCell(deal: Deal, locale: Locale, zone: string): ReactNode {
+  const now = Date.now();
+  const facts = dealSignalFacts(deal);
+  const signal = dealSignal(facts, now, zone);
+  if (signal) {
+    return <DealSignalBadge signal={signal} />;
+  }
+  return activityAge(
+    { at: facts.idleSince, precision: facts.idleSincePrecision ?? "instant" },
+    now,
+    locale,
+    zone,
   );
 }
 
@@ -145,7 +168,12 @@ export function dealColumns(
     {
       key: "name",
       header: t("contacts.name"),
-      cell: (deal) => deal.name,
+      cell: (deal) => (
+        <span className="avatar-row">
+          <span>{deal.name}</span>
+          {deal.archived_at && <ArchivedBadge />}
+        </span>
+      ),
       // Alphabetical, which a list of deals had no way to offer until the
       // API's sort vocabulary took the columns this list draws.
       sort: "name",
@@ -185,8 +213,7 @@ export function dealColumns(
       // the funnel shuffled, which is never what somebody sorting by stage
       // means.
       sort: "stage_id",
-      cell: (deal) =>
-        deal.stage_id ? (stageName.get(deal.stage_id) ?? "") : "",
+      cell: (deal) => (deal.stage_id && stageName.get(deal.stage_id)) || ABSENT,
       phone: "caption",
     },
     {
@@ -204,7 +231,9 @@ export function dealColumns(
       header: t("deal.winProbability"),
       numeric: true,
       cell: (deal) =>
-        deal.win_probability == null ? null : (
+        deal.win_probability == null ? (
+          ABSENT
+        ) : (
           <span className="t-num">
             {formatPercent(deal.win_probability / 100, locale)}
           </span>
@@ -218,40 +247,19 @@ export function dealColumns(
       phone: "caption",
       cell: (deal) => {
         const day = closeDayOf(deal);
-        return day ? formatDate(day, locale, recordZone) : null;
+        return day ? listDay(day, locale, recordZone) : ABSENT;
       },
     },
     ownerColumn<Deal>(t),
     {
       // How long since anything happened on this deal. A forecast argument rests
       // on it: an amount with no recent signal behind it is a number nobody can
-      // defend. The server already flags the deals that have gone quiet, so
-      // the row says so rather than leaving the reader to subtract dates.
+      // defend.
       key: "last_signal",
       header: t("deals.lastSignal"),
       numeric: true,
       sort: "last_activity_at",
-      cell: (deal) =>
-        deal.last_activity_at ? (
-          <CellStrip>
-            <span>
-              {activityAge(
-                {
-                  at: deal.last_activity_at,
-                  precision: deal.last_activity_precision ?? "instant",
-                },
-                Date.now(),
-                locale,
-                recordZone,
-              )}
-            </span>
-            {deal.stalled && (
-              <Badge tone="warning">{t("deal.stalledBadge")}</Badge>
-            )}
-          </CellStrip>
-        ) : (
-          <span>{t("deals.lastSignalNone")}</span>
-        ),
+      cell: (deal) => lastSignalCell(deal, locale, recordZone),
     },
     lastMailColumn(t, recordZone),
     {

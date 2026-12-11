@@ -1,14 +1,14 @@
 import { type ReactNode, useRef } from "react";
 import type { components } from "../api/schema";
 import { AppLink } from "../design-system/applink";
-import { Button } from "../design-system/atoms";
+import { Badge, Button } from "../design-system/atoms";
 import { useListFocusHandoff } from "../design-system/listfocus";
 import type { ListChip } from "../design-system/listsurface.dials";
 import type { ListColumn } from "../design-system/listtable";
 import { RowTags } from "../design-system/rowtags";
 import { ABSENT } from "../format/absent";
-import { formatDateAbbrev } from "../format/format";
-import type { useLocale, useT } from "../i18n";
+import { listDay } from "../format/listformat";
+import { type useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { RequiredGrant } from "../lib/capability";
 import { routeHash, type Screen } from "../lib/router";
@@ -60,8 +60,18 @@ export function tagsColumn<Row extends TaggedRecord>(
   return {
     key: "tags",
     header: t("tags.columnHeader"),
-    cell: (row) => <RowTags tags={row.tags} />,
+    cell: (row) => (row.tags?.length ? <RowTags tags={row.tags} /> : ABSENT),
   };
+}
+
+/**
+ * The mark of an archived record beside its name, the same on every list.
+ * Neutral: an archived record asks nothing of the reader. `label` names a
+ * closer way out of the list, such as a merged lead, in the same look.
+ */
+export function ArchivedBadge({ label }: Readonly<{ label?: string }>) {
+  const t = useT();
+  return <Badge job="status">{label ?? t("record.archived")}</Badge>;
 }
 
 /** The filter chips an owner-scoped, taggable list opens with, in this order. */
@@ -96,9 +106,7 @@ export function createdColumn<Row extends OwnedRecord>(
     holds: "date",
     cell: (row) => (
       <span>
-        {row.created_at
-          ? formatDateAbbrev(row.created_at, locale, recordZone)
-          : ABSENT}
+        {row.created_at ? listDay(row.created_at, locale, recordZone) : ABSENT}
       </span>
     ),
     sort: "created_at",
@@ -121,7 +129,7 @@ export function lastActivityCell<Row extends OwnedRecord>(
   return (row) => (
     <span>
       {row.last_activity_at
-        ? formatDateAbbrev(row.last_activity_at, locale, recordZone)
+        ? listDay(row.last_activity_at, locale, recordZone)
         : ABSENT}
     </span>
   );

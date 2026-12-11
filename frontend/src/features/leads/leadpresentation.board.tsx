@@ -36,6 +36,16 @@ export function scoreTone(score: number): "success" | "warning" | undefined {
   return undefined;
 }
 
+/**
+ * A lead's score as a neutral figure, the same in a row and on a card. A tone
+ * by threshold read as a verdict the score does not give; amber stays for the
+ * SLA, which asks the rep to act.
+ */
+export function LeadScore({ score }: Readonly<{ score: number }>) {
+  const { locale } = useLocale();
+  return <Badge job="count">{formatNumber(score, locale)}</Badge>;
+}
+
 export function SlaBadge({ state }: Readonly<{ state: Lead["sla_state"] }>) {
   const t = useT();
   if (state === "breached") {
@@ -141,9 +151,10 @@ function LeadCard({
         </span>
       )}
       <span className="deal-flags">
-        <Badge tone={scoreTone(lead.score)}>
-          {t("lead.score")}: {formatNumber(lead.score, locale)}
-        </Badge>
+        <span>
+          <span className="sr-only">{t("lead.score")} </span>
+          <LeadScore score={lead.score} />
+        </span>
         <SlaBadge state={lead.sla_state} />
         {lead.title && <span>{lead.title}</span>}
       </span>

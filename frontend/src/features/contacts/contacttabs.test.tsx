@@ -493,7 +493,8 @@ describe("the deals tab", () => {
             ...DEAL_D1,
             amount_minor: 42_000_000,
             currency: "EUR",
-            expected_close_date: "2026-09-30",
+            // Far ahead of any clock, so the card shows the day, not "Overdue".
+            expected_close_date: "2099-09-30",
             company_id: "co-1",
           } satisfies Deal),
         "GET /companies/co-1": () =>

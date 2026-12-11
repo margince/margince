@@ -8,6 +8,7 @@ export {
   isOpenStatus,
   LEAD_OPEN_STATUSES,
   LeadBoard,
+  LeadScore,
   SlaBadge,
   scoreTone,
 } from "./leadpresentation.board";

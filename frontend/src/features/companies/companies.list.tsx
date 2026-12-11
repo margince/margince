@@ -28,6 +28,7 @@ import {
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
 import {
+  ArchivedBadge,
   createdColumn,
   EmptyCreateLink,
   lastActivityColumn,
@@ -40,6 +41,7 @@ import { Avatar, Badge, Button } from "../../design-system/atoms";
 import type { ListChip } from "../../design-system/listsurface";
 import { CellStrip, useListRefusal } from "../../design-system/listtable";
 import { useToast } from "../../design-system/toast";
+import { ABSENT } from "../../format/absent";
 import { industryOptions, industryWords } from "../../format/industry";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
@@ -280,9 +282,7 @@ export function CompaniesScreen({
                 <strong title={company.display_name}>
                   {company.display_name}
                 </strong>
-                {company.archived_at && (
-                  <Badge tone="warning">{t("record.archived")}</Badge>
-                )}
+                {company.archived_at && <ArchivedBadge />}
               </span>
             ),
             sort: "display_name",
@@ -366,7 +366,7 @@ export function CompaniesScreen({
             key: "openDeals",
             header: t("company.openDealCount"),
             numeric: true,
-            cell: (company: Company) => company.open_deal_count ?? "",
+            cell: (company: Company) => company.open_deal_count ?? ABSENT,
             sort: "open_deal_count",
           },
           {
@@ -379,7 +379,9 @@ export function CompaniesScreen({
             cell: (company: Company) =>
               company.status && company.status !== "unknown" ? (
                 <Badge>{t(labelFor(LIFECYCLE_LABELS, company.status))}</Badge>
-              ) : null,
+              ) : (
+                ABSENT
+              ),
           },
           {
             key: "relationship",
@@ -408,7 +410,9 @@ export function CompaniesScreen({
                     </Badge>
                   ))}
                 </CellStrip>
-              ) : null,
+              ) : (
+                ABSENT
+              ),
           },
           ownerColumn<Company>(t),
           lastActivityColumn<Company>(t, locale, readerZone),

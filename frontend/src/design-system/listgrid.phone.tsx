@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Fragment, type ReactNode, useMemo } from "react";
+import { ABSENT } from "../format/absent";
 import { useFoldedViewport } from "../lib/viewport";
 import type { ListColumn } from "./listcolumn";
 
@@ -67,7 +68,10 @@ export function phoneContent<Row>(
   row: Row,
 ): ReactNode {
   const said = column.folded?.(row);
-  return said === undefined ? column.cell(row) : said;
+  const content = said === undefined ? column.cell(row) : said;
+  // The dash holds a column's place in a table; a phone row has no column to
+  // hold, so it leaves the fact out.
+  return content === ABSENT ? null : content;
 }
 
 /** A phone row's cells: line one's, then one caption cell; CSS leaves out a fact that renders nothing. */

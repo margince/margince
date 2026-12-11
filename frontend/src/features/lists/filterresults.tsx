@@ -18,12 +18,9 @@
 import { useCompanyMarksByID } from "../../components/companymarks";
 import { type ListColumn, ListTable } from "../../design-system/listtable";
 import { ABSENT } from "../../format/absent";
-import {
-  formatDateAbbrev,
-  formatMoneyOrAbsent,
-  formatNumber,
-} from "../../format/format";
+import { formatNumber } from "../../format/format";
 import { INDUSTRY_FIELD, industryWords } from "../../format/industry";
+import { listDay, listMoney } from "../../format/listformat";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { ENTITY, type EntityKind, isEntityKind } from "../../lib/entity";
@@ -316,9 +313,7 @@ function isDateColumn(name: string, field: VocabularyField | undefined) {
 const DAY_OR_INSTANT = /^\d{4}-\d{2}-\d{2}(T|$)/;
 
 function dateText(text: string, locale: Locale, zone: string): string {
-  return DAY_OR_INSTANT.test(text)
-    ? formatDateAbbrev(text, locale, zone)
-    : text;
+  return DAY_OR_INSTANT.test(text) ? listDay(text, locale, zone) : text;
 }
 
 /**
@@ -335,10 +330,10 @@ function numberText(
   locale: Locale,
 ): string {
   if (field?.type === "currency") {
-    return formatMoneyOrAbsent(value, field.currency, locale);
+    return listMoney(value, field.currency, locale);
   }
   if (name.endsWith("_minor") && typeof row.currency === "string") {
-    return formatMoneyOrAbsent(value, row.currency, locale);
+    return listMoney(value, row.currency, locale);
   }
   return field?.type === "number" ? formatNumber(value, locale) : String(value);
 }

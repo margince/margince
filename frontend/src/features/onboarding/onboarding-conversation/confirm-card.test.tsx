@@ -298,7 +298,7 @@ describe("the identity card's mark", () => {
     const reference = only('[data-testid="reference-mark"] .avatar');
 
     expect(toneOf(card)).toBe(toneOf(reference));
-    expect(card).toHaveTextContent("GG");
+    expect(card).toHaveTextContent("G");
   });
 });
 

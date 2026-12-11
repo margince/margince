@@ -147,4 +147,18 @@ describe("the initials", () => {
     expect(monogramOf("jane.doe@example.com")).toBe("JD");
     expect(monogramOf("Ana-Sofía Ruiz")).toBe("AS");
   });
+
+  it("skip digits and a company's legal form", () => {
+    expect(monogramOf("N6 GmbH")).toBe("N");
+    expect(monogramOf("Graustein 18 GmbH")).toBe("G");
+    expect(monogramOf("Brandt Automotive GmbH & Co. KG")).toBe("BA");
+    expect(monogramOf("Acme Robotics AG")).toBe("AR");
+    expect(monogramOf("Initech LLC")).toBe("I");
+    expect(monogramOf("3M")).toBe("M");
+  });
+
+  it("keep a first character for a name with no letter in it", () => {
+    expect(monogramOf("42")).toBe("4");
+    expect(monogramOf("")).toBe("");
+  });
 });

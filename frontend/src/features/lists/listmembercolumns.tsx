@@ -10,7 +10,7 @@ import { EntityRef } from "../../components/entityref";
 import { Badge } from "../../design-system/atoms";
 import type { ListColumn } from "../../design-system/listtable";
 import { ABSENT } from "../../format/absent";
-import { formatDateAbbrev } from "../../format/format";
+import { listDay } from "../../format/listformat";
 import { useLocale, useT } from "../../i18n";
 import {
   fieldLabel,
@@ -110,7 +110,7 @@ function useChosenColumns(): ListColumn<MemberRow>[] {
       holds: "date",
       cell: (row) =>
         row.listing?.created_at
-          ? formatDateAbbrev(row.listing.created_at, locale, readerZone)
+          ? listDay(row.listing.created_at, locale, readerZone)
           : ABSENT,
     },
     {

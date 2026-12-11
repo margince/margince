@@ -7,12 +7,12 @@ import { AnsweredSearch } from "./answeredsearch";
 import { Button, OptionCount } from "./atoms";
 import { ColumnHead, StageChance } from "./boardcolumnhead";
 import { useMoves } from "./boardmoves";
-import { ColumnTotals } from "./boardtotals";
+import { BoardRates, ColumnTotals } from "./boardtotals";
 import { Callout } from "./callout";
 import "./composed.css";
 
 import { type BoardDealMail, DealCard, type DealCardHooks } from "./dealcard";
-import type { DealOwnerSeat } from "./dealowner";
+import { type DealOwnerSeat, hasSeveralOwners } from "./dealowner";
 import {
   matchesTitle,
   matchingColumns,
@@ -254,6 +254,8 @@ type BoardLayoutProps<Record extends BoardRecord> = BoardHandlers<Record> & {
   renderCard: (record: Record, column: BoardColumn<Record>) => ReactNode;
   moneyFor: (column: BoardColumn<Record>) => BoardMoneyColumn | undefined;
   valueLabel?: string;
+  /** A line under the columns that holds for all of them. */
+  foot?: ReactNode;
 };
 
 function BoardLayout<Record extends BoardRecord>({
@@ -266,6 +268,7 @@ function BoardLayout<Record extends BoardRecord>({
   onToggleColumn,
   moneyFor,
   valueLabel,
+  foot,
 }: Readonly<BoardLayoutProps<Record>>) {
   const t = useT();
   const { locale } = useLocale();
@@ -444,6 +447,7 @@ function BoardLayout<Record extends BoardRecord>({
           );
         })}
       </div>
+      {foot}
     </>
   );
 }
@@ -463,9 +467,13 @@ export function PipelineBoard<Record extends BoardRecord>(
   if (props.variant === "plain") {
     return <BoardLayout {...props} moneyFor={() => undefined} />;
   }
+  const showOwner = hasSeveralOwners(
+    props.columns.flatMap((column) => column.deals),
+  );
   return (
     <BoardLayout
       {...props}
+      foot={<BoardRates columns={props.columns} />}
       renderCard={(deal) => (
         <DealCard
           deal={deal}
@@ -474,6 +482,7 @@ export function PipelineBoard<Record extends BoardRecord>(
           onOpen={props.onOpen}
           mailAside={props.mailAside}
           actions={props.cardActions?.(deal)}
+          showOwner={showOwner}
         />
       )}
       moneyFor={(column) =>

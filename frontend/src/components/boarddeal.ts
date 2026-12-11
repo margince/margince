@@ -10,6 +10,7 @@
 import type { components } from "../api/schema";
 import type { BoardDealMail } from "../design-system/dealcard";
 import type { BoardDeal } from "../design-system/pipelineboard";
+import type { DealSignalFacts } from "../lib/dealsignal";
 import { idleSince } from "../lib/idlebase";
 import { routeHash } from "../lib/router";
 import type { CompanyNaming } from "./companymarks";
@@ -64,13 +65,28 @@ function dealCompany(
   };
 }
 
+/**
+ * What a deal's signal is read from (`lib/dealsignal`). The card holds these
+ * fields and the table reads them off the row, through this one mapping.
+ */
+export function dealSignalFacts(deal: Deal): DealSignalFacts {
+  return {
+    stalled: deal.stalled ?? false,
+    idleSince: idleSince(deal),
+    idleSincePrecision: deal.last_activity_at
+      ? deal.last_activity_precision
+      : undefined,
+    closeDate:
+      deal.status === "open" ? (deal.expected_close_date ?? null) : null,
+  };
+}
+
 export function toBoardDeal(
   deal: Deal,
   naming: CompanyNaming,
   owners?: OwnerNaming,
   ownerPhotos?: ReadonlyMap<string, string>,
 ): BoardDeal {
-  const since = idleSince(deal);
   const measuredAt = Date.now();
   const ownerName = owners?.(deal.owner_id);
   return {
@@ -84,19 +100,12 @@ export function toBoardDeal(
     currency: deal.currency ?? null,
     probabilityPct:
       deal.status === "open" ? (deal.win_probability ?? null) : null,
-    idleSince: since,
-    idleSincePrecision: deal.last_activity_at
-      ? deal.last_activity_precision
-      : undefined,
+    ...dealSignalFacts(deal),
     measuredAt,
-    stalled: deal.stalled ?? false,
     archived: deal.archived_at != null,
     ...(deal.status === "open"
-      ? {
-          closeDate: deal.expected_close_date ?? null,
-          closeDateProvisional: deal.close_date_provisional ?? false,
-        }
-      : { closeDate: null, closedAt: deal.closed_at ?? null }),
+      ? { closeDateProvisional: deal.close_date_provisional ?? false }
+      : { closedAt: deal.closed_at ?? null }),
     owner:
       ownerName && deal.owner_id
         ? {

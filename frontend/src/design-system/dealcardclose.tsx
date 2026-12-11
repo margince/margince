@@ -1,37 +1,50 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { calendarDay } from "../format/calendarday";
-import { formatDayMonthNearYear } from "../format/format";
+import type { RefObject } from "react";
+import { listDayNear } from "../format/listformat";
 import { useLocale, useT } from "../i18n";
+import { handOnTo } from "./dealowner";
 import type { BoardDeal } from "./pipelineboard";
+import { useTooltip } from "./tooltip";
 
 /**
- * When the deal closes, on the card's figure line.
- *
- * Read as a calendar day in the record's zone, never as the instant midnight
- * UTC: that instant is the previous date for half the world. The tone marks a
- * date nobody confirmed or one already behind us. Words say the same for a
- * reader who does not get the colour, as the deal strip does.
+ * When an open deal is expected to close, read as a calendar day in the record's
+ * zone, never as the instant midnight UTC. A day the nightly run moved and no
+ * human confirmed has a dotted underline and says why on hover. A missed day is
+ * the card's Overdue badge, not this line.
  */
 function DealCloses({
+  deal,
   day,
-  provisional,
   zone,
-}: Readonly<{ day: string; provisional: boolean; zone: string }>) {
+  dealLink,
+}: Readonly<{
+  deal: BoardDeal;
+  day: string;
+  zone: string;
+  dealLink: RefObject<HTMLAnchorElement | null>;
+}>) {
   const t = useT();
   const { locale } = useLocale();
-  const overdue = day < calendarDay(new Date(), zone);
-  const classes =
-    provisional || overdue ? "deal-closes deal-closes-warning" : "deal-closes";
+  const why = t("deal.closesProvisional");
+  const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(why);
+  const words = t("deal.closes", {
+    date: listDayNear(day, locale, zone, new Date(deal.measuredAt)),
+  });
+  if (!deal.closeDateProvisional) {
+    return <span className="deal-closes">{words}</span>;
+  }
   return (
-    <span className={classes}>
-      {t("deal.closes", {
-        date: formatDayMonthNearYear(day, locale, zone, new Date()),
-      })}
-      {provisional && (
-        <span className="sr-only"> · {t("deal.closesProvisional")}</span>
-      )}
+    <span
+      className="deal-closes deal-closes-provisional"
+      ref={ref}
+      {...trigger}
+      {...handOnTo(dealLink)}
+    >
+      {words}
+      <span className="sr-only"> · {why}</span>
+      {tip}
     </span>
   );
 }
@@ -42,7 +55,13 @@ export function DealCardClose({
   deal,
   closed,
   zone,
-}: Readonly<{ deal: BoardDeal; closed?: string | null; zone: string }>) {
+  dealLink,
+}: Readonly<{
+  deal: BoardDeal;
+  closed?: string | null;
+  zone: string;
+  dealLink: RefObject<HTMLAnchorElement | null>;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   if (closed !== undefined) {
@@ -54,11 +73,11 @@ export function DealCardClose({
       <span className="deal-closes">
         {deal.closedAt
           ? t("deal.closed", {
-              date: formatDayMonthNearYear(
+              date: listDayNear(
                 deal.closedAt,
                 locale,
                 zone,
-                new Date(),
+                new Date(deal.measuredAt),
               ),
             })
           : t("deal.undated")}
@@ -70,9 +89,10 @@ export function DealCardClose({
   }
   return (
     <DealCloses
+      deal={deal}
       day={deal.closeDate}
-      provisional={deal.closeDateProvisional ?? false}
       zone={zone}
+      dealLink={dealLink}
     />
   );
 }

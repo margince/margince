@@ -48,12 +48,12 @@ describe("the deals table close column", () => {
 
   it("shows a closed deal's closed day, not its forecast", () => {
     const cell = closeColumn().cell(deal("won"));
-    expect(cell).toBe("20/08/2026");
+    expect(cell).toBe("20 Aug 2026");
   });
 
   it("shows an open deal's forecast", () => {
     const cell = closeColumn().cell(deal("open"));
-    expect(cell).toBe("02/03/2026");
+    expect(cell).toBe("2 Mar 2026");
   });
 });
 
@@ -119,8 +119,8 @@ describe("a deal's row on a phone", () => {
     renderTable([deal]);
     await screen.findByText("Acme GmbH");
     const row = await phoneRowOf("Fleet retrofit");
-    expect(row.end).toEqual(["€48,000.00"]);
-    expect(row.caption).toEqual(["Acme GmbH", "Proposal", "02/03/2026"]);
+    expect(row.end).toEqual(["€48,000"]);
+    expect(row.caption).toEqual(["Acme GmbH", "Proposal", "2 Mar 2026"]);
   });
 
   it("leaves out an amount, a company and a stage name it does not have", async () => {
@@ -135,7 +135,7 @@ describe("a deal's row on a phone", () => {
     ]);
     const row = await phoneRowOf("Fleet retrofit");
     expect(row.end).toEqual([]);
-    expect(row.caption).toEqual(["02/03/2026"]);
+    expect(row.caption).toEqual(["2 Mar 2026"]);
   });
 
   it("keeps a withheld amount and company as withheld, not as missing", async () => {
@@ -150,6 +150,6 @@ describe("a deal's row on a phone", () => {
     ]);
     const row = await phoneRowOf("Fleet retrofit");
     expect(row.end).toEqual(["••••"]);
-    expect(row.caption).toEqual(["••••", "Proposal", "02/03/2026"]);
+    expect(row.caption).toEqual(["••••", "Proposal", "2 Mar 2026"]);
   });
 });

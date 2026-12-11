@@ -100,7 +100,7 @@ export function widthWorthAdopting(
 
 /**
  * A column's size, raised to its floor: the widest figure a numeric column
- * holds, or its header's longest word. No figure or word is cut to fit a share.
+ * holds, or its header's label. No figure or label is cut to fit a share.
  */
 function boundsOf(column: SizedColumn, floors: Widths): ColumnSize {
   const size = sizeOf(column);

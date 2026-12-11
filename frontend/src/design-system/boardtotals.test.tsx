@@ -4,7 +4,6 @@
 /** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { formatDate } from "../format/format";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
@@ -41,24 +40,16 @@ function board(columns: BoardMoneyColumn[]) {
   );
 }
 
-function fills(container: HTMLElement): string[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(".meterbar > span"),
-  ).map((fill) => fill.style.width);
-}
-
 describe("the value band under a board column's head", () => {
-  it("fills the expected share of the stage's own open value", () => {
+  // The head states the chance and the band its figures. A bar would say the
+  // share a third time, and on an empty stage it would say nothing.
+  it("draws no bar, on an open, an empty or a closed stage", () => {
     const { container } = board([
       stage("a", 400_000, { weightedMinor: 100_000 }),
-      stage("b", 100_000, { weightedMinor: 100_000 }),
+      stage("empty", null, { count: 0 }),
+      stage("won", 300_000, { closed: "won", count: 2 }),
     ]);
-    // Each band is its own scale: the track is the stage's open value.
-    expect(fills(container)).toEqual(["100%", "100%"]);
-    const parts = Array.from(
-      container.querySelectorAll<HTMLElement>(".meterbar-part"),
-    ).map((part) => part.style.width);
-    expect(parts).toEqual(["25%", "100%"]);
+    expect(container.querySelector(".meterbar")).toBeNull();
   });
 
   it("names the open value and what the reader can expect of it", () => {
@@ -72,15 +63,11 @@ describe("the value band under a board column's head", () => {
 
   // A closed stage holds no chance: what it holds is landed, or lost.
   it("states a won stage's deals instead of a chance", () => {
-    const { container } = board([
-      stage("won", 300_000, { closed: "won", count: 2 }),
-    ]);
+    board([stage("won", 300_000, { closed: "won", count: 2 })]);
     expect(screen.getByText("Won")).not.toBeNull();
     expect(screen.getByText("2 deals won")).not.toBeNull();
     expect(screen.queryByText(/chance/)).toBeNull();
     expect(screen.queryByText(/expected/)).toBeNull();
-    const part = container.querySelector<HTMLElement>(".meterbar-part");
-    expect(part?.style.width).toBe("100%");
   });
 
   it("names the narrowed figure with the label its caller gives", () => {
@@ -183,13 +170,11 @@ describe("the value band under a board column's head", () => {
     // The server weighs each deal by its own probability, so the tip names no
     // single percentage for the stage.
     expect(tip).toContain(
-      "€1,062,548.00 open. €106,254.80 expected: each deal’s value times its chance of winning.",
+      "€1,062,548 open. €106,255 expected: each deal’s value times its chance of winning.",
     );
     expect(tip).not.toContain("10%");
     expect(tip).toContain(englishCopy["coverage.partialTip"]);
     expect(tip).toContain("6 deals have no exchange rate (JPY).");
-    expect(tip).toContain(
-      `Converted at exchange rates as of ${formatDate("2026-11-03T08:00:00Z", "en", UTC_ZONE)}.`,
-    );
+    expect(tip).toContain("Converted at exchange rates as of 3 Nov 2026.");
   });
 });

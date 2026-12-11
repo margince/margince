@@ -606,7 +606,7 @@ describe("the deals table's company columns", () => {
     );
   });
 
-  it("leaves the cell empty only when the deal names no company", async () => {
+  it("draws a dash only when the deal names no company", async () => {
     vi.stubGlobal("fetch", stubBackend({ deals: [deal({})] }));
     await toTable();
 
@@ -614,7 +614,7 @@ describe("the deals table's company columns", () => {
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
     );
     const cell = cellUnder("Company", "Fleet retrofit");
-    expect(cell.textContent).toBe("");
+    expect(cell.textContent).toBe("—");
     expect(within(cell).queryByRole("img", { name: MASK })).toBeNull();
   });
 
