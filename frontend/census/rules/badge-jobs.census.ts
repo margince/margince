@@ -165,7 +165,7 @@ export function readLedger(text: string): Ledger {
 
 // The sum of the ledger's counts. It may only fall: a module that names its
 // jobs lowers its line and this number in the same change.
-export const JOBLESS_BADGES = 510;
+export const JOBLESS_BADGES = 503;
 
 // More sites than a module's pin fail, even when another module lost one.
 // Fewer ask for the pin to come down, so the slack cannot be spent again.

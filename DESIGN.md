@@ -910,7 +910,9 @@ and verbs with the more button. It has five readings where the page has figures,
 - **Ask Margince**: the ask field, an answer as a pane like the 360 with its citations, the two-tier
   contract, and the passport steps;
 - the **Project 360**;
-- **Filters & views**: the predicate tree beside the records it finds, and saved views as chips;
+- **Filters & views**: a library of saved views and lists in two panels, **Mine** and **Shared
+  with me**, on one set of columns. Search and record-type pills sit above them. A filter is built
+  on its own page, the predicate tree beside the records it finds;
 - **Settings**: its second level beside the rail;
 - the **Deal Room**: the document board with a thread per document;
 - the `⌘K` palette: records, actions, screens, and "Ask Margince: …" always last, over a scrim that
