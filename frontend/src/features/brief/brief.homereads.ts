@@ -54,5 +54,10 @@ export function useQueueFigure(day: Worklist | undefined) {
   return {
     ...figure,
     countLabel: plural("brief.queue.count", figure.count, { count }),
+    // Home draws one task, so it says how to reach the rest when there are any.
+    allLabel:
+      figure.count > 1
+        ? plural("brief.horizon.all", figure.count, { count })
+        : undefined,
   };
 }

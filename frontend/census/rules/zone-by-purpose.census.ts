@@ -120,6 +120,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A task with only a date must read as its picked day for readers east and west of the picker and the company; only named zones apart from the runner's tell that from the instant's own day.",
   },
   {
+    file: "features/mail/scheduledmoment.stories.tsx",
+    why: "The zone aside shows only when a message was set in a zone other than the reader's, so the fixture names both zones.",
+  },
+  {
     file: "features/privacy/legalreviewpack.tasks.test.tsx",
     why: "A task with only a date must read as its picked day for readers east and west of the picker and the company; only named zones apart from the runner's tell that from the instant's own day.",
   },
@@ -517,10 +521,6 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A snooze keeps the wall time the reader picked, and that time maps to a different instant on each side of a daylight-saving change. Only a named zone with daylight saving makes the expected instant the same on every runner.",
   },
   {
-    file: "features/brief/brief.readings.test.tsx",
-    why: "The case is that a date-only period reads as the SAME days for every colleague, and proving it needs three named zones at once: the installation's, which the tile must follow, and a viewer's on either side of UTC. A zone taken off the runner would decide whether the bug can appear at all — east of UTC a viewer-zone read prints the right days by luck, so the assertion would pass over code that is wrong for half the world. The installation's zone is supplied through CompanyZoneProvider, the seam the product itself reads.",
-  },
-  {
     file: "features/automations/approvalevidence.test.tsx",
     why: "The source date must use the configured record zone. The test supplies a named zone through CompanyZoneProvider and checks the date against it, independent of the browser zone.",
   },
@@ -804,6 +804,14 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/mail/scheduledsends.test.tsx",
     why: "Same pair, asserted: the row must state the picked zone when it differs from the reader's.",
+  },
+  {
+    file: "features/mail/scheduledmoment.zone.test.ts",
+    why: "The zone rule is asserted on a reader zone and a different named zone; only two named zones tell same from different.",
+  },
+  {
+    file: "features/mail/scheduledorigin.sentanyway.test.tsx",
+    why: "The member's stored zone is served by the provider, and a mail set in another named zone must name it; both must differ from the host's.",
   },
   {
     file: "features/mail/scheduledtimeline.test.ts",

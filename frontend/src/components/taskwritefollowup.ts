@@ -11,20 +11,25 @@ import { problemCodeOf } from "../lib/problem";
 import { recordWriteKeys } from "../lib/recordwritekeys";
 import { worklistKey } from "../lib/workkeys";
 
-// The task's own detail read is refreshed too, always: a modal open on the task
-// that was just changed would otherwise keep showing the old due date and
-// offering the verbs that no longer apply.
+// The task's own reads are refreshed too, always. A modal open on it would
+// otherwise show the old due date and verbs that no longer apply. Its written
+// explanation may name the due day that just moved.
 export function refetchAfterWrite(
   queryClient: QueryClient,
   invalidateKeys: readonly QueryKey[],
   taskId: string,
 ) {
   return Promise.all(
-    [...invalidateKeys, ["activity", taskId]].map((queryKey) =>
+    [...invalidateKeys, ...taskOwnKeys(taskId)].map((queryKey) =>
       queryClient.invalidateQueries({ queryKey }),
     ),
   );
 }
+
+const taskOwnKeys = (taskId: string): QueryKey[] => [
+  ["activity", taskId],
+  ["task-explanation", taskId],
+];
 
 type Activity = components["schemas"]["Activity"];
 type Worklist = components["schemas"]["Worklist"];
@@ -86,7 +91,9 @@ export async function refreshMovedTask(
         : day,
   );
   await Promise.all([
-    client.invalidateQueries({ queryKey }),
+    ...taskOwnKeys(activity.id).map((key) =>
+      client.invalidateQueries({ queryKey: key }),
+    ),
     ...invalidateKeys.map((key) => {
       const refresh = client.invalidateQueries({ queryKey: key });
       // Home rebuilds the whole day; record lists must land their new versions first.

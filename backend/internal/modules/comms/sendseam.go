@@ -80,6 +80,7 @@ type sendSeam struct {
 func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, error) {
 	var sender connector.MessageSender
 	var auth connector.Auth
+	var recheck func(context.Context) error
 	var err error
 	switch business, ok := d.resolver.(BusinessChannelResolver); {
 	case del.ConnectionID == nil:
@@ -88,21 +89,21 @@ func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, e
 		err = fmt.Errorf("%w: this installation sends as no business account", ErrCannotSend)
 	default:
 		sender, auth, err = business.ResolveBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID, del.ActivityID)
+		recheck = func(ctx context.Context) error {
+			return business.RecheckBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID, del.ActivityID)
+		}
 	}
 	if err != nil {
 		return sendSeam{}, err
 	}
-	return sendSeam{carriage: connector.CarriageOf(sender), transmit: func(ctx context.Context, files []connector.OutboundFile, handoff connector.SendHandoff) (connector.SendReceipt, error) {
+	return sendSeam{recheck: recheck, carriage: connector.CarriageOf(sender), transmit: func(ctx context.Context, files []connector.OutboundFile, handoff connector.SendHandoff) (connector.SendReceipt, error) {
 		return handoff(ctx, func(wire context.Context) (connector.SendReceipt, error) {
 			return sender.SendMessage(wire, auth, connector.ChannelMessage{
 				ActivityID: del.ActivityID,
 				// Account IDs remain stable when a username changes owners.
-				Recipient: connector.ChannelIdentity{
-					Provider:      del.Provider,
-					ChannelUserID: del.ChannelRecipient(),
-				},
-				Body:    del.Body,
-				ReplyTo: del.InReplyTo,
+				Recipient: del.ChannelIdentity(),
+				Body:      del.Body,
+				ReplyTo:   del.InReplyTo,
 				// A delivery keeps its idempotency key across retries.
 				IdempotencyKey: del.ID.String(),
 				Attempt:        transmissionsBefore(del),
@@ -218,24 +219,22 @@ const filesNotCarriedReason = "this channel refused to carry the files this mess
 	"and it was not sent: sending the text without them would misrepresent what it contains. " +
 	"Retrying changes nothing — check the files against what this channel accepts, or share them another way"
 
-// guardAtMostOnce protects the seams whose retries cannot detect a prior send,
-// and returns outcomeUndecided for the ones that can — mail resolves through
-// here untouched.
+// guardAtMostOnce commits the handover marker before the provider call, for
+// every seam. From then on the message may leave, and a sender's cancel is
+// refused.
 //
-// It does the two things §8.4 requires, in this order and no other. A delivery
-// that ALREADY carries the marker had an earlier attempt reach the provider with
-// its outcome never recorded — a crash, a killed worker, a cancelled job — and
-// nothing can ask the provider what became of that message, so it parks. A
-// delivery that does not carries one from now on, committed before the call
-// rather than after it, which is what makes the crash case visible at all.
+// A seam whose retries cannot detect a prior send also gets the in-flight
+// marker. A delivery that already carries it had an earlier attempt whose
+// outcome nobody recorded (a crash, a killed worker). Nothing can ask the
+// provider about that message, so it parks.
 func (d *Dispatcher) guardAtMostOnce(ctx context.Context, del Delivery, seam sendSeam) (Outcome, time.Duration, error) {
+	mark := d.store.MarkInFlight
 	if seam.detectsPriorSend {
-		return outcomeUndecided, 0, nil
-	}
-	if del.InFlightAt != nil {
+		mark = d.store.MarkHandover
+	} else if del.InFlightAt != nil {
 		return d.park(ctx, del.ID, unknownOutcomeReason)
 	}
-	if err := d.store.MarkInFlight(ctx, del.ID); err != nil {
+	if err := mark(ctx, del.ID); err != nil {
 		if errors.Is(err, ErrTerminal) {
 			return OutcomeSkipped, 0, nil
 		}
@@ -245,7 +244,7 @@ func (d *Dispatcher) guardAtMostOnce(ctx context.Context, del Delivery, seam sen
 		// The failure note may of course fail for whatever reason the marker
 		// did; retry then hands back both causes and the disposition is the one
 		// this line would have returned anyway.
-		return d.retry(ctx, del.ID, fmt.Errorf("comms: marking the transmission in flight: %w", err))
+		return d.retry(ctx, del.ID, fmt.Errorf("comms: marking the handover to the provider: %w", err))
 	}
 	return outcomeUndecided, 0, nil
 }

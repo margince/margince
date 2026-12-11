@@ -98,7 +98,7 @@ describe("the Brief's dials", () => {
     expect(
       await screen.findByRole("group", { name: en["brief.view.label"] }),
     ).toBeTruthy();
-    await screen.findByTestId("brief-readings");
+    await screen.findByTestId("brief-glance");
     expect(screen.queryByTestId("glance-sentence")).toBeNull();
     expect(screen.queryByRole("button", { name: "Team" })).toBeNull();
   });
@@ -106,15 +106,16 @@ describe("the Brief's dials", () => {
   // Today reads nothing from the weekly review, so it must not ask for one;
   // the Weekly view asks when it opens.
   it("asks for the weekly review only once the Weekly view is chosen", async () => {
+    const user = userEvent.setup();
     const calls = stubBrief(["mine"]);
     const weeklyReads = () =>
       calls.filter((call) => call.path === "/weekly-reviews/latest").length;
     render(<BriefScreen />);
 
-    await screen.findByTestId("brief-readings");
+    await screen.findByTestId("brief-glance");
     expect(weeklyReads()).toBe(0);
 
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: en["brief.view.weekly"] }),
     );
     await waitFor(() => expect(weeklyReads()).toBeGreaterThan(0));
@@ -122,10 +123,11 @@ describe("the Brief's dials", () => {
 
   // The dial writes the address, so a reader can send what they are looking at.
   it("puts the chosen view in the address", async () => {
+    const user = userEvent.setup();
     stubBrief(["mine"]);
     render(<BriefScreen />);
 
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: en["brief.view.weekly"] }),
     );
 
@@ -146,17 +148,18 @@ describe("the Brief's dials", () => {
   // location.hash directly would satisfy every other assertion in this file
   // while quietly pushing an entry per press.
   it("turns a dial without adding a history entry to press Back through", async () => {
+    const user = userEvent.setup();
     stubBrief(["mine", "team"]);
     render(<BriefScreen />);
 
     const before = globalThis.history.length;
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", { name: en["brief.view.weekly"] }),
     );
     await waitFor(() =>
       expect(globalThis.location.hash).toContain("view=weekly"),
     );
-    await userEvent.click(
+    await user.click(
       screen.getByRole("button", { name: en["brief.view.morning"] }),
     );
     await waitFor(() =>
@@ -237,58 +240,39 @@ describe("the Brief's dials", () => {
   // it any force. Both elements are absent on a weekly for two possible
   // reasons — the guard, or a fixture that never made them appear — and only
   // seeing them on the morning tells those apart.
-  it("keeps the readings and coverage line on the morning", async () => {
+  it("keeps the coverage line on the morning", async () => {
     stubBrief(["mine"]);
     render(<BriefScreen />);
 
-    await screen.findByTestId("brief-readings");
-    expect(document.querySelector(".brief-coverage")).not.toBeNull();
+    await waitFor(() =>
+      expect(document.querySelector(".brief-coverage")).not.toBeNull(),
+    );
   });
 
-  // AND THE LINE SITS UNDER THE FIGURES IT QUALIFIES. Above them it was a
-  // caveat a reader met before the numbers it was about, which is the ordering
-  // this move exists to fix — and nothing about a coverage line rendering at
-  // all would catch it back in the wrong place.
-  it("puts the coverage line under the readings, never above them", async () => {
+  // The line qualifies the day's figures, so it closes the day's card rather
+  // than standing somewhere a reader meets it before them.
+  it("puts the coverage line in the foot of the day's card", async () => {
     stubBrief(["mine"]);
     render(<BriefScreen />);
 
-    const strip = await screen.findByTestId("brief-readings");
-    const line = document.querySelector(".brief-coverage");
-    if (line === null) {
-      throw new Error("the coverage line is not on the page");
-    }
-    // DOCUMENT_POSITION_FOLLOWING: the line comes after the strip.
-    expect(
-      strip.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  // And it is still there on the morning, or the assertion above passes over a
-  // rail that was deleted rather than placed. Asserted on DRAWN ROWS, not on
-  // the region: the day carries a meeting, so the schedule panel has something
-  // to say, and a rail that rendered its empty states would satisfy a check for
-  // the aside while telling a reader nothing.
-  it("keeps the rail on the morning", async () => {
-    stubBrief(["mine"]);
-    render(<BriefScreen />);
-
-    const schedule = await waitFor(() => {
-      const panel = document.querySelector(".rail-schedule");
-      if (panel === null) {
-        throw new Error("the schedule panel is not on the page");
-      }
-      return panel;
-    });
     await waitFor(() =>
       expect(
-        schedule.querySelectorAll(".rail-schedule-row").length,
+        document.querySelector(".brief-coverage")?.closest(".hz-foot"),
+      ).toBeTruthy(),
+    );
+  });
+
+  // Asserted on DRAWN MEETINGS: the day carries one, so the schedule has
+  // something to say, and empty states alone would tell a reader nothing.
+  it("keeps the day's meetings on the morning", async () => {
+    stubBrief(["mine"]);
+    render(<BriefScreen />);
+
+    await waitFor(() =>
+      expect(
+        document.querySelectorAll(".hz-day-meeting, .rail-schedule-row").length,
       ).toBeGreaterThan(0),
     );
-    expect(
-      document.querySelectorAll(".page-zones-aside .panel").length,
-    ).toBeGreaterThan(0);
-    expect(document.querySelector(".page-zones-aside")).not.toBeNull();
   });
 
   // Every address draws a surface, an old team link included: Home has no
@@ -310,7 +294,7 @@ describe("the Brief's dials", () => {
           view.container.querySelector(".brief-wrap")?.textContent,
         ).not.toBe("");
         expect(
-          view.container.querySelector(".brief-main, #brief-weekly"),
+          view.container.querySelector(".brief-morning, #brief-weekly"),
         ).toBeTruthy();
       });
       cleanup();
@@ -321,10 +305,11 @@ describe("the Brief's dials", () => {
   it("omits an incomplete morning agenda and keeps the weekly opening", async () => {
     stubBrief(["mine"]);
     render(<BriefScreen />);
-    await screen.findByTestId("brief-readings");
+    await screen.findByTestId("brief-glance");
     expect(screen.queryByTestId("glance-sentence")).toBeNull();
     const glance = screen.getByTestId("brief-glance");
-    expect(glance.children).toHaveLength(2);
+    // The title alone: on the morning the dials stand in the page's head row.
+    expect(glance.children).toHaveLength(1);
     expect(glance.querySelector(".glance-title > h1")).toBeTruthy();
     // And no clock. The time the queue was read was the one thing here that
     // moved on its own, and a substring read is what catches it coming back in

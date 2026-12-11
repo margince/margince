@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type DragEvent, useEffect, useState } from "react";
+import {
+  type DragEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import { Field, type FieldControl } from "./atoms";
+import { describedByIds } from "./describedby";
 import "./filedropzone.css";
 import type { Glyph } from "./materialsymbols";
 
@@ -106,6 +113,8 @@ export function FileDropzoneControl({
   disabled,
   pasteable,
   icon: Icon,
+  choose,
+  hint,
 }: Readonly<{
   control: FieldControl;
   emptyLabel: string;
@@ -118,8 +127,18 @@ export function FileDropzoneControl({
   // A mark above the prompt, for a zone tall enough to stand as a panel.
   icon?: Glyph;
   pasteable?: boolean;
+  /** The words after the prompt that say a press opens the picker, drawn in
+   *  link ink while nothing is chosen. The input is the control, so they are not. */
+  choose?: string;
+  /** What the zone takes, drawn inside it under the prompt and read as the input's description. */
+  hint?: ReactNode;
 }>) {
   const [over, setOver] = useState(false);
+  const hintId = useId();
+  const describedBy = describedByIds(
+    control["aria-describedby"],
+    hint ? hintId : undefined,
+  );
 
   // Every dropped file when the caller asked for several, the first when it
   // did not. A drop carries a FileList whatever the input's `multiple` says,
@@ -174,9 +193,14 @@ export function FileDropzoneControl({
     // input a SECOND time and fold the chosen filename into its accessible
     // name, so the control would announce as "File order_form.txt" — the
     // value baked into the name, changing every time a file is picked.
-    <div className={over ? "fdz dragover" : "fdz"}>
+    <div
+      className={["fdz", Icon && "fdz-panel", over && "dragover"]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <input
         {...control}
+        aria-describedby={describedBy}
         type="file"
         className="fdz-input"
         // Cleared after every pick. A browser fires no change event when
@@ -210,7 +234,7 @@ export function FileDropzoneControl({
       />
       {Icon && (
         <span className="fdz-icon" aria-hidden="true">
-          <Icon size={20} />
+          <Icon size={24} />
         </span>
       )}
       {/* A live region, and it has to be: the input's value is cleared
@@ -220,11 +244,26 @@ export function FileDropzoneControl({
               as a status rather than as part of the control's name, which would
               rename the control on every pick. `polite` because a file the
               reader just chose is a confirmation, not an interruption. */}
-      <span
-        aria-live="polite"
-        className={chosenLabel ? "fdz-label chosen" : "fdz-label"}
-      >
-        {chosenLabel || emptyLabel}
+      <span className="fdz-text">
+        <span>
+          <span
+            aria-live="polite"
+            className={chosenLabel ? "fdz-label chosen" : "fdz-label"}
+          >
+            {chosenLabel || emptyLabel}
+          </span>
+          {choose && !chosenLabel && (
+            <span className="fdz-choose" aria-hidden="true">
+              {" "}
+              {choose}
+            </span>
+          )}
+        </span>
+        {hint && (
+          <span id={hintId} className="fdz-hint">
+            {hint}
+          </span>
+        )}
       </span>
     </div>
   );

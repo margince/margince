@@ -25,19 +25,19 @@ export function opensCreateForm(route: Route): boolean {
   return route.id === CREATE_ID && CREATE_SCREENS.has(route.screen);
 }
 
-/** A page of its own below a screen's list, by the id that names it. */
+/** A drawer a screen's list opens over itself, by the id that names it. */
 export const RESERVED_PAGE_IDS = {
   contacts: IMPORT_ID,
 } as const satisfies Partial<Record<Screen, string>>;
 
-export type ReservedPageScreen = keyof typeof RESERVED_PAGE_IDS;
+type ReservedPageScreen = keyof typeof RESERVED_PAGE_IDS;
 
 function hasReservedPage(screen: Screen): screen is ReservedPageScreen {
   return Object.hasOwn(RESERVED_PAGE_IDS, screen);
 }
 
 /** The screen whose reserved page `route` opens, if it opens one. */
-export function reservedPageOf(route: Route): ReservedPageScreen | undefined {
+function reservedPageOf(route: Route): ReservedPageScreen | undefined {
   const { screen } = route;
   return hasReservedPage(screen) && RESERVED_PAGE_IDS[screen] === route.id
     ? screen

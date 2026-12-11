@@ -232,11 +232,12 @@ func holdOrReuseTx(
 	var id ids.UUID
 	err = tx.QueryRow(ctx, `
 		INSERT INTO scheduled_send
-		  (id, status, held_reason, scheduled_at, scheduled_tz,
+		  (id, status, held_reason, scheduled_at, scheduled_tz, born_held,
 		   origin_kind, anchor_activity_id, origin_links, also_links,
 		   payload, payload_version, scheduled_by, principal_kind,
 		   agent_actor_id, agent_passport_id, agent_on_behalf_of)
-		VALUES ($1, 'held', $2, $3, 'UTC', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+		VALUES ($1, 'held', $2, $3, coalesce((SELECT timezone FROM app_user WHERE id = $10), 'UTC'), true,
+		        $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 		ON CONFLICT DO NOTHING
 		RETURNING id`,
 		ids.NewV7(), held.reason, now,

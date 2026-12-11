@@ -24,22 +24,11 @@ import {
 } from "../lib/activitybody";
 import type { EntityKind } from "../lib/entity";
 import { unwrap } from "../lib/problem";
+import { useViewerZone } from "../lib/viewerzone";
 import { ActivityBodyField } from "./activitybodyfield";
 import { useActivityGate } from "./activitygate";
 import { TaskAssigneeField } from "./assigneepicker";
 import { LogActivityEntries } from "./extensionentries";
-import { dueBoundsOf, earliestDayOf, latestDayOf } from "./logactivity.days";
-import { ActivityKindField } from "./logactivity.kindfield";
-import {
-  completeLoggedTask,
-  LogErrorLine,
-  TaskCompletionChoice,
-  TaskLeftOpenError,
-} from "./logactivity.taskcompletion";
-import { assignedRecord } from "./recordassignments.queries";
-import { TaskTypeField } from "./tasktype";
-import "./logactivity.css";
-import { useViewerZone } from "../lib/viewerzone";
 import {
   dueDayChange,
   FollowUpTaskFields,
@@ -48,8 +37,10 @@ import {
 import { CallOutcomeField } from "./logactivity.calloutcome";
 import { MessageChannelField, useMessageChannel } from "./logactivity.channel";
 import { useActivityCustomFields } from "./logactivity.custom";
+import { dueBoundsOf, earliestDayOf, latestDayOf } from "./logactivity.days";
 import { useLogDealFiling } from "./logactivity.dealfiling";
 import { activityLogKeys, failedLogKeys } from "./logactivity.keys";
+import { ActivityKindField } from "./logactivity.kindfield";
 import {
   type MeetingRecord,
   recordOnMeeting,
@@ -59,6 +50,12 @@ import {
 import { PolishWording } from "./logactivity.polish";
 import { useCreateOncePerKey } from "./logactivity.retry";
 import {
+  completeLoggedTask,
+  LogErrorLine,
+  TaskCompletionChoice,
+  TaskLeftOpenError,
+} from "./logactivity.taskcompletion";
+import {
   attachLoggedFiles,
   LogActivityFilesField,
   type PickedFile,
@@ -66,6 +63,8 @@ import {
   useReportUnattached,
 } from "./logactivityfiles";
 import { MeetingAttendeeFields } from "./meetingattendees";
+import { assignedRecord } from "./recordassignments.queries";
+import { TaskTypeField } from "./tasktype";
 import { useTaskUpdate } from "./taskwrite";
 import { useUnsavedGuard } from "./unsaved";
 

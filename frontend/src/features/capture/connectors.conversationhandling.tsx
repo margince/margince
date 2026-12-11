@@ -11,12 +11,14 @@ import { useUnsavedGuard } from "../../components/unsaved";
 import {
   HandlingDueFields,
   HandlingRecipientFields,
+  HandlingSaveButtons,
 } from "../../components/websiteinquiryfields";
 import { Badge, Button, Field, TextInput } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
-import { useT } from "../../i18n";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 
 type Automation = components["schemas"]["Automation"];
@@ -64,6 +66,14 @@ function planKey(account: string) {
   return ["conversation-handling", account];
 }
 
+async function readPlan(account: string) {
+  return unwrap(
+    await api.GET("/channel-connections/{id}/conversation-handling", {
+      params: { path: { id: account } },
+    }),
+  );
+}
+
 /** Conversation handling of one business messaging account: who answers a new
  *  conversation, and by when. Admin only; the server refuses anyone else. */
 export function ConversationHandlingDialog({
@@ -74,12 +84,7 @@ export function ConversationHandlingDialog({
   const plan = useQuery({
     queryKey: planKey(account.id),
     gcTime: 0,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/channel-connections/{id}/conversation-handling", {
-          params: { path: { id: account.id } },
-        }),
-      ),
+    queryFn: () => readPlan(account.id),
   });
   if (plan.data) {
     return (
@@ -105,6 +110,66 @@ export function ConversationHandlingDialog({
       }
     />
   );
+}
+
+/** The row's line about the account's conversation handling: who gets a new
+ *  conversation, or that nothing hands them out. Read only by a reader who may
+ *  open the plan, under the key the plan's save refreshes. */
+export function useHandlingFact(
+  account: string,
+  enabled: boolean,
+): string | undefined {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const plan = useQuery({
+    queryKey: [...planKey(account), "fact"],
+    enabled,
+    queryFn: () => readPlan(account),
+  });
+  const automation = plan.data?.automation;
+  const policy = savedPolicy(account, automation);
+  const owners =
+    policy.mode === "coordinator"
+      ? [policy.coordinator_id]
+      : (policy.routing.owners ?? []);
+  const live = automation?.status === "enabled";
+  const named = useNamedOwnerOptions(owners, enabled && live);
+  if (!plan.data) return undefined;
+  if (!automation) return t("chatplan.factNone");
+  if (!live) return t("chatplan.factPaused");
+  if (!named.roster.data) return undefined;
+  const names = owners.map(
+    (id) => named.options.find((option) => option.value === id)?.label,
+  );
+  const [name] = names;
+  // One who left the company or the reader team gets no work, so the row
+  // must not read healthy.
+  const readers = new Set(plan.data.reader_ids);
+  if (
+    name === undefined ||
+    names.includes(undefined) ||
+    owners.some((id) => !readers.has(id))
+  )
+    return t("chatplan.factUnavailable");
+  if (policy.mode === "coordinator")
+    return t("chatplan.factCoordinator", { name });
+  if (owners.length > 1) {
+    return plural("chatplan.factRotate", owners.length, {
+      count: formatNumber(owners.length, locale),
+    });
+  }
+  return t("chatplan.factOne", { name });
+}
+
+/** A row's facts with its handling line after them, once that is read. A
+ *  row with no reader fact shows the handling line alone. */
+export function withHandling(
+  facts: string | null,
+  handling: string | undefined,
+): string | null {
+  if (handling === undefined) return facts;
+  return facts === null ? handling : `${facts} · ${handling}`;
 }
 
 // The saved params, read field by field: the automation answers them untyped.
@@ -277,17 +342,12 @@ function ConversationPlanEditor({
           <Button disabled={save.isPending} onClick={onClose}>
             {t("deals.cancel")}
           </Button>
-          <Button disabled={save.isPending} onClick={() => submit(false)}>
-            {t("inquiry.savePaused")}
-          </Button>
-          <Button
-            type="submit"
-            form={id}
-            variant="primary"
+          <HandlingSaveButtons
+            on={enabled}
             pending={save.isPending}
-          >
-            {t("inquiry.enable")}
-          </Button>
+            form={id}
+            onSave={submit}
+          />
         </>
       }
     />

@@ -41,6 +41,8 @@ export function RowText({
   titleEnd,
   underTitle,
   chipped = false,
+  marks = true,
+  dueTold = false,
 }: Readonly<{
   readings: RowReadings;
   /** Opens a waiting message. Its presence is what names the row. */
@@ -54,6 +56,10 @@ export function RowText({
   underTitle?: ReactNode;
   /** Whether the row says when and with whom in Home's chip line. */
   chipped?: boolean;
+  /** Whether the title line draws its marks after the name. */
+  marks?: boolean;
+  /** The chip line already says the task is late, so the title does not. */
+  dueTold?: boolean;
 }>) {
   const {
     item,
@@ -84,7 +90,9 @@ export function RowText({
   );
   const badges = (
     <>
-      {item.overdue && <Badge tone="danger">{t("worklist.overdue")}</Badge>}
+      {item.overdue && !dueTold && (
+        <Badge tone="danger">{t("worklist.overdue")}</Badge>
+      )}
       {/* A state of the meeting, not a reason among reasons: a rep
               scanning for the one to open before it starts has to see it
               without reading the line under the title. Warn, not danger: an
@@ -109,7 +117,7 @@ export function RowText({
         ) : (
           <p className="t-body worklist-row-title">
             {name}
-            {badges}
+            {marks && badges}
             {titleEnd}
           </p>
         ))}

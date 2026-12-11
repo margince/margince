@@ -65,14 +65,15 @@ async function readRun(mailbox: Mailbox): Promise<BackfillStatus> {
 }
 
 /** The extra folders a mailbox owner may pick for this import, none when the
- *  installation offers no picking. */
-async function readFolders(mailbox: Mailbox): Promise<BackfillFolder[]> {
-  const list = unwrap(
+ *  installation offers no picking. `partial` says the list is cut short. */
+async function readFolders(
+  mailbox: Mailbox,
+): Promise<{ folders: BackfillFolder[]; partial: boolean }> {
+  return unwrap(
     await api.GET("/connectors/{provider}/backfill/folders", {
       params: runParams(mailbox),
     }),
   );
-  return list.folders;
 }
 
 /** The pick sent with a preview or a start; omitted when nothing is picked, so
@@ -258,14 +259,13 @@ export function useBackfillRun({
     status.data?.window !== initialWindow;
   const isSetup =
     !previewHeld && (status.data?.state === "none" || restarting || awaitsHeld);
-  // A listing that fails is no picker. The import is still offered as before,
-  // so there is no retry and no error to show.
+  // A failed listing is shown with a retry; the import stays startable on the
+  // administrator's folders, as with a listing that is empty.
   const folders = useQuery({
     queryKey: ["backfill-folders", mailbox.provider, mailbox.id],
     queryFn: () => readFolders(mailbox),
     enabled: offerFolders && isSetup,
     retry: false,
-    staleTime: Number.POSITIVE_INFINITY,
   });
 
   // Start waits for the listing, so a press cannot launch an import that
@@ -314,8 +314,13 @@ export function useBackfillRun({
     window,
     setWindow,
     /** The folders the mailbox offers, and the ones ticked. */
-    folders: folders.data ?? [],
+    folders: folders.data?.folders ?? [],
+    foldersPartial: folders.data?.partial ?? false,
     foldersLoading,
+    foldersFailed: folders.isError,
+    // A retry resets the query to pending, so a past failure marks it.
+    foldersRetrying: folders.isFetching && folders.errorUpdateCount > 0,
+    retryFolders: () => void folders.refetch(),
     folderIds,
     setFolderIds,
     /** A start made outside the pick (the file path) was accepted: the pick

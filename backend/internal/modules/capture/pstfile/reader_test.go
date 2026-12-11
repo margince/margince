@@ -316,7 +316,7 @@ func TestOpenRefusals(t *testing.T) {
 		"text":      {[]byte("hello world, this is not a mailbox"), ErrNotPST},
 		"tiny":      {[]byte("!B"), ErrNotPST},
 		"ansi":      {mut(func(b []byte) { b[offVer] = 14 }), ErrANSI},
-		"4k pages":  {mut(func(b []byte) { b[offVer] = 36 }), ErrANSI},
+		"4k pages":  {mut(func(b []byte) { b[offVer] = 36 }), ErrFourK},
 		"ost":       {mut(func(b []byte) { b[9] = 'O' }), ErrNotPST},
 		"cyclic":    {mut(func(b []byte) { b[offCrypt] = 2 }), ErrEncrypted},
 		"password":  {buildPST(fixtureTree(), wopts{password: true}), ErrEncrypted},
@@ -396,7 +396,7 @@ func exercise(t *testing.T, data []byte, pos int) {
 		if err == nil {
 			return
 		}
-		for _, s := range []error{ErrNotPST, ErrANSI, ErrEncrypted, ErrDamaged, ErrTooLarge} {
+		for _, s := range []error{ErrNotPST, ErrANSI, ErrFourK, ErrEncrypted, ErrDamaged, ErrTooLarge} {
 			if errors.Is(err, s) {
 				return
 			}
@@ -413,6 +413,10 @@ func exercise(t *testing.T, data []byte, pos int) {
 		return
 	}
 	check(r.Walk(context.Background(), nil, func(m Message) error {
+		if m.Damaged != nil {
+			check(m.Damaged)
+			return nil //nolint:nilerr // a damaged message is checked above and the walk goes on
+		}
 		_, err := mail.ReadMessage(bytes.NewReader(m.MIME))
 		return err
 	}))
@@ -429,7 +433,7 @@ func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
 	}
 	from := func(skip int) []Message {
 		var out []Message
-		err := r.WalkFrom(context.Background(), inbox, skip, func(m Message) error { out = append(out, m); return nil })
+		err := r.WalkFrom(context.Background(), inbox, skip, 0, func(m Message) error { out = append(out, m); return nil })
 		if err != nil {
 			t.Fatalf("WalkFrom(%d): %v", skip, err)
 		}
@@ -448,8 +452,30 @@ func TestWalkFromSeeksIntoTheFolder(t *testing.T) {
 	if got := from(1000); len(got) != 0 {
 		t.Errorf("skip beyond the end yielded %d", len(got))
 	}
-	if err := r.WalkFrom(context.Background(), 1, 0, func(Message) error { return nil }); err == nil {
+	if err := r.WalkFrom(context.Background(), 1, 0, 0, func(Message) error { return nil }); err == nil {
 		t.Errorf("unknown folder must be refused")
+	}
+}
+
+func TestWalkFromReusesTheFolderIndexAcrossPages(t *testing.T) {
+	r := openFile(t, buildPST(fixtureTree(), wopts{}), Limits{})
+	folders, _ := r.Folders()
+	var inbox uint64
+	for _, f := range folders {
+		if f.Path == "Inbox" {
+			inbox = f.ID
+		}
+	}
+	page := func(skip int) {
+		if err := r.WalkFrom(context.Background(), inbox, skip, 0, func(Message) error { return nil }); err != nil {
+			t.Fatalf("WalkFrom(%d): %v", skip, err)
+		}
+	}
+	page(0)
+	first := r.active
+	page(1)
+	if first == nil || r.active != first {
+		t.Errorf("second page rebuilt the contents index")
 	}
 }
 
@@ -463,8 +489,51 @@ func TestACorruptedBlockFailsItsChecksum(t *testing.T) {
 		t.Fatal("the attachment bytes are not in the fixture file")
 	}
 	bad[at+500] ^= 0xff
-	err := openFile(t, bad, Limits{}).Walk(context.Background(), nil, func(Message) error { return nil })
-	if !errors.Is(err, ErrDamaged) {
-		t.Errorf("corrupted attachment: err = %v, want ErrDamaged", err)
+	var got []Message
+	err := openFile(t, bad, Limits{}).Walk(context.Background(), nil, func(m Message) error { got = append(got, m); return nil })
+	if err != nil {
+		t.Fatalf("a damaged message must not stop the walk: %v", err)
+	}
+	var hit int
+	for _, m := range got {
+		if m.Damaged != nil {
+			hit++
+			if !errors.Is(m.Damaged, ErrDamaged) || m.MIME != nil {
+				t.Errorf("damaged message = %+v", m)
+			}
+		}
+	}
+	if hit != 1 || len(got) < 2 {
+		t.Errorf("damaged = %d of %d messages, want 1 and the rest read", hit, len(got))
+	}
+}
+
+// Damage in the shared node B-tree reaches every message, so it must refuse
+// the file instead of failing each message one by one.
+func TestDamageInASharedBTreeEndsTheWalk(t *testing.T) {
+	data := buildPST(fixtureTree(), wopts{})
+	r := openFile(t, data, Limits{})
+	folders, _ := r.Folders()
+	var inbox uint64
+	for _, f := range folders {
+		if f.Path == "Inbox" {
+			inbox = f.ID
+		}
+	}
+	fn := func(Message) error { return nil }
+	if err := r.WalkFrom(context.Background(), inbox, 0, 0, fn); err != nil {
+		t.Fatal(err)
+	}
+	data[r.hdr.nbt.ib+496] = 0x99
+	clear(r.pages)
+	var damagedSeen int
+	err := r.WalkFrom(context.Background(), inbox, 0, 0, func(m Message) error {
+		if m.Damaged != nil {
+			damagedSeen++
+		}
+		return nil
+	})
+	if !errors.Is(err, ErrDamaged) || damagedSeen != 0 {
+		t.Errorf("err = %v, damaged messages = %d, want ErrDamaged and none", err, damagedSeen)
 	}
 }

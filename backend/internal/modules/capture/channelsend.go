@@ -22,11 +22,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -282,37 +286,67 @@ func (r *Registry) liveChannelBindings(ctx context.Context, provider string) ([]
 
 // businessReplyLinks are the link providers a reply into a network's business
 // conversation goes out through.
-var businessReplyLinks = map[string]string{"telegram": telegram.BusinessProvider}
+var businessReplyLinks = map[string]string{
+	"telegram":        telegram.BusinessProvider,
+	whatsapp.Provider: whatsapp.Provider,
+	zalo.Provider:     zalo.Provider,
+}
 
 // BusinessReplySenderFor resolves the sender of reply, sent into a business
 // conversation of network as the account seat holds. It goes out through the
-// link staging chose and recorded on the reply. It asks again whether user
-// reads the account, because a team change may have committed since staging.
-// ChatSenders asks again whether the link is live and may reply.
+// link staging chose and recorded on the reply. ChatSenders asks again whether
+// the link is live and may reply.
 //
 //nolint:ireturn // half of comms.BusinessChannelResolver, whose contract returns the optional connector.MessageSender seam
 func (r *Registry) BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error) {
+	linkProvider, link, err := r.businessReplyLink(ctx, user, network, seat, reply)
+	if err != nil {
+		return nil, nil, err
+	}
+	return r.ChatSenders().For(ctx, linkProvider, link)
+}
+
+// RecheckBusinessReply asks the questions of BusinessReplySenderFor again just
+// before the wire: a team change or the window's end may commit after the resolve.
+func (r *Registry) RecheckBusinessReply(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) error {
+	_, _, err := r.businessReplyLink(ctx, user, network, seat, reply)
+	return err
+}
+
+// businessReplyLink is the link reply goes out through. The link must be live,
+// user must read the account, and the customer's reply window must be open.
+func (r *Registry) businessReplyLink(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (string, ids.UUID, error) {
 	linkProvider, ok := businessReplyLinks[network]
 	if !ok {
-		return nil, nil, fmt.Errorf("capture: %s business conversations take no reply: %w", network, ErrConnectorCannotSend)
+		return "", ids.Nil, fmt.Errorf("capture: %s business conversations take no reply: %w", network, ErrConnectorCannotSend)
 	}
 	var link ids.UUID
-	var reader bool
+	var live, reader bool
+	var lastInbound *time.Time
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT link.id, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`
+		return tx.QueryRow(ctx, `SELECT link.id, `+chatLinkSendsSQL("link")+`, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`,
+			`+storekit.BusinessThreadLastInboundSQL("reply.thread_key")+`
 			FROM activity reply JOIN channel_connection link ON link.id = reply.business_chat_link_id
 			JOIN capture_connection seat ON seat.id = link.seat_id
 			WHERE reply.id = @reply AND reply.restricted_at IS NULL AND link.seat_id = @link_seat AND link.provider = @link_provider`,
-			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider}).Scan(&link, &reader)
+			pgx.StrictNamedArgs{"user": user.UUID, "reply": reply, "link_seat": seat, "link_provider": linkProvider, "business": telegram.BusinessProvider}).
+			Scan(&link, &live, &reader, &lastInbound)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, fmt.Errorf("capture: the reply names no link of the business account: %w", ErrNoConnection)
+		return "", ids.Nil, fmt.Errorf("capture: the reply names no link of the business account: %w", ErrNoConnection)
 	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("capture: reading the business account a reply goes out as: %w", err)
+		return "", ids.Nil, fmt.Errorf("capture: reading the business account a reply goes out as: %w", err)
+	}
+	if !live {
+		return "", ids.Nil, fmt.Errorf("capture: the business account was disconnected: %w", ErrNoConnection)
 	}
 	if !reader {
-		return nil, nil, fmt.Errorf("capture: the sender no longer reads this business account: %w", ErrSharedReplyRefused)
+		return "", ids.Nil, fmt.Errorf("capture: the sender no longer reads this business account: %w", ErrSharedReplyRefused)
 	}
-	return r.ChatSenders().For(ctx, linkProvider, link)
+	// A reply that waited in the queue past the window parks; Zalo would take it at a charge.
+	if !connector.BusinessReplyWindowOpen(network, lastInbound, r.now()) {
+		return "", ids.Nil, ErrBusinessReplyWindowClosed
+	}
+	return linkProvider, link, nil
 }

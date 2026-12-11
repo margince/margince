@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/bounceresend"
 	"github.com/margince/margince/backend/internal/compose/mailprobe"
 	"github.com/margince/margince/backend/internal/compose/sendmetrics"
+	"github.com/margince/margince/backend/internal/compose/unsend"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -149,6 +150,7 @@ func (s *Server) applySendPath(pool *pgxpool.Pool) {
 		directed := newDirectedSendService(pool, send.Delivery, send)
 		s.directedSendHandlers = directedSendHandlers{directed: &directed}
 		s.directedSendHandlers.Handlers = bounceresend.Handlers{Resend: NewBounceResend(pool, send)}
+		s.unsendHandlers = unsendHandlers{unsend.Handlers{Unsend: NewUnsend(pool, send)}}
 	}
 	s.activitiesHandlers = s.activitiesHandlers.
 		WithPublicBaseURL(send.PublicBaseURL).
@@ -181,6 +183,7 @@ func (s *Server) applySendPath(pool *pgxpool.Pool) {
 		// message does, and FINDING one is what a held message needs so a rep
 		// can reach the work that would unstop it.
 		WithReviewLookup(reviewLookup{pool: pool}).
+		WithDeliveryLadder(sendInsertOpts().MaxAttempts).
 		// Wired unconditionally, like the unsubscribe linker below: it needs
 		// nothing but the caller's transaction, so a deployment cannot forget
 		// it and leave an account-started send unable to resolve anyone.
@@ -319,6 +322,7 @@ func sendStore(pool *pgxpool.Pool, send SendPath) *activities.Store {
 		// message does, and FINDING one is what a held message needs so a rep
 		// can reach the work that would unstop it.
 		WithReviewLookup(reviewLookup{pool: pool}).
+		WithDeliveryLadder(sendInsertOpts().MaxAttempts).
 		WithDraftOutcome(send.DraftOutcome)
 }
 

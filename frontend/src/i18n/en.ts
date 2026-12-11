@@ -2367,8 +2367,15 @@ export const en = {
   "worklist.bandCount_other": "{count} items",
   "brief.focus.context": "View details",
   "brief.focus.next": "Next task",
+  "brief.focus.then": "then {task}.",
+  "brief.horizon.split":
+    "{urgent} urgent · {due} due today · {planned} planned",
   "brief.queue.back": "Back to Worklist",
+  "brief.queue.lead": "Everything on your plate, not just today.",
   "brief.queue.title": "Worklist",
+  "brief.horizon.all_one": "See the {count} item in your Worklist",
+  "brief.horizon.all_other": "See all {count} in your Worklist",
+  "brief.horizon.orb": "Open your Worklist",
   "brief.queue.show": "Show Worklist",
   "brief.queue.count_one": "{count} item in the Worklist",
   "brief.queue.count_other": "{count} items in the Worklist",
@@ -2386,7 +2393,7 @@ export const en = {
   "brief.schedule.reconnect": "Reconnect your calendar",
   "brief.schedule.nextAt": "Next meeting at {time}",
   "brief.schedule.clearRest": "No more external meetings today",
-  "brief.readings.riskPartial": "Known value only · not all checked",
+  "brief.readings.unpriced": "Not priced",
   "brief.readings.unpricedCount_one": "{count} deal not priced · excluded",
   "brief.readings.unpricedCount_other": "{count} deals not priced · excluded",
   "brief.coverage.source.generic": "Other work",
@@ -2479,14 +2486,6 @@ export const en = {
   "brief.changes.undone": "Undone",
   "brief.updates.title": "Updates",
   "brief.task.undated": "No due date",
-  "brief.readings.unpriced": "Not priced",
-  "brief.readings.noDealWork": "None",
-  "brief.readings.noDealWorkWhy": "No deal flagged today",
-  "brief.readings.unavailable": "Not counted",
-  "brief.readings.unavailable.urgent": "Sources unavailable",
-  "brief.readings.unavailable.meetings": "Calendar unavailable",
-  "brief.readings.unavailable.leads": "Tasks unavailable",
-  "brief.readings.unavailable.decisions": "Source unavailable",
   "brief.feed.incomplete": "No items loaded. Some work could not be checked.",
   "brief.week.workRecorded": "Work completed this week.",
   "brief.week.leads_one": "{count} lead assigned.",
@@ -2508,7 +2507,6 @@ export const en = {
   "magic.why.forecast_date_basis":
     "Unconfirmed estimate from {sample_count} won deals: median {median_days} days per stage, {remaining_stages} stages remaining.",
   "magic.undescribed": "Activity not described",
-  "brief.readings.risk": "Flagged pipeline value",
   "theme.toDark": "Dark theme",
   "theme.toLight": "Light theme",
   // The three appearance choices, as the options of a chooser — the account menu
@@ -8038,23 +8036,10 @@ export const en = {
   // what its rows are. "Promises & tasks" named a thing the product does not
   // have and stood over a standing line of apology for it.
   "brief.rail.quietSchedule": "Nothing booked",
+  "brief.deals.title": "Open deals",
+  "brief.deals.all": "View deals",
+  "brief.deals.needsYou": "Needs you",
   "brief.panel.schedule": "External meetings",
-  "brief.readings.label": "Today’s figures",
-  // Why a figure on this plate wears a `+`. It rides the whole cell, because a
-  // mark that explains itself only to a pointer resting on three characters is
-  // one most readers never read.
-  "brief.readings.floorTip":
-    "A source reached its limit, so this figure is a minimum.",
-  "brief.readings.urgent": "Urgent",
-  "brief.readings.urgentBasis": "Contact waiting · commitment due",
-  "brief.readings.decisions": "Reviews",
-  "brief.readings.decisionsBasis": "Proposals · record checks",
-  // Only drawn where a decision on the page carries the server's own
-  // `work_blocked` consequence — a held SEND, not a duplicate pair. The basis
-  // above it claims nothing about who is waiting, because most decisions are
-  // contact hygiene and nobody is held up by one.
-  "brief.readings.decisionsBlocking_one": "1 holding up customer work",
-  "brief.readings.decisionsBlocking_other": "{count} holding up customer work",
   // The same reading where the page cannot name a quarter: the read has not
   // landed, or its period start is not a month this calendar has.
   // The cell's hover line. The title has room for a quarter and nothing more,
@@ -8062,23 +8047,6 @@ export const en = {
   // company's rather than this reader's, whose deals they are.
   "brief.snooze.done": "Snoozed until {at}",
   "brief.snooze.undo": "Undo",
-  "brief.readings.meetings": "Meetings today",
-  "brief.readings.meetingsBasis": "Remaining on today’s calendar",
-  "brief.readings.needsPrep_one": "1 needs prep",
-  "brief.readings.needsPrep_other": "{count} need prep",
-  "brief.readings.prepUnknown": "Prep not checked",
-  "brief.readings.prepared": "All prepared",
-  "brief.readings.calendarNotConnectedWhy":
-    "Connect your calendar to count its meetings too.",
-  "brief.readings.calendarUnreadable": "Not syncing",
-  "brief.readings.calendarUnreadableWhy":
-    "Reconnect your calendar to count meetings.",
-  "brief.readings.nextMeeting": "Next meeting: {date} · {subject}",
-  "brief.readings.nextMeetingUntitled": "Next meeting: {date}",
-  "brief.readings.leads": "Prospecting",
-  "brief.readings.leadsBasis": "Planned tasks for prospects",
-  "brief.readings.leadsDue": "Next due {value}",
-  "brief.rail": "Context",
   "brief.firstDay.title": "Your first day on Home",
   "brief.firstDay.what":
     "Home shows what needs you today, what Margince did for you and your meetings. Each morning it opens with your Morning brief.",
@@ -8089,8 +8057,6 @@ export const en = {
   "brief.firstDay.turnOn": "Turn on overnight preparation",
   "brief.firstDay.briefLater":
     "Your Morning brief opens Home once one has been prepared for you.",
-  "brief.firstDay.setup": "Set up next",
-  "brief.rail.numbers": "Numbers",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
   "extensionReports.empty": "Nothing to show yet.",
@@ -8277,31 +8243,87 @@ export const en = {
   "vcardImport.action": "Import vCards",
   "vcardImport.title": "Import business cards",
   "vcardImport.fileLabel": "vCard file or card photo",
-  "vcardImport.whichFile":
-    "A .vcf file, the contact export format of phones and mail clients, or a photo of one or more business cards. A vCard comes from its owner, so imported vCards skip approval. A photo is read by a model and can be wrong, so every card read from a photo waits for your approval.",
-  "vcardImport.choose": "Select file or photo",
-  "vcardImport.working": "Reading cards…",
-  "vcardImport.noCards": "The file contains no cards.",
+  "vcardImport.fileLabelVcard": "vCard file",
+  "vcardImport.acceptsVcard": ".vcf files only",
+  "vcardImport.dropVcard": "Drop a vCard here",
+  "vcardImport.accepts": ".vcf, JPG, PNG, GIF or WebP",
+  "vcardImport.drop": "Drop a vCard or a card photo here",
+  "vcardImport.choose": "or choose a file",
+  "vcardImport.ways": "How each file is imported",
+  "vcardImport.way.vcard": "vCard file (.vcf)",
+  "vcardImport.way.vcardBody":
+    "Written straight in, because a vCard comes from its owner.",
+  "vcardImport.way.vcardBadge": "No approval",
+  "vcardImport.way.photo": "Card photo",
+  "vcardImport.way.photoBody":
+    "Margince reads up to {max} cards in one photo. A reading can be wrong, so each card waits for your approval in the Worklist.",
+  "vcardImport.way.photoBadge": "Needs approval",
+  "vcardImport.way.photoCompany": "Card photos are filed under no company.",
+  "vcardImport.way.photoCompanyLink": "Import them from the Contacts list.",
+  "vcardImport.readingPhoto": "Reading the photo…",
+  "vcardImport.readingPhotoBody": "This can take a while.",
+  "vcardImport.readingFile": "Importing {name}…",
+  "vcardImport.photoAlt": "Card photo: {name}",
+  "vcardImport.leaveBody":
+    "The import goes on, but its result is not shown again.",
+  "vcardImport.noCards":
+    "No cards in this file. Check that it is a .vcf export from a phone or mail client.",
+  "vcardImport.csvImport": "Import a spreadsheet as CSV",
   "vcardImport.failed": "The cards were not imported.",
+  "vcardImport.photoRefused.unsupportedType":
+    "Margince reads JPEG, PNG, GIF and WebP photos. Save any other image, such as a HEIC or HEIF photo, as JPEG or PNG, then upload that.",
+  "vcardImport.photoRefused.tooLarge":
+    "The photo is too large to read. Send a smaller photo.",
+  "vcardImport.photoRefused.notReadable":
+    "The photo could not be read. Try a sharper photo of the cards. If no photo can be read, ask an admin to set up a model that reads images.",
+  "vcardImport.photoRefused.tooManyCards":
+    "The photo shows more than {max} cards. Photograph fewer cards at a time.",
+  "vcardImport.photoRefused.noCards":
+    "No business card could be read in the photo. Try a sharper, better lit photo.",
+  "vcardImport.photoRefused.noModel":
+    "This installation has no model set up to read photos. Import a .vcf file instead, or ask an admin to set up a model.",
+  "vcardImport.total_one": "{count} card",
+  "vcardImport.total_other": "{count} cards",
+  "vcardImport.count.created_one": "{count} added",
+  "vcardImport.count.created_other": "{count} added",
+  "vcardImport.count.updated_one": "{count} updated",
+  "vcardImport.count.updated_other": "{count} updated",
+  "vcardImport.count.needsReview_one": "{count} possible duplicate",
+  "vcardImport.count.needsReview_other": "{count} possible duplicates",
+  "vcardImport.count.proposed_one": "{count} waiting for approval",
+  "vcardImport.count.proposed_other": "{count} waiting for approval",
+  "vcardImport.count.skipped_one": "{count} skipped",
+  "vcardImport.count.skipped_other": "{count} skipped",
   "vcardImport.outcome.created": "Added",
   "vcardImport.outcome.updated": "Updated",
   "vcardImport.outcome.needsReview": "Possible duplicate",
   "vcardImport.outcome.proposed": "Waiting for approval",
   "vcardImport.outcome.skipped": "Skipped",
+  "vcardImport.tally.imported_one": "{count} field imported",
+  "vcardImport.tally.imported_other": "{count} fields imported",
+  "vcardImport.tally.replaced_one": "{count} replaced",
+  "vcardImport.tally.replaced_other": "{count} replaced",
+  "vcardImport.tally.kept_one": "{count} kept",
+  "vcardImport.tally.kept_other": "{count} kept",
+  "vcardImport.fieldsOf": "Fields from {name}'s card",
   "vcardImport.field.imported": "Imported",
-  "vcardImport.field.replaced": "Replaced, old value can be restored",
+  "vcardImport.field.replaced": "Replaced",
+  "vcardImport.field.restorable":
+    "The old value of a replaced field can be restored.",
   "vcardImport.field.kept": "Record value kept",
-  "vcardImport.field.notInCard": "Not in the card",
-  "vcardImport.next": "Next vCard",
+  "vcardImport.field.notInCard": "Not in the card:",
+  "vcardImport.next": "Import another",
+  "vcardImport.done": "Done",
   "vcardImport.staged_one":
-    "{count} card waits for your answer in the Worklist. It expires after 30 days.",
+    "{count} card waits for your answer in the Worklist",
   "vcardImport.staged_other":
-    "{count} cards wait for your answer in the Worklist. They expire after 30 days.",
+    "{count} cards wait for your answer in the Worklist",
+  "vcardImport.staged.expiry": "A card nobody answers expires after 30 days.",
   "vcardImport.staged.open": "Open the Worklist",
-  "vcardImport.forCompany": "Contacts created from these cards work for",
+  "vcardImport.forCompany": "New contacts are filed under",
   "vcardImport.companyPhotoTitle": "Photos are not filed under a company",
   "vcardImport.companyPhoto":
-    "A card read from a photo waits for your approval and is filed under no company. Choose a .vcf file here, or import the photo from the contacts list.",
+    "A card read from a photo waits for your approval and is filed under no company. Choose a .vcf file here, or import the photo from the Contacts list.",
   "create.quickCapture": "Quick capture",
   "create.quickCaptureSaved": "{name} saved",
   "create.company": "New company",
@@ -8883,7 +8905,7 @@ export const en = {
   "compose.businessReply.no_reply_right":
     "The account owner has not allowed replies from here. Answer in the messaging app.",
   "compose.businessReply.window_closed":
-    "Replies from here are possible for 24 hours after the customer’s last message. Answer in the messaging app.",
+    "No customer message is recent enough for a reply from here. You can reply once the customer writes again.",
   "compose.businessReply.account_offline":
     "This business account is not connected, so no reply can go out as it.",
   "invitation.answer.label": "Answer the invitation",
@@ -8894,6 +8916,8 @@ export const en = {
   "compose.previewEmail": "Preview",
   "compose.selectedShow": "Show original email",
   "compose.selectedHide": "Hide original email",
+  "compose.selectedShowMessage": "Show original message",
+  "compose.selectedHideMessage": "Hide original message",
   "compose.quotedHeader": "On {when}, {who} wrote:",
   "compose.quotedTeam": "Your team",
   "compose.quotedYou": "you",
@@ -13492,6 +13516,11 @@ export const en = {
   "backfill.foldersTitle": "Extra folders",
   "backfill.foldersNote":
     "Tick the folders to read besides Inbox and Sent Items. With no box ticked, the import reads the folders your administrator set. Ticking one replaces them.",
+  "backfill.foldersPartial":
+    "This list is cut short: the mailbox has more folders than could be read, so a folder you look for may be missing.",
+  "backfill.foldersFailed":
+    "The folder list could not be loaded. With no folder picked, the import reads the folders your administrator set. Try again to choose folders.",
+  "backfill.foldersRetry": "Try again",
   "backfill.folderOption": "{path} ({size} in all)",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
@@ -13581,6 +13610,8 @@ export const en = {
     "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
   "backfill.pstError.ansi":
     "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
+  "backfill.pstError.fourK":
+    "This file uses the newer 4K-page format, which is not read yet. In Outlook, create a new data file in the Unicode format, copy the mail into it and export that.",
   "backfill.pstError.encrypted":
     "This file is password protected or encrypted. Remove the protection in Outlook and export it again.",
   "backfill.pstError.damaged":
@@ -14492,9 +14523,11 @@ export const en = {
     "A message arrived {time}, no reply from the app filed yet",
   "addChannel.whatsapp.echoAsk":
     "In the WhatsApp Business app, reply to the test message. Skip this if the number is not in the app.",
+  "addChannel.whatsapp.echoAppLink": "Open WhatsApp Web",
   "addChannel.whatsapp.echoMissing":
     "Meta sends replies from the app only when the Meta app’s webhook subscribes to smb_message_echoes. Subscribe it under WhatsApp, Configuration in the App Dashboard, then reply again.",
   "addChannel.zalo.echoAsk": "In OA Admin chat, reply to the test message.",
+  "addChannel.zalo.echoAppLink": "Open OA Admin chat",
   "addChannel.zalo.echoMissing":
     "Zalo sends replies from OA Admin only when the Zalo app’s webhook has the events for messages the OA sends, such as oa_send_text. Turn them on under Webhook in Zalo for Developers, then reply again.",
   "addChannel.bot.choice":
@@ -14577,6 +14610,7 @@ export const en = {
     "A check with this number’s verify token reached Margince on {time}",
   "addChannel.whatsapp.verifiedHelp":
     "Margince answered the check. Meta sends one when the Callback URL is saved, and sends messages only once the messages field is subscribed.",
+  "addChannel.whatsapp.webhookAgain": "Enter the webhook in Meta again",
   "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
     "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
@@ -15895,6 +15929,8 @@ export const en = {
   "buyer.docs.downloadShort": "Download",
   "buyer.poweredBy": "Powered by",
   "buyer.poweredByMargince": "Powered by Margince",
+  "roomtab.noneReadOnly":
+    "This deal has no open Deal Room. Ask a colleague who can edit the deal to open one.",
   "roomtab.documents": "Documents",
   "roomtab.welcomeEmpty":
     "No welcome message yet. It is the first paragraph a buyer reads.",
@@ -16514,6 +16550,7 @@ export const en = {
   "audit.kind.chat_member_room": "Private conversation binding",
   "audit.kind.chat_post_item": "Channel update",
   "audit.kind.chat_root": "Channel thread",
+  "audit.kind.comms_outbound": "Outgoing email delivery",
   "audit.kind.chat_send_attempt": "Message delivery attempt",
   "audit.kind.chat_team_installation": "Teams installation",
   "audit.kind.chat_team_thread": "Teams conversation reference",
@@ -18524,7 +18561,15 @@ export const en = {
   "license.locked.pageTitle": "License not valid",
   "license.locked.title": "Your Margince license is no longer valid",
   "license.locked.body":
-    "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. Your data stays as it is, and nothing is deleted.",
+    "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. An expired license leaves Margince read-only for 10 days before it locks. Your data stays as it is, and nothing is deleted.",
+  "license.readOnly.title": "Your Margince license has expired",
+  "license.readOnly.body":
+    "Margince is read-only: you can open records and export data, but not change them. On {date}, Margince locks.",
+  "license.readOnly.admin":
+    "Renew the license with the Margince team, then set the new key and check it in {tab}. Margince unlocks after the check, and background work starts again within about 15 minutes.",
+  "license.readOnly.member": "Ask your admin to renew the license.",
+  "license.readOnly.refused":
+    "Margince is read-only because its license has expired. A renewed license ends this.",
   "license.locked.graceUntil":
     "The license expired on {expiry}. Its grace period ends on {graceUntil}, and after that day the license check refuses it.",
   "common.licenseLapsed":
@@ -19292,8 +19337,13 @@ export const en = {
   "setup.reminder.title": "Finish setting up",
   "setup.reminder.hide": "Hide until next sign-in",
   "setup.step.mail": "Connect your mail",
+  "setup.step.connect": "Connect mail and calendar",
+  "setup.step.region": "Choose language and time zone",
+  "setup.caption.region": "Screens, times and bookings follow them.",
+  "setup.action.region": "Choose",
+  "setup.step.regionDone": "Your language and time zone are saved.",
+  "setup.later": "When you have time",
   "setup.step.connectedAs": "{address}, {provider}",
-  "setup.step.calendar": "Connect your calendar",
   "setup.step.voiceDone": "Drafts now sound like you.",
   "setup.step.booking": "Turn on your booking link",
   "setup.step.bookingDone": "Customers can book time with you.",
@@ -19301,20 +19351,6 @@ export const en = {
   "setup.action.calendar": "Connect calendar",
   "setup.action.voice": "Add samples",
   "setup.action.booking": "Turn on",
-  "setup.step.timezone": "Choose where you work",
-  "setup.caption.timezone":
-    "Sets your time zone. Times, bookings and mail follow it.",
-  "setup.action.timezone": "Choose place",
-  "setup.step.timezoneDone": "Times follow {zone}.",
-  "setup.step.timezoneDoneUnnamed": "Your time zone is chosen.",
-  "setup.step.language": "Choose your language",
-  "setup.caption.language": "Margince shows its screens in it.",
-  "setup.action.language": "Choose language",
-  "setup.step.languageDone": "Your language is saved.",
-  "setup.step.permissions": "See what Margince may do",
-  "setup.caption.permissions": "What it reads, what it writes and how to undo.",
-  "setup.action.permissions": "Review",
-  "setup.step.permissionsDone": "You have read what Margince may do.",
   "account.keepChoice": "Keep {value}",
   "setup.permissions.title": "What Margince reads and writes",
   "setup.permissions.reads":
@@ -19324,7 +19360,6 @@ export const en = {
   "setup.permissions.undo":
     "What it changes shows under Done for you in the Worklist, and most changes can be undone there.",
   "setup.permissions.confirm": "Got it",
-  "setup.permissions.later": "Later",
   "settings.home.setup.title": "Your setup",
   "connectors.tile.notSetUp": "Not set up",
   "connectors.tile.askAdmin": "An administrator turns {vendor} on in {page}.",
@@ -20523,7 +20558,9 @@ export const en = {
   "inquiry.review": "Review handling",
   "inquiry.stillNeeded": "Required: {fields}",
   "inquiry.pausedConversionWarning":
-    "Saving this plan replaces the old lead handling for this form. Save paused keeps the plan off: new submissions get no automatic task until you turn it on.",
+    "Saving this plan replaces the old lead handling for this form. While the plan is paused, new submissions get no automatic task.",
+  "inquiry.save": "Save",
+  "inquiry.pause": "Pause this handling",
   "inquiry.savePaused": "Save paused",
   "chatplan.menu": "Conversation handling",
   "chatplan.defaultName": "Conversation handling · {name}",
@@ -20535,6 +20572,18 @@ export const en = {
   "chatplan.dueDays": "Calendar days after the message",
   "chatplan.readersOnly":
     "Only members of the reader team {team} can be picked.",
+  "chatplan.factOne":
+    "New conversations go to the customer’s owner, or else to {name}",
+  "chatplan.factRotate_one":
+    "New conversations go to the customer’s owner, or else to {count} colleague in turn",
+  "chatplan.factRotate_other":
+    "New conversations go to the customer’s owner, or else rotate between {count} colleagues",
+  "chatplan.factCoordinator":
+    "New conversations go to the customer’s owner, or else {name} reviews them first",
+  "chatplan.factUnavailable":
+    "Conversation handling names a colleague who is no longer available",
+  "chatplan.factPaused": "Conversation handling paused",
+  "chatplan.factNone": "No conversation handling",
   "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":
@@ -21702,6 +21751,7 @@ export const en = {
   "contact.deals.untitled": "Untitled deal",
   "contact.deals.noStage": "No stage yet",
   "contact.deals.seatEnded": "No longer on this deal",
+  "contact.deals.editSeat": "Edit role on {deal}",
   "contact.meetings.upcoming": "Upcoming",
   "contact.meetings.past": "Held",
   "contact.meetings.noneBooked": "No upcoming meetings.",
@@ -22376,7 +22426,7 @@ export const en = {
   "lists.health.invalid": "Filter no longer works",
   "lists.health.retiredField": "Uses a retired field",
   "lists.col.name": "Name",
-  "lists.col.kind": "Type",
+  "lists.col.kind": "Kind",
   "lists.col.recordType": "Records",
   "lists.noSteward": "Nobody",
   "lists.newShortlist": "New Shortlist",
@@ -22562,7 +22612,7 @@ export const en = {
   // placeholder that some grammars cannot place.
   "filters.title": "Filters and views",
   "filters.subtitle":
-    "Every saved view and list you can use, and where a new filter starts.",
+    "Saved views and lists you can open, and where every new filter starts.",
   "filters.library.loading": "Loading views and lists",
   "filters.library.search": "Search views and lists",
   "filters.library.all": "All",
@@ -22571,7 +22621,7 @@ export const en = {
   "filters.new.companies": "New company filter",
   "filters.new.deals": "New deal filter",
   "filters.new.leads": "New lead filter",
-  "filters.library.whichRecords": "Filter which records?",
+  "filters.library.whichRecords": "Which records will it filter?",
   "filters.library.mine": "Mine",
   "filters.library.shared": "Shared with me",
   "filters.library.views": "Saved views",
@@ -22593,27 +22643,48 @@ export const en = {
   "filters.library.records.project_one": "{count} project",
   "filters.library.records.project_other": "{count} projects",
   "filters.library.recordsSeen": "{records} you can see",
-  "filters.library.mineEmpty": "Views you save and lists you own show here.",
-  "filters.library.sharedEmpty": "No one has shared a list with you yet.",
+  "filters.library.mineEmpty": "Save a filter as a view, or start a Shortlist.",
+  "filters.library.sharedEmpty": "Lists others share with you show here.",
   "filters.library.noHits": "No views or lists match “{q}”.",
   "filters.library.clearSearch": "Clear search",
+  "filters.library.noneArchived": "No archived lists",
+  "filters.library.showArchivedLists": "Show archived lists",
+  "filters.library.clearSearchAndType": "Clear search and type",
+  "filters.library.explainView": "opens its filter again, for you alone",
+  "filters.library.explainLive": "keeps itself current, and can be shared",
+  "filters.library.explainShortlist": "holds the records you pick by hand",
+  "filters.library.itemsCount_one": "{count} view or list",
+  "filters.library.itemsCount_other": "{count} views and lists",
+  "filters.library.itemsAtLeast_one": "At least {count} view or list",
+  "filters.library.itemsAtLeast_other": "At least {count} views and lists",
+  "filters.library.viewsCount_one": "{count} saved view",
+  "filters.library.viewsCount_other": "{count} saved views",
+  "filters.library.viewsAtLeast_one": "At least {count} saved view",
+  "filters.library.viewsAtLeast_other": "At least {count} saved views",
   "filters.library.noTypeHits.contacts": "No contact views or lists.",
   "filters.library.noTypeHits.companies": "No company views or lists.",
   "filters.library.noTypeHits.deals": "No deal views or lists.",
   "filters.library.noTypeHits.leads": "No lead views or lists.",
   "filters.library.noTypeHits.projects": "No project lists.",
-  "filters.library.truncated":
-    "Showing the first {limit}. Search to narrow the list.",
-  "filters.library.listsFailed": "Lists did not load.",
-  "filters.library.viewsFailed": "Saved views did not load.",
-  "filters.library.showArchived": "Show archived lists",
-  "filters.library.hideArchived": "Hide archived lists",
+  "filters.library.truncatedViews_one":
+    "Only the first {count} saved view was loaded.",
+  "filters.library.truncatedViews_other":
+    "Only the first {count} saved views were loaded.",
+  "filters.library.truncatedLists_one":
+    "Only the first {count} list was loaded. Search to find the rest.",
+  "filters.library.truncatedLists_other":
+    "Only the first {count} lists were loaded. Search to find the rest.",
+  "filters.library.readsFailed": "Saved views and lists did not load",
+  "filters.library.readFailedCause":
+    "Retry in a moment, and ask your admin if it keeps failing.",
+  "filters.library.listsFailed": "Lists did not load",
+  "filters.library.viewsFailed": "Saved views did not load",
   "filters.library.firstRunTitle": "No saved views or lists yet",
   "filters.library.firstRunBody":
-    "A filter finds records by their fields. Save it as a view for yourself, or as a Live List others can find.",
+    "A filter finds records by their fields. Keep what it finds in one of three ways:",
   "filters.library.viewsEmptyTitle": "No saved views yet",
   "filters.library.viewsEmptyBody":
-    "A filter finds records by their fields. Save it as a view to open it again.",
+    "A filter finds records by their fields. Keep what it finds as a saved view:",
   "filters.objectLabel": "Record type",
   "filters.tab.contacts": "Contacts",
   "filters.tab.companies": "Companies",
@@ -22715,7 +22786,7 @@ export const en = {
     "Its scheduled time has passed. When you confirm, choose to send it now or at a new time.",
   "sched.held.sendRefused":
     "A check blocked this message when it was due. Nothing was sent.",
-  "sched.inZone": "in {zone}",
+  "sched.alsoInZone": "({time} in {zone})",
   "sched.recipientsUnknown": "No recipient on this message",
   "sched.recipientsMore": "{first} and {count} more",
   "sched.move": "Reschedule",
@@ -22768,6 +22839,17 @@ export const en = {
   "sched.parked": "Not sent. {outcome}",
   "sched.unconfirmed": "Not confirmed. {outcome}",
   "sched.status.notSent": "Not sent",
+  "sched.notSentYet":
+    "Not sent yet. Margince will try again ({attempt} of {max} attempts made).",
+  "sched.notSentYetFirst": "Not sent yet. The first attempt is waiting.",
+  "sched.status.notSentYet": "Not sent yet",
+  "sched.retryNow": "Try again now",
+  "sched.retryNowFor": "Try again now: {subject}",
+  "sched.cancelSending": "Cancel sending",
+  "sched.cancelSendingFor": "Cancel sending: {subject}",
+  "sched.retryingNow":
+    "The next attempt is queued to run now. The row shows how it goes.",
+  "sched.sendingCancelled": "Stopped. The message is back in your drafts.",
   "sched.sendAgain": "Send again",
   "sched.sendAgainFor": "Send again: {subject}",
   "sched.sentAgain": "Handed to delivery again. The row shows how it goes.",
@@ -22816,6 +22898,8 @@ export const en = {
     "No mailbox is connected to send from. Connect your mailbox in your settings.",
   "deliveryReason.cannotSend":
     "This mailbox connection cannot send mail. Connect a mailbox that can in your settings.",
+  "deliveryReason.replyWindowClosed":
+    "The customer’s reply window closed before this reply went out. Reply again once the customer writes.",
   "deliveryReason.sharedMailbox":
     "You no longer read the shared mailbox this reply was written for, or its replies were turned off. Ask an admin, then write the reply again.",
   "deliveryReason.senderInactive":

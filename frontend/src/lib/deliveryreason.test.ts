@@ -30,6 +30,15 @@ describe("deliveryReasonSentence", () => {
     );
   });
 
+  it("tells a reply past the customer's window from a mailbox that cannot send", () => {
+    expect(deliveryReasonSentence(en, "reply_window_closed")).toBe(
+      translate("en", "deliveryReason.replyWindowClosed"),
+    );
+    expect(deliveryReasonSentence(en, "reply_window_closed")).not.toBe(
+      translate("en", "deliveryReason.cannotSend"),
+    );
+  });
+
   it("tells an unconfirmed double opt-in from a missing permission", () => {
     expect(deliveryReasonSentence(en, "unconfirmed_double_opt_in")).toBe(
       translate("en", "deliveryReason.unconfirmed"),

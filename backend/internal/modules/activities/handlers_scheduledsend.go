@@ -39,6 +39,13 @@ func (h Handlers) WithReviewLookup(lookup ReviewLookup) Handlers {
 	return h
 }
 
+// WithDeliveryLadder returns handlers whose scheduled rows report how many
+// attempts a delivery gets.
+func (h Handlers) WithDeliveryLadder(maxAttempts int) Handlers {
+	h.store = h.store.WithDeliveryLadder(maxAttempts)
+	return h
+}
+
 // WithHeldNotifier returns handlers whose store raises the inbox card when a
 // message is stopped. The notifier lives on the STORE because that is where a
 // hold is written, and the handlers carry their own store instance.
@@ -142,6 +149,7 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 		Version:   row.Version,
 		CreatedAt: row.CreatedAt,
 		UpdatedAt: row.UpdatedAt,
+		Timed:     new(!row.BornHeld),
 	}
 	// The route back to the work that would unstop a held message. Omitted
 	// rather than sent as a zero uuid when no review stands over it: a caller
@@ -215,7 +223,8 @@ func ScheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 }
 
 // withDelivery puts the fired message's delivery on the wire: its state, why
-// it parked, when it was sent, and whether it may be sent again.
+// it parked and when it was sent. It also says which delivery verbs the
+// sender may use.
 func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	if row.DeliveryStatus != "" {
 		state := crmcontracts.ScheduledSendDeliveryStatus(row.DeliveryStatus)
@@ -227,6 +236,19 @@ func withDelivery(out *crmcontracts.ScheduledSend, row ScheduledSend) {
 	}
 	out.SentAt = row.SentAt
 	out.CanSendAgain = &row.CanSendAgain
+	out.CanRetryDelivery = new(waitingRefusal(row) == nil)
+	out.CanCancelDelivery = new(stopRefusal(row) == nil)
+	if !row.DeliveryHasState {
+		return
+	}
+	out.DeliveryAttempts = &row.DeliveryAttempts
+	out.DeliveryHandoverStarted = &row.DeliveryHandoverStarted
+	if row.DeliveryMaxAttempts > 0 {
+		out.DeliveryMaxAttempts = &row.DeliveryMaxAttempts
+	}
+	if row.DeliveryStatus == "in_progress" {
+		out.DeliveryLastFault = ptrOrNil(row.DeliveryLastFault)
+	}
 }
 
 func withScheduledFiles(out *crmcontracts.ScheduledSend, files resolvedFiles) {

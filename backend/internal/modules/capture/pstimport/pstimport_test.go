@@ -125,6 +125,27 @@ func TestAnUnreadableMessageIsASkipNotAFault(t *testing.T) {
 	eq(t, 1, res.Skipped)
 }
 
+type progressRec struct{ scanned, captured, skipped int }
+
+func (p *progressRec) Observed(_ context.Context, scanned, captured, skipped int) {
+	p.scanned, p.captured, p.skipped = scanned, captured, skipped
+}
+
+func TestADamagedMessageIsCountedAsFailedAndTheRestStillRead(t *testing.T) {
+	r, plan := file(2)
+	r.mail[1][0] = pstimport.Message{FolderPath: "Top/Inbox", Damaged: errors.New("bad node")}
+	rec := &progressRec{}
+	ctx := connector.WithBackfillProgress(t.Context(), rec)
+	res, err := pstimport.Page(ctx, r, plan, mb, "", &fakeSink{})
+	noErr(t, err)
+	// The live tally keeps scanned - captured = skipped, failures included.
+	eq(t, rec.scanned-rec.captured, rec.skipped)
+	eq(t, 3, res.Scanned)
+	eq(t, 1, res.Failed)
+	eq(t, 2, res.Captured)
+	eq(t, res.Scanned-res.Captured, res.Skipped+res.Failed)
+}
+
 func TestAForeignTokenFailsTheRun(t *testing.T) {
 	r, plan := file(1)
 	_, err := pstimport.Page(t.Context(), r, plan, mb, "garbage", &fakeSink{})
@@ -158,20 +179,41 @@ func TestTheDefaultSelectionLeavesOutDiscardedMailAndEmptyFolders(t *testing.T) 
 type seekingReader struct {
 	*fakeReader
 	delivered int
+	// refuseAt is the row whose decoding fails, as an oversized message does.
+	refuseAt int
 }
 
 func (s *seekingReader) Walk(ctx context.Context, ids []uint64, fn func(pstimport.Message) error) error {
 	return s.fakeReader.Walk(ctx, ids, func(m pstimport.Message) error { s.delivered++; return fn(m) })
 }
 
-func (s *seekingReader) WalkFrom(ctx context.Context, id uint64, skip int, fn func(pstimport.Message) error) error {
-	for _, m := range s.mail[id][skip:] {
+func (s *seekingReader) WalkFrom(ctx context.Context, id uint64, skip, limit int, fn func(pstimport.Message) error) error {
+	for i, m := range s.mail[id][skip:] {
+		if limit > 0 && i >= limit {
+			return nil
+		}
+		if s.refuseAt > 0 && skip+i == s.refuseAt {
+			return errors.New("refused row")
+		}
 		s.delivered++
 		if err := fn(m); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func TestAFullPageReturnsItsTokenBeforeDecodingTheNextMessage(t *testing.T) {
+	base, plan := file(pstimport.PageSize + 1)
+	r := &seekingReader{fakeReader: base, refuseAt: pstimport.PageSize}
+	res, err := pstimport.Page(t.Context(), r, plan, mb, "0.0", &fakeSink{})
+	noErr(t, err)
+	eq(t, pstimport.PageSize, res.Scanned)
+	eq(t, "0.100", res.NextToken)
+	_, err = pstimport.Page(t.Context(), r, plan, mb, res.NextToken, &fakeSink{})
+	if err == nil {
+		t.Fatal("the next page must meet the refused message")
+	}
 }
 
 func TestAResumedPageOfASeekingReaderReadsOnlyItsOwnMessages(t *testing.T) {

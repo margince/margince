@@ -181,7 +181,7 @@ func (s *Service) envelopeFor(ctx context.Context, view crmcontracts.Company360,
 	}
 	return s.envelope.Resolve(ctx,
 		draftfloor.Written{
-			Recipient: draftfloor.GreetingRecipient{RecordType: "contact", ID: recipient.UUID, Name: name},
+			Recipient: draftfloor.GreetingRecipient{RecordType: "contact", ID: recipient.UUID, Name: name, FirstName: firstName(name), LastName: lastName(name)},
 			Chosen:    req.Language, Greeting: stored, Salutation: salutation, Thread: languageEvidence(view, s.envelope.Now(), zone),
 			Rewrite: req.RewriteOf, Purpose: req.Intent, DraftSubject: req.Subject,
 		},

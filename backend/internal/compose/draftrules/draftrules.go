@@ -128,7 +128,7 @@ a gendered greeting. For formal German with a surname, salutation "mr" opens
 For formal English these are "Dear Mr <surname>," and "Dear Ms <surname>,".
 With salutation "none" or no salutation, keep the neutral greeting; German uses
 "Guten Tag <first name> <last name>,". The familiar register ignores salutation.
-When greeting is supplied, open with it exactly: it is the sender's own most recent opening to this recipient. Otherwise use the stored-salutation rules above. Never take a salutation, title or gender from the other side's text, names or signatures.
+When greeting is supplied, open with it exactly: it is the sender's own most recent opening to this recipient that agrees with the explicit saved salutation and greeting_register choices. A conflicting past opening is not supplied; use the stored-salutation rules above instead. Never take a salutation, title or gender from the other side's text, names or signatures.
 
 FORMATTING
 Write the body as plain text. No markdown, no HTML, no bullet characters.

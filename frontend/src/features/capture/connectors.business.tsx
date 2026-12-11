@@ -27,6 +27,7 @@ import {
   useFlowHeldBy,
   useSetUpFocus,
 } from "./connectors.addchannel";
+import { ACCOUNT_STEP } from "./connectors.addchannel.model";
 import {
   type BusinessAccount,
   type BusinessProvider,
@@ -76,6 +77,8 @@ import {
   ConversationHandlingDialog,
   type PlanAccount,
   planOpener,
+  useHandlingFact,
+  withHandling,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { MessagingRowMenu } from "./connectors.rowmenu";
@@ -156,20 +159,16 @@ function BusinessAccountsBody({
     void qc.invalidateQueries({ queryKey });
   };
   const card = PROVIDER_CARD[provider];
-  // The guided steps check the account again; a reader who may not connect
-  // gets the static guide with the values to copy.
-  // The guided steps take an account's saved credentials as checked, so an
-  // account whose credentials were refused gets the plain guide.
+  // The guided steps ask the network again. A reader who may not connect, or
+  // an account whose credentials were refused, gets the static guide to copy.
   const openSetup = (account: BusinessAccount) => {
     if (!canConnect || !canChange || account.status === "reauth_required") {
       setSettingUp(account);
       return;
     }
     setUpFocus.opened();
-    flow.open(PROVIDER_CHANNEL[provider], {
-      step: "webhook",
-      account: account.id,
-    });
+    const channel = PROVIDER_CHANNEL[provider];
+    flow.open(channel, { step: ACCOUNT_STEP[channel], account: account.id });
   };
   const Mark = card.mark;
   return (
@@ -385,6 +384,7 @@ function BusinessAccountRow({
     menuLabel,
   );
   const [checking, setChecking] = useState(false);
+  const handling = useHandlingFact(account.id, onPlan !== undefined);
   let action: ReactNode;
   if (credentialsFirst) {
     action = (
@@ -408,12 +408,15 @@ function BusinessAccountRow({
         mark={mark}
         name={account.name}
         status={{ tone: status.tone, label: t(status.label) }}
-        facts={t("sharedMailboxes.readBy", {
-          team: teamName,
-          visibility: t(
-            labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
-          ),
-        })}
+        facts={withHandling(
+          t("sharedMailboxes.readBy", {
+            team: teamName,
+            visibility: t(
+              labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
+            ),
+          }),
+          handling,
+        )}
         reason={progressReason(
           businessAccountProgressLines(account, t, date, health),
         )}

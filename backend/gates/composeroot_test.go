@@ -35,8 +35,9 @@ import (
 const composeRootDir = "internal/compose"
 
 // Lower a ceiling whenever a change moves code out. A branch that grows a
-// measure raises its ceiling by at least the growth, with the reason. Two such
-// branches then edit the same line, and git stops the second at a conflict.
+// measure raises its ceiling by at least the growth and ends the reason on
+// the line directly above it. Two such branches then edit the same lines in
+// different ways, and git stops the second at a conflict.
 //
 // The ceilings below hold develop and main together: each side's additions
 // stayed under its own ceilings, and the two sets of additions sum to these.
@@ -62,7 +63,9 @@ const (
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
 	// Reader greeting selection binds the scoped activity store to the installation database.
-	composeRootProductionFiles = 1_407
+	// Raised by 1 for the seam that gives "Try again now" and "Cancel sending" the
+	// delivery job insert path the staging seam already binds.
+	composeRootProductionFiles = 1_408
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -95,7 +98,9 @@ const (
 	// unexported job worker.
 	// Raised by 1 for the deal owner hand-over cases.
 	// Greeting and reader-language cases exercise private Server factories and wiring.
-	composeRootTestFiles = 1_947
+	// Raised by 1 for the job registry cases of the read-only period, which read
+	// the unexported registry.
+	composeRootTestFiles = 1_948
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -247,7 +252,14 @@ const (
 	// Raised by 1 for the shared mailbox file import's upload ceiling.
 	// Raised by 5 for the deal status seam handing the committee's coverage
 	// risks to the verdict driver beside its seats.
-	composeRootProductionLines = 234_626
+	// Raised by 65 for the seam behind "Try again now" and "Cancel sending".
+	// The opening reader binds saved choices and validation names to the private draft seams.
+	// Raised by 10 for "Try again now" queueing a fresh attempt when a delivery's job is gone.
+	// Raised by 9 for the mail pre-flight the integration lane drives a reopened draft's mailbox through.
+	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
+	// Raised by 15 for the capture pause a lapsed license's read-only period lets run.
+	// Raised by 11 for the history requests binding their mailbox once before validation, estimate and start.
+	composeRootProductionLines = 234_750
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -329,7 +341,10 @@ const (
 	// Raised by 54 for the take-over refusal that names why the mail is not
 	// read, which drives the unexported take-over handler and refusal.
 	// Real reader-cache and greeting cases exercise the private composition.
-	composeRootTestLines = 370_228
+	// Saved greeting choices are checked against the sender’s own private mail.
+	// Raised by 9 for the business reply recheck's cases in the resolver's translation table.
+	// Raised by 55 for the job registry cases of the read-only period.
+	composeRootTestLines = 370_328
 )
 
 // A read under these floors stopped early or read the wrong place, and would
@@ -408,11 +423,12 @@ func TestTheRootComposePackageGrowsOnlyByItsOwnRaise(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read this gate at %s: %v", base, err)
 	}
-	was, err := intConstantsIn(source)
+	was, err := declaredConstantsIn(source)
 	if err != nil {
 		t.Fatalf("read the ceilings at %s: %v", base, err)
 	}
-	for _, finding := range unraisedGrowth(before, measureComposeRoot(t, composeRootDir), was, composeRootCeilings()) {
+	is := readDeclaredConstants(t, "gates/composeroot_test.go")
+	for _, finding := range unraisedGrowth(before, measureComposeRoot(t, composeRootDir), was, is) {
 		t.Error(finding)
 	}
 }
@@ -428,7 +444,7 @@ func composeRootCeilings() map[string]int {
 
 // unraisedGrowth names each measure that grew by more than its ceiling rose,
 // both counted from the merge base.
-func unraisedGrowth(before, now composeRootSize, was, is map[string]int) []string {
+func unraisedGrowth(before, now composeRootSize, was, is map[string]declaredConstant) []string {
 	var findings []string
 	for _, measure := range composeRootMeasures {
 		growth := measure.of(now) - measure.of(before)
@@ -441,23 +457,60 @@ func unraisedGrowth(before, now composeRootSize, was, is map[string]int) []strin
 				"pays for %d more %s with cannot be read", measure.constant, growth, measure.what))
 			continue
 		}
-		if raise := is[measure.constant] - old; raise < growth {
+		raise := is[measure.constant].value - old.value
+		switch {
+		case raise < growth:
 			findings = append(findings, fmt.Sprintf("this branch adds %d %s to the root compose package and "+
 				"raises %s by %d. Raise it by at least %d with the reason, so a branch that also grows the "+
 				"package meets this one in a merge conflict, not on main", growth, measure.what, measure.constant,
 				raise, growth))
+		case is[measure.constant].reason == old.reason:
+			findings = append(findings, fmt.Sprintf("this branch raises %s by %d and leaves the comment line "+
+				"directly above it as it was. End the reason there: two branches that raise it by the same "+
+				"amount make the same edit, and git merges that edit with no conflict", measure.constant, raise))
 		}
 	}
 	return findings
 }
 
-// intConstantsIn reads every integer constant a Go source file declares.
-func intConstantsIn(source []byte) (map[string]int, error) {
-	file, err := parser.ParseFile(token.NewFileSet(), "", source, parser.SkipObjectResolution)
+// declaredConstant is an integer constant as its source writes it. reason is
+// the comment line directly above it: a reason written anywhere else in the
+// block lets two same-sized raises merge with no conflict.
+type declaredConstant struct {
+	value  int
+	reason string
+}
+
+// lineAbove answers the comment line directly above a constant, or "" when
+// the line above holds none.
+func lineAbove(spec *ast.ValueSpec) string {
+	if spec.Doc == nil {
+		return ""
+	}
+	return spec.Doc.List[len(spec.Doc.List)-1].Text
+}
+
+// readDeclaredConstants reads the integer constants of a file in this module.
+func readDeclaredConstants(t *testing.T, path string) map[string]declaredConstant {
+	t.Helper()
+	source, err := gatekit.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	constants, err := declaredConstantsIn(source)
+	if err != nil {
+		t.Fatalf("read the constants of %s: %v", path, err)
+	}
+	return constants
+}
+
+// declaredConstantsIn reads every integer constant a Go source file declares.
+func declaredConstantsIn(source []byte) (map[string]declaredConstant, error) {
+	file, err := parser.ParseFile(token.NewFileSet(), "", source, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
 		return nil, err
 	}
-	constants := map[string]int{}
+	constants := map[string]declaredConstant{}
 	for _, decl := range file.Decls {
 		group, ok := decl.(*ast.GenDecl)
 		if !ok || group.Tok != token.CONST {
@@ -477,7 +530,7 @@ func intConstantsIn(source []byte) (map[string]int, error) {
 				if err != nil {
 					return nil, fmt.Errorf("read %s: %w", name.Name, err)
 				}
-				constants[name.Name] = int(number)
+				constants[name.Name] = declaredConstant{value: int(number), reason: lineAbove(value)}
 			}
 		}
 	}
@@ -665,25 +718,30 @@ func TestAComposeRootReadThatStopsEarlyIsShort(t *testing.T) {
 // A branch pays for what it adds, and only for that: shrinking needs no raise.
 func TestRootComposeGrowthNeedsARaiseOfItsOwnSize(t *testing.T) {
 	t.Parallel()
-	raisedBy := func(lines int) map[string]int {
-		is := composeRootCeilings()
-		is["composeRootTestLines"] += lines
-		return is
+	declared := func(lines int, reason string) map[string]declaredConstant {
+		ceilings := map[string]declaredConstant{}
+		for constant, ceiling := range composeRootCeilings() {
+			ceilings[constant] = declaredConstant{value: ceiling, reason: "the base's reasons"}
+		}
+		ceilings["composeRootTestLines"] = declaredConstant{ceilings["composeRootTestLines"].value + lines, reason}
+		return ceilings
 	}
+	base := declared(0, "the base's reasons")
 	before := composeRootSize{productionLines: 50, testLines: 100}
 	grown := composeRootSize{productionLines: 50, testLines: 106}
 	for _, tc := range []struct {
 		name     string
 		now      composeRootSize
-		was      map[string]int
-		is       map[string]int
+		was      map[string]declaredConstant
+		is       map[string]declaredConstant
 		findings int
 	}{
-		{"growth that spends the slack", grown, composeRootCeilings(), raisedBy(0), 1},
-		{"a raise short of the growth", grown, composeRootCeilings(), raisedBy(5), 1},
-		{"a raise of the growth", grown, composeRootCeilings(), raisedBy(6), 0},
-		{"a shrink with no raise", composeRootSize{productionLines: 50, testLines: 90}, composeRootCeilings(), raisedBy(0), 0},
-		{"a base that declares no ceiling", grown, map[string]int{}, raisedBy(6), 1},
+		{"growth that spends the slack", grown, base, declared(0, "the base's reasons"), 1},
+		{"a raise short of the growth", grown, base, declared(5, "six lines"), 1},
+		{"a raise of the growth with its reason", grown, base, declared(6, "six lines"), 0},
+		{"a raise of the growth with no reason", grown, base, declared(6, "the base's reasons"), 1},
+		{"a shrink with no raise", composeRootSize{productionLines: 50, testLines: 90}, base, declared(0, "the base's reasons"), 0},
+		{"a base that declares no ceiling", grown, map[string]declaredConstant{}, declared(6, "six lines"), 1},
 	} {
 		if got := unraisedGrowth(before, tc.now, tc.was, tc.is); len(got) != tc.findings {
 			t.Errorf("%s: got findings %q, want %d", tc.name, got, tc.findings)
@@ -695,17 +753,10 @@ func TestRootComposeGrowthNeedsARaiseOfItsOwnSize(t *testing.T) {
 // every ceiling this build holds, at the value it holds.
 func TestTheCeilingReaderFindsEveryRootComposeCeiling(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile("gates/composeroot_test.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	read, err := intConstantsIn(source)
-	if err != nil {
-		t.Fatal(err)
-	}
+	read := readDeclaredConstants(t, "gates/composeroot_test.go")
 	for constant, ceiling := range composeRootCeilings() {
-		if got, ok := read[constant]; !ok || got != ceiling {
-			t.Errorf("read %s as %d (found %v), want %d", constant, got, ok, ceiling)
+		if got, ok := read[constant]; !ok || got.value != ceiling || got.reason == "" {
+			t.Errorf("read %s as %d with reason %q (found %v), want %d with its reason", constant, got.value, got.reason, ok, ceiling)
 		}
 	}
 }

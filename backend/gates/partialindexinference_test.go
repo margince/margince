@@ -20,7 +20,6 @@ package gates
 // both.
 
 import (
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -337,12 +336,29 @@ type upsertStatement struct {
 // catalog, a statement that was correct when it ran would read as a mismatch.
 func everyUpsertInTheTree(t *testing.T) ([]upsertStatement, int) {
 	t.Helper()
+	census := upsertCensus(t)
+	return census.statements, census.read
+}
+
+// upsertRead is everyUpsertInTheTree's answer, which two gates read.
+type upsertRead struct {
+	statements []upsertStatement
+	read       int
+}
+
+var upsertCensus = onceForTheRun(func(t testing.TB) upsertRead {
+	statements, read := readEveryUpsert(t)
+	return upsertRead{statements: slices.Clip(statements), read: read}
+})
+
+func readEveryUpsert(t testing.TB) ([]upsertStatement, int) {
+	t.Helper()
 	root := gatekit.ModuleRoot(t)
 	// Absolute, unlike root: the .sql walk compares paths across the module
 	// boundary. It reads no Go, so the parse cache never sees this spelling.
 	tree := absolutePath(t, filepath.Join(root, ".."))
 	var found []upsertStatement
-	goFiles := goSourceFiles(t, filepath.Join(root, ".."))
+	goFiles := sourceFilesEndingIn(t, ".go")
 	for _, path := range goFiles {
 		src, err := gatekit.ReadText(path)
 		if err != nil {
@@ -372,26 +388,17 @@ func everyUpsertInTheTree(t *testing.T) ([]upsertStatement, int) {
 // apiece. A script is not parsed into statements: an upsert's INSERT and its ON
 // CONFLICT sit together, so matching the pair within the file finds them without a
 // parser, and a file holding several is covered by the first mismatch it carries.
-func sqlScriptsBelow(t *testing.T, tree, root string) []upsertStatement {
+func sqlScriptsBelow(t testing.TB, tree, root string) []upsertStatement {
 	t.Helper()
 	migrations := absolutePath(t, filepath.Join(root, "migrations"))
 	var found []upsertStatement
-	err := gatekit.WalkDir(tree, func(path string, entry os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if entry.IsDir() {
-			if entry.Name() == "node_modules" || entry.Name() == ".git" || path == migrations {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !strings.HasSuffix(path, ".sql") {
-			return nil
+	for _, path := range sourceFilesEndingIn(t, ".sql") {
+		if gatekit.Under(absolutePath(t, path), migrations) {
+			continue
 		}
 		body, err := gatekit.ReadText(path)
 		if err != nil {
-			return err
+			t.Fatalf("reading %s: %v", path, err)
 		}
 		rel := relativeToTree(t, tree, path)
 		// Each INSERT begins a statement; the slice runs to the next one, so an ON
@@ -405,10 +412,6 @@ func sqlScriptsBelow(t *testing.T, tree, root string) []upsertStatement {
 			}
 			found = append(found, upsertStatement{where: rel, sql: text[start[0]:end]})
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("walking the tree for .sql files: %v", err)
 	}
 	if len(found) == 0 {
 		t.Fatal("no INSERT found in any .sql script outside the migrations — scripts/seed-dev.sql " +
@@ -417,7 +420,7 @@ func sqlScriptsBelow(t *testing.T, tree, root string) []upsertStatement {
 	return found
 }
 
-func relativeToTree(t *testing.T, tree, path string) string {
+func relativeToTree(t testing.TB, tree, path string) string {
 	t.Helper()
 	rel, err := filepath.Rel(tree, absolutePath(t, path))
 	if err != nil {
@@ -426,7 +429,7 @@ func relativeToTree(t *testing.T, tree, path string) string {
 	return rel
 }
 
-func absolutePath(t *testing.T, path string) string {
+func absolutePath(t testing.TB, path string) string {
 	t.Helper()
 	abs, err := filepath.Abs(path)
 	if err != nil {
