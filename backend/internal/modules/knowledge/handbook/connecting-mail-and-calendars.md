@@ -228,7 +228,7 @@ Use the company bot when customers write to the bot. Link a Telegram Business ac
 | The customer writes to | the company bot | a colleague's own Telegram account |
 | You set up | a BotFather token, through **Set up** on the **Telegram bot** row | the company bot first, then the owner links it in Telegram, then an administrator approves |
 | Who reads the messages | everyone who can see the contact | the team you choose (**Held**), or as the contact is shared (**Shared**) |
-| Replying | from Margince, once the contact wrote first | in the Telegram app only |
+| Replying | from Margince, once the contact wrote first | from Margince by the reader team, within 24 hours of the customer's last message, if the owner lets the bot reply |
 
 **Add customer channel** takes you through either setup step by step and ends with a test message: see [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
 Also called: Telegram bot or Telegram Business, which Telegram, two Telegram setups.
@@ -283,7 +283,7 @@ To capture a company's Telegram Business account, connect the company's bot in M
 6. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
 Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. If the owner allows it, the reader team can reply from Margince up to 24 hours after the customer writes. In the owner's Telegram, such a reply shows the bot's name next to it.
 
-A waiting account is saved and audited but keeps no messages; a first approval makes it **Held**, read only by the team you chose. Check with the owner which chats they selected before you approve. Some changes under **Chat Automation** return the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
+A waiting account is saved and audited but keeps no messages; a first approval makes it **Held**, read only by the team you chose. Check with the owner which chats they selected before you approve. Any change under **Chat Automation**, even to its chats or reply right, means **Waiting for approval**; turning the bot off means **Disconnected**. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
 Also called: Telegram Business bot, approve a Telegram account, connect a business account.
 
 ### Who reads a Telegram Business account's messages?

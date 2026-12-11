@@ -53,7 +53,7 @@ describe("the stage of a library tile", () => {
         <AttachmentTile
           file={{
             ...file("zalo_oa"),
-            filename: "Photo 2026-12-11 08-45.jpg",
+            filename: "Photo 2026-12-11 08-45-30.jpg",
             category: "message_attachment",
             content_type: "image/jpeg",
             ...overrides,

@@ -28,7 +28,7 @@ function chatFile(overrides: Partial<Attachment>): Attachment {
     id: "photo.png",
     entity_type: "contact",
     entity_id: "c-1",
-    filename: "Photo 2026-12-11 08-45.jpg",
+    filename: "Photo 2026-12-11 08-45-30.jpg",
     category: "message_attachment",
     content_type: "image/jpeg",
     source: "zalo_oa",
@@ -51,7 +51,7 @@ export const ChatFiles: Story = {
         <AttachmentTile
           file={chatFile({
             id: "kept-by-name",
-            filename: "Photo 2026-12-10 17-02.jpg",
+            filename: "Photo 2026-12-10 17-02-11.jpg",
             bytes_withheld: true,
           })}
         />

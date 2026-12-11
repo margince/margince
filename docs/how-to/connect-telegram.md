@@ -240,9 +240,9 @@ the handbook page. This section is for those who run Margince.
   the customer; `connector.AllowChannelSend` decides. A refusal answers `422` with `business_reply_not_reader`,
   `_needs_human`, `_no_reply_right` (the owner did not let the bot reply), `_window_closed` or `_account_offline`. A
   forward kept under its source key answers `conversation_capture_only`. An agent's staging check refuses it the same way.
-- The account sends one kind of message into a thread: a question to a confirmed
+- Besides a reply from the reader team, the account sends a question into a thread: it asks a confirmed
   member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply. A refused credential is shown as needing a new connection.
-  `connector.AllowChannelSend` allows that and nothing else.
+  `connector.AllowChannelSend` decides both kinds.
 - An edit changes the text of the filed message. A delete in Telegram removes nothing on a company account, because
   every member of that team may delete there. A delete that comes in before the message is noted, so a copy that
   comes in after it is not filed.

@@ -20,11 +20,13 @@ func withMessageFiles(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 	if len(messages) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `SELECT at.entity_id, at.id, at.filename, at.byte_size, at.content_type
+	// A file kept by name only says so, as on a mail. Then no picture or player
+	// is drawn for bytes the server will not serve.
+	rows, err := tx.Query(ctx, `SELECT at.entity_id, at.id, at.filename, at.byte_size, at.content_type, at.bytes_withheld, at.checksum IS NOT NULL
 	 FROM attachment at JOIN activity a ON a.id = at.entity_id
-	 WHERE at.entity_type = 'activity' AND at.entity_id = ANY($1) AND at.archived_at IS NULL
+	 WHERE at.entity_type = 'activity' AND at.entity_id = ANY(@messages) AND at.archived_at IS NULL
 	   AND a.restricted_at IS NULL AND `+arrivedWithMessage("at")+`
-	 ORDER BY at.entity_id, at.id`, messages)
+	 ORDER BY at.entity_id, at.id`, pgx.StrictNamedArgs{"messages": messages})
 	if err != nil {
 		return fmt.Errorf("activities: reading the files of a page of chat messages: %w", err)
 	}
@@ -32,9 +34,13 @@ func withMessageFiles(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 	for rows.Next() {
 		var activityID ids.UUID
 		var file crmcontracts.EmailAttachmentSummary
-		if err := rows.Scan(&activityID, &file.Id, &file.Filename, &file.ByteSize, &file.ContentType); err != nil {
+		var withheld, fingerprinted bool
+		if err := rows.Scan(&activityID, &file.Id, &file.Filename, &file.ByteSize, &file.ContentType, &withheld, &fingerprinted); err != nil {
 			rows.Close()
 			return fmt.Errorf("activities: reading the files of a page of chat messages: %w", err)
+		}
+		if withheld {
+			file.BytesWithheld, file.WithheldReason = &withheld, withheldReason(fingerprinted)
 		}
 		files[activityID] = append(files[activityID], file)
 	}

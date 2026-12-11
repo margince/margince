@@ -110,7 +110,7 @@ Also called: connect Zalo OA, Zalo customer chat.
 ### How do I check that setup worked?
 To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
 
-For a Zalo OA, also send a photo and a file each way. The test message steps pass on text alone, so they cannot tell that a photo or file event is off. A photo shows under its message, a voice message has a button to start it, and any other file is a card you can open. A photo or voice message comes with no name. Margince names it by its kind and the time it was sent, such as *Photo 2026-12-11 08-45*. On the **Documents** tab a photo shows as a small picture.
+For a Zalo OA, also send a photo and a file each way. The test message steps pass on text alone, so they cannot tell that a photo or file event is off. Each file should show under its message, as the next answers describe.
 
 Repeat with a customer already in Margince. **Waiting for first message** means no message has arrived, and the row says how to send a test message. **Capturing** means an event reached Margince, not that every message did. The row then shows **Last event received** with its date. That event may be a WhatsApp reaction, which Margince does not file, so check **History** for the message itself. Check with teammates inside and outside the reader team too.
 
@@ -166,6 +166,10 @@ Also called: bot reply refused, held channel reply, Telegram reply blocked.
 
 ### Which messages and files are kept?
 WhatsApp and Zalo capture supported customer messages and native-app replies. Photos and files are downloaded within the capture limits; a missing file or one over the size limit leaves a notice beside the message. Content the provider cannot read here can appear as a file note. Group chats and old-chat imports are outside these capture steps. Check the file types your team uses during setup.
+
+A photo shows under its message, a voice message has a button to start it, and any other file is a card you can open. If your browser cannot start a voice message, it is a card too.
+
+A photo or voice message comes with no name. Margince names it by its kind and the second it was sent, in the **Company time zone**, such as `Photo 2026-12-11 08-45-30.jpg`. A later file in the same message adds its place, such as `(2)`, before the dot. On the **Documents** tab a photo shows as a small picture.
 Also called: WhatsApp photos, Zalo documents, missing attachment.
 
 ### How does a message find an existing customer?

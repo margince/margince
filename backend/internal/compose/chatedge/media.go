@@ -54,6 +54,9 @@ type MediaRef struct {
 	Ordinal int
 	// Name and DeclaredType are the sender's claims. Neither is trusted.
 	Name, DeclaredType string
+	// Kind is the network's word for the file, such as image, audio or
+	// sticker. It only names a file the sender left unnamed.
+	Kind string
 	// Download fetches up to limit bytes for the connection. It returns a
 	// Refusal for a failure repeating cannot cure and any other error for one
 	// that may pass.
@@ -114,7 +117,7 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 			sniffed := extension.SniffContentType(body)
 			msg.Parts = append(msg.Parts, connector.Part{
 				Ordinal:      ref.Ordinal,
-				Filename:     partName(ref, sniffed, msg.OccurredAt, zone),
+				Filename:     partName(ref, sniffed, msg.OccurredAt, zone, i+1),
 				ContentType:  sniffed,
 				DeclaredType: extension.DeclaredTypeDisagreement(ref.DeclaredType, sniffed),
 				Body:         body,

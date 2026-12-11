@@ -3,8 +3,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 /* A photo is shown, not named, at a size the thread can hold. */
 .message-file-picture {
@@ -13,6 +13,11 @@
   border: 1px solid var(--borderSubtle);
   border-radius: var(--r-sm);
   overflow: hidden;
+}
+/* The ring a FileChip draws, so a keyboard reader sees which photo is next. */
+.message-file-picture:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 .message-file-picture img {
   display: block;

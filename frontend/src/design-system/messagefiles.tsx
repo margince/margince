@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useState } from "react";
 import type { components } from "../api/schema";
 import { formatBytes } from "../format/format";
-import { useLocale } from "../i18n";
+import { useLocale, useT } from "../i18n";
 import { attachmentHref } from "../lib/attachmentlink";
 import { FileChip, useStoredFileClick } from "./filechip";
 import "./messagefiles.css";
@@ -17,6 +18,21 @@ const PICTURE_TYPES: ReadonlySet<string> = new Set([
   "image/png",
   "image/gif",
   "image/webp",
+]);
+
+// Voice formats a browser's player can start. A phone's AMR voice note is not
+// one, so it stays a card to save.
+const PLAYABLE_TYPES: ReadonlySet<string> = new Set([
+  "audio/aac",
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/x-m4a",
+  "audio/ogg",
+  "audio/opus",
+  "audio/wav",
+  "audio/wave",
+  "audio/webm",
+  "application/ogg",
 ]);
 
 /** Whether a stored file of `type` is a picture an <img> may draw. */
@@ -40,57 +56,78 @@ export function isFilePlaceholder(body: string): boolean {
 export function MessageFiles({
   files,
 }: Readonly<{ files: readonly MessageFile[] }>) {
-  const { locale } = useLocale();
   return (
     <span className="message-files">
-      {files.map((file) => {
-        const href = attachmentHref(file.id);
-        const type = file.content_type ?? "";
-        if (PICTURE_TYPES.has(type)) {
-          return (
-            <MessagePicture
-              key={file.id}
-              href={href}
-              filename={file.filename}
-            />
-          );
-        }
-        if (type.startsWith("audio/")) {
-          return (
-            // biome-ignore lint/a11y/useMediaCaption: a chat network sends a voice note with no transcript to caption.
-            <audio
-              key={file.id}
-              className="message-file-audio"
-              controls
-              preload="none"
-              src={href}
-              aria-label={file.filename}
-            />
-          );
-        }
-        return (
-          <FileChip
-            key={file.id}
-            href={href}
-            filename={file.filename}
-            size={
-              file.byte_size == null
-                ? undefined
-                : formatBytes(file.byte_size, locale)
-            }
-          />
-        );
-      })}
+      {files.map((file) => (
+        <ChatFile key={file.id} file={file} />
+      ))}
     </span>
   );
 }
 
-// A photo opens as a FileChip does: the preview where it can draw the kind.
+// A picture or player that cannot load its bytes falls back to the card, so
+// the file can still be saved by name.
+function ChatFile({ file }: Readonly<{ file: MessageFile }>) {
+  const { locale } = useLocale();
+  const t = useT();
+  const [unloadable, setUnloadable] = useState(false);
+  const href = attachmentHref(file.id);
+  const type = file.content_type ?? "";
+  const size =
+    file.byte_size == null ? undefined : formatBytes(file.byte_size, locale);
+  if (file.bytes_withheld) {
+    return (
+      <FileChip
+        withheld={t(
+          file.withheld_reason === "not_addressed"
+            ? "email.detail.attachmentNotAddressed"
+            : "email.detail.attachmentWithheld",
+        )}
+        filename={file.filename}
+        size={size}
+      />
+    );
+  }
+  if (!unloadable && PICTURE_TYPES.has(type)) {
+    return (
+      <MessagePicture
+        href={href}
+        filename={file.filename}
+        type={type}
+        onUnloadable={() => setUnloadable(true)}
+      />
+    );
+  }
+  if (!unloadable && PLAYABLE_TYPES.has(type)) {
+    return (
+      // biome-ignore lint/a11y/useMediaCaption: a chat network sends a voice note with no transcript to caption.
+      <audio
+        className="message-file-audio"
+        controls
+        preload="none"
+        src={href}
+        aria-label={file.filename}
+        onError={() => setUnloadable(true)}
+      />
+    );
+  }
+  return <FileChip href={href} filename={file.filename} size={size} />;
+}
+
+// A photo opens as a FileChip does, in the preview. Its stored type decides
+// the preview, so a photo sent without an extension still opens there.
 function MessagePicture({
   href,
   filename,
-}: Readonly<{ href: string; filename: string }>) {
-  const onClick = useStoredFileClick(href, filename);
+  type,
+  onUnloadable,
+}: Readonly<{
+  href: string;
+  filename: string;
+  type: string;
+  onUnloadable: () => void;
+}>) {
+  const onClick = useStoredFileClick(href, filename, type);
   return (
     <a
       className="message-file-picture"
@@ -98,7 +135,7 @@ function MessagePicture({
       download={filename}
       onClick={onClick}
     >
-      <img src={href} alt={filename} loading="lazy" />
+      <img src={href} alt={filename} loading="lazy" onError={onUnloadable} />
     </a>
   );
 }
