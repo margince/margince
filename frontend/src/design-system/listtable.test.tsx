@@ -127,6 +127,27 @@ describe("the Sort step", () => {
     expect(menu.queryByRole("radio", { name: "Region" })).toBeNull();
   });
 
+  it("names an order the header does not say, beside the header's own name", async () => {
+    const user = userEvent.setup();
+    const labelled = columns.map((column) =>
+      column.key === "value" ? { ...column, sortLabel: "Due day" } : column,
+    );
+    render(
+      <ListTable
+        rows={testRows(1)}
+        columns={labelled}
+        rowKey={(row) => row.id}
+        unit="rows"
+        sort={{ value: "", onChange: () => {} }}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Sort by Value" }),
+    ).toHaveAccessibleDescription("Due day");
+    await openViewStep(user, "Sort");
+    expect(sortMenu().getByRole("radio", { name: "Due day" })).toBeTruthy();
+  });
+
   it("still offers a column the reader has hidden", async () => {
     const user = userEvent.setup();
     render(

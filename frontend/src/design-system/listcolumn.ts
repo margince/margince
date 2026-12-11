@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ColumnKind } from "./listtable.sizes";
 
 /** A phone-only column needs a phone place, or it would never be drawn. */
 type PhonePlacement =
@@ -27,6 +28,8 @@ export type ListColumn<Row> = PhonePlacement & {
    * offering a control that would silently do nothing.
    */
   sort?: string;
+  /** What the sort orders by, where the header alone does not say it. */
+  sortLabel?: string;
   /** Right-aligns, and makes the first sort click descending. */
   numeric?: boolean;
   /**
@@ -46,16 +49,7 @@ export type ListColumn<Row> = PhonePlacement & {
    * a name's length is wasted, and an email tells rows apart, so it grows first.
    * `longName` is an identity whose names run long, such as a deal's title.
    */
-  holds?:
-    | "date"
-    | "flaggedDate"
-    | "signal"
-    | "colleague"
-    | "score"
-    | "email"
-    | "phone"
-    | "tags"
-    | "longName";
+  holds?: ColumnKind;
   /** Starts unticked in the Display menu: offered rather than drawn. */
   initiallyHidden?: boolean;
   /**

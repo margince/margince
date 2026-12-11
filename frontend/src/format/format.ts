@@ -374,7 +374,7 @@ function byteScale(bytes: number): [number, "byte" | "kilobyte" | "megabyte"] {
   return [bytes, "byte"];
 }
 
-// Response times and timers measure elapsed duration; record ages use formatAge.
+// Response times and timers measure elapsed duration; record ages use ageParts.
 export function formatDuration(ms: number, locale: Locale): string {
   const days = Math.floor(ms / 86_400_000);
   const hours = Math.floor((ms % 86_400_000) / 3_600_000);
@@ -430,16 +430,6 @@ export function formatAgeParts(age: AgeParts, locale: Locale): string {
     unit: age.unit,
     unitDisplay: "narrow",
   }).format(age.count);
-}
-
-/** Age on the record calendar, retaining hours for events earlier today. */
-export function formatAge(
-  at: string,
-  now: number,
-  locale: Locale,
-  zone: string,
-): string {
-  return formatAgeParts(ageParts(at, now, zone), locale);
 }
 
 export {

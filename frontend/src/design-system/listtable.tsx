@@ -28,7 +28,7 @@ import {
   narrowedBy,
   type QueryDials,
   searchedFor,
-  sortedColumn,
+  sortedBy,
   sortOptionsOf,
 } from "./listtable.query";
 import { crowdedOut } from "./listtable.sizes";
@@ -339,13 +339,7 @@ export function ListTable<Row>({
         noRows,
         bodyOwnsPaging,
         bodyCount,
-        tallyOf(
-          onScreen,
-          unit,
-          countScope,
-          sortedColumn(columns, sort),
-          pending,
-        ),
+        tallyOf(onScreen, unit, countScope, sortedBy(columns, sort), pending),
       )}
       holdCount={holdsCount(bodyOwnsPaging, pending, dials, rows.length)}
       action={action}

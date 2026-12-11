@@ -119,6 +119,12 @@ describe("the lead table's columns", () => {
     expect(screen.getByTestId("cell").textContent).toBe("New");
   });
 
+  it("order the signal by the next step's due day, and say so", () => {
+    const column = renderCell("nextTask");
+    expect(column.sort).toBe("next_task_due_at");
+    expect(column.sortLabel).toBe(englishCopy["lead.signalSort"]);
+  });
+
   it("give the company a column of its own, sorted by the company the server holds", () => {
     const column = renderCell("company");
     expect(column.sort).toBe("company_name");

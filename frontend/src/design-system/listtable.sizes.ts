@@ -25,25 +25,7 @@ export type ColumnSize = Readonly<{
 
 // The minimums let the seven default columns of Contacts or Companies, German
 // headers included, fit a 1024px window with the rail folded and a scrollbar.
-const COLUMN_SIZES: Readonly<
-  Record<
-    | "identity"
-    | "longName"
-    | "numeric"
-    | "date"
-    | "flaggedDate"
-    | "signal"
-    | "colleague"
-    | "score"
-    | "email"
-    | "phone"
-    | "tags"
-    | "standard"
-    | "verbs"
-    | "menu",
-    ColumnSize
-  >
-> = {
+const COLUMN_SIZES = {
   identity: { share: 2.4, min: 180, first: 400 },
   // A deal's title, "Kraftwerk-solutions 22 – Expansion EMEA", read whole.
   longName: { share: 2.4, min: 280, first: 440 },
@@ -72,7 +54,16 @@ const COLUMN_SIZES: Readonly<
   verbs: { share: null, min: 320 },
   // The 32px "…" square inside the cell's 12px padding either side.
   menu: { share: null, min: 56 },
-};
+} as const satisfies Readonly<Record<string, ColumnSize>>;
+
+/**
+ * A value a column `holds`, where that sets its width. The other kinds follow
+ * from a column's flags: `fixed`, `numeric`, `verbs`, or none.
+ */
+export type ColumnKind = Exclude<
+  keyof typeof COLUMN_SIZES,
+  "identity" | "numeric" | "standard" | "verbs" | "menu"
+>;
 
 /** The column flags that decide a column's size. */
 export type SizedColumn = Readonly<{
@@ -80,16 +71,7 @@ export type SizedColumn = Readonly<{
   fixed?: boolean;
   numeric?: boolean;
   verbs?: boolean | "menu";
-  holds?:
-    | "date"
-    | "flaggedDate"
-    | "signal"
-    | "colleague"
-    | "score"
-    | "email"
-    | "phone"
-    | "tags"
-    | "longName";
+  holds?: ColumnKind;
   initiallyHidden?: boolean;
   narrowHidden?: boolean;
 }>;

@@ -181,7 +181,7 @@ export function signalColumn<Row>(
   t: Translate,
   recordZone: string,
   decide: (row: Row, now: number, zone: string) => RowSignal | null,
-  column: Readonly<{ key: string; sort?: string }>,
+  column: Readonly<{ key: string; sort?: string; sortLabel?: string }>,
 ): ListColumn<Row> {
   return {
     ...column,

@@ -6510,6 +6510,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.score": "Score",
   "lead.status": "Status",
   "lead.nextTask": "Nächster Schritt",
+  "lead.signalSort": "Fälligkeit des nächsten Schritts",
   "lead.openTaskCount_one": "{count} offene Aufgabe",
   "lead.openTaskCount_other": "{count} offene Aufgaben",
   "lead.noNextTask": "Kein nächster Schritt",

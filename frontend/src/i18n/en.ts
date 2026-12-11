@@ -6414,6 +6414,7 @@ export const en = {
   "lead.score": "Score",
   "lead.status": "Status",
   "lead.nextTask": "Next step",
+  "lead.signalSort": "Next step due",
   "lead.openTaskCount_one": "{count} open task",
   "lead.openTaskCount_other": "{count} open tasks",
   "lead.noNextTask": "No next step",

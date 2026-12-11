@@ -138,6 +138,8 @@ export function HeaderCell<Row>({
         type="button"
         className={`lt-sort${state ? " on" : ""}`}
         aria-label={t("table.sortBy", { column: column.header })}
+        // A description, not the name: the name keeps the words on screen.
+        title={column.sortLabel}
         tabIndex={tabStop ? 0 : -1}
         onFocus={onStop}
         onKeyDown={walkHeaders}

@@ -111,7 +111,10 @@ export function leadColumns(
       // The SLA, the next step and the last touch, the most pressing first.
       ...signalColumn<Lead>(t, recordZone, leadSignal, {
         key: "nextTask",
+        // The reply deadline has no sort of its own, so the column orders by
+        // the next step and says so.
         sort: "next_task_due_at",
+        sortLabel: t("lead.signalSort"),
       }),
       phone: "caption",
     },

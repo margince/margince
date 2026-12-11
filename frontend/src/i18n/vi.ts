@@ -6329,6 +6329,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.score": "Điểm",
   "lead.status": "Trạng thái",
   "lead.nextTask": "Bước tiếp theo",
+  "lead.signalSort": "Hạn của bước tiếp theo",
   "lead.openTaskCount_one": "{count} việc cần làm đang mở",
   "lead.openTaskCount_other": "{count} việc cần làm đang mở",
   "lead.noNextTask": "Chưa có bước tiếp theo",
