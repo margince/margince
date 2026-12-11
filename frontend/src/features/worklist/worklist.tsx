@@ -16,6 +16,7 @@ import {
 } from "./worklist.queries";
 import "./worklist.css";
 import "./worklist.embedded.css";
+import { FoldsEqualVerbs } from "./worklist.rowverbs";
 
 // The Worklist: one ranked list, not fourteen lanes.
 //
@@ -44,11 +45,7 @@ function shellClass(embedded: boolean): string {
   return embedded ? "wrap worklist worklist-embedded" : "wrap worklist";
 }
 
-// The Worklist screen.
-export function WorklistScreen({
-  opensOn,
-  embedded = false,
-}: Readonly<{
+type ScreenProps = Readonly<{
   // What the address asked for, from `#/worklist/<segment>`: a user id opens
   // that contact's queue, and the literal "unassigned" opens the unowned pile.
   // Both are doors a team board row needs — a row that could only reach this
@@ -58,7 +55,19 @@ export function WorklistScreen({
   // overrides it so the scope dial remains usable after following that link.
   opensOn?: string;
   embedded?: boolean;
-}> = {}) {
+}>;
+
+// The Worklist screen. Home's drawer draws calm cards, so its rows fold their
+// equal verbs into the menu.
+export function WorklistScreen(props: ScreenProps = {}) {
+  return (
+    <FoldsEqualVerbs.Provider value={props.embedded ?? false}>
+      <WorklistShell {...props} />
+    </FoldsEqualVerbs.Provider>
+  );
+}
+
+function WorklistShell({ opensOn, embedded = false }: ScreenProps) {
   const readerZone = useViewerZone();
   const t = useT();
   const {

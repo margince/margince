@@ -17,7 +17,6 @@
 import { StatCard } from "../../design-system/atoms";
 import { StatStrip } from "../../design-system/statstrip";
 import { formatMoneyCompact, formatNumber } from "../../format/format";
-import { pipelineValueDetail } from "../../format/pipelinevalue";
 import {
   type Locale,
   type Translator,
@@ -25,6 +24,7 @@ import {
   usePlural,
   useT,
 } from "../../i18n";
+import { pipelineValueDetail } from "./pipelinevalue";
 import type { Worklist, WorklistFilter } from "./worklist.queries";
 import "./worklist.css";
 

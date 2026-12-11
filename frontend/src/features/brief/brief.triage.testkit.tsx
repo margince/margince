@@ -18,6 +18,7 @@ export function triageOf(
   rows: WorklistItem[],
   lead: WorklistItem,
   onChoose: (item: WorklistItem) => void = () => {},
+  leadOnly = false,
 ) {
   return (
     <StoryProviders>
@@ -28,6 +29,7 @@ export function triageOf(
         onChoose={onChoose}
         onOpenEmail={() => {}}
         onContext={() => {}}
+        leadOnly={leadOnly}
       />
     </StoryProviders>
   );

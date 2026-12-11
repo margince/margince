@@ -467,6 +467,31 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
   ]);
 });
 
+it("points from Home's one task to the rest of the day, counted from the same read", async () => {
+  window.location.hash = "#/home";
+  const views: (string | null)[] = [];
+  stubApi({
+    "GET /worklist": (_body, query) => {
+      views.push(query.get("view"));
+      return jsonResponse({
+        ...readingsDay({}, [taskRow("t", "Call Weber")]),
+        counts: [
+          { category: "tasks", considered: 7, shown: 1, more_available: false },
+        ],
+      });
+    },
+  });
+  const user = userEvent.setup();
+  render(<BriefScreen />);
+
+  const all = await screen.findByRole("button", {
+    name: en["brief.horizon.all_other"].replace("{count}", "7"),
+  });
+  expect(views, "the link sent a read of its own").toEqual(["today"]);
+  await user.click(all);
+  await waitFor(() => expect(window.location.hash).toContain("queue=1"));
+});
+
 it("reads Home's shape for Home and the queue for an open drawer", async () => {
   window.location.hash = "#/home?queue=1";
   const shapes: (string | null)[] = [];
