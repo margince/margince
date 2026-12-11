@@ -236,8 +236,10 @@ the handbook page. This section is for those who run Margince.
 - `PATCH /v1/channel-connections/telegram-business/{id}/visibility` with `mail_visibility: shared` and
   `confirm: true` makes the next message follow the sharing of its contact. It needs the workspace setting
   `capture.shared_posture_allowed`. Messages filed before the change keep their audience.
-- A thread is capture-only. A reply from Margince into it answers `422` with `conversation_capture_only`, so the
-  team answers in Telegram. The staging check of an agent refuses it in the same way.
+- A reader-team member can reply from Margince through the account's link, within 24 hours of the customer's last
+  message; `connector.AllowChannelSend` decides. A refusal answers `422` with `business_reply_not_reader`,
+  `_needs_human`, `_no_reply_right` (the owner did not let the bot reply), `_window_closed` or `_account_offline`. A
+  forward kept under its source key answers `conversation_capture_only`. An agent's staging check refuses alike.
 - The account sends one kind of message into a thread: a question to a confirmed
   member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply. A refused credential is shown as needing a new connection.
   `connector.AllowChannelSend` allows that and nothing else.
