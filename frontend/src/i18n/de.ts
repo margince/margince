@@ -2465,8 +2465,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.bandCount_other": "{count} Einträge",
   "brief.focus.context": "Details anzeigen",
   "brief.focus.next": "Nächste Aufgabe",
+  "brief.focus.then": "danach {task}.",
+  "brief.horizon.split":
+    "{urgent} dringend · {due} heute fällig · {planned} geplant",
   "brief.queue.back": "Zurück zur Worklist",
+  "brief.queue.lead": "Alles, was ansteht, nicht nur heute.",
   "brief.queue.title": "Worklist",
+  "brief.horizon.all_one": "Den {count} Eintrag in der Worklist ansehen",
+  "brief.horizon.all_other": "Alle {count} in der Worklist ansehen",
+  "brief.horizon.orb": "Worklist öffnen",
   "brief.queue.show": "Worklist einblenden",
   "brief.queue.count_one": "{count} Eintrag in der Worklist",
   "brief.queue.count_other": "{count} Einträge in der Worklist",
@@ -2485,7 +2492,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.schedule.reconnect": "Kalender neu verbinden",
   "brief.schedule.nextAt": "Nächster Termin um {time}",
   "brief.schedule.clearRest": "Heute keine externen Termine mehr",
-  "brief.readings.riskPartial": "Nur bekannter Wert · nicht alles geprüft",
+  "brief.readings.unpriced": "Ohne Preis",
   "brief.readings.unpricedCount_one":
     "{count} Deal ohne Preis · nicht enthalten",
   "brief.readings.unpricedCount_other":
@@ -2584,14 +2591,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.changes.undone": "Rückgängig gemacht",
   "brief.updates.title": "Updates",
   "brief.task.undated": "Kein Fälligkeitsdatum",
-  "brief.readings.unpriced": "Ohne Preis",
-  "brief.readings.noDealWork": "Keine",
-  "brief.readings.noDealWorkWhy": "Heute kein Deal markiert",
-  "brief.readings.unavailable": "Nicht gezählt",
-  "brief.readings.unavailable.urgent": "Quellen nicht verfügbar",
-  "brief.readings.unavailable.meetings": "Kalender nicht verfügbar",
-  "brief.readings.unavailable.leads": "Aufgaben nicht verfügbar",
-  "brief.readings.unavailable.decisions": "Quelle nicht verfügbar",
   "brief.feed.incomplete":
     "Keine Einträge geladen. Ein Teil der Arbeit konnte nicht geprüft werden.",
   "brief.week.workRecorded": "Diese Woche wurde Arbeit erledigt.",
@@ -2615,7 +2614,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "magic.why.forecast_date_basis":
     "Unbestätigte Schätzung aus {sample_count} gewonnenen Deals: Median {median_days} Tage pro Phase, noch {remaining_stages} Phasen.",
   "magic.undescribed": "Aktivität nicht beschrieben",
-  "brief.readings.risk": "Wert markierter Pipeline-Deals",
   "theme.toDark": "Dunkles Design",
   "theme.toLight": "Helles Design",
   // Die drei Auswahlmöglichkeiten fürs Erscheinungsbild: das Kontomenü zeigt
@@ -4187,6 +4185,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.dialsRefused":
     "Mit diesen Filtern lässt sich die Liste nicht anzeigen.",
   "table.none": "Noch keine {unit}.",
+  "table.noneIn": "Noch keine {unit} in {scope}.",
+  "table.noMatchesSearch": "Keine {unit} passen zu „{query}“.",
+  "table.clearSearch": "Suche zurücksetzen",
+  "table.failed": "{unit} konnten nicht geladen werden.",
+  "table.withheld":
+    "Deine Rolle kann keine {unit} lesen. Admins können den Zugriff freigeben.",
   "table.actions": "Aktionen",
   "table.rangeLoaded": "{first}-{last} von {count} geladen",
   "table.rangeIn": "{range} in {scope}",
@@ -4553,6 +4557,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.thread.them": "Die Gegenseite",
   "timeline.thread.sentTo": "an {who} gesendet",
   "timeline.thread.sent": "gesendet",
+  "timeline.thread.sendingTo": "an {who} geschrieben · wartet auf Versand",
+  "timeline.thread.sending": "geschrieben · wartet auf Versand",
+  "timeline.thread.notSentTo": "an {who} geschrieben · nicht gesendet",
+  "timeline.thread.notSent": "geschrieben · nicht gesendet",
+  "timeline.thread.unconfirmedTo": "an {who} geschrieben · unbestätigt",
+  "timeline.thread.unconfirmed": "geschrieben · unbestätigt",
+  "timeline.thread.bouncedTo": "an {who} gesendet · nicht zugestellt",
+  "timeline.thread.bounced": "gesendet · nicht zugestellt",
   "timeline.filters.kind": "Aktivitätstyp",
   "timeline.filters.kind.all": "Alle Typen",
   "timeline.filters.kind.email": "E-Mail",
@@ -7417,6 +7429,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.filterCountry": "Land",
   "deals.filterCountryAll": "Jedes Land",
   "deals.filterRefused": "Deine Rolle kann Deals nicht nach {dial} eingrenzen.",
+  "deals.stageFilterStale":
+    "Der Phasenfilter wurde nicht angewendet. Diese Pipeline hat keine solche Phase.",
   "deals.rangeFrom": "Ab {value}",
   "deals.rangeTo": "Bis {value}",
   "deals.valueAtLeast": "Mindestens ({currency})",
@@ -8078,35 +8092,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Zeitfenster des Agenten konnte nicht erweitert werden, daher ist die Freigabe nicht wirksam geworden.",
   "brief.panel.decisions": "Freigaben",
   "brief.rail.quietSchedule": "Nichts gebucht",
+  "brief.deals.title": "Offene Deals",
+  "brief.deals.all": "Deals ansehen",
+  "brief.deals.needsYou": "Braucht dich",
   "brief.panel.schedule": "Externe Termine",
-  "brief.readings.label": "Zahlen von heute",
-  "brief.readings.floorTip":
-    "Diese Zahl ist ein Mindestwert, da eine Quelle ihr Limit erreicht hat.",
-  "brief.readings.urgent": "Dringend",
-  "brief.readings.urgentBasis": "Kontakt wartet · Zusage fällig",
-  "brief.readings.decisions": "Prüfungen",
-  "brief.readings.decisionsBasis": "Vorschläge · Datensatzprüfungen",
-  "brief.readings.decisionsBlocking_one": "1 blockiert Kundenarbeit",
-  "brief.readings.decisionsBlocking_other": "{count} blockieren Kundenarbeit",
   "brief.snooze.done": "Zurückgestellt bis {at}",
   "brief.snooze.undo": "Rückgängig",
-  "brief.readings.meetings": "Termine heute",
-  "brief.readings.meetingsBasis": "Heute noch im Kalender",
-  "brief.readings.needsPrep_one": "1 braucht Vorbereitung",
-  "brief.readings.needsPrep_other": "{count} brauchen Vorbereitung",
-  "brief.readings.prepUnknown": "Vorbereitung nicht geprüft",
-  "brief.readings.prepared": "Alle vorbereitet",
-  "brief.readings.calendarNotConnectedWhy":
-    "Verbinde deinen Kalender, um auch seine Termine zu zählen.",
-  "brief.readings.calendarUnreadable": "Synchronisiert nicht",
-  "brief.readings.calendarUnreadableWhy":
-    "Verbinde deinen Kalender neu, um Termine zu zählen.",
-  "brief.readings.nextMeeting": "Nächster Termin: {date} · {subject}",
-  "brief.readings.nextMeetingUntitled": "Nächster Termin: {date}",
-  "brief.readings.leads": "Akquise",
-  "brief.readings.leadsBasis": "Geplante Aufgaben für Leads",
-  "brief.readings.leadsDue": "Nächste Fälligkeit {value}",
-  "brief.rail": "Kontext",
   "brief.firstDay.title": "Dein erster Tag auf Home",
   "brief.firstDay.what":
     "Home zeigt, was heute auf dich wartet, was Margince für dich erledigt hat und deine Termine. Jeden Morgen beginnt Home mit deinem Morgenbericht.",
@@ -8117,7 +8108,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.firstDay.turnOn": "Vorbereitung über Nacht einschalten",
   "brief.firstDay.briefLater":
     "Dein Morgenbericht erscheint auf Home, sobald einer für dich vorbereitet wurde.",
-  "brief.rail.numbers": "Kennzahlen",
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
   "extensionReports.unavailable": "Dieser Bericht konnte nicht geladen werden.",
@@ -8982,6 +8972,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.previewEmail": "Vorschau",
   "compose.selectedShow": "Ursprüngliche E-Mail anzeigen",
   "compose.selectedHide": "Ursprüngliche E-Mail ausblenden",
+  "compose.selectedShowMessage": "Ursprüngliche Nachricht anzeigen",
+  "compose.selectedHideMessage": "Ursprüngliche Nachricht ausblenden",
   "compose.quotedHeader": "Am {when} schrieb {who}:",
   "compose.quotedTeam": "Das Team",
   "compose.quotedYou": "du",
@@ -22943,7 +22935,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Die Oberfl\u00e4che \u201eFilter & Ansichten\u201c.
   "filters.title": "Filter und Ansichten",
   "filters.subtitle":
-    "Alle gespeicherten Ansichten und Listen, die du nutzen kannst, und der Einstieg für neue Filter.",
+    "Gespeicherte Ansichten und Listen, die du öffnen kannst, und der Start für jeden neuen Filter.",
   "filters.library.loading": "Ansichten und Listen werden geladen",
   "filters.library.search": "Ansichten und Listen durchsuchen",
   "filters.library.all": "Alle",
@@ -22952,7 +22944,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.new.companies": "Neuer Unternehmensfilter",
   "filters.new.deals": "Neuer Deal-Filter",
   "filters.new.leads": "Neuer Lead-Filter",
-  "filters.library.whichRecords": "Welche Datensätze filtern?",
+  "filters.library.whichRecords": "Welche Datensätze soll er filtern?",
   "filters.library.mine": "Meine",
   "filters.library.shared": "Mit mir geteilt",
   "filters.library.views": "Gespeicherte Ansichten",
@@ -22975,10 +22967,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.records.project_other": "{count} Projekte",
   "filters.library.recordsSeen": "{records}, die du sehen kannst",
   "filters.library.mineEmpty":
-    "Hier stehen die Ansichten, die du speicherst, und die Listen, die dir gehören.",
-  "filters.library.sharedEmpty": "Noch hat niemand eine Liste mit dir geteilt.",
+    "Speichere einen Filter als Ansicht oder erstelle eine Shortlist.",
+  "filters.library.sharedEmpty":
+    "Listen, die andere mit dir teilen, stehen hier.",
   "filters.library.noHits": "Keine Ansicht und keine Liste passt zu „{q}“.",
   "filters.library.clearSearch": "Suche leeren",
+  "filters.library.noneArchived": "Keine archivierten Listen",
+  "filters.library.showArchivedLists": "Archivierte Listen anzeigen",
+  "filters.library.clearSearchAndType": "Suche und Typ leeren",
+  "filters.library.explainView": "öffnet ihren Filter wieder, nur für dich",
+  "filters.library.explainLive":
+    "hält sich selbst aktuell und lässt sich teilen",
+  "filters.library.explainShortlist":
+    "enthält die Datensätze, die du von Hand wählst",
+  "filters.library.itemsCount_one": "{count} Ansicht oder Liste",
+  "filters.library.itemsCount_other": "{count} Ansichten und Listen",
+  "filters.library.itemsAtLeast_one": "Mindestens {count} Ansicht oder Liste",
+  "filters.library.itemsAtLeast_other":
+    "Mindestens {count} Ansichten und Listen",
+  "filters.library.viewsCount_one": "{count} gespeicherte Ansicht",
+  "filters.library.viewsCount_other": "{count} gespeicherte Ansichten",
+  "filters.library.viewsAtLeast_one": "Mindestens {count} gespeicherte Ansicht",
+  "filters.library.viewsAtLeast_other":
+    "Mindestens {count} gespeicherte Ansichten",
   "filters.library.noTypeHits.contacts":
     "Keine Ansichten oder Listen für Kontakte.",
   "filters.library.noTypeHits.companies":
@@ -22986,20 +22997,28 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.noTypeHits.deals": "Keine Ansichten oder Listen für Deals.",
   "filters.library.noTypeHits.leads": "Keine Ansichten oder Listen für Leads.",
   "filters.library.noTypeHits.projects": "Keine Listen für Projekte.",
-  "filters.library.truncated":
-    "Die ersten {limit} werden angezeigt. Suche, um die Liste einzugrenzen.",
-  "filters.library.listsFailed": "Die Listen konnten nicht geladen werden.",
+  "filters.library.truncatedViews_one":
+    "Nur {count} gespeicherte Ansicht wurde geladen.",
+  "filters.library.truncatedViews_other":
+    "Nur die ersten {count} gespeicherten Ansichten wurden geladen.",
+  "filters.library.truncatedLists_one":
+    "Nur {count} Liste wurde geladen. Suche, um den Rest zu finden.",
+  "filters.library.truncatedLists_other":
+    "Nur die ersten {count} Listen wurden geladen. Suche, um den Rest zu finden.",
+  "filters.library.readsFailed":
+    "Die gespeicherten Ansichten und Listen konnten nicht geladen werden",
+  "filters.library.readFailedCause":
+    "Versuche es gleich noch einmal und frage deinen Admin, wenn es weiter fehlschlägt.",
+  "filters.library.listsFailed": "Die Listen konnten nicht geladen werden",
   "filters.library.viewsFailed":
-    "Die gespeicherten Ansichten konnten nicht geladen werden.",
-  "filters.library.showArchived": "Archivierte Listen anzeigen",
-  "filters.library.hideArchived": "Archivierte Listen ausblenden",
+    "Die gespeicherten Ansichten konnten nicht geladen werden",
   "filters.library.firstRunTitle":
     "Noch keine gespeicherten Ansichten oder Listen",
   "filters.library.firstRunBody":
-    "Ein Filter findet Datensätze über ihre Felder. Speichere einen Filter als Ansicht für dich oder als Live-Liste, die andere finden können.",
+    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, auf eine von drei Arten:",
   "filters.library.viewsEmptyTitle": "Noch keine gespeicherten Ansichten",
   "filters.library.viewsEmptyBody":
-    "Ein Filter findet Datensätze über ihre Felder. Speichere einen Filter als Ansicht, um ihn wieder zu öffnen.",
+    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, als gespeicherte Ansicht:",
   "filters.objectLabel": "Datensatztyp",
   "filters.tab.contacts": "Kontakte",
   "filters.tab.companies": "Unternehmen",
@@ -23208,6 +23227,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Postfachverbindung kann keine E-Mails senden. Verbinde in den Einstellungen ein Postfach, das es kann.",
   "deliveryReason.replyWindowClosed":
     "Das Antwortfenster des Kunden hat sich geschlossen, bevor diese Antwort rausging. Antworte erneut, sobald der Kunde wieder schreibt.",
+  "deliveryReason.recipientRefused":
+    "Der Anbieter hat die Zustellung abgelehnt, und erneutes Senden ändert daran nichts. Prüfe die Adresse oder Nummer des Kontakts, oder erreiche den Kontakt auf anderem Weg.",
+  "deliveryReason.recipientNotAllowed":
+    "Diese Nummer darf nur die Telefonnummern auf ihrer Liste der Empfangenden anschreiben, und dieser Kontakt steht nicht darauf. Füge den Kontakt in den Einstellungen des Anbieters zur Liste hinzu und sende die Antwort erneut, oder sende von einer Nummer ohne Liste.",
   "deliveryReason.sharedMailbox":
     "Du liest das geteilte Postfach dieser Antwort nicht mehr, oder Antworten daraus wurden deaktiviert. Frage einen Admin und schreibe die Antwort dann neu.",
   "deliveryReason.senderInactive":
@@ -23325,11 +23348,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "project.phase.pursuing": "Im Vertrieb",
   "project.phase.delivering": "In Umsetzung",
   "project.phase.closed": "Abgeschlossen",
-  "project.emptyTitle": "Noch keine Projekte",
-  "project.emptyBody":
-    "Ein Projekt ist die Arbeit, um die es in einem Deal geht. Das Projekt beginnt während des Deals in der Phase „Initiative“ und läuft weiter, wenn der Deal gewonnen ist. Dann wird hier die Umsetzung verfolgt.",
-  "project.emptyKey":
-    "Jedes Projekt erhält ein Kürzel. E-Mails mit dem Kürzel in eckigen Klammern im Betreff werden automatisch unter dem Projekt abgelegt.",
   "project.history.title": "Phasenverlauf",
   "project.history.empty": "Noch kein Phasenwechsel erfasst.",
   "project.history.moved": "{from} → {to}",

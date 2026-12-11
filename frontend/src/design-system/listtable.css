@@ -310,13 +310,14 @@
 .lt-vtoggle[aria-pressed="true"] .lt-vrow-value {
   color: var(--textPrimary);
 }
-/* Standing alone on a bare list's toolbar, it is as wide as its words. */
-.lt-tools > .lt-vtoggle {
-  inline-size: auto;
-}
 /* Off keeps the check's column, so On and Off rows line up. */
 .lt-vcheck-off {
   visibility: hidden;
+}
+/* Alone, it is as wide as its words; it draws no check, so they end at the
+   toolbar's edge and stay put when pressed. */
+.lt-vtoggle-alone {
+  inline-size: auto;
 }
 /* A dial's name, then what it holds, which is the part that gives way. */
 .lt-vrow {
@@ -1218,9 +1219,12 @@
   }
 }
 
+/* Left in its zone, at the column heads' inset: a wide table scrolls, and a
+   sentence centred across it can sit off screen. It wraps like prose. */
 .lt-empty td {
-  padding: var(--space-6);
-  text-align: center;
+  padding: var(--space-4) var(--space-3);
+  text-align: start;
+  white-space: normal;
 }
 
 .lt-linkish {
@@ -1684,7 +1688,6 @@
 
   .lt-empty td {
     display: block;
-    text-align: center;
   }
   .lt-empty td::before {
     content: none;

@@ -13,6 +13,7 @@ package activities
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -189,4 +190,41 @@ func contractDeliveryFiles(files []OutboundFile) *[]crmcontracts.EmailDeliveryFi
 		out = append(out, rendered)
 	}
 	return &out
+}
+
+// withMessageDeliveries stamps on each readable chat message the send that
+// carried it, read and rendered as a mail's is. A message captured from the
+// chat has no send of ours and gets none.
+func withMessageDeliveries(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+	messages := messageIDsOf(page)
+	if len(messages) == 0 {
+		return nil
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id, delivery.status, delivery.reason, delivery.sent_at,
+	 delivery.bounced_at, delivery.bounce_reason, coalesce(delivery.attachments, '[]'::jsonb)
+	 FROM activity a JOIN LATERAL (`+spokenDeliverySQL("a")+`) delivery ON true
+	 WHERE a.id = ANY($1) AND a.restricted_at IS NULL`, messages)
+	if err != nil {
+		return fmt.Errorf("activities: reading what became of each chat message sent: %w", err)
+	}
+	states := map[ids.UUID]DeliveryState{}
+	for rows.Next() {
+		var id ids.UUID
+		var state DeliveryState
+		if err := rows.Scan(&id, &state.Status, &state.Reason, &state.SentAt,
+			&state.BouncedAt, &state.BounceReason, &state.Files); err != nil {
+			rows.Close()
+			return fmt.Errorf("activities: reading what became of each chat message sent: %w", err)
+		}
+		states[id] = state
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("activities: reading what became of each chat message sent: %w", err)
+	}
+	for i := range page {
+		if state, ok := states[ids.UUID(page[i].Id)]; ok {
+			page[i].MessageDelivery = contractDelivery(state, true)
+		}
+	}
+	return nil
 }

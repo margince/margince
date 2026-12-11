@@ -97,7 +97,10 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		r.Log.WarnContext(ctx, "whatsapp: a signed delivery is not a business account payload")
 		split = whatsapp.Split{Errors: []whatsapp.ItemError{{Path: "body", Err: err}}}
 	}
-	keep, foreign := partition(split.Items, trusted)
+	keep, statuses, foreign := partition(split.Items, trusted)
+	if statuses > 0 {
+		r.Log.DebugContext(ctx, "whatsapp: delivery statuses of a connected number were read and not stored", "statuses", statuses)
+	}
 	if foreign > 0 {
 		r.Log.InfoContext(ctx, "whatsapp: items that are no message of a number this delivery's secret covers were not stored", "items", foreign)
 		r.countRefusals(ctx, split.Items, trusted)
@@ -114,7 +117,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	}
 	return crmcontracts.WhatsAppWebhookReceipt{
 		Stored:  stored,
-		Skipped: foreign + dropped + len(split.Errors) + len(split.UnhandledFields),
+		Skipped: statuses + foreign + dropped + len(split.Errors) + len(split.UnhandledFields),
 	}, nil
 }
 
@@ -141,18 +144,24 @@ type number struct {
 	waba       string
 }
 
-// partition splits items into those that are messages of a trusted number and the
-// count of the rest. The entry's business account must be the one the number was
-// connected under, so a delivery cannot name a number under another account. A
-// delivery status is no message, so it is never stored.
-func partition(items []whatsapp.Item, trusted map[string]number) ([]whatsapp.Item, int) {
-	var keep []whatsapp.Item
+// partition splits items three ways: the messages of a trusted number, that
+// number's delivery statuses, and the items of any other number. The
+// entry's business account must be the one the number was connected under, so a
+// delivery cannot name a number under another account. A status is no message,
+// so it is never stored, and it is counted apart because it is no refusal.
+func partition(items []whatsapp.Item, trusted map[string]number) (keep []whatsapp.Item, statuses, foreign int) {
 	for _, item := range items {
-		if n, ok := trusted[item.PhoneNumberID]; ok && n.waba == item.WABAID && !item.Status {
+		n, ok := trusted[item.PhoneNumberID]
+		switch {
+		case !ok || n.waba != item.WABAID:
+			foreign++
+		case item.Status:
+			statuses++
+		default:
 			keep = append(keep, item)
 		}
 	}
-	return keep, len(items) - len(keep)
+	return keep, statuses, foreign
 }
 
 // store hands the items to the shared inbox. It writes each item's raw row and

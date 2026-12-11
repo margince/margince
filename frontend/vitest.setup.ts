@@ -160,6 +160,30 @@ if (typeof window !== "undefined") {
   popoverShown.textContent = "[popover]{display:block !important}";
   document.head.append(popoverShown);
 
+  // user-event wraps focus and blur once per window. Wrapped here first, its
+  // wrappers are part of the shape every file must leave as it found it.
+  const { patchFocus } = await import(
+    "@testing-library/user-event/dist/esm/document/patchFocus.js"
+  );
+  patchFocus(window.HTMLElement);
+
+  // CI's vm pool shares one DOM between a worker's files, so a prototype patch
+  // a file leaves shadows the spies of every file after it.
+  const prototypes = domPrototypes();
+  const pristine = new Map(prototypes.map((proto) => [proto, shapeOf(proto)]));
+  afterAll(() => {
+    vi.restoreAllMocks();
+    const leaks = prototypes.flatMap((proto) =>
+      restorePrototype(proto, pristine.get(proto) ?? new Map()),
+    );
+    if (leaks.length > 0) {
+      throw new Error(
+        `this file left ${leaks.join(", ")} patched on a shared DOM prototype; ` +
+          "patch it with vi.spyOn(...) and undo it with mockRestore()",
+      );
+    }
+  });
+
   // The Margince Core draws its liquid on a WebGL canvas; jsdom has no GL
   // context. Returning null is the same signal a browser without WebGL gives,
   // and the Core has a REQUIRED CSS rendering of every state for exactly that
@@ -357,4 +381,70 @@ if (skewRequest !== "") {
       `the clock-drift skew did not take: Date.now() is ${shifted}ms ahead, want ${skewMs}ms`,
     );
   }
+}
+
+/** Every DOM class prototype the test window exposes. Not `instanceof
+ * EventTarget`: that global stays Node's, which no DOM node inherits from. */
+function domPrototypes(): object[] {
+  const domEventTarget: object = Object.getPrototypeOf(Node.prototype);
+  const found = new Set<object>([domEventTarget, Range.prototype]);
+  const testGlobal: Record<string, unknown> = globalThis;
+  for (const name of Object.getOwnPropertyNames(globalThis)) {
+    const value = /^[A-Z]/.test(name) ? testGlobal[name] : null;
+    const proto: unknown = typeof value === "function" ? value.prototype : null;
+    if (
+      typeof proto === "object" &&
+      proto !== null &&
+      Object.prototype.isPrototypeOf.call(domEventTarget, proto)
+    ) {
+      found.add(proto);
+    }
+  }
+  return [...found];
+}
+
+type Shape = ReadonlyMap<PropertyKey, PropertyDescriptor>;
+
+/** Every own key of a prototype, symbols included, with its descriptor. */
+function shapeOf(proto: object): Shape {
+  return new Map(
+    Reflect.ownKeys(proto).flatMap(
+      (key): [PropertyKey, PropertyDescriptor][] => {
+        const descriptor = Reflect.getOwnPropertyDescriptor(proto, key);
+        return descriptor ? [[key, descriptor]] : [];
+      },
+    ),
+  );
+}
+
+/** Puts back each key a file added or replaced, and names it. */
+function restorePrototype(proto: object, before: Shape): string[] {
+  const made: unknown = Reflect.get(proto, "constructor");
+  const owner = typeof made === "function" ? made.name : "a DOM class";
+  const leaks: string[] = [];
+  const now = shapeOf(proto);
+  for (const key of new Set([...before.keys(), ...now.keys()])) {
+    const was = before.get(key);
+    const is = now.get(key);
+    if (was && is && sameDescriptor(was, is)) continue;
+    const named = typeof key === "symbol" ? `[${String(key)}]` : `.${key}`;
+    leaks.push(`${owner}.prototype${named}`);
+    if (was) {
+      Object.defineProperty(proto, key, was);
+    } else {
+      Reflect.deleteProperty(proto, key);
+    }
+  }
+  return leaks;
+}
+
+function sameDescriptor(a: PropertyDescriptor, b: PropertyDescriptor): boolean {
+  return (
+    a.value === b.value &&
+    a.get === b.get &&
+    a.set === b.set &&
+    a.writable === b.writable &&
+    a.enumerable === b.enumerable &&
+    a.configurable === b.configurable
+  );
 }

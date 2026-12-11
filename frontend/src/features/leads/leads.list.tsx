@@ -12,6 +12,7 @@ import { useObjectCustomFields } from "../../components/customfields.form";
 import { useRosterHint, useRosterPartial } from "../../components/entityref";
 import { ListTable, useListQuery } from "../../components/listquery";
 import {
+  EmptyCreateLink,
   mineEmptyLine,
   standardViews,
   useOwnerTagChips,
@@ -242,8 +243,16 @@ function LeadsWorkbench({
           ) : undefined
         }
         bodyOwnsPaging={view === "board" && refused.length === 0}
+        bodyEmpty={!state.isPending && state.rows.length === 0}
         state={state}
         unit="unit.leads"
+        emptyAction={
+          <EmptyCreateLink
+            screen="leads"
+            requires={{ object: "lead", action: "create" }}
+            label={t("create.lead")}
+          />
+        }
         action={
           <CreateAction
             label={t("create.lead")}

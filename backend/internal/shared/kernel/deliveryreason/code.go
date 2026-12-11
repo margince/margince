@@ -31,6 +31,8 @@ const (
 	DeferredTooLong     = "deferred_too_long"
 	MailSetupIncomplete = "mail_setup_incomplete"
 	ReplyWindowClosed   = "reply_window_closed"
+	RecipientRefused    = "recipient_refused"
+	RecipientNotAllowed = "recipient_not_allowed"
 	Unknown             = "unknown"
 )
 
@@ -60,6 +62,8 @@ var byPhrase = []struct{ phrase, code string }{
 	{"channel refused to carry the files", FilesNotCarried},
 	{"files as a caption, which holds at most", CaptionTooLong},
 	{"does not carry what its jurisdiction requires", LegalRequirements},
+	{"will not deliver to this recipient", RecipientRefused},
+	{"message only the recipients on its allowed list", RecipientNotAllowed},
 	{"the retry ladder is exhausted", RetriesExhausted},
 	{"the provider never confirmed whether this message was delivered", OutcomeUnknown},
 	{"deferred this delivery for", DeferredTooLong},

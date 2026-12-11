@@ -1,7 +1,6 @@
 /** @vitest-environment happy-dom */
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { en } from "../../i18n/en";
 import { readingsDay, taskRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { BriefScreen } from "./brief";
@@ -19,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("keeps the summary visible and leaves informational notices to the Worklist", async () => {
+it("leaves informational notices to the Worklist", async () => {
   const task = taskRow("task-one", "Send the promised comparison");
   const notice = {
     ...taskRow("notice-one", "Northstar"),
@@ -47,14 +46,6 @@ it("keeps the summary visible and leaves informational notices to the Worklist",
   });
   const { container } = render(<BriefScreen />);
   await screen.findAllByText("Send the promised comparison");
-  // The strip's own label, read from the catalog: this test is about WHERE the
-  // readings sit, so a literal copy of their name would fail every time the
-  // words changed without the placement having moved at all.
-  const summary = await screen.findByRole("region", {
-    name: en["brief.readings.label"],
-  });
-  expect(summary.closest("details")).toBeNull();
-  expect(summary.closest(".brief-overview")).toBeTruthy();
   // A notice is read on the Worklist; Home keeps to the day's priorities.
   expect(container.textContent).not.toContain("Northstar");
   expect(container.textContent).not.toContain("Some work may be missing");

@@ -120,6 +120,8 @@ export type GlanceFacts = Readonly<{
   controls?: ReactNode;
   /** What stands at the end of the title's line: the weekly's week stepper. */
   titleAside?: ReactNode;
+  /** The facts stand over the page instead, beside its controls. */
+  factsApart?: boolean;
 }>;
 
 export type GlanceProps = GlanceFacts;
@@ -193,6 +195,39 @@ function WeekTitle({ weekStart }: Readonly<{ weekStart: string | undefined }>) {
   );
 }
 
+/** The day's date, and when Margince wrote the brief, on one small line. */
+export function GlanceFactsLine({
+  view,
+  now,
+  week,
+  day,
+  briefedAt,
+}: Pick<GlanceFacts, "view" | "now" | "week" | "day" | "briefedAt">) {
+  const readerZone = useViewerZone();
+  const t = useT();
+  const { locale } = useLocale();
+  return (
+    <div className="glance-facts t-caption">
+      <GlanceWhen view={view} now={now} week={week} />
+      {view === "morning" && day?.served_stale && (
+        <p>
+          <Badge tone="default" live>
+            {t("brief.updating")}
+          </Badge>
+        </p>
+      )}
+      {briefedAt && (
+        <p className="glance-briefed">
+          <Sparkles size={12} aria-hidden="true" />
+          {t("brief.briefedAt", {
+            time: formatTimeOfDay(briefedAt, locale, readerZone),
+          })}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function BriefGlance({
   firstName,
   now,
@@ -203,6 +238,7 @@ export function BriefGlance({
   briefedAt,
   controls,
   titleAside,
+  factsApart = false,
 }: GlanceProps) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -214,24 +250,15 @@ export function BriefGlance({
   return (
     <header className="glance" data-testid="brief-glance">
       <div className="glance-head">
-        <div className="glance-facts t-caption">
-          <GlanceWhen view={view} now={now} week={week} />
-          {view === "morning" && day?.served_stale && (
-            <p>
-              <Badge tone="default" live>
-                {t("brief.updating")}
-              </Badge>
-            </p>
-          )}
-          {briefedAt && (
-            <p className="glance-briefed">
-              <Sparkles size={12} aria-hidden="true" />
-              {t("brief.briefedAt", {
-                time: formatTimeOfDay(briefedAt, locale, readerZone),
-              })}
-            </p>
-          )}
-        </div>
+        {!factsApart && (
+          <GlanceFactsLine
+            view={view}
+            now={now}
+            week={week}
+            day={day}
+            briefedAt={briefedAt}
+          />
+        )}
         <div className="glance-title">
           <Heading size="large" as="h1" className="glance-greeting">
             {view === "weekly" ? (

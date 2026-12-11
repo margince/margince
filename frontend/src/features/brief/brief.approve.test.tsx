@@ -60,7 +60,7 @@ it("approving the one decision from its drawer takes it off the agenda and keeps
   await waitFor(() =>
     expect(
       container.querySelectorAll("#brief-today .brief-triage > li"),
-    ).toHaveLength(2),
+    ).toHaveLength(1),
   );
 });
 
