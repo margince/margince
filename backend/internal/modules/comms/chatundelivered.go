@@ -72,7 +72,7 @@ func (s *Store) RecordChatUndelivered(ctx context.Context, report ChatUndelivere
 			"connection": report.Connection, "chat_provider": report.Provider, "provider_message": report.ProviderMessageID,
 		}).Scan(&activityID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return receiptPendingTx(ctx, tx, report.Connection, report.Provider, recipient, s.now().UTC())
+			return receiptPendingTx(ctx, tx, report, recipient, s.now().UTC())
 		}
 		if err != nil {
 			return fmt.Errorf("comms: recording the undelivered chat message: %w", err)
@@ -95,14 +95,21 @@ const receiptPendingWindow = 10 * time.Minute
 
 // receiptPendingTx returns ErrChatReceiptPending when a reply to the recipient
 // on this account was handed over within the window and has no receipt yet.
-func receiptPendingTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, provider, recipient string, now time.Time) error {
+// It also does when the reported message now has its receipt: the receipt
+// committed after the UPDATE's snapshot, and one statement sees both cases.
+func receiptPendingTx(ctx context.Context, tx pgx.Tx, report ChatUndelivered, recipient string, now time.Time) error {
 	var pending bool
 	err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM comms_outbound
 		 WHERE connection_id = @connection AND provider = @chat_provider AND ltrim(channel_user_id, '+') = @recipient
-		   AND status = 'pending' AND provider_message_id IS NULL AND handover_at > @since)`, pgx.StrictNamedArgs{
-		"connection": connection, "chat_provider": provider, "recipient": recipient, "since": now.Add(-receiptPendingWindow),
-	}).Scan(&pending)
+		   AND status = 'pending' AND provider_message_id IS NULL AND handover_at > @since)
+		    OR EXISTS (SELECT 1 FROM comms_outbound
+		 WHERE connection_id = @connection AND provider = @chat_provider AND provider_message_id = @provider_message
+		   AND ltrim(channel_user_id, '+') = @recipient AND status IN ('pending', 'sent') AND bounced_at IS NULL)`,
+		pgx.StrictNamedArgs{
+			"connection": report.Connection, "chat_provider": report.Provider, "provider_message": report.ProviderMessageID,
+			"recipient": recipient, "since": now.Add(-receiptPendingWindow),
+		}).Scan(&pending)
 	if err != nil {
 		return fmt.Errorf("comms: looking for a reply in flight: %w", err)
 	}
