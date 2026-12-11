@@ -133,7 +133,7 @@ A member of the account's reader team can, for a Telegram Business, WhatsApp Bus
 
 The reply shows once in **History**, also when the network reports it back. The team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
 
-When the network refuses a reply after you press **Send**, **History** says it was not sent and shows the reason under it. Its reply task stays open. Meta's WhatsApp test number may message only the phones on its recipient list. To reach another phone, add it in Meta under **API Setup**, then **Manage phone number list**, or reply from a real number.
+When the network refuses a reply after you press **Send**, **History** says it was not sent and shows the reason under it. Its reply task stays open. The WhatsApp test number from Meta may message only the phones on its recipient list. To reach another phone, add it in Meta under **API Setup**, then **Manage phone number list**, or reply from a real number.
 
 **Reply** stays visible but is off when the reply cannot go, and it says why:
 

@@ -5,6 +5,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
+import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { GroupedTimelineList } from "./timeline";
@@ -42,7 +43,7 @@ function chat(delivery?: Delivery) {
   render(
     <LocaleProvider initial="en">
       <GroupedTimelineList
-        zone="UTC"
+        zone={browserZone()}
         groups={[{ id: "reply", kind: "thread", entries, partial: false }]}
       />
     </LocaleProvider>,
