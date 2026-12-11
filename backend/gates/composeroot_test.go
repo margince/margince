@@ -345,7 +345,8 @@ const (
 	// Saved greeting choices are checked against the sender’s own private mail.
 	// Raised by 9 for the business reply recheck's cases in the resolver's translation table.
 	// Raised by 55 for the job registry cases of the read-only period.
-	composeRootTestLines = 370_328
+	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
+	composeRootTestLines = 370_338
 )
 
 // A read under these floors stopped early or read the wrong place, and would
