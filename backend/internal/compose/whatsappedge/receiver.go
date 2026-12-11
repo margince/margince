@@ -11,6 +11,7 @@ package whatsappedge
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -110,9 +111,12 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	keep, statuses, foreign := partition(split.Items, trusted)
 	if len(statuses) > 0 {
 		r.Log.DebugContext(ctx, "whatsapp: delivery statuses of a connected number were read and not stored", "statuses", len(statuses))
-		if err := r.recordFailures(ctx, statuses, trusted); err != nil {
-			return none, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, err)
-		}
+	}
+	// A report waiting on its reply's receipt still lets the messages beside
+	// it be stored, then fails the delivery so Meta sends the report again.
+	statusErr := r.recordFailures(ctx, statuses, trusted)
+	if statusErr != nil && !errors.Is(statusErr, comms.ErrChatReceiptPending) {
+		return none, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, statusErr)
 	}
 	if foreign > 0 {
 		r.Log.InfoContext(ctx, "whatsapp: items that are no message of a number this delivery's secret covers were not stored", "items", foreign)
@@ -127,6 +131,9 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	}
 	if dropped > 0 {
 		r.Log.InfoContext(ctx, "whatsapp: items outside the account’s capture scope were skipped", "items", dropped)
+	}
+	if statusErr != nil {
+		return none, fmt.Errorf("%w: %w", capture.ErrWhatsAppEventsUnavailable, statusErr)
 	}
 	return crmcontracts.WhatsAppWebhookReceipt{
 		Stored:  stored,
@@ -180,7 +187,9 @@ func partition(items []whatsapp.Item, trusted map[string]number) (keep, statuses
 // recordFailures marks each reply whose status says Meta could not deliver it.
 // Delivered and read statuses change nothing. A failed write is returned, so
 // Meta delivers the statuses again and a mark already made is not repeated.
+// A report waiting on a receipt is returned after the rest are marked.
 func (r *Receiver) recordFailures(ctx context.Context, statuses []whatsapp.Item, trusted map[string]number) error {
+	var pending error
 	for _, item := range statuses {
 		decoded, err := whatsapp.Decode(item.Body)
 		if err != nil {
@@ -202,6 +211,10 @@ func (r *Receiver) recordFailures(ctx context.Context, statuses []whatsapp.Item,
 				ProviderMessageID: status.MessageID, Recipient: status.RecipientID,
 				Cause: whatsapp.StatusFailure(status.ErrorCodes),
 			})
+			if errors.Is(err, comms.ErrChatReceiptPending) {
+				pending = err
+				continue
+			}
 			if err != nil {
 				return err
 			}
@@ -210,7 +223,7 @@ func (r *Receiver) recordFailures(ctx context.Context, statuses []whatsapp.Item,
 			}
 		}
 	}
-	return nil
+	return pending
 }
 
 // store hands the items to the shared inbox. It writes each item's raw row and

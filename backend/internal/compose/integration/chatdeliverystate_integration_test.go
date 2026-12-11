@@ -7,6 +7,7 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -175,6 +176,42 @@ func TestAReplyReportedUndeliveredReadsAsNotDelivered(t *testing.T) {
 	}
 	if stops := d.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE status = 'stopped'`); stops != 0 {
 		t.Errorf("%d deliveries were stopped; a chat bounce stops no address", stops)
+	}
+}
+
+// A report that comes during the handover, before the receipt, is asked for
+// again. Once the receipt lands, the same report marks the reply.
+func TestAReportAheadOfItsReceiptWaitsForIt(t *testing.T) {
+	t.Parallel()
+	d := setupDelivery(t)
+	number := d.businessNumber(t)
+	reply := d.chatMessage(t, "outbound")
+	delivery := d.stageChatAs(t, reply, number)
+	reporter := principal.WithCorrelationID(principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalConnector, ID: "connector:whatsapp",
+	}), ids.NewV7())
+	report := comms.ChatUndelivered{
+		Connection: number, Provider: "whatsapp", ProviderMessageID: "wamid.EARLY",
+		Recipient: "491701234567", Cause: connector.ErrRecipientNotAllowed,
+	}
+
+	if marked, err := d.comms.RecordChatUndelivered(reporter, report); err != nil || marked {
+		t.Fatalf("before any handover marked=%v err=%v, want nothing to wait on", marked, err)
+	}
+	if err := d.comms.MarkHandover(d.author, delivery); err != nil {
+		t.Fatalf("handing the reply over: %v", err)
+	}
+	if marked, err := d.comms.RecordChatUndelivered(reporter, report); !errors.Is(err, comms.ErrChatReceiptPending) || marked {
+		t.Fatalf("during the handover marked=%v err=%v, want the report asked for again", marked, err)
+	}
+	if err := d.comms.RecordSent(d.author, delivery, connector.SendReceipt{ProviderMessageID: "wamid.EARLY"}); err != nil {
+		t.Fatalf("recording the send: %v", err)
+	}
+	if marked, err := d.comms.RecordChatUndelivered(reporter, report); err != nil || !marked {
+		t.Fatalf("after the receipt marked=%v err=%v, want the reply marked", marked, err)
+	}
+	if got := d.chatDelivery(t, reply); got == nil || got.State != crmcontracts.EmailDeliveryStateBounced {
+		t.Errorf("the reply reported %v, want bounced", got)
 	}
 }
 

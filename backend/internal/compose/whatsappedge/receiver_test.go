@@ -196,3 +196,22 @@ func TestAFailedStatusNamingNoCustomerIsSkipped(t *testing.T) {
 		t.Errorf("reports = %+v, want none", reports.got)
 	}
 }
+
+// A report that comes before its reply's receipt is asked for again, after the
+// other reports of the delivery are recorded.
+func TestAFailedStatusAheadOfItsReceiptIsAskedForAgain(t *testing.T) {
+	reports := &undeliveredReports{err: comms.ErrChatReceiptPending}
+	receiver := &whatsappedge.Receiver{
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:         slog.Default(),
+		Undelivered: reports,
+	}
+	second := strings.Replace(failedStatus, "wamid.F", "wamid.G", 1)
+	body := statusDelivery("p1", failedStatus, second)
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); !errors.Is(err, capture.ErrWhatsAppEventsUnavailable) {
+		t.Errorf("got %v, want the retryable unavailable error", err)
+	}
+	if len(reports.got) != 2 {
+		t.Errorf("reports = %d, want both failed statuses recorded before the retry", len(reports.got))
+	}
+}
