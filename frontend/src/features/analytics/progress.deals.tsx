@@ -21,6 +21,7 @@ import {
 } from "../../format/format";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { dealAmountWithheld } from "../../lib/dealamount";
 import { useHealthScope } from "../../lib/healthscope";
 import { valueFor } from "../../lib/labelfor";
 import { useMemberNames } from "../../lib/membernames";
@@ -105,8 +106,7 @@ const FLAG = {
 } as const satisfies Record<CloseFlag, { label: MessageKey; tone: string }>;
 
 function plannedText(deal: WorkDeal["deal"], t: Translator, locale: Locale) {
-  if (deal.masked_fields?.includes("amount_minor"))
-    return t("progress.withheld");
+  if (dealAmountWithheld(deal)) return t("progress.withheld");
   if (deal.amount_minor == null || !deal.currency)
     return t("progress.work.noAmount");
   return formatAnalyticsMoney(deal.amount_minor, deal.currency, locale);

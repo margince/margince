@@ -15,6 +15,7 @@ import { SalesGoalsScreen } from "./goals";
 import { GoalMonths } from "./goals.bars";
 import { GoalEditor } from "./goals.editor";
 import { ProgressScreen } from "./progress";
+import type { WorkDeal } from "./progress.deals";
 import {
   draftPlan,
   goalProposal,
@@ -237,6 +238,34 @@ export const TeamWork: Story = {
         <ProgressWork progress={teamMarch} />
       </StoryProviders>
     );
+  },
+};
+
+// A deal whose currency alone is withheld: its amount reads as withheld, never
+// as a deal with no amount.
+const currencyWithheld: WorkDeal[] = workDeals.slice(0, 1).map((row) => ({
+  ...row,
+  deal: { ...row.deal, currency: null, masked_fields: ["currency"] },
+}));
+
+export const TeamWorkCurrencyWithheld: Story = {
+  render: () => {
+    installFetchStub({
+      ...WORK_ROUTES,
+      "GET /analytics/progress/deals": () =>
+        jsonResponse({ data: currencyWithheld, page: { has_more: false } }),
+    });
+    return (
+      <StoryProviders>
+        <ProgressWork progress={teamMarch} />
+      </StoryProviders>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // state: the Deals list opens on a press, and no prop reaches it
+    const work = within(canvasElement);
+    await userEvent.click(await work.findByRole("button", { name: /^Deals/ }));
+    await work.findByText("Fleet retrofit");
   },
 };
 

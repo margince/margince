@@ -21,23 +21,11 @@ function badgeFor(phase: (typeof PROJECT_PHASES)[number]): Element {
   return badge;
 }
 
-it("draws a phase under way in the tone for work still running", () => {
-  for (const phase of PROJECT_PHASES.filter((one) => one !== "closed")) {
-    expect(badgeFor(phase).classList.contains("badge-info"), phase).toBe(true);
-    cleanup();
-  }
-});
-
-it("draws a closed project in the neutral tone", () => {
-  expect([...badgeFor("closed").classList]).toEqual(["badge"]);
-});
-
-// `success` is a good end, and the phase ladder has no phase that means one.
-it("draws no phase in the success tone", () => {
+// A phase names where the work is; it asks nothing of the reader, so no phase
+// takes a tone, the closed one included.
+it("draws every phase in the neutral tone", () => {
   for (const phase of PROJECT_PHASES) {
-    expect(badgeFor(phase).classList.contains("badge-success"), phase).toBe(
-      false,
-    );
+    expect([...badgeFor(phase).classList], phase).toEqual(["badge"]);
     cleanup();
   }
 });

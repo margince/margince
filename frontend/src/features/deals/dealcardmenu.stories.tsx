@@ -157,7 +157,8 @@ export const WonDeal: Story = {
 };
 
 // A seat that may not change the deal keeps the card's verbs and what reads
-// it. The groups that emptied draw neither themselves nor their separators.
+// it. The groups that emptied draw neither themselves nor their separators;
+// one separator stays between the two groups left.
 export const ASeatThatMayNotWrite: Story = {
   render: () => <MenuOnCard deal={wire({ writable: false })} />,
   play: async ({ canvasElement }) => {
@@ -171,6 +172,7 @@ export const ASeatThatMayNotWrite: Story = {
       englishCopy["deal.card.summaryItem"],
       englishCopy["compose.writeEmail"],
       englishCopy["log.addTask"],
+      "|",
       "Copy link",
     ]);
   },

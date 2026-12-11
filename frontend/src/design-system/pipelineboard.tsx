@@ -7,12 +7,18 @@ import { AnsweredSearch } from "./answeredsearch";
 import { Button, OptionCount } from "./atoms";
 import { ColumnHead, StageChance } from "./boardcolumnhead";
 import { useMoves } from "./boardmoves";
-import { ColumnTotals } from "./boardtotals";
+import { BoardRates, bandsHaveNotes, ColumnTotals } from "./boardtotals";
 import { Callout } from "./callout";
 import "./composed.css";
 
-import { type BoardDealMail, DealCard, type DealCardHooks } from "./dealcard";
-import type { DealOwnerSeat } from "./dealowner";
+import { type BoardDealMail, DealCard } from "./dealcard";
+import { type DealOwnerSeat, hasSeveralOwners } from "./dealowner";
+import type {
+  BoardHandlers,
+  CardRenderer,
+  DealBoardProps,
+  PlainBoardProps,
+} from "./pipelineboard.props";
 import {
   matchesTitle,
   matchingColumns,
@@ -44,9 +50,6 @@ export type BoardDeal = BoardRecord & {
    * link it is saying.
    */
   companyHref?: string;
-  /** The company's resolved mark. Absent leaves the monogram, which is the
-   *  floor rather than a fallback. */
-  companyLogoUrl?: string | null;
   /**
    * The company is not this reader's to read. The wire sent no id and named
    * the field in `masked_fields`, so the slot carries the mask, not a name.
@@ -84,6 +87,9 @@ export type BoardDeal = BoardRecord & {
    */
   valueMinor: number | null;
   currency: string | null;
+  /** The amount is not this reader's to read (`masked_fields`), so the card
+   *  draws the mask, not the dash a deal nobody priced shows. */
+  valueWithheld?: boolean;
   /**
    * The chance the deal is won, in percent. Null on a closed deal, whose stage
    * fixes it at 100 or 0, and on one the server named none for.
@@ -203,62 +209,19 @@ export type BoardMoneyColumn = BoardColumn<BoardDeal> & {
   coverage?: MoneyCoverage | null;
 };
 
-type BoardHandlers<Record extends BoardRecord> = {
-  countLabel?: (count: number) => string;
-  /**
-   * Fold or unfold one column. Given only by a board that has a collapsed
-   * column. Without it the head is inert text, so a board with no such column
-   * grows no button a reader can press to no effect.
-   */
-  onToggleColumn?: (column: BoardColumn<Record>) => void;
-  columnExtras?: (column: BoardColumn<Record>) => ReactNode;
-  /**
-   * A card carried to another column. Given, the board's cards can be carried.
-   * The card waits where it was dropped until this answers: true keeps it
-   * there until the columns show it, false sends it back.
-   */
-  onMove?: (
-    record: Record,
-    column: BoardColumn<Record>,
-  ) => Promise<boolean> | boolean;
-  /** Which cards can be carried; every card when absent. */
-  canMove?: (record: Record) => boolean;
-};
-
-type PlainBoardProps<Record extends BoardRecord> = BoardHandlers<Record> & {
-  variant: "plain";
-  columns: BoardColumn<Record>[];
-  renderCard: (record: Record, column: BoardColumn<Record>) => ReactNode;
-};
-
-type DealBoardProps = BoardHandlers<BoardDeal> &
-  DealCardHooks & {
-    variant?: "deal";
-    columns: BoardMoneyColumn[];
-    /**
-     * Each card's own address. Required, because every card on this board opens a
-     * deal and a card that opens a record is a link (see `DealCard`'s `href`).
-     * A function rather than a field on the deal: the address is the screen's
-     * vocabulary and this tier holds no routes.
-     */
-    cardHref: (deal: BoardDeal) => string;
-    onOpen?: (deal: BoardDeal, event: React.MouseEvent) => void;
-    /** The zone a close date is read in; see `DealCard`'s `zone`. */
-    zone: string;
-    /** What each band's open figure is; see `ColumnTotals`' `label`. */
-    valueLabel?: string;
-  };
-
 type BoardLayoutProps<Record extends BoardRecord> = BoardHandlers<Record> & {
   columns: BoardColumn<Record>[];
-  renderCard: (record: Record, column: BoardColumn<Record>) => ReactNode;
+  /** Given the cards on screen once a held move has landed, draws each one. */
+  cardRenderer: (onScreen: readonly Record[]) => CardRenderer<Record>;
   moneyFor: (column: BoardColumn<Record>) => BoardMoneyColumn | undefined;
   valueLabel?: string;
+  /** A line under the columns that holds for all of them. */
+  foot?: ReactNode;
 };
 
 function BoardLayout<Record extends BoardRecord>({
   columns: given,
-  renderCard,
+  cardRenderer,
   countLabel,
   columnExtras,
   onMove,
@@ -266,12 +229,20 @@ function BoardLayout<Record extends BoardRecord>({
   onToggleColumn,
   moneyFor,
   valueLabel,
+  foot,
 }: Readonly<BoardLayoutProps<Record>>) {
   const t = useT();
   const { locale } = useLocale();
   const sections = useRef(new Map<string, HTMLElement>());
   const board = useRef<HTMLDivElement>(null);
   const columns = useMoves({ board, columns: given, onMove });
+  // Only the cards on screen: a folded column draws none.
+  const renderCard = cardRenderer(
+    columns
+      .filter((column) => !column.collapsed)
+      .flatMap((column) => column.deals),
+  );
+  const notesRow = bandsHaveNotes(columns, moneyFor);
   const spokenCount =
     countLabel ??
     ((count: number) =>
@@ -413,6 +384,7 @@ function BoardLayout<Record extends BoardRecord>({
                   <ColumnTotals
                     money={money}
                     label={valueLabel ?? t("board.openValue")}
+                    notesRow={notesRow}
                   />
                 )}
                 <span className="sr-only" hidden={countHidden}>
@@ -444,6 +416,7 @@ function BoardLayout<Record extends BoardRecord>({
           );
         })}
       </div>
+      {foot}
     </>
   );
 }
@@ -461,21 +434,32 @@ export function PipelineBoard<Record extends BoardRecord>(
   props: Readonly<PlainBoardProps<Record> | DealBoardProps>,
 ): ReactNode {
   if (props.variant === "plain") {
-    return <BoardLayout {...props} moneyFor={() => undefined} />;
+    return (
+      <BoardLayout
+        {...props}
+        cardRenderer={() => props.renderCard}
+        moneyFor={() => undefined}
+      />
+    );
   }
   return (
     <BoardLayout
       {...props}
-      renderCard={(deal) => (
-        <DealCard
-          deal={deal}
-          href={props.cardHref(deal)}
-          zone={props.zone}
-          onOpen={props.onOpen}
-          mailAside={props.mailAside}
-          actions={props.cardActions?.(deal)}
-        />
-      )}
+      foot={<BoardRates columns={props.columns} />}
+      cardRenderer={(onScreen) => {
+        const showOwner = hasSeveralOwners(onScreen);
+        return (deal) => (
+          <DealCard
+            deal={deal}
+            href={props.cardHref(deal)}
+            zone={props.zone}
+            onOpen={props.onOpen}
+            mailAside={props.mailAside}
+            actions={props.cardActions?.(deal)}
+            showOwner={showOwner}
+          />
+        );
+      }}
       moneyFor={(column) =>
         props.columns.find((candidate) => candidate.stage === column.stage)
       }

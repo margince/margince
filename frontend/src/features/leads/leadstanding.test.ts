@@ -108,7 +108,7 @@ describe("leadStanding", () => {
       [],
     );
     expect(engaged.word).toBe("lead.standing.inMotion");
-    expect(engaged.tone).toBe("warning");
+    expect(engaged.tone).toBe("neutral");
     expect(engaged.sentence).toBe(
       'lead.standing.meetingBookedFor:{"name":"Jonas Weber","at":"23 Aug 2026"}',
     );
@@ -151,7 +151,7 @@ describe("leadStanding", () => {
     expect(engaged).toEqual({
       word: "lead.statusEngaged",
       sentence: "lead.standing.engagedBecause",
-      tone: "warning",
+      tone: "neutral",
     });
   });
 
