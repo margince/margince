@@ -21,6 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -197,7 +198,7 @@ func TestARefTheVaultKeepsRefusingDoesNotHoldBackTheQueue(t *testing.T) {
 func TestASweepThatCannotReadTheQueueSaysSo(t *testing.T) {
 	t.Parallel()
 	pool, vault, _, _ := sealed(t)
-	closed, err := pgxpool.NewWithConfig(t.Context(), pool.Config())
+	closed, err := testdb.OwnPoolFromConfig(t.Context(), pool.Config())
 	if err != nil {
 		t.Fatal(err)
 	}
