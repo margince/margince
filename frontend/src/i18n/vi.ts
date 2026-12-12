@@ -14540,7 +14540,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.linkFailed": "Chưa liên kết được kênh",
   "channelLink.channelField": "Tên hoặc liên kết của kênh",
   "channelLink.channelHint":
-    "Chọn một kênh riêng tư có bot. Để liên kết kênh khác, hãy thêm bot vào kênh đó trong chat trước.",
+    "Chọn một kênh riêng tư có bot. Để liên kết kênh khác, hãy thêm bot vào kênh đó trong chat rồi làm mới danh sách.",
+  "channelLink.refreshList": "Làm mới danh sách",
+  "channelLink.refreshingList": "Đang làm mới danh sách kênh…",
+  "channelLink.postsStartOff":
+    "Margince không đăng gì vào kênh này cho đến khi cập nhật CRM được bật.",
   "channelLink.summarize":
     "Tóm tắt cuộc trao đổi đến nay (tối đa 5 bản tóm tắt)",
   "channelLink.manage": "Quản lý",
@@ -26710,6 +26714,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelPreview.dispactSettings": "Mở cài đặt tích hợp Dispact",
   "channelPreview.title": "Xem trước và bật bài đăng",
   "channelPreview.enable": "Bật cập nhật CRM",
+  "channelPreview.notNow": "Để sau",
   "channelPreview.loading": "Đang kiểm tra người nhận và nội dung gửi…",
   "channelPreview.thread": "Cập nhật sẽ được gửi vào luồng đã chọn.",
   "channelPreview.channel": "Cập nhật sẽ được gửi vào kênh này.",

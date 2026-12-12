@@ -19,7 +19,7 @@ import type { components } from "../api/schema";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { LinkExistingDialog } from "./channellinkdialog";
-import { LinkRecordChannelAction } from "./channelpanel";
+import { LinkRecordChannelAction } from "./channellinkdialog";
 
 type LinkChannelRequest = components["schemas"]["LinkChannelRequest"];
 
