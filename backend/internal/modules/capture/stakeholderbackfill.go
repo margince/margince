@@ -92,16 +92,18 @@ type BackfillResult struct {
 
 // stakeholderMailSQL selects live captured mail that has no deal link and
 // that names a contact holding a current seat. deal narrows the seat to one
-// deal when it is not empty. It does not read the deal's status: the decision
-// stays in the capture rule.
+// deal when it is not empty. The deal's status stays with the capture rule.
+// The mail's own contacts drive the seat lookup: from the seats, the contact
+// subquery ran once per seat and mail, past the statement timeout.
 func stakeholderMailSQL(dealPredicate string) string {
 	return `SELECT a.id FROM activity a
  WHERE a.kind IN ('email','meeting') AND ` + capturedConnectorActivitySQL + `
  AND NOT EXISTS (SELECT 1 FROM activity_link filed WHERE filed.activity_id=a.id AND filed.entity_type='deal')
- AND EXISTS (SELECT 1 FROM relationship seat WHERE ` + dealseat.CurrentSQL("seat") + dealPredicate + `
- AND seat.contact_id IN (
+ AND EXISTS (SELECT 1 FROM (
  SELECT p.contact_id FROM activity_participant p WHERE p.activity_id=a.id AND p.contact_id IS NOT NULL
- UNION SELECT l.contact_id FROM activity_link l WHERE l.activity_id=a.id AND l.contact_id IS NOT NULL))`
+ UNION ALL SELECT l.contact_id FROM activity_link l WHERE l.activity_id=a.id AND l.contact_id IS NOT NULL) mail_contact
+ JOIN relationship seat ON seat.contact_id = mail_contact.contact_id
+ WHERE ` + dealseat.CurrentSQL("seat") + dealPredicate + `)`
 }
 
 // StakeholderBackfillCandidatesTx lists unfiled mail of a seated contact, in id
