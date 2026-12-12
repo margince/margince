@@ -50,7 +50,7 @@ services:
   postgres:
     # pgvector ships inside the Postgres image: the search module's hybrid
     # retrieval needs the extension available at migrate time.
-    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
     # max_locks_per_transaction sizes the CLUSTER-WIDE lock table, not a
     # per-transaction budget: the instance gets
     # max_locks_per_transaction × (max_connections + max_prepared_transactions)
@@ -197,7 +197,7 @@ services:
   # too; the lane's connection budget is checked against this service. Its 640
   # connections take about 48MB more shared memory than the 408 above.
   postgres-test:
-    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
     shm_size: 1g
     command:
       - postgres
