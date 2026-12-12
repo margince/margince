@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -41,7 +42,7 @@ func validateReadinessEvidence(event extractedEvent, thread settledThread) strin
 	if !found {
 		return "a readiness event cites a message outside the conversation"
 	}
-	if message.Direction != "inbound" {
+	if message.Direction != string(crmcontracts.ActivityDirectionInbound) {
 		return "readiness is what the buyer wrote, so the cited message must be inbound"
 	}
 	if _, quoted := evidenceSpan(textlang.CurrentMessage(message.Body), event.Quote); !quoted {
@@ -58,8 +59,8 @@ func mustParseID(text string) ids.UUID {
 	return id
 }
 
-// readinessPerson is the verified contact who wrote the passage, or nil.
-func readinessPerson(event extractedEvent, thread settledThread) *ids.UUID {
+// readinessContact is the verified contact who wrote the passage, or nil.
+func readinessContact(event extractedEvent, thread settledThread) *ids.UUID {
 	for _, message := range thread.Messages {
 		if message.ID.String() != event.MessageID {
 			continue
@@ -87,7 +88,7 @@ func recordReadinessSignal(
 	raised := false
 	for _, deal := range open {
 		evidence := eventSignalEvidence(event, cited, thread)
-		evidence.BuyerContactID = readinessPerson(event, thread)
+		evidence.BuyerContactID = readinessContact(event, thread)
 		evidence.Fields = map[string]any{buyerreadiness.FieldKey: event.ReadinessKind, "passage": event.Quote}
 		written, err := signals.RecordDerived(ctx, tx, signals.DerivedSignal{
 			Kind:        buyerreadiness.SignalKind,
