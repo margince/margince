@@ -136,7 +136,7 @@ describe("the sections a quiet day still names", () => {
     expect(screen.getByText(en["worklist.relationships.more"])).toBeVisible();
   });
 
-  it("says the System view has no unresolved issue", () => {
+  it("says the System view has no notice or problem to fix", () => {
     renderBody({ view: "system" });
     expect(screen.getByText(en["worklist.clear.system"])).toBeVisible();
   });

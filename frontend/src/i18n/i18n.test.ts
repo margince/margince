@@ -64,6 +64,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "merge.recordDetail",
   "explain.col.inCurrency",
   "table.rowVerb",
+  "brief.horizon.dialKind",
   // The promiser and stored summary are values separated by punctuation.
   "magic.action.approval_commitment_task_named",
   "magic.action.approval_commitment_task_summary",
@@ -353,6 +354,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "forecast.deals.colDeal",
   "auto.stages.pipeline",
   "linkSuggestions.kind.deal",
+  "lead.qualify.dealChoice",
   "changes.team.ownerless.deal",
   // The same loanword, naming the record an approval's evidence came from.
   "decision.evidenceSource.deal",

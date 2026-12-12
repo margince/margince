@@ -182,15 +182,20 @@ export function cardTold(
   return framed && (reason === undefined ? line !== null : Boolean(reason));
 }
 
+/** A reason as the row may say it, and whether it says the row is read-only. */
+export type RowReason = Readonly<{ text: string; readOnly: boolean }>;
+
 // The row says its one current reason; the rest are facts its Details lists.
+// A card that told its event still says it may only be read, since the event
+// does not say why no verb is drawn.
 export function saidReason(
-  reasons: readonly string[],
+  reasons: readonly RowReason[],
   told: boolean,
   shown: readonly (string | undefined)[],
 ): string[] {
-  if (told) return [];
-  return [...new Set(reasons)]
-    .filter((reason) => !shown.includes(reason))
+  const sayable = reasons.filter((reason) => !told || reason.readOnly);
+  return [...new Set(sayable.map((reason) => reason.text))]
+    .filter((text) => !shown.includes(text))
     .slice(0, 1);
 }
 

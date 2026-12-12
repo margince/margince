@@ -273,7 +273,7 @@ export function DayLine({
 
 /**
  * One meeting's dot on the line and its pill, in the row and face placed for
- * it. Until it is placed it draws every face, to be measured.
+ * it. Until it is placed, hidden copies draw every face to be measured.
  */
 function LineMeeting({
   item,
@@ -305,18 +305,20 @@ function LineMeeting({
       })}
     >
       <span className="hz-day-dot" aria-hidden="true" />
-      {/* One pill across face changes, so a focused one keeps focus. */}
-      {slot
-        ? !folded && (
-            <DayPill
-              key={item.id}
-              item={item}
-              face={slot.face}
-              past={past}
-              onOpenMeeting={onOpenMeeting}
-            />
-          )
-        : FACES.map((face) => (
+      {/* One pill across face changes and measuring, so a focused one keeps
+          focus while the line measures again. */}
+      {!folded && (
+        <DayPill
+          item={item}
+          face={slot?.face ?? "named"}
+          past={past}
+          unplaced={!slot}
+          onOpenMeeting={onOpenMeeting}
+        />
+      )}
+      {!slot && (
+        <span className="hz-day-measure" aria-hidden="true" inert>
+          {FACES.map((face) => (
             <DayPill
               key={face}
               item={item}
@@ -325,6 +327,8 @@ function LineMeeting({
               onOpenMeeting={onOpenMeeting}
             />
           ))}
+        </span>
+      )}
     </li>
   );
 }
@@ -337,12 +341,14 @@ function DayPill({
   item,
   face,
   past,
+  unplaced = false,
   onOpenMeeting,
 }: Readonly<{
   item: WorklistItem;
   face: Face;
   /** Started already, so whether it was prepared no longer matters. */
   past: boolean;
+  unplaced?: boolean;
   onOpenMeeting?: (id: string) => void;
 }>) {
   const t = useT();
@@ -372,8 +378,8 @@ function DayPill({
   return (
     <span
       className="hz-day-event"
-      data-face={face}
-      data-meeting={item.id}
+      data-face={unplaced ? undefined : face}
+      data-meeting={unplaced ? undefined : item.id}
       {...raises}
     >
       {named && <span className="t-caption t-num">{time}</span>}

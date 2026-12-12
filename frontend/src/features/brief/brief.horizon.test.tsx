@@ -4,11 +4,12 @@
 
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import bucketCases from "../../../../backend/internal/compose/attention/testdata/bucketcases.json";
 import { en } from "../../i18n/en";
 import { useMe } from "../../lib/session";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
-import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
+import { meetingRow, readingsDay, taskRow } from "../../testing/brief.fixtures";
 import {
   fleetDeal,
   jsonResponse,
@@ -18,7 +19,7 @@ import {
 import { ActiveDeals } from "./brief.activedeals";
 import { allMeetingsTimed, DayLine } from "./brief.dayline";
 import { DaySchedule } from "./brief.dayschedule";
-import { HorizonCard } from "./brief.horizon";
+import { HorizonCard, pressureOf } from "./brief.horizon";
 import { WORKLIST_DRAWER_ID } from "./brief.queue";
 
 afterEach(() => {
@@ -127,14 +128,39 @@ describe("DayLine names", () => {
   }
 
   it("draws a name whole beside its time where it fits", () => {
-    const day = readingsDay({}, [meetingAt("m-10", 10)]);
-    const { container } = render(
-      <DayLine day={day} now={at(9)} onOpenMeeting={() => undefined} />,
-    );
+    const restore = phoneWidths(1000);
+    try {
+      const day = readingsDay({}, [meetingAt("m-10", 10)]);
+      const { container } = render(
+        <DayLine day={day} now={at(9)} onOpenMeeting={() => undefined} />,
+      );
 
-    const pill = container.querySelector<HTMLElement>(".hz-day-event");
-    expect(pill?.querySelector(":scope > .t-num")).not.toBeNull();
-    expect(pill?.querySelector("button .sr-only")).toBeNull();
+      // Measured and placed: one pill is left, in the named face.
+      const pills = container.querySelectorAll<HTMLElement>(".hz-day-event");
+      expect(pills).toHaveLength(1);
+      const [pill] = pills;
+      expect(pill?.dataset.face).toBe("named");
+      expect(pill?.querySelector(":scope > .t-num")).not.toBeNull();
+      expect(pill?.querySelector("button .sr-only")).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it("keeps a focused pill in place while the line measures again", () => {
+    const later = { ...meetingAt("m-15", 15), title: "Helio pricing call" };
+    const day = readingsDay({}, [meetingAt("m-10", 10), later]);
+    const line = (now: number) => (
+      <DayLine day={day} now={now} onOpenMeeting={() => undefined} />
+    );
+    const { getByRole, rerender } = render(line(at(9, 59)));
+    const open = getByRole("button", { name: /Helio pricing call/ });
+    open.focus();
+
+    // The 10:00 meeting starts, which changes what the pills measure.
+    rerender(line(at(10)));
+    expect(open.isConnected).toBe(true);
+    expect(document.activeElement).toBe(open);
   });
 
   it("leaves a name with no room to the time alone, and shows it on focus", async () => {
@@ -269,13 +295,45 @@ describe("DaySchedule", () => {
 });
 
 describe("HorizonCard", () => {
+  type Kind = "urgent" | "due" | "planned" | "review";
+  // A Focus card of one kind, with the facts the server sorts it by.
+  const cardOf = (kind: Kind, id: string): WorklistItem => ({
+    ...taskRow(id, `Task ${id}`),
+    destination: kind === "review" ? "review" : "today",
+    urgent: kind === "urgent",
+    due_group: kind === "due" ? "today" : "later",
+  });
+  const cardsOf = (kind: Kind, count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      cardOf(kind, `${kind}-${index}`),
+    );
+  // The Today view counts what its kinds sum to. The Focus cards stand in the
+  // ring's order unless a case names its own.
   const dayOf = (
     urgent: number,
     due: number,
     planned: number,
     review = 0,
+    cards = [
+      ...cardsOf("urgent", urgent),
+      ...cardsOf("due", due),
+      ...cardsOf("planned", planned),
+    ].slice(0, 6),
   ): Worklist => ({
-    ...readingsDay({}, []),
+    ...readingsDay({}, cards, [
+      {
+        category: "tasks",
+        considered: urgent + due + planned,
+        shown: 0,
+        more_available: false,
+      },
+      {
+        category: "system",
+        considered: review,
+        shown: 0,
+        more_available: false,
+      },
+    ]),
     summary: {
       urgent,
       due,
@@ -284,10 +342,14 @@ describe("HorizonCard", () => {
       buckets: { urgent, due_today: due, planned, review },
     },
   });
+  const cardIn = (day: Worklist | undefined, place: number) =>
+    day?.focus?.items[place - 1];
   const placeText = (place: number, total: number) =>
     en["brief.horizon.place"]
       .replace("{place}", String(place))
       .replace("{total}", String(total));
+  const openText = (total: number) =>
+    en["brief.horizon.open"].replace("{total}", String(total));
   const strokes = (container: HTMLElement, selector: string) =>
     [...container.querySelectorAll(selector)].map((stroke) => ({
       kind: stroke.getAttribute("class"),
@@ -329,7 +391,12 @@ describe("HorizonCard", () => {
 
   it("lights the card in hand's segment where it stands, in its kind", () => {
     const { container } = render(
-      <HorizonCard day={dayOf(1, 2, 0)} place={2} head={null} focus={null} />,
+      <HorizonCard
+        day={dayOf(1, 2, 0)}
+        lead={cardIn(dayOf(1, 2, 0), 2)}
+        head={null}
+        focus={null}
+      />,
     );
 
     const [lit] = strokes(container, ".hz-ring-lit");
@@ -345,7 +412,7 @@ describe("HorizonCard", () => {
     const { container } = render(
       <HorizonCard
         day={dayOf(1, 2, 3, 2)}
-        place={1}
+        lead={cardIn(dayOf(1, 2, 3, 2), 1)}
         head={null}
         focus={null}
       />,
@@ -368,7 +435,7 @@ describe("HorizonCard", () => {
     const { container, getByRole } = render(
       <HorizonCard
         day={dayOf(14, 19, 14)}
-        place={1}
+        lead={cardIn(dayOf(14, 19, 14), 1)}
         head={null}
         focus={null}
       />,
@@ -402,7 +469,7 @@ describe("HorizonCard", () => {
     const card = (open: boolean) => (
       <HorizonCard
         day={dayOf(0, 2, 1)}
-        place={1}
+        lead={cardIn(dayOf(0, 2, 1), 1)}
         door={{ open, onToggle }}
         head={null}
         focus={null}
@@ -426,14 +493,211 @@ describe("HorizonCard", () => {
     ).toBeTruthy();
   });
 
+  it("names no place for a Focus card the Today count does not hold", () => {
+    const day = dayOf(0, 0, 1, 0, [
+      cardOf("review", "a"),
+      cardOf("planned", "p"),
+    ]);
+    const card = (place: number) => (
+      <HorizonCard
+        day={day}
+        lead={cardIn(day, place)}
+        head={null}
+        focus={null}
+      />
+    );
+    const { container, rerender } = render(card(1));
+
+    expect(container.textContent).toContain(openText(1));
+    expect(container.querySelector(".hz-ring-lit")).toBeNull();
+    rerender(card(2));
+    expect(container.textContent).toContain(placeText(1, 1));
+    expect(container.querySelector(".hz-ring-lit")).not.toBeNull();
+  });
+
+  it("lights the card in hand in its own kind, not the stroke its Focus place falls on", () => {
+    // A reminder brought a task due today ahead of the urgent item.
+    const day = dayOf(1, 1, 0, 0, [
+      cardOf("due", "reminded"),
+      cardOf("urgent", "u"),
+    ]);
+    const { container, getByRole } = render(
+      <HorizonCard day={day} lead={cardIn(day, 1)} head={null} focus={null} />,
+    );
+
+    expect(strokes(container, ".hz-ring-lit")[0]?.kind).toBe(
+      "hz-ring-lit is-due",
+    );
+    expect(container.textContent).toContain(placeText(2, 2));
+    expect(
+      getByRole("img", {
+        name: en["brief.horizon.dialItem"]
+          .replace("{place}", "2")
+          .replace("{total}", "2")
+          .replace("{kind}", en["brief.horizon.legend.due"]),
+      }),
+    ).toBeTruthy();
+  });
+
+  it("states the drawer's count when the kinds sorted fewer, and leaves the rest unsorted", () => {
+    const day: Worklist = {
+      ...dayOf(0, 0, 2),
+      counts: [
+        {
+          category: "tasks",
+          considered: 2,
+          total: 5,
+          shown: 0,
+          more_available: true,
+        },
+      ],
+    };
+    const { container } = render(
+      <HorizonCard day={day} lead={cardIn(day, 1)} head={null} focus={null} />,
+    );
+
+    expect(container.textContent).toContain(openText(5));
+    expect(
+      strokes(container, ".hz-ring-seg").map((stroke) => stroke.kind),
+    ).toEqual([
+      "hz-ring-seg is-planned",
+      "hz-ring-seg is-planned",
+      "hz-ring-seg is-rest",
+      "hz-ring-seg is-rest",
+      "hz-ring-seg is-rest",
+    ]);
+    expect(container.querySelector(".hz-ring-lit")).toBeNull();
+    const other = en["brief.horizon.legend.rest"];
+    expect(
+      [...container.querySelectorAll(".hz-split li")].map(
+        (row) => row.textContent,
+      ),
+    ).toEqual([`${en["brief.horizon.legend.planned"]}2`, `${other}3`]);
+    expect(
+      container.querySelector(".hz-dial")?.getAttribute("aria-label"),
+    ).toContain(
+      en["brief.horizon.dialKind"]
+        .replace("{kind}", other)
+        .replace("{figure}", "3"),
+    );
+  });
+
+  it("draws the figure unsorted when the kinds sort more than it", () => {
+    const day: Worklist = {
+      ...dayOf(1, 2, 0),
+      counts: [
+        { category: "tasks", considered: 2, shown: 0, more_available: false },
+      ],
+    };
+    const { container } = render(
+      <HorizonCard day={day} lead={cardIn(day, 1)} head={null} focus={null} />,
+    );
+
+    expect(container.textContent).toContain(openText(2));
+    expect(
+      strokes(container, ".hz-ring-seg").map((stroke) => stroke.kind),
+    ).toEqual(["hz-ring-seg is-rest", "hz-ring-seg is-rest"]);
+    expect(container.querySelector(".hz-split")?.textContent).toBe(
+      `${en["brief.horizon.legend.rest"]}2`,
+    );
+    expect(container.querySelector(".hz-ring-lit")).toBeNull();
+  });
+
+  it("finds the card in hand by who it is in the day it is drawn over", () => {
+    const day = dayOf(1, 1, 0);
+    const card = (lead: WorklistItem) => (
+      <HorizonCard day={day} lead={lead} head={null} focus={null} />
+    );
+    const due = day.focus?.items[1];
+    if (!due) throw new Error("the fixture holds a due card");
+    const { container, rerender } = render(card({ ...due }));
+
+    expect(container.textContent).toContain(placeText(2, 2));
+    rerender(card(cardOf("due", "gone")));
+    expect(container.textContent).toContain(openText(2));
+    expect(container.querySelector(".hz-ring-lit")).toBeNull();
+  });
+
+  it("states no count while a source of Today's work did not answer", () => {
+    const day: Worklist = {
+      ...dayOf(0, 0, 0),
+      sources_unavailable: [
+        { source: "task", category: "tasks", reason: "failed" },
+      ],
+    };
+    const { container } = render(
+      <HorizonCard day={day} head={null} focus={null} />,
+    );
+
+    expect(container.textContent).not.toContain(en["brief.horizon.empty"]);
+    expect(container.querySelector(".hz-place, .hz-side .skeleton")).toBeNull();
+    expect(
+      container.querySelector(".hz-side")?.hasAttribute("data-empty"),
+    ).toBe(false);
+  });
+
   it("keeps the panel quiet when the day's read failed, and lights nothing", () => {
     const { container } = render(
-      <HorizonCard day={undefined} place={1} unread head={null} focus={null} />,
+      <HorizonCard
+        day={undefined}
+        lead={cardIn(undefined, 1)}
+        unread
+        head={null}
+        focus={null}
+      />,
     );
 
     expect(container.querySelector(".hz-place, .hz-side .skeleton")).toBeNull();
     expect(container.querySelector(".hz-ring-lit")).toBeNull();
     expect(container.querySelector(".hz-ring-track")).not.toBeNull();
+  });
+});
+
+// The client twin of bucketOf in the attention package. Both read one table.
+describe("pressureOf", () => {
+  const BUCKET_OF: Readonly<Record<string, string>> = {
+    urgent: "urgent",
+    due: "due_today",
+    planned: "planned",
+    review: "review",
+  };
+  type Destination = NonNullable<WorklistItem["destination"]>;
+  type DueGroup = NonNullable<WorklistItem["due_group"]>;
+  // Every contract value, so tsc refuses a table that misses one.
+  const DESTINATIONS: Readonly<Record<Destination, true>> = {
+    today: true,
+    review: true,
+    system_health: true,
+    receipt: true,
+  };
+  const GROUPS: Readonly<Record<DueGroup, true>> = {
+    overdue: true,
+    today: true,
+    tomorrow: true,
+    this_week: true,
+    later: true,
+    none: true,
+  };
+  const isDestination = (word: string): word is Destination =>
+    Object.hasOwn(DESTINATIONS, word);
+  const isGroup = (word: string | null): word is DueGroup =>
+    word !== null && Object.hasOwn(GROUPS, word);
+
+  it("reads a non-empty shared table", () => {
+    expect(bucketCases.length).toBeGreaterThan(0);
+  });
+
+  it.each(bucketCases)("$name", (c) => {
+    const item: WorklistItem = {
+      ...taskRow("t", "Call Weber"),
+      destination: isDestination(c.destination) ? c.destination : undefined,
+      urgent: c.urgent,
+      overdue: c.overdue,
+      due_group: isGroup(c.due_group) ? c.due_group : undefined,
+      due_at: c.due_at ? "2026-09-13T15:00:00Z" : undefined,
+    };
+    const kind = pressureOf(item);
+    expect(kind && BUCKET_OF[kind]).toBe(c.bucket);
   });
 });
 

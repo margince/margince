@@ -2478,6 +2478,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.horizon.legend.due": "Heute fällig",
   "brief.horizon.legend.planned": "Geplant",
   "brief.horizon.legend.review": "Zu prüfen",
+  "brief.horizon.legend.rest": "Sonstige",
+  "brief.horizon.dialKind": "{kind} {figure}",
   "brief.horizon.empty": "Nichts offen",
   "brief.horizon.dialItem": "Eintrag {place} von {total} · {kind}",
   "brief.horizon.changed_one": "{count} seit dem Morgenbericht geändert",
@@ -2490,7 +2492,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.schedule.unavailable": "Der Kalender konnte nicht geladen werden.",
   "brief.schedule.more":
     "Lade weitere Agenda-Einträge, um die übrigen Termine zu sehen.",
-  "brief.schedule.notConnected": "Aus Terminen in Margince",
+  "brief.schedule.notConnected":
+    "Kein Kalender verbunden. Angezeigt werden Termine in Margince.",
   "brief.schedule.unreadable":
     "Die heutigen Termine können nicht angezeigt werden, da dein Kalender nicht synchronisiert ist.",
   "brief.schedule.connect": "Kalender verbinden",
@@ -7908,7 +7911,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Als Margince um {time} nachsah, wartete niemand auf dich.",
   "brief.feed.caughtUpNow": "Niemand wartet auf dich.",
   "brief.feed.unread": "Deine Worklist wurde nicht geladen.",
-  "brief.feed.unreadRest": "Der Rest dieser Seite ist aktuell.",
+  "brief.feed.unreadRest":
+    "Die heutige Arbeit und die Termine erscheinen, sobald die Worklist geladen ist.",
   "teamweekly.pickTeam": "Team auswählen",
   "teamweekly.agenda.copied": "Kopiert",
   "teamweekly.agenda.copy": "Agenda kopieren",
@@ -8148,9 +8152,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.suggestions.noAssessment":
     "Für heute priorisiert. Die nächtliche Prüfung hat zu diesen Deals keine Einschätzung hinterlassen, die du lesen kannst.",
   "brief.coverage.system_one":
-    "{count} Systemproblem: Eine Verbindung, eine Automatisierung oder ein Versand steht still.",
+    "{count} Eintrag unter System: ein Hinweis oder ein zu behebendes Problem.",
   "brief.coverage.system_other":
-    "{count} Systemprobleme: Verbindungen, Automatisierungen oder Versände stehen still.",
+    "{count} Einträge unter System: Hinweise oder zu behebende Probleme.",
   "brief.coverage.systemOpen": "Ansicht System öffnen",
   "worklist.source.failed_approval": "Freigegeben, aber nicht ausgeführt",
   "worklist.effectFailure.approval_lapsed":
@@ -24366,10 +24370,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.upcoming.failed": "Anstehende Arbeit wurde nicht geladen.",
   "worklist.upcoming.end": "Alles Anstehende ist geladen.",
   "worklist.upcoming.empty": "Nach heute ist nichts geplant.",
-  "worklist.end.system": "Alle Probleme geladen.",
+  "worklist.end.system": "Alle Hinweise und Probleme geladen.",
   "worklist.end.decisions": "Alle Entscheidungen geladen.",
   "worklist.end.today": "Alles für heute ist geladen.",
-  "worklist.clear.system": "Keine ungelösten Probleme.",
+  "worklist.clear.system": "Keine Hinweise und keine zu behebenden Probleme.",
   "worklist.clear.decisions": "Keine Entscheidungen warten auf dich.",
   "worklist.view.label": "Arbeitsansicht",
   "worklist.view.today": "Heute",
@@ -24379,8 +24383,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.view.total.today_other": "{count} offene Punkte",
   "worklist.view.total.decisions_one": "{count} offene Entscheidung",
   "worklist.view.total.decisions_other": "{count} offene Entscheidungen",
-  "worklist.view.total.system_one": "{count} ungelöstes Problem",
-  "worklist.view.total.system_other": "{count} ungelöste Probleme",
+  "worklist.view.total.system_one":
+    "{count} Hinweis oder zu behebendes Problem",
+  "worklist.view.total.system_other":
+    "{count} Hinweise oder zu behebende Probleme",
   "worklist.filter.linked.prospecting":
     "Nachfassaktionen und Terminarbeit für die Akquise.",
   "worklist.filter.linked.urgent": "Nur dringende Arbeit.",

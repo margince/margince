@@ -363,6 +363,51 @@ it("on Home the link names the task it moves to, and the queue is not drawn", as
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
 });
 
+// The headline opens the task, so a deal its title mentions keeps its chip,
+// the card's one way to the deal.
+it("keeps the deal chip of a task whose title mentions the deal", async () => {
+  showLead(
+    {
+      ...LEAD,
+      title: "Call Alice about the Nordwind renewal",
+      subject: { type: "deal", id: "deal-1", label: "Nordwind renewal" },
+    },
+    "do",
+  );
+
+  const article = await screen.findByRole("article");
+  expect(
+    within(article).getByRole("link", { name: /Nordwind renewal/ }),
+  ).toBeTruthy();
+});
+
+// The card tells the meeting's date as its event. That says nothing of why no
+// verb is drawn, so the card still says it may only be read.
+it("keeps the read-only reason on a card that tells its meeting's date", async () => {
+  showLead(
+    {
+      ...LEAD,
+      id: "outcome-1",
+      source: "meeting_outcome",
+      category: "meetings",
+      title: "Discovery call with Turbinenbau",
+      due_at: "2026-09-08T09:00:00Z",
+      occurred_at: "2026-09-08T09:00:00Z",
+      because: [{ kind: "outcome_unrecorded" }, { kind: "read_only" }],
+      consequence: "none",
+      actions: [],
+    },
+    "do",
+  );
+
+  const article = await screen.findByRole("article");
+  expect(
+    within(article).getByText(en["worklist.because.read_only"], {
+      exact: false,
+    }),
+  ).toBeTruthy();
+});
+
 // A promise carrying the email it was read out of is still a task. It is named
 // once, by the promise, and the card does not call it an email.
 it("a promise carrying its email is named once and drawn as a task", async () => {

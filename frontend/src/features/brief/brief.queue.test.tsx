@@ -432,7 +432,7 @@ it("opens the reader's own Today and counts that list, whatever the drawer was l
 
   // The rail counts the reader's own Today, the list its door opens, never the
   // scope a closed drawer was last narrowed to.
-  await queueDoor(placeOf("3+"));
+  await queueDoor(openOf("3+"));
   await user.click(
     screen.getByRole("button", { name: en["brief.queue.show"] }),
   );
@@ -469,7 +469,7 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
   render(<BriefScreen />);
 
   // Today's total leaves the System rows out, as the drawer's head does.
-  await queueDoor(placeOf("7"));
+  await queueDoor(openOf("7"));
   expect(views, "a closed drawer sent a second Worklist read").toEqual([
     "today",
   ]);
@@ -477,10 +477,16 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
 
 it("draws the ring and its kinds from the drawer's figure, review left out", async () => {
   window.location.hash = "#/home";
+  // The task carries the facts the server sorts it by: urgent, today.
+  const urgentTask: components["schemas"]["WorklistItem"] = {
+    ...taskRow("t", "Call Weber"),
+    destination: "today",
+    urgent: true,
+  };
   stubApi({
     "GET /worklist": () =>
       jsonResponse({
-        ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+        ...readingsDay({}, [urgentTask], undefined, {
           total: 12,
           buckets: { urgent: 1, due_today: 2, planned: 4, review: 5 },
         }),
@@ -536,7 +542,7 @@ it("points from Home's one task to the rest of the day, counted from the same re
   const user = userEvent.setup();
   render(<BriefScreen />);
 
-  const all = await queueDoor(placeOf("7"));
+  const all = await queueDoor(openOf("7"));
   expect(views, "the link sent a read of its own").toEqual(["today"]);
   await user.click(all);
   await waitFor(() => expect(window.location.hash).toContain("queue=1"));
@@ -581,7 +587,7 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
       }),
   });
   const { client } = render(<BriefScreen />);
-  await queueDoor(placeOf("7"));
+  await queueDoor(openOf("7"));
 
   await user.click(
     screen.getByRole("button", { name: new RegExp(en["brief.queue.show"]) }),
@@ -597,7 +603,7 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
   });
 
   expect(
-    await queueDoor(placeOf("9")),
+    await queueDoor(openOf("9")),
     "the closed drawer kept its own stale day",
   ).toBeTruthy();
 });

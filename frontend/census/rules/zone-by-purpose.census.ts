@@ -92,6 +92,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The correction marker fixture compares provider recaps at one explicit record clock in both themes.",
   },
   {
+    file: "features/brief/brief.glance.test.tsx",
+    why: "The brief's prepared-at line says yesterday or a date by the reader's calendar day; the fixture's instants are UTC days, so the reader is pinned to UTC to read the same day on every runner.",
+  },
+  {
     file: "features/brief/brief.horizon.test.tsx",
     why: "The day line must place a meeting past the reader's midnight after now, and label the hour on a daylight-saving day; only a zone east of UTC and one with a clock change can show either.",
   },

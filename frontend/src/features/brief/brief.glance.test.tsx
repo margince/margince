@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Heading } from "../../design-system/heading";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { ViewerZoneProvider } from "../../lib/viewerzone";
 import {
   meetingRow,
   readingsDay,
@@ -243,19 +244,22 @@ describe("BriefGlance — the morning's head", () => {
       lead,
       meetingRow("next", false, "2026-09-03T15:00:00Z"),
     ]);
+    // The dates are UTC days, so the reader reads them in UTC on any machine.
     rtlRender(
       <LocaleProvider initial="en">
-        <BriefGlance
-          view="morning"
-          firstName="Ada"
-          now={new Date("2026-09-03T08:00:00Z")}
-          day={{
-            ...day,
-            focus: { items: [lead], total: 1, urgent_remaining: 0 },
-          }}
-          week={undefined}
-          briefedAt={briefedAt}
-        />
+        <ViewerZoneProvider zone="UTC">
+          <BriefGlance
+            view="morning"
+            firstName="Ada"
+            now={new Date("2026-09-03T08:00:00Z")}
+            day={{
+              ...day,
+              focus: { items: [lead], total: 1, urgent_remaining: 0 },
+            }}
+            week={undefined}
+            briefedAt={briefedAt}
+          />
+        </ViewerZoneProvider>
       </LocaleProvider>,
     );
     return lead;

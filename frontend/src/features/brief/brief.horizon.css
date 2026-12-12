@@ -218,6 +218,21 @@
   color: inherit;
   white-space: normal;
 }
+/* The clamp clips whatever reaches past the title's box, a focused control's
+   ring too, so the ring is drawn on the title around it. */
+.hz-main
+  .brief-triage-lead
+  p.worklist-row-title:has(> :is(.entity-link, .btn-valuelabel):focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+.hz-main
+  .brief-triage-lead
+  p.worklist-row-title
+  > :is(.entity-link, .btn-valuelabel):focus-visible {
+  outline: none;
+}
 /* A long name steps down a size, so it stays a headline and not a paragraph. */
 .hz-main .brief-triage-lead-long p.worklist-row-title,
 .hz-main .brief-triage-lead-long .brief-triage-title,
@@ -392,6 +407,10 @@
 .hz-ring-track {
   --shade: color-mix(in srgb, var(--aiText) 22%, transparent);
 }
+/* Counted items no kind sorted: a control edge's grey, 3:1 in both themes. */
+.hz-side .is-rest {
+  --shade: var(--borderControl);
+}
 .hz-side .is-urgent {
   --shade: var(--warning);
 }
@@ -557,6 +576,18 @@
   border: 3px solid var(--ground);
   border-radius: var(--r-full);
   background: var(--textPrimary);
+}
+/* Each face drawn once, out of sight and out of reach, for the line to measure. */
+.hz-day-measure {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  inline-size: max-content;
+  visibility: hidden;
+  pointer-events: none;
 }
 /* A pill that would pass the line's end slides back by --pull. */
 .hz-day-event {

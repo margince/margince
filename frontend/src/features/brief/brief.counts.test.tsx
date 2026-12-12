@@ -30,10 +30,8 @@ describe("Home's counts", () => {
     ]);
     stubApi({ "GET /worklist": () => jsonResponse(day) });
     render(<BriefScreen />);
-    const place = en["brief.horizon.place"]
-      .replace("{place}", "1")
-      .replace("{total}", "2");
-    expect(await screen.findAllByText(place)).toHaveLength(1);
+    const count = en["brief.horizon.open"].replace("{total}", "2");
+    expect(await screen.findAllByText(count)).toHaveLength(1);
     const doors = screen.getAllByRole("button", {
       name: en["brief.queue.show"],
     });

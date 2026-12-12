@@ -81,7 +81,7 @@ var effectSentences = map[string]cardWords{
 	"archive_company_detach_scope": {
 		en: "Archive this company and its listed domains, classifications, partner program and relationships. Remove its list memberships and tags. Contacts, deals and conversation history remain.",
 		de: "Dieses Unternehmen mit den aufgeführten Domains, Klassifizierungen, dem Partnerprogramm und den Beziehungen archivieren. Listenzugehörigkeiten und Tags entfernen. Kontakte, Deals und Gesprächsverlauf bleiben erhalten.",
-		vi: "Chuyển công ty này vào kho lưu trữ cùng các tên miền, phân loại, chương trình đối tác và mối quan hệ được liệt kê. Xóa tư cách thành viên danh sách và thẻ. Giữ lại liên hệ, cơ hội bán hàng và lịch sử hội thoại.",
+		vi: "Chuyển công ty này vào kho lưu trữ cùng các tên miền, phân loại, chương trình đối tác và mối quan hệ được liệt kê. Xóa tư cách thành viên danh sách và thẻ. Giữ lại liên hệ, deal và lịch sử hội thoại.",
 	},
 	"archive_contact_detach_scope": {
 		en: "Archive this contact and retire the listed email addresses, phone numbers, channel bindings and relationships. Remove the listed memberships and tags. Conversation history remains.",
@@ -241,7 +241,7 @@ var effectSentences = map[string]cardWords{
 	"import_close_deal": {
 		en: "Close the deal using the imported history",
 		de: "Deal anhand des importierten Verlaufs abschließen",
-		vi: "Đóng cơ hội theo lịch sử đã nhập",
+		vi: "Đóng deal theo lịch sử đã nhập",
 	},
 	"marketing_confirmation_unavailable": {
 		en: "The current contact or consent details prevent a marketing confirmation request. Booking can continue without sending it or granting marketing consent.",
@@ -361,12 +361,12 @@ var effectSentences = map[string]cardWords{
 	"promote_seat_contact_on_existing_deal": {
 		en: "Adds the contact as a stakeholder on the displayed existing deal. The lead links to this deal.",
 		de: "Fügt den Kontakt als Beteiligten zum angezeigten bestehenden Deal hinzu. Der Lead wird mit diesem Deal verknüpft.",
-		vi: "Thêm liên hệ làm bên liên quan vào cơ hội hiện có đã hiển thị. Lead được liên kết với cơ hội này.",
+		vi: "Thêm liên hệ làm bên liên quan vào deal hiện có đã hiển thị. Lead được liên kết với deal này.",
 	},
 	"promote_open_deal_seat_contact": {
 		en: "Opens the displayed deal and adds the contact as a stakeholder. The lead links to this deal.",
 		de: "Eröffnet den angezeigten Deal und fügt den Kontakt als Beteiligten hinzu. Der Lead wird mit diesem Deal verknüpft.",
-		vi: "Mở cơ hội đã hiển thị và thêm liên hệ làm bên liên quan. Lead được liên kết với cơ hội này.",
+		vi: "Mở deal đã hiển thị và thêm liên hệ làm bên liên quan. Lead được liên kết với deal này.",
 	},
 	"promote_propose_company": {
 		en: "Creates no company from the typed name. The contact shows the name as a company to link or create.",

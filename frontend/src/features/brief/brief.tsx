@@ -190,8 +190,8 @@ function PersonalMorning({
   const [selected, setSelected] = useState("");
   // The meeting whose brief the card in hand offers; the day line then does not.
   const [briefOnCard, setBriefOnCard] = useState<string>();
-  // Where the card in hand stands in the Worklist, for the day's rail.
-  const [place, setPlace] = useState<number>();
+  // The card in hand, which the day's rail lights.
+  const [lead, setLead] = useState<WorklistItem>();
   const [params] = useUrlParams();
   const queueOpen = drawerOpen(params);
   // Finishing a task also changes the advice on its deal and contact.
@@ -256,7 +256,7 @@ function PersonalMorning({
               <SoonMeetingCue day={day} briefOnCard={briefOnCard} />
             </>
           }
-          place={place}
+          lead={lead}
           unread={state === "failed"}
           changed={changedSinceBrief(day)}
           door={{
@@ -273,7 +273,7 @@ function PersonalMorning({
               waiting={waiting}
               stamped={stamped}
               leadOnly
-              onPlace={setPlace}
+              onLead={setLead}
               onBriefOffered={setBriefOnCard}
             />
           }

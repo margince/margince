@@ -48,7 +48,7 @@ export function BriefFeed({
   waiting,
   leadOnly,
   stamped,
-  onPlace,
+  onLead,
   onBriefOffered,
 }: Readonly<{
   day: Worklist | undefined;
@@ -62,8 +62,8 @@ export function BriefFeed({
   leadOnly?: boolean;
   /** The page already says when Margince looked, so a clear day names no time. */
   stamped?: boolean;
-  /** Told where the card in hand stands in the list, counted from one. */
-  onPlace?: (place: number | undefined) => void;
+  /** Told which card is in hand, for the day's rail. */
+  onLead?: (lead: WorklistItem | undefined) => void;
   /** Told which meeting's brief the card in hand offers, so nothing else does. */
   onBriefOffered?: (meetingId: string | undefined) => void;
 }>) {
@@ -79,7 +79,7 @@ export function BriefFeed({
   const { at, choose } = useCardChoice(rows);
   const lead = rows[at];
   useTellBriefOffered(lead, state, onBriefOffered);
-  useTellPlace(lead && at + 1, state, onPlace);
+  useTellLead(lead, state, onLead);
   const partial = Boolean(
     !day?.focus ||
       day.readings?.more_available ||
@@ -121,7 +121,8 @@ export function BriefFeed({
         day={day}
         shown={shown}
         home={leadOnly === true}
-        stamped={stamped}
+        // A failed refresh leaves an older list, which names its own time.
+        stamped={stamped && !refreshFailed}
         incomplete={rows.length === 0 && partial}
         onRetry={onRetry}
       >
@@ -252,13 +253,13 @@ function useTellBriefOffered(
   useLayoutEffect(() => tell?.(offered), [offered, tell]);
 }
 
-// Where the card in hand stands, counted from one, for the day's rail.
-function useTellPlace(
-  place: number | undefined,
+// The card in hand itself, so the rail finds it in whatever day it holds.
+function useTellLead(
+  lead: WorklistItem | undefined,
   state: SectionState,
-  tell: ((place: number | undefined) => void) | undefined,
+  tell: ((lead: WorklistItem | undefined) => void) | undefined,
 ) {
-  const shown = state === "loading" ? undefined : place;
+  const shown = state === "loading" ? undefined : lead;
   useLayoutEffect(() => tell?.(shown), [shown, tell]);
 }
 

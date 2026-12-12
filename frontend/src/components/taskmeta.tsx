@@ -108,7 +108,7 @@ export function TaskMeta({
             {kind}
           </Chip>
         ))}
-      <TaskRecords item={item} link={link} headline={headline} />
+      <TaskRecords item={item} link={link} />
       {visibility && (
         <Chip dense icon={Users}>
           {visibility}
@@ -130,16 +130,6 @@ function words(text: string): string[] {
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
-}
-
-// Whether the headline already says the label, word for word in one run.
-function holds(headline: string, label: string): boolean {
-  const said = words(headline.normalize("NFKC"));
-  const sought = words(label.normalize("NFKC"));
-  if (sought.length === 0) return false;
-  return said.some((_, start) =>
-    sought.every((word, index) => said[start + index] === word),
-  );
 }
 
 function opensWith(name: string, kind: string): boolean {
@@ -266,22 +256,10 @@ const SUBJECT_ICONS: Partial<Record<string, LucideIcon>> = RECORD_CHIP_ICONS;
 function TaskRecords({
   item,
   link,
-  headline,
-}: Readonly<{
-  item: WorklistItem;
-  link?: (href: string) => string;
-  headline?: string;
-}>) {
-  // A card already named by its record, by taskName or in its headline's own
-  // words, draws no chip that repeats it. A contact or account keeps its link.
-  const subject = item.subject;
-  const label =
-    subject && subject.type !== "contact" && subject.type !== "company"
-      ? subject.label
-      : undefined;
-  const headed =
-    briefSubjectLabel(item) !== undefined ||
-    Boolean(headline && label && holds(headline, label));
+}: Readonly<{ item: WorklistItem; link?: (href: string) => string }>) {
+  // A brief item's card is named by its record (taskName), so no chip repeats
+  // it. A title that only mentions a record is no link to it: the chip stays.
+  const headed = briefSubjectLabel(item) !== undefined;
   const named = namedOn(item).filter(
     (who, index, all) =>
       all.findIndex((other) => other.id === who.id) === index &&

@@ -44,13 +44,27 @@ export function useLeadReason(
     return <ReasonLine text={text} by={explanation.data.generated_by} />;
   }
   const stock = cardLine(item, t, clock);
-  return stock && titles.some((title) => quotes(stock, title))
+  return stock && titles.some((title) => quotesTitle(stock, title))
     ? null
     : undefined;
 }
 
-function quotes(line: string, title: string): boolean {
-  return /["“„«‚‘]/.test(line) && line.includes(title);
+const OPENING_QUOTES = new Set(['"', "“", "„", "«", "‚", "‘"]);
+const CLOSING_QUOTES = new Set(['"', "”", "“", "»", "‘", "’"]);
+
+/** Whether the line sets the title itself between quote marks. */
+export function quotesTitle(line: string, title: string): boolean {
+  if (!title) return false;
+  for (
+    let at = line.indexOf(title);
+    at >= 0;
+    at = line.indexOf(title, at + 1)
+  ) {
+    const before = line[at - 1] ?? "";
+    const after = line[at + title.length] ?? "";
+    if (OPENING_QUOTES.has(before) && CLOSING_QUOTES.has(after)) return true;
+  }
+  return false;
 }
 
 // The line keeps the card's own class, so it takes the place the card's

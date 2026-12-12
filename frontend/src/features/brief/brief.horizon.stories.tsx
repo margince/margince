@@ -5,7 +5,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Heading } from "../../design-system/heading";
 import { useMe } from "../../lib/session";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
-import { deal, meetingRow, readingsDay } from "../../testing/brief.fixtures";
+import {
+  deal,
+  meetingRow,
+  readingsDay,
+  wholeMeetings,
+} from "../../testing/brief.fixtures";
 import {
   jsonResponse,
   StoryProviders,
@@ -32,8 +37,25 @@ const meetings: WorklistItem[] = [
   meeting("m-16", 16, "Contract walk-through", false),
 ];
 
+// An urgent Focus card, with the facts the server sorts it by.
+const urgentCard = (id: string): WorklistItem => ({
+  ...meetingRow(id, true),
+  destination: "today",
+  urgent: true,
+});
+
+// The Today view's counts agree with its kinds, as the server sends them.
 const day: Worklist = {
-  ...readingsDay({}, meetings),
+  ...readingsDay({}, meetings, [
+    { category: "tasks", considered: 8, shown: 0, more_available: false },
+    wholeMeetings(meetings.length),
+    { category: "system", considered: 1, shown: 0, more_available: false },
+  ]),
+  focus: {
+    items: [urgentCard("f-1"), urgentCard("f-2")],
+    total: 2,
+    urgent_remaining: 1,
+  },
   summary: {
     urgent: 3,
     due: 4,
@@ -104,7 +126,7 @@ export const Card: Story = {
         day={day}
         head={<Heading size="xlarge">Good morning, Mira</Heading>}
         focus={<p>The lead task stands here.</p>}
-        place={2}
+        lead={day.focus?.items[1]}
         changed={{ count: 4, href: "#/worklist?filter=changed_since_brief" }}
         door={door}
         foot={<DayLine day={day} now={at(12)} />}
@@ -123,7 +145,7 @@ export const CardPhone: Story = {
           day={day}
           head={<Heading size="xlarge">Good morning, Mira</Heading>}
           focus={<p>The lead task stands here.</p>}
-          place={1}
+          lead={day.focus?.items[0]}
           door={door}
           foot={<DayLine day={day} now={at(12)} />}
         />
@@ -157,6 +179,73 @@ export const CardQuietDay: Story = {
         day={readingsDay({}, [])}
         head={<Heading size="xlarge">Good morning, Mira</Heading>}
         focus={<p>Nothing needs you right now.</p>}
+      />
+    </StoryProviders>
+  ),
+};
+
+// Two planned tasks were sorted out of five the drawer counts, so the rest
+// stand in grey under Other and no stroke is lit.
+export const CardRestUnsorted: Story = {
+  render: () => (
+    <StoryProviders>
+      <HorizonCard
+        day={{
+          ...readingsDay(
+            {},
+            [],
+            [
+              {
+                category: "tasks",
+                considered: 2,
+                total: 5,
+                shown: 0,
+                more_available: true,
+              },
+            ],
+          ),
+          summary: {
+            urgent: 0,
+            due: 0,
+            lower_priority: 2,
+            total: 2,
+            buckets: { urgent: 0, due_today: 0, planned: 2, review: 0 },
+          },
+        }}
+        head={<Heading size="xlarge">Good morning, Mira</Heading>}
+        focus={<p>The lead task stands here.</p>}
+        door={door}
+      />
+    </StoryProviders>
+  ),
+};
+
+// A source of Today's work did not answer: the rail states no count, as the
+// drawer's tab does, and never says nothing is open.
+export const CardCountUnknown: Story = {
+  render: () => (
+    <StoryProviders>
+      <HorizonCard
+        day={{
+          ...readingsDay(
+            {},
+            [],
+            [
+              {
+                category: "tasks",
+                considered: 0,
+                shown: 0,
+                more_available: false,
+              },
+            ],
+          ),
+          sources_unavailable: [
+            { source: "task", category: "tasks", reason: "failed" },
+          ],
+        }}
+        head={<Heading size="xlarge">Good morning, Mira</Heading>}
+        focus={<p>Some work could not be checked.</p>}
+        door={door}
       />
     </StoryProviders>
   ),

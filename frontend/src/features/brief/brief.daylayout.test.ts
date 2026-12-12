@@ -106,25 +106,29 @@ describe("usePillWidths", () => {
 
   type Measured = ReturnType<typeof usePillWidths>["sized"];
 
+  type LineProps = Readonly<{ title: string; seen: (sized: Measured) => void }>;
+
   /** A line of one meeting's three faces, as the day line draws it unmeasured. */
-  function lineOfOnePill(title: string, seen: (sized: Measured) => void) {
-    function Line() {
-      const { trackRef, sized } = usePillWidths(`m-1:${title}`);
-      seen(sized);
-      return createElement(
-        "div",
-        { ref: trackRef },
-        FACES.map((face) =>
-          createElement("span", {
-            key: face,
-            "data-face": face,
-            "data-meeting": "m-1",
-          }),
-        ),
-      );
-    }
-    return createElement(Line);
+  function Line({ title, seen }: LineProps) {
+    const { trackRef, sized } = usePillWidths(`m-1:${title}`);
+    seen(sized);
+    return createElement(
+      "div",
+      { ref: trackRef },
+      FACES.map((face) =>
+        createElement("span", {
+          key: face,
+          "data-face": face,
+          "data-meeting": "m-1",
+        }),
+      ),
+    );
   }
+
+  // One component type across rerenders, so a new title updates the hook in
+  // place instead of mounting a fresh one.
+  const lineOfOnePill = (title: string, seen: LineProps["seen"]) =>
+    createElement(Line, { title, seen });
 
   it("measures again when a meeting's name changes", () => {
     const seen: { last: Measured } = { last: null };

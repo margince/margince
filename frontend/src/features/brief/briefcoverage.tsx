@@ -86,8 +86,8 @@ export function BriefCoverage({
   );
 }
 
-// Stopped connections, automations and sends take no card, so the note names
-// them and opens the System view that lists each one.
+// A stopped connection or booking page takes no card, so the note counts all
+// of the System view, notices included, and opens it.
 function SystemIssues({
   count,
   floor,

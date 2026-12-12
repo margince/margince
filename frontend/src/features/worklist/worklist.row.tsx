@@ -52,6 +52,7 @@ import {
   aboutRecord,
   cardTold,
   RowAsk,
+  type RowReason,
   saidReason,
   shapedReadings,
   touchOf,
@@ -235,8 +236,10 @@ export function WorklistRow({
   const reasons = phrasedReasons(item, when !== null)
     .filter((reason) => reason.kind !== asked)
     .sort((a, b) => Number(saysReadOnly(b)) - Number(saysReadOnly(a)))
-    .map((reason) => reasonText(reason, t, locale, zone, partyName(item)))
-    .filter((phrase): phrase is string => phrase !== null);
+    .flatMap((reason): RowReason[] => {
+      const text = reasonText(reason, t, locale, zone, partyName(item));
+      return text === null ? [] : [{ text, readOnly: saysReadOnly(reason) }];
+    });
   const askLine = useAskLine(item, framed);
   const said = saidReason(reasons, cardTold(framed, reason, askLine), [
     detail,

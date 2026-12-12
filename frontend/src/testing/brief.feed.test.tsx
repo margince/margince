@@ -154,6 +154,19 @@ it("says the reader is caught up, and when Margince last looked, on a complete c
   ).toBeTruthy();
 });
 
+it("names when Margince looked on a stamped page only once a refresh failed", () => {
+  stubApi({});
+  const day = readingsDay({}, []);
+  const { rerender } = render(<BriefFeed day={day} state="ready" stamped />);
+  expect(screen.getByText(en["brief.feed.caughtUpNow"])).toBeTruthy();
+  rerender(<BriefFeed day={day} state="ready" stamped refreshFailed />);
+  const time = formatTimeOfDay(day.as_of, "en", browserZone());
+  expect(
+    screen.getByText(new RegExp(`Margince checked at ${time}`)),
+  ).toBeTruthy();
+  expect(screen.queryByText(en["brief.feed.caughtUpNow"])).toBeNull();
+});
+
 it("does not claim an empty agenda when a source failed", () => {
   stubApi({});
   const day = readingsDay({}, []);

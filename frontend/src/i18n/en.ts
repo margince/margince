@@ -2380,6 +2380,8 @@ export const en = {
   "brief.horizon.legend.due": "Due today",
   "brief.horizon.legend.planned": "Planned",
   "brief.horizon.legend.review": "To review",
+  "brief.horizon.legend.rest": "Other",
+  "brief.horizon.dialKind": "{kind} {figure}",
   "brief.horizon.empty": "Nothing open",
   "brief.horizon.dialItem": "Item {place} of {total} · {kind}",
   "brief.horizon.changed_one": "{count} changed since the brief",
@@ -2391,7 +2393,8 @@ export const en = {
   "brief.schedule.unavailable": "Calendar did not load.",
   "brief.schedule.more":
     "Load more agenda items to see the remaining meetings.",
-  "brief.schedule.notConnected": "From meetings in Margince",
+  "brief.schedule.notConnected":
+    "No calendar connected. Showing meetings in Margince.",
   "brief.schedule.unreadable":
     "Your calendar is not syncing, so today’s meetings cannot be shown.",
   "brief.schedule.connect": "Connect a calendar",
@@ -7857,7 +7860,7 @@ export const en = {
     "Nobody was waiting on you when Margince checked at {time}.",
   "brief.feed.caughtUpNow": "Nobody is waiting on you.",
   "brief.feed.unread": "Your Worklist did not load.",
-  "brief.feed.unreadRest": "The rest of this page is up to date.",
+  "brief.feed.unreadRest": "Today’s work and meetings show once it loads.",
   "teamweekly.pickTeam": "Choose a team",
   "teamweekly.agenda.copied": "Copied",
   "teamweekly.agenda.copy": "Copy agenda",
@@ -8096,9 +8099,9 @@ export const en = {
   "brief.suggestions.noAssessment":
     "Ranked for today. The overnight review left no assessment you can read for these deals.",
   "brief.coverage.system_one":
-    "{count} system issue: a connection, automation or send that stopped.",
+    "{count} item in System: a notice or a problem to fix.",
   "brief.coverage.system_other":
-    "{count} system issues: connections, automations or sends that stopped.",
+    "{count} items in System: notices or problems to fix.",
   "brief.coverage.systemOpen": "Open the System view",
   "worklist.source.failed_approval": "Approved but not run",
   "worklist.effectFailure.approval_lapsed":
@@ -23941,10 +23944,10 @@ export const en = {
   "worklist.upcoming.failed": "Upcoming work did not load.",
   "worklist.upcoming.end": "All upcoming work is loaded.",
   "worklist.upcoming.empty": "Nothing planned after today.",
-  "worklist.end.system": "All issues loaded.",
+  "worklist.end.system": "All notices and problems loaded.",
   "worklist.end.decisions": "All decisions loaded.",
   "worklist.end.today": "All of today’s work is loaded.",
-  "worklist.clear.system": "No unresolved issues.",
+  "worklist.clear.system": "No notices or problems to fix.",
   "worklist.clear.decisions": "No decisions waiting for you.",
   "worklist.view.label": "Work view",
   "worklist.view.today": "Today",
@@ -23954,8 +23957,8 @@ export const en = {
   "worklist.view.total.today_other": "{count} outstanding actions",
   "worklist.view.total.decisions_one": "{count} outstanding decision",
   "worklist.view.total.decisions_other": "{count} outstanding decisions",
-  "worklist.view.total.system_one": "{count} unresolved issue",
-  "worklist.view.total.system_other": "{count} unresolved issues",
+  "worklist.view.total.system_one": "{count} notice or problem to fix",
+  "worklist.view.total.system_other": "{count} notices or problems to fix",
   "worklist.filter.linked.prospecting":
     "Showing prospecting follow-ups and meeting work.",
   "worklist.filter.linked.urgent": "Showing urgent work only.",
