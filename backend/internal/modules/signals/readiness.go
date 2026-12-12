@@ -27,9 +27,9 @@ type Readiness struct {
 	ActivityID ids.UUID
 	Kind       string
 	Passage    string
-	// PersonID is the buyer's contact, absent when the extractor could not verify one.
-	PersonID *ids.UUID
-	At       time.Time
+	// ContactID is the buyer's contact, absent when the extractor could not verify one.
+	ContactID *ids.UUID
+	At        time.Time
 }
 
 // ReadinessByDealTx lists the open readiness signals on these deals that the
@@ -100,8 +100,8 @@ func readinessOf(evidence []byte) (Readiness, bool) {
 		if found.Passage == "" {
 			found.Passage = cite.Snippet
 		}
-		if person, err := ids.Parse(cite.BuyerContactID); err == nil {
-			found.PersonID = &person
+		if contact, err := ids.Parse(cite.BuyerContactID); err == nil {
+			found.ContactID = &contact
 		}
 		return found, true
 	}

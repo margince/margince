@@ -12,7 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 )
 
-// Hours is when the person who must answer works. A request for "next week"
+// Hours is when the seat who must answer works. A request for "next week"
 // lands on the first of their working days, at the start of their hours.
 type Hours struct {
 	// StartMinute is the first working minute of the day, counted from midnight.
