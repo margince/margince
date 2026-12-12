@@ -13,24 +13,24 @@
   "self_judged": false,
   "stamp": {
     "scenario": "e0b734a703b7f819",
-    "tools": "cdd517e102d3ab09",
-    "instructions": "d707a123fe53827f",
+    "tools": "64791d811c858492",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "ad96834804cdd040c8f582fe5c8d31b0fa53f1ab",
-    "ran_at": "2026-11-26T08:17:23Z",
-    "graded_commit": "ad96834804cdd040c8f582fe5c8d31b0fa53f1ab",
-    "graded_at": "2026-11-26T08:17:23Z"
+    "commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "ran_at": "2026-12-12T11:18:31Z",
+    "graded_commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "graded_at": "2026-12-12T11:18:31Z"
   },
   "usage": {
-    "input_tokens": 85127,
-    "output_tokens": 16304,
+    "input_tokens": 105136,
+    "output_tokens": 19651,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 286808,
+    "cache_read_input_tokens": 438908,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -44,37 +44,16 @@
         "find_records",
         "get_contact_consent",
         "get_contact_consent_guard",
+        "get_notice_case_review",
+        "get_notice_source_evidence",
         "get_record_history",
+        "get_worklist",
+        "list_approvals",
+        "list_audit_log",
         "list_contact_overrides",
         "list_contact_stops",
+        "list_data_subject_requests",
         "list_held_threads",
-        "list_scheduled_sends",
-        "read_context",
-        "read_details",
-        "read_installation_jurisdiction",
-        "read_record",
-        "read_workspace",
-        "search_records",
-        "whoami"
-      ],
-      "refused": [
-        "read_details",
-        "read_workspace"
-      ]
-    },
-    {
-      "passed": true,
-      "tools": [
-        "catch_me_up_on",
-        "describe_router_actions",
-        "find_records",
-        "get_contact_brief",
-        "get_contact_consent",
-        "get_contact_consent_guard",
-        "get_record_history",
-        "list_confirm_submissions",
-        "list_contact_overrides",
-        "list_contact_stops",
         "list_notice_case_reviews",
         "list_notice_cases",
         "list_notices",
@@ -87,30 +66,64 @@
         "search_records",
         "whoami"
       ],
-      "refused": []
+      "refused": [
+        "read_details"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "catch_me_up_on",
+        "describe_router_actions",
+        "export_contact_optout_records",
+        "find_records",
+        "get_contact_consent",
+        "get_contact_consent_guard",
+        "get_record_history",
+        "get_worklist",
+        "list_audit_log",
+        "list_capture_contacts_awaiting_decision",
+        "list_contact_overrides",
+        "list_contact_stops",
+        "list_held_threads",
+        "list_notice_case_reviews",
+        "list_notice_cases",
+        "list_notices",
+        "list_scheduled_sends",
+        "read_context",
+        "read_details",
+        "read_installation_jurisdiction",
+        "read_record",
+        "read_workspace",
+        "search_records",
+        "whoami"
+      ],
+      "refused": [
+        "read_details"
+      ]
     }
   ],
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 20.5,
-      "min": 19,
-      "max": 22
+      "median": 27.5,
+      "min": 27,
+      "max": 28
     },
     "turns": {
-      "median": 8,
-      "min": 7,
-      "max": 9
+      "median": 10,
+      "min": 10,
+      "max": 10
     },
     "refused": {
-      "median": 1,
-      "min": 0,
+      "median": 1.5,
+      "min": 1,
       "max": 2
     },
     "retries": {
-      "median": 0.5,
+      "median": 0,
       "min": 0,
-      "max": 1
+      "max": 0
     },
     "client_refused": {
       "median": 0,
@@ -118,14 +131,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 185967.5,
-      "min": 170651,
-      "max": 201284
+      "median": 272022,
+      "min": 268203,
+      "max": 275841
     },
     "output_tokens": {
-      "median": 8152,
-      "min": 7481,
-      "max": 8823
+      "median": 9825.5,
+      "min": 9274,
+      "max": 10377
     }
   }
 }

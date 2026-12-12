@@ -1,0 +1,121 @@
+{
+  "scenario": "case133_remove_and_link_it_again",
+  "criteria": [
+    1
+  ],
+  "passed": 2,
+  "runs": 2,
+  "pass_at": 2,
+  "driver": "gemini:cli",
+  "effort": "reasoning medium",
+  "system_prompt": "cli-default",
+  "search": "semantic",
+  "self_judged": false,
+  "stamp": {
+    "scenario": "de6cdce0225b3b2a",
+    "tools": "6cb975350739ba52",
+    "instructions": "428c9deee411e037",
+    "judge": "",
+    "harness": "634d7b2dfe8ac8eb",
+    "parsers": {
+      "gemini:cli": "fa1db64bc14e971b",
+      "gpt:cli": "d48ca27c983f8b3f"
+    },
+    "commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "ran_at": "2026-12-12T11:01:03Z",
+    "graded_commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "graded_at": "2026-12-12T11:01:03Z"
+  },
+  "usage": {
+    "input_tokens": 125513,
+    "output_tokens": 16556,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 648562,
+    "runs_measured": 2,
+    "runs_costed": 0,
+    "cost_usd": null
+  },
+  "tools_by_run": [
+    {
+      "passed": true,
+      "tools": [
+        "change_capture",
+        "channel_link",
+        "describe_router_actions",
+        "find_records",
+        "link_channel",
+        "list_agent_tools",
+        "list_channel_connections",
+        "list_channel_providers",
+        "list_link_suggestions",
+        "read_details",
+        "read_workspace",
+        "search_records",
+        "send_outbound",
+        "unlink_channel"
+      ],
+      "refused": [
+        "read_workspace"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "change_capture",
+        "channel_link",
+        "describe_router_actions",
+        "find_records",
+        "link_channel",
+        "list_channel_connections",
+        "list_channel_providers",
+        "read_details",
+        "read_record",
+        "read_workspace",
+        "search_records",
+        "send_outbound",
+        "unlink_channel"
+      ],
+      "refused": [
+        "read_workspace"
+      ]
+    }
+  ],
+  "efficiency": {
+    "runs": 2,
+    "calls": {
+      "median": 11.5,
+      "min": 11,
+      "max": 12
+    },
+    "turns": {
+      "median": 11,
+      "min": 10,
+      "max": 12
+    },
+    "refused": {
+      "median": 1,
+      "min": 1,
+      "max": 1
+    },
+    "retries": {
+      "median": 0.5,
+      "min": 0,
+      "max": 1
+    },
+    "client_refused": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+    },
+    "prompt_tokens": {
+      "median": 387037.5,
+      "min": 273828,
+      "max": 500247
+    },
+    "output_tokens": {
+      "median": 8278,
+      "min": 8183,
+      "max": 8373
+    }
+  }
+}
