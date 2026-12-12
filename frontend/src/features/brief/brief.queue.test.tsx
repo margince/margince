@@ -559,9 +559,12 @@ it("reads Home's shape for Home and the queue for an open drawer", async () => {
   });
   render(<BriefScreen />);
 
-  await screen.findByRole("dialog", { name: en["brief.queue.title"] });
-  await screen.findAllByText("Call Weber");
-  await waitFor(() => expect(shapes).toHaveLength(2));
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  // The drawer's rows come only from its own read, after its code loads.
+  await within(drawer).findAllByText("Call Weber", {}, { timeout: 5000 });
+  expect(shapes).toHaveLength(2);
   expect(shapes).toContain("home");
   expect(shapes).toContain(null);
 });

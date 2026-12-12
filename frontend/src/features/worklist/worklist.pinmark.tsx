@@ -4,6 +4,7 @@
 import { Pin } from "lucide-react";
 import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";
+
 /**
  * The pin on a row the reader pinned, beside the row's name. The order alone
  * does not say it: a new pin or a change in the ranking moves the row.
