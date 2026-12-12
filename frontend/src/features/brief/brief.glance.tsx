@@ -14,6 +14,7 @@ import {
   formatTimeOfDay,
   hourInZone,
 } from "../../format/format";
+import { useNow } from "../../format/now";
 import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -97,7 +98,9 @@ export function Greeting({
 export type GlanceFacts = Readonly<{
   /** The reader's own name, or null while `/me` is still in flight. */
   firstName: string | null;
-  now: Date;
+  /** The moment the page shows. Absent, the head keeps its own minute tick,
+   *  so the screen around it does not re-render every minute. */
+  now?: Date;
   /** The ranked queue this page is showing, for the opening sentence. Undefined
    *  while it is in flight or after it failed — the sentence is then absent
    *  rather than guessed at. */
@@ -195,6 +198,12 @@ function WeekTitle({ weekStart }: Readonly<{ weekStart: string | undefined }>) {
   );
 }
 
+/** The given moment, or the current one read again each minute. */
+function useMinute(now: Date | undefined): Date {
+  const live = useNow(now === undefined ? 60_000 : 0);
+  return now ?? new Date(live);
+}
+
 /** The day's date, and when Margince wrote the brief, on one small line. */
 export function GlanceFactsLine({
   view,
@@ -203,12 +212,13 @@ export function GlanceFactsLine({
   day,
   briefedAt,
 }: Pick<GlanceFacts, "view" | "now" | "week" | "day" | "briefedAt">) {
+  const at = useMinute(now);
   const readerZone = useViewerZone();
   const t = useT();
   const { locale } = useLocale();
   return (
     <div className="glance-facts t-caption">
-      <GlanceWhen view={view} now={now} week={week} />
+      <GlanceWhen view={view} now={at} week={week} />
       {view === "morning" && day?.served_stale && (
         <p>
           <Badge tone="default" live>
@@ -240,9 +250,10 @@ export function BriefGlance({
   titleAside,
   factsApart = false,
 }: GlanceProps) {
+  const at = useMinute(now);
   const readerZone = useViewerZone();
   const t = useT();
-  const hour = hourInZone(now, readerZone);
+  const hour = hourInZone(at, readerZone);
   const { locale } = useLocale();
   const sentence = glanceSentence({ view, day, week }, t, locale);
   // Small facts over the title, the title, then the day in one sentence; the
@@ -253,7 +264,7 @@ export function BriefGlance({
         {!factsApart && (
           <GlanceFactsLine
             view={view}
-            now={now}
+            now={at}
             week={week}
             day={day}
             briefedAt={briefedAt}

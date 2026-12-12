@@ -75,9 +75,10 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-// The handled list and the pending count are cheap and stay live each minute.
-// The receipt assembles the whole day, so it is read again at five minutes.
-it("refreshes decided actions each minute and the receipt once it is five minutes old", async () => {
+// The pending count is cheap and stays live each minute. The handled list is
+// read on mount and on focus, not polled. The receipt assembles the whole day,
+// so it is read again at five minutes.
+it("refreshes the pending count each minute and the receipt once it is five minutes old, without polling the handled list", async () => {
   const { result } = renderHook(useHome, { wrapper });
   await advance(0);
   expect(result.current.magic?.needs_you).toHaveLength(1);
@@ -85,8 +86,8 @@ it("refreshes decided actions each minute and the receipt once it is five minute
   settled = true;
   await advance(60_001);
   expect(result.current.pending?.count).toBe(0);
-  expect(result.current.handled?.receipts[0]?.review?.reversed).toBe(true);
-  expect(result.current.handled?.receipts[0]?.review?.can_undo).toBe(false);
+  expect(result.current.handled?.receipts[0]?.review?.reversed).not.toBe(true);
+  expect(result.current.handled?.receipts[0]?.review?.can_undo).toBe(true);
   expect(result.current.magic?.needs_you).toHaveLength(1);
   await advance(3 * 60_000);
   expect(result.current.magic?.needs_you).toHaveLength(1);
