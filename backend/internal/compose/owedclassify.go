@@ -109,7 +109,7 @@ func NewOwedClassifier(pool *pgxpool.Pool, brain completer, now func() time.Time
 	return &OwedClassifier{
 		pool: pool,
 		store: activities.NewStore(db).WithOwnDomains(
-			ownDomainReader{store: capture.NewOwnDomainStore(db)}).WithRecordZone(installationZoneTx),
+			ownDomainReader{store: capture.NewOwnDomainStore(db)}).WithRecordZone(installationZoneTx).WithWorkingHours(workingHoursResolver(pool)),
 		caps:  capture.NewPassCaps(db),
 		brain: brain,
 		log:   log,

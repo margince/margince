@@ -18,26 +18,67 @@ import (
 
 // CurrentMoves chooses from batched owning reads, without model calls or cached operands.
 func (s *Service) CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]crmcontracts.DealStatusCardMove, error) {
+	moves, _, err := s.readCurrent(ctx, dealIDs, false)
+	return moves, err
+}
+
+// CurrentStandings gives every readable deal its standing, a waiting one too.
+// It applies the set-aside and reader-access rules of CurrentMoves to each
+// deal's move, and keeps the deal when its move is dropped.
+func (s *Service) CurrentStandings(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]Standing, error) {
+	moves, standings, err := s.readCurrent(ctx, dealIDs, true)
+	if err != nil {
+		return nil, err
+	}
+	for id, standing := range standings {
+		if move, kept := moves[id]; kept {
+			standing.Move = move
+		} else if standing.Move.Action != ActionNone {
+			standing.Move, standing.MoveWithheld = crmcontracts.DealStatusCardMove{Action: ActionNone}, true
+		}
+		standings[id] = standing
+	}
+	return standings, nil
+}
+
+func (s *Service) readCurrent(ctx context.Context, dealIDs []ids.UUID, withStandings bool) (map[ids.UUID]crmcontracts.DealStatusCardMove, map[ids.UUID]Standing, error) {
 	out := make(map[ids.UUID]crmcontracts.DealStatusCardMove, len(dealIDs))
+	standings := make(map[ids.UUID]Standing, len(dealIDs))
 	if len(dealIDs) == 0 {
-		return out, nil
+		return out, standings, nil
 	}
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if _, err := actingUser(ctx); err != nil {
-		return nil, err
+	user, err := actingUser(ctx)
+	if err != nil {
+		return nil, nil, err
 	}
-	err := database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
+	err = database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
 		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 			current, err := s.currentMoveFacts(ctx, tx, dealIDs)
 			if err != nil {
 				return err
 			}
+			var extras map[ids.UUID]standingExtras
+			if withStandings {
+				if extras, err = s.standingExtrasOf(ctx, tx, user, current); err != nil {
+					return err
+				}
+			}
 			for id, facts := range current {
+				var standing Standing
+				if withStandings {
+					standing = standingOf(facts, extras[id])
+					facts = focusedFacts(facts, extras[id], standing)
+				}
 				move, err := assessMove(facts, decideMove(facts))
 				if err != nil {
 					return err
+				}
+				if withStandings {
+					standing.Move = move
+					standings[id] = standing
 				}
 				if move.Action != ActionNone {
 					out[id] = move
@@ -50,10 +91,10 @@ func (s *Service) CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids
 		})
 	})
 	if err != nil {
-		return nil, fmt.Errorf("check the current deal moves: %w", err)
+		return nil, nil, fmt.Errorf("check the current deal moves: %w", err)
 	}
 	s.refreshMoveCoverage(ctx, out)
-	return out, nil
+	return out, standings, nil
 }
 
 func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove) error {

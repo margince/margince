@@ -54,7 +54,10 @@ type DerivedSignal struct {
 	// the account itself — a finding about one body of work at the company,
 	// which still belongs to the company's page because the project does.
 	ProjectID ids.UUID
-	Summary   string
+	// DealID, when set, makes the DEAL the signal's subject. The company
+	// attribution above stays, but the finding is read through the deal.
+	DealID  ids.UUID
+	Summary string
 	// SummaryParams are the parts Summary was worded from, so a reader in
 	// another language reads it in theirs. Nil when it was not worded from parts.
 	SummaryParams json.RawMessage
@@ -219,9 +222,12 @@ func (in DerivedSignal) channelAndProducer() (channel, producer string) {
 	return channel, producer
 }
 
-// subject is the (entity_type, entity_id) pair the row carries: the project
-// when the finding is about one, the account otherwise.
+// subject is the (entity_type, entity_id) pair the row carries: the deal or
+// the project when the finding is about one, the account otherwise.
 func (in DerivedSignal) subject() (string, ids.UUID) {
+	if in.DealID != (ids.UUID{}) {
+		return "deal", in.DealID
+	}
 	if in.ProjectID != (ids.UUID{}) {
 		return "project", in.ProjectID
 	}

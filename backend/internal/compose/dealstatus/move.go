@@ -80,7 +80,7 @@ func decideMove(f facts) crmcontracts.DealStatusCardMove {
 
 func nextMove(f facts) crmcontracts.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
-	if meeting, ok := upcomingMeeting(f); ok {
+	if meeting, ok := upcomingMeeting(f); ok && focusAllows(f, SourceMeeting) {
 		activityID := openapi_types.UUID(meeting.ID)
 		subject := meeting.Subject
 		if subject == "" {
@@ -93,18 +93,18 @@ func nextMove(f facts) crmcontracts.DealStatusCardMove {
 	}
 	// A follow-up owed after a meeting outranks open work. The open task is
 	// often this card's own generic step, and the buyer waits on the mail.
-	if met, ok := followUpOwed(f); ok {
+	if met, ok := followUpOwed(f); ok && focusAllows(f, SourceFollowUp) {
 		return followUpMove(f, met)
 	}
 	// Existing work is the next step until somebody completes it. Creating
 	// another generic follow-up here duplicates the task the card just read.
-	if len(f.openTasks) > 0 {
+	if len(f.openTasks) > 0 && focusAllows(f, SourceTask) {
 		task := f.openTasks[0]
 		activityID := openapi_types.UUID(task.ID)
 		return ruleMove(ruleOpenTask, fmt.Sprintf(said.Say(statusWords.Complete), task.Subject), map[string]any{argActivityID: activityID},
 			untimed(&activityID, task.Subject))
 	}
-	if request, current, ok := requestForMove(f); ok {
+	if request, current, ok := requestForMove(f); ok && focusAllows(f, SourceRequest) {
 		if reply := ourReplyOn(request); current && reply != nil && reply.ReminderId != nil {
 			return repliedMove(said, f, request, *reply)
 		}

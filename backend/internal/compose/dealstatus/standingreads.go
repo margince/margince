@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package dealstatus
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/modules/signals"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+const (
+	// standingRequestCap bounds the open requests read for each deal. A deal
+	// with more shows the first and counts the rest as at least this many.
+	standingRequestCap = 8
+	// standingTaskCap bounds the open tasks read for each deal.
+	standingTaskCap = 8
+)
+
+// standingExtrasOf reads what a standing needs beyond the move facts. It reads
+// in batches over all the deals: open requests and tasks, readiness signals,
+// and the reader's working hours.
+func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.UserID, current map[ids.UUID]facts) (map[ids.UUID]standingExtras, error) {
+	dealIDs := make([]ids.UUID, 0, len(current))
+	var now time.Time
+	for id, f := range current {
+		dealIDs, now = append(dealIDs, id), f.now
+	}
+	out := make(map[ids.UUID]standingExtras, len(current))
+	if len(dealIDs) == 0 {
+		return out, nil
+	}
+	limit := standingRequestCap
+	mail := string(crmcontracts.ActivityKindEmail)
+	requests, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
+		Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	// One read of the deal owner's tasks, the request reminders included: a
+	// reminder is system-minted and still carries the buyer's date. Soonest due
+	// first, so a cut never hides the earliest.
+	tasks, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
+		AsOf: now, Limit: standingTaskCap, ExcludeSystemMinted: true,
+		KeepSourceSystem: activities.EmailRequestTaskSource, AssignedToDealOwner: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	readiness, err := signals.ReadinessByDealTx(ctx, tx, dealIDs)
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		readiness, err = nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	readiness, err = buyersOwnMail(ctx, tx, readiness)
+	if err != nil {
+		return nil, err
+	}
+	hoursOf, err := ownersHours(ctx, tx, user, current)
+	if err != nil {
+		return nil, err
+	}
+	for id, f := range current {
+		x := standingExtras{tasks: tasks[id].Tasks, readiness: readiness[id], hours: hoursOf[ownerOf(f)]}
+		x.cut = tasks[id].Truncated || requests[id].Truncated
+		for _, row := range requests[id].Activities {
+			if !withheld(row) {
+				x.requests = append(x.requests, row)
+			}
+		}
+		out[id] = x
+	}
+	return out, nil
+}
+
+// ownerOf is the seat a deal's standing answers for. Nil for an unowned deal.
+func ownerOf(f facts) ids.UUID {
+	if f.deal.OwnerId == nil {
+		return ids.UUID{}
+	}
+	return ids.UUID(*f.deal.OwnerId)
+}
+
+// ownersHours reads the working hours of each deal owner once. An unowned deal
+// uses the reader's.
+func ownersHours(ctx context.Context, tx pgx.Tx, reader ids.UserID, current map[ids.UUID]facts) (map[ids.UUID]sellerHours, error) {
+	out := map[ids.UUID]sellerHours{}
+	for _, f := range current {
+		owner := ownerOf(f)
+		if _, done := out[owner]; done {
+			continue
+		}
+		who := reader
+		if owner != (ids.UUID{}) {
+			who = ids.From[ids.UserKind](owner)
+		}
+		hours, err := sellerHoursOf(ctx, tx, who)
+		if err != nil {
+			return nil, err
+		}
+		out[owner] = hours
+	}
+	return out, nil
+}
+
+// buyersOwnMail keeps the readiness rows whose cited message is inbound email
+// filed on the same deal. A seller's mail or a deal-room download shows no
+// readiness of the buyer.
+func buyersOwnMail(ctx context.Context, tx pgx.Tx, byDeal map[ids.UUID][]signals.Readiness) (map[ids.UUID][]signals.Readiness, error) {
+	var dealIDs, cited []ids.UUID
+	for deal, rows := range byDeal {
+		dealIDs = append(dealIDs, deal)
+		for _, row := range rows {
+			cited = append(cited, row.ActivityID)
+		}
+	}
+	inbound, err := activities.InboundMailOnDealsTx(ctx, tx, dealIDs, cited)
+	if err != nil {
+		return nil, err
+	}
+	out := map[ids.UUID][]signals.Readiness{}
+	for deal, rows := range byDeal {
+		for _, row := range rows {
+			if inbound[deal][row.ActivityID] {
+				out[deal] = append(out[deal], row)
+			}
+		}
+	}
+	return out, nil
+}
+
+// sellerHoursOf reads the reader's own working hours, or the default ones.
+func sellerHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (sellerHours, error) {
+	hours, _, err := identity.WorkingHoursOf(ctx, tx, user)
+	if err != nil {
+		return sellerHours{}, err
+	}
+	loc, err := hours.Location()
+	if err != nil {
+		return sellerHours{}, err
+	}
+	return sellerHours{StartMinute: hours.StartMinute, EndMinute: hours.EndMinute, Days: hours.Days, Loc: loc}, nil
+}
