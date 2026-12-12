@@ -72,6 +72,7 @@ BENCH_BACKLOG_DB_NAME        ?= margince_bench_backlog
 BENCH_HOME_DB_NAME           ?= margince_bench_home
 BENCH_GROWTH_DB_NAME         ?= margince_bench_growth
 BENCH_GROWTH_TIMEOUT         ?= 60m
+BENCH_HOME_COST_DB_NAME      ?= margince_bench_home_cost
 export MARGINCE_TEST_APP_DSN ?= postgres://margince_app:margince_app_dev@localhost:$(TEST_PG_PORT)/$(TEST_DB_NAME)
 export MARGINCE_TEST_REDIS    ?= localhost:$(TEST_REDIS_PORT)
 # Blobstore (MinIO) — the integration lane fails loudly without it, never
@@ -824,6 +825,15 @@ bench-growth: composition ## Home's reads as the mail grows a year per step, wit
 	  $(BENCH_DSN_ENV) \
 	  $(GO) test -tags "integration bench" -run "^TestHomeGrowth$$" -count=1 -v -timeout $(BENCH_GROWTH_TIMEOUT) ./internal/compose/integration; st=$$?; \
 	  cd .. && db_admin drop-db --name $(BENCH_GROWTH_DB_NAME) >/dev/null || st=1; exit $$st'
+
+# The parts of the planned Home read, timed without the kept Home answer for
+# three sellers on the mid-market daily corpus. It records nothing and gates
+# nothing, and leaves its database behind: drop it with `db_admin drop-db`.
+# MARGINCE_BENCH_DAILY_SCALE sizes the corpus, 1 being the published tier.
+home-read-cost: composition ## Cost of the planned Home read's parts for sellers with 2, 30 and 300 deals on the mid-market corpus; no gate (needs db-up; leaves margince_bench_home_cost)
+	@$(GOWORK_COMPOSED) bash -c 'cd .. && source scripts/lib-testdb.sh && $(BENCH_DSNS) parse_test_dsn && bench_db $(BENCH_HOME_COST_DB_NAME) && cd backend || exit; \
+	  $(BENCH_DSN_ENV) \
+	  $(GO) test -tags "integration bench" -run "^TestHomeReadCost$$" -count=1 -v -timeout 180m ./internal/compose/integration'
 
 # The read plans Postgres picks only at volume. Each test has a twin in the
 # integration lane that holds the same bounds on a small seed with scans turned
