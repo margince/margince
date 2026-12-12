@@ -8,6 +8,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // currentRequest is the readable current request, whether or not we replied
@@ -69,4 +70,33 @@ func (said statusCopy) repliedReason(f facts, reply crmcontracts.RequestReply) s
 		rest = said.Say(statusWords.RepliedMarkDone)
 	}
 	return fmt.Sprintf(said.Say(who), when) + " " + rest
+}
+
+// requestMove answers a buyer's request: a reply already sent with its
+// reminder, the reminder itself, or a task to accept the request.
+func requestMove(said statusCopy, f facts, request crmcontracts.Activity, current bool) crmcontracts.DealStatusCardMove {
+	if reply := ourReplyOn(request); current && reply != nil && reply.ReminderId != nil {
+		return repliedMove(said, f, request, *reply)
+	}
+	if request.EmailSummary != nil && request.EmailSummary.RequestHasReminder != nil && *request.EmailSummary.RequestHasReminder {
+		reason := said.Say(statusWords.Reminder)
+		if reply := ourReplyOn(request); current && reply != nil {
+			reason = said.repliedReason(f, *reply)
+		}
+		if !current {
+			reason = fmt.Sprintf(said.Say(statusWords.ReviewReply), said.subjectOf(request))
+		}
+		return ruleMove(ruleRequestReminder, reason, map[string]any{argActivityID: request.Id},
+			evidenceOf(request, fmt.Sprintf(said.Say(statusWords.Request), said.subjectOf(request))))
+	}
+	reason := fmt.Sprintf(said.Say(statusWords.OwnReply), said.subjectOf(request))
+	if !current {
+		reason = fmt.Sprintf(said.Say(statusWords.ReviewReply), said.subjectOf(request))
+	}
+	//nolint:goconst // "source" is the record's provenance KEY, and the Go census
+	// (backend/gates/recordsourcespelling_test.go) reads that key as a string literal
+	// at each site. A shared constant here would be a key the census cannot see.
+	return ruleMove(ruleAcceptRequest, reason,
+		map[string]any{"subject": said.subjectOf(request), "request_activity_id": request.Id, "source": provenance.RecordSourceManual},
+		evidenceOf(request, fmt.Sprintf(said.Say(statusWords.Request), said.subjectOf(request))))
 }

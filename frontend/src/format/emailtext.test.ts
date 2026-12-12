@@ -273,6 +273,17 @@ describe("the bodies the server's table holds", () => {
     expect(parts.tail).toBe("signature");
   });
 
+  it("a confidentiality notice folds away from the dated fact above it", () => {
+    const parts = splitEmailBody(
+      "Wir unterschreiben am 15. Dezember.\n\nThis email and any attachments are confidential and may be privileged.",
+    );
+    expect(parts.main).toBe("Wir unterschreiben am 15. Dezember.");
+    expect(parts.trimmed).toBe(
+      "This email and any attachments are confidential and may be privileged.",
+    );
+    expect(parts.tail).toBe("signature");
+  });
+
   it("lets an attribution line travel with the quote it introduces", () => {
     const parts = splitEmailBody(
       "Ja, gerne.\n\nAm 1. September schrieb Ana:\n> Passt Dienstag?",

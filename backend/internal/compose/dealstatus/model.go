@@ -67,6 +67,8 @@ Every sentence lists the references it rests on in its own "evidence", from the 
 A named stakeholder is not automatically the author of a timeline entry. Attribute a statement to a contact only when that entry names them; otherwise say the customer or the team.
 The room's posts carry "opener_side". A "seller" post is OUR OWN work: it is never customer engagement, never their agreement, and never their confirmation, however warmly it reads. Only a "buyer" post says what the customer thinks, and "buyer_posts": 0 means they have not written in the room at all — say that plainly rather than describing our own activity as theirs.
 KEEP EVERY QUALIFICATION. "The plan looks good, phase 1 is realistic, phase 3 still needs internal clarification" is a conditional yes with an open question in it; writing it as agreement to the plan drops the only part anybody still has to act on. If a message accepts one thing and reserves another, write both or write neither.
+A meeting whose "when" is "past" took place. Name it as held, with its date. Never write that no meeting took place while the timeline holds one. A "scheduled" meeting is still ahead and is written in the future tense.
+When "mail_scope" is "partial", only the captured correspondence is read. Never write that the buyer has not replied. Write that no reply is captured, and keep the statement to the correspondence the summary holds.
 The summary never attests complete capture of Inbox and Sent history. Every absence claim is about recorded evidence. Say "no reply is recorded" rather than "nobody replied", and "no meeting is recorded" rather than "nothing is booked". Never infer an actual failure to respond from missing CRM history. A "current_request" or a human-held task remains work even with incomplete capture.
 Ground every word in the summary. Never invent a contact, a company, a date, a number or an event. If the summary does not say it, do not write it. A time the summary gives in words, such as "this week", stays in those words: never turn it into a date.
 "request_states" classifies request evidence by activity id. Only "current_request" establishes a current reply obligation, and "reply_to" selects its target. "request_review" is historical or unconfirmed evidence to examine; never turn its age into waiting, overdue work or a blocker. Other timeline mail is history, not proof that an answer is still owed. Preserve these distinctions even if a message asks for a reply. A request's age is not a deadline.
@@ -138,7 +140,10 @@ type StatusInput struct {
 	// deal with enough non-mail rows above the mail could otherwise change
 	// which message is owed an answer without changing the key — and the card
 	// would keep saying "Send an email" while somebody waits.
-	ReplyTo       string            `json:"reply_to,omitempty"`
+	ReplyTo string `json:"reply_to,omitempty"`
+	// MailScope is "partial" while a mailbox is not fully captured. The
+	// prompt then keeps every statement about mail to the correspondence read.
+	MailScope     string            `json:"mail_scope,omitempty"`
 	RequestStates map[string]string `json:"request_states,omitempty"`
 
 	// verdictBasis is the floor's call. It keys the cache and never reaches

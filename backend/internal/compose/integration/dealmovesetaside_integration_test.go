@@ -36,7 +36,8 @@ func TestSettingTheDealMoveAsideHidesItForThatReaderUntilTheUndo(t *testing.T) {
 	due := now.Add(48 * time.Hour)
 	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: &subject, DueAt: &due, Source: "manual",
-		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
+		AssigneeID: new(ids.From[ids.UserKind](e.Rep1)),
+		Links:      []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
 	}); err != nil {
 		t.Fatalf("logging the task: %v", err)
 	}

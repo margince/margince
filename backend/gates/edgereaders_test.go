@@ -241,6 +241,7 @@ var deferredEdgeReads = gatekit.Waive(map[string]string{})
 // calleeGatedEdgeReads: a fragment whose every runner takes the edge gate by a
 // path the census cannot follow, such as a storekit.Field value.
 var calleeGatedEdgeReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities/transcriptrequest.go:requestedDeal":                        "tests only whether the asking buyer is a stakeholder of one of the deals the call is filed on, to choose between them. A boolean leaves it, never an edge. FileTranscriptRequestTx asks auth.Require for activity create first, under the system principal of the transcript reading.",
 	"internal/modules/contacts/employmentreplacementundo.go:archiveEmploymentReplacementTx": "Undo selects a replacement identity, then visibleRelationship rechecks its edge scope before any human-edit decision. archiveRelationshipTx enforces write authority and liveness; no edge row is returned.",
 	"internal/modules/activities/emailtarget.go:dealContactCandidatesSQL":                   "a task's deal stakeholders. linkedCandidates renders auth.EdgeReadScope for the relationship alias its candidateQuery names, and reads none when the edge read is refused",
 	"internal/modules/activities/emailtarget.go:employerCandidatesSQL":                      "the companies a task's contacts work at. linkedCandidates renders auth.EdgeReadScope for the relationship alias its candidateQuery names, and reads none when the edge read is refused",

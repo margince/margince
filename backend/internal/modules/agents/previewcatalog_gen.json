@@ -1080,8 +1080,12 @@
      "outcome",
     "overrides_carried":
      "Overrides carried",
+    "owed_ask":
+     "Request asked",
     "owed_verdict":
      "Request result",
+    "owed_verdict_at":
+     "Request judged at",
     "owed_verdict_ruleset":
      "Request rules version",
     "owner_id":
@@ -11840,8 +11844,12 @@
      "Origin note",
     "merge_profile_field/text/overrides_carried":
      "Overrides carried",
+    "merge_profile_field/text/owed_ask":
+     "Request asked",
     "merge_profile_field/text/owed_verdict":
      "Request result",
+    "merge_profile_field/text/owed_verdict_at":
+     "Request judged at",
     "merge_profile_field/text/owed_verdict_ruleset":
      "Request rules version",
     "merge_profile_field/text/owner_id":
@@ -12526,8 +12534,12 @@
      "Origin note",
     "merge_profile_field/lifecycle/overrides_carried":
      "Overrides carried",
+    "merge_profile_field/lifecycle/owed_ask":
+     "Request asked",
     "merge_profile_field/lifecycle/owed_verdict":
      "Request result",
+    "merge_profile_field/lifecycle/owed_verdict_at":
+     "Request judged at",
     "merge_profile_field/lifecycle/owed_verdict_ruleset":
      "Request rules version",
     "merge_profile_field/lifecycle/owner_id":
@@ -14164,6 +14176,26 @@
      "Unknown",
     "overrides_carried/boolean/true":
      "Yes",
+    "owed_ask/lifecycle/customer":
+     "Customer",
+    "owed_ask/lifecycle/disqualified":
+     "Disqualified",
+    "owed_ask/lifecycle/former_customer":
+     "Former customer",
+    "owed_ask/lifecycle/live":
+     "Live",
+    "owed_ask/lifecycle/onboarding":
+     "Onboarding",
+    "owed_ask/lifecycle/opportunity":
+     "Opportunity",
+    "owed_ask/lifecycle/prospect":
+     "Prospect",
+    "owed_ask/lifecycle/target":
+     "Target",
+    "owed_ask/lifecycle/unknown":
+     "Unknown",
+    "owed_ask/boolean/true":
+     "Yes",
     "owed_verdict/lifecycle/customer":
      "Customer",
     "owed_verdict/lifecycle/disqualified":
@@ -14183,6 +14215,26 @@
     "owed_verdict/lifecycle/unknown":
      "Unknown",
     "owed_verdict/boolean/true":
+     "Yes",
+    "owed_verdict_at/lifecycle/customer":
+     "Customer",
+    "owed_verdict_at/lifecycle/disqualified":
+     "Disqualified",
+    "owed_verdict_at/lifecycle/former_customer":
+     "Former customer",
+    "owed_verdict_at/lifecycle/live":
+     "Live",
+    "owed_verdict_at/lifecycle/onboarding":
+     "Onboarding",
+    "owed_verdict_at/lifecycle/opportunity":
+     "Opportunity",
+    "owed_verdict_at/lifecycle/prospect":
+     "Prospect",
+    "owed_verdict_at/lifecycle/target":
+     "Target",
+    "owed_verdict_at/lifecycle/unknown":
+     "Unknown",
+    "owed_verdict_at/boolean/true":
      "Yes",
     "owed_verdict_ruleset/lifecycle/customer":
      "Customer",
@@ -23696,11 +23748,23 @@
      "Not set",
     "overrides_carried/execution":
      "Set when applied",
+    "owed_ask/boolean":
+     "No",
+    "owed_ask/empty":
+     "Not set",
+    "owed_ask/execution":
+     "Set when applied",
     "owed_verdict/boolean":
      "No",
     "owed_verdict/empty":
      "Not set",
     "owed_verdict/execution":
+     "Set when applied",
+    "owed_verdict_at/boolean":
+     "No",
+    "owed_verdict_at/empty":
+     "Not set",
+    "owed_verdict_at/execution":
      "Set when applied",
     "owed_verdict_ruleset/boolean":
      "No",
@@ -26526,8 +26590,12 @@
      "outcome",
     "overrides_carried":
      "Übernommene Freigaben",
+    "owed_ask":
+     "Angefragte Leistung",
     "owed_verdict":
      "Anfrageergebnis",
+    "owed_verdict_at":
+     "Anfrage beurteilt am",
     "owed_verdict_ruleset":
      "Version der Anfrageregeln",
     "owner_id":
@@ -37290,8 +37358,12 @@
      "Notiz zur Herkunft",
     "merge_profile_field/text/overrides_carried":
      "Übernommene Freigaben",
+    "merge_profile_field/text/owed_ask":
+     "Angefragte Leistung",
     "merge_profile_field/text/owed_verdict":
      "Anfrageergebnis",
+    "merge_profile_field/text/owed_verdict_at":
+     "Anfrage beurteilt am",
     "merge_profile_field/text/owed_verdict_ruleset":
      "Version der Anfrageregeln",
     "merge_profile_field/text/owner_id":
@@ -37980,8 +38052,12 @@
      "Notiz zur Herkunft",
     "merge_profile_field/lifecycle/overrides_carried":
      "Übernommene Freigaben",
+    "merge_profile_field/lifecycle/owed_ask":
+     "Angefragte Leistung",
     "merge_profile_field/lifecycle/owed_verdict":
      "Anfrageergebnis",
+    "merge_profile_field/lifecycle/owed_verdict_at":
+     "Anfrage beurteilt am",
     "merge_profile_field/lifecycle/owed_verdict_ruleset":
      "Version der Anfrageregeln",
     "merge_profile_field/lifecycle/owner_id":
@@ -39618,6 +39694,26 @@
      "Unbekannt",
     "overrides_carried/boolean/true":
      "Ja",
+    "owed_ask/lifecycle/customer":
+     "Kunde",
+    "owed_ask/lifecycle/disqualified":
+     "Disqualifiziert",
+    "owed_ask/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "owed_ask/lifecycle/live":
+     "Live",
+    "owed_ask/lifecycle/onboarding":
+     "Onboarding",
+    "owed_ask/lifecycle/opportunity":
+     "Chance",
+    "owed_ask/lifecycle/prospect":
+     "Interessent",
+    "owed_ask/lifecycle/target":
+     "Zielunternehmen",
+    "owed_ask/lifecycle/unknown":
+     "Unbekannt",
+    "owed_ask/boolean/true":
+     "Ja",
     "owed_verdict/lifecycle/customer":
      "Kunde",
     "owed_verdict/lifecycle/disqualified":
@@ -39637,6 +39733,26 @@
     "owed_verdict/lifecycle/unknown":
      "Unbekannt",
     "owed_verdict/boolean/true":
+     "Ja",
+    "owed_verdict_at/lifecycle/customer":
+     "Kunde",
+    "owed_verdict_at/lifecycle/disqualified":
+     "Disqualifiziert",
+    "owed_verdict_at/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "owed_verdict_at/lifecycle/live":
+     "Live",
+    "owed_verdict_at/lifecycle/onboarding":
+     "Onboarding",
+    "owed_verdict_at/lifecycle/opportunity":
+     "Chance",
+    "owed_verdict_at/lifecycle/prospect":
+     "Interessent",
+    "owed_verdict_at/lifecycle/target":
+     "Zielunternehmen",
+    "owed_verdict_at/lifecycle/unknown":
+     "Unbekannt",
+    "owed_verdict_at/boolean/true":
      "Ja",
     "owed_verdict_ruleset/lifecycle/customer":
      "Kunde",
@@ -49150,11 +49266,23 @@
      "Nicht gesetzt",
     "overrides_carried/execution":
      "Wird beim Anwenden festgelegt",
+    "owed_ask/boolean":
+     "Nein",
+    "owed_ask/empty":
+     "Nicht gesetzt",
+    "owed_ask/execution":
+     "Wird beim Anwenden festgelegt",
     "owed_verdict/boolean":
      "Nein",
     "owed_verdict/empty":
      "Nicht gesetzt",
     "owed_verdict/execution":
+     "Wird beim Anwenden festgelegt",
+    "owed_verdict_at/boolean":
+     "Nein",
+    "owed_verdict_at/empty":
+     "Nicht gesetzt",
+    "owed_verdict_at/execution":
      "Wird beim Anwenden festgelegt",
     "owed_verdict_ruleset/boolean":
      "Nein",
@@ -51980,8 +52108,12 @@
      "outcome",
     "overrides_carried":
      "Ghi đè đã chuyển",
+    "owed_ask":
+     "Nội dung yêu cầu",
     "owed_verdict":
      "Kết quả yêu cầu",
+    "owed_verdict_at":
+     "Thời điểm đánh giá yêu cầu",
     "owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "owner_id":
@@ -62742,8 +62874,12 @@
      "Ghi chú nguồn gốc",
     "merge_profile_field/text/overrides_carried":
      "Ghi đè đã chuyển",
+    "merge_profile_field/text/owed_ask":
+     "Nội dung yêu cầu",
     "merge_profile_field/text/owed_verdict":
      "Kết quả yêu cầu",
+    "merge_profile_field/text/owed_verdict_at":
+     "Thời điểm đánh giá yêu cầu",
     "merge_profile_field/text/owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "merge_profile_field/text/owner_id":
@@ -63430,8 +63566,12 @@
      "Ghi chú nguồn gốc",
     "merge_profile_field/lifecycle/overrides_carried":
      "Ghi đè đã chuyển",
+    "merge_profile_field/lifecycle/owed_ask":
+     "Nội dung yêu cầu",
     "merge_profile_field/lifecycle/owed_verdict":
      "Kết quả yêu cầu",
+    "merge_profile_field/lifecycle/owed_verdict_at":
+     "Thời điểm đánh giá yêu cầu",
     "merge_profile_field/lifecycle/owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "merge_profile_field/lifecycle/owner_id":
@@ -65068,6 +65208,26 @@
      "Chưa rõ",
     "overrides_carried/boolean/true":
      "Có",
+    "owed_ask/lifecycle/customer":
+     "Khách hàng",
+    "owed_ask/lifecycle/disqualified":
+     "Đã loại",
+    "owed_ask/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "owed_ask/lifecycle/live":
+     "Đang vận hành",
+    "owed_ask/lifecycle/onboarding":
+     "Đang triển khai",
+    "owed_ask/lifecycle/opportunity":
+     "Cơ hội",
+    "owed_ask/lifecycle/prospect":
+     "Tiềm năng",
+    "owed_ask/lifecycle/target":
+     "Mục tiêu",
+    "owed_ask/lifecycle/unknown":
+     "Chưa rõ",
+    "owed_ask/boolean/true":
+     "Có",
     "owed_verdict/lifecycle/customer":
      "Khách hàng",
     "owed_verdict/lifecycle/disqualified":
@@ -65087,6 +65247,26 @@
     "owed_verdict/lifecycle/unknown":
      "Chưa rõ",
     "owed_verdict/boolean/true":
+     "Có",
+    "owed_verdict_at/lifecycle/customer":
+     "Khách hàng",
+    "owed_verdict_at/lifecycle/disqualified":
+     "Đã loại",
+    "owed_verdict_at/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "owed_verdict_at/lifecycle/live":
+     "Đang vận hành",
+    "owed_verdict_at/lifecycle/onboarding":
+     "Đang triển khai",
+    "owed_verdict_at/lifecycle/opportunity":
+     "Cơ hội",
+    "owed_verdict_at/lifecycle/prospect":
+     "Tiềm năng",
+    "owed_verdict_at/lifecycle/target":
+     "Mục tiêu",
+    "owed_verdict_at/lifecycle/unknown":
+     "Chưa rõ",
+    "owed_verdict_at/boolean/true":
      "Có",
     "owed_verdict_ruleset/lifecycle/customer":
      "Khách hàng",
@@ -74600,11 +74780,23 @@
      "Chưa đặt",
     "overrides_carried/execution":
      "Được xác định khi áp dụng",
+    "owed_ask/boolean":
+     "Không",
+    "owed_ask/empty":
+     "Chưa đặt",
+    "owed_ask/execution":
+     "Được xác định khi áp dụng",
     "owed_verdict/boolean":
      "Không",
     "owed_verdict/empty":
      "Chưa đặt",
     "owed_verdict/execution":
+     "Được xác định khi áp dụng",
+    "owed_verdict_at/boolean":
+     "Không",
+    "owed_verdict_at/empty":
+     "Chưa đặt",
+    "owed_verdict_at/execution":
      "Được xác định khi áp dụng",
     "owed_verdict_ruleset/boolean":
      "Không",

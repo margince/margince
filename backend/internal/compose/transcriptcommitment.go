@@ -72,7 +72,8 @@ func (p *TranscriptProposer) commitmentFrom(
 	if err := attributeCommitmentRecipients(&c, step.RecipientRefs, verified); err != nil {
 		return Commitment{}, err
 	}
-	c.NeedsConfirmation = c.Tentative || !transcriptPromiserSpoke(step, reading.Lines, verified)
+	c.PromiserSpoke = transcriptPromiserSpoke(step, reading.Lines, verified)
+	c.NeedsConfirmation = c.Tentative || !c.PromiserSpoke
 	c.Body = transcriptCommitmentBody(c.Party, step.SourceLines)
 	c.SystemText = &systemtext.Message{Subject: systemtext.Prose(systemtext.Generated, ""), Body: transcriptCommitmentComponent(c.Party, step.SourceLines)}
 	// The first cited line is part of the span: the same words said twice in

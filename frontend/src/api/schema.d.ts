@@ -43042,9 +43042,99 @@ export interface components {
              *     waits, and offers to mark the reminder done.
              */
             our_reply?: components["schemas"]["RequestReply"];
+            /**
+             * @description The facts the advice and the deal overview state side by side: the follow-up that
+             *     exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+             *     Read fresh with every read of the card, so it is never older than the records.
+             */
+            evidence?: components["schemas"]["DealAdviceEvidence"];
             /** Format: date-time */
             generated_at: string;
             generated_by: components["schemas"]["WrittenBy"];
+        };
+        /**
+         * @description What the records hold about a deal's next step, kept apart so no one fact stands in for
+         *     another. A review Margince set, a step the buyer agreed and a booked meeting are three
+         *     facts. An absent field means the records show none, within the mail that was captured.
+         */
+        DealAdviceEvidence: {
+            /**
+             * @description The open review the product filed on this deal. The advice opens or updates it and
+             *     offers no second follow-up while it exists.
+             */
+            review?: components["schemas"]["DealAdviceTask"];
+            /** @description Open tasks that a colleague set or the buyer agreed, soonest first. */
+            next_steps?: components["schemas"]["DealAdviceTask"][];
+            /** @description The newest meeting that took place, with the time it was held and the time it was filed. */
+            last_held_meeting?: components["schemas"]["DealAdviceMeeting"];
+            /** @description The soonest meeting that is still booked. */
+            next_meeting?: components["schemas"]["DealAdviceMeeting"];
+            /** @description The newest exchange that counts as contact, and which side wrote it. */
+            last_exchange?: components["schemas"]["DealAdviceExchange"];
+            /** @description Files the seller sent by mail on this deal that the reader may see, newest first. */
+            proposals?: components["schemas"]["DealAdviceProposal"][];
+        };
+        DealAdviceTask: {
+            /** Format: uuid */
+            task_id: string;
+            subject?: string | null;
+            /** Format: date-time */
+            due_at?: string | null;
+            due_has_time?: boolean;
+            due_intent?: components["schemas"]["IntentTime"];
+            /** @description Whether the reader holds the task. Absent when nobody holds it. */
+            assigned_to_you?: boolean;
+            /** @description Who holds the task when it is another seat. Absent when the reader holds it or nobody does. */
+            assignee_name?: string;
+            /**
+             * @description Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
+             *     a commitment made with the buyer. `own` is a reminder the seller set for themselves.
+             * @enum {string}
+             */
+            origin: "margince" | "buyer_agreed" | "own";
+        };
+        DealAdviceMeeting: {
+            /** Format: uuid */
+            activity_id: string;
+            subject?: string | null;
+            /**
+             * Format: date-time
+             * @description When the meeting starts, or started.
+             */
+            at: string;
+            at_precision: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description When the meeting was filed on the deal, which may be later than when it took place.
+             */
+            filed_at?: string;
+        };
+        DealAdviceExchange: {
+            /** Format: uuid */
+            activity_id: string;
+            /** @description The activity kind: email, call, meeting or message. */
+            kind: string;
+            /**
+             * @description Which side wrote the exchange, read from its author. Absent when the record does not say.
+             * @enum {string}
+             */
+            written_by?: "ours" | "theirs";
+            /** Format: date-time */
+            at: string;
+            at_precision: components["schemas"]["OccurredPrecision"];
+        };
+        DealAdviceProposal: {
+            /** Format: uuid */
+            attachment_id: string;
+            /**
+             * Format: uuid
+             * @description The mail the file went out with.
+             */
+            activity_id: string;
+            filename: string;
+            /** Format: date-time */
+            sent_at: string;
+            sent_precision: components["schemas"]["OccurredPrecision"];
         };
         /**
          * @description An honest call on whether the deal closes, and why.

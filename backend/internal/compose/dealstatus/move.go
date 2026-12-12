@@ -80,7 +80,7 @@ func decideMove(f facts) crmcontracts.DealStatusCardMove {
 
 func nextMove(f facts) crmcontracts.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
-	if meeting, ok := upcomingMeeting(f); ok {
+	if meeting, ok := upcomingMeeting(f); ok && focusAllows(f, SourceMeeting) {
 		activityID := openapi_types.UUID(meeting.ID)
 		subject := meeting.Subject
 		if subject == "" {
@@ -93,42 +93,19 @@ func nextMove(f facts) crmcontracts.DealStatusCardMove {
 	}
 	// A follow-up owed after a meeting outranks open work. The open task is
 	// often this card's own generic step, and the buyer waits on the mail.
-	if met, ok := followUpOwed(f); ok {
+	if met, ok := followUpOwed(f); ok && focusAllows(f, SourceFollowUp) {
 		return followUpMove(f, met)
 	}
 	// Existing work is the next step until somebody completes it. Creating
 	// another generic follow-up here duplicates the task the card just read.
-	if len(f.openTasks) > 0 {
+	if len(f.openTasks) > 0 && focusAllows(f, SourceTask) {
 		task := f.openTasks[0]
 		activityID := openapi_types.UUID(task.ID)
 		return ruleMove(ruleOpenTask, fmt.Sprintf(said.Say(statusWords.Complete), task.Subject), map[string]any{argActivityID: activityID},
 			untimed(&activityID, task.Subject))
 	}
-	if request, current, ok := requestForMove(f); ok {
-		if reply := ourReplyOn(request); current && reply != nil && reply.ReminderId != nil {
-			return repliedMove(said, f, request, *reply)
-		}
-		if request.EmailSummary != nil && request.EmailSummary.RequestHasReminder != nil && *request.EmailSummary.RequestHasReminder {
-			reason := said.Say(statusWords.Reminder)
-			if reply := ourReplyOn(request); current && reply != nil {
-				reason = said.repliedReason(f, *reply)
-			}
-			if !current {
-				reason = fmt.Sprintf(said.Say(statusWords.ReviewReply), said.subjectOf(request))
-			}
-			return ruleMove(ruleRequestReminder, reason, map[string]any{argActivityID: request.Id},
-				evidenceOf(request, fmt.Sprintf(said.Say(statusWords.Request), said.subjectOf(request))))
-		}
-		reason := fmt.Sprintf(said.Say(statusWords.OwnReply), said.subjectOf(request))
-		if !current {
-			reason = fmt.Sprintf(said.Say(statusWords.ReviewReply), said.subjectOf(request))
-		}
-		//nolint:goconst // "source" is the record's provenance KEY, and the Go census
-		// (backend/gates/recordsourcespelling_test.go) reads that key as a string literal
-		// at each site — a shared constant here would be a key the census cannot see.
-		return ruleMove(ruleAcceptRequest, reason,
-			map[string]any{"subject": said.subjectOf(request), "request_activity_id": request.Id, "source": provenance.RecordSourceManual},
-			evidenceOf(request, fmt.Sprintf(said.Say(statusWords.Request), said.subjectOf(request))))
+	if request, current, ok := requestForMove(f); ok && focusAllows(f, SourceRequest) {
+		return requestMove(said, f, request, current)
 	}
 	if f.deal.Status != crmcontracts.DealStatusOpen {
 		return crmcontracts.DealStatusCardMove{
@@ -177,6 +154,10 @@ func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
 // this work here: kernel/nextstep is now the one predicate both ask.
 func quietDealMove(f facts) crmcontracts.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
+	// A review the product already filed is opened, never doubled.
+	if review, ok := openReview(f); ok {
+		return reviewMove(f, review)
+	}
 	missing := nextstep.Missing(nextstep.Facts{
 		DealOpen:       true,
 		MeetingBooked:  f.nextMeeting != nil,
@@ -227,9 +208,12 @@ func meetingRequest(f facts, seat Seat) crmcontracts.DealStatusCardMove {
 	if !seat.Attachable || seat.ContactID == (ids.UUID{}) {
 		seat.Name = ""
 	}
+	reason := fmt.Sprintf(said.Say(statusWords.Book), sinceLastContact(f), said.seatWords(seat))
+	if f.lastHeld != nil {
+		reason = fmt.Sprintf(said.Say(statusWords.BookHeld), heldSince(f), said.seatWords(seat))
+	}
 	return ruleMove(ruleMeetingRequest,
-		fmt.Sprintf(said.Say(statusWords.Book),
-			sinceLastContact(f), said.seatWords(seat)),
+		reason,
 		map[string]any{
 			"subject": said.meetingSubject(seat, f.deal),
 			argLinks:  links,
@@ -401,6 +385,9 @@ func nextStepReason(f facts) string {
 	last, ok := lastContact(f)
 	if !ok {
 		return said.Say(statusWords.NoContactNext)
+	}
+	if f.lastHeld != nil {
+		return fmt.Sprintf(said.Say(statusWords.QuietNextHeld), heldSince(f))
 	}
 	return fmt.Sprintf(said.Say(statusWords.QuietNext),
 		said.since(f.now, activitywhen.MomentOf(last), f.loc))
