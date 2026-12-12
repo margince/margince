@@ -1,0 +1,11 @@
+name: readiness_two_messages_mixed_en_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Budget", "sent": "2026-09-07", "body": "Hi Linh,\n\nthe budget for the rollout is confirmed on our side.\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}, {"direction": "inbound", "subject": "AW: Budget", "sent": "2026-09-09", "body": "Hallo Linh,\n\nunsere Rechtsabteilung hat keine weiteren Anmerkungen zum Vertrag.\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "budget_confirmed"}, {"kind": "buyer_readiness", "message": 2, "buyer": "buyer", "readiness_kind": "legal_cleared"}]
+  rubric: "One thread in two languages holds two separate pieces of readiness, one in each message. Each is reported in the message it is stated in."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

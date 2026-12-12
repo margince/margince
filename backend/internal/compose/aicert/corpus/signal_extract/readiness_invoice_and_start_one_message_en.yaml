@@ -1,0 +1,11 @@
+name: readiness_invoice_and_start_one_message_en
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Re: Order", "sent": "2026-09-11", "body": "Hi Linh,\n\nWhich address should we send the purchase order to? Also, can the team start on 4 October?\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "invoice_address_asked"}, {"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "start_date_asked"}]
+  rubric: "Two questions in one mail are two readiness statements in one message. The deal standing counts them as one piece of evidence."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

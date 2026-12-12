@@ -45,6 +45,9 @@ func validateEventEvidence(event extractedEvent, thread settledThread) string {
 	if reason := validateRestatedEvidence(event, thread); reason != "" {
 		return reason
 	}
+	if reason := validateReadinessEvidence(event, thread); reason != "" {
+		return reason
+	}
 	if !validProposedDueDate(event.DueDate) {
 		return fmt.Sprintf("an event states the due date %q, and a due date is YYYY-MM-DD or empty",
 			clampToken(event.DueDate))
