@@ -73,7 +73,7 @@ it("notes nothing when the write is refused", async () => {
   expect(taskDoneOnHome()).toBe(false);
 });
 
-it("reads Home's day once after Done and leaves the other Worklist pages in place", async () => {
+it("reads Home's day once after Done and reads no other Worklist page", async () => {
   answerPatch(200);
   history.replaceState(null, "", "#/home");
   const client = new QueryClient({
@@ -81,11 +81,29 @@ it("reads Home's day once after Done and leaves the other Worklist pages in plac
   });
   const row = { source: "task", id: "task-1", category: "tasks" };
   const other = { source: "task", id: "task-2", category: "tasks" };
-  const day = { pages: [{ queue: [row, other] }], pageParams: [undefined] };
+  const day = {
+    pages: [
+      {
+        queue: [row, other],
+        focus: {
+          items: [row],
+          total: 1,
+          by_category: [{ category: "tasks", total: 1 }],
+        },
+      },
+    ],
+    pageParams: [undefined],
+  };
+  const handled = {
+    pages: [{ receipts: [{ id: "r-1" }] }],
+    pageParams: [undefined],
+  };
   const homeKey: unknown[] = [...homeDayOptions().queryKey];
   const screenKey = ["worklist", "mine", "all", "", "today"];
+  const handledKey = ["worklist", "handled"];
   client.setQueryData(homeKey, day);
   client.setQueryData(screenKey, day);
+  client.setQueryData(handledKey, handled);
   const invalidate = vi.spyOn(client, "invalidateQueries");
   const { result } = renderHook(() => useTaskDone("task-1", 1), {
     wrapper: ({ children }: Readonly<{ children: ReactNode }>) => (
@@ -94,18 +112,27 @@ it("reads Home's day once after Done and leaves the other Worklist pages in plac
       </QueryClientProvider>
     ),
   });
+  let done = false;
   await act(async () => {
-    await result.current.complete();
+    done = await result.current.complete();
   });
-  const invalidated = invalidate.mock.calls.map(
-    ([filters]) => filters?.queryKey,
-  );
-  const home = invalidated.filter(
-    (key) => JSON.stringify(key) === JSON.stringify(homeKey),
-  );
-  expect(home).toHaveLength(1);
-  expect(invalidated).not.toContainEqual(["worklist"]);
-  expect(invalidated).not.toContainEqual(screenKey);
+  expect(done).toBe(true);
+  const cache = client.getQueryCache();
+  const touched = (key: unknown[]) =>
+    invalidate.mock.calls.filter(([filters]) =>
+      cache
+        .findAll(filters)
+        .some(
+          (query) => JSON.stringify(query.queryKey) === JSON.stringify(key),
+        ),
+    ).length;
+  expect(touched(homeKey)).toBe(1);
+  expect(touched(handledKey)).toBe(0);
+  expect(client.getQueryData(handledKey)).toEqual(handled);
   const screen = client.getQueryData<typeof day>(screenKey);
   expect(screen?.pages[0]?.queue).toEqual([other]);
+  expect(screen?.pages[0]?.focus).toMatchObject({ items: [], total: 0 });
+  expect(
+    cache.find({ queryKey: screenKey, exact: true })?.state.fetchStatus,
+  ).toBe("idle");
 });
