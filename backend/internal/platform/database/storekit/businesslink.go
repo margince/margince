@@ -20,17 +20,17 @@ func BusinessLinkMayReplySQL(link string) string {
 	return link + ".business_can_reply IS DISTINCT FROM false"
 }
 
-// BusinessCustomerLastInboundSQL is when the customer last wrote to the account
-// of the channel_connection aliased link, in thread or under any of keys. The
-// reply window runs from it. A WhatsApp customer who wrote by BSUID and then by
-// phone has two threads, and either message opens the window. A phone key is
-// the same under every account, so only messages to this account count. A held
-// or archived message counts in both, since the network opened the window anyway.
-func BusinessCustomerLastInboundSQL(thread, keys, link string) string {
+// BusinessCustomerLastInboundSQL is when the customer last wrote to link's
+// account, in thread or a chat sharing a key with it. By BSUID and by phone are
+// two threads. Keys are read from thread, so the offer and the send agree. Only
+// this account's chats count, and a held message still opened the window.
+func BusinessCustomerLastInboundSQL(thread, link string) string {
 	return "GREATEST((SELECT max(i.occurred_at) FROM activity i WHERE i.thread_key = " + thread +
 		" AND i.kind = 'message' AND i.direction = 'inbound'), (SELECT max(i.occurred_at) FROM activity i" +
 		" JOIN channel_connection i_link ON i_link.id = i.business_chat_link_id" +
-		" WHERE i.business_chat_customer_keys && " + keys + " AND i.business_chat_link_id IS NOT NULL" +
+		" WHERE i.thread_key IN (SELECT kin.thread_key FROM activity kin WHERE kin.business_chat_customer_keys &&" +
+		" (SELECT array_agg(DISTINCT own.key) FROM activity t CROSS JOIN LATERAL unnest(t.business_chat_customer_keys) AS own(key)" +
+		" WHERE t.thread_key = " + thread + "))" +
 		" AND i.kind = 'message' AND i.direction = 'inbound'" +
 		" AND i_link.provider = " + link + ".provider AND i_link.account_id = " + link + ".account_id))"
 }

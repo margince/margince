@@ -334,7 +334,7 @@ func (s *store) write(ctx context.Context, user *ids.UserID, key string, secret 
 			// outcome is ambiguous — destroying then could strip a live
 			// mapping row of its secret, so that blob is left orphaned
 			// (inert, encrypted, unreferenced) instead.
-			keyvault.Discard(ctx, s.inTx, s.vault, s.log, ws.UUID, "ext-secret-put-rolled-back", newRef)
+			keyvault.Discard(ctx, err, s.inTx, s.vault, s.log, ws.UUID, "ext-secret-put-rolled-back", newRef)
 		}
 		return err
 	}

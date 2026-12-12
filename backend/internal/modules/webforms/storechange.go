@@ -248,7 +248,7 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 		return err
 	})
 	if err != nil {
-		s.discardSecret(ctx, newRef, "web form secret update rolled back")
+		s.discardSecret(ctx, err, newRef, "web form secret update rolled back")
 		return Form{}, err
 	}
 	s.dropSecret(ctx, replacedRef, secretReplaced)
@@ -372,7 +372,7 @@ func (s *Store) RotateSecret(ctx context.Context, id ids.UUID) (Form, string, er
 		return err
 	})
 	if err != nil {
-		s.discardSecret(ctx, newRef, "web form rotation rolled back")
+		s.discardSecret(ctx, err, newRef, "web form rotation rolled back")
 		return Form{}, "", err
 	}
 	s.dropSecret(ctx, oldRef, secretRotated)

@@ -126,9 +126,9 @@ func (s *Store) dropSecret(ctx context.Context, ref *string, lifecycle string) {
 }
 
 // discardSecret destroys a secret sealed for a change that did not commit.
-func (s *Store) discardSecret(ctx context.Context, ref *string, lifecycle string) {
+func (s *Store) discardSecret(ctx context.Context, cause error, ref *string, lifecycle string) {
 	if ws, ok := s.cleanupCompany(ctx, ref); ok {
-		keyvault.Discard(ctx, s.db.Tx, s.vault, s.log, ws, lifecycle, keyvault.Ref(*ref))
+		keyvault.Discard(ctx, cause, s.db.Tx, s.vault, s.log, ws, lifecycle, keyvault.Ref(*ref))
 	}
 }
 

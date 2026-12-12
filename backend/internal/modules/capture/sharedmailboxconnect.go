@@ -102,9 +102,9 @@ func (r *Registry) ConnectShared(ctx context.Context, in SharedConnect) (ids.UUI
 		return keyvault.Retire(ctx, tx, keyvault.Ref(*priorRef), "shared reconnect")
 	}); err != nil {
 		// Any failure after the seal deletes it, whether the write was refused
-		// or the transaction never began. A commit that failed yet landed then
-		// names a deleted ref, and the next sync asks for a reconnect.
-		keyvault.Discard(ctx, r.db.Tx, r.vault, slog.Default(), ws, "failed shared connect", ref)
+		// or the transaction never began. A commit whose outcome is unknown
+		// keeps it, since the row may name it.
+		keyvault.Discard(ctx, err, r.db.Tx, r.vault, slog.Default(), ws, "failed shared connect", ref)
 		return ids.Nil, fmt.Errorf("capture: storing the shared mailbox: %w", err)
 	}
 	if priorRef != nil {

@@ -64,8 +64,8 @@ func (s *Store) ReconfigureChannelWatch(ctx context.Context, before ChannelWatch
 		_, err = storekit.Audit(ctx, tx, "update", "chat_channel_watch", after.ID, channelWatchImage(current), channelWatchImage(after))
 		return err
 	})
-	if watchWriteRolledBack(err) {
-		keyvault.Discard(ctx, s.db.Tx, s.vault(), slog.Default(), workspace.UUID, "channel notification address change refused", ref)
+	if err != nil {
+		keyvault.Discard(ctx, err, s.db.Tx, s.vault(), slog.Default(), workspace.UUID, "channel notification address change refused", ref)
 	}
 	if err == nil {
 		keyvault.DeleteDetached(ctx, s.vault(), slog.Default(), workspace.UUID, keyvault.Ref(before.credential), watchAddressChanged)

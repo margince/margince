@@ -304,7 +304,9 @@ describe("ProjectScreen", () => {
       selector: ".tl-title",
     });
 
-    expect(within(drawer).getByRole("button", { name: "Reply" })).toBeTruthy();
+    expect(
+      await within(drawer).findByRole("button", { name: "Reply" }),
+    ).toBeTruthy();
     await user.click(
       within(drawer).getByRole("button", {
         name: "More actions for Kickoff agenda",

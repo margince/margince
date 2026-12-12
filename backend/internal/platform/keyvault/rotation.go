@@ -66,6 +66,6 @@ func Settle(
 		DeleteDetached(ctx, v, log, ws, r.Retired, r.Lifecycle)
 		return RotationLanded, nil
 	}
-	Discard(ctx, inTx, v, log, ws, r.Lifecycle+" rollback", r.Created)
+	Discard(ctx, nil, inTx, v, log, ws, r.Lifecycle+" rollback", r.Created)
 	return RotationDropped, txErr
 }

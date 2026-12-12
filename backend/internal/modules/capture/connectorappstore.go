@@ -432,7 +432,7 @@ func (s *ConnectorAppStore) swap(
 		return "", txErr
 	}
 	if sealed != "" && s.vault != nil {
-		keyvault.Discard(ctx, s.settings.WriteTx, s.vault, s.log, ws.UUID, k.name+" app write refused", keyvault.Ref(sealed))
+		keyvault.Discard(ctx, txErr, s.settings.WriteTx, s.vault, s.log, ws.UUID, k.name+" app write refused", keyvault.Ref(sealed))
 	}
 	return "", txErr
 }

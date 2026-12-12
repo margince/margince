@@ -139,7 +139,7 @@ func (s *Service) StartTOTPEnrolment(ctx context.Context) (string, error) {
 			// ref, so destroying the blob then could strip a live enrolment of
 			// its secret, and it is left orphaned (inert, encrypted,
 			// unreferenced) instead — the same posture extsecrets takes.
-			keyvault.Discard(ctx, s.db.Tx, s.vault, slog.Default(), wsID.UUID, "totp-enrolment-refused", ref)
+			keyvault.Discard(ctx, err, s.db.Tx, s.vault, slog.Default(), wsID.UUID, "totp-enrolment-refused", ref)
 		}
 		return "", err
 	}

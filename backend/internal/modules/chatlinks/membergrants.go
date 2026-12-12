@@ -261,7 +261,7 @@ func (s *Store) ConnectMember(ctx context.Context, grant MemberGrant, secret []b
 		return keyvault.Retire(ctx, tx, keyvault.Ref(previous.credential), memberReplaced)
 	})
 	if err != nil {
-		keyvault.Discard(ctx, s.db.Tx, vault, slog.Default(), ws.UUID, "messenger connect rollback", ref)
+		keyvault.Discard(ctx, err, s.db.Tx, vault, slog.Default(), ws.UUID, "messenger connect rollback", ref)
 		if _, duplicate := storekit.UniqueViolation(err); duplicate {
 			return MemberGrant{}, apperrors.ErrConflict
 		}

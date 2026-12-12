@@ -87,11 +87,11 @@ func (s *ChannelStore) ReplaceToken(ctx context.Context, id ids.UUID, token, eve
 		// ambiguous, and destroying then could strand a live connection's
 		// credential.
 		if constraint, unique := storekit.UniqueViolation(err); unique {
-			s.discardUnnamed(ctx, ws, "channel-replace-lost-race", refs.token, refs.events)
+			s.discardUnnamed(ctx, err, ws, "channel-replace-lost-race", refs.token, refs.events)
 			return channelUniquenessRefusal(constraint)
 		}
 		if errors.Is(err, apperrors.ErrVersionSkew) || errors.Is(err, apperrors.ErrNotFound) || channelAuthorityRefused(err) {
-			s.discardUnnamed(ctx, ws, "channel-replace-lost-race", refs.token, refs.events)
+			s.discardUnnamed(ctx, err, ws, "channel-replace-lost-race", refs.token, refs.events)
 		}
 		return err
 	}

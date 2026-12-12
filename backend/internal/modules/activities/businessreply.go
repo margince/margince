@@ -87,7 +87,7 @@ var businessReplyFactsSQL = `
 	       coalesce(` + storekit.BusinessLinkLiveSQL("account") + `, false),
 	       coalesce(` + storekit.BusinessLinkMayReplySQL("account") + `, false),
 	       %s,
-	       ` + storekit.BusinessCustomerLastInboundSQL("anchor.thread_key", "customer.keys", "account") + `
+	       ` + storekit.BusinessCustomerLastInboundSQL("anchor.thread_key", "account") + `
 	  FROM anchor LEFT JOIN channel_connection account ON account.id = anchor.link_id
 	  LEFT JOIN capture_connection seat ON seat.id = account.seat_id
 	  LEFT JOIN LATERAL (SELECT k.business_chat_customer_keys AS keys FROM activity k

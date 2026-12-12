@@ -55,15 +55,15 @@ func (s *Store) openMeetingLink(ctx context.Context, ref string) (string, error)
 	return string(secret), err
 }
 
-// discardMeetingLink destroys a link sealed for a write that did not commit.
+// discardMeetingLink destroys a link sealed for a write that failed with cause.
 // Nothing names it, so it is queued first and a failed delete is left to the
 // vault sweep.
-func (s *Store) discardMeetingLink(ctx context.Context, ref string) {
+func (s *Store) discardMeetingLink(ctx context.Context, cause error, ref string) {
 	workspace, err := s.db.Workspace(ctx)
 	if err != nil || s.meetingVault == nil {
 		return
 	}
-	keyvault.Discard(ctx, s.db.Tx, s.meetingVault, slog.Default(), workspace.UUID, meetingLinkAbandoned, keyvault.Ref(ref))
+	keyvault.Discard(ctx, cause, s.db.Tx, s.meetingVault, slog.Default(), workspace.UUID, meetingLinkAbandoned, keyvault.Ref(ref))
 }
 
 func (s *Store) deleteMeetingLink(ctx context.Context, ref string) error {

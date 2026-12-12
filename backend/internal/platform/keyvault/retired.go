@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -40,7 +41,14 @@ func Retire(ctx context.Context, tx pgx.Tx, ref Ref, lifecycle string) error {
 // Discard destroys refs that no committed row ever named: a credential sealed
 // for a transaction that then failed or was refused. Each is queued in a short
 // transaction of its own first, so a failed delete leaves it to the sweep.
-func Discard(ctx context.Context, inTx TxRunner, v Vault, log *slog.Logger, ws ids.UUID, lifecycle string, refs ...Ref) {
+// cause is that transaction's error. A COMMIT whose outcome is unknown may have
+// landed, so its refs are kept: an orphan is inert, a deleted live one is not.
+func Discard(ctx context.Context, cause error, inTx TxRunner, v Vault, log *slog.Logger, ws ids.UUID, lifecycle string, refs ...Ref) {
+	if errors.Is(cause, database.ErrCommitOutcomeUnknown) {
+		log.WarnContext(ctx, "keyvault: a commit's outcome is unknown, so the credential it may name was kept",
+			"lifecycle", lifecycle, "workspace", ws.String(), "err", cause)
+		return
+	}
 	queueCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), CleanupTimeout)
 	defer cancel()
 	err := inTx(queueCtx, func(tx pgx.Tx) error {

@@ -11,6 +11,7 @@ package keyvault_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -61,6 +63,12 @@ func retireInTx(t *testing.T, pool *pgxpool.Pool, ref keyvault.Ref) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A failed Retire must release the connection, or closing the pool waits on it.
+	defer func() {
+		if err := tx.Rollback(context.WithoutCancel(t.Context())); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+			t.Errorf("releasing the queueing transaction: %v", err)
+		}
+	}()
 	if err := keyvault.Retire(t.Context(), tx, ref, "test"); err != nil {
 		t.Fatalf("Retire: %v", err)
 	}
@@ -138,7 +146,7 @@ func TestADiscardedCredentialIsQueuedBeforeItsDelete(t *testing.T) {
 	t.Parallel()
 	pool, vault, ws, ref := sealed(t)
 	inTx := func(ctx context.Context, fn func(pgx.Tx) error) error { return pgx.BeginFunc(ctx, pool, fn) }
-	keyvault.Discard(t.Context(), inTx, refusingVault{Vault: vault}, discardLog(), ws.UUID, "test", ref, "")
+	keyvault.Discard(t.Context(), errors.New("the write was refused"), inTx, refusingVault{Vault: vault}, discardLog(), ws.UUID, "test", ref, "")
 	if countWhere(t, pool, "vault_secret_retired", ref) != 1 {
 		t.Fatal("a credential whose discard failed is not queued for the sweep")
 	}
@@ -147,6 +155,17 @@ func TestADiscardedCredentialIsQueuedBeforeItsDelete(t *testing.T) {
 	}
 	if countWhere(t, pool, "vault_secret", ref) != 0 {
 		t.Error("the discarded ciphertext outlived the sweep")
+	}
+}
+
+func TestADiscardAfterACommitOfUnknownOutcomeKeepsTheCredential(t *testing.T) {
+	t.Parallel()
+	pool, vault, ws, ref := sealed(t)
+	inTx := func(ctx context.Context, fn func(pgx.Tx) error) error { return pgx.BeginFunc(ctx, pool, fn) }
+	cause := fmt.Errorf("%w: %w", database.ErrCommitOutcomeUnknown, io.ErrUnexpectedEOF)
+	keyvault.Discard(t.Context(), cause, inTx, vault, discardLog(), ws.UUID, "test", ref)
+	if countWhere(t, pool, "vault_secret", ref) != 1 || countWhere(t, pool, "vault_secret_retired", ref) != 0 {
+		t.Error("a credential the landed commit may name was deleted or queued")
 	}
 }
 

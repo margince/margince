@@ -64,16 +64,16 @@ func (s *ChannelStore) sealConnectionSecrets(ctx context.Context, ws ids.UUID, t
 	}
 	eventsRef, err := s.sealSecret(ctx, ws, "events secret", eventsSecret)
 	if err != nil {
-		s.discardUnnamed(ctx, ws, "channel-events-secret-unsealed", tokenRef)
+		s.discardUnnamed(ctx, err, ws, "channel-events-secret-unsealed", tokenRef)
 		return connectionRefs{}, err
 	}
 	return connectionRefs{token: tokenRef, events: eventsRef}, nil
 }
 
-// discardUnnamed destroys refs sealed for a write that did not commit. An
+// discardUnnamed destroys refs sealed for a write that failed with cause. An
 // empty ref is skipped.
-func (s *ChannelStore) discardUnnamed(ctx context.Context, ws ids.UUID, lifecycle string, refs ...keyvault.Ref) {
-	keyvault.Discard(ctx, s.db.Tx, s.vault, s.log, ws, lifecycle, refs...)
+func (s *ChannelStore) discardUnnamed(ctx context.Context, cause error, ws ids.UUID, lifecycle string, refs ...keyvault.Ref) {
+	keyvault.Discard(ctx, cause, s.db.Tx, s.vault, s.log, ws, lifecycle, refs...)
 }
 
 // LiveBotEvents returns the provider's live bot without its token, and the

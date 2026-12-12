@@ -117,7 +117,7 @@ func (r *Registry) Grant(ctx context.Context, name string, auth connector.Auth, 
 		return keyvault.Retire(ctx, tx, keyvault.Ref(*priorRef), "reconnect")
 	}); err != nil {
 		if refused {
-			keyvault.Discard(ctx, r.db.Tx, r.vault, slog.Default(), ws, "refused connect", ref)
+			keyvault.Discard(ctx, err, r.db.Tx, r.vault, slog.Default(), ws, "refused connect", ref)
 		}
 		if errors.Is(err, ErrNoConnection) {
 			return ids.Nil, err

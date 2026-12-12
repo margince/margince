@@ -5,8 +5,14 @@ package database
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"io"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // A context that can never end keeps its old terms: no detach and no budget.
@@ -59,6 +65,33 @@ func TestAFinishEndsByTheRightDeadline(t *testing.T) {
 			defer cancel()
 			if got := finishBy(ctx, now); !got.Equal(tc.want) {
 				t.Errorf("finish by %s, want %s", got, tc.want)
+			}
+		})
+	}
+}
+
+// Only a COMMIT the server never answered is marked unknown: a refusal from the
+// server, or a transaction that had already failed, rolled back.
+func TestACommitIsUnknownOnlyWhenTheServerNeverAnswered(t *testing.T) {
+	refused := fmt.Errorf("commit: %w", &pgconn.PgError{Code: "40001"})
+	cases := map[string]struct {
+		err     error
+		unknown bool
+	}{
+		"committed":           {nil, false},
+		"refused by server":   {refused, false},
+		"aborted transaction": {pgx.ErrTxCommitRollback, false},
+		"connection lost":     {io.ErrUnexpectedEOF, true},
+		"deadline mid-commit": {context.DeadlineExceeded, true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := commitFailure(c.err)
+			if errors.Is(got, ErrCommitOutcomeUnknown) != c.unknown {
+				t.Fatalf("commitFailure(%v) = %v; want unknown=%v", c.err, got, c.unknown)
+			}
+			if c.err != nil && !errors.Is(got, c.err) {
+				t.Errorf("commitFailure(%v) = %v dropped the cause", c.err, got)
 			}
 		})
 	}

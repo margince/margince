@@ -81,6 +81,7 @@ describe("DealHistoryTab", () => {
   // for the record-change audit — the one surface that can put a change back
   // — rather than drawing the same edits a second time beside it.
   it("swaps in the record-change audit on the Changes cut, and hides the rows", async () => {
+    const user = userEvent.setup();
     stubWithSession(
       {
         "GET /activities": () =>
@@ -93,7 +94,7 @@ describe("DealHistoryTab", () => {
     render(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
 
     await screen.findByText("Renewal check-in");
-    await userEvent.click(screen.getByRole("button", { name: "Changes" }));
+    await user.click(screen.getByRole("button", { name: "Changes" }));
 
     await waitFor(() => expect(screen.getByText(CHANGE_LINE)).toBeTruthy());
     expect(screen.queryByText("Renewal check-in")).toBeNull();

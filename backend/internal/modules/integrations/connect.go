@@ -140,9 +140,9 @@ func (s *Store) Connect(ctx context.Context, in ConnectInput) (Connection, error
 		return err
 	})
 	if err != nil {
-		// The row did not commit, so the sealed secret has nothing pointing
-		// at it: destroy it rather than leaving an orphan in the vault.
-		keyvault.Discard(ctx, s.db.Tx, s.vault, slog.Default(), ws.UUID, providerConnectAbandoned, ref)
+		// A refused or failed write leaves the sealed secret named by no row.
+		// Discard keeps it when the commit's outcome is unknown.
+		keyvault.Discard(ctx, err, s.db.Tx, s.vault, slog.Default(), ws.UUID, providerConnectAbandoned, ref)
 		return Connection{}, err
 	}
 
