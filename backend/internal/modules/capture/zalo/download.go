@@ -53,6 +53,10 @@ func (c *Client) Download(ctx context.Context, a Attachment, maxBytes int64) ([]
 	case resp.Status < 200 || resp.Status >= 300:
 		return nil, fmt.Errorf("zalo: the attachment host answered %d: %w", resp.Status, ErrRejected)
 	}
+	// An empty answer is a file not yet ready, not one that differs from its sum.
+	if len(resp.Body) == 0 {
+		return nil, fmt.Errorf("zalo: the attachment host answered with no bytes: %w", ErrUnreachable)
+	}
 	if !checksumHolds(resp.Body, a.Checksum) {
 		return nil, ErrMediaChecksum
 	}

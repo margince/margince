@@ -103,4 +103,21 @@ describe("a chat thread's title", () => {
       expect(head.split("Via WhatsApp").length - 1).toBe(via);
     },
   );
+
+  it("keeps the agent's tag when an agent wrote the newest message", () => {
+    thread([
+      message({
+        id: "agent-reply",
+        title: "The price is on its way.",
+        body: "The price is on its way.",
+        direction: "outbound",
+        provenance: { kind: "agent", agent: "Follow-up" },
+        atIso: "2026-12-12T04:23:00Z",
+      }),
+      message({ id: "ask", title: "Price?", body: "Price?" }),
+    ]);
+    const head = document.querySelector(".tl-head")?.textContent ?? "";
+    expect(head).toContain("Follow-up");
+    expect(head).not.toContain("Via WhatsApp");
+  });
 });

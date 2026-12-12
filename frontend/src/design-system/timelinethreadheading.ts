@@ -72,12 +72,16 @@ export function threadHeading(
           .filter(Boolean)
           .join(" · ")
       : undefined;
-  // A chat came in through its channel, whoever wrote last. The title already
-  // says so when it names the channel, so the head does not repeat it.
-  const source = chatTitle
-    ? (entries.find((entry) => entry.provenance.kind === "connector")
-        ?.provenance ?? newest.provenance)
-    : newest.provenance;
+  // A chat came in through its channel, whoever wrote last, unless an agent or
+  // a relay wrote last: its tag must stay. A title naming the channel says the rest.
+  const tagged =
+    newest.provenance.kind === "agent" ||
+    (newest.provenance.kind === "system" && newest.provenance.relay);
+  const source =
+    chatTitle && !tagged
+      ? (entries.find((entry) => entry.provenance.kind === "connector")
+          ?.provenance ?? newest.provenance)
+      : newest.provenance;
   return {
     subject: chatTitle ?? titled?.title,
     chatTitle,

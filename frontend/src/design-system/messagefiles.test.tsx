@@ -58,6 +58,7 @@ describe("a chat message's files", () => {
     show({ id: "v9", filename: "voice.ogg", content_type: "application/ogg" });
     const player = document.querySelector("audio");
     if (!player) throw new Error("no player");
+    expect(player.classList).toContain("message-file-audio-lengthless");
     const lengthOf = (seconds: number) => {
       Object.defineProperty(player, "duration", {
         value: seconds,

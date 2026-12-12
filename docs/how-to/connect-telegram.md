@@ -244,8 +244,8 @@ the handbook page. This section is for those who run Margince.
   every member of that team may delete there (`deleteChatMessage` in `capture/sinkchatchange.go`). That holds for a
   delete on both sides and for a message Telegram removes after a set time. A delete that comes in before the message
   is noted, so a copy that comes in after it is not filed.
-- The owner can stop the bot in one chat. Telegram then stops sending it, and any change it reports sends the account
-  back to waiting for approval (`businessStatusFor` in `capture/channelbusiness.go`).
+- The owner can stop the bot in one chat, and Telegram stops sending it. A reported change puts the account back in
+  approval; a link turned off shows as Disconnected (`businessStatusFor` in `capture/channelbusiness.go`).
 - `DELETE /v1/channel-connections/telegram-business/{id}` archives the link. It holds no credential, so nothing is
   destroyed, and what it filed stays.
 - A message from an erased customer is accepted and stores nothing.

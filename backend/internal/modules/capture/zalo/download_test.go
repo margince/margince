@@ -27,6 +27,7 @@ func TestDownloadFetchesAnAttachmentAndChecksItsDigest(t *testing.T) {
 			if _, err := w.Write(payload); err != nil {
 				t.Error(err)
 			}
+		case "/empty":
 		case "/busy":
 			http.Error(w, "later", http.StatusServiceUnavailable)
 		case "/throttled":
@@ -53,6 +54,7 @@ func TestDownloadFetchesAnAttachmentAndChecksItsDigest(t *testing.T) {
 		{"stated size over the limit", Attachment{Type: "file", URL: srv.URL + "/ok", Size: 101}, 100, ErrMediaTooLarge},
 		{"body over the limit", Attachment{Type: "file", URL: srv.URL + "/ok"}, 3, ErrMediaTooLarge},
 		{"missing", Attachment{Type: "file", URL: srv.URL + "/none"}, 100, ErrRejected},
+		{"served empty with the full file's digest", Attachment{Type: "file", URL: srv.URL + "/empty", Checksum: good}, 100, ErrUnreachable},
 		{"server error", Attachment{Type: "file", URL: srv.URL + "/busy"}, 100, ErrUnreachable},
 		{"throttled", Attachment{Type: "file", URL: srv.URL + "/throttled"}, 100, ErrRateLimited},
 		{"redirect off the allowed hosts", Attachment{Type: "file", URL: srv.URL + "/out"}, 100, ErrRejected},

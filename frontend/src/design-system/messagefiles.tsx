@@ -139,7 +139,8 @@ function VoiceNote({
   filename,
   onUnloadable,
 }: Readonly<{ href: string; filename: string; onUnloadable: () => void }>) {
-  const [lengthless, setLengthless] = useState(false);
+  // Unknown until the browser reads it; a player with preload="none" reads it on play.
+  const [lengthless, setLengthless] = useState(true);
   const readLength = (event: SyntheticEvent<HTMLAudioElement>) =>
     setLengthless(!Number.isFinite(event.currentTarget.duration));
   return (
