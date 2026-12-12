@@ -240,8 +240,11 @@ func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes
 			ladder = policy.Ladder
 			return ctx, err
 		},
-		columns: func(context.Context, func(any) int) (string, error) { return companyColumns, nil },
-		fields:  companyListFields,
+		// The rung rides the page's own select rather than a second read.
+		columns: func(_ context.Context, arg func(any) int) (string, error) {
+			return companyColumns + ", " + dormancyRungSQL(ladder, asOfSQL(now, arg), arg), nil
+		},
+		fields: companyListFields,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			where, err := shared.clauses(active, arg)
 			if err != nil {
@@ -296,9 +299,6 @@ func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes
 			// One sample for the page, for the reason the single read binds
 			// one: every row on it is counted against the same day.
 			if err := stampCompanyCapabilities(ctx, tx, companies); err != nil {
-				return err
-			}
-			if err := attachCompanyDormancy(ctx, tx, companies, ladder, now); err != nil {
 				return err
 			}
 			return attachCompanyCounts(ctx, tx, companies, rollupAsOf(ctx))
@@ -372,21 +372,25 @@ func relationshipTypeClause(argument int) string {
 		  AND rt.relationship_type = $%d AND rt.archived_at IS NULL)`, argument)
 }
 
-// scanCompanyPage drains one list query's rows: each company
-// plus, under a non-default sort, the row's cursor key (the trailing
-// __cursor_key column CursorKeySuffix appended).
+// scanCompanyPage drains one list query's rows: each company with its
+// dormancy rung. Under a non-default sort it keeps each row's cursor key too,
+// the trailing __cursor_key column CursorKeySuffix appended.
 func scanCompanyPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Company, []*string, error) {
 	var companies []crmcontracts.Company
 	var cursorKeys []*string
 	for rows.Next() {
-		var key *string
+		var key, rung *string
 		extra := []any{}
 		if sorted != nil {
 			extra = append(extra, &key)
 		}
-		o, err := scanCompany(rows, active, extra...)
+		o, err := scanCompany(rows, active, &rung, extra...)
 		if err != nil {
 			return nil, nil, err
+		}
+		if rung != nil {
+			stated := crmcontracts.DormancyRung(*rung)
+			o.Dormancy = &stated
 		}
 		companies = append(companies, o)
 		cursorKeys = append(cursorKeys, key)

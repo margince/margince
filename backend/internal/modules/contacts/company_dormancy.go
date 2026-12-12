@@ -8,18 +8,13 @@ package contacts
 // never states a rung the filter would not put it on.
 
 import (
-	"context"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/dormancy"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
@@ -49,45 +44,14 @@ func dormancyWindowSQL(r dormancy.Rung, ladder dormancy.Ladder, asOf string) str
 		window.SQL(lastActivity, "company.created_at", asOf)
 }
 
-// attachCompanyDormancy states each listed company's rung today. The rows are
-// the page the caller's scope already answered, so this reads no other row.
-func attachCompanyDormancy(
-	ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company, ladder dormancy.Ladder, now time.Time,
-) error {
-	if len(companies) == 0 {
-		return nil
-	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	asOf := asOfSQL(now, arg)
+// dormancyRungSQL states a `company` row's rung at asOf, or NULL before its
+// first rung. Each arm is the dormancy filter's own window.
+func dormancyRungSQL(ladder dormancy.Ladder, asOf string, arg func(any) int) string {
 	var rung strings.Builder
 	rung.WriteString("CASE")
 	for _, r := range dormancy.Rungs() {
 		fmt.Fprintf(&rung, " WHEN %s THEN $%d::text", dormancyWindowSQL(r, ladder, asOf), arg(string(r)))
 	}
 	rung.WriteString(" END")
-	listed := make([]ids.UUID, len(companies))
-	at := make(map[ids.UUID]int, len(companies))
-	for i, c := range companies {
-		listed[i] = ids.UUID(c.Id)
-		at[listed[i]] = i
-	}
-	query := fmt.Sprintf(`SELECT company.id, %s FROM company WHERE company.id = ANY($%d)`, rung.String(), arg(listed))
-	rows, err := tx.Query(ctx, query, args...)
-	if err != nil {
-		return fmt.Errorf("read the companies' dormancy rungs: %w", err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id ids.UUID
-		var read *string
-		if err := rows.Scan(&id, &read); err != nil {
-			return fmt.Errorf("scan a company's dormancy rung: %w", err)
-		}
-		if read != nil {
-			stated := crmcontracts.DormancyRung(*read)
-			companies[at[id]].Dormancy = &stated
-		}
-	}
-	return rows.Err()
+	return rung.String()
 }
