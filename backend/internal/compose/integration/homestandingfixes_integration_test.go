@@ -326,21 +326,3 @@ func TestTheMoveActsOnTheRequestTheRowCitesWhenAMeetingIsBooked(t *testing.T) {
 		t.Fatalf("the move %s names %v, want the request %v the row cites", got.Move.Action, named, request)
 	}
 }
-
-func TestADeactivatedOwnersDealStillHasAStandingBesideAnActiveOwners(t *testing.T) {
-	t.Parallel()
-	e := integration.Setup(t)
-	w := newRequestWorld(t, e)
-	active, orphaned := w.deal("Active owner", e.Rep1), w.deal("Departed owner", e.Rep2)
-	e.WsExec(t, `UPDATE app_user SET status = 'deactivated' WHERE id = $1`, e.Rep2)
-	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return monday })
-	got, err := svc.CurrentStandings(w.reader(e.Rep1), []ids.UUID{active, orphaned})
-	if err != nil {
-		t.Fatalf("a deal whose owner left failed the whole read: %v", err)
-	}
-	for _, deal := range []ids.UUID{active, orphaned} {
-		if _, ok := got[deal]; !ok {
-			t.Errorf("deal %v has no standing", deal)
-		}
-	}
-}

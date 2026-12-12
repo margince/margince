@@ -141,15 +141,9 @@ func buyersOwnMail(ctx context.Context, tx pgx.Tx, byDeal map[ids.UUID][]signals
 	return out, nil
 }
 
-// sellerHoursOf reads a seat's own working hours, or the default ones. A
-// deactivated owner keeps their deals, so their deals read the default hours.
+// sellerHoursOf reads the reader's own working hours, or the default ones.
 func sellerHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (sellerHours, error) {
 	hours, _, err := identity.WorkingHoursOf(ctx, tx, user)
-	if errors.Is(err, apperrors.ErrNotFound) {
-		var zone string
-		zone, err = identity.TimezoneAppliedTx(ctx, tx)
-		hours = identity.DefaultWorkingHours(zone)
-	}
 	if err != nil {
 		return sellerHours{}, err
 	}

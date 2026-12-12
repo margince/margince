@@ -91,12 +91,7 @@ func chooseMoves(current map[ids.UUID]facts, extras map[ids.UUID]standingExtras,
 		var standing Standing
 		if withStandings {
 			standing = standingOf(facts, extras[id])
-			var cited bool
-			if facts, cited = focusedFacts(facts, extras[id], standing); !cited {
-				standing.Move = crmcontracts.DealStatusCardMove{Action: ActionNone}
-				standings[id] = standing
-				continue
-			}
+			facts = focusedFacts(facts, extras[id], standing)
 		}
 		move, err := assessMove(facts, decideMove(facts))
 		if err != nil {

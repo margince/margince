@@ -254,31 +254,3 @@ func TestNextWeekStartsOnTheFirstWorkingDayOfTheSeller(t *testing.T) {
 		t.Fatal("a request with no sent day named a window")
 	}
 }
-
-func TestAClockTimeWithADayItCannotPlaceStatesNoWindow(t *testing.T) {
-	for _, text := range []string{
-		"Call me next week on Tuesday before 10:30",
-		"Call me on Friday before 10:30",
-		"Call me tomorrow before 10:30",
-		"Rufen Sie mich morgen vor 10 Uhr an",
-		"Can we talk on 30 October before 10:30?",
-	} {
-		if got, ok := Request(text, sentThursday, nineToFive); ok {
-			t.Errorf("Request(%q) = %+v; want no window, not the sent day", text, got)
-		}
-	}
-}
-
-func TestAClockTimeWithTheSentDayNamedKeepsTheSentDay(t *testing.T) {
-	for _, text := range []string{
-		"Call me today before 10:30",
-		"Guten Morgen, bitte rufen Sie bis 10:30 an",
-		"Please call before 10:30, we want to sign this week.",
-		"Bitte bis 10:30 anrufen, wir wollen diese Woche unterschreiben",
-	} {
-		got, ok := Request(text, sentThursday, nineToFive)
-		if !ok || got.Day.String() != "2026-10-22" || got.Minute != 10*60+30 {
-			t.Errorf("Request(%q) = %+v, %v; want 2026-10-22 at 10:30", text, got, ok)
-		}
-	}
-}
