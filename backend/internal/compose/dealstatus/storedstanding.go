@@ -20,6 +20,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
@@ -161,7 +162,17 @@ func (w *StoredStandings) recomputeOwned(ctx context.Context, tx pgx.Tx, owner i
 	if !ok {
 		return w.store.ClearStandingTx(ctx, tx, owned)
 	}
-	rows, err := w.standingsAs(seatCtx, tx, ids.From[ids.UserKind](owner), owned)
+	visible, err := auth.VisibleSubset(seatCtx, tx, "deal", owned)
+	if err != nil {
+		return 0, err
+	}
+	readable := make([]ids.UUID, 0, len(owned))
+	for _, id := range owned {
+		if visible[id] {
+			readable = append(readable, id)
+		}
+	}
+	rows, err := w.standingsAs(seatCtx, tx, ids.From[ids.UserKind](owner), readable)
 	if err != nil {
 		return 0, err
 	}

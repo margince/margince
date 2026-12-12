@@ -65,9 +65,9 @@ func (s *Store) OpenDealsOfOwnerTx(ctx context.Context, tx pgx.Tx, owner ids.UUI
 // They are also the deals holding an activity the contact is filed on.
 func (s *Store) OpenDealsOfContactTx(ctx context.Context, tx pgx.Tx, contact ids.UUID) ([]ids.UUID, error) {
 	return s.standingDeals(ctx, tx, `SELECT d.id FROM deal d
-		WHERE `+liveDeal+` AND (jsonb_exists(d.standing->'contact_ids', $1::text) OR EXISTS (
+		WHERE `+liveDeal+` AND (jsonb_exists(d.standing->'contact_ids', $1::uuid::text) OR EXISTS (
 			SELECT 1 FROM activity_link on_deal JOIN activity_link on_contact ON on_contact.activity_id = on_deal.activity_id
-			WHERE on_deal.deal_id = d.id AND on_contact.contact_id = $1))`, contact)
+			WHERE on_deal.deal_id = d.id AND on_contact.contact_id = $1::uuid))`, contact)
 }
 
 // OpenDealsRelinkedAwayTx lists the open deals a relink took an activity off.

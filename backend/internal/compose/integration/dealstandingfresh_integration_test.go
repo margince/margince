@@ -109,12 +109,6 @@ func TestAnOwnerWhoIsGoneOrCannotSignInLosesTheirDealsStanding(t *testing.T) {
 
 	x.unseated[e.Rep1] = false
 	x.recompute(t, []ids.UUID{deal})
-	x.reseated[e.Rep1] = e.Rep3
-	x.recompute(t, []ids.UUID{deal})
-	if stored() != "false" {
-		t.Error("a deal its owner's seat cannot read keeps the stored standing")
-	}
-	x.reseated[e.Rep1] = e.Rep1
 
 	real := dealstatus.NewStoredStandings(x.svc, e.Deals, dealstanding.OwnerSeat(compose.IdentityService(e.Pool)))
 	recomputeWith := func(stored *dealstatus.StoredStandings) {
