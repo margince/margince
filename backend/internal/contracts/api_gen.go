@@ -15712,6 +15712,201 @@ func (e HistoryEdgeOtherEntityType) Valid() bool {
 	}
 }
 
+// Defines values for HomeChannelPermissionVerdict.
+const (
+	HomeChannelPermissionVerdictAllowed HomeChannelPermissionVerdict = "allowed"
+	HomeChannelPermissionVerdictBlocked HomeChannelPermissionVerdict = "blocked"
+	HomeChannelPermissionVerdictUnknown HomeChannelPermissionVerdict = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the HomeChannelPermissionVerdict enum.
+func (e HomeChannelPermissionVerdict) Valid() bool {
+	switch e {
+	case HomeChannelPermissionVerdictAllowed:
+		return true
+	case HomeChannelPermissionVerdictBlocked:
+		return true
+	case HomeChannelPermissionVerdictUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealActionKind.
+const (
+	HomeDealActionKindBringInManager   HomeDealActionKind = "bring_in_manager"
+	HomeDealActionKindCall             HomeDealActionKind = "call"
+	HomeDealActionKindCreateTask       HomeDealActionKind = "create_task"
+	HomeDealActionKindEmail            HomeDealActionKind = "email"
+	HomeDealActionKindOpenMeetingBrief HomeDealActionKind = "open_meeting_brief"
+	HomeDealActionKindOpenTask         HomeDealActionKind = "open_task"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealActionKind enum.
+func (e HomeDealActionKind) Valid() bool {
+	switch e {
+	case HomeDealActionKindBringInManager:
+		return true
+	case HomeDealActionKindCall:
+		return true
+	case HomeDealActionKindCreateTask:
+		return true
+	case HomeDealActionKindEmail:
+		return true
+	case HomeDealActionKindOpenMeetingBrief:
+		return true
+	case HomeDealActionKindOpenTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealDueOwner.
+const (
+	HomeDealDueOwnerBuyer    HomeDealDueOwner = "buyer"
+	HomeDealDueOwnerMargince HomeDealDueOwner = "margince"
+	HomeDealDueOwnerSeller   HomeDealDueOwner = "seller"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealDueOwner enum.
+func (e HomeDealDueOwner) Valid() bool {
+	switch e {
+	case HomeDealDueOwnerBuyer:
+		return true
+	case HomeDealDueOwnerMargince:
+		return true
+	case HomeDealDueOwnerSeller:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealRowReaderRole.
+const (
+	HomeDealRowReaderRoleAccountOwner HomeDealRowReaderRole = "account_owner"
+	HomeDealRowReaderRoleBoth         HomeDealRowReaderRole = "both"
+	HomeDealRowReaderRoleDealOwner    HomeDealRowReaderRole = "deal_owner"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealRowReaderRole enum.
+func (e HomeDealRowReaderRole) Valid() bool {
+	switch e {
+	case HomeDealRowReaderRoleAccountOwner:
+		return true
+	case HomeDealRowReaderRoleBoth:
+		return true
+	case HomeDealRowReaderRoleDealOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealRowScoreBand.
+const (
+	HomeDealRowScoreBandCool HomeDealRowScoreBand = "cool"
+	HomeDealRowScoreBandHot  HomeDealRowScoreBand = "hot"
+	HomeDealRowScoreBandWarm HomeDealRowScoreBand = "warm"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealRowScoreBand enum.
+func (e HomeDealRowScoreBand) Valid() bool {
+	switch e {
+	case HomeDealRowScoreBandCool:
+		return true
+	case HomeDealRowScoreBandHot:
+		return true
+	case HomeDealRowScoreBandWarm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealRowState.
+const (
+	HomeDealRowStateActNow    HomeDealRowState = "act_now"
+	HomeDealRowStateReview    HomeDealRowState = "review"
+	HomeDealRowStateScheduled HomeDealRowState = "scheduled"
+	HomeDealRowStateSuggested HomeDealRowState = "suggested"
+	HomeDealRowStateWaiting   HomeDealRowState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealRowState enum.
+func (e HomeDealRowState) Valid() bool {
+	switch e {
+	case HomeDealRowStateActNow:
+		return true
+	case HomeDealRowStateReview:
+		return true
+	case HomeDealRowStateScheduled:
+		return true
+	case HomeDealRowStateSuggested:
+		return true
+	case HomeDealRowStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealSentenceMadeBy.
+const (
+	HomeDealSentenceMadeByModel HomeDealSentenceMadeBy = "model"
+	HomeDealSentenceMadeByRule  HomeDealSentenceMadeBy = "rule"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealSentenceMadeBy enum.
+func (e HomeDealSentenceMadeBy) Valid() bool {
+	switch e {
+	case HomeDealSentenceMadeByModel:
+		return true
+	case HomeDealSentenceMadeByRule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealSourceKind.
+const (
+	HomeDealSourceKindExchange  HomeDealSourceKind = "exchange"
+	HomeDealSourceKindFollowUp  HomeDealSourceKind = "follow_up"
+	HomeDealSourceKindMeeting   HomeDealSourceKind = "meeting"
+	HomeDealSourceKindNone      HomeDealSourceKind = "none"
+	HomeDealSourceKindReadiness HomeDealSourceKind = "readiness"
+	HomeDealSourceKindRequest   HomeDealSourceKind = "request"
+	HomeDealSourceKindReview    HomeDealSourceKind = "review"
+	HomeDealSourceKindTask      HomeDealSourceKind = "task"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealSourceKind enum.
+func (e HomeDealSourceKind) Valid() bool {
+	switch e {
+	case HomeDealSourceKindExchange:
+		return true
+	case HomeDealSourceKindFollowUp:
+		return true
+	case HomeDealSourceKindMeeting:
+		return true
+	case HomeDealSourceKindNone:
+		return true
+	case HomeDealSourceKindReadiness:
+		return true
+	case HomeDealSourceKindRequest:
+		return true
+	case HomeDealSourceKindReview:
+		return true
+	case HomeDealSourceKindTask:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
@@ -15805,6 +16000,48 @@ func (e HomeRepairTaskSource) Valid() bool {
 	case HomeRepairTaskSourceTask:
 		return true
 	case HomeRepairTaskSourceVerdict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSectionStateEmptyReason.
+const (
+	HomeSectionStateEmptyReasonNothingDue       HomeSectionStateEmptyReason = "nothing_due"
+	HomeSectionStateEmptyReasonSourceUnreadable HomeSectionStateEmptyReason = "source_unreadable"
+	HomeSectionStateEmptyReasonWorkOutsideToday HomeSectionStateEmptyReason = "work_outside_today"
+)
+
+// Valid indicates whether the value is a known member of the HomeSectionStateEmptyReason enum.
+func (e HomeSectionStateEmptyReason) Valid() bool {
+	switch e {
+	case HomeSectionStateEmptyReasonNothingDue:
+		return true
+	case HomeSectionStateEmptyReasonSourceUnreadable:
+		return true
+	case HomeSectionStateEmptyReasonWorkOutsideToday:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSectionStateState.
+const (
+	HomeSectionStateStateFailed  HomeSectionStateState = "failed"
+	HomeSectionStateStateLoaded  HomeSectionStateState = "loaded"
+	HomeSectionStateStatePartial HomeSectionStateState = "partial"
+)
+
+// Valid indicates whether the value is a known member of the HomeSectionStateState enum.
+func (e HomeSectionStateState) Valid() bool {
+	switch e {
+	case HomeSectionStateStateFailed:
+		return true
+	case HomeSectionStateStateLoaded:
+		return true
+	case HomeSectionStateStatePartial:
 		return true
 	default:
 		return false
@@ -56938,6 +57175,237 @@ type HistoryFilePreview struct {
 	TotalMessages int `json:"total_messages"`
 }
 
+// HomeChannelPermission defines model for HomeChannelPermission.
+type HomeChannelPermission struct {
+	// ConsentRecorded False when the verdict is unknown, so the row can say that no consent is recorded.
+	ConsentRecorded bool `json:"consent_recorded"`
+
+	// Permitted True when the channel is not blocked and the means exist.
+	Permitted  bool                         `json:"permitted"`
+	ReasonCode *string                      `json:"reason_code,omitempty"`
+	Verdict    HomeChannelPermissionVerdict `json:"verdict"`
+}
+
+// HomeChannelPermissionVerdict defines model for HomeChannelPermission.Verdict.
+type HomeChannelPermissionVerdict string
+
+// HomeColleagueContact defines model for HomeColleagueContact.
+type HomeColleagueContact struct {
+	At   time.Time      `json:"at"`
+	By   HomeDealPerson `json:"by"`
+	Kind string         `json:"kind"`
+}
+
+// HomeColleagueHolder defines model for HomeColleagueHolder.
+type HomeColleagueHolder struct {
+	At time.Time      `json:"at"`
+	By HomeDealPerson `json:"by"`
+}
+
+// HomeDealAction defines model for HomeDealAction.
+type HomeDealAction struct {
+	Kind HomeDealActionKind `json:"kind"`
+
+	// Label The button label in parts, so the screen sets it in the reader's language.
+	Label struct {
+		Object *string `json:"object,omitempty"`
+		Verb   string  `json:"verb"`
+	} `json:"label"`
+
+	// TaskId The existing task the action opens or completes. The action never creates a second one.
+	TaskId *openapi_types.UUID `json:"task_id,omitempty"`
+}
+
+// HomeDealActionKind defines model for HomeDealAction.Kind.
+type HomeDealActionKind string
+
+// HomeDealColleague defines model for HomeDealColleague.
+type HomeDealColleague struct {
+	// Answering Set when the reader is not the deal owner. This person answers the signal and the reader's row has no button.
+	Answering *HomeDealPerson `json:"answering,omitempty"`
+
+	// Holder A colleague who holds a newer exchange on the deal that the reader may not open. Name and time only, never the content.
+	Holder      *HomeColleagueHolder  `json:"holder,omitempty"`
+	LastContact *HomeColleagueContact `json:"last_contact,omitempty"`
+}
+
+// HomeDealContact defines model for HomeDealContact.
+type HomeDealContact struct {
+	Call     HomeChannelPermission `json:"call"`
+	Email    HomeChannelPermission `json:"email"`
+	HasEmail bool                  `json:"has_email"`
+	HasPhone bool                  `json:"has_phone"`
+	Id       openapi_types.UUID    `json:"id"`
+
+	// Missing What stops the contact from being reached, as codes, for example `no_phone`, `phone_blocked`.
+	Missing []string `json:"missing"`
+	Name    string   `json:"name"`
+}
+
+// HomeDealDue defines model for HomeDealDue.
+type HomeDealDue struct {
+	At      time.Time `json:"at"`
+	HasTime bool      `json:"has_time"`
+
+	// Owner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+	Owner HomeDealDueOwner `json:"owner"`
+}
+
+// HomeDealDueOwner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+type HomeDealDueOwner string
+
+// HomeDealPerson defines model for HomeDealPerson.
+type HomeDealPerson struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
+// HomeDealRow One open deal as a finished row. Nothing in it needs a second request.
+type HomeDealRow struct {
+	// Action The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+	Action *HomeDealAction `json:"action,omitempty"`
+
+	// Amount The deal amount. Null with `amount_masked` true when the reader may not see it.
+	Amount       *Money             `json:"amount,omitempty"`
+	AmountMasked *bool              `json:"amount_masked,omitempty"`
+	Colleague    *HomeDealColleague `json:"colleague,omitempty"`
+	Company      *struct {
+		Id   openapi_types.UUID `json:"id"`
+		Name string             `json:"name"`
+	} `json:"company,omitempty"`
+	Contact *HomeDealContact `json:"contact,omitempty"`
+
+	// CountsForToday False for a deal whose contact may be neither called nor mailed.
+	CountsForToday bool               `json:"counts_for_today"`
+	Due            *HomeDealDue       `json:"due,omitempty"`
+	Id             openapi_types.UUID `json:"id"`
+
+	// MailCoveragePartial True when mail capture of this deal is partial, which is never read as silence of the buyer.
+	MailCoveragePartial bool `json:"mail_coverage_partial"`
+
+	// MoreRequests The open requests beyond the cited one that the reader may open.
+	MoreRequests        int    `json:"more_requests" minimum:"0"`
+	MoreRequestsAtLeast bool   `json:"more_requests_at_least"`
+	Name                string `json:"name"`
+	NewSinceBrief       bool   `json:"new_since_brief"`
+
+	// Rank The place of this row in the order of the whole list, from 0.
+	Rank       int                   `json:"rank" minimum:"0"`
+	ReaderRole HomeDealRowReaderRole `json:"reader_role"`
+
+	// ScoreBand Null until the overnight score is stored for deals.
+	ScoreBand  *HomeDealRowScoreBand `json:"score_band,omitempty"`
+	Sentence   HomeDealSentence      `json:"sentence"`
+	Source     HomeDealSource        `json:"source"`
+	StageLabel *string               `json:"stage_label,omitempty"`
+	State      HomeDealRowState      `json:"state"`
+}
+
+// HomeDealRowReaderRole defines model for HomeDealRow.ReaderRole.
+type HomeDealRowReaderRole string
+
+// HomeDealRowScoreBand Null until the overnight score is stored for deals.
+type HomeDealRowScoreBand string
+
+// HomeDealRowState defines model for HomeDealRow.State.
+type HomeDealRowState string
+
+// HomeDealSentence defines model for HomeDealSentence.
+type HomeDealSentence struct {
+	MadeAt time.Time              `json:"made_at"`
+	MadeBy HomeDealSentenceMadeBy `json:"made_by"`
+	Text   string                 `json:"text"`
+}
+
+// HomeDealSentenceMadeBy defines model for HomeDealSentence.MadeBy.
+type HomeDealSentenceMadeBy string
+
+// HomeDealSource defines model for HomeDealSource.
+type HomeDealSource struct {
+	At     *time.Time         `json:"at,omitempty"`
+	Kind   HomeDealSourceKind `json:"kind"`
+	Person *HomeDealPerson    `json:"person,omitempty"`
+
+	// Ref The record that opens the cited passage. Null when the reader may not open it.
+	Ref *AttentionSubject `json:"ref,omitempty"`
+}
+
+// HomeDealSourceKind defines model for HomeDealSource.Kind.
+type HomeDealSourceKind string
+
+// HomeDeals The first paint of Home: the reader's deals as finished rows, the other work, today's
+// meetings, the header values, the counts and the state of each section.
+type HomeDeals struct {
+	// AsOf The instant this answer was read.
+	AsOf time.Time `json:"as_of"`
+
+	// BriefGeneratedAt When the reader's newest brief run was generated. A row is new since the brief when its event is later. Null when the reader has no brief run.
+	BriefGeneratedAt *time.Time `json:"brief_generated_at,omitempty"`
+
+	// Counts Every count is computed once, from the rows of this answer.
+	Counts HomeDealsCounts `json:"counts"`
+
+	// Deals Every open deal of the reader, in the order Home shows them. No row is cut.
+	Deals  []HomeDealRow   `json:"deals"`
+	Header HomeDealsHeader `json:"header"`
+
+	// Meetings The meetings of the reader's day, for the right column, as Worklist rows.
+	Meetings []WorklistItem `json:"meetings"`
+
+	// OtherWork Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows.
+	OtherWork []WorklistItem    `json:"other_work"`
+	Sections  HomeDealsSections `json:"sections"`
+}
+
+// HomeDealsCounts Every count is computed once, from the rows of this answer.
+type HomeDealsCounts struct {
+	ByState HomeDealsStateCounts `json:"by_state"`
+
+	// DealsNeedYou Deals in Act now plus deals in Review.
+	DealsNeedYou  int `json:"deals_need_you" minimum:"0"`
+	NewSinceBrief int `json:"new_since_brief" minimum:"0"`
+	OpenDeals     int `json:"open_deals" minimum:"0"`
+
+	// OtherThings Other work that is due today. Work due on a later day and system issues are not in it.
+	OtherThings int `json:"other_things" minimum:"0"`
+
+	// Suggested Deals in Suggested, counted on their own.
+	Suggested    int `json:"suggested" minimum:"0"`
+	SystemIssues int `json:"system_issues" minimum:"0"`
+
+	// WorkThrough Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read.
+	WorkThrough int `json:"work_through" minimum:"0"`
+}
+
+// HomeDealsHeader defines model for HomeDealsHeader.
+type HomeDealsHeader struct {
+	// AmountTotalMinor The sum of the amounts the reader may see, in minor units of `currency`, each converted to the base currency first.
+	AmountTotalMinor int64 `json:"amount_total_minor"`
+
+	// Currency The base currency code.
+	Currency string `json:"currency"`
+
+	// MaskedAmountsLeftOut True when at least one deal amount was masked from the reader and is not in the sum.
+	MaskedAmountsLeftOut bool `json:"masked_amounts_left_out"`
+	OpenDeals            int  `json:"open_deals" minimum:"0"`
+}
+
+// HomeDealsSections defines model for HomeDealsSections.
+type HomeDealsSections struct {
+	Deals     HomeSectionState `json:"deals"`
+	Meetings  HomeSectionState `json:"meetings"`
+	OtherWork HomeSectionState `json:"other_work"`
+}
+
+// HomeDealsStateCounts defines model for HomeDealsStateCounts.
+type HomeDealsStateCounts struct {
+	ActNow    int `json:"act_now" minimum:"0"`
+	Review    int `json:"review" minimum:"0"`
+	Scheduled int `json:"scheduled" minimum:"0"`
+	Suggested int `json:"suggested" minimum:"0"`
+	Waiting   int `json:"waiting" minimum:"0"`
+}
+
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
 	Archive int `json:"archive" minimum:"0"`
@@ -56993,6 +57461,25 @@ type HomeRepairTaskBeforeVerdict string
 
 // HomeRepairTaskSource defines model for HomeRepairTask.Source.
 type HomeRepairTaskSource string
+
+// HomeSectionState defines model for HomeSectionState.
+type HomeSectionState struct {
+	// EmptyReason Why an empty section is empty. Null when the section holds rows.
+	EmptyReason   *HomeSectionStateEmptyReason `json:"empty_reason,omitempty"`
+	FailedSources *[]string                    `json:"failed_sources,omitempty"`
+
+	// LastGoodCheckAt When the failed source last answered, where this read knows it.
+	LastGoodCheckAt *time.Time `json:"last_good_check_at,omitempty"`
+
+	// State `partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built.
+	State HomeSectionStateState `json:"state"`
+}
+
+// HomeSectionStateEmptyReason Why an empty section is empty. Null when the section holds rows.
+type HomeSectionStateEmptyReason string
+
+// HomeSectionStateState `partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built.
+type HomeSectionStateState string
 
 // ImapCredentials Direct IMAP credentials (the `imap` provider only).
 type ImapCredentials struct {
@@ -108591,6 +109078,9 @@ type ServerInterface interface {
 	// Remove a currency from the FX rate sheet.
 	// (DELETE /fx-rates/{from})
 	RemoveFxRate(w http.ResponseWriter, r *http.Request, from string)
+	// What Home shows on first paint, in one read, with no model call.
+	// (GET /home/deals)
+	GetHomeDeals(w http.ResponseWriter, r *http.Request)
 	// List your company's recent CSV import runs, newest first.
 	// (GET /imports)
 	ListImportRuns(w http.ResponseWriter, r *http.Request, params ListImportRunsParams)
@@ -114372,6 +114862,12 @@ func (_ Unimplemented) ProposeFxRateRefresh(w http.ResponseWriter, r *http.Reque
 // Remove a currency from the FX rate sheet.
 // (DELETE /fx-rates/{from})
 func (_ Unimplemented) RemoveFxRate(w http.ResponseWriter, r *http.Request, from string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// What Home shows on first paint, in one read, with no model call.
+// (GET /home/deals)
+func (_ Unimplemented) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -148703,6 +149199,28 @@ func (siw *ServerInterfaceWrapper) RemoveFxRate(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetHomeDeals operation middleware
+func (siw *ServerInterfaceWrapper) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHomeDeals(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListImportRuns operation middleware
 func (siw *ServerInterfaceWrapper) ListImportRuns(w http.ResponseWriter, r *http.Request) {
 
@@ -174308,6 +174826,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/fx-rates/{from}", wrapper.RemoveFxRate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/home/deals", wrapper.GetHomeDeals)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/imports", wrapper.ListImportRuns)
