@@ -103,6 +103,19 @@
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
+/* Under a thumb that verb keeps its line, so the head keeps its height, and a
+   layer above and below it takes the 44px press. */
+@media (pointer: coarse) {
+  .panel-head .btn.btn-link {
+    position: relative;
+  }
+  .panel-head .btn.btn-link::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+    inset-inline: 0;
+  }
+}
 
 /* A flat pane holding nothing but an empty line folds to that line: the chip
    stands at the pane's start, level with the title and the sentence as one

@@ -381,7 +381,7 @@ test("a Worklist drawer closed from itself leaves no entry that reopens it", asy
   // Hide sits under the open drawer, so its own close is the way a pointer
   // closes it; both answer through one close.
   await expect(queueToggle(page, "hide")).toHaveAttribute(
-    "aria-pressed",
+    "aria-expanded",
     "true",
   );
 
@@ -390,6 +390,10 @@ test("a Worklist drawer closed from itself leaves no entry that reopens it", asy
     .click();
   await expect(queueDrawer(page)).toBeHidden();
   await expect(page).toHaveURL(/#\/home$/);
+  await expect(queueToggle(page, "show")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 
   await page.goBack();
   await expect(page).toHaveURL(/#\/companies(\?|$)/);
