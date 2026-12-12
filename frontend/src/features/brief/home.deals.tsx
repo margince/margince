@@ -9,7 +9,7 @@ import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatMoney } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -144,13 +144,19 @@ function DealRow({
 
 function headerMeta(
   header: HomeDeals["header"],
-  t: ReturnType<typeof useT>,
+  plural: ReturnType<typeof usePlural>,
   locale: ReturnType<typeof useLocale>["locale"],
 ): string {
   const total = formatMoney(header.amount_total_minor, header.currency, locale);
   return header.masked_amounts_left_out
-    ? t("home.deals.metaMasked", { count: String(header.open_deals), total })
-    : t("home.deals.meta", { count: String(header.open_deals), total });
+    ? plural("home.deals.metaMasked", header.open_deals, {
+        count: String(header.open_deals),
+        total,
+      })
+    : plural("home.deals.meta", header.open_deals, {
+        count: String(header.open_deals),
+        total,
+      });
 }
 
 /**
@@ -168,6 +174,7 @@ export function DealsSection({
   onOpenTask: (taskId: string) => void;
 }>) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const [filter, setFilter] = useState<DealFilter>("all");
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -186,7 +193,7 @@ export function DealsSection({
           <>
             {data && (
               <span className="t-caption home-section-meta">
-                {headerMeta(data.header, t, locale)}
+                {headerMeta(data.header, plural, locale)}
               </span>
             )}
             <AppLink

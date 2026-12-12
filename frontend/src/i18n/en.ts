@@ -27057,7 +27057,7 @@ export const en = {
   "home.sources.deals": "Deals",
   "home.sources.accounting": "Accounting sync",
   "home.sources.decisions": "Decisions",
-  "home.sources.generic": "Today's work",
+  "home.sources.generic": "Work for today",
   "home.empty.nothingDue": "Nothing is due.",
   "home.empty.outsideToday":
     "Nothing is due today. The rest waits on later days.",
@@ -27102,9 +27102,12 @@ export const en = {
   "home.amount.masked": "Amount hidden",
   "home.row.new": "New",
   "home.deals.title": "Deals",
-  "home.deals.meta": "{count} open · {total}",
-  "home.deals.metaMasked":
-    "{count} open · {total}, hidden amounts not included",
+  "home.deals.meta_one": "{count} open deal · {total}",
+  "home.deals.meta_other": "{count} open deals · {total}",
+  "home.deals.metaMasked_one":
+    "{count} open deal · {total}, hidden amounts not included",
+  "home.deals.metaMasked_other":
+    "{count} open deals · {total}, hidden amounts not included",
   "home.deals.openPipeline": "Open pipeline",
   "home.deals.filter": "State",
   "home.deals.all": "All",
@@ -27149,7 +27152,8 @@ export const en = {
   "home.sentence.nothingDue": "Nothing is due.",
   "home.sentence.allClear": "All clear for today.",
   "home.sentence.unread": "Part of today could not be read.",
-  "home.workThrough": "Work through {count}",
+  "home.workThrough_one": "Work through {count}",
+  "home.workThrough_other": "Work through {count}",
   "home.meta.prepared": "Prepared at {time}",
   "home.meta.newSince_one": "{count} new since",
   "home.meta.newSince_other": "{count} new since",

@@ -172,7 +172,7 @@ export function HomeTop({
         {total > 0 && (
           <Button variant="primary" onClick={openQueue}>
             <ListChecks size={14} aria-hidden="true" />
-            {t("home.workThrough", { count: String(total) })}
+            {plural("home.workThrough", total, { count: String(total) })}
           </Button>
         )}
       </div>
