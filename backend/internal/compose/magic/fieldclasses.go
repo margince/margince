@@ -275,7 +275,8 @@ var internalColumns = map[string]map[string]bool{
 		"amount_minor_base", "arr_source_offer_id", "close_date_provisional", "closed_at",
 		"commercial_mode", "commercial_revision", "lost_reason_basis", "lost_reason_code",
 		"manager_request_reasons", "manager_requested_at", "manager_requested_by",
-		"pipeline_id", "priority_rank", "win_probability_set_by",
+		"pipeline_id", "priority_rank", "standing", "standing_computed_at", "standing_due_at",
+		"standing_due_has_time", "standing_event_at", "standing_state", "standing_version", "win_probability_set_by",
 		"won_without_contract_detail", "won_without_contract_reason",
 	),
 	typeContact: setOf(

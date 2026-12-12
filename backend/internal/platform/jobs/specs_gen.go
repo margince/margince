@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "4e23872ed10d83251c30c8443d793b7d9760e2c0cb9cb29c830731df10d035e1"
+const JobContractHash = "aed1abb633346fc622649d4f92c10088b05c28a735271115e1b0f17917d347e4"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -484,6 +484,33 @@ var specs = map[string]Spec{
 		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
 		OptsOwner: OptsCaller,
 		Cadence:   Cadence{Fixed: 1 * time.Hour},
+	},
+	"deal_standing_backfill": {
+		Kind:      "deal_standing_backfill",
+		GoType:    "DealStandingBackfillArgs",
+		Role:      Worker,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 10 * time.Minute},
+		OptsOwner: OptsCaller,
+	},
+	"deal_standing_recompute": {
+		Kind:      "deal_standing_recompute",
+		GoType:    "DealStandingRecomputeArgs",
+		Role:      Worker,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
+		OptsOwner: OptsCaller,
+		Args:      []ArgField{{Name: "DealID"}},
+	},
+	"deal_standing_sweep": {
+		Kind:        "deal_standing_sweep",
+		GoType:      "DealStandingSweepArgs",
+		Role:        Worker,
+		Queue:       "default",
+		Timeout:     TimeoutPolicy{Fixed: 10 * time.Minute},
+		MaxAttempts: 3,
+		OptsOwner:   OptsArgs,
+		Cadence:     Cadence{Fixed: 24 * time.Hour},
 	},
 	"dedupe_recheck": {
 		Kind:      "dedupe_recheck",

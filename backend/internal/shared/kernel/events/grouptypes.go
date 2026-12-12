@@ -77,6 +77,18 @@ var (
 	StandingLineTypes          = NewTypeSet("activity.captured", "activity.updated")
 	StageEvidenceTypes         = NewTypeSet("contract.status_changed", "activity.captured", "activity.updated", "offer.sent", "deal.stage_changed")
 	DealSeatsTypes             = NewTypeSet("activity.captured", "activity.updated", "deal.created", "deal.updated", "deal.stage_changed")
+	// DealStandingTypes are the events that can change where an open deal stands.
+	// They cover its activities, the deal, its company's owner, offers, contracts,
+	// room traffic and signals.
+	DealStandingTypes = NewTypeSet(
+		"activity.captured", "activity.updated", "activity.archived",
+		"deal.created", "deal.updated", "deal.stage_changed", "deal.owner_changed", "deal.archived", "deal.restored", "deal.merged",
+		"company.updated",
+		"offer.created", "offer.updated", "offer.sent", "offer.accepted", "offer.rejected", "offer.superseded",
+		"contract.created", "contract.updated", "contract.status_changed", "contract.archived",
+		"deal_room.opened", "deal_room.updated", "deal_room.comment_posted", "deal_room.decision_recorded", "deal_room.thread_resolved",
+		"signal.detected", "signal.updated", "signal.resolved",
+	)
 	// ActivityNarrowingTypes leave fewer members able to read an activity:
 	// archived, restricted, or its audience changed.
 	ActivityNarrowingTypes = NewTypeSet("activity.updated", "activity.archived", "retention.restricted")

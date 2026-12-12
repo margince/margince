@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 367 |
-| Columns | 4526 |
+| Columns | 4533 |
 | Foreign keys | 654 |
 | Owning areas | 40 |
 
@@ -45,7 +45,7 @@ Ranked by how many foreign keys point at them.
 | [`activity`](activities.md#activity) | [activities](activities.md) | 98 | 55 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
-| [`deal`](deals.md#deal) | [deals](deals.md) | 54 | 32 |
+| [`deal`](deals.md#deal) | [deals](deals.md) | 61 | 32 |
 | [`lead`](contacts.md#lead) | [contacts](contacts.md) | 51 | 21 |
 | [`project`](projects.md#project) | [projects](projects.md) | 24 | 14 |
 | [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 10 |
@@ -286,7 +286,7 @@ erDiagram
 | [`data_subject_request`](consent.md#data_subject_request) | consent | 17 | 1 |
 | [`data_task_review`](platform.md#data_task_review) | platform | 6 | 0 |
 | [`data_task_run`](platform.md#data_task_run) | platform | 23 | 0 |
-| [`deal`](deals.md#deal) | deals | 54 | 32 |
+| [`deal`](deals.md#deal) | deals | 61 | 32 |
 | [`deal_acquisition_source`](deals.md#deal_acquisition_source) | deals | 12 | 1 |
 | [`deal_correction`](deals.md#deal_correction) | deals | 20 | 0 |
 | [`deal_document_hide`](activities.md#deal_document_hide) | activities | 2 | 0 |

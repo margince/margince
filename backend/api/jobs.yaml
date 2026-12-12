@@ -2143,6 +2143,46 @@ kinds:
       stands keeps the reading the page derives. Unique on the activity while
       one waits or runs, so a redelivered event is one check.
 
+  deal_standing_recompute:
+    role: worker
+    go_type: DealStandingRecomputeArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    args:
+      DealID: id
+    reason: >-
+      One deal's standing is a few batched reads and one row write, and calls
+      no model. Unique on the deal while one waits, so a burst of mail on one
+      deal is one recompute. A run in flight does not block a new one, because
+      an event that lands after its reads would otherwise be lost.
+
+  deal_standing_sweep:
+    role: worker
+    go_type: DealStandingSweepArgs
+    queue: default
+    timeout: 10m
+    max_attempts: 3
+    opts_owner: args
+    cadence: 24h
+    reason: >-
+      Daily, because a stored standing holds times and the clock moves it with
+      no event: a request dated yesterday, a suggested time that has passed.
+      The pass recomputes every open deal in pages of a hundred, each in its own
+      transaction, so a failure keeps the pages already stored.
+
+  deal_standing_backfill:
+    role: worker
+    go_type: DealStandingBackfillArgs
+    queue: default
+    timeout: 10m
+    opts_owner: caller
+    reason: >-
+      Queued at every worker start. It recomputes only the open deals with no
+      standing at the current rule version, so it fills the rows that exist
+      before the columns did and the rows a new rule version leaves behind, and
+      does nothing once they are filled.
+
   stage_evidence_read:
     role: worker
     go_type: StageEvidenceReadArgs
