@@ -213,7 +213,7 @@ describe("a deal with no next step on file", () => {
     generated_by: "model",
     verdict: {
       standing: "drifting",
-      sentence: "Nothing agreed.",
+      because: { sentences: [] },
       driver: { kind: "no_next_step" },
     },
   };
@@ -229,7 +229,7 @@ describe("a deal with no next step on file", () => {
       ...noStep,
       verdict: {
         standing: "drifting",
-        sentence: "Quiet.",
+        because: { sentences: [] },
         driver: { kind: "going_cold" },
       },
     };

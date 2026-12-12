@@ -218,8 +218,8 @@ place. The **Reconnect your mailbox** link opens Settings → Connections.
 
 Mail to several contacts keeps To, Cc and Bcc as written and leaves out private links. Read and confirm this with your reason. A contact's private link is never shared.
 
-**Chat channel limits.** A channel such as Telegram may carry no files at all.
-Or it may limit how many files, how large each one is, and how large they are in total. It may also limit how long the text under them is. When a message goes past one of these, the
+**Chat channel limits.** WhatsApp and Zalo carry no files, so a reply there has no way to attach one.
+A channel such as Telegram may limit how many files, how large each one is, and how large they are in total. It may also limit how long the text under them is. When a message goes past one of these, the
 composer names the limit and the number before you send.
 
 ### How do I set my email signature?

@@ -13,7 +13,7 @@
   "self_judged": true,
   "stamp": {
     "scenario": "0a48db8ab956be35",
-    "tools": "6d672296fea828c3",
+    "tools": "9f4c694c2965651b",
     "instructions": "428c9deee411e037",
     "judge": "",
     "harness": "634d7b2dfe8ac8eb",
@@ -21,19 +21,19 @@
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "35a3ff2fbeac499c54ed7a76c814f5e1b192f1ca",
-    "ran_at": "2026-12-11T13:00:45Z",
-    "graded_commit": "35a3ff2fbeac499c54ed7a76c814f5e1b192f1ca",
-    "graded_at": "2026-12-11T13:00:45Z"
+    "commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "ran_at": "2026-12-12T10:25:07Z",
+    "graded_commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "graded_at": "2026-12-12T10:25:07Z"
   },
   "usage": {
-    "input_tokens": 14,
-    "output_tokens": 2208,
-    "cache_creation_input_tokens": 13004,
-    "cache_read_input_tokens": 519772,
+    "input_tokens": 12,
+    "output_tokens": 2161,
+    "cache_creation_input_tokens": 89214,
+    "cache_read_input_tokens": 372213,
     "runs_measured": 2,
     "runs_costed": 2,
-    "cost_usd": 0.1261
+    "cost_usd": 0.4157
   },
   "tools_by_run": [
     {
@@ -52,7 +52,7 @@
         "catch_me_up_on",
         "find_records",
         "read_context",
-        "read_record",
+        "read_view",
         "search_records"
       ],
       "refused": []
@@ -61,14 +61,14 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 3.5,
+      "median": 3,
       "min": 3,
-      "max": 4
+      "max": 3
     },
     "turns": {
-      "median": 4.5,
+      "median": 4,
       "min": 4,
-      "max": 5
+      "max": 4
     },
     "refused": {
       "median": 0,
@@ -86,19 +86,19 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 266395,
-      "min": 228379,
-      "max": 304411
+      "median": 230719.5,
+      "min": 229770,
+      "max": 231669
     },
     "output_tokens": {
-      "median": 1104,
-      "min": 1069,
-      "max": 1139
+      "median": 1080.5,
+      "min": 987,
+      "max": 1174
     },
     "duration_ms": {
-      "median": 12662.5,
-      "min": 9792,
-      "max": 15533
+      "median": 11172.5,
+      "min": 10143,
+      "max": 12202
     }
   }
 }

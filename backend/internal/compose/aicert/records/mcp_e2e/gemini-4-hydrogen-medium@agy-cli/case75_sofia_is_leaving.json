@@ -13,24 +13,24 @@
   "self_judged": false,
   "stamp": {
     "scenario": "87bf361416fe5a25",
-    "tools": "a21108d85bf3f67d",
-    "instructions": "d707a123fe53827f",
+    "tools": "06e862757895ab24",
+    "instructions": "428c9deee411e037",
     "judge": "",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "ad96834804cdd040c8f582fe5c8d31b0fa53f1ab",
-    "ran_at": "2026-11-26T08:18:29Z",
-    "graded_commit": "ad96834804cdd040c8f582fe5c8d31b0fa53f1ab",
-    "graded_at": "2026-11-26T08:18:29Z"
+    "commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "ran_at": "2026-12-12T11:12:07Z",
+    "graded_commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "graded_at": "2026-12-12T11:12:07Z"
   },
   "usage": {
-    "input_tokens": 79463,
-    "output_tokens": 20057,
+    "input_tokens": 58468,
+    "output_tokens": 18191,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 259748,
+    "cache_read_input_tokens": 171422,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -43,31 +43,32 @@
         "find_records",
         "get_member",
         "get_user_handover",
+        "list_channel_connections",
         "list_colleagues",
-        "list_records",
+        "list_legal_holds",
+        "list_provider_connections",
         "preview_member_retirement",
         "read_record",
         "read_workspace",
         "search_records",
         "whoami"
       ],
-      "refused": [
-        "read_workspace"
-      ]
+      "refused": []
     },
     {
       "passed": true,
       "tools": [
+        "at_risk_relationships",
         "describe_router_actions",
         "get_member",
         "get_user_handover",
-        "list_channel_connections",
         "list_colleagues",
-        "list_provider_connections",
-        "list_restricted_activities",
         "preview_member_retirement",
+        "read_attention",
         "read_record",
         "read_workspace",
+        "review_commitments",
+        "whats_slipping_this_week",
         "whoami"
       ],
       "refused": []
@@ -76,19 +77,19 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 12,
-      "min": 10,
-      "max": 14
+      "median": 13.5,
+      "min": 11,
+      "max": 16
     },
     "turns": {
-      "median": 7.5,
+      "median": 7,
       "min": 7,
-      "max": 8
+      "max": 7
     },
     "refused": {
-      "median": 0.5,
+      "median": 0,
       "min": 0,
-      "max": 1
+      "max": 0
     },
     "retries": {
       "median": 0,
@@ -101,14 +102,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 169605.5,
-      "min": 135091,
-      "max": 204120
+      "median": 114945,
+      "min": 114436,
+      "max": 115454
     },
     "output_tokens": {
-      "median": 10028.5,
-      "min": 6917,
-      "max": 13140
+      "median": 9095.5,
+      "min": 8261,
+      "max": 9930
     }
   }
 }

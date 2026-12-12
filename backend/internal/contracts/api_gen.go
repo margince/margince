@@ -3121,6 +3121,24 @@ func (e AttachmentExtractionStatus) Valid() bool {
 	}
 }
 
+// Defines values for AttachmentOriginDirection.
+const (
+	AttachmentOriginDirectionInbound  AttachmentOriginDirection = "inbound"
+	AttachmentOriginDirectionOutbound AttachmentOriginDirection = "outbound"
+)
+
+// Valid indicates whether the value is a known member of the AttachmentOriginDirection enum.
+func (e AttachmentOriginDirection) Valid() bool {
+	switch e {
+	case AttachmentOriginDirectionInbound:
+		return true
+	case AttachmentOriginDirectionOutbound:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AttachmentReadRequestQuestion.
 const (
 	AttachmentReadRequestQuestionChatCapture AttachmentReadRequestQuestion = "chat_capture"
@@ -39428,6 +39446,9 @@ type AttachmentOrigin struct {
 	// ActivityId The mail to open.
 	ActivityId openapi_types.UUID `json:"activity_id"`
 
+	// Direction Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
+	Direction *AttachmentOriginDirection `json:"direction,omitempty"`
+
 	// Kind The activity kind the file arrived with: email, message.
 	Kind string `json:"kind"`
 
@@ -39441,6 +39462,9 @@ type AttachmentOrigin struct {
 	Sender  *EmailParty `json:"sender,omitempty"`
 	Subject *string     `json:"subject,omitempty"`
 }
+
+// AttachmentOriginDirection Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
+type AttachmentOriginDirection string
 
 // AttachmentReadRequest defines model for AttachmentReadRequest.
 type AttachmentReadRequest struct {

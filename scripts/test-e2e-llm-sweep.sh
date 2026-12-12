@@ -23,6 +23,14 @@ cat > "$scratch/bin/make" <<'SH'
 #!/usr/bin/env bash
 # The stand-in lane: each case in STOPS stops the harness, every other one passes.
 for name in $SCENARIO; do
+  # A case in LIMIT_ONCE meets a provider limit on its first try only.
+  if [[ " ${LIMIT_ONCE:-} " == *" $name "* && ! -f "$name.limited" ]]; then
+    touch "$name.limited"
+    echo "HARNESS: $name run 1 could not be run:"
+    echo "  Your workspace is out of credits."
+    echo "  This is not a use-case failure. Nothing was scored."
+    exit 2
+  fi
   if [[ " $STOPS " == *" $name "* ]]; then
     echo "HARNESS: $name run 1 did not run to an answer:"
     [[ -z "${REASON:-}" ]] || echo "  $REASON"
@@ -59,6 +67,16 @@ out="$(cd "$scratch" && PATH="$scratch/bin:$PATH" STOPS="case1_job" \
   bash scripts/e2e-llm-sweep.sh lane 1 2>&1)" || true
 if [[ "$out" != *"LIMIT lane: case1_job hit a limit"* || "$out" == *"DEFERRED"* ]]; then
   echo "FAIL: the claude CLI's 5-hour limit was not read as a limit"; echo "$out" | sed 's/^/    /'
+  failures=$((failures + 1))
+fi
+# Limits apart, each after a batch that finished a case, never exhaust a budget
+# of one: the budget counts limits in a row.
+rm -f "$scratch"/backend/internal/compose/aicert/records/mcp_e2e/stand-in@cli/*.json
+out="$(cd "$scratch" && PATH="$scratch/bin:$PATH" STOPS="" LIMIT_ONCE="case2_job case3_job" \
+  E2E_SWEEP_WAIT=0 E2E_SWEEP_MAX_WAITS=1 E2E_SWEEP_SINCE="$(date +%s)" E2E_SWEEP_LOGS="$scratch/logs3" \
+  bash scripts/e2e-llm-sweep.sh lane 1 2 3 2>&1)" || true
+if [[ ! -f "$scratch/backend/internal/compose/aicert/records/mcp_e2e/stand-in@cli/case3_job.json" || "$out" == *"LANE STOPPED"* ]]; then
+  echo "FAIL: a lane that made progress between two limits used up its wait budget"; echo "$out" | sed 's/^/    /'
   failures=$((failures + 1))
 fi
 [[ $failures -eq 0 ]] || exit 1

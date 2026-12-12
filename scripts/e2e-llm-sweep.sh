@@ -97,6 +97,9 @@ while :; do
   harness_block="$(sed -n '/^HARNESS:/,/Nothing was scored/p' "$log")"
   grep -qE 'out of credits|usage limit|rate limit|hit your [0-9a-z-]* ?limit|[Qq]uota reached|RESOURCE_EXHAUSTED|UNAVAILABLE|code 503|answered HTTP 429' \
     <<<"$harness_block" && limited=1
+  # The wait budget counts limits in a row: a batch that finished a case before
+  # its limit made progress, however many waits came before it.
+  grep -qE '^  case[0-9]+_[a-z0-9_]+: (PASS|FAIL)' "$log" && waits=0
   if [[ $limited -eq 1 ]]; then
     waits=$((waits + 1))
     if [[ $waits -gt $max_waits ]]; then

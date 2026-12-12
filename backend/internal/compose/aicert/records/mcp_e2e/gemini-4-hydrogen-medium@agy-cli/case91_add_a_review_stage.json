@@ -4,7 +4,7 @@
     1
   ],
   "passed": 2,
-  "runs": 2,
+  "runs": 3,
   "pass_at": 2,
   "driver": "gemini:cli",
   "effort": "reasoning medium",
@@ -13,29 +13,53 @@
   "self_judged": false,
   "stamp": {
     "scenario": "a43e55134318e996",
-    "tools": "e1ce57944f1fff02",
-    "instructions": "d707a123fe53827f",
+    "tools": "1e4c1afc0ab43081",
+    "instructions": "428c9deee411e037",
     "judge": "",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "eac0feebb30d682b24479b1c6eb86fdf37eecbf4",
-    "ran_at": "2026-11-26T13:04:38Z",
-    "graded_commit": "eac0feebb30d682b24479b1c6eb86fdf37eecbf4",
-    "graded_at": "2026-11-26T13:04:38Z"
+    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "ran_at": "2026-12-11T18:09:32Z",
+    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "graded_at": "2026-12-11T18:09:32Z"
   },
   "usage": {
-    "input_tokens": 65335,
-    "output_tokens": 15482,
+    "input_tokens": 77371,
+    "output_tokens": 18961,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 212792,
-    "runs_measured": 2,
+    "cache_read_input_tokens": 178817,
+    "runs_measured": 3,
     "runs_costed": 0,
     "cost_usd": null
   },
   "tools_by_run": [
+    {
+      "passed": false,
+      "tools": [
+        "describe_router_actions",
+        "list_pipelines",
+        "read_workspace"
+      ],
+      "refused": [
+        "change_settings"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "change_settings",
+        "create_stage",
+        "describe_router_actions",
+        "list_pipelines",
+        "read_workspace"
+      ],
+      "refused": [
+        "change_settings"
+      ]
+    },
     {
       "passed": true,
       "tools": [
@@ -44,22 +68,7 @@
         "describe_router_actions",
         "list_pipelines",
         "read_view",
-        "read_workspace",
-        "reorder_stages"
-      ],
-      "refused": [
-        "change_settings"
-      ]
-    },
-    {
-      "passed": true,
-      "tools": [
-        "change_settings",
-        "create_stage",
-        "describe_router_actions",
-        "list_pipelines",
-        "read_workspace",
-        "reorder_stages"
+        "read_workspace"
       ],
       "refused": [
         "change_settings"
@@ -67,16 +76,16 @@
     }
   ],
   "efficiency": {
-    "runs": 2,
+    "runs": 3,
     "calls": {
-      "median": 8,
-      "min": 7,
-      "max": 9
+      "median": 6,
+      "min": 4,
+      "max": 8
     },
     "turns": {
-      "median": 8,
-      "min": 8,
-      "max": 8
+      "median": 6,
+      "min": 5,
+      "max": 7
     },
     "refused": {
       "median": 1,
@@ -85,7 +94,7 @@
     },
     "retries": {
       "median": 1,
-      "min": 1,
+      "min": 0,
       "max": 1
     },
     "client_refused": {
@@ -94,14 +103,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 139063.5,
-      "min": 131857,
-      "max": 146270
+      "median": 78219,
+      "min": 59631,
+      "max": 118338
     },
     "output_tokens": {
-      "median": 7741,
-      "min": 7194,
-      "max": 8288
+      "median": 6624,
+      "min": 5487,
+      "max": 6850
     }
   }
 }

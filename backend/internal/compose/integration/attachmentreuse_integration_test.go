@@ -91,3 +91,26 @@ func TestAnIdenticalUploadAttachesTheFileTheRecordHolds(t *testing.T) {
 		t.Errorf("%d files on the contact, want 3: one offer, the terms, and the copy asked for", got)
 	}
 }
+
+func TestAnUploadOfAFileACustomerSentAttachesTheFileTheDocumentsList(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	blob := blobstore.NewMemory()
+	h := activities.NewHandlers(e.DB()).WithUploadLimit(uploadCeiling).WithBlobstore(blob)
+	contact := e.SeedContact(t, "Reuse Chat", &e.Rep1)
+	chat := ids.NewV7()
+	e.WsExec(t, `INSERT INTO activity (id, kind, direction, channel_provider, occurred_at, source, captured_by)
+		VALUES ($1, 'message', 'inbound', 'zalo_oa', now(), 'seed', 'system')`, chat)
+	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, contact_id) VALUES ($1, 'contact', $2)`, chat, contact)
+	photo := []byte("\xff\xd8\xff\xe0 the product photo")
+	sent := e.CaptureMailFile(t, blob, chat, "photo.jpg", "image/jpeg", photo)
+
+	status, again := uploadTo(e.Admin(), t, h, contact, "photo.jpg", photo, true)
+	if status != http.StatusOK || ids.UUID(again.Id) != sent {
+		t.Errorf("upload of the sent photo: status %d, id %s; want 200 and the chat's %s", status, again.Id, sent)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM attachment WHERE checksum = $1 AND archived_at IS NULL`,
+		again.Checksum); got != 1 {
+		t.Errorf("%d files hold the photo's bytes, want the one the customer sent", got)
+	}
+}

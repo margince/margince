@@ -139,7 +139,7 @@ func logCurrentMovesCallees(t *testing.T, e *apptest.AppEnv, s costSeller) {
 	ctx := sellerCtx(t, e, s.Seat)
 	uid := ids.MustParse(s.Seat.UserID)
 	status := compose.DealStatusForHomeReadCost(m.pool, time.Now)
-	dealIDs := ownedOpenDealIDs(t, ctx, m, uid)
+	dealIDs := ownedOpenDealIDs(ctx, t, m, uid)
 	for range homeReadCostWarmup {
 		if _, err := status.CurrentMoves(ctx, dealIDs); err != nil {
 			t.Fatalf("CurrentMoves: %v", err)
@@ -239,7 +239,7 @@ func logLatestActivity(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSell
 	t.Helper()
 	ctx := sellerCtx(t, e, s.Seat)
 	uid := ids.MustParse(s.Seat.UserID)
-	dealIDs := ownedOpenDealIDs(t, ctx, m, uid)
+	dealIDs := ownedOpenDealIDs(ctx, t, m, uid)
 	now := clocktest.Now(t)
 	one, three := 1, 3
 	mail := string(crmcontracts.ActivityKindEmail)
@@ -266,7 +266,7 @@ func logLatestActivity(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSell
 		}
 	}
 	for i, read := range reads {
-		r := m.measure(t, read.name, ctx, run(i))
+		r := m.measure(ctx, t, read.name, run(i))
 		t.Logf("home-read-cost: latest activity %-16s %d deals: p50 %.1f ms p95 %.1f ms, %d statements, %d round trips",
 			read.name, len(dealIDs), ms(r.P50), ms(r.P95), r.Statements, r.Trips)
 	}
@@ -274,10 +274,10 @@ func logLatestActivity(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSell
 		name  string
 		input activities.ListActivitiesInput
 	}{"combined_proxy", activities.ListActivitiesInput{Limit: &three, ReadableOnly: true}})
-	p := m.measure(t, "combined proxy", ctx, run(3))
+	p := m.measure(ctx, t, "combined proxy", run(3))
 	t.Logf("home-read-cost: latest activity %-16s %d deals: p50 %.1f ms p95 %.1f ms, %d statements, %d round trips (one read of the latest three activities per deal with the access check; a stand-in for the combined read, which does not exist yet)",
 		"combined_proxy", len(dealIDs), ms(p.P50), ms(p.P95), p.Statements, p.Trips)
-	r := m.measure(t, "all three", ctx, run(0, 1, 2))
+	r := m.measure(ctx, t, "all three", run(0, 1, 2))
 	t.Logf("home-read-cost: latest activity %-16s %d deals: p50 %.1f ms p95 %.1f ms, %d statements, %d round trips",
 		"all three", len(dealIDs), ms(r.P50), ms(r.P95), r.Statements, r.Trips)
 }

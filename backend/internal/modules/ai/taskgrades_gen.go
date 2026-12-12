@@ -10,7 +10,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/account_scan/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "account_scan", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/account_scan/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "account_scan", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "account_scan", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/account_scan/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "account_scan", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/account_scan/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -18,11 +18,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/account_scan/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "account_scan", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/account_scan/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "account_scan", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "account_scan", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/account_scan/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "account_scan", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "current"},
 	// records/account_scan/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "account_scan", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "account_scan", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "current"},
 	// records/account_scan/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "account_scan", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/account_scan/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -46,11 +46,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/agent_loop/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "agent_loop", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/agent_loop/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "agent_loop", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "agent_loop", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/agent_loop/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "agent_loop", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "not_supported", State: "stale"},
 	// records/agent_loop/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "agent_loop", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "stale"},
+	{Task: "agent_loop", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "current"},
 	// records/agent_loop/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "agent_loop", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "not_supported", State: "stale"},
 	// records/agent_loop/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -92,15 +92,15 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/capture_classify/anthropic_claude-haiku-5-5_cloud_frontier.json
 	{Task: "capture_classify", Provider: "anthropic", Model: "claude-haiku-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/capture_classify/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "capture_classify", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "capture_classify", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/capture_classify/gemini_gemini-3.5-flash-lite_cloud_frontier.json
 	{Task: "capture_classify", Provider: "gemini", Model: "gemini-3.5-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
 	// records/capture_classify/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "capture_classify", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/capture_classify/openai_compatible_google_gemma-4-26b-a4b-it_cloud_frontier.json
-	{Task: "capture_classify", Provider: "openai_compatible", Model: "google/gemma-4-26b-a4b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "capture_classify", Provider: "openai_compatible", Model: "google/gemma-4-26b-a4b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "current"},
 	// records/capture_classify/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "capture_classify", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "capture_classify", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "current"},
 	// records/capture_classify/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
 	{Task: "capture_classify", Provider: "openai_compatible", Model: "mistralai/mistral-small-2603", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "supported_degraded", State: "stale"},
 	// records/capture_classify/openai_compatible_openai_gpt-6-luna_cloud_frontier.json
@@ -264,7 +264,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/deal_health/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "deal_health", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/deal_health/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "current"},
+	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
 	// records/deal_health/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/deal_health/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -272,11 +272,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/deal_health/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/deal_health/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "current"},
+	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/deal_health/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "deal_health", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/deal_health/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "deal_health", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "deal_health", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "stale"},
 	// records/deal_health/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "deal_health", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "supported_degraded", State: "stale"},
 	// records/deal_health/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -312,11 +312,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/document_extract/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "document_extract", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/document_extract/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "document_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "document_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/document_extract/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "document_extract", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "current"},
 	// records/document_extract/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "document_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "document_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "current"},
 	// records/document_extract/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "document_extract", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/document_extract/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json
@@ -336,11 +336,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/draft_reply/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "draft_reply", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
 	// records/draft_reply/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "draft_reply", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "draft_reply", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "current"},
 	// records/draft_reply/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "draft_reply", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/draft_reply/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "draft_reply", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "draft_reply", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "current"},
 	// records/draft_reply/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "draft_reply", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "supported_degraded", State: "stale"},
 	// records/draft_reply/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -374,7 +374,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/growth_fit/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "growth_fit", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/growth_fit/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "growth_fit", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "growth_fit", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "current"},
 	// records/growth_fit/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "growth_fit", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/growth_fit/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -382,11 +382,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/growth_fit/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "growth_fit", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/growth_fit/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "growth_fit", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "growth_fit", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/growth_fit/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "growth_fit", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "current"},
 	// records/growth_fit/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "growth_fit", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "growth_fit", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "current"},
 	// records/growth_fit/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "growth_fit", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/growth_fit/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -402,7 +402,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/nl_search/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "nl_search", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/nl_search/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "nl_search", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "nl_search", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "current"},
 	// records/nl_search/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "nl_search", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "absent"},
 	// records/nl_search/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -410,11 +410,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/nl_search/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "nl_search", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "absent"},
 	// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "nl_search", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "nl_search", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/nl_search/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "nl_search", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/nl_search/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "nl_search", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "nl_search", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "current"},
 	// records/nl_search/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "nl_search", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/nl_search/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -504,7 +504,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/rate_extract/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "rate_extract", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/rate_extract/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "rate_extract", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "rate_extract", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/rate_extract/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "rate_extract", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/rate_extract/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -512,11 +512,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/rate_extract/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "rate_extract", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/rate_extract/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "rate_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "rate_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/rate_extract/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "rate_extract", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "current"},
 	// records/rate_extract/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "rate_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "rate_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "current"},
 	// records/rate_extract/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "rate_extract", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/rate_extract/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -532,17 +532,17 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/reader_rendering/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "reader_rendering", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/reader_rendering/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "reader_rendering", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "reader_rendering", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "current"},
 	// records/reader_rendering/gemini_gemini-3.5-flash-lite_cloud_frontier.json
 	{Task: "reader_rendering", Provider: "gemini", Model: "gemini-3.5-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/reader_rendering/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "reader_rendering", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/reader_rendering/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "reader_rendering", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "reader_rendering", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/reader_rendering/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "reader_rendering", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/reader_rendering/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "reader_rendering", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "reader_rendering", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "current"},
 	// records/reader_rendering/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "reader_rendering", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/reader_rendering/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -608,15 +608,15 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/request_settlement/anthropic_claude-haiku-5-5_cloud_frontier.json
 	{Task: "request_settlement", Provider: "anthropic", Model: "claude-haiku-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/request_settlement/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/request_settlement/gemini_gemini-3.5-flash-lite_cloud_frontier.json
 	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.5-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
 	// records/request_settlement/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "request_settlement", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/request_settlement/openai_compatible_google_gemma-4-26b-a4b-it_cloud_frontier.json
-	{Task: "request_settlement", Provider: "openai_compatible", Model: "google/gemma-4-26b-a4b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "request_settlement", Provider: "openai_compatible", Model: "google/gemma-4-26b-a4b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "current"},
 	// records/request_settlement/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "request_settlement", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "request_settlement", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "current"},
 	// records/request_settlement/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
 	{Task: "request_settlement", Provider: "openai_compatible", Model: "mistralai/mistral-small-2603", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "not_supported", State: "stale"},
 	// records/request_settlement/openai_compatible_openai_gpt-6-luna_cloud_frontier.json
@@ -634,11 +634,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/rewrite/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "rewrite", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/rewrite/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "rewrite", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "rewrite", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/rewrite/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "rewrite", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "supported_degraded", State: "stale"},
 	// records/rewrite/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "rewrite", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "rewrite", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "current"},
 	// records/rewrite/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "rewrite", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "supported_degraded", State: "stale"},
 	// records/rewrite/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -664,7 +664,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/signal_extract/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "signal_extract", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/signal_extract/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "signal_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "signal_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "stale"},
 	// records/signal_extract/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
 	{Task: "signal_extract", Provider: "openai_compatible", Model: "mistralai/mistral-small-2603", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "not_supported", State: "stale"},
 	// records/signal_extract/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json
@@ -700,7 +700,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/site_fact_extract/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "site_fact_extract", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/site_fact_extract/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "site_fact_extract", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "site_fact_extract", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/site_fact_extract/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "site_fact_extract", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/site_fact_extract/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -708,11 +708,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/site_fact_extract/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "site_fact_extract", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/site_fact_extract/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "site_fact_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "site_fact_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/site_fact_extract/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "site_fact_extract", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "current"},
 	// records/site_fact_extract/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "site_fact_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "site_fact_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "supported_degraded", State: "current"},
 	// records/site_fact_extract/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "site_fact_extract", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/site_fact_extract/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -792,11 +792,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/summarize/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "summarize", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "absent"},
 	// records/summarize/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "summarize", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "summarize", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/summarize/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "summarize", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/summarize/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "summarize", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
+	{Task: "summarize", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "current"},
 	// records/summarize/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "summarize", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "not_supported", State: "stale"},
 	// records/summarize/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json
@@ -862,11 +862,11 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/voice_build/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "voice_build", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/voice_build/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "voice_build", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "voice_build", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/voice_build/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "voice_build", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "supported_degraded", State: "stale"},
 	// records/voice_build/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
-	{Task: "voice_build", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "stale"},
+	{Task: "voice_build", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "not_supported", State: "current"},
 	// records/voice_build/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json
 	{Task: "voice_build", Provider: "openai_compatible", Model: "mistralai/mistral-large-4-0", Profile: "eu_hosted", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":[\"mistral/eu\"],\"ignore\":null,\"quantizations\":null,\"sort\":\"\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"\"}"}: {Verdict: "certified", State: "stale"},
 	// records/voice_build/openai_compatible_mistralai_mistral-small-2603_eu_hosted.json

@@ -15,21 +15,21 @@ AI works with Margince in two ways. **Margince AI** is the AI inside the product
 | How we test it | Each feature, on the product's real prompts, many tries | Everyday jobs, done from start to end, several tries |
 
 ### Which AI model should I choose for Margince?
-For Margince AI, choose a model setup with the most features ready. Today that is **Google Gemini**, **Google Gemini in the EU, through Vertex AI**, **Anthropic Claude** or **DeepSeek V4.1 Flash, through OpenRouter**, with 31 of 38 features ready. Not every setup was graded by the same AI judge, so a small gap between two setups says little. A model setup says which model does which kind of work, and the table below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.
+For Margince AI, choose a model setup with the most features ready. Today that is **Google Gemini** or **Google Gemini in the EU, through Vertex AI**, with 32 of 38 features ready. Not every setup was graded by the same AI judge, so a small gap between two setups says little. A model setup says which model does which kind of work, and the table below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.
 Also called: which model should I use, best model, recommended model, which LLM, which provider, model tiers.
 
 | Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured |
 |---|---|---:|---:|---:|---:|
-| Google Gemini | global cloud | 31 | 6 | 1 | 0 |
-| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 31 | 6 | 1 | 0 |
+| Google Gemini | global cloud | 32 | 5 | 1 | 0 |
+| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 32 | 5 | 1 | 0 |
 | Anthropic Claude | global cloud | 31 | 4 | 3 | 0 |
 | OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 0 |
-| Gemma 4 you could run yourself, through OpenRouter | global cloud | 28 | 8 | 2 | 0 |
+| Gemma 4 you could run yourself, through OpenRouter | global cloud | 21 | 9 | 8 | 0 |
 | DeepSeek V4.1 Flash, through OpenRouter | global cloud | 31 | 5 | 2 | 0 |
 | Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 21 | 0 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 38 |
 
-[108 of these 266 grades](https://github.com/margince/margince/blob/main/docs/reference/ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
+[68 of these 266 grades](https://github.com/margince/margince/blob/main/docs/reference/ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 
 ### What does a grade of a Margince AI feature mean?
 A grade of a Margince AI feature says how often it was right. **Ready** means right in at least 90 of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody has tested that feature on that model yet.
@@ -43,8 +43,8 @@ Also called: which AI tool works with Margince, Claude, Codex, Gemini, ChatGPT, 
 |---|---|---:|---|
 | `claude-sonnet-5-5` | Claude Code CLI | 87 of 87 (2 not yet run) | 🟢 Yes |
 | `claude-sonnet-5-5` | Claude Agent SDK | 2 of 2 (87 not yet run) | ⚪ Not enough tested yet |
-| `gemini-4-hydrogen-medium` | Antigravity CLI | 81 of 81 (8 not yet run) | 🟢 Yes |
-| `gpt-5.6-sol` | Codex CLI | 81 of 83 (6 not yet run) | 🟡 Mostly |
+| `gemini-4-hydrogen-medium` | Antigravity CLI | 85 of 87 (2 not yet run) | 🟡 Mostly |
+| `gpt-5.6-sol` | Codex CLI | 84 of 88 (1 not yet run) | 🟡 Mostly |
 
 ### Can I use an AI assistant that is not in the table?
 Yes. An AI assistant that is not in the table can still connect to Margince. It can do what you could do yourself, and nothing more. We have not measured how well it does the jobs, so check what it does before you rely on it.

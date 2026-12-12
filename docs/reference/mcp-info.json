@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 251917,
+    "tool_catalog_bytes": 252406,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64383,
-    "largest_tool_bytes": 16231,
+    "approx_wire_tokens_total": 64506,
+    "largest_tool_bytes": 16665,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
-      "description_bytes": 52567,
-      "input_schema_bytes": 154118,
+      "description_bytes": 52622,
+      "input_schema_bytes": 154552,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 206685
+      "description_plus_input_schema_bytes": 207174
     }
   },
   "tools": {
@@ -6440,22 +6440,16 @@
               ],
               "type": "string"
             },
-            "anchor_id": {
-              "description": "mail_draft only",
-              "format": "uuid",
-              "type": "string"
+            "change_kind": {
+              "description": "deal_margince_changes only",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
-            "anchor_type": {
-              "description": "mail_draft only",
-              "enum": [
-                "activity",
-                "forward",
-                "contact",
-                "company",
-                "deal",
-                "lead",
-                "project"
-              ],
+            "company_id": {
+              "description": "deal_suggestions only",
+              "format": "uuid",
               "type": "string"
             },
             "contact_id": {
@@ -6470,10 +6464,6 @@
             "cursor": {
               "description": "company_contracts, contact_overrides, deal_margince_changes, deal_suggestions, field_history, handled_for_you, job_health_history, lead_score, legal_reviews, magic_line_records, my_linkedin_reach, notice_source_evidence, notices only",
               "type": "string"
-            },
-            "days": {
-              "description": "job_health_history, response_metrics only",
-              "type": "integer"
             },
             "deals_cursor": {
               "description": "lead_promotion_preview only",
@@ -6504,13 +6494,31 @@
               "description": "activity_pipeline, automation_preview, capture_triage, channel_link, communication_review, company_brief, company_contracts, company_linkedin_reach, company_logo, company_logo_icon, company_scan, contact_brief, contact_consent, contact_consent_guard, contact_optout_records, contact_overrides, contact_profile_fields, contact_stops, contract, controller_mail_preview, deal_legal_reviews, deal_lines, deal_margince_changes, deal_products, deal_room_brief, deal_suggestion, document_extraction, dossier, edit_access_request, enrichment_run, evidence, finance_invoice_pdf, growth_fit, handoff_assignee, import_problems, intro_requests, knowledge_document, lead_promotion_preview, lead_score, lead_signals, lead_stops, legal_entity_logo, legal_review, link_candidates, magic_line_records, meeting_availability, notice_case, notice_case_review, notice_source_evidence, notice_source_preview, offer_pdf, offered_values, ownership_offer, ownership_offer_candidates, ownership_request, product_translations, project_filing, relationship_nudge, scheduled_send, tag_suggestion, voice_source_preview, website_inquiry_preview, win_billing, win_evidence only",
               "type": "string"
             },
-            "kind": {
-              "description": "controller_mail_preview, job_health_history only",
-              "type": "string"
-            },
             "limit": {
               "description": "company_contracts, contact_overrides, deal_suggestions, field_history, lead_score, legal_reviews, magic, magic_line_records, my_linkedin_reach, notices only",
               "type": "integer"
+            },
+            "note_activity_id": {
+              "description": "deal_margince_changes only",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "owner_id": {
+              "description": "deal_suggestions, teammate_weekly_plan only",
+              "type": "string"
+            },
+            "owner_team_id": {
+              "description": "deal_suggestions only",
+              "format": "uuid",
+              "type": "string"
+            },
+            "pipeline_id": {
+              "description": "deal_suggestions only",
+              "format": "uuid",
+              "type": "string"
             },
             "project_id": {
               "description": "company_brief only",
@@ -6525,13 +6533,19 @@
               "description": "ai_budget_preview, ai_routing_preview, ai_task_overrides_preview, automation_preview, backfill_preview, filter_preview, mail_deal_repair_preview, notice_source_preview, voice_source_preview, website_inquiry_preview only: The chosen action's request body; read_workspace topic actions lists its shape",
               "type": "object"
             },
-            "state": {
-              "description": "job_health_history only",
-              "enum": [
-                "retryable",
-                "discarded",
-                "cancelled"
-              ],
+            "since": {
+              "description": "magic, magic_line_records, team_margince_changes only",
+              "format": "date-time",
+              "type": "string"
+            },
+            "stage_history_id": {
+              "description": "deal_margince_changes only",
+              "format": "uuid",
+              "type": "string"
+            },
+            "stage_id": {
+              "description": "deal_suggestions only",
+              "format": "uuid",
               "type": "string"
             },
             "status": {
@@ -6550,6 +6564,10 @@
                 "superseded"
               ],
               "type": "string"
+            },
+            "unassigned": {
+              "description": "deal_suggestions only",
+              "type": "boolean"
             },
             "under_contract_only": {
               "description": "company_contracts only",
@@ -9228,7 +9246,7 @@
           "readOnlyHint": false,
           "title": "Run AI work for your user"
         },
-        "description": "Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus, write the sales review's assessment, propose a report or filter from a description, draft an introduction, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of business cards into proposals, build the user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI budget, and research asks an outside provider, so the passport needs the enrich scope. Read the panel first through read_details; run this only when it is out of date. Ask the user first before buying a contact's details, and before rebuilding the search index for the whole company. Buying needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced detail only when you name its category. Use read_details to read a panel, and enrich to fill a company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider, start_backfill, start_search_reindex; requires passport scope \"enrich\".)",
+        "description": "Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus, write the sales review's assessment, propose a report or filter from a description, draft an introduction, file a message from a record's chat channel as a note, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of business cards into proposals, build the user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI budget, and research asks an outside provider, so the passport needs the enrich scope. Read the panel first through read_details; run this only when it is out of date. Ask the user first before buying a contact's details, and before rebuilding the search index for the whole company. Buying needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced detail only when you name its category. Use read_details to read a panel, and enrich to fill a company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider, start_backfill, start_search_reindex; requires passport scope \"enrich\".)",
         "inputSchema": {
           "properties": {
             "action": {

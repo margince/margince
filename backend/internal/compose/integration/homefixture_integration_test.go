@@ -203,8 +203,10 @@ func buildHomeFixture(t *testing.T, lang string, mode smallMode) *homeFixture {
 	}
 	stages := h.openStages()
 	amounts := map[string]int64{shapeSmall: 500_000, shapeLarge: 14_000_000}
-	shapes := []string{shapeSmall, shapeLarge, shapeMeeting, shapeReviewTask, shapeHeld, shapeProposal, shapeOldClose, shapeOwnMail,
-		shapeAway, shapeBounce, shapeDownload, shapeMasked, shapeDeadline, shapeTwo, shapeToday, shapeTomorrow, shapeReviewA, shapeReviewB}
+	shapes := []string{
+		shapeSmall, shapeLarge, shapeMeeting, shapeReviewTask, shapeHeld, shapeProposal, shapeOldClose, shapeOwnMail,
+		shapeAway, shapeBounce, shapeDownload, shapeMasked, shapeDeadline, shapeTwo, shapeToday, shapeTomorrow, shapeReviewA, shapeReviewB,
+	}
 	shapes = append(shapes, quietShapes...)
 	for i, shape := range shapes {
 		owner := e.Rep1
@@ -359,7 +361,7 @@ func (h *homeFixture) inboundIn(shape, inReplyTo, body, verdict string, sent tim
 }
 
 // outbound captures one mail of the seller to the shape's buyer.
-func (h *homeFixture) outbound(shape, body string, sent time.Time, attachment []string) ids.UUID {
+func (h *homeFixture) outbound(shape, body string, sent time.Time, attachment []string) {
 	h.t.Helper()
 	buyer := h.buyer(shape)
 	extra := []string{"Content-Type: text/plain; charset=utf-8"}
@@ -373,7 +375,6 @@ func (h *homeFixture) outbound(shape, body string, sent time.Time, attachment []
 	owner := integration.OwnerConn(h.t)
 	integration.LinkActivity(h.t, owner, activity, "contact", h.buyers[shape])
 	integration.LinkActivity(h.t, owner, activity, "deal", h.deal[shape])
-	return activity
 }
 
 // task writes one open task of the seller's on the deal, due at the instant.

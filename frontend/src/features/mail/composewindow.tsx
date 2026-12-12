@@ -12,11 +12,7 @@ import {
   useConversationNames,
   windowTitle,
 } from "./composeanchor";
-import {
-  AttachAction,
-  AttachedFiles,
-  useCarriageBlocks,
-} from "./composeattachments";
+import { AttachAction, AttachedFiles } from "./composeattachments";
 import { useKeptDraft } from "./composeautosave";
 import { useDealChoice } from "./composedeal";
 import { useDraftRecipient } from "./composedealrecipient";
@@ -46,6 +42,7 @@ import {
 } from "./composetarget";
 import { ThreadBar } from "./composethreadbar";
 import { useDraftOnOpen, useVoiceDraft } from "./composevoicedraft";
+import { replyProvider, useReplyCarriage } from "./replycarriage";
 import "./compose.css";
 import { ComposeHead } from "./compose.head";
 import {
@@ -113,13 +110,6 @@ export function ComposeWindow({
   });
   const fileTarget = answering ?? "";
   const attached = useTargetFiles(fileTarget, edit?.files);
-  // Warn about carriage bounds before staging can refuse the message.
-  const carriageBlocks = useCarriageBlocks(
-    dial.channel?.id,
-    attached.files,
-    fields.body,
-    open,
-  );
   const momentPicker = useMomentPicker();
   // The foot's place for the editor's marks, so they sit beside Send.
   const [markRow, setMarkRow] = useState<HTMLDivElement | null>(null);
@@ -153,6 +143,12 @@ export function ComposeWindow({
     nameOf: names.nameOf,
     setSubject: fields.setSubject,
   });
+  const carriage = useReplyCarriage(
+    replyProvider(isChannelReply, thread.anchorActivity, dial.channel),
+    attached.files,
+    fields.body,
+    open,
+  );
   const records = useComposeRecords({
     open,
     isChannelReply,
@@ -236,7 +232,7 @@ export function ComposeWindow({
     dealId: initialDealId,
     fields,
     files: attached.files,
-    carriageBlocked: carriageBlocks.length > 0,
+    carriageBlocked: carriage.blocks.length > 0,
     sourceBlocked,
     anchorActivity: thread.anchorActivity,
     grounding,
@@ -380,8 +376,7 @@ export function ComposeWindow({
                   answering && <ReplyQuote message={thread.anchorActivity} />
                 }
                 voiceMaturity={voiceProfile.data?.maturity}
-                channelLabel={dial.channel?.label}
-                carriageBlocks={carriageBlocks}
+                carriage={carriage}
                 send={send}
                 sendBlocked={sendBlocked}
                 voice={voice}

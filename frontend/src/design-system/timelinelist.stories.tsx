@@ -800,7 +800,9 @@ export const RefusedChatReplyInAThread: Story = {
             partial: false,
             entries: [
               chat("refused-reply-out", "2026-08-14T15:21:00Z", {
-                // A chat has no subject, so its newest words title the thread.
+                channel: "WhatsApp",
+                // A chat has no subject: the thread is titled by channel and
+                // contact, and this row keeps its own words.
                 title: "Yes, we hold the price until Friday.",
                 direction: "outbound",
                 body: "Yes, we hold the price until Friday.",

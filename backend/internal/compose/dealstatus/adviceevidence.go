@@ -167,7 +167,7 @@ func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]crmco
 	if len(docs) == 0 {
 		return nil, nil
 	}
-	entityType, mail := "deal", string(crmcontracts.ActivityKindEmail)
+	entityType, mail := linkDeal, string(crmcontracts.ActivityKindEmail)
 	rows, _, err := s.activities.ListActivities(ctx, activities.ListActivitiesInput{
 		EntityType: &entityType, EntityID: &dealID.UUID, Kind: &mail, Limit: &limit, FactsOnly: true,
 	})

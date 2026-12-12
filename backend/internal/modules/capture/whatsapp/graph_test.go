@@ -140,12 +140,18 @@ func TestDownloadURLDirectFromEcho(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
+		if r.URL.Path == "/empty" {
+			return
+		}
 		if _, err := w.Write(payload); err != nil {
 			t.Errorf("writing the answer: %v", err)
 		}
 	}))
 	t.Cleanup(srv.Close)
 	c := NewClient(srv.Client(), srv.URL, "", WithMediaHosts("127.0.0.1"), WithoutDialGuardForTest())
+	if _, err := c.DownloadURL(context.Background(), testToken, srv.URL+"/empty", 100, b64Sum(payload)); !errors.Is(err, ErrUnreachable) {
+		t.Fatalf("an empty answer with the full file's sum: err = %v, want ErrUnreachable", err)
+	}
 	got, err := c.DownloadURL(context.Background(), testToken, srv.URL+"/m", 100, b64Sum(payload))
 	if err != nil || string(got.Data) != string(payload) {
 		t.Fatalf("DownloadURL = %q, %v", got.Data, err)

@@ -31,3 +31,9 @@
 .message-file-audio {
   width: min(320px, 100%);
 }
+
+/* The browser's own time readout, where it draws one, while the length is unknown. */
+.message-file-audio-lengthless::-webkit-media-controls-current-time-display,
+.message-file-audio-lengthless::-webkit-media-controls-time-remaining-display {
+  display: none;
+}

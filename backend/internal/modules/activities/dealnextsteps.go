@@ -185,7 +185,14 @@ func BuyerWordsOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, cit
 	if err != nil {
 		return nil, err
 	}
+	return buyerWordsFrom(rows, passages)
+}
+
+// buyerWordsFrom keeps each mail row, and each transcript row whose cited
+// passage a buyer attendee spoke.
+func buyerWordsFrom(rows pgx.Rows, passages map[ids.UUID][]string) (map[ids.UUID]map[ids.UUID]time.Time, error) {
 	defer rows.Close()
+	out := map[ids.UUID]map[ids.UUID]time.Time{}
 	for rows.Next() {
 		var deal, activity ids.UUID
 		var at time.Time

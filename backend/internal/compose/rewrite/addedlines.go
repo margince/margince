@@ -238,25 +238,41 @@ func checkRewordedWhole(in Input, source string, answer Reply) error {
 	if aligned(in.Verb) {
 		return nil
 	}
+	lang := wordsLanguage(in, answer)
 	sourceSentences := sentencesOf(source)
 	var answerSentences []string
 	for _, section := range []string{answer.Subject, answer.Body} {
-		if name := inventedName(in.Language, source, section); name != "" {
+		if name := inventedName(lang, source, section); name != "" {
 			return fmt.Errorf("the rewrite names %q, whom the words do not name", name)
 		}
 		answerSentences = append(answerSentences, sentencesOf(section)...)
 	}
 	for _, sentence := range answerSentences {
-		if promisesUnbacked(in.Language, sentence, sourceSentences) {
+		if promisesUnbacked(lang, sentence, sourceSentences) {
 			return fmt.Errorf("the sentence %q makes a promise the words do not make", sentence)
 		}
 	}
 	for _, sentence := range sourceSentences {
-		if commitmentLost(in.Language, sentence, answerSentences) {
+		if commitmentLost(lang, sentence, answerSentences) {
 			return fmt.Errorf("the rewrite weakened %q; keep each promise and each must as binding as written", sentence)
 		}
 	}
 	return nil
+}
+
+// wordsLanguage is the language the name and promise checks read the words in.
+// A short note in lower case may carry too few function words to place, and
+// Input then holds the reader's language. Read as English, every capitalized
+// German noun of a correct rewrite is a name the words do not hold. The
+// answer is longer, so it places the text instead.
+func wordsLanguage(in Input, answer Reply) textlang.Lang {
+	if in.Detected {
+		return in.Language
+	}
+	if got := textlang.DetectFirst(answer.Body, answer.Subject); got != textlang.Unknown {
+		return got
+	}
+	return in.Language
 }
 
 // checkAddedLines judges the body of a tone rewrite or a deadline. It returns

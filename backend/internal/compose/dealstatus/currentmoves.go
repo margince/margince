@@ -66,23 +66,8 @@ func (s *Service) readCurrent(ctx context.Context, dealIDs []ids.UUID, withStand
 					return err
 				}
 			}
-			for id, facts := range current {
-				var standing Standing
-				if withStandings {
-					standing = standingOf(facts, extras[id])
-					facts = focusedFacts(facts, extras[id], standing)
-				}
-				move, err := assessMove(facts, decideMove(facts))
-				if err != nil {
-					return err
-				}
-				if withStandings {
-					standing.Move = move
-					standings[id] = standing
-				}
-				if move.Action != ActionNone {
-					out[id] = move
-				}
+			if err := chooseMoves(current, extras, withStandings, out, standings); err != nil {
+				return err
 			}
 			if err := s.withManagerMoves(ctx, tx, current, out); err != nil {
 				return err
@@ -95,6 +80,32 @@ func (s *Service) readCurrent(ctx context.Context, dealIDs []ids.UUID, withStand
 	}
 	s.refreshMoveCoverage(ctx, out)
 	return out, standings, nil
+}
+
+// chooseMoves decides each deal's move into out. With standings, each deal's
+// standing goes into standings and focuses the facts its move is chosen from.
+func chooseMoves(current map[ids.UUID]facts, extras map[ids.UUID]standingExtras, withStandings bool,
+	out map[ids.UUID]crmcontracts.DealStatusCardMove, standings map[ids.UUID]Standing,
+) error {
+	for id, facts := range current {
+		var standing Standing
+		if withStandings {
+			standing = standingOf(facts, extras[id])
+			facts = focusedFacts(facts, extras[id], standing)
+		}
+		move, err := assessMove(facts, decideMove(facts))
+		if err != nil {
+			return err
+		}
+		if withStandings {
+			standing.Move = move
+			standings[id] = standing
+		}
+		if move.Action != ActionNone {
+			out[id] = move
+		}
+	}
+	return nil
 }
 
 func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove) error {

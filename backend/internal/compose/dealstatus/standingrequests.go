@@ -23,27 +23,8 @@ import (
 // mail and once aloud in a call. Two asks of one channel stay two, and so do
 // asks of different buyers. The newer source decides, the older folds into it.
 func mergeSameRequest(list []obligation, open int, x standingExtras) ([]obligation, int) {
-	type key struct {
-		action requestkey.Action
-		buyer  string
-	}
-	newest := map[key]map[bool]int{}
 	dropped := map[int]bool{}
-	for i, o := range list {
-		source := x.sources[o.id]
-		action := requestkey.Of(source.Words)
-		if !o.request || action == requestkey.ActionNone || source.Correspondent == "" {
-			continue
-		}
-		k, spoken := key{action, source.Correspondent}, source.Kind == string(crmcontracts.ActivityKindCall) || source.Kind == string(crmcontracts.ActivityKindMeeting)
-		if newest[k] == nil {
-			newest[k] = map[bool]int{}
-		}
-		if j, seen := newest[k][spoken]; !seen || newerRequest(o, list[j]) {
-			newest[k][spoken] = i
-		}
-	}
-	for _, byChannel := range newest {
+	for _, byChannel := range newestRequestByChannel(list, x) {
 		mail, hasMail := byChannel[false]
 		call, hasCall := byChannel[true]
 		if !hasMail || !hasCall {
@@ -66,6 +47,33 @@ func mergeSameRequest(list []obligation, open int, x standingExtras) ([]obligati
 		}
 	}
 	return kept, open - len(dropped)
+}
+
+// sameRequest names one buyer's ask of one action, whatever channel carried it.
+type sameRequest struct {
+	action requestkey.Action
+	buyer  string
+}
+
+// newestRequestByChannel indexes the newest request of each ask, by whether it
+// was spoken in a call or meeting (true) or written in mail (false).
+func newestRequestByChannel(list []obligation, x standingExtras) map[sameRequest]map[bool]int {
+	newest := map[sameRequest]map[bool]int{}
+	for i, o := range list {
+		source := x.sources[o.id]
+		action := requestkey.Of(source.Words)
+		if !o.request || action == requestkey.ActionNone || source.Correspondent == "" {
+			continue
+		}
+		k, spoken := sameRequest{action, source.Correspondent}, source.Kind == string(crmcontracts.ActivityKindCall) || source.Kind == string(crmcontracts.ActivityKindMeeting)
+		if newest[k] == nil {
+			newest[k] = map[bool]int{}
+		}
+		if j, seen := newest[k][spoken]; !seen || newerRequest(o, list[j]) {
+			newest[k][spoken] = i
+		}
+	}
+	return newest
 }
 
 // newerRequest says a was made after b. A request with no known time is the older one.
