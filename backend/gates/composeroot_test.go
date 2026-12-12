@@ -67,7 +67,8 @@ const (
 	// delivery job insert path the staging seam already binds.
 	// Mailbox suggestions and monthly revenue bind module readers and privacy in compose.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
-	composeRootProductionFiles = 1_411
+	// Raised by 1 for the Telegram poll waiting out a short outage without spending a try.
+	composeRootProductionFiles = 1_412
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -283,7 +284,8 @@ const (
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
 	// Raised by 8 for the sealed settings queueing a replaced credential in the
 	// write that stops naming it.
-	composeRootProductionLines = 235_209
+	// Raised by 49 for the Telegram poll waiting out a short outage without spending a try.
+	composeRootProductionLines = 235_258
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -379,7 +381,8 @@ const (
 	// Raised by 91 for the same settlement pass case.
 	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
-	composeRootTestLines = 371_164
+	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
+	composeRootTestLines = 371_214
 )
 
 // A read under these floors stopped early or read the wrong place, and would
