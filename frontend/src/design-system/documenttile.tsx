@@ -41,7 +41,7 @@ export function DocumentTile({
   open?: () => void;
   /** Or links the file itself; a stored file previews where it can. */
   anchor?: DocumentAnchor;
-  /** A badge in the stage's far corner: the one fact worth seeing first. */
+  /** A badge in the stage's far corner, or at a row's end: the one fact worth seeing first. */
   mark?: ReactNode;
   /** One line of facts. Each wraps as a unit, so a date never splits. */
   meta?: readonly (string | null | undefined)[];
@@ -57,11 +57,13 @@ export function DocumentTile({
   children?: ReactNode;
 }>) {
   const kind = namedKind ?? fileKind(filename);
+  const row = layout === "row";
+  const marked = mark ? <span className="board-doc-mark">{mark}</span> : null;
   return (
     <article
       className={[
         "board-doc",
-        layout === "row" ? "board-doc-row" : null,
+        row ? "board-doc-row" : null,
         lapsed ? "board-doc-lapsed" : null,
       ]
         .filter(Boolean)
@@ -92,13 +94,16 @@ export function DocumentTile({
             {kind}
           </span>
         ) : null}
-        {mark ? <span className="board-doc-mark">{mark}</span> : null}
+        {row ? null : marked}
       </div>
       <div className="board-doc-body">
         <DocumentDoor title={title} open={open} anchor={anchor} />
         <DocumentFacts facts={meta} />
         {body}
       </div>
+      {/* A row's lead is too narrow to hold a badge beside a picture, so the
+          badge ends the row instead. */}
+      {row ? marked : null}
       {children}
     </article>
   );

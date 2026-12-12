@@ -1,18 +1,14 @@
 <!-- prose:plain -->
 # Connect a Telegram bot
 
-The handbook page [connecting-mail-and-calendars.md](../handbook/connecting-mail-and-calendars.md) covers what an
-admin does on the screen: connect the bot, replace its token, and disconnect it. This page is for those who run Margince. It covers what
-the installation needs, what each step does on the server, how to check it, and what each failure means. The REST
-surface is the contract (`backend/api/crm.yaml`, `/channel-connections*`).
+The handbook page [connecting-mail-and-calendars.md](../handbook/connecting-mail-and-calendars.md) covers what an admin
+does on the screen. This page is for those who run Margince. It says what the installation needs, what each step does on
+the server, how to check it, and what each failure means. The REST surface is the contract (`backend/api/crm.yaml`).
 
-For the side that takes messages in (the connector seam, the one Sink, how the credential is kept), read
-[explanation/capture-connectors.md](../explanation/capture-connectors.md). For the side that sends (the
-staging row, the gates, the dispatcher), read [explanation/outbound-messaging.md](../explanation/outbound-messaging.md).
+How messages come in: [capture-connectors.md](../explanation/capture-connectors.md). How replies go out: [outbound-messaging.md](../explanation/outbound-messaging.md).
 
-> **One company per installation.** One installation serves one company, and the server works out which
-> one on its own, so nothing you do here picks a tenant. `channel_connection` has no tenant column at all,
-> and core tables have no row-level security. "The bot" below means the one bot of the installation.
+> **One company per installation**, so nothing here picks a tenant: `channel_connection` has no tenant column, and
+> core tables have no row-level security. "The bot" below means the one bot of the installation.
 
 ## What kind of connection this is
 
@@ -243,9 +239,13 @@ the handbook page. This section is for those who run Margince.
 - The account also asks a confirmed member who wrote what they forwarded. It asks in the thread,
   through the bot and the link's `business_connection_id`.
   `connector.AllowChannelSend` decides who may be asked; `ChatSenders.For` then needs a connected link that lets the bot reply. A refused credential is shown as needing a new connection.
+- A reply from Margince shows to the customer as a message from the owner's account, with no bot name.
 - An edit changes the text of the filed message. A delete in Telegram removes nothing on a company account, because
-  every member of that team may delete there. A delete that comes in before the message is noted, so a copy that
-  comes in after it is not filed.
+  every member of that team may delete there (`deleteChatMessage` in `capture/sinkchatchange.go`). That holds for a
+  delete on both sides and for a message Telegram removes after a set time. A delete that comes in before the message
+  is noted, so a copy that comes in after it is not filed.
+- The owner can stop the bot in one chat, and Telegram stops sending it. A reported change puts the account back in
+  approval; a link turned off shows as Disconnected (`businessStatusFor` in `capture/channelbusiness.go`).
 - `DELETE /v1/channel-connections/telegram-business/{id}` archives the link. It holds no credential, so nothing is
   destroyed, and what it filed stays.
 - A message from an erased customer is accepted and stores nothing.
@@ -285,7 +285,7 @@ questions must work. Margince does not grant itself that permission. An admin ch
 approves the company account and chooses its reader team. Messages before approval are not kept or queued.
 No Bot API history endpoint can recover them.
 
-Every provider-reported business connection change returns the account to approval. The account's row warns when Telegram reports that the bot cannot reply to colleagues. **Disconnect** on the bot ends all its business links. Switching to another bot removes the old bot's
+A business connection change Telegram reports returns the account to approval; a link turned off shows as Disconnected. The account's row warns when Telegram reports that the bot cannot reply to colleagues. **Disconnect** on the bot ends all its business links. Switching to another bot removes the old bot's
 business links. Rotating the token of the same bot keeps its links. Check replies from the Telegram app, allowed-chat changes,
 file notes and colleague questions using [the live procedure](qualify-business-messaging.md).
 

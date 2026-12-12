@@ -110,7 +110,7 @@ Also called: connect Zalo OA, Zalo customer chat.
 ### How do I check that setup worked?
 To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
 
-For a Zalo OA, also send a photo and a file each way. The test message steps pass on text alone, so they cannot tell that a photo or file event is off. Each file should show under its message, as the next answers describe.
+For a Zalo OA, also send a photo and a file each way. The test message steps pass on text alone, so they cannot tell that a photo or file event is off. Each file should show under its message, as the next answers describe. Keep the OA connected while you test. Zalo does not send a message again if it arrived while the OA was disconnected, so that message is never filed.
 
 Repeat with a customer already in Margince. **Waiting for first message** means no message has arrived, and the row says how to send a test message. **Capturing** means an event reached Margince, not that every message did. The row then shows **Last event received** with its date. That event may be a WhatsApp reaction, which Margince does not file, so check **History** for the message itself. Check with teammates inside and outside the reader team too.
 
@@ -131,7 +131,7 @@ To change a business account's reader team, open **Settings → Integrations →
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?
-A member of the account's reader team can, for a Telegram Business, WhatsApp Business or Zalo OA account. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task.
+A member of the account's reader team can, for a Telegram Business, WhatsApp Business or Zalo OA account. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task. A reply into WhatsApp or Zalo carries text only, so its reply box offers no way to attach a file. A Telegram reply can carry files.
 
 The reply shows once in **History**, also when the network reports it back. The team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
 
@@ -165,9 +165,9 @@ The kept reply waits in **Scheduled messages** under **Needs attention** as **Ch
 Also called: bot reply refused, held channel reply, Telegram reply blocked.
 
 ### Which messages and files are kept?
-WhatsApp and Zalo capture supported customer messages and native-app replies. Photos and files are downloaded within the capture limits; a missing file or one over the size limit leaves a notice beside the message. Content the provider cannot read here can appear as a file note. Group chats and old-chat imports are outside these capture steps. Check the file types your team uses during setup.
+WhatsApp and Zalo capture supported customer messages and native-app replies. Photos and files are downloaded within the capture limits; a missing file or one over the size limit leaves a notice beside the message. A file the network serves empty, as it can while the upload is still finishing, is downloaded again later. Content the provider cannot read here can appear as a file note. Group chats and old-chat imports are outside these capture steps. Check the file types your team uses during setup.
 
-A photo shows under its message, a voice message has a button to start it, and any other file is a card you can open. A file Margince kept by name only is a card with no picture and nothing to open. A voice message that cannot be started, such as one kept before Margince could tell its kind, is a card too.
+In **History**, a chat's thread is titled by its chat app and contact, such as "WhatsApp · Lan Pham". A photo shows under its message, a voice message has a button to start it, and any other file is a card you can open. A file Margince kept by name only is a card with no picture and nothing to open. A voice message that cannot be started, such as one kept before Margince could tell its kind, is a card too.
 
 A photo or voice message most often comes with no name. Then Margince names it as it captures it, by its kind and the second it was sent, in the **Company time zone**, such as `Photo 2026-12-11 08-45-30.jpg`. A later file in the same message adds its place, such as `(2)`, before the dot. A file captured before Margince named files this way keeps the name it had. On the **Documents** tab a photo shows as a small picture.
 Also called: WhatsApp photos, Zalo documents, missing attachment.

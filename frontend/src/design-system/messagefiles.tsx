@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useState } from "react";
+import { type SyntheticEvent, useState } from "react";
 import type { components } from "../api/schema";
 import { formatBytes } from "../format/format";
 import { useLocale, useT } from "../i18n";
@@ -121,18 +121,45 @@ function ChatFile({ file }: Readonly<{ file: MessageFile }>) {
   }
   if (!unloadable && PLAYABLE_TYPES.has(type)) {
     return (
-      // biome-ignore lint/a11y/useMediaCaption: a chat network sends a voice note with no transcript to caption.
-      <audio
-        className="message-file-audio"
-        controls
-        preload="none"
-        src={href}
-        aria-label={file.filename}
-        onError={() => setUnloadable(true)}
+      <VoiceNote
+        href={href}
+        filename={file.filename}
+        onUnloadable={() => setUnloadable(true)}
       />
     );
   }
   return <FileChip href={href} filename={file.filename} size={size} />;
+}
+
+// An Ogg voice note names no length in its header, so a browser reads it as
+// endless until it has played to the end. Until then the player shows no time,
+// not a false 0:00.
+function VoiceNote({
+  href,
+  filename,
+  onUnloadable,
+}: Readonly<{ href: string; filename: string; onUnloadable: () => void }>) {
+  // Unknown until the browser reads it; a player with preload="none" reads it on play.
+  const [lengthless, setLengthless] = useState(true);
+  const readLength = (event: SyntheticEvent<HTMLAudioElement>) =>
+    setLengthless(!Number.isFinite(event.currentTarget.duration));
+  return (
+    // biome-ignore lint/a11y/useMediaCaption: a chat network sends a voice note with no transcript to caption.
+    <audio
+      className={
+        lengthless
+          ? "message-file-audio message-file-audio-lengthless"
+          : "message-file-audio"
+      }
+      controls
+      preload="none"
+      src={href}
+      aria-label={filename}
+      onLoadedMetadata={readLength}
+      onDurationChange={readLength}
+      onError={onUnloadable}
+    />
+  );
 }
 
 // A photo opens as a FileChip does, in the preview. Its stored type decides

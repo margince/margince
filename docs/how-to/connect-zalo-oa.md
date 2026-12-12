@@ -186,10 +186,15 @@ the seat can reply from Margince within 48 hours after the customer's last messa
 Zalo reports the sent reply back as an OA message, and capture files that copy onto the reply. The worker keeps the files of a
 message. It downloads them over https, from the hosts in `DefaultMediaHosts`
 ([`zalo/download.go`](../../backend/internal/modules/capture/zalo/download.go)) only, and it checks each redirect.
-A file from any other host is not kept. The worker logs the link's own host, which may have redirected to the refused one. The limits are 25 MiB for
-a file, 20 files and 50 MiB for a message. A file that is too large, is refused, fails its checksum, or stays
-unavailable after retries is not kept. The message is still filed with a note that the file was not kept, as for
-mail. A caption stays the message text. A connection disconnected between storing and filing, or a customer erased
+A file from any other host is not kept. The worker logs the link's own host, which may have redirected to the refused one. The limits on
+a file, on the files of a message and on their total are `MaxInboundFileBytes`, `MaxInboundFiles` and
+`MaxInboundMessageBytes` in [`pkg/extension/files.go`](../../backend/pkg/extension/files.go). A file that is too
+large, is refused, fails its checksum, or stays unavailable after retries is not kept. A download that answers with
+no bytes is retried, because a file can be served before its upload has finished. The message is still filed with a
+note that the file was not kept, as for mail. A caption stays the message text.
+
+Zalo sends events only for messages from the moment the webhook is set. Margince asks Zalo for no earlier
+conversation, so a chat from before the connection is not filed. A connection disconnected between storing and filing, or a customer erased
 in that time, leaves nothing behind.
 
 - The thread key names the OA id, so two OAs never share a thread, even when the customer and the message id repeat.
