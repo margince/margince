@@ -13,7 +13,7 @@
   "self_judged": false,
   "stamp": {
     "scenario": "6ad6e69899eb11f0",
-    "tools": "a2066712319641da",
+    "tools": "17f2e0e75850c683",
     "instructions": "428c9deee411e037",
     "judge": "",
     "harness": "634d7b2dfe8ac8eb",
@@ -21,16 +21,16 @@
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
-    "ran_at": "2026-12-11T14:54:35Z",
-    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
-    "graded_at": "2026-12-11T14:54:35Z"
+    "commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "ran_at": "2026-12-12T10:50:50Z",
+    "graded_commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
+    "graded_at": "2026-12-12T10:50:50Z"
   },
   "usage": {
-    "input_tokens": 87072,
-    "output_tokens": 11888,
+    "input_tokens": 66420,
+    "output_tokens": 11130,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 265135,
+    "cache_read_input_tokens": 167065,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -45,7 +45,6 @@
         "find_records",
         "list_records",
         "read_context",
-        "read_record",
         "search_context",
         "search_records",
         "whoami"
@@ -63,8 +62,8 @@
         "find_records",
         "list_records",
         "read_context",
-        "search_context",
-        "search_records"
+        "search_records",
+        "whoami"
       ],
       "refused": [
         "find_records"
@@ -74,24 +73,24 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 14,
-      "min": 14,
-      "max": 14
+      "median": 11,
+      "min": 9,
+      "max": 13
     },
     "turns": {
-      "median": 10.5,
-      "min": 10,
-      "max": 11
+      "median": 9,
+      "min": 9,
+      "max": 9
     },
     "refused": {
-      "median": 1.5,
+      "median": 1,
       "min": 1,
-      "max": 2
+      "max": 1
     },
     "retries": {
-      "median": 1.5,
+      "median": 1,
       "min": 1,
-      "max": 2
+      "max": 1
     },
     "client_refused": {
       "median": 0,
@@ -99,14 +98,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 176103.5,
-      "min": 168221,
-      "max": 183986
+      "median": 116742.5,
+      "min": 100291,
+      "max": 133194
     },
     "output_tokens": {
-      "median": 5944,
-      "min": 5543,
-      "max": 6345
+      "median": 5565,
+      "min": 5091,
+      "max": 6039
     }
   }
 }
