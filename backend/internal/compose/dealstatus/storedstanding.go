@@ -453,6 +453,8 @@ type Shown struct {
 	Source     Source
 	DueAt      *time.Time
 	DueHasTime bool
+	// EventAt is when the cited source happened or was written.
+	EventAt *time.Time
 }
 
 // DecodeStored reads a stored document back.
@@ -470,7 +472,7 @@ func DecodeStored(raw json.RawMessage) (Stored, error) {
 func StateAt(now time.Time, loc *time.Location, stored Stored) Shown {
 	shown := Shown{
 		State: stored.State, Owner: stored.Owner, DueAt: stored.DueAt, DueHasTime: stored.DueHasTime,
-		Source: sourceOf(stored.Source),
+		Source: sourceOf(stored.Source), EventAt: stored.EventAt,
 	}
 	switch {
 	case stored.State == StateScheduled && dueByEndOfDay(stored.DueAt, now, loc):
@@ -478,7 +480,7 @@ func StateAt(now time.Time, loc *time.Location, stored Stored) Shown {
 	case (stored.State == StateSuggested || stored.State == StateReview) && stored.Pending != nil &&
 		dueByEndOfDay(stored.Pending.DueAt, now, loc):
 		p := stored.Pending
-		shown = Shown{State: StateActNow, Owner: p.Owner, Source: sourceOf(p.Source), DueAt: p.DueAt, DueHasTime: p.DueHasTime}
+		shown = Shown{State: StateActNow, Owner: p.Owner, Source: sourceOf(p.Source), DueAt: p.DueAt, DueHasTime: p.DueHasTime, EventAt: p.EventAt}
 	}
 	return shown
 }

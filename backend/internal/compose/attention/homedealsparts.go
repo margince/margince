@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+// The parts of GET /home/deals that sort and count: which ranked rows are other
+// work, which are today's meetings, what each section says about itself, and the
+// counts, all from the same rows.
+
+import (
+	"errors"
+	"time"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+var errHomeDealsUnbound = errors.New("attention: the deal source of Home is not bound")
+
+func nonNil[T any](rows []T) []T {
+	if rows == nil {
+		return []T{}
+	}
+	return rows
+}
+
+// ownedByDealRow says a ranked row is about an open deal that already has a row
+// in the Deals section, so it shows inside that row and never again.
+func ownedByDealRow(item crmcontracts.WorklistItem, owned map[ids.UUID]bool) bool {
+	return item.Subject != nil && item.Subject.Type == subjectDeal && owned[ids.UUID(item.Subject.Id)]
+}
+
+// dealOnly are the sources whose row is the deal itself. When the deal is not in
+// Deals, the reader has no part in it, so the row is not theirs to carry.
+func dealOnly(source crmcontracts.WorklistItemSource) bool {
+	switch source {
+	case crmcontracts.WorklistItemSourceDealAtRisk, crmcontracts.WorklistItemSourceRelationshipDecay,
+		crmcontracts.WorklistItemSourceBriefItem, crmcontracts.WorklistItemSourceDealSuggestion:
+		return true
+	}
+	return false
+}
+
+// sortHomeDay splits the ranked day into Home's three places, in rank order.
+// Other work holds the rows linked to no deal of Deals and no lead. Meetings
+// holds the day's meetings. A system-health row is counted and shown nowhere.
+// Meetings that owe an outcome sit inside their deal row or in Other work.
+func sortHomeDay(
+	queue []crmcontracts.WorklistItem, owned map[ids.UUID]bool, _ time.Time, _ *time.Location,
+) (other, meetings []crmcontracts.WorklistItem, systemIssues int) {
+	for _, item := range queue {
+		if item.Destination != nil && *item.Destination == destinationSystemHealth {
+			systemIssues++
+			continue
+		}
+		if item.Source == crmcontracts.WorklistItemSourceMeeting {
+			meetings = append(meetings, item)
+			continue
+		}
+		if ownedByDealRow(item, owned) {
+			continue
+		}
+		if item.Subject != nil && item.Subject.Type == subjectLead {
+			continue
+		}
+		if dealOnly(item.Source) {
+			continue
+		}
+		other = append(other, item)
+	}
+	return other, meetings, systemIssues
+}
+
+// dueOnHomeDay says other work is due by the end of the reader's day. Work with no
+// date is a decision somebody owes now, so it counts as today.
+func dueOnHomeDay(item crmcontracts.WorklistItem, asOf time.Time, loc *time.Location) bool {
+	if item.DueAt == nil {
+		return true
+	}
+	return item.DueAt.Before(storekit.StartOfDay(asOf, loc).AddDate(0, 0, 1))
+}
+
+// hasLaterWork says the day holds work dated after today, which is why an empty
+// Other work section can say "work outside today".
+func hasLaterWork(queue []crmcontracts.WorklistItem, asOf time.Time, loc *time.Location) bool {
+	for _, item := range queue {
+		if !dueOnHomeDay(item, asOf, loc) {
+			return true
+		}
+	}
+	return false
+}
+
+// homeCounts names every count once, from the rows of the answer.
+func homeCounts(
+	rows []crmcontracts.HomeDealRow, other []crmcontracts.WorklistItem, systemIssues int, asOf time.Time, loc *time.Location,
+) crmcontracts.HomeDealsCounts {
+	c := crmcontracts.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues}
+	needs, suggested := 0, 0
+	for _, row := range rows {
+		switch row.State {
+		case crmcontracts.HomeDealRowStateActNow:
+			c.ByState.ActNow++
+		case crmcontracts.HomeDealRowStateSuggested:
+			c.ByState.Suggested++
+		case crmcontracts.HomeDealRowStateReview:
+			c.ByState.Review++
+		case crmcontracts.HomeDealRowStateScheduled:
+			c.ByState.Scheduled++
+		default:
+			c.ByState.Waiting++
+		}
+		if row.NewSinceBrief {
+			c.NewSinceBrief++
+		}
+		if !row.CountsForToday {
+			continue
+		}
+		switch row.State {
+		case crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateReview:
+			needs++
+		case crmcontracts.HomeDealRowStateSuggested:
+			suggested++
+		}
+	}
+	for _, item := range other {
+		if dueOnHomeDay(item, asOf, loc) {
+			c.OtherThings++
+		}
+	}
+	c.DealsNeedYou = c.ByState.ActNow + c.ByState.Review
+	c.Suggested = c.ByState.Suggested
+	c.WorkThrough = needs + suggested + c.OtherThings
+	return c
+}
+
+// unavailableNames lists the sources a read could not include.
+func unavailableNames(day crmcontracts.Worklist) []string {
+	var names []string
+	for _, missing := range day.SourcesUnavailable {
+		names = append(names, missing.Source)
+	}
+	return names
+}
+
+// sectionOf states how one section came out. A failed read says so and never
+// reads as an empty section. Sources that failed beside a whole answer make it
+// partial. An empty section says why.
+func sectionOf(rows int, err error, failed []string, lastGood *time.Time, laterWork bool) crmcontracts.HomeSectionState {
+	state := crmcontracts.HomeSectionState{State: crmcontracts.HomeSectionStateStateLoaded, LastGoodCheckAt: lastGood}
+	if err != nil {
+		state.State = crmcontracts.HomeSectionStateStateFailed
+	} else if len(failed) > 0 {
+		state.State = crmcontracts.HomeSectionStateStatePartial
+	}
+	if len(failed) > 0 {
+		state.FailedSources = &failed
+	}
+	if rows > 0 {
+		return state
+	}
+	reason := crmcontracts.HomeSectionStateEmptyReasonNothingDue
+	switch {
+	case err != nil || len(failed) > 0:
+		reason = crmcontracts.HomeSectionStateEmptyReasonSourceUnreadable
+	case laterWork:
+		reason = crmcontracts.HomeSectionStateEmptyReasonWorkOutsideToday
+	}
+	state.EmptyReason = &reason
+	return state
+}

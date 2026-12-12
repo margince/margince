@@ -480,6 +480,9 @@ func (s *Service) cut(
 	day crmcontracts.Attention, bounded map[crmcontracts.WorklistItemSource]bool,
 	missing []crmcontracts.WorklistSourceUnavailable,
 ) ([]ranked, bool, int, walkState, *backlogCursor, []crmcontracts.WorklistSourceUnavailable) {
+	if s.homeAllRows {
+		return rows, false, 0, walkState{}, nil, nil
+	}
 	if s.homeShape {
 		var drawn []ranked
 		for _, row := range rows {

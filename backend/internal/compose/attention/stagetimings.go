@@ -31,6 +31,8 @@ const (
 	// ReadWorklistDone is the day a Done check assembles to find its rows.
 	ReadWorklistDone   = "worklist_done"
 	ReadAttention      = "attention"
+	// ReadHomeDeals is the first-paint read of Home. It takes no read slot.
+	ReadHomeDeals      = "home_deals"
 	ReadTeamExceptions = "team_exceptions"
 	// ReadUnmetered is a stage timed outside every composed read.
 	ReadUnmetered = "unmetered"

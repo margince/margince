@@ -142,6 +142,12 @@ func (s *Service) WithDealStandings(d DealStandings) *Service {
 	return s
 }
 
+// WithHomeDeals binds the reader of Home's deal rows. Unbound, that section answers failed.
+func (s *Service) WithHomeDeals(src HomeDealSource) *Service {
+	s.homeDeals = src
+	return s
+}
+
 // WithTeammates binds the membership question a team-scoped reader's named-owner
 // ask is decided by. An option for the reason WithWaiting is one.
 //
