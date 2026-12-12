@@ -10,8 +10,8 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { homeDayOptions } from "../../lib/worklistday";
+import { useSetDisposition } from "../../lib/worklistwrites";
 import { taskRow } from "../../testing/brief.fixtures";
-import { useSetDisposition } from "./worklist.writes";
 
 afterEach(() => {
   cleanup();

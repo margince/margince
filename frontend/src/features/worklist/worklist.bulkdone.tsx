@@ -15,7 +15,7 @@ import {
   doneFailure,
   useMarkRowsDone,
   type WorklistRowRef,
-} from "./worklist.donequeries";
+} from "../../lib/worklistdone";
 import type { WorklistItem } from "./worklist.queries";
 import { rowIdentity } from "./worklist.rowidentity";
 

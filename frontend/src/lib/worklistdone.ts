@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client";
-import { hideHomeRows } from "../../lib/homerows";
-import { problemStatus, throwProblem } from "../../lib/problem";
-import { worklistKey } from "./worklist.queries";
+import { api } from "../api/client";
+import { hideHomeRows } from "./homerows";
+import { problemStatus, throwProblem } from "./problem";
+import { worklistKey } from "./workkeys";
 
 /** One row named the way the server names it: its lane and its id. */
 export type WorklistRowRef = Readonly<{ source: string; row_id: string }>;

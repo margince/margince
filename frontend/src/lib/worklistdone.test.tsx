@@ -8,10 +8,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { homeDayOptions } from "../../lib/worklistday";
-import { taskRow } from "../../testing/brief.fixtures";
-import { MAX_DONE_ROWS, useMarkRowsDone } from "./worklist.donequeries";
+import type { components } from "../api/schema";
+import { taskRow } from "../testing/brief.fixtures";
+import { homeDayOptions } from "./worklistday";
+import { MAX_DONE_ROWS, useMarkRowsDone } from "./worklistdone";
 
 afterEach(() => {
   cleanup();

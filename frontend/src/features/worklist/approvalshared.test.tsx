@@ -4,7 +4,7 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useApproval } from "../../lib/approvalread";
-import { useApproval as useApprovalFromWorklist } from "./worklist.writes";
+import { useApproval as useApprovalFromWorklist } from "../../lib/worklistwrites";
 
 const ID = "01919999-0000-7000-8000-0000000appr1";
 

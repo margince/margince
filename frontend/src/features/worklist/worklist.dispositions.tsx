@@ -20,10 +20,10 @@ import { SwipeRow } from "../../design-system/swiperow";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { type Locale, translatePlural, useLocale, useT } from "../../i18n";
+import { calendarSnooze } from "../../lib/snoozetime";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useFoldedViewport } from "../../lib/viewport";
-import { calendarSnooze } from "./snoozetime";
-import { doneFailure, useMarkRowsDone } from "./worklist.donequeries";
+import { doneFailure, useMarkRowsDone } from "../../lib/worklistdone";
 import {
   type ReopenCondition,
   useClearDisposition,

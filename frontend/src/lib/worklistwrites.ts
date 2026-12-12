@@ -1,19 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client";
-import type { components } from "../../api/schema";
-import { ifMatch, requireVersion } from "../../api/version";
-import { refetchAfterAssignment } from "../../components/taskwritefollowup";
-import { isEntityKind } from "../../lib/entity";
-import { hideHomeRows } from "../../lib/homerows";
-import { problemCodeOf, throwProblem, unwrap } from "../../lib/problem";
-import { invalidateRecord } from "../../lib/recordwritekeys";
-import { nudgeDismissalKey } from "../../lib/workkeys";
-import type {
-  ReopenCondition,
-  TeamException,
-  WorklistDisposition,
-} from "./worklist.queries";
-import { worklistKey } from "./worklist.reads";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { ifMatch, requireVersion } from "../api/version";
+import { refetchAfterAssignment } from "../components/taskwritefollowup";
+import { isEntityKind } from "./entity";
+import { hideHomeRows } from "./homerows";
+import { problemCodeOf, throwProblem, unwrap } from "./problem";
+import { invalidateRecord } from "./recordwritekeys";
+import { nudgeDismissalKey, worklistKey } from "./workkeys";
+
+type ReopenCondition = components["schemas"]["ReopenCondition"];
+type TeamException = components["schemas"]["TeamException"];
+type WorklistDisposition = NonNullable<
+  components["schemas"]["WorklistItem"]["dispositions"]
+>[number];
 
 // Hand one task to somebody else.
 //
@@ -226,7 +226,7 @@ export function useCoachTeammate() {
 // reason. Deciding one needs the rest: the payload a reader may edit, who
 // staged it, the evidence behind it. So the row being decided fetches the
 // approval it shows, the same read the record page makes.
-export { useApproval } from "../../lib/approvalread";
+export { useApproval } from "./approvalread";
 
 /**
  * Set a lapsed contact aside, stop following them, or put them back.

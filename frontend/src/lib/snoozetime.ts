@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
+import type { components } from "../api/schema";
 import {
   calendarDay,
   dueInstant,
   shiftCalendarDay,
-} from "../../format/calendarday";
-import { sameWallClockOnDay, wallClockTime } from "../../format/timezone";
+} from "../format/calendarday";
+import { sameWallClockOnDay, wallClockTime } from "../format/timezone";
 
 export function calendarSnooze(
   nowMs: number,
