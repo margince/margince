@@ -68,12 +68,26 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	if err != nil {
 		return nil, err
 	}
+	contradicted, err := signals.ContradictionsByDealTx(ctx, tx, dealIDs)
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		contradicted, err = nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	hoursOf, err := ownersHours(ctx, tx, user, current)
 	if err != nil {
 		return nil, err
 	}
+	sources, err := requestSourcesOf(ctx, tx, requests, tasks)
+	if err != nil {
+		return nil, err
+	}
 	for id, f := range current {
-		x := standingExtras{tasks: tasks[id].Tasks, readiness: readiness[id], hours: hoursOf[ownerOf(f)]}
+		x := standingExtras{tasks: tasks[id].Tasks, readiness: readiness[id], hours: hoursOf[ownerOf(f)], sources: sources}
+		if at, ok := contradicted[id]; ok {
+			x.contradictedAt = &at
+		}
 		x.cut = tasks[id].Truncated || requests[id].Truncated
 		for _, row := range requests[id].Activities {
 			if !withheld(row) {
@@ -83,6 +97,26 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 		out[id] = x
 	}
 	return out, nil
+}
+
+// requestSourcesOf reads the words and time of every request the deals hold.
+// That is the mail a request was read from. It is also the source of each
+// request reminder, which is the call when the buyer asked in a transcript.
+func requestSourcesOf(ctx context.Context, tx pgx.Tx, requests map[ids.UUID]activities.DealActivityList, tasks map[ids.UUID]activities.DealOpenTasks) (map[ids.UUID]activities.RequestSource, error) {
+	var wanted []ids.UUID
+	for _, list := range requests {
+		for _, row := range list.Activities {
+			wanted = append(wanted, ids.UUID(row.Id))
+		}
+	}
+	for _, list := range tasks {
+		for _, task := range list.Tasks {
+			if task.SourceSystem == activities.EmailRequestTaskSource && task.SourceActivityID != nil {
+				wanted = append(wanted, *task.SourceActivityID)
+			}
+		}
+	}
+	return activities.RequestSourcesTx(ctx, tx, wanted)
 }
 
 // ownerOf is the seat a deal's standing answers for. Nil for an unowned deal.
@@ -115,9 +149,9 @@ func ownersHours(ctx context.Context, tx pgx.Tx, reader ids.UserID, current map[
 	return out, nil
 }
 
-// buyersOwnMail keeps the readiness rows whose cited message is inbound email
-// filed on the same deal. A seller's mail or a deal-room download shows no
-// readiness of the buyer.
+// buyersOwnMail keeps the readiness rows whose cited activity holds the buyer's
+// own words and sits on the same deal. That is inbound email or a call transcript.
+// A seller's mail or a deal-room download shows no readiness of the buyer.
 func buyersOwnMail(ctx context.Context, tx pgx.Tx, byDeal map[ids.UUID][]signals.Readiness) (map[ids.UUID][]signals.Readiness, error) {
 	var dealIDs, cited []ids.UUID
 	for deal, rows := range byDeal {
@@ -126,7 +160,7 @@ func buyersOwnMail(ctx context.Context, tx pgx.Tx, byDeal map[ids.UUID][]signals
 			cited = append(cited, row.ActivityID)
 		}
 	}
-	inbound, err := activities.InboundMailOnDealsTx(ctx, tx, dealIDs, cited)
+	inbound, err := activities.BuyerWordsOnDealsTx(ctx, tx, dealIDs, cited)
 	if err != nil {
 		return nil, err
 	}

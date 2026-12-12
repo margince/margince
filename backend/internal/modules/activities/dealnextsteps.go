@@ -121,10 +121,12 @@ func NextBookedMeetingsByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 	return out, rows.Err()
 }
 
-// InboundMailOnDealsTx says which of the activities are inbound email filed on
-// each deal, as a set of activity ids per deal. A reader may only ask about
-// mail it may read.
-func InboundMailOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs, activityIDs []ids.UUID) (map[ids.UUID]map[ids.UUID]bool, error) {
+// BuyerWordsOnDealsTx says which of the activities hold the buyer's own words
+// and are filed on each deal, as a set of activity ids per deal. They are
+// inbound email and the transcript of a call or meeting. The seller's own
+// notes and a deal-room download hold none. A reader may only ask about
+// activities it may read.
+func BuyerWordsOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs, activityIDs []ids.UUID) (map[ids.UUID]map[ids.UUID]bool, error) {
 	out := map[ids.UUID]map[ids.UUID]bool{}
 	if len(dealIDs) == 0 || len(activityIDs) == 0 {
 		return out, nil
@@ -140,7 +142,8 @@ func InboundMailOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs, activityIDs [
 	where := []string{
 		fmt.Sprintf("a.id = ANY($%d)", arg(activityIDs)),
 		fmt.Sprintf("l.deal_id = ANY($%d)", arg(dealIDs)),
-		"a.kind = 'email'", "a.direction = 'inbound'", activityLive,
+		"((a.kind = 'email' AND a.direction = 'inbound') OR (a.kind IN ('call', 'meeting') AND a.source_system = '" + transcriptSourceSystem + "'))",
+		activityLive,
 	}
 	scope, err := auth.ActivityContentClause(ctx, "a", arg)
 	if err != nil {
