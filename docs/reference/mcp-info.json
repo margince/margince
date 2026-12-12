@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 252359,
+    "tool_catalog_bytes": 252414,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64494,
+    "approx_wire_tokens_total": 64508,
     "largest_tool_bytes": 17042,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
-      "description_bytes": 52567,
+      "description_bytes": 52622,
       "input_schema_bytes": 154560,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 207127
+      "description_plus_input_schema_bytes": 207182
     }
   },
   "tools": {
@@ -9260,7 +9260,7 @@
           "readOnlyHint": false,
           "title": "Run AI work for your user"
         },
-        "description": "Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus, write the sales review's assessment, propose a report or filter from a description, draft an introduction, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of business cards into proposals, build the user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI budget, and research asks an outside provider, so the passport needs the enrich scope. Read the panel first through read_details; run this only when it is out of date. Ask the user first before buying a contact's details, and before rebuilding the search index for the whole company. Buying needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced detail only when you name its category. Use read_details to read a panel, and enrich to fill a company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider, start_backfill, start_search_reindex; requires passport scope \"enrich\".)",
+        "description": "Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus, write the sales review's assessment, propose a report or filter from a description, draft an introduction, file a message from a record's chat channel as a note, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of business cards into proposals, build the user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI budget, and research asks an outside provider, so the passport needs the enrich scope. Read the panel first through read_details; run this only when it is out of date. Ask the user first before buying a contact's details, and before rebuilding the search index for the whole company. Buying needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced detail only when you name its category. Use read_details to read a panel, and enrich to fill a company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider, start_backfill, start_search_reindex; requires passport scope \"enrich\".)",
         "inputSchema": {
           "properties": {
             "action": {

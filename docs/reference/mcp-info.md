@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 246.4 KB |
+| Tool catalog | 246.5 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64494 |
+| Approx. wire tokens | 64508 |
 | Largest tool | `read_details` (16.6 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -33,7 +33,7 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
-| Descriptions (incl. governance clause) | 51.3 KB | 20% | Yes, every step |
+| Descriptions (incl. governance clause) | 51.4 KB | 20% | Yes, every step |
 | Input schemas | 150.9 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
 | **Description + input schema** | **202.3 KB** | **82%** | **the recurring cost** |
@@ -107,7 +107,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_view`](#read_view) | Read a view | yes |  | 1949 |
 | [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3011 |
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
-| [`run_research`](#run_research) | Run AI work for your user |  |  | 1481 |
+| [`run_research`](#run_research) | Run AI work for your user |  |  | 1495 |
 | [`schedule_meeting`](#schedule_meeting) | Invite to a meeting |  |  | 526 |
 | [`send_outbound`](#send_outbound) | Send a message |  |  | 1679 |
 | [`update_record`](#update_record) | Update a record |  | [`ui://margince/update.html`](#update_view) | 692 |
@@ -10067,16 +10067,17 @@ when you name source_id or contact_id, unless preview is true.)
 Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or
 scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus,
 write the sales review's assessment, propose a report or filter from a description, draft an
-introduction, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of
-business cards into proposals, build the user's voice, preview the Home repair, buy a contact's
-details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI
-budget, and research asks an outside provider, so the passport needs the enrich scope. Read the
-panel first through read_details; run this only when it is out of date. Ask the user first before
-buying a contact's details, and before rebuilding the search index for the whole company. Buying
-needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced
-detail only when you name its category. Use read_details to read a panel, and enrich to fill a
-company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider,
-start_backfill, start_search_reindex; requires passport scope "enrich".)
+introduction, file a message from a record's chat channel as a note, regenerate an offer, propose a
+deal's roles, talk through a site read, read a photo of business cards into proposals, build the
+user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the
+search index, or bring in old mail. Each call spends AI budget, and research asks an outside
+provider, so the passport needs the enrich scope. Read the panel first through read_details; run
+this only when it is out of date. Ask the user first before buying a contact's details, and before
+rebuilding the search index for the whole company. Buying needs a daily limit and a healthy
+connection, skips a contact already looked up, and buys a priced detail only when you name its
+category. Use read_details to read a panel, and enrich to fill a company's fields from its website.
+(Ask the user first for the actions enrich_contact_from_provider, start_backfill,
+start_search_reindex; requires passport scope "enrich".)
 ```
 
 <details><summary>Input schema</summary>
