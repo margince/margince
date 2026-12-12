@@ -127,7 +127,7 @@ export const PictureRow: Story = {
   args: {
     ...Picture.args,
     layout: "row",
-    mark: <Badge>Current</Badge>,
+    mark: <Badge job="status">Current</Badge>,
   },
   play: async ({ canvasElement }) => {
     // browser: layout, nothing on the row is drawn over its picture

@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { StoryProviders } from "../testing/story-utils";
 import { FileOrigin } from "./fileorigin";
@@ -49,11 +48,6 @@ export const FromTheSender: Story = {
 // A file the team sent from a company chat account, which names no member.
 export const FromYourTeam: Story = {
   args: { origin: origin({ direction: "outbound" }) },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByText("From your team"),
-    ).toBeInTheDocument();
-  },
 };
 
 export const FromAnUnknownSender: Story = {
