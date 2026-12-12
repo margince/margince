@@ -71,6 +71,7 @@ type signalExtractExpectation struct {
 	Buyer           string             `json:"buyer,omitempty"`
 	CommercialRole  string             `json:"commercial_role,omitempty"`
 	RequestKind     string             `json:"request_kind,omitempty"`
+	ReadinessKind   string             `json:"readiness_kind,omitempty"`
 	Meaning         *commitmentMeaning `json:"meaning,omitempty"`
 	Optional        bool               `json:"optional,omitempty"`
 	Kind            string             `json:"kind"`
@@ -409,9 +410,13 @@ func (c *signalExtractCase) disagreements(payload extractPayload) []string {
 			continue
 		}
 		promiser := ""
-		// Only a commitment has a promiser the product reads.
+		// Only a commitment has a promiser the product reads. A readiness
+		// event is told apart by what the buyer showed.
 		if event.Kind == extractKindCommitment {
 			promiser = c.promiserKeys[event.PromiserRef]
+		}
+		if event.Kind == extractKindReadiness {
+			promiser = event.ReadinessKind
 		}
 		reported[fmt.Sprintf("%s@%d:%s", event.Kind, position[event.MessageID], promiser)] = true
 	}
@@ -420,12 +425,19 @@ func (c *signalExtractCase) disagreements(payload extractPayload) []string {
 		if event.Optional {
 			continue
 		}
-		wanted[fmt.Sprintf("%s@%d:%s", event.Kind, event.Message, event.Promiser)] = true
+		who := event.Promiser
+		if event.Kind == extractKindReadiness {
+			who = event.ReadinessKind
+		}
+		wanted[fmt.Sprintf("%s@%d:%s", event.Kind, event.Message, who)] = true
 	}
 	var out []string
 	for _, expected := range c.expected {
 		for _, event := range payload.events() {
 			if event.Kind != expected.Kind || position[event.MessageID] != expected.Message {
+				continue
+			}
+			if expected.Kind == extractKindReadiness && event.ReadinessKind != expected.ReadinessKind {
 				continue
 			}
 			if c.promiserKeys[event.PromiserRef] == expected.Promiser && !expectedRecipientsMatch(expected.Recipients, event.RecipientRefs, c.promiserKeys) {

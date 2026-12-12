@@ -6,7 +6,7 @@ import type { components } from "../../../api/schema";
 import { UTC_ZONE } from "../../../format/timezone";
 import { translate, translatePlural } from "../../../i18n";
 import { deal, stages } from "../deals.testkit";
-import { closedVerdict, dealDims, riskDim } from "./dealhowitstands";
+import { closedVerdict, dealDims } from "./dealhowitstands";
 import type { DealStandingInputs } from "./dealstanding";
 
 type DealStatusCard = components["schemas"]["DealStatusCard"];
@@ -42,7 +42,7 @@ function coverage(risks: DealCoverage["risks"]): DealCoverage {
   };
 }
 
-function read(over: Partial<DealStandingInputs>) {
+function dimsOf(over: Partial<DealStandingInputs>) {
   const inputs: DealStandingInputs = {
     deal: deal({ stage_id: "s2" }),
     stages,
@@ -54,7 +54,7 @@ function read(over: Partial<DealStandingInputs>) {
     ladder: { advancing: false, advanceRefused: false, onAdvance: () => {} },
     ...over,
   };
-  return riskDim(inputs, words);
+  return dealDims(inputs, words);
 }
 
 function lossReason(key: string, label: string) {
@@ -214,9 +214,18 @@ describe("a closed deal's readings", () => {
   });
 });
 
-describe("the Risk reading", () => {
-  it("counts a reply owed and each coverage finding, and names the first two", () => {
-    const dim = read({
+describe("the three questions on an open deal", () => {
+  it("asks who engaged, who champions and what is at risk, in that order", () => {
+    const dims = dimsOf({});
+    expect(dims.map((dim) => dim.key)).toEqual([
+      "engaged",
+      "champion",
+      "obligation",
+    ]);
+  });
+
+  it("names a reply owed as an obligation at risk", () => {
+    const dim = dimsOf({
       card: card({
         reply_to: "m1",
         request_basis: {
@@ -230,60 +239,20 @@ describe("the Risk reading", () => {
           policy_version: "test",
         },
       }),
-      coverage: {
-        coverage: coverage([
-          { kind: "going_cold", summary: "quiet" },
-          { kind: "champion_left", summary: "left" },
-        ]),
-        withheld: false,
-        pending: false,
-      },
-    });
+    })[2];
     expect(dim.value).toBe(
-      translatePlural("en", "deal.standing.risk.found", 3, { count: "3" }),
-    );
-    expect(dim.sub).toBe(
-      `${t("deal.standing.risk.replyOwed")} · ${t("coverage.risk.going_cold")}`,
+      translatePlural("en", "deal.question.obligation.atRisk", 1, {
+        count: "1",
+      }),
     );
     expect(dim.tone).toBe("warning");
   });
 
-  it("says none found only once the card is read and somebody is named", () => {
-    expect(
-      read({
-        coverage: {
-          coverage: {
-            ...coverage([]),
-            stakeholders: [
-              {
-                contact_id: "c1",
-                contact_name: "Mai",
-                role: "champion",
-                engaged: true,
-              },
-            ],
-          },
-          withheld: false,
-          pending: false,
-        },
-      }).value,
-    ).toBe(t("deal.standing.risk.none"));
-  });
-
-  it("does not call a deal nobody sits on all clear", () => {
-    expect(read({}).value).toBe(t("standing.notAssessed"));
-  });
-
-  it("says it has not read the deal while the card is on its way", () => {
-    const dim = read({ card: undefined });
-    expect(dim.value).toBe(t("deal.standing.committee.unread"));
-    expect(dim.tone).toBe("neutral");
-  });
-
   it("says not shown when the coverage is withheld from the reader", () => {
-    const dim = read({
+    const dims = dimsOf({
       coverage: { coverage: undefined, withheld: true, pending: false },
     });
-    expect(dim.value).toBe(t("record.notShown"));
+    expect(dims[0].value).toBe(t("record.notShown"));
+    expect(dims[1].value).toBe(t("record.notShown"));
   });
 });

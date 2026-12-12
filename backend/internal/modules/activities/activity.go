@@ -309,7 +309,7 @@ func (s *Store) logActivityAndReadTranscript(
 		return replay, false, err
 	}
 	if err := s.checkTaskRecommendation(ctx, tx, &in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return s.existingTaskOn(ctx, tx, err)
 	}
 	if err := refuseOwnThreadKeys(in); err != nil {
 		return crmcontracts.Activity{}, false, err

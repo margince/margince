@@ -65,7 +65,11 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 				}
 				return
 			}
-			if !errors.Is(err, apperrors.ErrVersionSkew) || e.WsCount(t, "SELECT count(*) FROM activity") != before {
+			if change == "task" {
+				if err != nil || created || e.WsCount(t, "SELECT count(*) FROM activity") != before {
+					t.Fatalf("a task that appeared since the suggestion stands in for it, and writes nothing: created=%t, error=%v", created, err)
+				}
+			} else if !errors.Is(err, apperrors.ErrVersionSkew) || e.WsCount(t, "SELECT count(*) FROM activity") != before {
 				t.Fatalf("obsolete or altered suggestion wrote work: created=%t, error=%v", created, err)
 			}
 			if change == "task" {

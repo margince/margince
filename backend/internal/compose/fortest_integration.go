@@ -16,9 +16,12 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/loopfault"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
@@ -57,6 +60,23 @@ func SharedMailboxRouterForTest(pool *pgxpool.Pool, registry *capture.Registry, 
 		activitiesHandlers: newActivitiesHandlers(pool),
 	}
 	return crmcontracts.HandlerFromMuxWithBaseURL(srv, chi.NewRouter(), "/v1")
+}
+
+// TaskRecommendationForTest is the accept-time check of a suggested task, over
+// the deal status service the product wires, read at now.
+func TaskRecommendationForTest(pool *pgxpool.Pool, now func() time.Time) activities.TaskRecommendation {
+	return taskRecommendationFrom(newCurrentAdviceService(pool, now))
+}
+
+// DealMovesForHomeForTest is the deal advice the Home queue reads, bound to
+// the deal status service the way the Worklist wires it.
+func DealMovesForHomeForTest(cards *dealstatus.Service) attention.DealMoves { //nolint:ireturn // the seam is public, its type private to compose.
+	return attentionDealMoves{cards: cards}
+}
+
+// SlippingListerForTest is the seller's slipping-deals list, as the tool reads it.
+func SlippingListerForTest(pool *pgxpool.Pool) agents.SlippingLister {
+	return slippingLister(pool)
 }
 
 // TeamServiceForTest is identity with capture's team seam, as the API wires it.
@@ -100,4 +120,10 @@ func WithRunnerReadFailureForTest(fail loopfault.Failure) RunnerOption {
 // runs, for a test that works a job through River's test worker.
 func InstallationBindingForTest(pool *pgxpool.Pool) *jobs.WorkerBindingPlugin {
 	return jobs.WorkerBinding(installationBinding(pool))
+}
+
+// DealStatusForHomeReadCost is the deal status service as Home's deal moves
+// read it, so the home-read-cost bench times the production wiring.
+func DealStatusForHomeReadCost(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
+	return newDealMovesStatusService(pool, now)
 }
