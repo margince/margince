@@ -185,6 +185,31 @@ func TestAReaderWhoCannotOpenTheEvidenceLosesTheMoveAndTheReadinessItem(t *testi
 	}
 }
 
+func TestASuggestionFallsBackWhenTheReaderCannotOpenEnoughOfItsEvidence(t *testing.T) {
+	cited, other, contact := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	doc := Stored{
+		State: StateSuggested, Owner: OwnerMargince, Source: storedRef{Kind: SourceReadiness, ActivityID: &cited},
+		DueAt: new(standingNow), Readiness: []storedReadiness{{ActivityID: cited}, {ActivityID: other, ContactID: &contact}},
+	}
+	both := map[ids.UUID]bool{cited: true, other: true}
+	for label, tc := range map[string]struct {
+		activity, contact map[ids.UUID]bool
+		want              State
+	}{
+		"everything readable": {both, map[ids.UUID]bool{contact: true}, StateSuggested},
+		"a hidden message":    {map[ids.UUID]bool{cited: true}, map[ids.UUID]bool{contact: true}, StateWaiting},
+		"a hidden contact":    {both, nil, StateWaiting},
+	} {
+		got := admitStored(doc, tc.activity, tc.contact, nil)
+		if got.State != tc.want {
+			t.Errorf("%s: state %s, want %s", label, got.State, tc.want)
+		}
+		if tc.want == StateWaiting && (got.DueAt != nil || got.Source.Kind != SourceNone || len(got.Readiness) != 0) {
+			t.Errorf("%s: %+v still shows the suggestion's time, source or evidence", label, got)
+		}
+	}
+}
+
 func TestTheBoundaryIsTheNextClockRuleToFire(t *testing.T) {
 	f := standingFacts()
 	start := standingNow.Add(3 * time.Hour)

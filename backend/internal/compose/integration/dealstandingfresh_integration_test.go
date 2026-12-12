@@ -15,6 +15,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"slices"
 	"testing"
 	"time"
 
@@ -237,11 +238,54 @@ func TestSavingWorkingHoursQueuesARecomputeOfTheMembersOpenDeals(t *testing.T) {
 	if got := queuedDeals(); got != "0" {
 		t.Fatalf("%s recomputes are queued before any change", got)
 	}
-	if _, err := compose.IdentityService(e.Pool).SaveMyWorkingHours(member, identity.WorkingHours{StartMinute: 7 * 60, EndMinute: 15 * 60, Days: []int{1, 2, 3, 4}}); err != nil {
-		t.Fatal(err)
+	save := func(startHour int) {
+		t.Helper()
+		hours := identity.WorkingHours{StartMinute: startHour * 60, EndMinute: 15 * 60, Days: []int{1, 2, 3, 4}}
+		if _, err := compose.IdentityService(e.Pool).SaveMyWorkingHours(member, hours); err != nil {
+			t.Fatal(err)
+		}
 	}
+	save(7)
 	if got := queuedDeals(); got != "30" {
 		t.Errorf("saving working hours queued recomputes of %s deals, want the %d the member owns", got, len(seeded.fixture))
+	}
+	jobCount := func() string {
+		return e.WsScalar(t, `SELECT count(*)::text FROM river_job WHERE kind = 'deal_standing_recompute'`)
+	}
+	save(8)
+	if got := jobCount(); got != "30" {
+		t.Errorf("%s recomputes after a second change, want the 30 still waiting to serve it", got)
+	}
+	e.WsExec(t, `UPDATE river_job SET state = 'running' WHERE kind = 'deal_standing_recompute'`)
+	save(9)
+	if got := jobCount(); got != "60" {
+		t.Errorf("%s recomputes after a change during a run, want 30 running and 30 queued behind them", got)
+	}
+}
+
+func TestTheDailySweepClearsADealThatLostItsOwner(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	seeded := seedThirtyDeals(t, e)
+	x := newStoredEnv(t, e, seeded.now)
+	deal := seeded.fixture[0].id
+	x.recompute(t, []ids.UUID{deal})
+	e.WsExec(t, `UPDATE deal SET owner_id = NULL WHERE id = $1`, deal)
+	if err := database.WithTx(x.system, e.Pool, func(tx pgx.Tx) error {
+		listed, err := e.Deals.OpenDealsToStandTx(x.system, tx, ids.Nil, 100, false, dealstatus.StandingVersion)
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(listed, deal) {
+			t.Error("the daily sweep does not list an ownerless deal that holds a standing")
+		}
+		_, err = x.stored.RecomputeTx(x.system, tx, listed)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.WsScalar(t, `SELECT (standing IS NULL)::text FROM deal WHERE id = $1`, deal); got != "true" {
+		t.Error("the sweep left the standing of a deal with no owner")
 	}
 }
 
@@ -333,6 +377,9 @@ func TestEveryEventTheStandingRestsOnReachesItsDeals(t *testing.T) {
 		"offer":         func(string) arrival { return arrival{"offer", ids.NewV7(), named, true} },
 		"deal_room":     func(string) arrival { return arrival{"deal_room", ids.NewV7(), named, true} },
 		"user_timezone": func(string) arrival { return arrival{"user", e.Rep1, `{}`, true} },
+		"user":          func(string) arrival { return arrival{"user", e.Rep1, `{"user_id":"` + e.Rep1.String() + `"}`, true} },
+		"role":          func(string) arrival { return arrival{"user", e.Rep1, `{"user_id":"` + e.Rep1.String() + `"}`, true} },
+		"team":          func(string) arrival { return arrival{"team", e.Team1, `{"user_id":"` + e.Rep1.String() + `"}`, true} },
 		"company": func(string) arrival {
 			return arrival{"company", ids.NewV7(), `{"changed_fields":{"owner_id":"x"}}`, false}
 		},

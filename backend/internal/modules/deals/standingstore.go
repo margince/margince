@@ -202,13 +202,16 @@ func (s *Store) OpenDealsDueTx(ctx context.Context, tx pgx.Tx, now time.Time, li
 }
 
 // OpenDealsToStandTx pages the open deals in id order. With missingOnly it
-// lists those with no standing at the given rule version.
+// lists those with no standing at the given rule version. Without it, a deal
+// that lost its owner and still holds a standing is listed too, so the
+// recompute clears it.
 func (s *Store) OpenDealsToStandTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, missingOnly bool, version int) ([]ids.UUID, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `SELECT id FROM deal
-		WHERE status = 'open' AND archived_at IS NULL AND owner_id IS NOT NULL AND id > $1
+		WHERE status = 'open' AND archived_at IS NULL AND id > $1
+		  AND (owner_id IS NOT NULL OR (NOT $2 AND standing IS NOT NULL))
 		  AND (NOT $2 OR standing_version IS DISTINCT FROM $3)
 		ORDER BY id LIMIT $4`, after, missingOnly, version, limit)
 	if err != nil {

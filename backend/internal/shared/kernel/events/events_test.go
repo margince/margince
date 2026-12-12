@@ -311,7 +311,7 @@ func TestGroupStreamSetsMatchSpecTable(t *testing.T) {
 		"cg:deal-seats": {"gw:events:crm:activity", "gw:events:crm:deal"},
 		// The stored standing of a deal: activities, the deal family, a company
 		// owner change and signals.
-		"cg:deal-standing": {"gw:events:crm:activity", "gw:events:crm:capture", "gw:events:crm:company", "gw:events:crm:contact", "gw:events:crm:deal"},
+		"cg:deal-standing": {"gw:events:crm:activity", "gw:events:crm:capture", "gw:events:crm:company", "gw:events:crm:contact", "gw:events:crm:deal", "gw:events:crm:identity"},
 		// How it stands: a model call per landed activity, apart so it never
 		// holds up the evidence ledger.
 		"cg:standing-line": {"gw:events:crm:activity"},

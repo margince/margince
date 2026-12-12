@@ -96,6 +96,8 @@ func (t *Trigger) dealsOf(ctx context.Context, tx pgx.Tx, env events.Envelope) (
 		return t.dealsOfRetention(ctx, tx, env)
 	case "user_timezone":
 		return t.lookups.OpenDealsOfOwnerTx(ctx, tx, env.Entity.ID)
+	case "user", "role", "team":
+		return t.dealsOfMember(ctx, tx, env)
 	case "contract":
 		return t.lookups.OpenDealsOfContractTx(ctx, tx, env.Entity.ID)
 	case "signal":
@@ -144,6 +146,18 @@ func (t *Trigger) dealsOfRetention(ctx context.Context, tx pgx.Tx, env events.En
 		return t.lookups.OpenDealsOfContactTx(ctx, tx, env.Entity.ID)
 	}
 	return nil, nil
+}
+
+// dealsOfMember is the open deals owned by the member whose access an event
+// changes. A team event that moves no member names none.
+func (t *Trigger) dealsOfMember(ctx context.Context, tx pgx.Tx, env events.Envelope) ([]ids.UUID, error) {
+	var changed struct {
+		User ids.UUID `json:"user_id"`
+	}
+	if !t.read(ctx, env, &changed) || changed.User == ids.Nil {
+		return nil, nil
+	}
+	return t.lookups.OpenDealsOfOwnerTx(ctx, tx, changed.User)
 }
 
 // dealEvent is the deal itself, and for a merge the survivor too.

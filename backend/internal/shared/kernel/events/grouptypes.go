@@ -92,6 +92,9 @@ var (
 		// An erasure or a restriction takes records away from the deals that cite
 		// them, and a member's time zone moves the owner's suggested times.
 		"retention.applied", "retention.restricted", "user_timezone.changed",
+		// A standing is computed with its owner's access, so a change of that
+		// access or of the owner's seat moves it.
+		"user.deactivated", "user.reactivated", "role.changed", "team.changed",
 	)
 	// ActivityNarrowingTypes leave fewer members able to read an activity:
 	// archived, restricted, or its audience changed.

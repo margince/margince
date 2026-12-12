@@ -27,6 +27,7 @@ import (
 //   - A move whose activity, linked contact or cited evidence the reader cannot
 //     open is dropped and MoveWithheld is set, as the live read does.
 //   - A readiness item whose message or contact the reader cannot open is dropped.
+//     A suggestion left with fewer items than it needs falls back to Waiting.
 //   - A pending item whose message the reader cannot open is dropped.
 //   - The open requests counted beyond the cited one are only those the reader
 //     may open.
@@ -72,11 +73,7 @@ func (w *StoredStandings) ReadAsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids
 
 func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stored {
 	if doc.Source.ActivityID != nil && !activity[*doc.Source.ActivityID] {
-		return Stored{
-			Version: doc.Version, State: StateWaiting, Owner: OwnerBuyer, Source: storedRef{Kind: SourceNone},
-			Readiness: []storedReadiness{}, MoveWithheld: doc.Move != nil || doc.MoveWithheld,
-			RequestIDs: []ids.UUID{}, Contacts: []ids.UUID{}, Evidence: []ids.UUID{},
-		}
+		return withoutSource(doc)
 	}
 	if doc.Pending != nil && doc.Pending.Source.ActivityID != nil && !activity[*doc.Pending.Source.ActivityID] {
 		doc.Pending = nil
@@ -84,6 +81,9 @@ func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stor
 	doc.Readiness = slices.DeleteFunc(slices.Clone(doc.Readiness), func(piece storedReadiness) bool {
 		return !activity[piece.ActivityID] || (piece.ContactID != nil && !contact[*piece.ContactID])
 	})
+	if doc.State == StateSuggested && len(doc.Readiness) < suggestionMinReadiness {
+		return withoutSource(doc)
+	}
 	if doc.State == StateActNow {
 		counted := 0
 		for _, id := range doc.RequestIDs {
@@ -103,6 +103,16 @@ func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stor
 	doc.Evidence = keepOpenable(doc.Evidence, activity)
 	doc.Contacts = keepOpenable(doc.Contacts, contact)
 	return doc
+}
+
+// withoutSource is the standing of a deal whose state rests on evidence the
+// reader cannot open.
+func withoutSource(doc Stored) Stored {
+	return Stored{
+		Version: doc.Version, State: StateWaiting, Owner: OwnerBuyer, Source: storedRef{Kind: SourceNone},
+		Readiness: []storedReadiness{}, MoveWithheld: doc.Move != nil || doc.MoveWithheld,
+		RequestIDs: []ids.UUID{}, Contacts: []ids.UUID{}, Evidence: []ids.UUID{},
+	}
 }
 
 // moveAdmitted is the live read's test of a move.
