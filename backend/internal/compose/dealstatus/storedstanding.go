@@ -167,10 +167,16 @@ func (w *StoredStandings) recomputeOwned(ctx context.Context, tx pgx.Tx, owner i
 		return 0, err
 	}
 	readable := make([]ids.UUID, 0, len(owned))
+	mine := make(map[ids.UUID]bool, len(owned))
 	for _, id := range owned {
+		mine[id] = true
 		if visible[id] {
 			readable = append(readable, id)
 		}
+	}
+	// An empty id list reads every deal the seat can see, so none is asked for.
+	if len(readable) == 0 {
+		return w.store.ClearStandingTx(ctx, tx, owned)
 	}
 	rows, err := w.standingsAs(seatCtx, tx, ids.From[ids.UserKind](owner), readable)
 	if err != nil {
@@ -179,6 +185,9 @@ func (w *StoredStandings) recomputeOwned(ctx context.Context, tx pgx.Tx, owner i
 	changed := 0
 	stored := map[ids.UUID]bool{}
 	for _, row := range rows {
+		if !mine[row.DealID] {
+			continue
+		}
 		stored[row.DealID] = true
 		wrote, err := w.store.SetStandingTx(ctx, tx, row)
 		if err != nil {
