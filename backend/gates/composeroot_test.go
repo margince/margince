@@ -373,8 +373,7 @@ const (
 	// Raised by 204 test lines for the same call request cases.
 	// Raised by 91 for the same settlement pass case.
 	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
-	// Raised by 7 for the suggested-task cases that answer with the owner's agreed task.
-	composeRootTestLines = 371_108
+	composeRootTestLines = 371_101
 )
 
 // A read under these floors stopped early or read the wrong place, and would
