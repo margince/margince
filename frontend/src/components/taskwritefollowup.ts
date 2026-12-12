@@ -26,6 +26,50 @@ export function refetchAfterWrite(
   );
 }
 
+/**
+ * After a task's Done write. The Home day was already told by hideHomeRows,
+ * which reads it again once; the other Worklist reads lose the task's row in
+ * place instead of reading every loaded page again. Every other key the
+ * control names is refreshed as after any write.
+ */
+export function refetchAfterDone(
+  queryClient: QueryClient,
+  invalidateKeys: readonly QueryKey[],
+  taskId: string,
+) {
+  const worklistPrefix = (key: QueryKey) =>
+    key.length === 1 && key[0] === worklistKey[0];
+  if (invalidateKeys.some(worklistPrefix)) {
+    dropTaskRow(queryClient, taskId);
+  }
+  return refetchAfterWrite(
+    queryClient,
+    invalidateKeys.filter((key) => !worklistPrefix(key)),
+    taskId,
+  );
+}
+
+function dropTaskRow(client: QueryClient, taskId: string) {
+  const stays = (item: WorklistItem) =>
+    !(item.source === "task" && item.id === taskId);
+  client.setQueriesData<InfiniteData<Worklist>>(
+    { queryKey: worklistKey },
+    (day) =>
+      day && Array.isArray(day.pages)
+        ? {
+            ...day,
+            pages: day.pages.map((page) => ({
+              ...page,
+              queue: page.queue.filter(stays),
+              focus: page.focus
+                ? { ...page.focus, items: page.focus.items.filter(stays) }
+                : page.focus,
+            })),
+          }
+        : day,
+  );
+}
+
 const taskOwnKeys = (taskId: string): QueryKey[] => [
   ["activity", taskId],
   ["task-explanation", taskId],

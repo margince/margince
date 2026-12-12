@@ -10,22 +10,38 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { ListChecks } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, Suspense, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { MeetingBriefDrawer } from "../../components/meetingbrief";
+import { LazyMeetingBriefDrawer } from "../../components/meetingbrief/lazy";
 import { useTaskUpdate } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
+import { lazy } from "../../i18n/lazy";
 import { useCanWrite } from "../../lib/capability";
 import { refreshSuggestedMoves, useCurrentMove } from "../../lib/currentmove";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ComposeModal } from "../mail/compose";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
-import { TaskDetailModal } from "../worklist/taskdetailmodal";
+import { LazyOpenEmailDrawer } from "../mail/openemaildrawer.lazy";
+
+// The task modal and the composer load when a move opens them, not with the row.
+function Quiet({ children }: Readonly<{ children: ReactNode }>) {
+  return <Suspense fallback={null}>{children}</Suspense>;
+}
+const TaskDetailModal = lazy(
+  async () => ({
+    default: (await import("../worklist/taskdetailmodal")).TaskDetailModal,
+  }),
+  "complete",
+  Quiet,
+);
+const ComposeModal = lazy(
+  async () => ({ default: (await import("../mail/compose")).ComposeModal }),
+  "complete",
+  Quiet,
+);
 
 // What a move must carry to be performed. Both producers' shapes satisfy it.
 export type PerformableMove = {
@@ -264,13 +280,13 @@ export function MoveButton({
             {t("deal360.openBrief")}
           </Button>
           <ErrorLine error={openBrief.error} />
-          <MeetingBriefDrawer
+          <LazyMeetingBriefDrawer
             activityId={briefId ?? activityId}
             open={briefId !== null}
             onClose={() => setBriefId(null)}
             onOpenEmail={setOpenEmail}
           />
-          <OpenEmailDrawer
+          <LazyOpenEmailDrawer
             activityId={openEmail}
             zone={zone}
             onClose={() => setOpenEmail(null)}

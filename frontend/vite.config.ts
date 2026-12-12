@@ -196,7 +196,7 @@ export default defineConfig({
     home.plugin,
     // Home's chunk is what a cold load on Home waits for. Settings' shell is
     // what every settings page waits for; each page's code loads on its own.
-    chunkBudgets({ home: 820_000, settings: 51_500 }),
+    chunkBudgets({ home: 575_000, settings: 51_500 }),
     react(),
     tailwindcss(),
     // The Material files say 48px; without dimensions the glyph's `size` prop decides.

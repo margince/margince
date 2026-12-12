@@ -12,7 +12,7 @@ import {
 } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
+import { LazyOpenEmailDrawer } from "../mail/openemaildrawer.lazy";
 import {
   type Worklist,
   type WorklistItem,
@@ -151,7 +151,7 @@ export function BriefFeed({
         </SurfaceState>
       )}
       {state !== "loading" && waiting}
-      <OpenEmailDrawer
+      <LazyOpenEmailDrawer
         activityId={openEmail}
         zone={readerZone}
         onClose={() => setOpenEmail(null)}

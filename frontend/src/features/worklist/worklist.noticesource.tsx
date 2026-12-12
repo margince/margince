@@ -7,18 +7,10 @@
 // notice about one no address. It opens in the drawer for its kind instead.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
-import { useTaskUpdate } from "../../components/taskactions";
-import { TASK_QUEUE_KEY } from "../../lib/activitykeys";
-import { useActivity } from "../../lib/activityread";
-import { useCanWrite } from "../../lib/capability";
-import { useViewerZone } from "../../lib/viewerzone";
+import { type ReactNode, Suspense, useState } from "react";
+import { lazy } from "../../i18n/lazy";
 import { rowHref } from "../../lib/worklistcopy";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
-import { OpenActivityDrawer } from "../voice-knowledge/activitydrawer";
-import { TaskDetailModal } from "./taskdetailmodal";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
-import { WorklistWhy } from "./worklist.why";
 
 // Task and meeting row ids are activity ids; other lanes must name their activity explicitly.
 export function rowActivityId(item: WorklistItem): string | undefined {
@@ -46,6 +38,15 @@ export function rowSourceUnavailable(item: WorklistItem): boolean {
   );
 }
 
+// The drawers load when the reader opens a row's source, not with the row.
+const loadDrawers = () => import("./worklist.noticesource.drawers");
+const OpenTaskSource = lazy(async () => ({
+  default: (await loadDrawers()).OpenTaskSource,
+}));
+const SourceDrawer = lazy(async () => ({
+  default: (await loadDrawers()).SourceDrawer,
+}));
+
 /** Open the current activity read beside the queue, keeping its filters and scroll position. */
 export function useRowSource(item: WorklistItem): Readonly<{
   open?: () => void;
@@ -61,87 +62,25 @@ export function useRowSource(item: WorklistItem): Readonly<{
     // Mounted only while open, so a closed drawer keeps no read that refetches
     // on every window focus, once for each row a reader ever opened.
     drawer:
-      opened === null ? null : item.source === "task" ? (
-        <OpenTaskSource
-          activityId={opened}
-          item={item}
-          onClose={() => setOpened(null)}
-        />
-      ) : (
-        <SourceDrawer
-          activityId={opened}
-          item={item}
-          onClose={() => setOpened(null)}
-          onReplySent={() =>
-            void client.invalidateQueries({ queryKey: worklistKey })
-          }
-        />
+      opened === null ? null : (
+        <Suspense fallback={null}>
+          {item.source === "task" ? (
+            <OpenTaskSource
+              activityId={opened}
+              item={item}
+              onClose={() => setOpened(null)}
+            />
+          ) : (
+            <SourceDrawer
+              activityId={opened}
+              item={item}
+              onClose={() => setOpened(null)}
+              onReplySent={() =>
+                void client.invalidateQueries({ queryKey: worklistKey })
+              }
+            />
+          )}
+        </Suspense>
       ),
   };
-}
-
-function OpenTaskSource({
-  activityId,
-  item,
-  onClose,
-}: Readonly<{
-  activityId: string;
-  item: WorklistItem;
-  onClose: () => void;
-}>) {
-  const canUpdate = useCanWrite("activity", "update");
-  const update = useTaskUpdate([worklistKey, TASK_QUEUE_KEY, ["activities"]]);
-  return (
-    <TaskDetailModal
-      activityId={activityId}
-      item={item}
-      readOnly={!canUpdate}
-      update={update}
-      onClose={onClose}
-    />
-  );
-}
-
-/**
- * A mail in the email drawer, anything else in the activity drawer.
- *
- * The row knows only that its subject is an activity. The kind comes from the
- * activity read, which also decides what this reader may see. Its answer goes
- * down to the drawer, so the activity is read once. A failed read goes to the
- * activity drawer, which says so and offers a retry.
- */
-function SourceDrawer({
-  activityId,
-  item,
-  onClose,
-  onReplySent,
-}: Readonly<{
-  activityId: string;
-  item: WorklistItem;
-  onClose: () => void;
-  onReplySent: () => void;
-}>) {
-  const read = useActivity(activityId);
-  const answered = read.data !== undefined || read.isError;
-  const email = read.data?.kind === "email";
-  const zone = useViewerZone();
-  return (
-    <>
-      <OpenEmailDrawer
-        activityId={answered && email ? activityId : null}
-        zone={zone}
-        onClose={onClose}
-        onReplySent={onReplySent}
-        activity={read.data}
-      />
-      <OpenActivityDrawer
-        activityIsLive
-        activityId={answered && !email ? activityId : null}
-        zone={zone}
-        onClose={onClose}
-        activity={read.data}
-        about={<WorklistWhy item={item} answer />}
-      />
-    </>
-  );
 }

@@ -15,18 +15,21 @@
 // the tree allows and this is one idea that reads whole on its own.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
+import { lazy } from "../../i18n/lazy";
 import { intentAbout } from "../../lib/compose.intent";
+import { RELINK_KINDS, type RelinkKind } from "../../lib/recordtargets";
 import { useViewerZone } from "../../lib/viewerzone";
 import { partyName, phrasedReasons, reasonText } from "../../lib/worklistcopy";
-import {
-  ChannelReplyAction,
-  ComposeModal,
-  RELINK_KINDS,
-  type RelinkKind,
-} from "../mail/compose";
+import { ChannelReplyAction } from "../mail/compose.reply";
+
+// The composer loads when the reader asks for the follow-up, not with the row.
+const ComposeModal = lazy(async () => ({
+  default: (await import("../mail/compose")).ComposeModal,
+}));
+
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 
 /**
@@ -209,24 +212,26 @@ function MeetingFollowUp({ item }: Readonly<{ item: WorklistItem }>) {
         {t("worklist.verb.draft_follow_up_now")}
       </Button>
       {open !== null && (
-        <ComposeModal
-          key={open}
-          entityType="contact"
-          entityId={contact}
-          contactId={contact}
-          followUp={{ alsoTo, aboutActivityId: item.id }}
-          kind="email"
-          intent={intentAbout(
-            t("contact.composer.intentFollowUp"),
-            item.title ?? undefined,
-          )}
-          draftOnOpen
-          open
-          onClose={() => setOpen(null)}
-          onSent={() =>
-            void queryClient.invalidateQueries({ queryKey: worklistKey })
-          }
-        />
+        <Suspense fallback={null}>
+          <ComposeModal
+            key={open}
+            entityType="contact"
+            entityId={contact}
+            contactId={contact}
+            followUp={{ alsoTo, aboutActivityId: item.id }}
+            kind="email"
+            intent={intentAbout(
+              t("contact.composer.intentFollowUp"),
+              item.title ?? undefined,
+            )}
+            draftOnOpen
+            open
+            onClose={() => setOpen(null)}
+            onSent={() =>
+              void queryClient.invalidateQueries({ queryKey: worklistKey })
+            }
+          />
+        </Suspense>
       )}
     </>
   );

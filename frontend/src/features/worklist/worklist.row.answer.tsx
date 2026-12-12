@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, Suspense, useRef, useState } from "react";
 import { ConversationSuggestionRows } from "../../components/conversationsuggestions";
 import { MeetingOutcome } from "../../components/meetingoutcome";
 import {
@@ -12,11 +12,7 @@ import {
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
-import {
-  ApprovalDecision,
-  ApprovalDecisionDrawer,
-  ApprovalProposalPreview,
-} from "../automations/approvaldrawer";
+import { lazy } from "../../i18n/lazy";
 import { hasMoveControl, MoveButton } from "../records/movebutton";
 import {
   BounceSendAgain,
@@ -308,6 +304,18 @@ function NudgeDismiss({
   );
 }
 
+// The decision's card loads when a surface draws it or the reader opens it.
+const loadApproval = () => import("../automations/approvaldrawer");
+const ApprovalDecision = lazy(async () => ({
+  default: (await loadApproval()).ApprovalDecision,
+}));
+const ApprovalDecisionDrawer = lazy(async () => ({
+  default: (await loadApproval()).ApprovalDecisionDrawer,
+}));
+const ApprovalProposalPreview = lazy(async () => ({
+  default: (await loadApproval()).ApprovalProposalPreview,
+}));
+
 // Whether this row is a decision a reader answers here.
 //
 // The queue holds no authority of its own: the card is the one the record page
@@ -320,10 +328,12 @@ function decidable(item: WorklistItem): boolean {
 /** What a decision row's proposal would do, for a card read on its own. */
 export function RowProposal({ item }: Readonly<{ item: WorklistItem }>) {
   return decidable(item) ? (
-    <ApprovalProposalPreview
-      approvalId={item.id}
-      className="worklist-row-proposal"
-    />
+    <Suspense fallback={null}>
+      <ApprovalProposalPreview
+        approvalId={item.id}
+        className="worklist-row-proposal"
+      />
+    </Suspense>
   ) : null;
 }
 
@@ -333,7 +343,9 @@ export function RowProposal({ item }: Readonly<{ item: WorklistItem }>) {
  */
 export function inlineDecision(item: WorklistItem): ReactNode {
   return decidable(item) ? (
-    <ApprovalDecision approvalId={item.id} />
+    <Suspense fallback={null}>
+      <ApprovalDecision approvalId={item.id} />
+    </Suspense>
   ) : undefined;
 }
 
@@ -353,6 +365,9 @@ export function inlineDecision(item: WorklistItem): ReactNode {
 function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // Mounted from the first open on, so closing it plays the drawer's exit.
+  const [asked, setAsked] = useState(false);
+  if (open && !asked) setAsked(true);
   const opener = useRef<HTMLButtonElement>(null);
   return (
     // A test id, not a class: which rows offer a decision is what a
@@ -366,12 +381,16 @@ function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
       >
         {t("worklist.verb.decide")}
       </Button>
-      <ApprovalDecisionDrawer
-        approvalId={item.id}
-        open={open}
-        onClose={() => setOpen(false)}
-        returnFocusTo={() => opener.current}
-      />
+      {asked && (
+        <Suspense fallback={null}>
+          <ApprovalDecisionDrawer
+            approvalId={item.id}
+            open={open}
+            onClose={() => setOpen(false)}
+            returnFocusTo={() => opener.current}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
