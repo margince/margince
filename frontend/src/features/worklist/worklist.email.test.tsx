@@ -269,7 +269,9 @@ describe("a promise read out of a message nobody answered", () => {
       }),
     ).toBeTruthy();
     expect(
-      promised.getAllByRole("button", { name: /draft follow-up/i }),
+      promised.getAllByRole("button", {
+        name: en["worklist.verb.draft_follow_up_now"],
+      }),
     ).toHaveLength(1);
     expect(
       promised.getByRole("button", { name: en["tasks.complete"] }),
