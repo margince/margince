@@ -15,7 +15,7 @@ import (
 )
 
 // sqlRecorder is a pgx tracer that notes each statement's text and start while
-// on, and passes every call to the tracer the pool had, so the statement
+// on. It passes every call to the tracer the pool had, so the statement
 // counter keeps counting.
 type sqlRecorder struct {
 	inner any
@@ -47,9 +47,10 @@ func (r *sqlRecorder) start() {
 	r.on, r.sqls, r.at, r.end = true, nil, nil, map[int]time.Time{}
 }
 
-// recorded stops the recording. It answers the statements, the time of each
-// from its start to the close of its rows (zero for a batched statement), and
-// the time from its start to the start of the next one, the last one's to now.
+// recorded stops the recording. It answers the statements and the time of each
+// from its start to the close of its rows (zero for a batched statement). It
+// also answers the time from each start to the start of the next one. The last
+// one runs to now.
 func (r *sqlRecorder) recorded() ([]string, []time.Duration, []time.Duration) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

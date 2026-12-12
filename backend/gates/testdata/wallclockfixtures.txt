@@ -160,6 +160,10 @@ internal/compose/integration/growthfit_e2e_integration_test.go 1
 internal/compose/integration/home_budget_bench_test.go 2
 internal/compose/integration/home_budget_seed_test.go 2
 internal/compose/integration/home_growth_seed_bench_test.go 1
+internal/compose/integration/home_read_cost_bench_test.go 4
+internal/compose/integration/home_read_cost_plans_bench_test.go 1
+internal/compose/integration/home_read_cost_recorder_bench_test.go 3
+internal/compose/integration/home_read_cost_seed_bench_test.go 1
 internal/compose/integration/idempotency_integration_test.go 2
 internal/compose/integration/installation_integration_test.go 1
 internal/compose/integration/installationseam_integration_test.go 1

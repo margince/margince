@@ -9,7 +9,7 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"os/exec"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -134,16 +135,11 @@ func seedCostCorpus(t *testing.T, e *apptest.AppEnv, scale float64) ([]costSelle
 	return sellers, heaviestOwner(t, e, seats)
 }
 
-// logMachineLoad notes the load average, because the timings of a shared machine
+// logMachineLoad notes the CPU count, because the timings of a shared machine
 // are only as quiet as the machine was.
 func logMachineLoad(t *testing.T, when string) {
 	t.Helper()
-	out, err := exec.Command("uptime").Output()
-	if err != nil {
-		t.Logf("home-read-cost: load %s: unreadable: %v", when, err)
-		return
-	}
-	t.Logf("home-read-cost: load %s: %s", when, strings.TrimSpace(string(out)))
+	t.Logf("home-read-cost: cpus %s: %d", when, runtime.NumCPU())
 }
 
 func logCorpusCounts(t *testing.T, e *apptest.AppEnv) {
@@ -295,7 +291,7 @@ func measureSeller(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) 
 		return readOwnedLeads(ctx, leadStore, uid, s.Leads)
 	})
 
-	at := time.Now().UTC()
+	at := clocktest.Now(t).UTC()
 	home := compose.NewAttentionService(m.pool, approvals.NewService(compose.InstallationDB(m.pool)), func() time.Time { return at }).
 		OmittingRelationships().ShapedForHome()
 	lanes, right, whole := measureHomeLanes(t, ctx, m, home)

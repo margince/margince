@@ -21,15 +21,16 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// The two OR forms of the owner query, and the UNION form beside them. The
-// first OR form joins the company; the second asks a subquery.
+// The two `OR` forms of the owner query, and the `UNION` form beside them.
+// The first `OR` form joins the company. The second asks a subquery.
 var ownerQueryForms = []struct{ name, sql string }{
 	{"or_join", `SELECT d.id FROM deal d LEFT JOIN company c ON c.id = d.company_id
-	      WHERE d.status = 'open' AND d.archived_at IS NULL AND (d.owner_id = $1 OR c.owner_id = $1)`},
+	      WHERE d.status = 'open' AND d.archived_at IS NULL AND (d.owner_id = $1 OR (c.owner_id = $1 AND c.archived_at IS NULL))`},
 	{"or_subquery", `SELECT d.id FROM deal d
 	      WHERE d.status = 'open' AND d.archived_at IS NULL
 	        AND (d.owner_id = $1 OR d.company_id IN (SELECT id FROM company WHERE owner_id = $1 AND archived_at IS NULL))`},
@@ -83,8 +84,9 @@ func explainOwnerQuery(ctx context.Context, m *costMeter, sql string, uid ids.UU
 	return out
 }
 
-// logOwnerPlans records EXPLAIN (ANALYZE, BUFFERS) timings of the OR forms and
-// of the UNION form for one owner, and the plan of each for the largest sellers.
+// logOwnerPlans records `EXPLAIN (ANALYZE, BUFFERS)` timings of the `OR` forms
+// and of the `UNION` form for one owner. It also records each plan for the
+// largest sellers.
 func logOwnerPlans(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) {
 	t.Helper()
 	ctx := sellerCtx(t, e, s.Seat)
@@ -128,8 +130,8 @@ func logOwnerPlans(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) 
 	}
 }
 
-// logCurrentMovesCallees runs CurrentMoves once with every statement noted, so
-// the count per callee comes from what the pool ran, in order, and the total
+// logCurrentMovesCallees runs CurrentMoves once with every statement noted.
+// The count per callee comes from what the pool ran, in order. The total
 // matches the statement counter of the same run.
 func logCurrentMovesCallees(t *testing.T, e *apptest.AppEnv, s costSeller) {
 	t.Helper()
@@ -187,7 +189,7 @@ func squash(sql string, n int) string {
 
 // calleePhases are the callees of CurrentMoves in the order the call reaches
 // them. A statement opens the next phase when its text holds that phase's
-// marker. The markers are read off the statement list this bench logs, so a
+// marker. The markers are read off the statement list this bench logs. A
 // callee that changes its SQL moves its statements to the phase before it.
 var calleePhases = []struct{ callee, marker string }{
 	{"snapshot begin", "begin isolation level"},
@@ -238,7 +240,7 @@ func logLatestActivity(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSell
 	ctx := sellerCtx(t, e, s.Seat)
 	uid := ids.MustParse(s.Seat.UserID)
 	dealIDs := ownedOpenDealIDs(t, ctx, m, uid)
-	now := time.Now()
+	now := clocktest.Now(t)
 	one, three := 1, 3
 	mail := string(crmcontracts.ActivityKindEmail)
 	reads := []struct {
@@ -280,12 +282,12 @@ func logLatestActivity(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSell
 		"all three", len(dealIDs), ms(r.P50), ms(r.P95), r.Statements, r.Trips)
 }
 
-// logQueueSize pages the seller's whole Worklist queue and counts its rows,
-// and counts the rows Home's own read returns when it is not cut at a page.
+// logQueueSize pages the seller's whole Worklist queue and counts its rows.
+// It also counts the rows Home's own read returns when it is not cut at a page.
 func logQueueSize(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) {
 	t.Helper()
 	ctx := sellerCtx(t, e, s.Seat)
-	at := time.Now().UTC()
+	at := clocktest.Now(t).UTC()
 	service := compose.NewAttentionService(m.pool, approvals.NewService(compose.InstallationDB(m.pool)), func() time.Time { return at })
 	rows, pages, token := 0, 0, ""
 	for {

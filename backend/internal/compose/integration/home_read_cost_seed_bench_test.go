@@ -12,10 +12,12 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 // A seller of the home-read-cost bench: a seat with Deals owned open deals and
-// Leads owned leads, written through the product's own endpoints as that seat.
+// Leads owned leads. They are written through the product's own endpoints as
+// that seat.
 type costSeller struct {
 	Seat    Seat
 	Deals   int
@@ -47,16 +49,16 @@ func signInAgain(t *testing.T, e *apptest.AppEnv, seat Seat) {
 }
 
 // seedCostSeller adds one seller on top of the corpus. Every deal has a company
-// the seller owns, a buyer contact, two open tasks, four mails (every fourth
-// deal ends on an unanswered buyer mail), a booked meeting on every second
-// deal, and a past meeting nobody reported on every tenth. One deal in ten
-// is a colleague's deal on a company the seller owns, with no activity of the seller's.
+// the seller owns, a buyer contact, two open tasks and four mails. Every fourth
+// deal ends on an unanswered buyer mail. Every second deal has a booked meeting.
+// Every tenth has a past meeting nobody reported on. One deal in ten is a
+// colleague's deal on a company the seller owns, with no activity of the seller's.
 func seedCostSeller(t *testing.T, e *apptest.AppEnv, seat Seat, stages apptest.SeededStages, colleague Seat, deals, leads int) costSeller {
 	t.Helper()
 	start := time.Now()
 	s := costSeller{Seat: seat, Deals: deals, Leads: leads}
 	env := seat.env(e)
-	now := time.Now().UTC()
+	now := clocktest.Now(t).UTC()
 	create := func(env *apptest.AppEnv, path string, body AnyMap) string {
 		t.Helper()
 		var out struct {
