@@ -62,21 +62,13 @@ import {
   fetchLeadsPage,
   UNASSIGNED_OWNER,
 } from "./leads.list.queries";
+import { LEAD_HOT_MIN_SCORE, LEAD_SCORE_BANDS } from "./leadscorebands";
 
 export { mapLeadBody, UNASSIGNED_OWNER } from "./leads.list.queries";
 
 export type Lead = components["schemas"]["Lead"];
 
 const leadStatusFilterOptions = LEAD_STATUS_FILTER_OPTIONS;
-
-// The score bands a reader triages by. `min_score` is a floor, so each band
-// names the bottom of a range, not a bucket. "60+" and "80+" overlap, because
-// that is what the parameter means.
-const LEAD_SCORE_BANDS = [
-  { value: "80", label: "lead.filterScoreHot" },
-  { value: "60", label: "lead.filterScoreWarm" },
-  { value: "40", label: "lead.filterScoreCool" },
-] as const;
 
 const LEAD_SLA_STATES = [
   { value: "breached", label: "lead.sla.breached" },
@@ -437,7 +429,7 @@ function LeadsWorkbench({
           {
             label: "list.viewHot",
             sort: "-score",
-            filters: { min_score: "80" },
+            filters: { min_score: LEAD_HOT_MIN_SCORE },
           },
           // The overdue queue (formulas §18.1) exists only while the
           // installation tracks a first-response target: off, the view would
