@@ -1,4 +1,4 @@
--- 1797066861: deal_standing.
+-- 1797144861: deal_standing.
 SET LOCAL lock_timeout = '3s';
 
 -- The stored standing of a deal: what Home shows as its one sentence source.
