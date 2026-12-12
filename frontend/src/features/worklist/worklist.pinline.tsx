@@ -5,7 +5,7 @@ import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";
-import { isPinned } from "../../lib/worklistcopyreasons";
+import { isPinned } from "./worklist.pinmark";
 import { usePinRow, type WorklistItem } from "./worklist.queries";
 
 // The reader's own override: this row leads their day, whatever the ranking

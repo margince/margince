@@ -4,6 +4,12 @@
 import { Pin } from "lucide-react";
 import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";
+import type { WorklistItem } from "./worklist.queries";
+
+/** Whether the reader pinned this row: the row's own `pinned` reason. */
+export function isPinned(item: WorklistItem): boolean {
+  return (item.because ?? []).some((why) => why.kind === "pinned");
+}
 
 /**
  * The pin on a row the reader pinned, beside the row's name. The order alone

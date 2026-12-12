@@ -345,10 +345,6 @@ describe("HorizonCard", () => {
   });
   const cardIn = (day: Worklist | undefined, place: number) =>
     day?.focus?.items[place - 1];
-  const placeText = (place: number, total: number) =>
-    en["brief.horizon.place"]
-      .replace("{place}", String(place))
-      .replace("{total}", String(total));
   const openText = (total: number) =>
     en["brief.horizon.open"].replace("{total}", String(total));
   const strokes = (container: HTMLElement, selector: string) =>
@@ -406,7 +402,7 @@ describe("HorizonCard", () => {
       stroke.from + stroke.length / 2;
     expect(lit?.kind).toBe("hz-ring-lit is-due");
     expect(middle(lit)).toBeCloseTo(middle(second));
-    expect(container.textContent).toContain(placeText(2, 3));
+    expect(container.textContent).toContain(openText(3));
   });
 
   it("counts the ring, the kinds and the place from one figure, review left out", () => {
@@ -429,7 +425,7 @@ describe("HorizonCard", () => {
     expect(
       drawn.filter((stroke) => stroke.kind?.includes("is-review")),
     ).toHaveLength(0);
-    expect(container.textContent).toContain(placeText(1, sum));
+    expect(container.textContent).toContain(openText(sum));
   });
 
   it("keeps the card in hand a visible stroke on a crowded ring, and names it", () => {
@@ -480,7 +476,7 @@ describe("HorizonCard", () => {
       name: en["brief.queue.show"],
       expanded: false,
       description: (text) =>
-        text.includes(placeText(1, 3)) &&
+        text.includes(openText(3)) &&
         text.includes(en["brief.horizon.legend.planned"]),
     });
     expect(door.getAttribute("aria-controls")).toBe(WORKLIST_DRAWER_ID);
@@ -492,7 +488,7 @@ describe("HorizonCard", () => {
     ).toBeTruthy();
   });
 
-  it("names no place for a Focus card the Today count does not hold", () => {
+  it("lights no stroke for a Focus card the Today count does not hold", () => {
     const day = dayOf(0, 0, 1, 0, [
       cardOf("review", "a"),
       cardOf("planned", "p"),
@@ -510,11 +506,11 @@ describe("HorizonCard", () => {
     expect(container.textContent).toContain(openText(1));
     expect(container.querySelector(".hz-ring-lit")).toBeNull();
     rerender(card(2));
-    expect(container.textContent).toContain(placeText(1, 1));
+    expect(container.textContent).toContain(openText(1));
     expect(container.querySelector(".hz-ring-lit")).not.toBeNull();
   });
 
-  it("lights the card in hand in its kind and places it in the Worklist's order", () => {
+  it("lights the card in hand in its own kind and claims no place for it", () => {
     // A reminder brought a task due today ahead of the urgent item.
     const day = dayOf(1, 1, 0, 0, [
       cardOf("due", "reminded"),
@@ -527,15 +523,11 @@ describe("HorizonCard", () => {
     expect(strokes(container, ".hz-ring-lit")[0]?.kind).toBe(
       "hz-ring-lit is-due",
     );
-    expect(container.textContent).toContain(placeText(1, 2));
-    expect(
-      getByRole("img", {
-        name: en["brief.horizon.dialItem"]
-          .replace("{place}", "1")
-          .replace("{total}", "2")
-          .replace("{kind}", en["brief.horizon.legend.due"]),
-      }),
-    ).toBeTruthy();
+    expect(container.textContent).toContain(openText(2));
+    const due = en["brief.horizon.dialKind"]
+      .replace("{kind}", en["brief.horizon.legend.due"])
+      .replace("{figure}", "1");
+    expect(getByRole("img", { name: new RegExp(due) })).toBeTruthy();
   });
 
   it("states the drawer's count when the kinds sorted fewer, and leaves the rest unsorted", () => {
@@ -611,7 +603,7 @@ describe("HorizonCard", () => {
     if (!due) throw new Error("the fixture holds a due card");
     const { container, rerender } = render(card({ ...due }));
 
-    expect(container.textContent).toContain(placeText(2, 2));
+    expect(container.querySelector(".hz-ring-lit.is-due")).not.toBeNull();
     rerender(card(cardOf("due", "gone")));
     expect(container.textContent).toContain(openText(2));
     expect(container.querySelector(".hz-ring-lit")).toBeNull();

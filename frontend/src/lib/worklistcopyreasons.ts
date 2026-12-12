@@ -153,11 +153,6 @@ export function mayOnlyRead(item: WorklistItem): boolean {
   return item.because.some(saysReadOnly);
 }
 
-/** Whether the reader pinned this row: the row's own `pinned` reason. */
-export function isPinned(item: WorklistItem): boolean {
-  return (item.because ?? []).some((why) => why.kind === "pinned");
-}
-
 /** The reasons a row's Details may list: every fact but a rank comparison. */
 export function factReasons(item: WorklistItem): WorklistReason[] {
   return item.because.filter((reason) => !RANK_COMPARISONS.has(reason.kind));
