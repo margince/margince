@@ -282,9 +282,9 @@ const (
 	// Raised by 16 for the proposer that files a buyer's ask from a call.
 	// Raised by 19 for the settlement pass reading a call's ask as the lead of its evidence.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 49 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 8 for the sealed settings queueing a replaced credential in the
 	// write that stops naming it.
-	// Raised by 49 for the Telegram poll waiting out a short outage without spending a try.
 	composeRootProductionLines = 235_258
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
