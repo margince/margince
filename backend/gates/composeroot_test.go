@@ -66,7 +66,8 @@ const (
 	// Raised by 1 for the seam that gives "Try again now" and "Cancel sending" the
 	// delivery job insert path the staging seam already binds.
 	// Mailbox suggestions and monthly revenue bind module readers and privacy in compose.
-	composeRootProductionFiles = 1_410
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	composeRootProductionFiles = 1_411
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -106,7 +107,8 @@ const (
 	// Mailbox, revenue, preview and calendar cases bind private composition readers.
 	// Raised by 2 for the call request cases, which drive the unexported transcript reader.
 	// Raised by 1 for the settlement pass case that drives the unexported settler on a call request.
-	composeRootTestFiles = 1_954
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	composeRootTestFiles = 1_955
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -278,7 +280,8 @@ const (
 	// check to the real wiring.
 	// Raised by 16 for the proposer that files a buyer's ask from a call.
 	// Raised by 19 for the settlement pass reading a call's ask as the lead of its evidence.
-	composeRootProductionLines = 235_042
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	composeRootProductionLines = 235_201
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -373,7 +376,8 @@ const (
 	// Raised by 204 test lines for the same call request cases.
 	// Raised by 91 for the same settlement pass case.
 	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
-	composeRootTestLines = 371_101
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	composeRootTestLines = 371_164
 )
 
 // A read under these floors stopped early or read the wrong place, and would

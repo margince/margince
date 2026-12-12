@@ -7257,7 +7257,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `signal_extract` / `thread_events`
 
-`system 7,321 B (~1,830 tok)`: rules 7,049 B · boundary 272 B · after boundary 0 B · **cacheable 96%**
+`system 8,218 B (~2,054 tok)`: rules 7,946 B · boundary 272 B · after boundary 0 B · **cacheable 96%**
 
 <details><summary>system prompt</summary>
 
@@ -7336,6 +7336,15 @@ Every field is always present. A text field that does not apply to the kind is "
 commercial_role is unknown, and commitment is always the object.
 A conversation, or a single message, can state several events. Report each one. An event in a later
 message does not replace an unrelated event in an earlier one.
+"buyer_readiness" is the buyer showing readiness to buy without asking for anything. Report it only
+for words the buyer wrote in an inbound message, one event per distinct statement, and set readiness_kind
+to what they showed: budget_confirmed (they confirm the budget is approved or available),
+legal_cleared (legal, procurement or compliance has no further comments), signing_copy_asked (they ask who
+receives or signs the contract copy), invoice_address_asked (they ask where to send, or give, the invoice
+address) or start_date_asked (they ask when the work can start). Put the verified participant who wrote
+it in buyer_ref and quote their words. A friendly reply, a question about price or terms, a promise
+of their own, a request for a call and a room download are not readiness. A request for a call or a
+quotation is a request, never readiness. For every other kind readiness_kind is "".
 Reporting nothing is the correct answer for most conversations.
 LANGUAGE
 Write every human-readable sentence of your output in English.
@@ -7429,7 +7438,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
             "enum": [
               "contract_ended",
               "new_opportunity",
-              "commitment_made"
+              "commitment_made",
+              "buyer_readiness"
             ],
             "type": "string"
           },
@@ -7453,6 +7463,18 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
             "type": "string"
           },
           "quote": {
+            "type": "string"
+          },
+          "readiness_kind": {
+            "description": "For buyer_readiness: what the buyer showed. Empty for every other kind.",
+            "enum": [
+              "",
+              "budget_confirmed",
+              "legal_cleared",
+              "signing_copy_asked",
+              "invoice_address_asked",
+              "start_date_asked"
+            ],
             "type": "string"
           },
           "recipient_refs": {
@@ -7506,7 +7528,8 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
           "workstream",
           "request_kind",
           "budget_quote",
-          "decision_date"
+          "decision_date",
+          "readiness_kind"
         ],
         "type": "object"
       },
