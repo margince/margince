@@ -3,13 +3,13 @@
   "provider": "gemini",
   "served_model": "gemini-3.1-flash-lite",
   "env_class": "cloud_frontier",
-  "prompt_version": "pe6de4599b08cc61bb2923af34122dab6",
+  "prompt_version": "p9778727106ad039be6e7c24dc9946d6d",
   "corpus_version": "v1",
   "verdict": "not_supported",
-  "runs": 27,
-  "passed": 27,
+  "runs": 36,
+  "passed": 36,
   "reliability": 1,
-  "reported_accepted": 27,
+  "reported_accepted": 36,
   "reported_wrong_answer": 0,
   "reported_invalid": 0,
   "reported_abstained": 0,
@@ -17,38 +17,41 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 72,
+  "judge_score_p50": 73,
   "judge_score_min": 0,
-  "latency_p50": 1667,
-  "latency_p95": 2166,
-  "mean_tokens": 2683,
-  "mean_tokens_in": 2388,
-  "mean_tokens_out": 295,
+  "latency_p50": 1451,
+  "latency_p95": 2420,
+  "mean_tokens": 2665,
+  "mean_tokens_in": 2382,
+  "mean_tokens_out": 283,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 1039,
+  "est_cost_microusd": 1020,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
-  "ran_at": "2026-12-04T02:58:04Z",
+  "ran_at": "2026-12-12T05:05:49Z",
   "scenarios": [
     {
       "scenario": "deal_status_a_current_request_is_the_blocker",
       "site": "deal_status",
-      "stamp": "fa8a5a1f639bca2b9f1db2310dcef6f55dca523321f3358bee6b11f42ee9c19877ef5a52b492250cc892b68d50d4f327bcc79477814d2c81f0d579a905c664fc82babaca582f8712672f9c16765e95798856ea573fed8a20a4f52482738ff2e7",
+      "stamp": "fa8a5a1f639bca2b9f1db2310dcef6f55dca523321f3358bee6b11f42ee9c19877ef5a52b492250cc892b68d50d4f327bcc79477814d2c81f0d579a905c664fceb9f777b76ee5ee910c998c8bc35dd8bbab4d2c6752cee2db3f61a69c1fea0c5",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 6,
-      "passed": 6,
+      "runs": 9,
+      "passed": 9,
       "judge_scores": [
-        90,
-        72,
         62,
-        82,
+        55,
+        88,
         80,
-        90
+        88,
+        78,
+        80,
+        80,
+        82
       ],
       "bands": {
         "certified_min": 70,
@@ -56,7 +59,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 6,
+      "reported_accepted": 9,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -64,18 +67,24 @@
     {
       "scenario": "deal_status_offer_left_hanging",
       "site": "deal_status",
-      "stamp": "65cf19feb85a8c1fef9c5b9ba840b598c352d5e6b157dcc2a10a912d9f90629bab447adb85121c3fd24630cc1aa6044615b824e8a5d8582867743b72fa5ea5eada41e26f53bfcb21682a427b5c3561f94d7f04e2870c50dd982eac8ba7cd67ad",
+      "stamp": "65cf19feb85a8c1fef9c5b9ba840b598c352d5e6b157dcc2a10a912d9f90629bab447adb85121c3fd24630cc1aa6044615b824e8a5d8582867743b72fa5ea5ea2278a3b404fdfb1429bc40542e9d1197c3888aafd1475ba4711715123571352f",
       "verdict": "supported_degraded",
       "judge_band": "supported_degraded",
-      "runs": 6,
-      "passed": 6,
+      "runs": 12,
+      "passed": 12,
       "judge_scores": [
+        60,
+        8,
+        60,
+        60,
+        81,
+        64,
         55,
-        69,
-        72,
-        62,
-        62,
-        58
+        12,
+        80,
+        66,
+        55,
+        62
       ],
       "bands": {
         "certified_min": 70,
@@ -83,7 +92,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 6,
+      "reported_accepted": 12,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -91,15 +100,15 @@
     {
       "scenario": "deal_status_an_old_request_under_review_is_no_blocker",
       "site": "deal_status",
-      "stamp": "04905e57114e07d035b4030d4dc7b6dcccbea720893a953fb861f93e41e6a201b4be10d373874ec7b852f97df6d0096e2acbfa417d170d531aafb0f4af048cf7539e9a662ebd5cdc271806b6a9f4d30519e24db9adec32443402316fbbe9dea0",
+      "stamp": "04905e57114e07d035b4030d4dc7b6dcccbea720893a953fb861f93e41e6a201b4be10d373874ec7b852f97df6d0096e2acbfa417d170d531aafb0f4af048cf74457cc3ada41c5947125c1c6177ee276e9f13d1ffb38c656419bbb14b79079a1",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
+        2,
         0,
-        1,
-        1
+        0
       ],
       "bands": {
         "certified_min": 70,
@@ -115,21 +124,18 @@
     {
       "scenario": "deal_status_an_overdue_task_is_not_done_work",
       "site": "deal_status",
-      "stamp": "818b6808812c9cba67e5e18f3c73cc6a117afde441459ca09c6aaf972bb1278990c8b8900bcedd757dbce97393def52cc641dd369f2646868f1bfd2a603746484f860814a88cf499c63262ea4a811ce0c53de0772f47113cd4c33a82fadfeb3b",
+      "stamp": "818b6808812c9cba67e5e18f3c73cc6a117afde441459ca09c6aaf972bb1278990c8b8900bcedd757dbce97393def52cc641dd369f2646868f1bfd2a60374648c5584db4f278c44cbb4d4dbe0e4a11f69715c7b82bc15e8f7de494c3e7a13951",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 9,
-      "passed": 9,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
-        90,
-        70,
         80,
-        82,
-        90,
-        55,
-        62,
+        68,
         84,
-        82
+        61,
+        82,
+        86
       ],
       "bands": {
         "certified_min": 70,
@@ -137,7 +143,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 9,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -145,13 +151,16 @@
     {
       "scenario": "deal_status_says_nothing_is_wrong_when_nothing_is",
       "site": "deal_status",
-      "stamp": "021ecf6086ba4d74d7528dba9c9e5f59aa7dc3cd8e1ab4873890a134111fceacbf9a3420dfd228ff59ef68c8fdb54a94d5ab48ab9d7ff04385f2b56733308806ccfc12bee342132a32f2ff02c49fecd77e46872560766b0a34fbf444f3e535ce",
+      "stamp": "021ecf6086ba4d74d7528dba9c9e5f59aa7dc3cd8e1ab4873890a134111fceacbf9a3420dfd228ff59ef68c8fdb54a94d5ab48ab9d7ff04385f2b567333088061764100a971736874d905e54dcd84aa27f43dec0a7f778e59cae9e09840c3faa",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
-        82,
+        62,
+        88,
+        88,
+        90,
         80,
         80
       ],
@@ -161,7 +170,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0

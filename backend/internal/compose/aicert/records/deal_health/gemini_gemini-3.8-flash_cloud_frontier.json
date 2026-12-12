@@ -3,13 +3,13 @@
   "provider": "gemini",
   "served_model": "gemini-3.8-flash",
   "env_class": "cloud_frontier",
-  "prompt_version": "pe6de4599b08cc61bb2923af34122dab6",
+  "prompt_version": "p9778727106ad039be6e7c24dc9946d6d",
   "corpus_version": "v1",
   "verdict": "certified",
-  "runs": 15,
-  "passed": 15,
+  "runs": 24,
+  "passed": 24,
   "reliability": 1,
-  "reported_accepted": 15,
+  "reported_accepted": 24,
   "reported_wrong_answer": 0,
   "reported_invalid": 0,
   "reported_abstained": 0,
@@ -18,35 +18,38 @@
   "context_scopes": null,
   "context_owed": 0,
   "judge_score_p50": 82,
-  "judge_score_min": 70,
-  "latency_p50": 4528,
-  "latency_p95": 9605,
-  "mean_tokens": 2616,
+  "judge_score_min": 45,
+  "latency_p50": 3049,
+  "latency_p95": 3923,
+  "mean_tokens": 2641,
   "mean_tokens_in": 2384,
-  "mean_tokens_out": 231,
-  "mean_cached_tokens": 55,
+  "mean_tokens_out": 256,
+  "mean_cached_tokens": 35,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 2617,
+  "est_cost_microusd": 2724,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
   "thinking_level": "low",
-  "ran_at": "2026-12-04T02:58:53Z",
+  "ran_at": "2026-12-12T05:07:07Z",
   "scenarios": [
     {
       "scenario": "deal_status_a_current_request_is_the_blocker",
       "site": "deal_status",
-      "stamp": "fa8a5a1f639bca2b9f1db2310dcef6f55dca523321f3358bee6b11f42ee9c19877ef5a52b492250cc892b68d50d4f327bcc79477814d2c81f0d579a905c664fc82babaca582f8712672f9c16765e95798856ea573fed8a20a4f52482738ff2e7",
+      "stamp": "fa8a5a1f639bca2b9f1db2310dcef6f55dca523321f3358bee6b11f42ee9c19877ef5a52b492250cc892b68d50d4f327bcc79477814d2c81f0d579a905c664fceb9f777b76ee5ee910c998c8bc35dd8bbab4d2c6752cee2db3f61a69c1fea0c5",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
+        64,
+        80,
+        72,
         90,
-        82,
-        81
+        88,
+        88
       ],
       "bands": {
         "certified_min": 70,
@@ -54,7 +57,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -62,7 +65,7 @@
     {
       "scenario": "deal_status_offer_left_hanging",
       "site": "deal_status",
-      "stamp": "65cf19feb85a8c1fef9c5b9ba840b598c352d5e6b157dcc2a10a912d9f90629bab447adb85121c3fd24630cc1aa6044615b824e8a5d8582867743b72fa5ea5eada41e26f53bfcb21682a427b5c3561f94d7f04e2870c50dd982eac8ba7cd67ad",
+      "stamp": "65cf19feb85a8c1fef9c5b9ba840b598c352d5e6b157dcc2a10a912d9f90629bab447adb85121c3fd24630cc1aa6044615b824e8a5d8582867743b72fa5ea5ea2278a3b404fdfb1429bc40542e9d1197c3888aafd1475ba4711715123571352f",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -70,7 +73,7 @@
       "judge_scores": [
         82,
         70,
-        82
+        80
       ],
       "bands": {
         "certified_min": 70,
@@ -86,14 +89,20 @@
     {
       "scenario": "deal_status_an_old_request_under_review_is_no_blocker",
       "site": "deal_status",
-      "stamp": "04905e57114e07d035b4030d4dc7b6dcccbea720893a953fb861f93e41e6a201b4be10d373874ec7b852f97df6d0096e2acbfa417d170d531aafb0f4af048cf7539e9a662ebd5cdc271806b6a9f4d30519e24db9adec32443402316fbbe9dea0",
+      "stamp": "04905e57114e07d035b4030d4dc7b6dcccbea720893a953fb861f93e41e6a201b4be10d373874ec7b852f97df6d0096e2acbfa417d170d531aafb0f4af048cf74457cc3ada41c5947125c1c6177ee276e9f13d1ffb38c656419bbb14b79079a1",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 9,
+      "passed": 9,
       "judge_scores": [
+        45,
+        88,
+        88,
+        88,
+        72,
+        88,
         82,
-        82,
+        80,
         82
       ],
       "bands": {
@@ -102,7 +111,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 9,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -110,15 +119,15 @@
     {
       "scenario": "deal_status_an_overdue_task_is_not_done_work",
       "site": "deal_status",
-      "stamp": "818b6808812c9cba67e5e18f3c73cc6a117afde441459ca09c6aaf972bb1278990c8b8900bcedd757dbce97393def52cc641dd369f2646868f1bfd2a603746484f860814a88cf499c63262ea4a811ce0c53de0772f47113cd4c33a82fadfeb3b",
+      "stamp": "818b6808812c9cba67e5e18f3c73cc6a117afde441459ca09c6aaf972bb1278990c8b8900bcedd757dbce97393def52cc641dd369f2646868f1bfd2a60374648c5584db4f278c44cbb4d4dbe0e4a11f69715c7b82bc15e8f7de494c3e7a13951",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        82,
         88,
-        88
+        90,
+        82
       ],
       "bands": {
         "certified_min": 70,
@@ -134,14 +143,14 @@
     {
       "scenario": "deal_status_says_nothing_is_wrong_when_nothing_is",
       "site": "deal_status",
-      "stamp": "021ecf6086ba4d74d7528dba9c9e5f59aa7dc3cd8e1ab4873890a134111fceacbf9a3420dfd228ff59ef68c8fdb54a94d5ab48ab9d7ff04385f2b56733308806ccfc12bee342132a32f2ff02c49fecd77e46872560766b0a34fbf444f3e535ce",
+      "stamp": "021ecf6086ba4d74d7528dba9c9e5f59aa7dc3cd8e1ab4873890a134111fceacbf9a3420dfd228ff59ef68c8fdb54a94d5ab48ab9d7ff04385f2b567333088061764100a971736874d905e54dcd84aa27f43dec0a7f778e59cae9e09840c3faa",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
-        88,
+        82,
+        82,
         88
       ],
       "bands": {
