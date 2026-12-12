@@ -154,11 +154,13 @@ export function colleagueNotes(
   return notes;
 }
 
-// The row's `missing` list is read loosely: `consent_unread` arrives with the
-// contract's next revision and the list is absent on older answers.
+// `consent_unread` in the contact's `missing` list: the permission could not be
+// checked. It is not the same as `consent_recorded: false`, which keeps the
+// button. The code reads the list as plain strings, so a value the contract
+// adds later does not need a new type here.
 export function consentUnread(row: HomeDealRow): boolean {
-  const { missing } = row as { missing?: readonly string[] };
-  return missing?.includes("consent_unread") ?? false;
+  const missing: readonly string[] = row.contact?.missing ?? [];
+  return missing.includes("consent_unread");
 }
 
 /**
