@@ -275,11 +275,18 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithContactEmployers(newContactsStore(db)).
 		WithMeetingOrganizers(activities.NewStore(db)).WithMeetingRooms(activities.NewStore(db)).
 		// Cached cards keep queue reads from starting model work.
-		WithDealMoves(attentionDealMoves{cards: newDealStatusService(pool, now).WithManagerStandings(managermove.Standings(newForecastStore(db), installedRbacObjects()))}).
+		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).
 		WithDealStandings(attentionDealStandings{cards: cards}).
 		WithBaseMoney(AttentionBaseMoney{Pool: pool}).
 		WithWeeklyPlans(attentionWeeklyPlan{store: WeeklyPlanStore(pool), pool: pool}).WithNamedTeams(newTeammatesSeam(pool)).WithTeammates(newTeammatesSeam(pool)).WithFormerTeammates(newTeammatesSeam(pool)).
 		WithOverdueLoad(attentionOverdue{store: activities.NewStore(db)})
+}
+
+// newDealMovesStatusService is the deal status service with the manager
+// standings Home's deal moves read, shared by the feed and the Home bench.
+func newDealMovesStatusService(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
+	return newDealStatusService(pool, now).
+		WithManagerStandings(managermove.Standings(newForecastStore(InstallationDB(pool)), installedRbacObjects()))
 }
 
 // attentionZone binds the feed's day boundary to the installation's timezone,

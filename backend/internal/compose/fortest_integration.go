@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/loopfault"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -100,4 +101,10 @@ func WithRunnerReadFailureForTest(fail loopfault.Failure) RunnerOption {
 // runs, for a test that works a job through River's test worker.
 func InstallationBindingForTest(pool *pgxpool.Pool) *jobs.WorkerBindingPlugin {
 	return jobs.WorkerBinding(installationBinding(pool))
+}
+
+// DealStatusForHomeReadCost is the deal status service as Home's deal moves
+// read it, so the home-read-cost bench times the production wiring.
+func DealStatusForHomeReadCost(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
+	return newDealMovesStatusService(pool, now)
 }
