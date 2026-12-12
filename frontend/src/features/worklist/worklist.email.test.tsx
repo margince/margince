@@ -313,7 +313,9 @@ describe("a promise read out of a message nobody answered", () => {
     const promised = await promiseRow();
 
     await userEvent.click(
-      promised.getByRole("button", { name: /draft follow-up/i }),
+      await promised.findByRole("button", {
+        name: en["worklist.verb.draft_follow_up_now"],
+      }),
     );
     await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
     await waitFor(() =>

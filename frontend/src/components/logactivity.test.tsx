@@ -669,11 +669,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     // The label swaps once checked — pasting is a transcript, not "details".
     expect(screen.queryByLabelText("Details")).toBeNull();
@@ -704,11 +704,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     await userEvent.type(screen.getByLabelText("Subject *"), "Kickoff call");
     // fireEvent rather than userEvent.type: a leading space/newline is
@@ -732,11 +732,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     const file = new File(["Anna: hello from a file"], "meeting.txt", {
       type: "text/plain",
@@ -757,11 +757,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     const file = new File(
       ["WEBVTT\n\n00:00.000 --> 00:01.000\nhi"],
@@ -795,11 +795,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     const file = new File(["Anna: hello"], "meeting.txt", {
       type: "text/plain",
@@ -866,11 +866,11 @@ describe("the Details field", () => {
     render(<LogActivityAction entityType="deal" entityId="d1" openOnMount />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
 
     expect(screen.getByLabelText("Transcript").tagName).toBe("TEXTAREA");

@@ -158,7 +158,7 @@ describe("logging an activity", () => {
     await user.click(await addTaskRow(header));
     const dialog = await screen.findByRole("dialog", { name: "Add task" });
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Subject" }),
+      await within(dialog).findByRole("textbox", { name: "Subject" }),
       "Send the renewal quote",
     );
     await user.click(within(dialog).getByRole("button", { name: "Add task" }));
@@ -220,10 +220,12 @@ describe("logging an activity", () => {
       }),
     );
     const dialog = await screen.findByRole("dialog", { name: en["log.title"] });
-    await user.click(within(dialog).getByRole("combobox", { name: "Type" }));
+    await user.click(
+      await within(dialog).findByRole("combobox", { name: "Type" }),
+    );
     await user.click(await screen.findByRole("option", { name: "Meeting" }));
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Subject" }),
+      await within(dialog).findByRole("textbox", { name: "Subject" }),
       "Coffee at the fair",
     );
     await user.click(within(dialog).getByRole("button", { name: "Log" }));
@@ -271,7 +273,7 @@ describe("logging an activity", () => {
     );
     const dialog = await screen.findByRole("dialog", { name: "Add task" });
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Subject" }),
+      await within(dialog).findByRole("textbox", { name: "Subject" }),
       "Chase the signed order",
     );
     await user.click(within(dialog).getByRole("button", { name: "Add task" }));
@@ -359,13 +361,14 @@ describe("logging a call started on the page", () => {
 
     const [number] = await screen.findAllByRole("link", { name: NUMBER });
     expect(pressDial(number)).toBe(true);
-    const dialog = screen.getByRole("dialog", { name: en["log.title"] });
+    const dialog = await screen.findByRole("dialog", { name: en["log.title"] });
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(
-      within(dialog).getByRole("combobox", { name: "Type" }).textContent,
+      (await within(dialog).findByRole("combobox", { name: "Type" }))
+        .textContent,
     ).toContain("Call");
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Subject" }),
+      await within(dialog).findByRole("textbox", { name: "Subject" }),
       "Agreed the depot dates",
     );
     await user.click(within(dialog).getByRole("button", { name: "Log" }));
