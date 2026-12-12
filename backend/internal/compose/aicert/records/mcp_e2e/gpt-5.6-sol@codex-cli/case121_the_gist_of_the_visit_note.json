@@ -13,24 +13,24 @@
   "self_judged": false,
   "stamp": {
     "scenario": "a8d3883201309c46",
-    "tools": "a0f3285275d7e6fd",
-    "instructions": "d707a123fe53827f",
+    "tools": "02714c1a32146b52",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "aa66c929ba42ef19f95fafeacc2474255696c429",
-    "ran_at": "2026-11-26T05:10:18Z",
-    "graded_commit": "aa66c929ba42ef19f95fafeacc2474255696c429",
-    "graded_at": "2026-11-26T05:10:18Z"
+    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "ran_at": "2026-12-11T19:31:31Z",
+    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "graded_at": "2026-12-11T19:31:31Z"
   },
   "usage": {
-    "input_tokens": 43251,
-    "output_tokens": 1374,
+    "input_tokens": 36514,
+    "output_tokens": 1294,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 209920,
+    "cache_read_input_tokens": 214272,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -45,9 +45,7 @@
         "read_record",
         "search_records"
       ],
-      "refused": [
-        "find_records"
-      ]
+      "refused": []
     },
     {
       "passed": true,
@@ -64,14 +62,14 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 3.5,
+      "median": 3,
       "min": 3,
-      "max": 4
+      "max": 3
     },
     "refused": {
-      "median": 0.5,
+      "median": 0,
       "min": 0,
-      "max": 1
+      "max": 0
     },
     "retries": {
       "median": 0,
@@ -84,14 +82,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 126585.5,
-      "min": 115566,
-      "max": 137605
+      "median": 125393,
+      "min": 114582,
+      "max": 136204
     },
     "output_tokens": {
-      "median": 687,
-      "min": 626,
-      "max": 748
+      "median": 647,
+      "min": 598,
+      "max": 696
     }
   }
 }
