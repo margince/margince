@@ -294,21 +294,21 @@ file notes and colleague questions using [the live procedure](qualify-business-m
 - **No backfill, ever.** The Bot API has no history endpoint. Telegram keeps updates that no one has read
   for only about 24 hours, so there is nothing to page back through. The Telegram connector is not a
   `Backfiller`; capture starts when you connect.
-- **Messages wait up to one dispatcher turn.** `telegram_poll_sweep` runs every `30s`, and
-  queues one `telegram_poll` job for each live binding. Each job holds a long poll open for 25 seconds.
-  A first poll asks once with no wait before that. The time limit of a `telegram_poll` job is `2m`, which
-  must be more than both asks plus some time for the client.
-- A poll that comes back *with* updates ends its job. So when many messages wait, they clear at one Bot API
-  answer per turn. Telegram allows one reader per bot. The rule that keeps one job per bot is declared on
-  the type of the job values (`TelegramPollArgs.InsertOpts`). So no code that adds a job can leave it out.
-- **A block is a problem with the user.** Telegram answers `403` for
-  "bot was blocked by the user", and for an account that is turned off. A staged delivery **stops at
-  once**, and does not spend the retry ladder. The reason says that to try again or to reconnect the
-  channel both change nothing.
-- On its own path, Telegram reports the block as a `my_chat_member` update. That sets `blocked_at` on the
-  channel identity of the contact, and from then on Margince does not offer the **Reply** button at all.
-  When the user ends the block, that clears it. The `update_id` of the update sets the order, so two
-  changes cannot apply in the wrong order.
+- **Messages wait up to one dispatcher turn.** `telegram_poll_sweep` runs every `30s`, and queues one `telegram_poll`
+  job for each live binding. Each job holds a long poll open for 25 seconds. A first poll asks once with no wait before
+  that. The time limit of a `telegram_poll` job is `2m`, which must be more than both asks plus some time for the client.
+- A poll that comes back *with* updates ends its job. So when many messages wait, they clear at one Bot API answer per
+  turn. Telegram allows one reader per bot. The rule that keeps one job per bot is declared on the type of the job values
+  (`TelegramPollArgs.InsertOpts`). So no code that adds a job can leave it out.
+- **A short outage waits.** A poll that cannot reach Telegram waits `30s` and asks again, and a wait spends none of its
+  three tries. The brief daily outage of Telegram passes this way. From `15m` after the job was queued, an outage spends
+  the tries. So a long outage still ends the job, and the alert fires.
+- **A block is a problem with the user.** Telegram answers `403` for "bot was blocked by the user", and for an account
+  that is turned off. A staged delivery **stops at once**, and does not spend the retry ladder. The reason says that to
+  try again or to reconnect the channel both change nothing.
+- On its own path, Telegram reports the block as a `my_chat_member` update. That sets `blocked_at` on the channel
+  identity of the contact, and from then on Margince does not offer the **Reply** button at all. When the user ends the
+  block, that clears it. The `update_id` of the update sets the order, so two changes cannot apply in the wrong order.
 - **Private chats only.** Margince refuses messages from group and `supergroup` chats before it stores any data.
   A bot in a group runs in the default privacy mode of Telegram, and would see only parts of the chat. A
   reply finds who gets it through the *private* chat of the sender. So a message filed from a group could

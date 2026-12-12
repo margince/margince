@@ -26,9 +26,12 @@ import (
 	"time"
 
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -276,6 +279,53 @@ func TestAThrottledPollWaitsTheIntervalTelegramNamed(t *testing.T) {
 	}
 	if len(api.cleared) != 0 {
 		t.Errorf("a throttle cleared %d webhook(s) — a rate limit says nothing about a registration", len(api.cleared))
+	}
+}
+
+// Telegram's short daily outage answers each poll with a 502 for about a
+// minute. A snooze is not an attempt, so the poll waits it out and spends none
+// of its three. Retried at once, it spent all three in half a minute.
+func TestAPollWaitsOutATelegramOutageWithoutSpendingAnAttempt(t *testing.T) {
+	now := clocktest.Now(t)
+	w := newTelegramPollWorker(nil, nil, &clearRecordingAPI{}, nil, quietTestLogger())
+	w.now = func() time.Time { return now }
+	outage := fmt.Errorf("telegram: getUpdates: upstream status 502: %w", telegram.ErrUnreachable)
+	job := &river.Job[TelegramPollArgs]{JobRow: &rivertype.JobRow{CreatedAt: now.Add(-time.Minute)}}
+
+	err := jobs.FaultContext(context.Background(), w.pollFailed(context.Background(), job, capture.ChannelPollTarget{ID: ids.NewV7()}, "1:x", outage))
+
+	var snooze *river.JobSnoozeError
+	if !errors.As(err, &snooze) {
+		t.Fatalf("a poll that met an outage returned %v, want a River snooze", err)
+	}
+	if snooze.Duration != telegramOutageSnoozeWait {
+		t.Errorf("snoozed for %s, want %s", snooze.Duration, telegramOutageSnoozeWait)
+	}
+}
+
+// An outage that outlives the window fails as before, so a real one still
+// raises the discard alert. A refusal that is not an outage never snoozes.
+func TestOnlyAYoungOutageSnoozesAPoll(t *testing.T) {
+	now := clocktest.Now(t)
+	outage := fmt.Errorf("telegram: getUpdates: %w", telegram.ErrUnreachable)
+	cases := []struct {
+		name       string
+		err        error
+		enqueuedAt time.Time
+		want       bool
+	}{
+		{"a fresh outage", outage, now, true},
+		{"an outage at the window's edge", outage, now.Add(-telegramOutageSnoozeWindow), true},
+		{"an outage past the window", outage, now.Add(-telegramOutageSnoozeWindow - time.Second), false},
+		{"a rejected token", telegram.ErrTokenRejected, now, false},
+		{"a rival consumer", telegram.ErrWebhookActive, now, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, got := telegramOutageSnooze(tc.err, tc.enqueuedAt, now); got != tc.want {
+				t.Errorf("snooze = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
 
