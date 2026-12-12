@@ -91,7 +91,7 @@ func (d decoder) refs(msg *zalo.Message) []chatedge.MediaRef {
 			continue
 		}
 		refs = append(refs, chatedge.MediaRef{
-			Ordinal: i + 1, Name: a.Name,
+			Ordinal: i + 1, Name: a.Name, Kind: a.Type,
 			Download: func(ctx context.Context, _ ids.UUID, limit int64) ([]byte, error) {
 				data, err := d.client.Download(ctx, a, limit)
 				err = refusal(err)

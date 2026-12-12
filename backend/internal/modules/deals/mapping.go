@@ -76,12 +76,19 @@ func advanceDealInput(req crmcontracts.AdvanceDealRequest, ifVersion *int64) (Ad
 		return AdvanceDealInput{}, err
 	}
 	in := AdvanceDealInput{
+		BillingMonths: req.BillingMonths, ConfirmedBillingTotalMinor: req.ConfirmedBillingTotalMinor,
 		ReferencesFromRequest:    true,
 		ToStageID:                pathID[ids.StageKind](req.ToStageId),
 		LostReason:               req.LostReason,
 		LostReasonCode:           req.LostReasonCode,
 		IfVersion:                ifVersion,
 		WonWithoutContractDetail: req.WonWithoutContractDetail,
+	}
+	if req.WorkStartsOn != nil {
+		in.WorkStartsOn = &req.WorkStartsOn.Time
+	}
+	if req.BillingModel != nil {
+		in.BillingModel = new(string(*req.BillingModel))
 	}
 	if req.WonWithoutContractReason != nil {
 		reason := string(*req.WonWithoutContractReason)
@@ -204,6 +211,9 @@ func dealCreateInputAdmitting(req crmcontracts.CreateDealRequest, importer bool)
 		in.Priority = &priority
 	}
 	in.AcquisitionSource = req.AcquisitionSource
+	if req.WorkStartsOn != nil {
+		in.WorkStartsOn = &req.WorkStartsOn.Time
+	}
 	if req.ExpectedCloseDate != nil {
 		in.ExpectedClose = &req.ExpectedCloseDate.Time
 	}
@@ -228,6 +238,7 @@ func refuseClosingFields(req crmcontracts.UpdateDealRequest) error {
 
 func dealUpdateInput(req crmcontracts.UpdateDealRequest, ifVersion *int64) UpdateDealInput {
 	in := UpdateDealInput{
+		BillingMonths: req.BillingMonths, ConfirmedBillingTotalMinor: req.ConfirmedBillingTotalMinor,
 		Name:             req.Name,
 		AmountMinor:      req.AmountMinor,
 		ExpectedArrMinor: req.ExpectedArrMinor,
@@ -239,9 +250,16 @@ func dealUpdateInput(req crmcontracts.UpdateDealRequest, ifVersion *int64) Updat
 		IfVersion:        ifVersion,
 		CustomFields:     req.AdditionalProperties,
 	}
+	if req.BillingModel != nil {
+		model := string(*req.BillingModel)
+		in.BillingModel = &model
+	}
 	if req.PartnerAttribution != nil {
 		attribution := string(*req.PartnerAttribution)
 		in.PartnerAttribution = &attribution
+	}
+	if req.WorkStartsOn != nil {
+		in.WorkStartsOn = &req.WorkStartsOn.Time
 	}
 	if req.ExpectedCloseDate != nil {
 		in.ExpectedClose = &req.ExpectedCloseDate.Time

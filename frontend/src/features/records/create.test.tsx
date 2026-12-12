@@ -523,7 +523,7 @@ describe("deal create flow", () => {
     ).toEqual(["Qualify"]);
     await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("Deal name *"), "Neuer Deal");
-    await userEvent.type(inForm().getByLabelText("Value"), "480");
+    await userEvent.type(inForm().getByLabelText(en["deals.amount"]), "480");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(window.location.hash).toBe("#/deals/d-new"));
     const post = captured.find((entry) => entry.key === "POST /deals");

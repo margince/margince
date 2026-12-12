@@ -27,9 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// A meeting outcome row offers `cancel` only where the cancel is accepted. A
-// live invitation refuses it, as does one whose guest left a shared meeting by
-// erasure; a canceled one no longer holds the meeting.
+// Past meeting outcomes remain writable while an invitation owns their timing.
 func TestAMeetingOutcomeRowOffersCancelOnlyWhereTheWriteIsAccepted(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -98,11 +96,16 @@ func TestAMeetingOutcomeRowOffersCancelOnlyWhereTheWriteIsAccepted(t *testing.T)
 		if offered == refused {
 			t.Errorf("%s: the row offers cancel = %v while the write is refused = %v", name, offered, refused)
 		}
-		if managed := stamped.CalendarManaged != nil && *stamped.CalendarManaged; managed != refused {
-			t.Errorf("%s: the read stamps calendar_managed = %v while the cancel is refused = %v", name, managed, refused)
+		wantManaged := meeting == confirmed || meeting == shared
+		if managed := stamped.CalendarManaged != nil && *stamped.CalendarManaged; managed != wantManaged {
+			t.Errorf("%s: calendar_managed = %v, want %v", name, managed, wantManaged)
+		}
+		if !offered || err != nil {
+			t.Errorf("%s: past cancellation offered=%v, error=%v", name, offered, err)
 		}
 	}
-	assertAHeldInvitedMeetingMovedAheadIsCalendarManaged(reader, t, e, confirmed)
+	held := inviting.invite(t, customer("Held guest"), monday(16))
+	assertAHeldInvitedMeetingMovedAheadIsCalendarManaged(reader, t, e, held)
 }
 
 // The invitation owns the start, so moving a held invited meeting ahead is

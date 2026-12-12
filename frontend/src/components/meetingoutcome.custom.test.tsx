@@ -13,7 +13,7 @@ import {
   jsonResponse,
   meRoute,
 } from "../testing/story-utils";
-import { MeetingOutcome } from "./meetingoutcome";
+import { EditHeldMeeting } from "./meetingoutcome";
 
 type CustomField = components["schemas"]["CustomField"];
 
@@ -80,6 +80,7 @@ it("prefills the meeting's fields and sends only the one the reader edited", asy
         version: 7,
         writable: true,
         offers_email: false,
+        is_done: false,
         source: "manual",
         captured_by: "human:u1",
         cf_visit_report: "Saw the new line",
@@ -94,16 +95,28 @@ it("prefills the meeting's fields and sends only the one the reader edited", asy
   const user = userEvent.setup();
   renderWithQueryClient(
     <ToastProvider>
-      <MeetingOutcome
-        id={MEETING_ID}
-        version={7}
-        title="Site visit"
+      <EditHeldMeeting
+        activity={{
+          id: MEETING_ID,
+          kind: "meeting",
+          occurred_precision: "instant",
+          subject: "Site visit",
+          occurred_at: "2026-07-06T09:00:00Z",
+          meeting_status: "held",
+          writable: true,
+          offers_email: false,
+          is_done: false,
+          source: "manual",
+          captured_by: "human:u1",
+          created_at: "2026-07-06T09:00:00Z",
+          updated_at: "2026-07-06T09:00:00Z",
+          version: 7,
+        }}
         invalidateKeys={[]}
-        cancellable
       />
     </ToastProvider>,
   );
-  await user.click(screen.getByRole("button", { name: /Add notes/ }));
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
   const report = await screen.findByRole("textbox", { name: "Visit report" });
   expect(report).toHaveProperty("value", "Saw the new line");
   expect(

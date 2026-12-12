@@ -32,6 +32,7 @@ import (
 //nolint:goconst // wire field names against column names, each its own vocabulary — see clearableContactColumns
 func clearableDealColumns(current crmcontracts.Deal) map[string]storekit.Clearable {
 	return map[string]storekit.Clearable{
+		"work_starts_on":      {Column: "work_starts_on", Current: current.WorkStartsOn},
 		"expected_close_date": {Column: "expected_close_date", Current: current.ExpectedCloseDate},
 		"wait_until":          {Column: "wait_until", Current: current.WaitUntil},
 		"owner_id":            {Column: ownerColumn, Current: current.OwnerId},

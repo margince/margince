@@ -13,6 +13,7 @@ import {
   outboundState,
   troubleReason,
 } from "./emailentry";
+import { isFilePlaceholder, MessageFiles } from "./messagefiles";
 import { type ContactOn, withWhom } from "./participants";
 import { type Visibility, VisibilityBadge } from "./visibility";
 import "./composed.css";
@@ -99,17 +100,13 @@ function threadParticipants(
   return withWhom([...names], t, locale);
 }
 
-// The lead of a message in a thread: who, and what they did. An inbound
-// message is their word and carries their name. An outbound one is ours, and
-// says "we" unless the reader logged it themselves. A captured mail names
-// the other side, not which seat sent it. So "you" on a colleague's mail
-// would be a claim the row cannot make.
 // Our message's verb per delivery state, named and bare. A withheld row keeps
 // the verb it had, because it says nothing about the send at all.
 const THREAD_OUTBOUND: Record<
   OutboundState,
   readonly [MessageKey, MessageKey]
 > = {
+  sent_by_hand: ["timeline.thread.sentByHandTo", "timeline.thread.sentByHand"],
   pending: ["timeline.thread.sendingTo", "timeline.thread.sending"],
   sent: ["timeline.thread.sentTo", "timeline.thread.sent"],
   parked: ["timeline.thread.notSentTo", "timeline.thread.notSent"],
@@ -127,6 +124,10 @@ function deliveryOf(entry: TimelineEntry) {
   return entry.emailSummary?.delivery ?? entry.messageDelivery ?? undefined;
 }
 
+// The lead of a message in a thread: who, and what they did. Inbound carries
+// their name. Outbound is ours and says "we" unless the reader logged it
+// themselves. A captured mail names the other side, not which seat sent it.
+// So "you" on a colleague's mail would be a claim the row cannot make.
 function messageLead(
   entry: TimelineEntry,
   t: ReturnType<typeof useT>,
@@ -210,9 +211,8 @@ function MessageMark({ entry }: Readonly<{ entry: TimelineEntry }>) {
   );
 }
 
-// What a message in a thread says. A mail with the server's summary draws it
-// through EmailWords, where the withheld rule lives; anything else draws its
-// body through the chronicle's TimelineBody.
+// A mail with the server's summary draws through EmailWords, where the
+// withheld rule lives; any other message draws its body through TimelineBody.
 function MessageWords({
   entry,
   t,
@@ -223,7 +223,12 @@ function MessageWords({
   if (entry.emailSummary) {
     return <EmailWords summary={entry.emailSummary} />;
   }
-  return entry.body ? <TimelineBody entry={entry} body={entry.body} /> : null;
+  // Beside the file it carried, the kind in brackets would say nothing.
+  const namesItsFile =
+    entry.messageFiles?.length && isFilePlaceholder(entry.body ?? "");
+  return entry.body && !namesItsFile ? (
+    <TimelineBody entry={entry} body={entry.body} />
+  ) : null;
 }
 
 /**
@@ -300,6 +305,9 @@ function ThreadMessage({
         </span>
         {trouble && <DeliveryTrouble reason={trouble} />}
         {showWords && <MessageWords entry={entry} t={t} />}
+        {!entry.withheld && entry.messageFiles?.length ? (
+          <MessageFiles files={entry.messageFiles} />
+        ) : null}
       </span>
       <span id={dateId} className="tl-msg-when t-num">
         {when}

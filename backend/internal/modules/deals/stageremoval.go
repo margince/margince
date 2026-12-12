@@ -141,6 +141,9 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 		if _, err := storekit.LockRow(ctx, tx, "stage", id.UUID, storekit.LiveOnly); err != nil {
 			return err
 		}
+		if err := refuseBillingStageRemoval(ctx, tx, id); err != nil {
+			return err
+		}
 		if err := refuseUnremovableStage(ctx, tx, id, ifVersion); err != nil {
 			return err
 		}

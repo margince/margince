@@ -29,6 +29,7 @@ export function DocumentTile({
   meta,
   lapsed = false,
   layout = "tile",
+  picture,
   body,
   children,
 }: Readonly<{
@@ -48,6 +49,8 @@ export function DocumentTile({
   lapsed?: boolean;
   /** A tile in a gallery, or a row in a list with the stage as its lead. */
   layout?: "tile" | "row";
+  /** A picture's address: the stage shows the picture in place of a page. */
+  picture?: string;
   /** Under the facts, inside the tile's body. */
   body?: ReactNode;
   /** Under the body, each section behind its own hairline. */
@@ -66,15 +69,24 @@ export function DocumentTile({
       aria-label={title}
     >
       <div className="board-doc-stage">
-        {/* A shape, not a rendering: the bytes are never fetched to draw a
-            thumbnail, so the shape promises no page one. */}
-        <span className="board-doc-page" aria-hidden>
-          <span className="board-doc-page-line board-doc-page-head" />
-          <span className="board-doc-page-line" />
-          <span className="board-doc-page-line board-doc-page-short" />
-          <span className="board-doc-page-line" />
-          <span className="board-doc-page-line board-doc-page-short" />
-        </span>
+        {picture ? (
+          <img
+            className="board-doc-picture"
+            src={picture}
+            alt=""
+            loading="lazy"
+          />
+        ) : (
+          // A shape, not a rendering: a document's bytes are never fetched to
+          // draw a thumbnail, so the shape promises no page one.
+          <span className="board-doc-page" aria-hidden>
+            <span className="board-doc-page-line board-doc-page-head" />
+            <span className="board-doc-page-line" />
+            <span className="board-doc-page-line board-doc-page-short" />
+            <span className="board-doc-page-line" />
+            <span className="board-doc-page-line board-doc-page-short" />
+          </span>
+        )}
         {kind ? (
           <span className="board-doc-kind file-chip-kind" aria-hidden>
             {kind}

@@ -197,7 +197,7 @@ func sharedActivityDeals(ctx context.Context, contactPos int, arg func(any) int)
 			JOIN activity_link on_deal ON on_deal.activity_id = on_contact.activity_id AND on_deal.entity_type = 'deal'
 			JOIN activity a ON a.id = on_contact.activity_id
 			WHERE on_contact.contact_id = $%d AND a.archived_at IS NULL
-			  AND (a.kind = 'task' OR (a.kind = 'meeting' AND a.meeting_status IS DISTINCT FROM 'canceled'))
+			  AND (a.kind = 'task' OR (a.kind = 'meeting' AND coalesce(a.meeting_status,'') NOT IN ('canceled','no_show','rescheduled')))
 			  AND (%s)`, contactPos, scope), nil
 }
 

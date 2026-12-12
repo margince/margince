@@ -68,9 +68,7 @@ kinds:
     destination: today
     owner: [named, nobody]
     personal: false
-    # An attendee who may not change the meeting leaves the question to the
-    # organizer with Done.
-    done_in_place: true
+    done_in_place: false
   task:
     category: tasks
     destination: today
@@ -194,6 +192,12 @@ kinds:
     done_in_place: true
   # Only the colleague whose mail raised the domain can say whether the company
   # should exist.
+  recipient_suggestion:
+    category: decisions
+    destination: review
+    owner: [the_reader]
+    personal: true
+    done_in_place: true
   domain_question:
     category: decisions
     destination: review

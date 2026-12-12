@@ -210,7 +210,9 @@ export function ComposeFoot({
         <div className="compose-foot-marks" ref={marksRef} />
         <span className="t-caption compose-foot-status" role="status">
           {scheduled
-            ? t("compose.willGoOut", { when: scheduled })
+            ? t(editing ? "compose.scheduleGoesOut" : "compose.notScheduled", {
+                when: scheduled,
+              })
             : savedDraftStatus(savedDraft, t)}
         </span>
         {savedDraft.enabled && (

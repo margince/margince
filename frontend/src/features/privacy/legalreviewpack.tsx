@@ -25,7 +25,7 @@ import {
 } from "../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { attachmentTitle } from "../../lib/attachmentlink";
+import { attachmentHref, attachmentTitle } from "../../lib/attachmentlink";
 import { useTaskDueClocks } from "../../lib/companyzone";
 import { CONTRACT_STATUS_LABEL } from "../../lib/contractstatus";
 import { labelFor } from "../../lib/labelfor";
@@ -291,7 +291,7 @@ function PackDocuments({ packet }: Readonly<{ packet: Packet }>) {
             <span className="meta-row-entry">
               {doc.available ? (
                 <FileChip
-                  href={`/v1/attachments/${doc.attachment_id}`}
+                  href={attachmentHref(doc.attachment_id)}
                   filename={attachmentTitle(doc)}
                   size={
                     doc.byte_size == null

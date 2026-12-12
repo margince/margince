@@ -219,7 +219,7 @@ func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]
 	// The version travels because archivePipeline takes an If-Match. A guard
 	// whose value no response carries can only be satisfied by omitting it.
 	rows, err := tx.Query(ctx,
-		`SELECT id, name, is_default, position, created_at, updated_at, archived_at, version
+		`SELECT id, name, is_default, position, created_at, updated_at, archived_at, version, billing_asked_from_stage_id
 		 FROM pipeline WHERE `+where+` ORDER BY position, created_at`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read pipelines: %w", err)
@@ -230,7 +230,7 @@ func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]
 		var p crmcontracts.Pipeline
 		var pid ids.UUID
 		var version crmcontracts.RowVersion
-		if err := rows.Scan(&pid, &p.Name, &p.IsDefault, &p.Position, &p.CreatedAt, &p.UpdatedAt, &p.ArchivedAt, &version); err != nil {
+		if err := rows.Scan(&pid, &p.Name, &p.IsDefault, &p.Position, &p.CreatedAt, &p.UpdatedAt, &p.ArchivedAt, &version, &p.BillingAskedFromStageId); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("scan pipeline: %w", err)
 		}

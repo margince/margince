@@ -27,6 +27,6 @@ func CurrentCommitmentClause(source, locator, due string, asOf time.Time, arg fu
  AND evidence.archived_at IS NULL AND %s
  AND `+MailBodyCompleteSQL("evidence")+`
  AND EXISTS (SELECT 1 FROM activity origin WHERE origin.id = admitted.source_activity_id AND `+MailBodyCompleteSQL("origin")+`)
- AND (evidence.kind <> 'meeting' OR evidence.meeting_status IS DISTINCT FROM 'canceled')
+ AND (evidence.kind <> 'meeting' OR coalesce(evidence.meeting_status, '') NOT IN ('canceled', 'no_show', 'rescheduled'))
  AND (%s OR %s >= $%d))`, source, locator, happened, occurredday.FromSQL("evidence", fmt.Sprintf("$%d", cutoff)), due, cutoff)
 }

@@ -156,8 +156,10 @@ test("AC-create-2: the palette's New-deal action opens the create form; only ope
   await stageSelect.click();
   await expect(page.locator('[role="listbox"]')).toHaveCount(0);
   await page.getByLabel("Deal-Name").fill("Neuer Deal");
-  // By role: getByLabel("Wert") matches any label containing the word.
-  await page.getByRole("textbox", { name: "Wert" }).fill("480");
+  await page
+    .getByRole("dialog")
+    .getByRole("textbox", { name: de["deals.amount"], exact: true })
+    .fill("480");
   await page.getByRole("button", { name: "Erstellen" }).click();
   await expect(page).toHaveURL(/#\/deals\/d-new$/);
 });

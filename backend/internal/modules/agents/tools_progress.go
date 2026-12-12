@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -119,8 +120,9 @@ func (t progressDeal) Handle(ctx context.Context, in json.RawMessage) (json.RawM
 		LostReasonCode:           args.LostReasonCode,
 		WonWithoutContractReason: args.WonWithoutContractReason,
 		WonWithoutContractDetail: args.WonWithoutContractDetail,
-		Source:                   ToolSource,
-		IfVersion:                pin,
+		WorkStartsOn:             storekit.PlainDate(args.WorkStartsOn), BillingMonths: args.BillingMonths, BillingModel: args.BillingModel, ConfirmedBillingTotalMinor: args.ConfirmedBillingTotalMinor,
+		Source:    ToolSource,
+		IfVersion: pin,
 	})
 	if err != nil {
 		return nil, err

@@ -12,12 +12,15 @@
 // perform — so the row no longer guesses that from `captured_by`.
 
 import { type ReactNode, useState } from "react";
-
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { ifMatch, requireVersion } from "../../api/version";
 import { ArchiveAction } from "../../components/archive";
-import { RecordMeetingOutcome } from "../../components/meetingoutcome";
+import { HandSentDelivery } from "../../components/handsentdelivery";
+import {
+  EditHeldMeeting,
+  RecordMeetingOutcome,
+} from "../../components/meetingoutcome";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
@@ -148,6 +151,10 @@ export function TimelineActions(props: RowVerbProps) {
   const compact = phone || touch;
   return (
     <>
+      <HandSentDelivery
+        activityId={activity.id}
+        delivery={activity.email_summary?.delivery}
+      />
       {!compact && <RowAnswerActions {...props} />}
       {entityType === "deal" && (
         <>
@@ -173,6 +180,10 @@ export function TimelineActions(props: RowVerbProps) {
           </MenuGroup>
         )}
         <MenuGroup>
+          <EditHeldMeeting
+            activity={activity}
+            invalidateKeys={entityTimelineKeys(entityType, entityId)}
+          />
           <RelinkAction
             activity={activity}
             entityType={entityType}

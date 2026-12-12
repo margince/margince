@@ -72,6 +72,18 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A deal turns overdue at the record zone's midnight: only a named zone ahead of UTC puts 23:30 UTC on the next calendar day, which tells the record's calendar from the runner's.",
   },
   {
+    file: "components/meetingoutcome.dates.test.tsx",
+    why: "The meeting date editor preserves a start across record zones and skipped calendar days.",
+  },
+  {
+    file: "testing/meetingoutcome.testkit.tsx",
+    why: "The shared meeting fixture pins a record zone for its date and time assertions.",
+  },
+  {
+    file: "features/mail/compose-saveddraft.restored.test.tsx",
+    why: "The restored draft retains the send-time zone its author chose.",
+  },
+  {
     file: "components/meetingsheld.test.tsx",
     why: "A day entry must read its own date for a viewer zone at UTC+14, where its stored noon is already the next day; only a named zone that far east tells that apart from the instant's day.",
   },

@@ -179,7 +179,10 @@ export function dealEditFields(
       maxLength: TEXT_LIMITS.label,
     },
     closedKeepsAmount(
-      amountField({ key: "amount", label: "create.amount" }, money),
+      amountField(
+        { key: "amount", label: "deals.amount", hint: t("deals.amountHint") },
+        money,
+      ),
       Boolean(opts.closed && opts.priced),
       t,
     ),
@@ -208,6 +211,11 @@ export function dealEditFields(
     }),
     ...(opts.closed ? [] : [winProbabilityField(t, opts.locale)]),
     dealCloseDate(t, opts.locale),
+    storableDay(
+      { key: "work_starts_on", label: "deals.workStarts", type: "date" },
+      t,
+      opts.locale,
+    ),
     storableDay(
       { key: "wait_until", label: "deal.waitUntil", type: "date" },
       t,

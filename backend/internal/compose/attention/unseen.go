@@ -69,6 +69,9 @@ func boundedSources(day crmcontracts.Attention) map[crmcontracts.WorklistItemSou
 		}
 		bounded[source] = len(*lane) >= bound
 	}
+	if day.RecipientSuggestions != nil {
+		bounded["recipient_suggestion"] = day.RecipientSuggestionsMoreAvailable != nil && *day.RecipientSuggestionsMoreAvailable
+	}
 	atCap("domain_question", day.DomainQuestions, DomainQuestionLimit)
 	// The health and receipt lanes share one bound.
 	atCap("failed_approval", day.DidNotRun, doneCap)
@@ -211,19 +214,20 @@ func sourceOfLane(lane crmcontracts.AttentionLanesOmitted) string {
 // laneRowSource lists the lanes whose rows carry a source spelt unlike the
 // lane. A lane absent here spells both alike, or puts no row on the queue.
 var laneRowSource = map[crmcontracts.AttentionLanesOmitted]crmcontracts.WorklistItemSource{
-	crmcontracts.AttentionLanesOmittedMeetings:           sourceMeeting,
-	crmcontracts.AttentionLanesOmittedMeetingsUnreported: sourceMeetingOutcome,
-	crmcontracts.AttentionLanesOmittedAtRisk:             sourceAtRisk,
-	crmcontracts.AttentionLanesOmittedThisMorning:        sourceBriefItem,
-	crmcontracts.AttentionLanesOmittedPlanned:            sourceTask,
-	crmcontracts.AttentionLanesOmittedCommitments:        sourceClaim,
-	crmcontracts.AttentionLanesOmittedNeedsYou:           crmcontracts.WorklistItemSourceApproval,
-	crmcontracts.AttentionLanesOmittedDidNotRun:          crmcontracts.WorklistItemSourceFailedApproval,
-	crmcontracts.AttentionLanesOmittedBounces:            crmcontracts.WorklistItemSourceBounce,
-	crmcontracts.AttentionLanesOmittedNotices:            crmcontracts.WorklistItemSource(sourceNotice),
-	crmcontracts.AttentionLanesOmittedAutomationHealth:   crmcontracts.WorklistItemSourceAutomationRun,
-	crmcontracts.AttentionLanesOmittedIntroductions:      crmcontracts.WorklistItemSourceIntroductionRequest,
-	crmcontracts.AttentionLanesOmittedDomainQuestions:    crmcontracts.WorklistItemSource(sourceDomainQuestion),
+	crmcontracts.AttentionLanesOmittedMeetings:             sourceMeeting,
+	crmcontracts.AttentionLanesOmittedMeetingsUnreported:   sourceMeetingOutcome,
+	crmcontracts.AttentionLanesOmittedAtRisk:               sourceAtRisk,
+	crmcontracts.AttentionLanesOmittedThisMorning:          sourceBriefItem,
+	crmcontracts.AttentionLanesOmittedPlanned:              sourceTask,
+	crmcontracts.AttentionLanesOmittedCommitments:          sourceClaim,
+	crmcontracts.AttentionLanesOmittedNeedsYou:             crmcontracts.WorklistItemSourceApproval,
+	crmcontracts.AttentionLanesOmittedDidNotRun:            crmcontracts.WorklistItemSourceFailedApproval,
+	crmcontracts.AttentionLanesOmittedBounces:              crmcontracts.WorklistItemSourceBounce,
+	crmcontracts.AttentionLanesOmittedNotices:              crmcontracts.WorklistItemSource(sourceNotice),
+	crmcontracts.AttentionLanesOmittedAutomationHealth:     crmcontracts.WorklistItemSourceAutomationRun,
+	crmcontracts.AttentionLanesOmittedIntroductions:        crmcontracts.WorklistItemSourceIntroductionRequest,
+	crmcontracts.AttentionLanesOmittedRecipientSuggestions: crmcontracts.WorklistItemSourceRecipientSuggestion,
+	crmcontracts.AttentionLanesOmittedDomainQuestions:      crmcontracts.WorklistItemSource(sourceDomainQuestion),
 }
 
 // laneDSR and laneNoticeCase are the lanes a reader without the privacy inbox

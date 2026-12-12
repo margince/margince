@@ -194,6 +194,9 @@ var queryEnumTable = map[string][]queryEnum{
 	"GET /v1/deals/{id}/offers": {
 		{Name: "status", Values: []string{"draft", "sent", "accepted", "rejected", "expired", "superseded"}, Array: false, Explode: true},
 	},
+	"GET /v1/deals/{id}/win-billing-preview": {
+		{Name: "billing_model", Values: []string{"one_time", "recurring"}, Array: false, Explode: true},
+	},
 	"GET /v1/dedupe/candidates": {
 		{Name: "entity_type", Values: []string{"contact", "company", "lead"}, Array: false, Explode: true},
 		{Name: "status", Values: []string{"open", "merged", "not_a_duplicate"}, Array: false, Explode: true},
@@ -221,6 +224,10 @@ var queryEnumTable = map[string][]queryEnum{
 	},
 	"GET /v1/forecast/movement": {
 		{Name: "reading", Values: []string{"open", "weighted", "evidence", "qualified_evidence", "qualified_weighted"}, Array: false, Explode: true},
+	},
+	"GET /v1/forecast/revenue-by-month": {
+		{Name: "format", Values: []string{"json", "csv"}, Array: false, Explode: true},
+		{Name: "scope_kind", Values: []string{"workspace", "team", "owner"}, Array: false, Explode: true},
 	},
 	"GET /v1/imports": {
 		{Name: "view", Values: []string{"history", "drafts"}, Array: false, Explode: true},
@@ -493,6 +500,10 @@ var queryMinimumTable = map[string][]queryMinimum{
 	},
 	"GET /v1/deals/{id}/offers": {
 		{Name: "limit", Minimum: 1},
+	},
+	"GET /v1/deals/{id}/win-billing-preview": {
+		{Name: "amount_minor", Minimum: 0},
+		{Name: "months", Minimum: 1},
 	},
 	"GET /v1/dedupe/candidates": {
 		{Name: "limit", Minimum: 1},

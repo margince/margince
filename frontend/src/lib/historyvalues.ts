@@ -259,6 +259,7 @@ const CALENDAR_DAY_FIELDS: ReadonlySet<string> = new Set([
   "started_at",
   "target_end_date",
   "wait_until",
+  "work_starts_on",
 ]);
 
 // An instant or a `format: date` column, dated as the record page dates it;

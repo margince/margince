@@ -112,7 +112,12 @@ export function DealCreateAction({
           maxLength: TEXT_LIMITS.label,
         },
         amountField(
-          { key: "amount", label: "create.amount", wireField: "amount_minor" },
+          {
+            key: "amount",
+            label: "deals.amount",
+            hint: t("deals.amountHint"),
+            wireField: "amount_minor",
+          },
           {
             currency: (values) => values.currency || leading[0],
             locale,
@@ -151,6 +156,7 @@ export function DealCreateAction({
           projectOwner,
         ),
         ...optionalFields,
+        { key: "work_starts_on", label: "deals.workStarts", type: "date" },
         {
           key: "expected_close_date",
           label: "create.expectedClose",

@@ -113,6 +113,9 @@ func SniffContentType(content []byte) string {
 		head = head[:sniffLen]
 	}
 	full := http.DetectContentType(head)
+	if full == sendableFallback && isADTS(head) {
+		return "audio/aac"
+	}
 	// DetectContentType appends a charset for text types. The column stores the
 	// media type, and the charset is not something a receipt reports on.
 	if base, _, err := mime.ParseMediaType(full); err == nil {
@@ -120,6 +123,34 @@ func SniffContentType(content []byte) string {
 	}
 	return full
 }
+
+// isADTS recognises raw AAC, the voice note format of chat networks, which the
+// standard sniffer does not know. A second frame header, when it falls inside
+// the head, must follow where the first one says it ends.
+func isADTS(head []byte) bool {
+	frameLen, ok := adtsFrameLength(head)
+	if !ok {
+		return false
+	}
+	if len(head)-frameLen < adtsHeaderLen {
+		return true
+	}
+	_, ok = adtsFrameLength(head[frameLen:])
+	return ok
+}
+
+// adtsFrameLength reads an ADTS header: the 12-bit sync word, layer 0, a known
+// sampling rate, and a frame at least as long as its own header.
+func adtsFrameLength(b []byte) (int, bool) {
+	const knownRates = 13
+	if len(b) < adtsHeaderLen || b[0] != 0xFF || b[1]&0xF6 != 0xF0 || int(b[2]>>2&0x0F) >= knownRates {
+		return 0, false
+	}
+	frameLen := int(b[3]&0x03)<<11 | int(b[4])<<3 | int(b[5]>>5)
+	return frameLen, frameLen >= adtsHeaderLen
+}
+
+const adtsHeaderLen = 7
 
 // sendableFallback is the type nobody can misread as something else. A part with
 // no usable type is guessed at, and a client that guesses wrong renders a PDF as

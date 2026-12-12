@@ -50,8 +50,11 @@ function mount(current = deal) {
   );
   return { ...view, sent };
 }
-const CHANGE_VALUE = /^Change Value/;
-const valueDialog = () => screen.findByRole("dialog", { name: "Value" });
+const CHANGE_VALUE = /^Change Total we bill over the whole contract/;
+const valueDialog = () =>
+  screen.findByRole("dialog", {
+    name: englishCopy["deals.amount"],
+  });
 const briefDialog = () => screen.findByRole("dialog", { name: "Deal brief" });
 it("saves a brief verbatim without rewriting other commercial fields", async () => {
   const user = userEvent.setup();
@@ -85,7 +88,7 @@ it("saves fractional money and ARR together in the chosen currency", async () =>
   const { sent } = mount();
   await user.click(await screen.findByRole("button", { name: CHANGE_VALUE }));
   const dialog = await valueDialog();
-  const amount = within(dialog).getByLabelText("Value");
+  const amount = within(dialog).getByLabelText(englishCopy["deals.amount"]);
   await user.clear(amount);
   await user.type(amount, "14.60");
   await user.type(
@@ -116,7 +119,9 @@ it("locks offer-derived ARR and currency while permitting an amount correction",
   });
   await user.click(await screen.findByRole("button", { name: CHANGE_VALUE }));
   const dialog = await valueDialog();
-  const input = within(dialog).getByRole("textbox", { name: "Value" });
+  const input = within(dialog).getByRole("textbox", {
+    name: englishCopy["deals.amount"],
+  });
   const save = within(dialog).getByRole("button", { name: "Save" });
   // Enter in the field saves in a browser, since Save submits the field's own
   // form; happy-dom has no implicit submission to press it with.
@@ -126,9 +131,12 @@ it("locks offer-derived ARR and currency while permitting an amount correction",
   await user.type(input, "49000");
   await user.click(save);
   await waitFor(() => expect(sent).toEqual([{ amount_minor: 4900000 }]));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("button", { name: CHANGE_VALUE })).toBeTruthy();
   expect(
     screen.queryByRole("button", { name: /^Change Expected ARR/ }),
   ).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Change Currency/ })).toBeNull();
 });
 
 it("names masked money as withheld while leaving unrelated fields editable", async () => {

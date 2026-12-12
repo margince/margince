@@ -170,7 +170,11 @@ describe("DealsScreen", () => {
     await showLayout(user, "Table");
     // The save action appears only once something narrows the list; a sort is
     // the cheapest such narrowing to reach from here.
-    await user.click(screen.getByRole("button", { name: "Sort by Value" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: "Sort by Total we bill over the whole contract",
+      }),
+    );
     await user.click(
       within(await openView(user)).getByRole("button", { name: "Save view" }),
     );

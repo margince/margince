@@ -66,7 +66,7 @@ it("renames an unpriced deal without inventing a currency", () => {
   expect(save).toHaveBeenCalledWith({ name: "After" });
 });
 
-it.each(["Value", "Expected ARR"])(
+it.each([englishCopy["deals.amount"], "Expected ARR"])(
   "requires currency for %s, including zero, until the figure is cleared",
   (label) => {
     vi.useFakeTimers();

@@ -49,6 +49,7 @@ import (
 // predicate, an empty aggregate, or authentication. "No row leaves
 // this call" is a reason; "a sweep runs it" is not.
 var ungatedEntryPoints = gatekit.Waive(map[string]string{
+	"internal/modules/comms:AdoptHandSentTx":              "capture calls this hook inside the seat mailbox transaction after provider attestation; it only stops that seat and connection own waiting delivery, never discloses a record, and records audit and outbox together",
 	"internal/modules/consent:BookingPrivacyInformation":  "returns only the controller privacy page or privacy contact intentionally published on anonymous booking forms; it returns no contact, consent, or private installation settings",
 	"internal/modules/activities:DefaultMeetingSubject":   "reads only the installation language to render the built-in booking caption, which anonymous booking pages already publish; it reads and returns no activity or account data",
 	"internal/modules/identity:EffectiveAuthorityTx":      "The same current identity authority snapshot as EffectiveAuthority, inside a caller transaction. This supplies RBAC to an admission gate, so gating it on itself would recurse; the service method also serializes the live member with mutation.",

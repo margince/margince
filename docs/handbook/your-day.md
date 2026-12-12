@@ -56,7 +56,7 @@ Only the colleague who holds the task is reminded. A colleague who opens your qu
 ### Why is this on my list?
 The open card under **Needs you** on **Home** says what happened, what to do next and its one current reason. A task Margince made opens with why it exists. It names the contact, company or deal and what changed, such as **Anna Weber asked: “Please send the report.”**. **View details** adds the messages, contact, deal and every fact behind the row. An approval card shows what the agent proposes, such as the task it would add with its due day and note. Its **View details** holds the decision, so you can approve, edit or reject it there.
 
-A meeting with no outcome asks **How did it go?** with **It happened** and **Add notes**, plus **Did not happen** unless Margince sent its invitation. A colleague's meeting you cannot change reads **No outcome yet for** the meeting. Press **Done** to take it off your list. A task Margince made for you quotes the message that made it, and never a sentence that would fit any task. A reminder about a quiet contact, company, deal or lead says so, and asks you to get in touch and then press **Done**. Also called: what is this task, where did this task come from.
+A meeting with no outcome asks **How did it go?** with **It happened**, **No-show**, **Canceled** and **Rescheduled**. A colleague’s meeting you cannot change reads **No outcome yet for** the meeting. There is no **Done** on an outcome question; it stays until an outcome is recorded, or you snooze it. A task Margince made for you quotes the message that made it, and never a sentence that would fit any task. A reminder about a quiet contact, company, deal or lead says so, and asks you to get in touch and then press **Done**. Also called: what is this task, where did this task come from.
 
 The **Why this is on your list** section in **View details** answers in four parts. **What happened** says the event, its day and who it is with, and for a contact the last contact each way. **Why now** lists the facts that put the row on your list. **If nothing is done** says what waiting costs, such as a contact who keeps waiting. **What to do** names the next step and who it is with. The title on the card and in **View details** says what is wrong, such as a deal that has gone quiet.
 
@@ -77,7 +77,9 @@ To take an item off your Worklist in Margince, press **Done** on its row. For **
 3. Or press **More actions** and choose **Not mine** if someone else should answer, or **Not a customer**.
 4. Press **Undo** in the note if you picked wrong.
 
-A follow-up, meeting, deal risk or system problem can offer **Done** to clear your list. A deal suggestion opens on why it is there, such as a close date within 2 weeks. It offers its next action, or **Open deal**, plus **Mark handled**. On the open card, **Mark handled**, **Snooze** and **Dismiss** are under **More actions**. Marking it handled clears the suggestion; it does not change the deal.
+A follow-up, future meeting, deal risk or system problem can offer **Done** to clear your list. A past meeting awaiting its outcome offers **It happened**, **No-show**, **Canceled** and **Rescheduled** instead. Record its outcome or snooze the question.
+
+A deal suggestion opens on why it is there, such as a close date within 2 weeks. It offers its next action, or **Open deal**, plus **Mark handled**. On the open card, **Mark handled**, **Snooze** and **Dismiss** are under **More actions**. Marking it handled clears the suggestion; it does not change the deal.
 
 To clear several rows, press **Select** and tick them. **Complete** finishes ticked tasks and promises; **Take off my list** clears the rest. One **Undo** brings them all back. **Cancel** ends the choice and puts you back on **Select**.
 
@@ -94,7 +96,6 @@ Undoing **Done** clears only your own choice, and the row then follows the usual
 
 ### How do I set a reminder to follow up with a customer?
 To set a follow-up reminder in Margince, add a task with a due date on the customer's contact. Open the contact, choose **More actions**, then **Add task**, enter a **Subject** and a **Due date**, and choose **Add task**. On a contact with no open task, **Add follow-up** opens the same form. The task joins your Worklist on its due date.
-Also called: follow-up reminder, remind me to call back, schedule a follow-up, chase a customer.
 
 ### How do I see all my tasks?
 To see all your open tasks in Margince, open **Home**, press **Show Worklist**, and choose the **Tasks** button under **Work type**.
@@ -144,7 +145,6 @@ To plan your week in Margince, open **Home**, switch the view to **Weekly** and 
 5. Tick a commitment only when it is done, since a tick saves it as done. Then press **Save {count} changes**.
 6. Fill in **Constraints this week**: **Risks** and **Not on your calendar**.
 
-Also called: weekly plan, weekly goals, set commitments. More in [Your week](your-week.md).
 
 ### How do I see my weekly review?
 To read your weekly review in Margince, open **Home** and switch the view to **Weekly**. The review of your last closed week sits above your plan.
@@ -165,7 +165,6 @@ Each item names its record and shows the facts that call for action. A line besi
 - **External meetings**, at the foot of the top card, shows today's meetings with someone from outside your company. Meetings among colleagues are left out. When every meeting has a start time, they sit on a line across the working day with the time now marked. A meeting that has started shows in grey, and each opens from its name. If one has none, they show as a list, each row naming the account and the contacts you meet, each a link to their record.
 - The next meeting says how soon it starts and offers **Prepare for meeting**. Margince then writes the brief for that meeting and opens it on Home. With no calendar connected, Home says so and shows the meetings booked, logged or imported in Margince. A role that may not connect one, such as Read-only, is told why and gets no link.
 
-Also called: morning brief, daily brief, today, priorities, top cards.
 
 ### What comes first on Today?
 A customer who waits for your reply, and a reply deadline that comes close, come first on Today and in the Worklist.
@@ -231,7 +230,6 @@ A later reply on the promise's thread may keep a promise that rule did not close
 
 When nobody answered the email a promise came from, Home and the Worklist show one item. The promise names it, and the email shows under it with **Draft follow-up** and **Done**. **Done** finishes the task and ends the reminder for that email. Another email to the same contact or company stays its own item. The item stays in today's list while the email waits for an answer, even when the task is due later. Snoozing the task moves only its due date.
 
-Also called: action items, follow-ups from a meeting, commitments in an email.
 
 ### What happens to a request in an email?
 When a customer email asks you for something and nobody answered, Margince files a task for you.
@@ -241,7 +239,6 @@ It is due on a day the email names, such as "Deadline: 27 October", and has **No
 - Completing the task closes the request for every reader. Archiving it before it is done sends the request back to review, with no new task.
 - A reply closes only its own conversation, and does not prove the promised thing was sent. The task stays until someone handles it. When it is not clear whose task it is, Margince leaves the email for review.
 - Private mail is checked too, and its task is visible to you alone. The AI never reads mail marked confidential or held by hand. It also skips mail held because of who it is with, or because only colleagues are on it. Such mail counts as a request only when you wrote on its conversation first. An admin turns this off under **Settings → AI models → Tasks**, with **Check private mail for requests**, and the AI then reads no private mail.
-Also called: customer request, email nobody answered, email to-do, private email request.
 
 ### How do I answer a calendar invitation?
 A meeting invitation shows **Accept**, **Maybe** and **Decline** in place of **Reply** on Home, in the Worklist and in a record's **History**. The email reader shows them beside **Reply**, which is for proposing another time.
@@ -249,7 +246,6 @@ A meeting invitation shows **Accept**, **Maybe** and **Decline** in place of **R
 - The card is tagged **Invitation** and shows when the meeting starts. It stays under **Needs you** until you answer, and Margince files no reminder task for it.
 - You can change your answer later: your current answer shows pressed.
 - A later email that moves or calls off the meeting shows the meeting and what changed, such as **Was 13 Nov, 13:00–14:00** or **Added Ben Ito**. Its tag says what happened, such as **Meeting changed** or **Canceled**. An update with nothing to answer you mark done. Without the earlier invitation in your mailbox, Margince shows the meeting as it stands now.
-Also called: meeting invite, accept an invite, decline a meeting, rescheduled meeting, canceled meeting.
 
 ### Why does Home offer Margince as an app?
 On a phone, or another device you use by touch, Home can show **Install Margince as an app** at the top of the page. It waits until the day after you first use Margince on that device, unless you complete a task on Home first. While another notice stands at the top of the page, it waits.
@@ -398,3 +394,6 @@ Under Settings → Notifications, choose email, your working hours or a whole ho
 A weekly day you do not work moves to the next working day. Results keep the company's reporting week. Older chosen morning hours use the company clock until you choose a personal time or turn combining on. Combining includes only content you enabled. Turning morning email off also keeps morning actions out of combined weekly mail.
 
 Account, privacy and immediate decision mail follow their own rules. Choose a team only when you may read its review. Access is checked again before sending. If access is lost, personal work remains with a note about the missing team view. Turning email off keeps work on Home.
+
+### Why does my Worklist offer recipients to add?
+A mail you received can name recipients at a company you already know who are not contacts yet. Add the recipients you want to keep, or choose **Done** to leave that mail alone. Only the mailbox owner gets this item. The offer also sits at the top of the contact or lead record under **On this conversation, not in Margince yet**.
