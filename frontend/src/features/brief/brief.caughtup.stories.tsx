@@ -33,7 +33,7 @@ export const UnderPreparedBrief: Story = {
   render: () => <CaughtUp asOf="2026-09-13T07:42:00Z" untimed />,
 };
 
-// In Home's card the clear day is the headline, and the orb shows no figure.
+// In Home's card the clear day is the headline, and the rail shows no figure.
 export const InHorizonCard: Story = {
   render: () => (
     <HorizonCard

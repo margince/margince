@@ -93,7 +93,10 @@ export const ScheduleClearDay: Story = {
   ),
 };
 
-// The card with its ring split by the day's urgent, due and planned work.
+const door = { open: false, onToggle: () => undefined };
+
+// The card with its rail: the ring split by the day's urgent, due and planned
+// work, the card in hand lit as the second of thirteen, and the one door.
 export const Card: Story = {
   render: () => (
     <StoryProviders>
@@ -101,14 +104,17 @@ export const Card: Story = {
         day={day}
         head={<Heading size="xlarge">Good morning, Mira</Heading>}
         focus={<p>The lead task stands here.</p>}
-        figure="13 items in the Worklist"
+        place={2}
+        total="13"
+        door={door}
         foot={<DayLine day={day} now={at(12)} />}
       />
     </StoryProviders>
   ),
 };
 
-// A phone-wide card: the orb and its count sit in one row under the greeting.
+// A phone-wide card: the rail closes the card as a band, the dial beside the
+// count, the kinds and the door.
 export const CardPhone: Story = {
   render: () => (
     <StoryProviders>
@@ -117,10 +123,28 @@ export const CardPhone: Story = {
           day={day}
           head={<Heading size="xlarge">Good morning, Mira</Heading>}
           focus={<p>The lead task stands here.</p>}
-          figure="13 items in the Worklist"
+          place={1}
+          total="13"
+          door={door}
           foot={<DayLine day={day} now={at(12)} />}
         />
       </div>
+    </StoryProviders>
+  ),
+};
+
+// A day whose read failed: the rail says no count can be given, and keeps
+// its door.
+export const CardUnread: Story = {
+  render: () => (
+    <StoryProviders>
+      <HorizonCard
+        day={undefined}
+        head={<Heading size="xlarge">Good morning, Mira</Heading>}
+        focus={<p>The day did not load.</p>}
+        unread
+        door={door}
+      />
     </StoryProviders>
   ),
 };

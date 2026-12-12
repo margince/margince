@@ -4,7 +4,7 @@
 import type { components } from "../../api/schema";
 import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
-import { useLocale, usePlural } from "../../i18n";
+import { useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCan } from "../../lib/capability";
 import { useMagic } from "../../lib/magic.queries";
@@ -40,16 +40,14 @@ export function waitingHeading(firstDay: boolean): MessageKey {
   return firstDay ? "magic.heading.firstBrief" : "magic.heading.brief";
 }
 
-/** The Worklist's own total, in words, for the orb that opens it; none at zero. */
+/** The Worklist's own total as the drawer counts it, "50+" past what was read; none at zero. */
 export function useQueueFigure(day: Worklist | undefined): string | undefined {
-  const plural = usePlural();
   const { locale } = useLocale();
   const figure = day && pillFigure(day, "all", DEFAULT_VIEW);
   if (!figure || figure.count === 0) return undefined;
-  const count = floorFigure(
+  return floorFigure(
     formatNumber(figure.count, locale),
     figure.floor,
     figure.count,
   );
-  return plural("brief.queue.count", figure.count, { count });
 }

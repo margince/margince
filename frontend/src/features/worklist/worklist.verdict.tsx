@@ -7,7 +7,7 @@
 import type { components } from "../../api/schema";
 import { Badge } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
-import { formatDate } from "../../format/format";
+import { formatDayMonthNearYear } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
 
 type WorklistDealVerdict = components["schemas"]["WorklistDealVerdict"];
@@ -43,8 +43,8 @@ export function VerdictLine({
   );
 }
 
-// The date tells a reading from this morning apart from one last week. A
-// verdict the server sent without an instant names no date.
+// The date tells a reading from this morning apart from one last week, set as
+// the row's chips set theirs. A verdict sent without an instant names no date.
 function earlierLabel(
   verdict: WorklistDealVerdict,
   t: ReturnType<typeof useT>,
@@ -55,6 +55,6 @@ function earlierLabel(
     return t("worklist.verdict.believes");
   }
   return t("worklist.verdict.earlierOn", {
-    date: formatDate(verdict.as_of, locale, zone),
+    date: formatDayMonthNearYear(verdict.as_of, locale, zone, new Date()),
   });
 }

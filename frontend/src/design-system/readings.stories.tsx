@@ -167,7 +167,13 @@ export const RecordChips: Story = {
       <Chip
         dense
         appHref="#/companies/company-kessler"
-        lead={<Avatar name="Kessler Retail" identity="company-kessler" />}
+        lead={
+          <Avatar
+            name="Kessler Retail"
+            identity="company-kessler"
+            kind="company"
+          />
+        }
       >
         Kessler Retail
       </Chip>

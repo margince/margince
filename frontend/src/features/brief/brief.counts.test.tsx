@@ -23,20 +23,22 @@ afterEach(() => {
 // Every number on Home says what it counts, so a reader never guesses whether
 // the cards, the Worklist or the urgent work is meant.
 describe("Home's counts", () => {
-  it("says the Worklist's count once, on the orb, not on the switch", async () => {
+  it("says the Worklist's count once, beside its one door", async () => {
     const day = readingsDay({}, [
       meetingRow("m1", false),
       meetingRow("m2", true),
     ]);
     stubApi({ "GET /worklist": () => jsonResponse(day) });
     render(<BriefScreen />);
-    await screen.findByRole("button", {
-      name: en["brief.queue.count_other"].replace("{count}", "2"),
-    });
-    const toggle = screen.getByRole("button", {
+    const place = en["brief.horizon.place"]
+      .replace("{place}", "1")
+      .replace("{total}", "2");
+    expect(await screen.findAllByText(place)).toHaveLength(1);
+    const doors = screen.getAllByRole("button", {
       name: en["brief.queue.show"],
     });
-    expect(toggle.querySelector(".optioncount")).toBeNull();
+    expect(doors).toHaveLength(1);
+    expect(doors[0]?.querySelector(".optioncount")).toBeNull();
   });
 
   it("says nothing beside the head when every card of the day is drawn", () => {

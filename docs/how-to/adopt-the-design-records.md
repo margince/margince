@@ -16,8 +16,7 @@ later page copies what it decides. Files: `companies.tsx` (over the limit: new z
 
 - Verbs, as they are today: **Write email · Log activity · Add task · more**, all outlined (`Button`
   ghost). The page's one primary button is inside What needs you. The `more` menu keeps its six entries in order
-  (Merge, Partner set-up, Share, Full history, Decisions, Archive), with the refusal caption first. The
-  `PageAsideToggle` leaves `actions` for the `trailing` slot of the tab strip.
+  (Merge, Partner set-up, Share, Full history, Decisions, Archive), with the refusal caption first.
 - Facts line: domain · industry · size · owner · **way in** · last contact. Restore the way in: the contact
   the relationship runs through, as the `WithWayIn` story in `companyheader.stories.tsx` draws it. The lifecycle
   is edited in the side rail only; the name line carries each relationship badge.

@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -41,11 +41,11 @@ it("closes a drawer opened from Home by going back to the entry under it", async
       name: new RegExp(en["brief.queue.show"]),
     }),
   );
-  await drawer();
+  const opened = await drawer();
   expect(window.history.length).toBe(entries + 1);
 
   const go = goPending();
-  await user.click(screen.getByRole("button", { name: /close/i }));
+  await user.click(within(opened).getByRole("button", { name: /close/i }));
   expect(go.mock.calls).toEqual([[-1]]);
   expect(window.history.length).toBe(entries + 1);
 });
@@ -60,10 +60,10 @@ it("closes a drawer reached on an entry of its own in place", async () => {
   stubQueue();
   render(<BriefScreen />);
   const entries = window.history.length;
-  await drawer();
+  const opened = await drawer();
 
   const go = goPending();
-  await user.click(screen.getByRole("button", { name: /close/i }));
+  await user.click(within(opened).getByRole("button", { name: /close/i }));
   expect(go).not.toHaveBeenCalled();
   expect(window.location.hash).toBe("#/home?view=weekly");
   expect(window.history.length).toBe(entries);

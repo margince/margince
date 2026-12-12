@@ -109,8 +109,10 @@ it("restores the queue opener's keyboard focus after closing", async () => {
     name: new RegExp(en["brief.queue.show"]),
   });
   await user.click(opener);
-  await screen.findByRole("dialog", { name: en["brief.queue.title"] });
-  await user.click(screen.getByRole("button", { name: /close/i }));
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  await user.click(within(drawer).getByRole("button", { name: /close/i }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(opener);
 });
@@ -383,8 +385,17 @@ it("opens a follow-up on the conversation it waits on", async () => {
   ).toBeTruthy();
 });
 
-function queueCount(count: string): string {
-  return en["brief.queue.count_other"].replace("{count}", count);
+const placeOf = (total: string) =>
+  en["brief.horizon.place"].replace("{place}", "1").replace("{total}", total);
+const openOf = (total: string) =>
+  en["brief.horizon.open"].replace("{total}", total);
+
+// The door to the drawer is described by the count beside it.
+function queueDoor(count: string) {
+  return screen.findByRole("button", {
+    name: en["brief.queue.show"],
+    description: (text) => text.includes(count),
+  });
 }
 
 // THE BUTTON AND THE LIST IT OPENS NAME ONE QUEUE.
@@ -420,9 +431,9 @@ it("opens the reader's own Today and counts that list, whatever the drawer was l
   const user = userEvent.setup();
   render(<BriefScreen />);
 
-  // The orb counts the reader's own Today, the list it opens, never the scope a
-  // closed drawer was last narrowed to.
-  await screen.findByRole("button", { name: queueCount("3+") });
+  // The rail counts the reader's own Today, the list its door opens, never the
+  // scope a closed drawer was last narrowed to.
+  await queueDoor(placeOf("3+"));
   await user.click(
     screen.getByRole("button", { name: en["brief.queue.show"] }),
   );
@@ -456,7 +467,7 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
   render(<BriefScreen />);
 
   // Today's total leaves the System rows out, as the drawer's head does.
-  await screen.findByRole("button", { name: queueCount("7") });
+  await queueDoor(placeOf("7"));
   expect(views, "a closed drawer sent a second Worklist read").toEqual([
     "today",
   ]);
@@ -479,9 +490,7 @@ it("points from Home's one task to the rest of the day, counted from the same re
   const user = userEvent.setup();
   render(<BriefScreen />);
 
-  const all = await screen.findByRole("button", {
-    name: queueCount("7"),
-  });
+  const all = await queueDoor(placeOf("7"));
   expect(views, "the link sent a read of its own").toEqual(["today"]);
   await user.click(all);
   await waitFor(() => expect(window.location.hash).toContain("queue=1"));
@@ -524,13 +533,15 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
       }),
   });
   const { client } = render(<BriefScreen />);
-  await screen.findByRole("button", { name: queueCount("7") });
+  await queueDoor(placeOf("7"));
 
   await user.click(
     screen.getByRole("button", { name: new RegExp(en["brief.queue.show"]) }),
   );
-  await screen.findByRole("dialog", { name: en["brief.queue.title"] });
-  await user.click(screen.getByRole("button", { name: /close/i }));
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  await user.click(within(drawer).getByRole("button", { name: /close/i }));
   tasks = 9;
   await client.refetchQueries({
     queryKey: ["worklist", "mine", "all", "", "today", "home"],
@@ -538,7 +549,7 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
   });
 
   expect(
-    await screen.findByRole("button", { name: queueCount("9") }),
+    await queueDoor(placeOf("9")),
     "the closed drawer kept its own stale day",
   ).toBeTruthy();
 });
@@ -569,9 +580,7 @@ it.each(["failed", "bounded", "scope"])(
       ).toBe("success"),
     );
     // The tabs draw the same "42+", so the way into the queue agrees with them.
-    expect(
-      await screen.findByRole("button", { name: queueCount("42+") }),
-    ).toBeTruthy();
+    expect(await queueDoor(openOf("42+"))).toBeTruthy();
   },
 );
 

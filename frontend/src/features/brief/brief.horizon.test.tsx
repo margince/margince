@@ -19,6 +19,7 @@ import { ActiveDeals } from "./brief.activedeals";
 import { allMeetingsTimed, DayLine } from "./brief.dayline";
 import { DaySchedule } from "./brief.dayschedule";
 import { HorizonCard } from "./brief.horizon";
+import { WORKLIST_DRAWER_ID } from "./brief.queue";
 
 afterEach(() => {
   cleanup();
@@ -264,85 +265,116 @@ describe("DaySchedule", () => {
 });
 
 describe("HorizonCard", () => {
+  const dayOf = (urgent: number, due: number, planned: number): Worklist => ({
+    ...readingsDay({}, []),
+    summary: {
+      urgent,
+      due,
+      lower_priority: planned,
+      total: urgent + due + planned,
+      buckets: { urgent, due_today: due, planned, review: 0 },
+    },
+  });
+  const strokes = (container: HTMLElement, selector: string) =>
+    [...container.querySelectorAll(selector)].map((stroke) => ({
+      kind: stroke.getAttribute("class"),
+      length: Number.parseFloat(
+        stroke.getAttribute("stroke-dasharray")?.split(" ")[0] ?? "",
+      ),
+      from: -Number.parseFloat(stroke.getAttribute("stroke-dashoffset") ?? ""),
+    }));
+
   it("draws one segment per open item, the most pressing first", () => {
-    const day = {
-      ...readingsDay({}, []),
-      summary: {
-        urgent: 1,
-        due: 1,
-        lower_priority: 0,
-        total: 3,
-        buckets: { urgent: 1, due_today: 2, planned: 0, review: 0 },
-      },
-    };
     const { container } = render(
-      <HorizonCard day={day} head={null} focus={null} />,
+      <HorizonCard day={dayOf(1, 2, 0)} head={null} focus={null} />,
     );
 
-    const segments = [...container.querySelectorAll(".hz-ring-seg")];
-    expect(segments.map((segment) => segment.getAttribute("class"))).toEqual([
+    expect(
+      strokes(container, ".hz-ring-seg").map((stroke) => stroke.kind),
+    ).toEqual([
       "hz-ring-seg is-urgent",
       "hz-ring-seg is-due",
       "hz-ring-seg is-due",
     ]);
   });
 
-  it("stands each of a dozen segments for a share of a fuller day", () => {
-    const day = {
-      ...readingsDay({}, []),
-      summary: {
-        urgent: 12,
-        due: 0,
-        lower_priority: 0,
-        total: 24,
-        buckets: { urgent: 12, due_today: 0, planned: 12, review: 0 },
-      },
-    };
+  it("draws a fuller day as one arc per kind, as long as its share", () => {
     const { container } = render(
-      <HorizonCard day={day} head={null} focus={null} />,
+      <HorizonCard day={dayOf(5, 0, 15)} head={null} focus={null} />,
     );
 
-    const kinds = [...container.querySelectorAll(".hz-ring-seg")].map(
-      (segment) => segment.getAttribute("class"),
+    const [urgent, planned] = strokes(container, ".hz-ring-seg");
+    expect(strokes(container, ".hz-ring-seg")).toHaveLength(2);
+    expect(urgent?.kind).toBe("hz-ring-seg is-urgent");
+    expect(planned?.kind).toBe("hz-ring-seg is-planned");
+    // The gap between the two is the same on each, so the shares hold 1 to 3.
+    const gap = 10;
+    expect((planned?.length ?? 0) + gap).toBeCloseTo(
+      3 * ((urgent?.length ?? 0) + gap),
     );
-    expect(kinds).toHaveLength(12);
-    expect(kinds.filter((kind) => kind?.endsWith("is-urgent"))).toHaveLength(6);
   });
 
-  it("opens the day's whole list when the orb is pressed", () => {
-    const onOrb = vi.fn();
-    const { getByRole } = render(
+  it("lights the card in hand's segment where it stands, in its kind", () => {
+    const { container } = render(
       <HorizonCard
-        day={readingsDay({}, [])}
-        onOrb={onOrb}
+        day={dayOf(1, 2, 0)}
+        place={2}
+        total="3"
         head={null}
         focus={null}
       />,
     );
 
-    fireEvent.click(getByRole("button", { name: en["brief.horizon.orb"] }));
-    expect(onOrb).toHaveBeenCalledOnce();
+    const [lit] = strokes(container, ".hz-ring-lit");
+    const [, second] = strokes(container, ".hz-ring-seg");
+    expect(lit?.kind).toBe("hz-ring-lit is-due");
+    expect(lit?.from).toBeCloseTo(second?.from ?? Number.NaN);
+    expect(container.textContent).toContain(
+      en["brief.horizon.place"].replace("{place}", "2").replace("{total}", "3"),
+    );
   });
 
-  it("opens the list its count names, and shows a bare count with nothing to open", () => {
-    const onOrb = vi.fn();
-    const figure = "12 items in the Worklist";
-    const card = (open?: () => void) => (
+  it("opens the Worklist from its one door, which says the drawer's state", () => {
+    const onToggle = vi.fn();
+    const card = (open: boolean) => (
       <HorizonCard
-        day={readingsDay({}, [])}
-        onOrb={open}
+        day={dayOf(0, 2, 1)}
+        place={1}
+        total="3"
+        door={{ open, onToggle }}
         head={null}
         focus={null}
-        figure={figure}
       />
     );
-    const { getByRole, rerender, queryByRole, getByText } = render(card(onOrb));
+    const { getByRole, rerender } = render(card(false));
 
-    fireEvent.click(getByRole("button", { name: figure }));
-    expect(onOrb).toHaveBeenCalledOnce();
-    rerender(card());
-    expect(queryByRole("button", { name: figure })).toBeNull();
-    expect(getByText(figure)).toBeTruthy();
+    const door = getByRole("button", {
+      name: en["brief.queue.show"],
+      expanded: false,
+      description: (text) =>
+        text.includes(
+          en["brief.horizon.place"]
+            .replace("{place}", "1")
+            .replace("{total}", "3"),
+        ) && text.includes(en["brief.horizon.legend.planned"]),
+    });
+    expect(door.getAttribute("aria-controls")).toBe(WORKLIST_DRAWER_ID);
+    fireEvent.click(door);
+    expect(onToggle).toHaveBeenCalledOnce();
+    rerender(card(true));
+    expect(
+      getByRole("button", { name: en["brief.queue.hide"], expanded: true }),
+    ).toBeTruthy();
+  });
+
+  it("says the count is unavailable when the day's read failed, and lights nothing", () => {
+    const { container, getByText } = render(
+      <HorizonCard day={undefined} place={1} unread head={null} focus={null} />,
+    );
+
+    expect(getByText(en["brief.horizon.unread"])).toBeTruthy();
+    expect(container.querySelector(".hz-ring-lit")).toBeNull();
+    expect(container.querySelector(".hz-ring-track")).not.toBeNull();
   });
 });
 

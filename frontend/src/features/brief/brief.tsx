@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useEffect, useId, useState } from "react";
-import { PageAsideToggle } from "../../components/pageaside";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import { useTaskUpdate } from "../../components/taskactions";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
@@ -81,7 +86,6 @@ export function BriefScreen() {
   const query = useHomeDay(Boolean(params.get(FOCUS_PARAM)));
   const address = shownAddress(addressFrom(params), me.data?.team_week);
   const day = briefDay(query.data?.pages);
-  const queueOpen = drawerOpen(params);
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);
   const brief = useMorningBrief(useCan("deal", "read"));
@@ -92,21 +96,9 @@ export function BriefScreen() {
       onChange={(next) => setParams(paramsFor(next, params))}
     />
   );
-  // The way into the reader's own Today: it always opens Mine, Today, every
-  // category. So the orb's number is the one the opened list shows.
+  // The door to the reader's own Today: it always opens Mine, Today, every
+  // category. So the count beside it is the one the opened list shows.
   const queueFigure = useQueueFigure(day);
-  const queueToggle = (
-    <PageAsideToggle
-      controlled={{
-        open: queueOpen,
-        labels: {
-          show: t("brief.queue.show"),
-          hide: t("brief.queue.hide"),
-        },
-        onToggle: queueOpen ? closeQueue : openQueue,
-      }}
-    />
-  );
   // The dial ends the facts' line, and the week stepper the title's.
   const glance = (
     <BriefGlance
@@ -136,7 +128,7 @@ export function BriefScreen() {
     />
   );
   return (
-    <div className="wrap brief-wrap">
+    <div className="wrap" data-testid="brief">
       {/* A link to one decision, from a notice or a receipt, opens it here. */}
       <LinkedApprovalDrawer />
       {/* The dial stands over the page in both views, so it never moves when
@@ -152,7 +144,6 @@ export function BriefScreen() {
               briefedAt={brief.data?.generated_at}
             />
             {dials}
-            {queueToggle}
             <NewTask />
           </div>
         ) : (
@@ -214,7 +205,7 @@ function PersonalMorning({
 }: Readonly<{
   query: ReturnType<typeof useWorklist>;
   glance: ReactNode;
-  /** The Worklist's count, in words, under the ring. */
+  /** The Worklist's count, as the drawer counts it. */
   figure?: string;
   /** The head already says when the brief was prepared. */
   stamped: boolean;
@@ -223,7 +214,10 @@ function PersonalMorning({
   const [selected, setSelected] = useState("");
   // The meeting whose brief the card in hand offers; the day line then does not.
   const [briefOnCard, setBriefOnCard] = useState<string>();
+  // Where the card in hand stands in the Worklist, for the day's rail.
+  const [place, setPlace] = useState<number>();
   const [params] = useUrlParams();
+  const queueOpen = drawerOpen(params);
   // Finishing a task also changes the advice on its deal and contact.
   const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   // A linked task may sit beyond the loaded queue; its own read says whether
@@ -280,9 +274,14 @@ function PersonalMorning({
       <div className="brief-morning page-pane arrive-stack">
         <HorizonCard
           day={day}
-          onOrb={openQueue}
           head={glance}
-          figure={figure}
+          place={place}
+          total={figure}
+          unread={state === "failed"}
+          door={{
+            open: queueOpen,
+            onToggle: queueOpen ? closeQueue : openQueue,
+          }}
           focus={
             <BriefFeed
               day={day}
@@ -294,13 +293,15 @@ function PersonalMorning({
               waiting={waiting}
               stamped={stamped}
               leadOnly
+              total={figure}
+              onPlace={setPlace}
               onBriefOffered={setBriefOnCard}
             />
           }
           foot={
             day && (
               <>
-                <DaySchedule
+                <HomeSchedule
                   day={day}
                   state={state}
                   briefOnCard={briefOnCard}
@@ -432,12 +433,36 @@ function FocusDetails({
   );
 }
 
+// The day's meetings on the card's foot, each opening its own read over Home.
+function HomeSchedule(
+  props: Readonly<Omit<ComponentProps<typeof DaySchedule>, "onOpenMeeting">>,
+) {
+  const [meeting, setMeeting] = useState<string | null>(null);
+  return (
+    <>
+      <DaySchedule {...props} onOpenMeeting={setMeeting} />
+      {meeting && (
+        <ActivityDetailModal
+          activityId={meeting}
+          onClose={() => setMeeting(null)}
+        />
+      )}
+    </>
+  );
+}
+
 const loadDetails = () => import("../worklist/taskdetailmodal");
 const loadPane = () => import("../worklist/worklist.pane");
 const loadApproval = () => import("../automations/approvaldrawer");
 
 const TaskDetailModal = lazy(
   async () => ({ default: (await loadDetails()).TaskDetailModal }),
+  "complete",
+  Quiet,
+);
+
+const ActivityDetailModal = lazy(
+  async () => ({ default: (await loadDetails()).ActivityDetailModal }),
   "complete",
   Quiet,
 );

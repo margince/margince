@@ -76,6 +76,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The correction marker fixture compares provider recaps at one explicit record clock in both themes.",
   },
   {
+    file: "features/brief/brief.horizon.test.tsx",
+    why: "The day line must place a meeting past the reader's midnight after now, and label the hour on a daylight-saving day; only a zone east of UTC and one with a clock change can show either.",
+  },
+  {
     file: "features/companies/companyactivity.test.ts",
     why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
   },

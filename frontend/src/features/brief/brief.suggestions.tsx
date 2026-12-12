@@ -17,7 +17,7 @@ import { Heading } from "../../design-system/heading";
 import { Panel, PanelRow } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { formatDate, formatNumber } from "../../format/format";
+import { formatDayMonthNearYear, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
@@ -195,7 +195,12 @@ function StoredSuggestion({
           <p className="t-caption">
             {run.annotated_at
               ? t("worklist.verdict.earlierOn", {
-                  date: formatDate(run.annotated_at, locale, readerZone),
+                  date: formatDayMonthNearYear(
+                    run.annotated_at,
+                    locale,
+                    readerZone,
+                    new Date(),
+                  ),
                 })
               : t("worklist.verdict.believes")}
           </p>

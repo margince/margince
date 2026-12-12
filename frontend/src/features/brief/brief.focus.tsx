@@ -14,6 +14,7 @@ import {
 import { Button, Card } from "../../design-system/atoms";
 import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Heading } from "../../design-system/heading";
+import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useActivity } from "../../lib/activityread";
 import { navigate } from "../../lib/router";
@@ -41,6 +42,7 @@ export function Triage({
   onOpenEmail,
   onContext,
   leadOnly = false,
+  total,
 }: Readonly<{
   rows: readonly WorklistItem[];
   at: number;
@@ -50,6 +52,8 @@ export function Triage({
   onContext?: (item: WorklistItem) => void;
   /** Draws the card in hand alone; its "Next" line walks the rest. */
   leadOnly?: boolean;
+  /** The Worklist's count, for the Next line to say where it leads. */
+  total?: string;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -91,10 +95,13 @@ export function Triage({
     rows.map((row) => taskName(row, viewer, t, locale)),
   );
   // Next steps past a task without answering it; past the last it wraps.
-  const next = rows.length > 1 ? rows[(at + 1) % rows.length] : undefined;
+  const nextAt = (at + 1) % rows.length;
+  const next = rows.length > 1 ? rows[nextAt] : undefined;
   const nextLink = next && (
     <NextLink
       next={next}
+      place={nextAt + 1}
+      total={total}
       leadOnly={leadOnly}
       onPress={() => {
         pressed.current = true;
@@ -244,12 +251,23 @@ function LeadTick({ item }: Readonly<{ item: WorklistItem }>) {
 
 function NextLink({
   next,
+  place,
+  total,
   leadOnly,
   onPress,
-}: Readonly<{ next: WorklistItem; leadOnly: boolean; onPress: () => void }>) {
+}: Readonly<{
+  next: WorklistItem;
+  /** Where the next card stands in the Worklist, counted from one. */
+  place: number;
+  /** The Worklist's count; with it, Home's one line says where Next leads. */
+  total?: string;
+  leadOnly: boolean;
+  onPress: () => void;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const viewer = useMe(false).data?.user;
+  const task = taskName(next, viewer, t, locale);
   return (
     <Button
       variant="link"
@@ -259,9 +277,15 @@ function NextLink({
       }
       onClick={onPress}
     >
-      {leadOnly
-        ? t("brief.focus.upNext", { task: taskName(next, viewer, t, locale) })
-        : t("brief.focus.next")}{" "}
+      {!leadOnly
+        ? t("brief.focus.next")
+        : total
+          ? t("brief.focus.upNextAt", {
+              task,
+              place: formatNumber(place, locale),
+              total,
+            })
+          : t("brief.focus.upNext", { task })}{" "}
       <ArrowRight aria-hidden />
     </Button>
   );

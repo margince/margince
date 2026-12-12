@@ -396,17 +396,17 @@
   margin: 0;
 }
 
-.brief-wrap > .record-details-toggle {
-  margin-left: auto;
-}
-
 /* ── The queue drawer ────────────────────────────────────────────────────── */
 /* The queue is EMBEDDED here, so it must not also pay the page gutter: the
    drawer body already spaces its content, and the worklist's own page wrapper
    on top of it made this the one drawer whose content sat twice as far in as
    every other drawer's. */
-.brief-queue-body > .wrap {
+.brief-queue-list > .wrap {
   padding: 0;
+}
+/* The list's wrapper names it for the door on Home and draws no box of its own. */
+.brief-queue-list {
+  display: contents;
 }
 
 /* NO LANES COLUMN IN THE DRAWER: it is a column already. The head — the

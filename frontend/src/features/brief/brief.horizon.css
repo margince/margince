@@ -30,42 +30,35 @@
 }
 
 /* ── The card ─────────────────────────────────────────────────────────────── */
-/* DESIGN.md section 10 allows this card one wash and no shadow of its own. */
-.card.hz-card {
+/* DESIGN.md section 10: the Focus card's edge, glow and pointer light in the
+   agent's indigo, and no shadow of its own. focuscard.css draws all three. */
+.focus-card.hz-card {
+  --focus-hue: var(--ai);
   container: hz-card / inline-size;
+}
+.focus-card.hz-card > .hz-pane {
+  gap: 0;
   padding: 0;
-  background-image: radial-gradient(
-    55% 90% at 85% 40%,
-    color-mix(in srgb, var(--aiText) 9%, transparent),
-    transparent 75%
-  );
   box-shadow: none;
 }
-:root[data-theme="dark"] .card.hz-card {
-  background-image: radial-gradient(
-    55% 90% at 85% 40%,
-    color-mix(in srgb, var(--aiText) 14%, transparent),
-    transparent 75%
-  );
+.focus-card.hz-card::before,
+.focus-card.hz-card > .focus-card-light {
+  border-radius: var(--r-md);
 }
 .hz-body {
   display: grid;
-  grid-template-columns: minmax(0, 52rem) minmax(13rem, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(17rem, 32%, 30rem);
   grid-template-areas:
-    "main side"
+    "greet side"
+    "focus side"
     "foot foot";
-  align-items: center;
-  gap: var(--space-6) var(--space-8);
+  gap: var(--space-3) var(--space-8);
   padding: var(
     --space-8
   ); /* ds:ignore the Home hero keeps one wider inset on every side */
 }
 .hz-main {
-  grid-area: main;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
+  display: contents;
 }
 .hz-greet {
   grid-area: greet;
@@ -73,13 +66,6 @@
 .hz-focus {
   grid-area: focus;
   min-width: 0;
-}
-.hz-side {
-  grid-area: side;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
 }
 .hz-foot:empty {
   display: none;
@@ -89,6 +75,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  margin-block-start: var(--space-3);
   padding-block-start: var(--space-6);
   border-block-start: 1px solid var(--borderSubtle);
 }
@@ -168,6 +155,15 @@
 }
 .hz-main .brief-triage-lead .emailentry-shell {
   order: 4;
+}
+/* An earlier assessment reads close under the reason it came before. */
+.hz-main .brief-triage-lead .worklist-row-verdict {
+  order: 5;
+  margin-block-start: calc(var(--space-2) * -1);
+}
+/* A row with no facts draws no line, so it adds no gap of its own. */
+.hz-main .brief-triage-lead .worklist-row-facts-line:empty {
+  display: none;
 }
 /* Two lines of the message; the message itself, opened, holds the rest. */
 .hz-main .brief-triage-lead .emailentry__preview {
@@ -266,30 +262,70 @@
   color: var(--textSecondary);
 }
 
-/* ── The orb and its ring ─────────────────────────────────────────────────── */
-.hz-orb {
-  --dialSize: 11rem;
+/* ── The day's panel ──────────────────────────────────────────────────────── */
+/* What the day holds, where the card in hand stands, and the door to the rest. */
+.hz-side {
+  grid-area: side;
+  min-inline-size: 0;
+  font: var(--fontBody);
+}
+.hz-side-title {
+  margin: 0;
+}
+.hz-side-read {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.hz-side-facts {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-3);
-  min-inline-size: 0;
+}
+.hz-place,
+.hz-place-unread {
+  margin: 0;
+}
+.hz-place {
+  font: var(--fontHeadingMedium);
+  color: var(--textPrimary);
+}
+.hz-place-unread {
+  color: var(--textSecondary);
+}
+.hz-split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
-  border: 0;
-  border-radius: var(--r-lg);
-  background: none;
+  list-style: none;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.hz-split > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hz-split .t-num {
   color: var(--textPrimary);
-  font: var(--fontBody);
-  text-align: center;
+  text-align: end;
 }
-button.hz-orb {
-  cursor: pointer;
+.hz-swatch {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--r-full);
+  background: var(--shade);
 }
-.hz-orb:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
+.btn.btn-link.hz-door {
+  align-self: start;
+  padding: 0;
 }
+
+/* ── The ring around the orb ──────────────────────────────────────────────── */
 .hz-dial {
   position: relative;
   display: grid;
@@ -312,70 +348,48 @@ button.hz-orb {
 .hz-ring circle.hz-ring-halo {
   stroke-width: 22;
   stroke: color-mix(in srgb, var(--aiText) 7%, transparent);
+  transition: stroke var(--dur-state) var(--ease-out);
 }
-.hz-ring-track,
-.hz-ring-seg.is-planned,
-.hz-swatch.is-planned {
+/* Urgent work in the waiting amber; the agent's indigo carries the rest, each
+   shade at 3:1 or more against the card. */
+.hz-ring-track {
   --shade: color-mix(in srgb, var(--aiText) 22%, transparent);
 }
-.hz-ring-seg.is-urgent,
-.hz-swatch.is-urgent {
+.hz-side .is-urgent {
+  --shade: var(--warning);
+}
+.hz-side .is-due {
   --shade: var(--aiText);
 }
-.hz-ring-seg.is-due,
-.hz-swatch.is-due {
-  --shade: color-mix(in srgb, var(--aiText) 50%, transparent);
+.hz-side .is-planned {
+  --shade: color-mix(in srgb, var(--aiText) 65%, transparent);
 }
-.hz-ring circle:not(.hz-ring-halo) {
+.hz-ring :is(.hz-ring-track, .hz-ring-seg, .hz-ring-lit) {
   stroke: var(--shade);
+}
+/* The card in hand's segment stands proud of the ring in its own shade. */
+.hz-ring circle.hz-ring-lit {
+  stroke-width: 14;
 }
 .hz-dial .hz-core {
   --coreSize: var(--dialSize);
   --coreGlass: calc(var(--dialSize) * 1.09);
   inline-size: var(--coreSize);
   block-size: var(--coreSize);
+  /* Held inside the ring's outer edge: the ball's contact shadow would land
+     under the figure below it. */
+  clip-path: circle(46%);
+  transition: scale var(--dur-move) var(--ease-spring);
 }
-.hz-core,
-.hz-ring {
-  transition:
-    scale var(--dur-move) var(--ease-spring),
-    rotate var(--dur-enter) var(--ease-out);
+/* The door wakes the dial: the orb leans in and the halo brightens. The data
+   ring holds still. */
+.hz-side[data-awake] .hz-ring-halo {
+  stroke: color-mix(in srgb, var(--aiText) 13%, transparent);
 }
-.hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-core {
-  scale: 1.05;
-}
-.hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-ring {
-  rotate: -80deg;
-}
-.hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-figure {
-  color: var(--accentText);
-}
-@media (prefers-reduced-motion: reduce) {
-  .hz-orb:hover:not(:disabled, [aria-disabled="true"]) :is(.hz-core, .hz-ring) {
-    scale: none;
-    rotate: -90deg;
+@media (prefers-reduced-motion: no-preference) {
+  .hz-side[data-awake] .hz-core {
+    scale: 1.05;
   }
-}
-.hz-split {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--textSecondary);
-}
-.hz-split > li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-.hz-swatch {
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--r-full);
-  background: var(--shade);
 }
 
 /* ── The day's meetings on one line ───────────────────────────────────────── */
@@ -619,6 +633,52 @@ button.hz-orb {
   color: var(--warningText);
 }
 
+/* On a wide card the panel is the work's counterweight: an inner panel in the
+   agent's tint from the greeting to the Next line, its parts one centred column. */
+@container hz-card (width > 52rem) {
+  .hz-side {
+    --dialSize: 11rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-5);
+    padding: var(--space-6) var(--space-5);
+    border: 1px solid var(--groundEdge);
+    border-radius: var(--r-md);
+    background: var(--aiLight);
+    text-align: center;
+  }
+  .hz-side-read {
+    flex: none;
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .hz-side-facts {
+    align-items: center;
+    gap: var(--space-2);
+  }
+  /* One centred row keeps each kind beside its count. */
+  .hz-split {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-4);
+  }
+  .hz-split > li {
+    display: inline-flex;
+    gap: var(--space-1);
+  }
+  .btn.btn-link.hz-door {
+    align-self: center;
+  }
+}
+/* A wide panel carries a larger dial, so the ring keeps its share of it. */
+@container hz-card (width > 90rem) {
+  .hz-side {
+    --dialSize: 13rem;
+  }
+}
+
 /* The card's own width decides its layout, not the window's. */
 @container hz-card (max-width: 52rem) {
   .hz-body {
@@ -633,19 +693,31 @@ button.hz-orb {
       --space-6
     ); /* ds:ignore the Home hero's inset on a narrower card */
   }
-  .hz-main {
-    display: contents;
-  }
+  /* The rail closes the card as a band: the dial, and beside it the title
+     over the count, the kinds and the door, all from one edge. */
   .hz-side {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+    --dialSize: 4.5rem;
+    display: grid;
+    grid-template-columns: var(--dialSize) minmax(0, 1fr);
+    grid-template-areas:
+      "dial title"
+      "dial read";
+    align-items: start;
     gap: var(--space-2) var(--space-4);
+    padding: var(--space-4) 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--borderSubtle);
   }
-  .hz-orb {
-    --dialSize: 3.5rem;
-    flex-direction: row;
-    text-align: start;
+  .hz-side-title {
+    grid-area: title;
+  }
+  .hz-dial {
+    grid-area: dial;
+  }
+  .hz-side-read {
+    grid-area: read;
+    gap: var(--space-3);
+    max-inline-size: 18rem;
   }
   .hz-main .brief-triage-lead p.worklist-row-title,
   .hz-main .brief-triage-title,
@@ -670,9 +742,6 @@ button.hz-orb {
   .hz-main .glance-greeting {
     font: var(--fontHeadingMedium);
     font-weight: var(--fontWeightRegular);
-  }
-  .hz-orb {
-    --dialSize: 3rem;
   }
   .hz-main .brief-triage-lead .worklist-row-acts {
     flex-wrap: wrap;
@@ -703,11 +772,7 @@ button.hz-orb {
   .hz-deals-row::-webkit-scrollbar {
     display: none;
   }
-  /* The count in the card opens the Worklist, so the head keeps one row: the
-     dial at its start and Add task at its end. */
-  .hz-head > .record-details-toggle {
-    display: none;
-  }
+  /* The head keeps one row: the dial at its start and Add task at its end. */
   .hz-head > .brief-dials {
     margin-inline-end: auto;
   }

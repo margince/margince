@@ -43,6 +43,8 @@ export function BriefFeed({
   waiting,
   leadOnly,
   stamped,
+  total,
+  onPlace,
   onBriefOffered,
 }: Readonly<{
   day: Worklist | undefined;
@@ -57,6 +59,10 @@ export function BriefFeed({
   leadOnly?: boolean;
   /** The page already says when Margince looked, so a clear day names no time. */
   stamped?: boolean;
+  /** The Worklist's count, so the Next line can say where it leads. */
+  total?: string;
+  /** Told where the card in hand stands in the list, counted from one. */
+  onPlace?: (place: number | undefined) => void;
   /** Told which meeting's brief the card in hand offers, so nothing else does. */
   onBriefOffered?: (meetingId: string | undefined) => void;
 }>) {
@@ -74,6 +80,7 @@ export function BriefFeed({
   const { at, choose } = useCardChoice(rows);
   const lead = rows[at];
   useTellBriefOffered(lead, state, onBriefOffered);
+  useTellPlace(lead && at + 1, state, onPlace);
   const partial = Boolean(
     !day?.focus ||
       day.readings?.more_available ||
@@ -148,6 +155,7 @@ export function BriefFeed({
                 onOpenEmail={setOpenEmail}
                 onContext={onContext}
                 leadOnly={leadOnly}
+                total={total}
               />
             </HomeListReturnScope>
           )}
@@ -203,6 +211,16 @@ function useTellBriefOffered(
   const offered =
     lead && state !== "loading" ? briefMeetingOf(lead) : undefined;
   useLayoutEffect(() => tell?.(offered), [offered, tell]);
+}
+
+// Where the card in hand stands, counted from one, for the day's rail.
+function useTellPlace(
+  place: number | undefined,
+  state: SectionState,
+  tell: ((place: number | undefined) => void) | undefined,
+) {
+  const shown = state === "loading" ? undefined : place;
+  useLayoutEffect(() => tell?.(shown), [shown, tell]);
 }
 
 function useCardChoice(rows: readonly WorklistItem[]) {

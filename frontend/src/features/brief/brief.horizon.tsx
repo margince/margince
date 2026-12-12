@@ -1,29 +1,37 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
-import { Card } from "../../design-system/atoms";
+import { ArrowRight } from "lucide-react";
+import { type ReactNode, useId, useRef, useState } from "react";
+import { Button, Card } from "../../design-system/atoms";
+import { Eyebrow } from "../../design-system/eyebrow";
+import { usePointerLight } from "../../design-system/focuscard.motion";
 import { MarginceCoreScene } from "../../design-system/margince-core";
 import { formatNumber } from "../../format/format";
-import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import type { Worklist } from "../../lib/worklisttypes";
+import { WORKLIST_DRAWER_ID } from "./brief.queue";
+import "../../design-system/focuscard.css";
+import "../../design-system/focuscard.motion.css";
 import "./brief.horizon.css";
 
-// The ring is one segment per open item, up to a dozen, shaded by how pressing
-// each is. Past a dozen each segment stands for a share of the day.
+// Up to a dozen open items the ring draws one segment each; past that each
+// kind of work is one arc as long as its share, so no item goes unmarked.
 const RING_R = 96;
 const RING_C = 2 * Math.PI * RING_R;
 const MOST_SEGMENTS = 12;
 // The round caps reach past each dash, so the gap holds a stroke width more.
 // That leaves a hairline between segments, as the design draws the ring.
 const SEGMENT_GAP = 10;
+const LIT_TRIM = 6;
 
 type Pressure = "urgent" | "due" | "planned";
 
-const PRESSURE_WORDS: Readonly<Record<Pressure, PluralBase>> = {
-  urgent: "brief.horizon.urgent",
-  due: "brief.horizon.due",
-  planned: "brief.horizon.planned",
+const PRESSURE_WORDS: Readonly<Record<Pressure, MessageKey>> = {
+  urgent: "brief.horizon.legend.urgent",
+  due: "brief.horizon.legend.due",
+  planned: "brief.horizon.legend.planned",
 };
 
 function pressuresOf(day: Worklist | undefined): [Pressure, number][] {
@@ -36,138 +44,246 @@ function pressuresOf(day: Worklist | undefined): [Pressure, number][] {
   ];
 }
 
-function segmentsOf(day: Worklist | undefined): Pressure[] {
-  const parts = pressuresOf(day);
-  const total = parts.reduce((sum, [, count]) => sum + count, 0);
-  const shown = Math.min(total, MOST_SEGMENTS);
-  return Array.from({ length: shown }, (_, index) => {
-    // Each segment takes the kind found at its middle, so shares stay fair.
-    let at = ((index + 0.5) / shown) * total;
-    for (const [kind, count] of parts) {
-      if (at < count) return kind;
-      at -= count;
-    }
-    return "planned";
-  });
+/** One stroke of the ring: where it starts on the circle and how long it is. */
+type Arc = Readonly<{ kind: Pressure; from: number; length: number }>;
+
+function dashed(from: number, span: number, alone: boolean) {
+  return { from, length: alone ? RING_C : Math.max(span - SEGMENT_GAP, 0) };
 }
 
-function Dial({ day }: Readonly<{ day: Worklist | undefined }>) {
-  const segments = segmentsOf(day);
-  const step = RING_C / Math.max(segments.length, 1);
-  const length = segments.length > 1 ? step - SEGMENT_GAP : RING_C;
+/** The ring's strokes, most pressing first from the top, and the lead's place on it. */
+export function ringOf(
+  day: Worklist | undefined,
+  place: number | undefined,
+): { arcs: Arc[]; lead?: Arc } {
+  const parts = pressuresOf(day).filter(([, count]) => count > 0);
+  const total = parts.reduce((sum, [, count]) => sum + count, 0);
+  if (total === 0) return { arcs: [] };
+  const step = RING_C / total;
+  const kinds = parts.flatMap(([kind, count]) =>
+    Array<Pressure>(count).fill(kind),
+  );
+  const kindAt = (index: number): Pressure => kinds[index] ?? "planned";
+  const arcs: Arc[] = [];
+  if (total <= MOST_SEGMENTS) {
+    for (const [index, kind] of kinds.entries())
+      arcs.push({ kind, ...dashed(index * step, step, total === 1) });
+  } else {
+    let from = 0;
+    for (const [kind, count] of parts) {
+      arcs.push({ kind, ...dashed(from, count * step, parts.length === 1) });
+      from += count * step;
+    }
+  }
+  if (place === undefined || place < 1 || place > total) return { arcs };
+  const at = place - 1;
+  const lead = dashed(at * step, step, total === 1);
+  // The lit stroke is wider, so its round caps are trimmed back into the gap.
+  const trimmed = Math.max(lead.length - LIT_TRIM, 0.01);
+  return { arcs, lead: { kind: kindAt(at), from: lead.from, length: trimmed } };
+}
+
+function RingStroke({
+  arc,
+  className,
+}: Readonly<{ arc: Arc; className: string }>) {
+  return (
+    <circle
+      className={className}
+      cx="110"
+      cy="110"
+      r={RING_R}
+      strokeDasharray={`${arc.length} ${RING_C - arc.length}`}
+      strokeDashoffset={-arc.from}
+    />
+  );
+}
+
+function Dial({
+  day,
+  place,
+}: Readonly<{ day: Worklist | undefined; place?: number }>) {
+  const { arcs, lead } = ringOf(day, place);
   return (
     <span className="hz-dial">
       <svg className="hz-ring" viewBox="0 0 220 220" aria-hidden="true">
         <circle className="hz-ring-halo" cx="110" cy="110" r={RING_R - 12} />
-        {segments.length === 0 && (
+        {arcs.length === 0 && (
           <circle className="hz-ring-track" cx="110" cy="110" r={RING_R} />
         )}
-        {segments.map((kind, index) => (
-          <circle
-            // biome-ignore lint/suspicious/noArrayIndexKey: a segment is its place on the ring
-            key={index}
-            className={`hz-ring-seg is-${kind}`}
-            cx="110"
-            cy="110"
-            r={RING_R}
-            strokeDasharray={`${length} ${RING_C - length}`}
-            strokeDashoffset={-index * step}
+        {arcs.map((arc) => (
+          <RingStroke
+            key={arc.from}
+            arc={arc}
+            className={`hz-ring-seg is-${arc.kind}`}
           />
         ))}
+        {lead && (
+          <RingStroke arc={lead} className={`hz-ring-lit is-${lead.kind}`} />
+        )}
       </svg>
       <MarginceCoreScene size="md" className="hz-core" />
     </span>
   );
 }
 
-/** The count under the orb is the button's accessible name. */
-function DayOrb({
-  day,
-  figure,
-  onOpen,
-}: Readonly<{
-  day: Worklist | undefined;
-  figure?: string;
-  onOpen?: () => void;
-}>) {
-  const t = useT();
-  const count = figure && <span className="hz-figure">{figure}</span>;
-  if (!onOpen) {
-    return (
-      <div className="hz-orb">
-        <Dial day={day} />
-        {count}
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className="hz-orb"
-      onClick={onOpen}
-      aria-label={figure ? undefined : t("brief.horizon.orb")}
-    >
-      <Dial day={day} />
-      {count}
-    </button>
-  );
-}
-
 function DaySplit({ day }: Readonly<{ day: Worklist | undefined }>) {
-  const plural = usePlural();
+  const t = useT();
   const { locale } = useLocale();
   const held = pressuresOf(day).filter(([, count]) => count > 0);
   if (held.length === 0) return null;
   return (
-    <ul className="t-caption hz-split">
+    <ul className="hz-split">
       {held.map(([kind, count]) => (
         <li key={kind}>
           <span className={`hz-swatch is-${kind}`} aria-hidden="true" />
-          {plural(PRESSURE_WORDS[kind], count, {
-            count: formatNumber(count, locale),
-          })}
+          <span>{t(PRESSURE_WORDS[kind])}</span>
+          <span className="t-num">{formatNumber(count, locale)}</span>
         </li>
       ))}
     </ul>
   );
 }
 
+/** Where the card in hand stands in the list, or why that cannot be said. */
+function DayPlace({
+  place,
+  total,
+  unread,
+}: Readonly<{ place?: number; total?: string; unread: boolean }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  if (unread)
+    return (
+      <p className="t-caption hz-place-unread">{t("brief.horizon.unread")}</p>
+    );
+  if (total === undefined) return null;
+  return (
+    <p className="t-num hz-place">
+      {place === undefined
+        ? t("brief.horizon.open", { total })
+        : t("brief.horizon.place", {
+            place: formatNumber(place, locale),
+            total,
+          })}
+    </p>
+  );
+}
+
+/** The Worklist drawer's one way in from Home, and the words for each state. */
+export type WorklistDoor = Readonly<{ open: boolean; onToggle: () => void }>;
+
 /**
- * Home's top card: the greeting and the work in hand, beside the orb ringed
- * by what the day holds. The day's meetings run along its foot.
+ * The day in one column beside the work: the ring of what it holds with the
+ * card in hand lit, its place in the list, the kinds of work, and the door.
+ */
+function DayRail({
+  day,
+  place,
+  total,
+  unread,
+  door,
+}: Readonly<{
+  day: Worklist | undefined;
+  place?: number;
+  total?: string;
+  unread: boolean;
+  door?: WorklistDoor;
+}>) {
+  const t = useT();
+  const titleId = useId();
+  const factsId = useId();
+  // The door wakes the dial it counts for while it is pointed at or focused.
+  const [awake, setAwake] = useState(false);
+  return (
+    <section
+      className="hz-side"
+      aria-labelledby={titleId}
+      data-awake={awake ? "" : undefined}
+    >
+      <Eyebrow as="h2" size="xxsmall" id={titleId} className="hz-side-title">
+        {t("brief.horizon.title")}
+      </Eyebrow>
+      <Dial day={day} place={unread ? undefined : place} />
+      <div className="hz-side-read">
+        <div className="hz-side-facts" id={factsId}>
+          <DayPlace place={place} total={total} unread={unread} />
+          <DaySplit day={day} />
+        </div>
+        {door && (
+          <Button
+            variant="link"
+            align="start"
+            className="hz-door"
+            aria-expanded={door.open}
+            aria-controls={WORKLIST_DRAWER_ID}
+            aria-describedby={factsId}
+            onClick={door.onToggle}
+            onPointerEnter={() => setAwake(true)}
+            onPointerLeave={() => setAwake(false)}
+            onFocus={() => setAwake(true)}
+            onBlur={() => setAwake(false)}
+          >
+            {t(door.open ? "brief.queue.hide" : "brief.queue.show")}
+            <ArrowRight aria-hidden="true" />
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Home's top card: the greeting and the work in hand, beside the day's rail.
+ * It wears the Focus card's light in the agent's indigo, because the agent
+ * wrote it; the day's meetings run along its foot.
  */
 export function HorizonCard({
   day,
-  onOrb,
   head,
   focus,
-  figure,
+  place,
+  total,
+  unread = false,
+  door,
   foot,
 }: Readonly<{
   day: Worklist | undefined;
-  /** Opens the day's whole list from the orb. */
-  onOrb?: () => void;
   head: ReactNode;
   /** The work in hand. */
   focus: ReactNode;
-  /** What the ring stands for, in words. */
-  figure?: string;
+  /** The card in hand's place in the Worklist, counted from one. */
+  place?: number;
+  /** How many items the Worklist holds, as the drawer counts them. */
+  total?: string;
+  /** The day's read failed, so no count can be given. */
+  unread?: boolean;
+  door?: WorklistDoor;
   /** The day's meetings, on one line. */
   foot?: ReactNode;
 }>) {
+  const card = useRef<HTMLDivElement>(null);
+  const light = useRef<HTMLSpanElement>(null);
+  usePointerLight(card, light);
   return (
-    <Card as="div" className="hz-card">
-      <div className="hz-body">
-        <div className="hz-main">
-          <div className="hz-greet">{head}</div>
-          <div className="hz-focus">{focus}</div>
+    <div ref={card} className="focus-card hz-card" data-light="ai">
+      <Card as="div" className="focus-card-pane hz-pane">
+        <div className="hz-body">
+          <div className="hz-main">
+            <div className="hz-greet">{head}</div>
+            <div className="hz-focus">{focus}</div>
+          </div>
+          <DayRail
+            day={day}
+            place={place}
+            total={total}
+            unread={unread}
+            door={door}
+          />
+          {foot && <div className="hz-foot">{foot}</div>}
         </div>
-        <div className="hz-side">
-          <DayOrb day={day} figure={figure} onOpen={onOrb} />
-          <DaySplit day={day} />
-        </div>
-        {foot && <div className="hz-foot">{foot}</div>}
-      </div>
-    </Card>
+      </Card>
+      <span ref={light} className="focus-card-light" aria-hidden="true" />
+    </div>
   );
 }
