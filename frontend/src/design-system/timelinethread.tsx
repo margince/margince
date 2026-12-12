@@ -126,8 +126,8 @@ function deliveryOf(entry: TimelineEntry) {
 
 // The lead of a message in a thread: who, and what they did. Inbound carries
 // their name. Outbound is ours and says "we" unless the reader logged it
-// themselves. A captured mail names the other side, not which seat sent it,
-// so "you" on a colleague's mail would be a claim the row cannot make.
+// themselves. A captured mail names the other side, not which seat sent it.
+// So "you" on a colleague's mail would be a claim the row cannot make.
 function messageLead(
   entry: TimelineEntry,
   t: ReturnType<typeof useT>,
