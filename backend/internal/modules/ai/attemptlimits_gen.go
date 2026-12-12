@@ -59,12 +59,10 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
 		// records/deal_health/gemini_gemini-3.6-flash_cloud_frontier.json: p95 10.104s
 		{provider: "gemini", model: "gemini-3.6-flash", limit: 30 * time.Second},
-		// records/deal_health/gemini_gemini-3.8-flash_cloud_frontier.json: p95 9.605s
+		// records/deal_health/gemini_gemini-3.8-flash_cloud_frontier.json: p95 3.923s
 		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
 		// records/deal_health/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json: p95 22.537s
 		{provider: "openai_compatible", model: "deepseek/deepseek-v4.1-flash", limit: 34 * time.Second},
-		// records/deal_health/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 12.686s
-		{provider: "openai_compatible", model: "google/gemma-4-31b-it", limit: 30 * time.Second},
 		// records/deal_health/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 1m29.345s
 		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0", limit: 135 * time.Second},
 		// records/deal_health/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json: p95 19.695s
@@ -85,12 +83,10 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
 		// records/draft_reply/gemini_gemini-3.5-flash-lite_cloud_frontier.json: p95 2.936s
 		{provider: "gemini", model: "gemini-3.5-flash-lite", limit: 30 * time.Second},
-		// records/draft_reply/gemini_gemini-3.8-flash_cloud_frontier.json: p95 6.071s
+		// records/draft_reply/gemini_gemini-3.8-flash_cloud_frontier.json: p95 3.929s
 		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
 		// records/draft_reply/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json: p95 19.237s
 		{provider: "openai_compatible", model: "deepseek/deepseek-v4.1-flash", limit: 30 * time.Second},
-		// records/draft_reply/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 20.762s
-		{provider: "openai_compatible", model: "google/gemma-4-31b-it", limit: 32 * time.Second},
 		// records/draft_reply/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 3m54.581s
 		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0", limit: 300 * time.Second},
 		// records/draft_reply/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json: p95 24.988s
@@ -103,7 +99,7 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "anthropic", model: "claude-haiku-5-5", limit: 30 * time.Second},
 		// records/growth_fit/anthropic_claude-sonnet-5-5_cloud_frontier.json: p95 9.962s
 		{provider: "anthropic", model: "claude-sonnet-5-5", limit: 30 * time.Second},
-		// records/growth_fit/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 2.902s
+		// records/growth_fit/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 3.61s
 		{provider: "gemini", model: "gemini-3.1-flash-lite", limit: 30 * time.Second},
 		// records/growth_fit/gemini_gemini-3.5-flash_cloud_frontier.json: p95 11.736s
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
@@ -111,12 +107,10 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.5-flash-lite", limit: 30 * time.Second},
 		// records/growth_fit/gemini_gemini-3.6-flash_cloud_frontier.json: p95 7.081s
 		{provider: "gemini", model: "gemini-3.6-flash", limit: 30 * time.Second},
-		// records/growth_fit/gemini_gemini-3.8-flash_cloud_frontier.json: p95 12.683s
+		// records/growth_fit/gemini_gemini-3.8-flash_cloud_frontier.json: p95 6.536s
 		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
 		// records/growth_fit/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json: p95 14.223s
 		{provider: "openai_compatible", model: "deepseek/deepseek-v4.1-flash", limit: 30 * time.Second},
-		// records/growth_fit/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 9.037s
-		{provider: "openai_compatible", model: "google/gemma-4-31b-it", limit: 30 * time.Second},
 		// records/growth_fit/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 2m4.171s
 		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0", limit: 187 * time.Second},
 		// records/growth_fit/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json: p95 24.76s
@@ -131,7 +125,7 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "anthropic", model: "claude-haiku-5-5", limit: 30 * time.Second},
 		// records/nl_search/anthropic_claude-sonnet-5-5_cloud_frontier.json: p95 4.137s
 		{provider: "anthropic", model: "claude-sonnet-5-5", limit: 30 * time.Second},
-		// records/nl_search/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 1.815s
+		// records/nl_search/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 1.553s
 		{provider: "gemini", model: "gemini-3.1-flash-lite", limit: 30 * time.Second},
 		// records/nl_search/gemini_gemini-3.5-flash_cloud_frontier.json: p95 4.359s
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
@@ -139,12 +133,10 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.5-flash-lite", limit: 30 * time.Second},
 		// records/nl_search/gemini_gemini-3.6-flash_cloud_frontier.json: p95 4.324s
 		{provider: "gemini", model: "gemini-3.6-flash", limit: 30 * time.Second},
-		// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json: p95 20.941s
-		{provider: "gemini", model: "gemini-3.8-flash", limit: 32 * time.Second},
+		// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json: p95 6.244s
+		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
 		// records/nl_search/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json: p95 11.744s
 		{provider: "openai_compatible", model: "deepseek/deepseek-v4.1-flash", limit: 30 * time.Second},
-		// records/nl_search/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 8.302s
-		{provider: "openai_compatible", model: "google/gemma-4-31b-it", limit: 30 * time.Second},
 		// records/nl_search/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 1m5.418s
 		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0", limit: 99 * time.Second},
 		// records/nl_search/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json: p95 9.116s
@@ -265,11 +257,11 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.5-flash-lite", limit: 30 * time.Second},
 		// records/rewrite/gemini_gemini-3.6-flash_cloud_frontier.json: p95 4.303s
 		{provider: "gemini", model: "gemini-3.6-flash", limit: 30 * time.Second},
-		// records/rewrite/gemini_gemini-3.8-flash_cloud_frontier.json: p95 7.045s
+		// records/rewrite/gemini_gemini-3.8-flash_cloud_frontier.json: p95 5.226s
 		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
 		// records/rewrite/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json: p95 17.413s
 		{provider: "openai_compatible", model: "deepseek/deepseek-v4.1-flash", limit: 30 * time.Second},
-		// records/rewrite/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 8.85s
+		// records/rewrite/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 1.161s
 		{provider: "openai_compatible", model: "google/gemma-4-31b-it", limit: 30 * time.Second},
 		// records/rewrite/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 2m37.894s
 		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0", limit: 237 * time.Second},
