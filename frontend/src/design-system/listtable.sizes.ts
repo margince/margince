@@ -28,7 +28,7 @@ export type ColumnSize = Readonly<{
 const COLUMN_SIZES = {
   identity: { share: 2.4, min: 180, first: 400 },
   // A deal's title, "Kraftwerk-solutions 22 – Expansion EMEA", read whole.
-  longName: { share: 2.4, min: 260, first: 440 },
+  longName: { share: 2.4, min: 250, first: 440 },
   numeric: { share: 0.9, min: 110, max: 200 },
   // "28. Sept. 2027" in German, the longest abbreviated date this tree ships.
   date: { share: 0.8, min: 120, max: 150 },

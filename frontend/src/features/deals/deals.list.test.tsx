@@ -172,7 +172,7 @@ describe("DealsScreen", () => {
     // the cheapest such narrowing to reach from here.
     await user.click(
       screen.getByRole("button", {
-        name: "Sort by Total we bill over the whole contract",
+        name: "Sort by Contract total",
       }),
     );
     await user.click(

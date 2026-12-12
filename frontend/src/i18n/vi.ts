@@ -6785,6 +6785,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deals.billingTotalNeeded":
     "Nhập tổng doanh thu và tiền tệ trước khi chọn thanh toán.",
   "deals.amount": "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
+  "deals.amountColumn": "Tổng hợp đồng",
   "deals.lastSignalNone": "chưa có tín hiệu",
   "deals.lastMailNone": "chưa có email",
   "deals.stage": "Giai đoạn",

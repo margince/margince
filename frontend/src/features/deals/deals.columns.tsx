@@ -213,7 +213,9 @@ export function dealColumns(
     },
     {
       key: "amount",
-      header: t("deals.amount"),
+      header: t("deals.amountColumn"),
+      // The full label is too long for a header that must fit a 1024px table.
+      sortLabel: t("deals.amount"),
       numeric: true,
       sort: "amount_minor",
       cell: (deal) => amountCell(deal, locale),

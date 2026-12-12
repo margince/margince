@@ -91,7 +91,7 @@ To filter deals by company or stage in Margince, open **Deals**, press **View** 
 1. For **Company**, type part of the company's name and pick it.
 2. For **Stage**, pick a stage of the pipeline shown. The pipeline button before the search decides which stages you can pick. Changing the pipeline clears the stage filter.
 3. **Stalled** shows open deals with no activity for more than 60 days.
-4. **Value** takes a lowest and a highest amount, or one of them, in your company's main currency. An open deal in another currency counts at today's rate. A won or lost deal counts at the rate of the day it closed. A deal with no value, or with no rate for its currency, is left out.
+4. **Total we bill over the whole contract** takes a lowest or a highest amount, or both, in your main currency. An open deal in another currency counts at today's rate. A won or lost deal counts at the rate of the day it closed. A deal with no value, or with no rate for its currency, is left out.
 5. **Currency** shows deals priced in one currency. **Country** shows deals whose company has its address there; a deal with no company is left out.
 A company's own **Deals and projects** tab also lists its deals.
 Also called: deals for a customer, deals for an account, deals in a stage.
@@ -126,7 +126,7 @@ Also called: closing this quarter, filter by close date, deals due to close, exp
 
 ## Sorting a list and choosing columns
 ### How do I sort a list, such as deals by value?
-To sort deals by value in Margince, open **Deals**, switch to **Table**, and click the **Value** heading. Or press **View** → **Sort** and pick **Value**. The biggest deal comes first. Deals in other currencies are compared in your base currency: a closed deal at the rate it closed at, an open one at today's rate. A deal whose currency has no rate yet comes last. Every list sorts the same way.
+To sort deals by value in Margince, open **Deals**, switch to **Table**, and click the **Contract total** heading. Or press **View** → **Sort** and pick **Total we bill over the whole contract**. The biggest deal comes first. Deals in other currencies are compared in your base currency: a closed deal at the rate it closed at, an open one at today's rate. A deal whose currency has no rate yet comes last. Every list sorts the same way.
 1. Click a column heading, or press **View** → **Sort** and pick it in the **Sort** step.
 2. Click it again to switch between ascending and descending order.
 3. The **Sort** row then names it, for example "Value", and the count line adds "sorted by Value". With the keyboard, the arrow keys move between the column headings and Enter sorts.

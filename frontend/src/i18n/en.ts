@@ -6865,6 +6865,7 @@ export const en = {
   "deals.billingTotalNeeded":
     "Enter the total and currency before choosing billing.",
   "deals.amount": "Total we bill over the whole contract",
+  "deals.amountColumn": "Contract total",
   "deals.lastSignalNone": "no signal yet",
   "deals.lastMailNone": "no email yet",
   "deals.stage": "Stage",

@@ -88,6 +88,14 @@ describe("the deals table close column", () => {
   });
 });
 
+describe("the deals table amount column", () => {
+  it("heads the column with a short label and sorts under the full contract label", () => {
+    const amount = columnOf("amount");
+    expect(amount.header).toBe("deals.amountColumn");
+    expect(amount.sortLabel).toBe("deals.amount");
+  });
+});
+
 describe("a deal's row on a phone", () => {
   useFixedClock(BEFORE_CLOSE);
   afterEach(() => {

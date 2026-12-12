@@ -342,7 +342,7 @@ describe("a view saved on a pipeline", () => {
     await showLayout(user, "Table");
     await user.click(
       screen.getByRole("button", {
-        name: "Sort by Total we bill over the whole contract",
+        name: "Sort by Contract total",
       }),
     );
     await user.click(
