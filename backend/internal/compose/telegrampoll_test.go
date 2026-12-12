@@ -315,8 +315,8 @@ func TestOnlyAYoungOutageSnoozesAPoll(t *testing.T) {
 		want       bool
 	}{
 		{"a fresh outage", outage, now, true},
-		{"an outage at the window's edge", outage, now.Add(-telegramOutageSnoozeWindow), true},
-		{"an outage past the window", outage, now.Add(-telegramOutageSnoozeWindow - time.Second), false},
+		{"an outage at the window's edge", outage, now.Add(-telegramOutageSnoozeWindow), false},
+		{"an outage just inside the window", outage, now.Add(-telegramOutageSnoozeWindow + time.Second), true},
 		{"a rejected token", telegram.ErrTokenRejected, now, false},
 		{"a rival consumer", telegram.ErrWebhookActive, now, false},
 	}

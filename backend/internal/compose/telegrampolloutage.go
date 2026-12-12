@@ -27,7 +27,7 @@ const (
 // later. A snooze is not an attempt, so a short outage spends none of the three.
 // The cursor has not moved, so waiting loses nothing.
 func telegramOutageSnooze(err error, enqueuedAt, now time.Time) (time.Duration, bool) {
-	if !errors.Is(err, connector.ErrUnreachable) || now.Sub(enqueuedAt) > telegramOutageSnoozeWindow {
+	if !errors.Is(err, connector.ErrUnreachable) || now.Sub(enqueuedAt) >= telegramOutageSnoozeWindow {
 		return 0, false
 	}
 	return telegramOutageSnoozeWait, true
