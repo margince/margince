@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -373,10 +374,18 @@ func measureHomeLanes(ctx context.Context, t *testing.T, m *costMeter, home *att
 		mctx, log := attention.WithStageCostLog(mctx)
 		before := m.trips.Load()
 		began := time.Now()
-		if _, err := home.WorklistView(mctx, "today", "mine", "all", ids.UUID{}, 100, ""); err != nil {
+		page, err := home.WorklistView(mctx, "today", "mine", "all", ids.UUID{}, 100, "")
+		if err != nil {
 			t.Fatalf("Home's read failed: %v", err)
 		}
 		took := time.Since(began)
+		// A failed source leaves a partial read, whose time is no sample. A
+		// withheld source follows the reader's permissions and stays one.
+		for _, source := range page.SourcesUnavailable {
+			if source.Reason == crmcontracts.WorklistSourceUnavailableReasonFailed {
+				t.Fatalf("Home's read lost the %s source, so its time is no sample", source.Source)
+			}
+		}
 		if i < homeReadCostWarmup {
 			continue
 		}

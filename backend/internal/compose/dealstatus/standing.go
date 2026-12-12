@@ -171,7 +171,6 @@ func standingOf(f facts, x standingExtras) Standing {
 	case len(today) > 0:
 		out.State = StateActNow
 		out.apply(today[0])
-		out.MoreRequests = max(0, openRequests-boolInt(today[0].request))
 	case len(pieces) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces):
 		out.State, out.Owner = StateSuggested, OwnerMargince
 		suggested := nextWorkingMoment(f.now, x.hours)
@@ -190,6 +189,7 @@ func standingOf(f facts, x standingExtras) Standing {
 	default:
 		out.waiting(f, undated)
 	}
+	out.MoreRequests = max(0, openRequests-boolInt(out.Source.Kind == SourceRequest))
 	return out
 }
 
@@ -233,7 +233,9 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, int) {
 		} else if reminderHeldByAnother(request) {
 			// After a cut read the reminder may be ours but too late to read.
 			// It still counts toward the total.
-			counted[o.id] = x.cut
+			if x.cut {
+				counted[o.id] = true
+			}
 			continue
 		}
 		out = append(out, o)
@@ -390,7 +392,8 @@ func nextWorkingMoment(now time.Time, hours sellerHours) time.Time {
 		days = []int{1, 2, 3, 4, 5}
 	}
 	end := cmp.Or(hours.EndMinute, 17*60)
-	start := hours.StartMinute
+	step := int(suggestionStep / time.Minute)
+	start := (hours.StartMinute + step - 1) / step * step
 	at := now.In(loc).Truncate(suggestionStep)
 	if deadline.Passed(&at, now) {
 		at = at.Add(suggestionStep)
@@ -404,7 +407,7 @@ func nextWorkingMoment(now time.Time, hours sellerHours) time.Time {
 		switch {
 		case slices.Contains(days, weekday) && minute >= start && minute < end:
 			return at
-		case slices.Contains(days, weekday) && minute < start:
+		case slices.Contains(days, weekday) && minute < start && start < end:
 			return time.Date(at.Year(), at.Month(), at.Day(), 0, start, 0, 0, loc)
 		}
 		at = time.Date(at.Year(), at.Month(), at.Day()+1, 0, start, 0, 0, loc)
@@ -447,44 +450,4 @@ func Compare(a, b Standing) int {
 		}
 	}
 	return 0
-}
-
-// focus names the obligation a standing cites. The move engine then acts on
-// that one, not on the one its own rungs would reach first.
-type focus struct {
-	Kind SourceKind
-	ID   ids.UUID
-}
-
-// focusedFacts hands the move engine the cited obligation. It returns the facts
-// unchanged when the standing cites none, or when the record is not at hand.
-func focusedFacts(f facts, x standingExtras, s Standing) facts {
-	if s.State != StateActNow && s.State != StateScheduled {
-		return f
-	}
-	cited := focus{Kind: s.Source.Kind, ID: s.Source.ActivityID}
-	found := false
-	switch cited.Kind {
-	case SourceMeeting:
-		found = f.nextMeeting != nil && f.nextMeeting.ID == cited.ID
-	case SourceFollowUp:
-		met, ok := followUpOwed(f)
-		found = ok && met.ActivityID == cited.ID
-	case SourceTask:
-		for _, task := range x.tasks {
-			if task.ID == cited.ID && task.SourceSystem != activities.EmailRequestTaskSource {
-				f.openTasks, found = []activities.OpenTask{task}, true
-			}
-		}
-	case SourceRequest:
-		for _, request := range x.requests {
-			if ids.UUID(request.Id) == cited.ID {
-				f.currentRequests, f.requests, found = []crmcontracts.Activity{request}, []crmcontracts.Activity{request}, true
-			}
-		}
-	}
-	if found {
-		f.focus = &cited
-	}
-	return f
 }

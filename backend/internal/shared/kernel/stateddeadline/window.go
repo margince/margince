@@ -7,9 +7,11 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // Hours is when the seller who must answer works. A request for "next week"
@@ -33,10 +35,10 @@ type Window struct {
 
 // Request reads when a request wants its answer, as of the day it was sent.
 // A day named after a deadline word comes from In. A time of day alone, as in
-// "call before 11:00", means the day it was sent. "Next week" with no day
-// named means the first working day of the following week. It starts with the
-// working hours unless the words state a time. It names nothing for a request
-// with none of these, and never guesses.
+// "call before 11:00", means the sent day, unless another day is named. "Next
+// week" with no day named is the first working day of the following week. It
+// starts at the working hours unless the words state a time. Nothing else
+// names a window, and Request never guesses.
 func Request(text string, sent Day, hours Hours) (Window, bool) {
 	minute, timed := clockTime(text)
 	if day, ok := In(text, sent); ok {
@@ -51,10 +53,26 @@ func Request(text string, sent Day, hours Hours) (Window, bool) {
 		}
 		return Window{Day: day, Minute: minute, Timed: timed}, true
 	}
-	if timed {
+	if timed && !namesAnotherDay(text) {
 		return Window{Day: sent, Minute: minute, Timed: true}, true
 	}
 	return Window{}, false
+}
+
+// sentDayWords name the day a message is sent, or a period that holds it.
+var sentDayWords = []string{"day:today", "day:tonight", "day:heute", "day:hom nay", "day:this week", "day:diese woche", "day:tuan nay"}
+
+// namesAnotherDay reports a date or a day word other than the sent day, as in
+// "tomorrow before 10:30". The clock time then belongs to that day, not the sent one.
+func namesAnotherDay(text string) bool {
+	for _, fact := range specifics.Stated(text, textlang.Unknown) {
+		for _, key := range fact.Keys {
+			if strings.HasPrefix(key, "date:") || (strings.HasPrefix(key, "day:") && !slices.Contains(sentDayWords, key)) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 const clockLead = `\b(?:before|by|until|till|no\s+later\s+than|deadline|due|bis|vor|spatestens|frist|fallig|truoc|han(?:\s+chot)?)\s*[:\-–]?\s*(?:(?:um|at|about|ca\.?|gegen)\s+)?`
