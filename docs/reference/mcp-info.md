@@ -15,10 +15,10 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 246.0 KB |
+| Tool catalog | 246.5 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64383 |
-| Largest tool | `read_details` (15.9 KB) |
+| Approx. wire tokens | 64506 |
+| Largest tool | `read_details` (16.3 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
 Those are the bytes on the wire: they carry each tool's output schema and the
@@ -33,10 +33,10 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
-| Descriptions (incl. governance clause) | 51.3 KB | 20% | Yes, every step |
-| Input schemas | 150.5 KB | 61% | Yes, every step |
+| Descriptions (incl. governance clause) | 51.4 KB | 20% | Yes, every step |
+| Input schemas | 150.9 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **201.8 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **202.3 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -107,7 +107,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_view`](#read_view) | Read a view | yes |  | 1949 |
 | [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3011 |
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
-| [`run_research`](#run_research) | Run AI work for your user |  |  | 1481 |
+| [`run_research`](#run_research) | Run AI work for your user |  |  | 1495 |
 | [`schedule_meeting`](#schedule_meeting) | Invite to a meeting |  |  | 526 |
 | [`send_outbound`](#send_outbound) | Send a message |  |  | 1679 |
 | [`update_record`](#update_record) | Update a record |  | [`ui://margince/update.html`](#update_view) | 692 |
@@ -7139,22 +7139,16 @@ read_attention for what needs the user now, and read_record for a record's own f
       ],
       "type": "string"
     },
-    "anchor_id": {
-      "description": "mail_draft only",
-      "format": "uuid",
-      "type": "string"
+    "change_kind": {
+      "description": "deal_margince_changes only",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
     },
-    "anchor_type": {
-      "description": "mail_draft only",
-      "enum": [
-        "activity",
-        "forward",
-        "contact",
-        "company",
-        "deal",
-        "lead",
-        "project"
-      ],
+    "company_id": {
+      "description": "deal_suggestions only",
+      "format": "uuid",
       "type": "string"
     },
     "contact_id": {
@@ -7169,10 +7163,6 @@ read_attention for what needs the user now, and read_record for a record's own f
     "cursor": {
       "description": "company_contracts, contact_overrides, deal_margince_changes, deal_suggestions, field_history, handled_for_you, job_health_history, lead_score, legal_reviews, magic_line_records, my_linkedin_reach, notice_source_evidence, notices only",
       "type": "string"
-    },
-    "days": {
-      "description": "job_health_history, response_metrics only",
-      "type": "integer"
     },
     "deals_cursor": {
       "description": "lead_promotion_preview only",
@@ -7203,13 +7193,31 @@ read_attention for what needs the user now, and read_record for a record's own f
       "description": "activity_pipeline, automation_preview, capture_triage, channel_link, communication_review, company_brief, company_contracts, company_linkedin_reach, company_logo, company_logo_icon, company_scan, contact_brief, contact_consent, contact_consent_guard, contact_optout_records, contact_overrides, contact_profile_fields, contact_stops, contract, controller_mail_preview, deal_legal_reviews, deal_lines, deal_margince_changes, deal_products, deal_room_brief, deal_suggestion, document_extraction, dossier, edit_access_request, enrichment_run, evidence, finance_invoice_pdf, growth_fit, handoff_assignee, import_problems, intro_requests, knowledge_document, lead_promotion_preview, lead_score, lead_signals, lead_stops, legal_entity_logo, legal_review, link_candidates, magic_line_records, meeting_availability, notice_case, notice_case_review, notice_source_evidence, notice_source_preview, offer_pdf, offered_values, ownership_offer, ownership_offer_candidates, ownership_request, product_translations, project_filing, relationship_nudge, scheduled_send, tag_suggestion, voice_source_preview, website_inquiry_preview, win_billing, win_evidence only",
       "type": "string"
     },
-    "kind": {
-      "description": "controller_mail_preview, job_health_history only",
-      "type": "string"
-    },
     "limit": {
       "description": "company_contracts, contact_overrides, deal_suggestions, field_history, lead_score, legal_reviews, magic, magic_line_records, my_linkedin_reach, notices only",
       "type": "integer"
+    },
+    "note_activity_id": {
+      "description": "deal_margince_changes only",
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "owner_id": {
+      "description": "deal_suggestions, teammate_weekly_plan only",
+      "type": "string"
+    },
+    "owner_team_id": {
+      "description": "deal_suggestions only",
+      "format": "uuid",
+      "type": "string"
+    },
+    "pipeline_id": {
+      "description": "deal_suggestions only",
+      "format": "uuid",
+      "type": "string"
     },
     "project_id": {
       "description": "company_brief only",
@@ -7224,13 +7232,19 @@ read_attention for what needs the user now, and read_record for a record's own f
       "description": "ai_budget_preview, ai_routing_preview, ai_task_overrides_preview, automation_preview, backfill_preview, filter_preview, mail_deal_repair_preview, notice_source_preview, voice_source_preview, website_inquiry_preview only: The chosen action's request body; read_workspace topic actions lists its shape",
       "type": "object"
     },
-    "state": {
-      "description": "job_health_history only",
-      "enum": [
-        "retryable",
-        "discarded",
-        "cancelled"
-      ],
+    "since": {
+      "description": "magic, magic_line_records, team_margince_changes only",
+      "format": "date-time",
+      "type": "string"
+    },
+    "stage_history_id": {
+      "description": "deal_margince_changes only",
+      "format": "uuid",
+      "type": "string"
+    },
+    "stage_id": {
+      "description": "deal_suggestions only",
+      "format": "uuid",
       "type": "string"
     },
     "status": {
@@ -7249,6 +7263,10 @@ read_attention for what needs the user now, and read_record for a record's own f
         "superseded"
       ],
       "type": "string"
+    },
+    "unassigned": {
+      "description": "deal_suggestions only",
+      "type": "boolean"
     },
     "under_contract_only": {
       "description": "company_contracts only",
@@ -10035,16 +10053,17 @@ when you name source_id or contact_id, unless preview is true.)
 Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or
 scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus,
 write the sales review's assessment, propose a report or filter from a description, draft an
-introduction, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of
-business cards into proposals, build the user's voice, preview the Home repair, buy a contact's
-details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI
-budget, and research asks an outside provider, so the passport needs the enrich scope. Read the
-panel first through read_details; run this only when it is out of date. Ask the user first before
-buying a contact's details, and before rebuilding the search index for the whole company. Buying
-needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced
-detail only when you name its category. Use read_details to read a panel, and enrich to fill a
-company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider,
-start_backfill, start_search_reindex; requires passport scope "enrich".)
+introduction, file a message from a record's chat channel as a note, regenerate an offer, propose a
+deal's roles, talk through a site read, read a photo of business cards into proposals, build the
+user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the
+search index, or bring in old mail. Each call spends AI budget, and research asks an outside
+provider, so the passport needs the enrich scope. Read the panel first through read_details; run
+this only when it is out of date. Ask the user first before buying a contact's details, and before
+rebuilding the search index for the whole company. Buying needs a daily limit and a healthy
+connection, skips a contact already looked up, and buys a priced detail only when you name its
+category. Use read_details to read a panel, and enrich to fill a company's fields from its website.
+(Ask the user first for the actions enrich_contact_from_provider, start_backfill,
+start_search_reindex; requires passport scope "enrich".)
 ```
 
 <details><summary>Input schema</summary>

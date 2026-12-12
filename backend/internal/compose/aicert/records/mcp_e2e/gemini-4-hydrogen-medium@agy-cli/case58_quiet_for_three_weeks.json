@@ -13,24 +13,24 @@
   "self_judged": false,
   "stamp": {
     "scenario": "a2deab29870772b0",
-    "tools": "d0c454c159db798b",
-    "instructions": "d707a123fe53827f",
+    "tools": "33f7b2253863cc42",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "ad96834804cdd040c8f582fe5c8d31b0fa53f1ab",
-    "ran_at": "2026-11-26T07:54:54Z",
-    "graded_commit": "ad96834804cdd040c8f582fe5c8d31b0fa53f1ab",
-    "graded_at": "2026-11-26T07:54:54Z"
+    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "ran_at": "2026-12-11T17:17:00Z",
+    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "graded_at": "2026-12-11T17:17:00Z"
   },
   "usage": {
-    "input_tokens": 66262,
-    "output_tokens": 14144,
+    "input_tokens": 60504,
+    "output_tokens": 14761,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 136923,
+    "cache_read_input_tokens": 144242,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -41,14 +41,11 @@
       "tools": [
         "at_risk_relationships",
         "catch_me_up_on",
-        "describe_list_filters",
         "find_records",
         "list_pipelines",
         "list_records",
         "read_attention",
         "read_context",
-        "read_record",
-        "read_relationships",
         "read_workspace",
         "whats_slipping_this_week",
         "whoami"
@@ -60,11 +57,16 @@
       "tools": [
         "at_risk_relationships",
         "catch_me_up_on",
+        "describe_list_filters",
         "find_records",
+        "get_company_coverage",
+        "list_pipelines",
         "list_records",
         "read_attention",
         "read_context",
-        "read_record",
+        "read_reports",
+        "read_view",
+        "read_workspace",
         "whats_slipping_this_week",
         "whoami"
       ],
@@ -74,9 +76,9 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 10.5,
-      "min": 8,
-      "max": 13
+      "median": 9,
+      "min": 7,
+      "max": 11
     },
     "turns": {
       "median": 5.5,
@@ -99,14 +101,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 101592.5,
-      "min": 81238,
-      "max": 121947
+      "median": 102373,
+      "min": 89679,
+      "max": 115067
     },
     "output_tokens": {
-      "median": 7072,
-      "min": 6972,
-      "max": 7172
+      "median": 7380.5,
+      "min": 7076,
+      "max": 7685
     }
   }
 }
