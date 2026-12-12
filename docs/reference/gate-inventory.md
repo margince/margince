@@ -557,6 +557,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `uuidarraykey_test.go` | H3 | A uuid array gives up the foreign key its ids would otherwise carry, so it says why. |
 | `uuidkeydefault_test.go` | H2 | Every uuid `id` column defaults to uuidv7(). |
 | `validatedreplypath_test.go` | H2 | A model reply this tree can refuse must be asked for through the validated lane, so the refusal reaches the model that can act on it. |
+| `vaultretire_test.go` | H2 | Every file that destroys a credential after its commit also queues it for the vault's sweep. |
 | `vaultwriters_test.go` | H2 | Every writer of the installation's ciphertext store records its act somewhere. |
 | `versionbumptriggercolumn_test.go` | H2 | Every table the bump trigger is attached to has a NOT NULL version column for it to bump. |
 | `vocabularycensus_test.go` | H3 | Every closed text vocabulary that a Go constant set mirrors is held to that set by a gate. |

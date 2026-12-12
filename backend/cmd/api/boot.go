@@ -37,31 +37,17 @@ import (
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
 )
 
-// recordBootLedger writes what this binary is, into the ledger no request could
-// ever cause a row in: the release it was published as, then the extension set it
-// composed.
-//
-// The api is the one role that RECORDS the release rather than checking it against
-// the record; compose/releaseversion.go carries why, and is the only place that
-// argument is written down.
-//
-// One phase because the ordering between the two is not a caller's to choose. Both
-// need the installation's workspace to exist, and both must land before the server
-// is assembled, which loads the transport directory from the rows the second one
-// writes.
-// boundPool opens the api's pool and proves it connects as a role row-level
-// security binds, before anything can read or write through it.
-//
-// One function because the two must not be separable: a pool connecting as the
-// wrong role serves every tenant's rows to every request, and nothing later in
-// the boot would say so. A caller that could obtain the pool without the
-// assertion is a caller that will eventually do exactly that.
-//
-// The pool is closed on a failed assertion rather than handed back for the
-// caller to close, so a boot that stops here leaves no connections behind.
+// boundPool opens the api's pool and refuses one too small for a work lease.
+// It also proves the pool connects as a role row-level security binds, since a
+// pool on the wrong role serves every tenant's rows. On a failed check it closes
+// the pool, so a boot that stops here leaves no connections behind.
 func boundPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	pool, err := database.NewPool(ctx, dsn)
 	if err != nil {
+		return nil, err
+	}
+	if err := database.CheckAPIPoolSize(pool.Config()); err != nil {
+		pool.Close()
 		return nil, err
 	}
 	if err := compose.AssertRuntimeRole(ctx, pool); err != nil {
@@ -90,6 +76,10 @@ func recordBootFacts(
 	return nil
 }
 
+// recordBootLedger writes the release this binary was published as, then the
+// extension set it composed. Both need the workspace, and both land before the
+// server is assembled, which reads the rows the second one writes. The api
+// records the release rather than checking it; compose/releaseversion.go says why.
 func recordBootLedger(
 	ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, composed *compose.Extensions,
 ) error {

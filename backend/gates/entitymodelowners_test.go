@@ -46,6 +46,7 @@ var platformOwned = map[string]bool{
 	"field_provenance":      true,
 	"system_log":            true,
 	"vault_secret":          true,
+	"vault_secret_retired":  true,
 }
 
 // notMigrationBuilt are tables a module owns that our migrations do not create,

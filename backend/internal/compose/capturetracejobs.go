@@ -87,7 +87,8 @@ func (w *chatClarificationSweepWorker) Work(ctx context.Context, _ *river.Job[Ch
 }
 
 // ChannelCredentialReapArgs schedules one pass over the archived chat
-// connections whose sealed credentials no delete has destroyed.
+// connections whose sealed credentials no delete has destroyed. The pass also
+// sweeps the vault's queue of credentials no row names.
 type ChannelCredentialReapArgs struct{}
 
 // Kind is the stable job identifier River persists in river_job.
@@ -100,8 +101,8 @@ func (ChannelCredentialReapArgs) FleetWide() {
 
 type channelCredentialReapWorker struct{ pass channelcredentialreap.Pass }
 
-// Work retries the credential deletes that disconnects could not finish. It
-// runs only while a company is live, since the vault scopes each ref to it.
+// Work retries the credential deletes that lifecycle changes could not finish.
+// It runs only while a company is live, since the vault scopes each ref to it.
 func (w *channelCredentialReapWorker) Work(ctx context.Context, _ *river.Job[ChannelCredentialReapArgs]) error {
 	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pass.Pool, w.pass.Workspace))
 }

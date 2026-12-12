@@ -33,15 +33,15 @@ const (
 )
 
 // Settle destroys what a rotation left unnamed once its transaction answered
-// txErr, and reports what the row names now.
+// txErr, and reports what the row names now. The rotation's transaction must
+// Retire r.Retired; a dropped created credential is discarded through inTx.
 //
-// A commit can land and still return an error, so named reads which
-// credential the row names, and the other one goes. named locks the row (FOR
-// SHARE) to wait out a commit still landing. When the read fails nothing
-// goes: an orphaned blob is inert, a destroyed live one is not.
+// A commit can land and still return an error, so named reads (FOR SHARE)
+// which credential the row names, and the other one goes. When the read fails
+// nothing goes: an orphaned blob is inert, a destroyed live one is not.
 func Settle(
 	ctx context.Context, v Vault, log *slog.Logger, ws ids.UUID, r Rotation, txErr error,
-	named func(context.Context) (Ref, error),
+	inTx TxRunner, named func(context.Context) (Ref, error),
 ) (RotationOutcome, error) {
 	if txErr == nil {
 		// With nothing created, the row still names the retired credential.
@@ -66,6 +66,6 @@ func Settle(
 		DeleteDetached(ctx, v, log, ws, r.Retired, r.Lifecycle)
 		return RotationLanded, nil
 	}
-	DeleteDetached(ctx, v, log, ws, r.Created, r.Lifecycle+" rollback")
+	Discard(ctx, nil, inTx, v, log, ws, r.Lifecycle+" rollback", r.Created)
 	return RotationDropped, txErr
 }

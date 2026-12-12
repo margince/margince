@@ -16,6 +16,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// memberRefreshLifecycle names a member token refresh in the credential queue and its log lines.
+const memberRefreshLifecycle = "messenger token refresh"
+
 func (s *Store) memberSecret(ctx context.Context, grant MemberGrant, vault keyvault.Vault) ([]byte, error) {
 	ws, err := s.db.Workspace(ctx)
 	if err != nil {
@@ -57,11 +60,14 @@ func (s *Store) memberSecret(ctx context.Context, grant MemberGrant, vault keyva
 			return err
 		}
 		superseded = keyvault.Ref(current.credential)
+		if err := keyvault.Retire(ctx, tx, superseded, memberRefreshLifecycle); err != nil {
+			return err
+		}
 		_, err = storekit.Audit(ctx, tx, "update", "chat_member_grant", current.ID, grantImage(current), grantImage(current))
 		return err
 	})
-	rotation := keyvault.Rotation{Created: created, Retired: superseded, Lifecycle: "messenger token refresh"}
-	outcome, err := keyvault.Settle(ctx, vault, slog.Default(), ws.UUID, rotation, err, func(ctx context.Context) (keyvault.Ref, error) {
+	rotation := keyvault.Rotation{Created: created, Retired: superseded, Lifecycle: memberRefreshLifecycle}
+	outcome, err := keyvault.Settle(ctx, vault, slog.Default(), ws.UUID, rotation, err, s.db.Tx, func(ctx context.Context) (keyvault.Ref, error) {
 		return s.memberCredentialRef(ctx, grant.ID)
 	})
 	if err != nil {

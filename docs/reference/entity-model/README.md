@@ -30,8 +30,8 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 367 |
-| Columns | 4526 |
+| Tables | 368 |
+| Columns | 4529 |
 | Foreign keys | 654 |
 | Owning areas | 40 |
 
@@ -127,7 +127,7 @@ erDiagram
 | [knowledge](knowledge.md) | 3 |
 | [migration](migration.md) | 2 |
 | [notices](notices.md) | 3 |
-| [platform](platform.md) | 15 |
+| [platform](platform.md) | 16 |
 | [privacy](privacy.md) | 2 |
 | [projects](projects.md) | 3 |
 | [recordlinks](recordlinks.md) | 1 |
@@ -484,6 +484,7 @@ erDiagram
 | [`user_mfa`](identity.md#user_mfa) | identity | 5 | 1 |
 | [`user_record_view`](compose.md#user_record_view) | compose | 8 | 0 |
 | [`vault_secret`](platform.md#vault_secret) | platform | 3 | 0 |
+| [`vault_secret_retired`](platform.md#vault_secret_retired) | platform | 3 | 0 |
 | [`voice_build`](ai.md#voice_build) | ai | 21 | 0 |
 | [`voice_corpus_source`](ai.md#voice_corpus_source) | ai | 23 | 0 |
 | [`voice_learning_signal`](ai.md#voice_learning_signal) | ai | 15 | 0 |

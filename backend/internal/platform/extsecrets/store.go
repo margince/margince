@@ -263,6 +263,17 @@ func (s *store) read(ctx context.Context, user *ids.UserID, key string) ([]byte,
 	return secret, nil
 }
 
+// The lifecycles name why a secret is destroyed, in the credential queue and its log lines.
+const (
+	rotatedLifecycle = "ext-secret-rotated"
+	deletedLifecycle = "ext-secret-deleted"
+)
+
+// inTx is the store's transaction seam, for a discard that queues on its own.
+func (s *store) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
+	return database.WithTx(ctx, s.pool, fn)
+}
+
 // write seals the new material, re-points the mapping row at it, and destroys
 // what the row named before.
 //
@@ -282,7 +293,6 @@ func (s *store) write(ctx context.Context, user *ids.UserID, key string, secret 
 	}
 
 	var oldRef keyvault.Ref
-	committing := false
 	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := requireUser(ctx, tx, user); err != nil {
 			return err
@@ -302,29 +312,22 @@ func (s *store) write(ctx context.Context, user *ids.UserID, key string, secret 
 		if err := s.upsert(ctx, tx, user, key, newRef); err != nil {
 			return err
 		}
+		if err := keyvault.Retire(ctx, tx, oldRef, rotatedLifecycle); err != nil {
+			return err
+		}
 		action := actionStored
 		if oldRef != "" {
 			action = actionRotated
 		}
-		if err := s.audit(ctx, tx, action, user, key); err != nil {
-			return err
-		}
-		committing = true
-		return nil
+		return s.audit(ctx, tx, action, user, key)
 	})
 	if err != nil {
-		if !committing {
-			// The closure failed, so the transaction definitely did not
-			// commit and nothing names the material just sealed. An error
-			// raised after the closure SUCCEEDED is a commit failure, whose
-			// outcome is ambiguous — destroying then could strip a live
-			// mapping row of its secret, so that blob is left orphaned
-			// (inert, encrypted, unreferenced) instead.
-			keyvault.DeleteDetached(ctx, s.vault, s.log, ws.UUID, newRef, "ext-secret-put-rolled-back")
-		}
+		// No row names the material just sealed. Discard keeps it when the
+		// commit's outcome is unknown.
+		keyvault.Discard(ctx, err, s.inTx, s.vault, s.log, ws.UUID, "ext-secret-put-rolled-back", newRef)
 		return err
 	}
-	keyvault.DeleteDetached(ctx, s.vault, s.log, ws.UUID, oldRef, "ext-secret-rotated")
+	keyvault.DeleteDetached(ctx, s.vault, s.log, ws.UUID, oldRef, rotatedLifecycle)
 	return nil
 }
 
@@ -353,11 +356,14 @@ func (s *store) remove(ctx context.Context, user *ids.UserID, key string) error 
 			return err
 		}
 		ref = keyvault.Ref(stored)
+		if err := keyvault.Retire(ctx, tx, ref, deletedLifecycle); err != nil {
+			return err
+		}
 		return s.audit(ctx, tx, actionDeleted, user, key)
 	}); err != nil {
 		return err
 	}
-	keyvault.DeleteDetached(ctx, s.vault, s.log, ws.UUID, ref, "ext-secret-deleted")
+	keyvault.DeleteDetached(ctx, s.vault, s.log, ws.UUID, ref, deletedLifecycle)
 	return nil
 }
 

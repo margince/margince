@@ -83,18 +83,19 @@ var businessReplyFactsSQL = `
 	       coalesce(account.id, ` + noID + `), coalesce(seat.id, ` + noID + `),
 	       coalesce(` + storekit.ChannelEntitySQL("account") + `, ` + noID + `),
 	       ARRAY[coalesce(account.account_id, ''), coalesce(account.channel_id, '')],
-	       coalesce((SELECT k.business_chat_customer_keys FROM activity k
+	       coalesce(customer.keys, '{}'),
+	       coalesce(` + storekit.BusinessLinkLiveSQL("account") + `, false),
+	       coalesce(` + storekit.BusinessLinkMayReplySQL("account") + `, false),
+	       %s,
+	       ` + storekit.BusinessCustomerLastInboundSQL("anchor.thread_key", "account") + `
+	  FROM anchor LEFT JOIN channel_connection account ON account.id = anchor.link_id
+	  LEFT JOIN capture_connection seat ON seat.id = account.seat_id
+	  LEFT JOIN LATERAL (SELECT k.business_chat_customer_keys AS keys FROM activity k
 	          JOIN channel_connection k_link ON k_link.id = k.business_chat_link_id
 	          WHERE k.thread_key = anchor.thread_key AND k_link.provider = account.provider
 	            AND k_link.account_id = account.account_id
 	            AND k.business_chat_customer_keys IS NOT NULL AND k.kind = 'message'
-	          ORDER BY (k.direction = 'inbound') DESC, k.occurred_at DESC, k.id DESC LIMIT 1), '{}'),
-	       coalesce(` + storekit.BusinessLinkLiveSQL("account") + `, false),
-	       coalesce(` + storekit.BusinessLinkMayReplySQL("account") + `, false),
-	       %s,
-	       ` + storekit.BusinessThreadLastInboundSQL("anchor.thread_key") + `
-	  FROM anchor LEFT JOIN channel_connection account ON account.id = anchor.link_id
-	  LEFT JOIN capture_connection seat ON seat.id = account.seat_id`
+	          ORDER BY (k.direction = 'inbound') DESC, k.occurred_at DESC, k.id DESC LIMIT 1) customer ON true`
 
 // readBusinessReplyTx reads the business conversation an anchor belongs to,
 // and sender's standing in it. A missing anchor reads as no conversation.
