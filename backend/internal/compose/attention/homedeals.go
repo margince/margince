@@ -127,8 +127,7 @@ func (s *Service) readHomeDeals(ctx context.Context) (HomeDealsRead, error) {
 // can lose. The deal rows are not in it, so a failed lane here never empties them.
 func (s *Service) readHomeDay(ctx context.Context) (crmcontracts.Worklist, error) {
 	defer timeStage(ctx, "home_other_work")()
-	whole := *s
-	whole.homeAllRows = true
+	whole := s.forOtherWork()
 	var day crmcontracts.Worklist
 	err := s.degradable(ctx, "home_day", 4*laneBudget, func(ctx context.Context) error {
 		var err error
@@ -136,4 +135,31 @@ func (s *Service) readHomeDay(ctx context.Context) (crmcontracts.Worklist, error
 		return err
 	})
 	return day, err
+}
+
+// noBriefing is the night's queue left unread. The deal rows carry the brief.
+type noBriefing struct{}
+
+func (noBriefing) Queue(context.Context, time.Time) ([]BriefEntry, bool, time.Time, error) {
+	return nil, false, time.Time{}, nil
+}
+
+// forOtherWork is the service narrowed to the lanes the Home read puts into
+// Other work. Deal-shaped lanes (the brief, at-risk, decay, waiting customers,
+// awaiting replies, the horizon) are not read, because a deal row already
+// carries them. Each is left unbound on a copy, so the shared service and
+// GET /worklist are untouched.
+func (s *Service) forOtherWork() Service {
+	whole := *s
+	whole.homeAllRows = true
+	whole.briefing = noBriefing{}
+	whole.atRisk = nil
+	whole.decay = nil
+	whole.waiting = nil
+	whole.awaiting = nil
+	whole.horizon = nil
+	whole.recipientSuggestions = nil
+	whole.dealMoves = nil
+	whole.skipReceipts = true
+	return whole
 }
