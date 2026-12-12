@@ -51,6 +51,8 @@ func scopedTaskClause(alias string, asOf time.Time, identities string, arg func(
  AND ` + HeldTaskClause("successor") + `)
  AND ` + occurredday.BegunSQL("request_source", instant) + `
  AND ` + occurredday.FromSQL("request_source", instant+` - make_interval(days => `+horizon+`)`) + ` AND (` + DirectMailRecipientSQL("request_source", MailSeatAddressesSQL(identities, pinner)) + held + `))`
+	spoken := SpokenRequestSQL("spoken_source")
+	spoken = `EXISTS (SELECT 1 FROM activity spoken_source WHERE spoken_source.id = ` + alias + `.source_activity_id AND ` + spoken + `)`
 	engagement := leadEngagementSQL(provenance.TaskSourceActivitySQL(alias), instant, asOf, arg, "") + " AND " + latestLeadAdviceSQL(alias)
 	// A request and a lead cue both lapse once their source message is
 	// answered. They ask it once: the answer test is the largest part of
@@ -64,7 +66,7 @@ func scopedTaskClause(alias string, asOf time.Time, identities string, arg func(
  OR %[1]s.source_system = ANY($%[4]d)
  OR (%[1]s.source_system = ANY($%[6]d) AND `+ahead+`)
  OR (%[1]s.source_system = $%[2]d AND `+source+`)
- OR (((%[1]s.source_system = $%[3]d AND `+request+`)
+ OR (((%[1]s.source_system = $%[3]d AND (`+request+` OR `+spoken+`))
    OR (%[1]s.source_system = ANY($%[5]d) AND `+engagement+`)) AND `+unanswered+`))`, alias, arg(provenance.CommitmentTaskSource), arg(provenance.EmailRequestSource),
 		arg(taskSourcesOf(currentByItsWriter)), arg(taskSourcesOf(currentByLeadEngagement)), arg(taskSourcesOf(currentUntilItsMeeting)))
 }

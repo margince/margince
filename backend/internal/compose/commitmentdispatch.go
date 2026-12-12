@@ -93,6 +93,9 @@ type Commitment struct {
 	// day was read from their week, the installation's when empty.
 	DueZone    string
 	Confidence float64
+	// PromiserSpoke says the cited transcript line was said by the promiser.
+	// Only a spoken promise or request of a buyer is trusted as theirs.
+	PromiserSpoke bool
 	// NeedsConfirmation keeps reported promises from assigning work without review.
 	NeedsConfirmation bool
 	// Tentative is a promise read below the firm floor (promiseband.Tentative).

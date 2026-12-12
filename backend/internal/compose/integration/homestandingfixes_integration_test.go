@@ -111,15 +111,10 @@ func (w *requestWorld) hours(seat ids.UUID, zone string, start int) {
 
 // reader is a seat that may read deals, mail, tasks and signals, as itself.
 func (w *requestWorld) reader(seat ids.UUID) context.Context {
-	return w.e.As(seat, []ids.UUID{w.e.Team1}, signalReadingRep())
-}
-
-// signalReadingRep is an account rep who may also read signals.
-func signalReadingRep() principal.Permissions {
 	perms := integration.AccountRepPerms
-	perms.Objects = maps.Clone(perms.Objects)
+	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true}
-	return perms
+	return w.e.As(seat, []ids.UUID{w.e.Team1}, perms)
 }
 
 func (w *requestWorld) standing(ctx context.Context, now time.Time, deal ids.UUID) dealstatus.Standing {

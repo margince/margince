@@ -149,7 +149,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.name_source": "Nguồn tên",
   "history.field.narrowing_reason": "Lý do thu hẹp quyền truy cập",
   "history.field.next_step_due_at": "Bước tiếp theo đến hạn",
+  "history.field.owed_ask": "Nội dung yêu cầu",
   "history.field.owed_verdict": "Kết quả yêu cầu",
+  "history.field.owed_verdict_at": "Thời điểm đánh giá yêu cầu",
   "history.field.owed_verdict_ruleset": "Phiên bản quy tắc yêu cầu",
   "history.field.participant_addresses_not_lowercase":
     "Địa chỉ tham dự có chữ hoa",

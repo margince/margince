@@ -86,7 +86,7 @@ func TestBothPagesAgreeTheNextStepIsAMeeting(t *testing.T) {
 		t.Fatalf("the card does not name the champion to meet: %v", args)
 	}
 	if reason, _ := next["reason"].(string); reason == "" ||
-		!strings.Contains(reason, "A meeting was held") ||
+		!strings.Contains(reason, "A meeting was held 23 days ago") ||
 		!strings.Contains(reason, "No next meeting is booked") || !strings.Contains(reason, "champion") {
 		t.Fatalf("the reason does not say why now or why them: %q", next["reason"])
 	}

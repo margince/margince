@@ -17,6 +17,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -249,7 +250,10 @@ func TestHomeStandingsOfThirtyDealsInTwoRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, signalReadingRep())
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
+	perms.Objects["signal"] = principal.ObjectGrant{Read: true}
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })
 	dealIDs := make([]ids.UUID, 0, len(fixture))
 	for _, d := range fixture {

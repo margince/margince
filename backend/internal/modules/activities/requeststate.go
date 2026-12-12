@@ -32,7 +32,17 @@ const requestUnsettledSQL = requestOpenSQL + `
 // owedSQL applies itself so the hidden-backlog reading can relax it alone.
 const requestOpenSQL = `a.kind IN ('email', 'message')
  AND a.direction = 'inbound'
- AND a.archived_at IS NULL AND a.restricted_at IS NULL
+` + requestOpenTailSQL
+
+// requestOpenAnyChannelSQL is requestOpenSQL for a request from any channel:
+// mail, or a request the buyer made aloud in a call or meeting. What makes a
+// request open is the one tail below, so the channels share one meaning.
+var requestOpenAnyChannelSQL = `((a.kind IN ('email', 'message') AND a.direction = 'inbound') OR ` + spokenRequestSQL + `)
+` + requestOpenTailSQL
+
+var spokenRequestSQL = storekit.SpokenRequestSQL("a")
+
+const requestOpenTailSQL = ` AND a.archived_at IS NULL AND a.restricted_at IS NULL
  AND NOT EXISTS (SELECT 1 FROM activity settled
    WHERE settled.source_system = '` + EmailRequestTaskSource + `'
      AND settled.source_activity_id = a.id AND settled.is_done)
@@ -43,6 +53,11 @@ const requestOpenSQL = `a.kind IN ('email', 'message')
        WHERE reopened.source_system = '` + EmailRequestTaskSource + `'
          AND reopened.source_activity_id = a.id
          AND reopened.is_done = false AND reopened.archived_at IS NULL))`
+
+// requestSettleableSQL is a request of any channel that nobody has settled and
+// that was confirmed. The settlement pass offers these.
+var requestSettleableSQL = requestOpenAnyChannelSQL + `
+ AND ` + notDismissedSQL + ` AND (` + confirmedRequestSQL + `)`
 
 // notDismissedSQL is false once anybody judged the thread not sales.
 const notDismissedSQL = `NOT EXISTS (SELECT 1 FROM activity_sales_state dismissed

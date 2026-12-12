@@ -151,7 +151,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.name_source": "Namensquelle",
   "history.field.narrowing_reason": "Grund für den engeren Zugriff",
   "history.field.next_step_due_at": "Nächster Schritt fällig am",
+  "history.field.owed_ask": "Angefragte Leistung",
   "history.field.owed_verdict": "Anfrageergebnis",
+  "history.field.owed_verdict_at": "Anfrage beurteilt am",
   "history.field.owed_verdict_ruleset": "Version der Anfrageregeln",
   "history.field.participant_addresses_not_lowercase":
     "Teilnehmeradressen mit Großbuchstaben",
