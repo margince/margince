@@ -9,13 +9,8 @@ import {
   StandingDims,
 } from "../../../design-system/standingdims";
 import type { StatusKind } from "../../../design-system/statusbadge";
-import { activityDay } from "../../../format/activitywhen";
 import { dealOutcomeKind } from "../../../format/dealstatus";
-import {
-  formatDayMonth,
-  formatDayMonthNearYear,
-  formatNumber,
-} from "../../../format/format";
+import { formatDayMonthNearYear, formatNumber } from "../../../format/format";
 import {
   type Locale,
   type Translator,
@@ -35,6 +30,11 @@ import type {
 } from "../../../lib/standingverdict";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { wonReasonParts } from "../dealwinreason";
+import {
+  championQuestion,
+  engagedQuestion,
+  obligationQuestion,
+} from "./dealfacts";
 import { closeWords } from "./dealheaderfacts";
 import { committeeRows } from "./dealoverviewrows";
 import {
@@ -43,8 +43,6 @@ import {
   committeeOf,
   committeeTone,
   type DealStandingInputs,
-  momentumOf,
-  momentumTone,
 } from "./dealstanding";
 import { currentReplyTarget } from "./dealwaiting";
 
@@ -168,61 +166,20 @@ export function dealDims(
   if (deal.status !== "open") {
     return [committee];
   }
+  // Three questions in place of one verdict. Each answers from its own fact
+  // and names the source beside it.
+  const owed = dealRisks(inputs, words)
+    .filter((risk) => risk.key === "reply" || risk.key === "close")
+    .map((risk) => risk.title);
   return [
-    momentumDim(deal, new Date(inputs.asOf), words),
-    riskDim(inputs, words),
-    committee,
+    engagedQuestion(inputs, words),
+    championQuestion(inputs, words),
+    obligationQuestion(inputs, words, owed),
   ];
 }
 
-// What the records already flag, counted rather than scored: nothing on the
-// wire rates a deal's risk, so the reading is the findings themselves. A
-// finding the page cannot see is not "none found".
-export function riskDim(inputs: DealStandingInputs, words: Words): StandingDim {
-  const { card, coverage } = inputs;
-  const { t, locale } = words;
-  const base = { key: "risk", label: t("deal.standing.risk") };
-  const signals = dealRisks(inputs, words);
-  if (signals.length > 0) {
-    return {
-      ...base,
-      value: translatePlural(
-        locale,
-        "deal.standing.risk.found",
-        signals.length,
-        {
-          count: formatNumber(signals.length, locale),
-        },
-      ),
-      sub: signals
-        .slice(0, 2)
-        .map((signal) => signal.title)
-        .join(" · "),
-      tone: "warning",
-      peek: { head: t("deal.standing.peek.risk"), items: signals },
-    };
-  }
-  // "None found" is a finding only about a committee somebody has named. On a
-  // deal nobody sits on, no rule has anything to flag, which is no all-clear.
-  const committee = committeeOf(coverage.coverage, coverage.withheld);
-  if (card !== undefined && committee.state === "read" && committee.named > 0) {
-    return { ...base, value: t("deal.standing.risk.none"), tone: "success" };
-  }
-  return {
-    ...base,
-    value: t(
-      coverage.withheld
-        ? "record.notShown"
-        : committee.state === "read" && card !== undefined
-          ? "standing.notAssessed"
-          : "deal.standing.committee.unread",
-    ),
-    tone: "neutral",
-  };
-}
-
-/** The findings the Risk reading counts: a reply owed, a passed close, and the
- *  coverage rules' risks unless they were withheld. The Focus card names the
+/** The findings that name a dated obligation: a reply owed, a passed close, and
+ *  the coverage rules' risks unless they were withheld. The Focus card names the
  *  first as its driver. */
 export function dealRisks(
   { deal, card, coverage }: DealStandingInputs,
@@ -244,62 +201,6 @@ export function dealRisks(
       }),
     ),
   ];
-}
-
-function momentumDim(
-  deal: Deal,
-  asOf: Date,
-  { t, locale, zone }: Words,
-): StandingDim {
-  const momentum = momentumOf(deal, asOf);
-  const day = (iso: string) => formatDayMonth(iso, locale, zone);
-  const base = {
-    key: "momentum",
-    label: t("deal.standing.momentum"),
-    tone: momentumTone(momentum),
-  };
-  switch (momentum.state) {
-    case "stalled":
-      return {
-        ...base,
-        value: t("deal.stalledBadge"),
-        sub: momentum.since
-          ? t("deal.standing.momentum.stalledSub", {
-              date: activityDay(
-                momentum.since,
-                momentum.precision,
-                locale,
-                zone,
-                formatDayMonth,
-              ),
-            })
-          : undefined,
-      };
-    case "on_hold":
-      return {
-        ...base,
-        value: t("deal.standing.momentum.onHold"),
-        sub: t("deal.standing.momentum.onHoldSub", {
-          date: day(momentum.until),
-        }),
-      };
-    case "active":
-      return {
-        ...base,
-        value: t("deal.standing.momentum.active"),
-        sub: t("deal.standing.momentum.activeSub", {
-          date: activityDay(
-            momentum.last,
-            momentum.precision,
-            locale,
-            zone,
-            formatDayMonth,
-          ),
-        }),
-      };
-    default:
-      return { ...base, value: t("deal.standing.momentum.quiet") };
-  }
 }
 
 function coverageDim(

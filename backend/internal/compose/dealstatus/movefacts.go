@@ -102,6 +102,19 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 	if err != nil {
 		return err
 	}
+	reviews, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
+		AsOf: now, Limit: reviewLookupLimit, OnlySystemMinted: true,
+	})
+	if err != nil {
+		return err
+	}
+	meeting := string(crmcontracts.ActivityKindMeeting)
+	held, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
+		Kind: &meeting, Limit: &one, InteractionsAsOf: &now,
+	})
+	if err != nil {
+		return err
+	}
 	for id, f := range out {
 		f.currentRequests, f.requests = current[id].Activities, review[id].Activities
 		f.openTasks, f.moreTasks = open[id].Tasks, open[id].Truncated
@@ -110,6 +123,10 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		}
 		if meeting, ok := meetings[id]; ok {
 			f.nextMeeting = &meeting
+		}
+		f.reviews = reviewsOf(reviews[id].Tasks)
+		if rows := held[id].Activities; len(rows) > 0 {
+			f.lastHeld = &rows[0]
 		}
 		out[id] = f
 	}

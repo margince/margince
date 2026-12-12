@@ -10,8 +10,9 @@ import {
   OverviewRow,
 } from "../../design-system/overviewcard";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
-import { formatMoney } from "../../format/format";
-import { type Locale, usePlural, useT } from "../../i18n";
+import { formatDayMonthNearYear, formatMoney } from "../../format/format";
+import { type Locale, useLocale, usePlural, useT } from "../../i18n";
+import { attachmentHref } from "../../lib/attachmentlink";
 import { useCanWriteRecord } from "../../lib/capability";
 import { useCompanyZone } from "../../lib/companyzone";
 import { navigate } from "../../lib/router";
@@ -23,6 +24,7 @@ import { DealApprovals } from "./deal360/dealapprovals";
 import { DealBrief } from "./deal360/dealbrief";
 import { DealCommitmentsCard } from "./deal360/dealcommitments";
 import { DealCommitteeCard } from "./deal360/dealcommitteecard";
+import { DealFactsCard } from "./deal360/dealfactscard";
 import { DealFocusCard } from "./deal360/dealfocus";
 import { useDealLines } from "./deal360/deallinestotal";
 import { DealLinksCard } from "./deal360/deallinkscard";
@@ -39,6 +41,48 @@ import "./deal360/deal360.css";
 
 type Approval = components["schemas"]["Approval"];
 
+function countRows(
+  offers: readonly unknown[] | undefined,
+  proposals: readonly unknown[] | undefined,
+): number {
+  return (offers?.length ?? 0) + (proposals?.length ?? 0);
+}
+
+type Proposal = components["schemas"]["DealAdviceProposal"];
+
+// A proposal sent as a mail attachment is its own kind of row. It is listed
+// beside the native offers and opens the file that went out.
+function ProposalRows({
+  proposals,
+  asOf,
+}: Readonly<{ proposals?: readonly Proposal[]; asOf?: string }>) {
+  const t = useT();
+  const zone = useViewerZone();
+  const locale = useLocale().locale;
+  return (proposals ?? []).map((proposal) => (
+    <OverviewRow
+      key={proposal.attachment_id}
+      title={
+        <a
+          className="deal-offer-open"
+          href={attachmentHref(proposal.attachment_id)}
+          download={proposal.filename}
+        >
+          {proposal.filename}
+        </a>
+      }
+      sub={t("deal.facts.proposalSent", {
+        date: formatDayMonthNearYear(
+          proposal.sent_at,
+          locale,
+          zone,
+          new Date(asOf ?? proposal.sent_at),
+        ),
+      })}
+    />
+  ));
+}
+
 // Exported so a render test can reach the refusal state directly. Whether the
 // New-offer link is refused depends on its props alone.
 export function OffersPanel({
@@ -49,9 +93,15 @@ export function OffersPanel({
   dealCurrency,
   refusedReasonId,
   fromLines,
+  proposals,
+  inputsAsOf,
   onCreate,
 }: Readonly<{
+  inputsAsOf?: string;
   offers: readonly Offer[] | undefined;
+  // Proposals that went out as a mail attachment. They are not native offers,
+  // so each is its own row that opens the sent file.
+  proposals?: readonly components["schemas"]["DealAdviceProposal"][];
   creating: boolean;
   refusal?: string;
   locale: Locale;
@@ -72,6 +122,7 @@ export function OffersPanel({
   const t = useT();
   const zone = useViewerZone();
   const currencyReasonId = useId();
+  const rowCount = countRows(offers, proposals);
   const currency = fromLines ? fromLines.currency : dealCurrency;
   // The sentence for an unpriced deal closes the card, so the link keeps its
   // place beside the title; the refused link points at it.
@@ -102,7 +153,7 @@ export function OffersPanel({
         )
       }
       glyph={ReceiptText}
-      empty={offers ? t("deal.offersEmpty") : undefined}
+      empty={offers && !proposals?.length ? t("deal.offersEmpty") : undefined}
       foot={
         onCreate && needsCurrency ? (
           <span id={currencyReasonId}>
@@ -115,9 +166,10 @@ export function OffersPanel({
         ) : undefined
       }
     >
-      {offers && offers.length > 0 && (
+      {rowCount > 0 && (
         <OverviewList>
-          {offers.map((offer) => {
+          <ProposalRows proposals={proposals} asOf={inputsAsOf} />
+          {offers?.map((offer) => {
             const row = offerRow(offer, t, locale, zone);
             return (
               <OverviewRow
@@ -270,11 +322,14 @@ export function DealOverviewPane({
           )}
         />
       )}
+      {!deal.archived_at && <DealFactsCard inputs={inputs} />}
       <DealApprovals approvals={dealApprovals} decide={onDecide} />
       <div className="deal-overview-grid">
         <div className="deal-overview-column">
           <OffersPanel
             offers={offers}
+            proposals={card?.evidence?.proposals}
+            inputsAsOf={inputs.asOf}
             creating={creatingOffer}
             refusal={createRefusal}
             locale={locale}

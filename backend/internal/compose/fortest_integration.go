@@ -60,6 +60,12 @@ func SharedMailboxRouterForTest(pool *pgxpool.Pool, registry *capture.Registry, 
 	return crmcontracts.HandlerFromMuxWithBaseURL(srv, chi.NewRouter(), "/v1")
 }
 
+// TaskRecommendationForTest is the accept-time check of a suggested task, over
+// the deal status service the product wires, read at now.
+func TaskRecommendationForTest(pool *pgxpool.Pool, now func() time.Time) activities.TaskRecommendation {
+	return taskRecommendationFrom(newCurrentAdviceService(pool, now))
+}
+
 // TeamServiceForTest is identity with capture's team seam, as the API wires it.
 func TeamServiceForTest(pool *pgxpool.Pool) *identity.Service {
 	return IdentityService(pool).WithMailCapture(mailCaptureSeam{})

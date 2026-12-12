@@ -11995,6 +11995,45 @@ func (e DealAdvancedWonWithoutContractReason) Valid() bool {
 	}
 }
 
+// Defines values for DealAdviceExchangeDirection.
+const (
+	DealAdviceExchangeDirectionInbound  DealAdviceExchangeDirection = "inbound"
+	DealAdviceExchangeDirectionOutbound DealAdviceExchangeDirection = "outbound"
+)
+
+// Valid indicates whether the value is a known member of the DealAdviceExchangeDirection enum.
+func (e DealAdviceExchangeDirection) Valid() bool {
+	switch e {
+	case DealAdviceExchangeDirectionInbound:
+		return true
+	case DealAdviceExchangeDirectionOutbound:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DealAdviceTaskOrigin.
+const (
+	DealAdviceTaskOriginBuyerAgreed DealAdviceTaskOrigin = "buyer_agreed"
+	DealAdviceTaskOriginMargince    DealAdviceTaskOrigin = "margince"
+	DealAdviceTaskOriginOwn         DealAdviceTaskOrigin = "own"
+)
+
+// Valid indicates whether the value is a known member of the DealAdviceTaskOrigin enum.
+func (e DealAdviceTaskOrigin) Valid() bool {
+	switch e {
+	case DealAdviceTaskOriginBuyerAgreed:
+		return true
+	case DealAdviceTaskOriginMargince:
+		return true
+	case DealAdviceTaskOriginOwn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DealCommercialAmountBasis.
 const (
 	DealCommercialAmountBasisEstimate          DealCommercialAmountBasis = "estimate"
@@ -51809,6 +51848,91 @@ type DealAdvancedWinProbabilitySource string
 // DealAdvancedWonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 type DealAdvancedWonWithoutContractReason string
 
+// DealAdviceEvidence What the records hold about a deal's next step, kept apart so no one fact stands in for
+// another. A review Margince set, a step the buyer agreed and a booked meeting are three
+// facts. An absent field means the records show none, within the mail that was captured.
+type DealAdviceEvidence struct {
+	// LastExchange The newest exchange that counts as contact, and which side wrote it.
+	LastExchange *DealAdviceExchange `json:"last_exchange,omitempty"`
+
+	// LastHeldMeeting The newest meeting that took place, with the time it was held and the time it was filed.
+	LastHeldMeeting *DealAdviceMeeting `json:"last_held_meeting,omitempty"`
+
+	// NextMeeting The soonest meeting that is still booked.
+	NextMeeting *DealAdviceMeeting `json:"next_meeting,omitempty"`
+
+	// NextSteps Open tasks that a person set or agreed, soonest first.
+	NextSteps *[]DealAdviceTask `json:"next_steps,omitempty"`
+
+	// Proposals Files the seller sent by mail on this deal that the reader may see, newest first.
+	Proposals *[]DealAdviceProposal `json:"proposals,omitempty"`
+
+	// Review The open review the product filed on this deal. The advice opens or updates it and
+	// offers no second follow-up while it exists.
+	Review *DealAdviceTask `json:"review,omitempty"`
+}
+
+// DealAdviceExchange defines model for DealAdviceExchange.
+type DealAdviceExchange struct {
+	ActivityId openapi_types.UUID `json:"activity_id"`
+	At         time.Time          `json:"at"`
+
+	// AtPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	AtPrecision OccurredPrecision `json:"at_precision"`
+
+	// Direction Absent for a meeting or a call without a direction.
+	Direction *DealAdviceExchangeDirection `json:"direction,omitempty"`
+
+	// Kind The activity kind: email, call, meeting or message.
+	Kind string `json:"kind"`
+}
+
+// DealAdviceExchangeDirection Absent for a meeting or a call without a direction.
+type DealAdviceExchangeDirection string
+
+// DealAdviceMeeting defines model for DealAdviceMeeting.
+type DealAdviceMeeting struct {
+	ActivityId openapi_types.UUID `json:"activity_id"`
+
+	// At When the meeting starts, or started.
+	At time.Time `json:"at"`
+
+	// AtPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	AtPrecision OccurredPrecision `json:"at_precision"`
+
+	// FiledAt When the meeting was filed on the deal, which may be later than when it took place.
+	FiledAt *time.Time `json:"filed_at,omitempty"`
+	Subject *string    `json:"subject,omitempty"`
+}
+
+// DealAdviceProposal defines model for DealAdviceProposal.
+type DealAdviceProposal struct {
+	// ActivityId The mail the file went out with.
+	ActivityId   openapi_types.UUID `json:"activity_id"`
+	AttachmentId openapi_types.UUID `json:"attachment_id"`
+	Filename     string             `json:"filename"`
+	SentAt       time.Time          `json:"sent_at"`
+
+	// SentPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	SentPrecision OccurredPrecision `json:"sent_precision"`
+}
+
+// DealAdviceTask defines model for DealAdviceTask.
+type DealAdviceTask struct {
+	DueAt      *time.Time `json:"due_at,omitempty"`
+	DueHasTime *bool      `json:"due_has_time,omitempty"`
+
+	// Origin Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
+	// a commitment made with the buyer. `own` is a reminder the seller set for themselves.
+	Origin  DealAdviceTaskOrigin `json:"origin"`
+	Subject *string              `json:"subject,omitempty"`
+	TaskId  openapi_types.UUID   `json:"task_id"`
+}
+
+// DealAdviceTaskOrigin Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
+// a commitment made with the buyer. `own` is a reminder the seller set for themselves.
+type DealAdviceTaskOrigin string
+
 // DealCommercial A deal's commercial state. In `lines` mode the deal's value is `committed_net_minor`: net,
 // excluding tax, with each recurring line counted for its committed periods. It is null until
 // every line is complete; `known_committed_net_minor` is the part already known.
@@ -52803,9 +52927,14 @@ type DealStatusCard struct {
 	// Buyer What the buyer wants, read from what they have said. What they are
 	// optimizing for, what they have not objected to, what they asked for
 	// and never got. Absent when the buyer has said too little to read.
-	Buyer       *DealStatusCardSection `json:"buyer,omitempty"`
-	DealId      openapi_types.UUID     `json:"deal_id"`
-	GeneratedAt time.Time              `json:"generated_at"`
+	Buyer  *DealStatusCardSection `json:"buyer,omitempty"`
+	DealId openapi_types.UUID     `json:"deal_id"`
+
+	// Evidence The facts the advice and the deal overview state side by side: the follow-up that
+	// exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+	// Read fresh with every read of the card, so it is never older than the records.
+	Evidence    *DealAdviceEvidence `json:"evidence,omitempty"`
+	GeneratedAt time.Time           `json:"generated_at"`
 
 	// GeneratedBy Which writer produced a piece of generated prose. `model`: the configured model
 	// lane. `deterministic`: the structured fallback, used when no lane is configured,

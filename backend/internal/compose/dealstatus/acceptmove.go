@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -42,6 +43,9 @@ func (s *Service) ValidateRecommendationTx(ctx context.Context, tx pgx.Tx, recei
 	if err != nil {
 		return crmcontracts.DealStatusCardMove{}, err
 	}
+	if existing, found := existingTaskFor(receipt, current); found {
+		return crmcontracts.DealStatusCardMove{}, &activities.ExistingTaskError{TaskID: existing}
+	}
 	definition, known := moveRules[moveRule(receipt.Rule)]
 	prior := current
 	prior.Recommendation = &receipt
@@ -56,4 +60,23 @@ func (s *Service) ValidateRecommendationTx(ctx context.Context, tx pgx.Tx, recei
 		return crmcontracts.DealStatusCardMove{}, fmt.Errorf("this suggested step was set aside; refresh the record: %w", apperrors.ErrVersionSkew)
 	}
 	return current, nil
+}
+
+// existingTaskFor names the task that already stands where an accepted
+// suggestion would create one. A review or a person's task that appeared since
+// the suggestion was made is returned, and the accept writes nothing.
+func existingTaskFor(receipt crmcontracts.RecommendationReceipt, current crmcontracts.DealStatusCardMove) (ids.UUID, bool) {
+	switch moveRule(receipt.Rule) {
+	case ruleNextStep, ruleMeetingRequest:
+	default:
+		return ids.UUID{}, false
+	}
+	if current.Action != ActionOpenTask || current.Recommendation == nil {
+		return ids.UUID{}, false
+	}
+	switch moveRule(current.Recommendation.Rule) {
+	case ruleOpenReview, ruleOpenTask:
+		return NamedActivity(current)
+	}
+	return ids.UUID{}, false
 }

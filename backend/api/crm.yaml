@@ -61383,8 +61383,102 @@ components:
             The current request on this deal that your company replied to, while that reply is the newest
             message on its thread. The card then says your company replied instead of saying the buyer
             waits, and offers to mark the reminder done.
+        evidence:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceEvidence' }]
+          description: |
+            The facts the advice and the deal overview state side by side: the follow-up that
+            exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+            Read fresh with every read of the card, so it is never older than the records.
         generated_at: { type: string, format: date-time }
         generated_by: { $ref: '#/components/schemas/WrittenBy' }
+      additionalProperties: false
+
+    DealAdviceEvidence:
+      type: object
+      description: |
+        What the records hold about a deal's next step, kept apart so no one fact stands in for
+        another. A review Margince set, a step the buyer agreed and a booked meeting are three
+        facts. An absent field means the records show none, within the mail that was captured.
+      properties:
+        review:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceTask' }]
+          description: |
+            The open review the product filed on this deal. The advice opens or updates it and
+            offers no second follow-up while it exists.
+        next_steps:
+          type: array
+          items: { $ref: '#/components/schemas/DealAdviceTask' }
+          description: Open tasks that a person set or agreed, soonest first.
+        last_held_meeting:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceMeeting' }]
+          description: The newest meeting that took place, with the time it was held and the time it was filed.
+        next_meeting:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceMeeting' }]
+          description: The soonest meeting that is still booked.
+        last_exchange:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceExchange' }]
+          description: The newest exchange that counts as contact, and which side wrote it.
+        proposals:
+          type: array
+          items: { $ref: '#/components/schemas/DealAdviceProposal' }
+          description: Files the seller sent by mail on this deal that the reader may see, newest first.
+      additionalProperties: false
+
+    DealAdviceTask:
+      type: object
+      required: [task_id, origin]
+      properties:
+        task_id: { type: string, format: uuid }
+        subject: { type: [string, 'null'] }
+        due_at: { type: [string, 'null'], format: date-time }
+        due_has_time: { type: boolean }
+        origin:
+          type: string
+          enum: [margince, buyer_agreed, own]
+          x-extensible-enum: true
+          description: |
+            Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
+            a commitment made with the buyer. `own` is a reminder the seller set for themselves.
+      additionalProperties: false
+
+    DealAdviceMeeting:
+      type: object
+      required: [activity_id, at, at_precision]
+      properties:
+        activity_id: { type: string, format: uuid }
+        subject: { type: [string, 'null'] }
+        at: { type: string, format: date-time, description: 'When the meeting starts, or started.' }
+        at_precision: { $ref: '#/components/schemas/OccurredPrecision' }
+        filed_at:
+          type: string
+          format: date-time
+          description: When the meeting was filed on the deal, which may be later than when it took place.
+      additionalProperties: false
+
+    DealAdviceExchange:
+      type: object
+      required: [activity_id, kind, at, at_precision]
+      properties:
+        activity_id: { type: string, format: uuid }
+        kind: { type: string, description: 'The activity kind: email, call, meeting or message.' }
+        direction:
+          type: string
+          enum: [inbound, outbound]
+          x-extensible-enum: true
+          description: Absent for a meeting or a call without a direction.
+        at: { type: string, format: date-time }
+        at_precision: { $ref: '#/components/schemas/OccurredPrecision' }
+      additionalProperties: false
+
+    DealAdviceProposal:
+      type: object
+      required: [attachment_id, activity_id, filename, sent_at, sent_precision]
+      properties:
+        attachment_id: { type: string, format: uuid }
+        activity_id: { type: string, format: uuid, description: The mail the file went out with. }
+        filename: { type: string }
+        sent_at: { type: string, format: date-time }
+        sent_precision: { $ref: '#/components/schemas/OccurredPrecision' }
       additionalProperties: false
 
     DealStatusCardVerdict:

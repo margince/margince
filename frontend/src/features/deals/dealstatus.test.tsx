@@ -184,7 +184,7 @@ describe("Deal360 leads with the call", () => {
   it("shows the first line of the reasoning beside the call", async () => {
     serve({ standing: "drifting" });
     renderCard();
-    expect(await screen.findByText("Slipping")).toBeInTheDocument();
+    expect(await screen.findByText("Losing pace")).toBeInTheDocument();
     // The head carries ONE line. The rest is in the fold, so a reader scanning
     // gets the call and its reason without the whole briefing.
     expect(await screen.findByText("Nobody sent the times.")).toBeVisible();

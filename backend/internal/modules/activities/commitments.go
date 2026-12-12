@@ -110,6 +110,9 @@ type ListOpenTasksInput struct {
 	// minted is nobody's commitment; a caller that lists open work leaves it
 	// false, because the reminder is still real work.
 	ExcludeSystemMinted bool
+	// OnlySystemMinted keeps only those tasks: the reviews and reminders the
+	// product filed itself, so a caller can find work that already exists.
+	OnlySystemMinted bool
 	// KeepSourceSystem keeps the system-minted tasks of this source when
 	// ExcludeSystemMinted drops the rest.
 	KeepSourceSystem string
@@ -314,6 +317,9 @@ func openTasksFilter(ctx context.Context, in ListOpenTasksInput, identities stri
 			keep = "(" + keep + sprintf(" OR a.source_system = $%d)", arg(in.KeepSourceSystem))
 		}
 		where = append(where, keep)
+	}
+	if in.OnlySystemMinted {
+		where = append(where, SystemMintedExpr("a"))
 	}
 	if in.WithinProjectID != nil {
 		where = append(where, ActivityWithinProject(arg(*in.WithinProjectID)))
