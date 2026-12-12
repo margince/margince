@@ -2,11 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { ifMatch, requireVersion } from "../api/version";
-import { refetchAfterAssignment } from "../components/taskwritefollowup";
 import { isEntityKind } from "./entity";
 import { hideHomeRows } from "./homerows";
 import { problemCodeOf, throwProblem, unwrap } from "./problem";
 import { invalidateRecord } from "./recordwritekeys";
+import { refetchAfterAssignment } from "./taskwritefollowup";
 import { nudgeDismissalKey, worklistKey } from "./workkeys";
 
 type ReopenCondition = components["schemas"]["ReopenCondition"];

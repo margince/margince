@@ -220,7 +220,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Pins a chosen deadline zone against a different reader zone, so the printed clock is the chosen one and the zone suffix shows only when they differ.",
   },
   {
-    file: "features/worklist/snoozetime.test.ts",
+    file: "lib/snoozetime.test.ts",
     why: "Pins the reader zone a snooze is chosen in, so a calendar-day shift and the kept clock are the same on every runner.",
   },
   {

@@ -6,13 +6,13 @@ import {
 } from "@tanstack/react-query";
 import type { components } from "../api/schema";
 import { taskDueOnDay } from "../format/calendarday";
-import { showsAMessage, TASK_QUEUE_KEY } from "../lib/activitykeys";
-import { ENTITY_KINDS } from "../lib/entity";
-import { withoutRows } from "../lib/homerows";
-import { problemCodeOf } from "../lib/problem";
-import { recordWriteKeys } from "../lib/recordwritekeys";
-import { isHandledRead, worklistKey } from "../lib/workkeys";
-import { homeDayOptions } from "../lib/worklistday";
+import { showsAMessage, TASK_QUEUE_KEY } from "./activitykeys";
+import { ENTITY_KINDS } from "./entity";
+import { withoutRows } from "./homerows";
+import { problemCodeOf } from "./problem";
+import { recordWriteKeys } from "./recordwritekeys";
+import { isHandledRead, worklistKey } from "./workkeys";
+import { homeDayOptions } from "./worklistday";
 
 // The task's own reads are refreshed too, always. A modal open on it would
 // otherwise show the old due date and verbs that no longer apply. Its written
