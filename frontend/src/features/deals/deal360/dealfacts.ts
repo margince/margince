@@ -8,7 +8,7 @@
 import type { components } from "../../../api/schema";
 import type { ReadingTone } from "../../../design-system/readingtone";
 import type { StandingDim } from "../../../design-system/standingdims";
-import { activityDay } from "../../../format/activitywhen";
+import { activityDay, activityDayNearYear } from "../../../format/activitywhen";
 import { taskDueOnDay, taskDueZone } from "../../../format/calendarday";
 import {
   formatDateTime,
@@ -46,7 +46,13 @@ function dayOf(iso: string, { locale, zone }: Words, asOf: string): string {
 
 function momentOf(meeting: AdviceMeeting, words: Words, asOf: string): string {
   return meeting.at_precision === "day"
-    ? dayOf(meeting.at, { ...words, zone: "UTC" }, asOf)
+    ? activityDayNearYear(
+        meeting.at,
+        meeting.at_precision,
+        words.locale,
+        words.zone,
+        new Date(asOf),
+      )
     : formatDateTime(meeting.at, words.locale, words.zone);
 }
 
@@ -378,7 +384,7 @@ export function obligationQuestion(
   const [first] = late.length > 0 ? late : dated;
   const count = late.length + atRisk.length;
   if (count > 0) {
-    const named = atRisk[0] ?? `${first.what}, ${first.day}`;
+    const named = atRisk[0] ?? (first ? `${first.what}, ${first.day}` : "");
     return {
       ...base,
       value: translatePlural(locale, "deal.question.obligation.atRisk", count, {

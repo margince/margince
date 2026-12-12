@@ -17,7 +17,12 @@ import type { DealStandingInputs } from "./dealstanding";
 
 type Deal = components["schemas"]["Deal"];
 
-type Words = Readonly<{ t: Translator; locale: Locale; zone: string }>;
+type Words = Readonly<{
+  t: Translator;
+  locale: Locale;
+  zone: string;
+  companyZone?: string;
+}>;
 
 /**
  * Where a deal's figures come from: the stage's own probability, one a colleague
@@ -28,7 +33,7 @@ type Words = Readonly<{ t: Translator; locale: Locale; zone: string }>;
 export function valueOrigins(
   deal: Deal,
   asOf: string,
-  { t, locale }: Words,
+  { t, locale, zone, companyZone }: Words,
 ): { key: string; title: string; sub: string }[] {
   if (deal.status !== "open") {
     return [];
@@ -60,7 +65,7 @@ export function valueOrigins(
         date: formatDayMonthNearYear(
           deal.expected_close_date,
           locale,
-          "UTC",
+          companyZone ?? zone,
           new Date(asOf),
         ),
       }),

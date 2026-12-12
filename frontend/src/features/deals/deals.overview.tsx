@@ -9,8 +9,9 @@ import {
   OverviewList,
   OverviewRow,
 } from "../../design-system/overviewcard";
+import { activityDayNearYear } from "../../format/activitywhen";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
-import { formatDayMonthNearYear, formatMoney } from "../../format/format";
+import { formatMoney } from "../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import { attachmentHref } from "../../lib/attachmentlink";
 import { useCanWriteRecord } from "../../lib/capability";
@@ -72,8 +73,9 @@ function ProposalRows({
         </a>
       }
       sub={t("deal.facts.proposalSent", {
-        date: formatDayMonthNearYear(
+        date: activityDayNearYear(
           proposal.sent_at,
+          proposal.sent_precision,
           locale,
           zone,
           new Date(asOf ?? proposal.sent_at),

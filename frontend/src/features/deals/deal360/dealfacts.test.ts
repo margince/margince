@@ -10,6 +10,7 @@ import { dealStatements } from "./dealfacts";
 import { valueOrigins } from "./dealfactscard";
 
 type Evidence = components["schemas"]["DealAdviceEvidence"];
+type Task = components["schemas"]["DealAdviceTask"];
 
 const AS_OF = "2026-12-12T09:00:00Z";
 const t = (
@@ -18,14 +19,14 @@ const t = (
 ) => translate("en", key, values);
 const words = { t, locale: "en", zone: UTC_ZONE } as const;
 
-const review = {
-  id: "t1",
+const review: Task = {
+  task_id: "t1",
   subject: "Review the deal",
   due_at: "2026-12-14T09:00:00Z",
   origin: "margince",
-} as unknown as NonNullable<Evidence["review"]>;
+};
 
-function statements(evidence: Evidence) {
+function statements(evidence: Evidence | undefined) {
   return dealStatements(evidence, { asOf: AS_OF }, words);
 }
 
@@ -50,12 +51,12 @@ describe("the three statements", () => {
   });
 
   it("marks an own reminder as not agreed with the buyer", () => {
-    const own = {
-      id: "t2",
+    const own: Task = {
+      task_id: "t2",
       subject: "Call Mai",
       due_at: "2026-12-15T09:00:00Z",
       origin: "own",
-    } as unknown as NonNullable<Evidence["review"]>;
+    };
     const out = statements({ next_steps: [own] });
     expect(out.find((each) => each.key === "agreed")?.sub).toBe(
       t("deal.facts.ownReminder", { subject: "Call Mai", date: "15 Dec" }),
@@ -65,33 +66,32 @@ describe("the three statements", () => {
   it("states the held time and the filed time for a past meeting", () => {
     const out = statements({
       last_held_meeting: {
+        activity_id: "m1",
         at: "2026-12-11T10:00:00Z",
         at_precision: "instant",
         filed_at: "2026-12-12T08:00:00Z",
-      } as unknown as NonNullable<Evidence["last_held_meeting"]>,
+      },
     });
     expect(out[0].sub).toContain("11/12/2026, 10:00");
     expect(out[0].sub).toContain("12/12/2026, 08:00");
   });
 
   it("draws nothing when the card carries no evidence", () => {
-    expect(statements(undefined as unknown as Evidence)).toEqual([]);
+    expect(statements(undefined)).toEqual([]);
   });
 });
 
 describe("when a review is overdue", () => {
-  const dated = (over: Record<string, unknown>) =>
-    statements({
-      review: { ...review, ...over } as unknown as NonNullable<
-        Evidence["review"]
-      >,
-    }).find((each) => each.key === "review");
+  const dated = (over: Partial<Task>) =>
+    statements({ review: { ...review, ...over } }).find(
+      (each) => each.key === "review",
+    );
 
   it("reads a date-only review due today as not overdue after midnight", () => {
     const out = dated({
       due_at: "2026-12-12T00:00:00Z",
       due_has_time: false,
-      due_intent: { wall_clock: "2026-12-12T23:59:59", timezone: "UTC" },
+      due_intent: { wall_clock: "2026-12-12T23:59:59", timezone: UTC_ZONE },
     });
     expect(out?.tone).toBe("neutral");
     expect(out?.text).toBe(t("deal.facts.review", { date: "12 Dec" }));
@@ -101,7 +101,7 @@ describe("when a review is overdue", () => {
     const out = dated({
       due_at: "2026-12-11T00:00:00Z",
       due_has_time: false,
-      due_intent: { wall_clock: "2026-12-11T23:59:59", timezone: "UTC" },
+      due_intent: { wall_clock: "2026-12-11T23:59:59", timezone: UTC_ZONE },
     });
     expect(out?.tone).toBe("warning");
     expect(out?.text).toBe(t("deal.facts.reviewOverdue", { date: "11 Dec" }));
@@ -114,7 +114,7 @@ describe("when a review is overdue", () => {
 });
 
 describe("whose reminder a step is", () => {
-  const step = (over: Record<string, unknown>) =>
+  const step = (over: Partial<Task>) =>
     statements({
       next_steps: [
         {
@@ -124,7 +124,7 @@ describe("whose reminder a step is", () => {
           due_has_time: true,
           origin: "own",
           ...over,
-        } as unknown as NonNullable<Evidence["review"]>,
+        },
       ],
     }).find((each) => each.key === "agreed")?.sub;
 
