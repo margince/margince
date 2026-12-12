@@ -100,11 +100,6 @@ function threadParticipants(
   return withWhom([...names], t, locale);
 }
 
-// The lead of a message in a thread: who, and what they did. An inbound
-// message is their word and carries their name. An outbound one is ours, and
-// says "we" unless the reader logged it themselves. A captured mail names
-// the other side, not which seat sent it. So "you" on a colleague's mail
-// would be a claim the row cannot make.
 // Our message's verb per delivery state, named and bare. A withheld row keeps
 // the verb it had, because it says nothing about the send at all.
 const THREAD_OUTBOUND: Record<
@@ -129,6 +124,10 @@ function deliveryOf(entry: TimelineEntry) {
   return entry.emailSummary?.delivery ?? entry.messageDelivery ?? undefined;
 }
 
+// The lead of a message in a thread: who, and what they did. Inbound carries
+// their name. Outbound is ours and says "we" unless the reader logged it
+// themselves. A captured mail names the other side, not which seat sent it,
+// so "you" on a colleague's mail would be a claim the row cannot make.
 function messageLead(
   entry: TimelineEntry,
   t: ReturnType<typeof useT>,
