@@ -135,10 +135,9 @@ func bucketOfCase(t *testing.T, c bucketCase, sources []crmcontracts.WorklistIte
 
 func bucketNamed(buckets crmcontracts.WorklistBuckets) []string {
 	var named []string
-	value := reflect.ValueOf(buckets)
-	for i := range value.NumField() {
-		if value.Field(i).Int() > 0 {
-			named = append(named, jsonName(value.Type().Field(i)))
+	for field, value := range reflect.ValueOf(buckets).Fields() {
+		if value.Int() > 0 {
+			named = append(named, jsonName(field))
 		}
 	}
 	return named
@@ -214,9 +213,8 @@ func TestTheBucketCasesReachEveryBucket(t *testing.T) {
 	for _, c := range committedBucketCases(t) {
 		reached[c.Bucket] = true
 	}
-	kind := reflect.TypeFor[crmcontracts.WorklistBuckets]()
-	for i := range kind.NumField() {
-		name := jsonName(kind.Field(i))
+	for field := range reflect.TypeFor[crmcontracts.WorklistBuckets]().Fields() {
+		name := jsonName(field)
 		if !reached[name] {
 			t.Errorf("no bucket case reaches %q, so the client's reading of it is unchecked", name)
 		}
