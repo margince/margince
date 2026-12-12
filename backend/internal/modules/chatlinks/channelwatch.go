@@ -89,7 +89,7 @@ func (s *Store) PrepareChannelWatch(ctx context.Context, link Link, app, tenant,
 	}
 	candidate.credential = string(ref)
 	out, err = s.insertChannelWatch(ctx, link, candidate, now)
-	if err == nil && out.credential != candidate.credential || watchWriteRolledBack(err) {
+	if err != nil || out.credential != candidate.credential {
 		keyvault.Discard(ctx, err, s.db.Tx, s.vault(), slog.Default(), workspace.UUID, "unused channel watch credential", ref)
 	}
 	return out, err
@@ -171,10 +171,6 @@ func (s *Store) sealWatchCredential(ctx context.Context) (keyvault.Ref, error) {
 		return "", err
 	}
 	return s.vault().Put(ctx, workspace, []byte(base64.RawURLEncoding.EncodeToString(secret)))
-}
-
-func watchWriteRolledBack(err error) bool {
-	return errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, ErrLinkNotFound) || errors.Is(err, pgx.ErrNoRows)
 }
 
 func validChannelWatchTarget(link Link, app, tenant, address string, now time.Time) bool {

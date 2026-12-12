@@ -99,10 +99,8 @@ func (s *Service) StartTOTPEnrolment(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("identity: seal totp secret: %w", err)
 	}
 	var superseded string
-	committing := false
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		superseded = ""
-		committing = false
 		prevRef, confirmedAt, _, lockErr := lockEnrolment(ctx, tx, human)
 		switch {
 		case errors.Is(lockErr, errMFANotEnrolled):
@@ -127,20 +125,12 @@ func (s *Service) StartTOTPEnrolment(ctx context.Context) (string, error) {
 			human, string(ref)); err != nil {
 			return err
 		}
-		committing = true
 		return nil
 	})
 	if err != nil {
-		if !committing {
-			// The closure failed, so the transaction definitely did not commit
-			// and no row names the fresh ref; the blob is orphaned the moment
-			// this returns. An error raised after the closure SUCCEEDED is a
-			// commit failure, whose outcome is ambiguous — the row may hold the
-			// ref, so destroying the blob then could strip a live enrolment of
-			// its secret, and it is left orphaned (inert, encrypted,
-			// unreferenced) instead — the same posture extsecrets takes.
-			keyvault.Discard(ctx, err, s.db.Tx, s.vault, slog.Default(), wsID.UUID, "totp-enrolment-refused", ref)
-		}
+		// No row names the fresh ref. Discard keeps it when the commit's
+		// outcome is unknown, since the enrolment row may hold it.
+		keyvault.Discard(ctx, err, s.db.Tx, s.vault, slog.Default(), wsID.UUID, "totp-enrolment-refused", ref)
 		return "", err
 	}
 	if superseded != "" {

@@ -78,17 +78,15 @@ func (s *ChannelStore) connectChatAccount(ctx context.Context, a chatAccount, lo
 	if err == nil {
 		return nil
 	}
-	// A lost race for the unique index proves no row persisted, so the refs are
-	// safe to destroy. Any other error leaves the commit outcome open.
+	// No row names the refs. Discard keeps them when the commit's outcome is
+	// unknown.
+	s.discardUnnamed(ctx, err, ws, a.Provider+"-connect-refused", refs.token, refs.events)
 	if _, unique := storekit.UniqueViolation(err); unique {
-		s.discardUnnamed(ctx, err, ws, a.Provider+"-connect-lost-race", refs.token, refs.events)
 		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
 	}
 	var teamErr *ReaderTeamError
 	var readersErr *ChatReadersDifferError
 	if errors.As(err, &teamErr) || errors.As(err, &readersErr) {
-		// The transaction rolled back, so no row names the refs.
-		s.discardUnnamed(ctx, err, ws, a.Provider+"-connect-refused", refs.token, refs.events)
 		return err
 	}
 	return fmt.Errorf("capture: connecting a %s: %w", a.Provider, err)

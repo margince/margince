@@ -391,46 +391,28 @@ func (s *ConnectorAppStore) Remove(ctx context.Context, p AppProvider) error {
 func (s *ConnectorAppStore) swap(
 	ctx context.Context, ws ids.WorkspaceID, k appKind, next ConnectorApp, sealed, lifecycle string,
 ) (previous string, err error) {
-	// Separated from the transaction's own error so the two can be told apart
-	// below; they mean different things about what committed.
-	var (
-		entered bool
-		bodyErr error
-	)
 	txErr := s.settings.WriteTx(ctx, func(tx pgx.Tx) error {
-		entered = true
-		if bodyErr = settings.LockForWrite(ctx, tx, k.settingKey()); bodyErr != nil {
-			return bodyErr
+		if err := settings.LockForWrite(ctx, tx, k.settingKey()); err != nil {
+			return err
 		}
-		var current ConnectorApp
-		if current, bodyErr = k.readTx(ctx, tx); bodyErr != nil {
-			return bodyErr
+		current, err := k.readTx(ctx, tx)
+		if err != nil {
+			return err
 		}
-		if bodyErr = refuseStrandingConnections(ctx, tx, k, current, next); bodyErr != nil {
-			return bodyErr
+		if err := refuseStrandingConnections(ctx, tx, k, current, next); err != nil {
+			return err
 		}
 		previous = current.ClientSecretRef
-		if bodyErr = k.writeTx(ctx, s.settings, tx, next); bodyErr != nil {
-			return bodyErr
+		if err := k.writeTx(ctx, s.settings, tx, next); err != nil {
+			return err
 		}
-		bodyErr = keyvault.Retire(ctx, tx, keyvault.Ref(previous), lifecycle)
-		return bodyErr
+		return keyvault.Retire(ctx, tx, keyvault.Ref(previous), lifecycle)
 	})
 	if txErr == nil {
 		return previous, nil
 	}
-	// The closure ran and returned nil, yet the call failed: the only thing left
-	// is COMMIT, and a commit that reports failure may still have committed.
-	// Deleting the newly sealed secret then would leave the stored ref naming a
-	// blob that is gone — an integration that cannot be repaired by re-entering
-	// the secret, because the app would still read as configured. Unreferenced
-	// ciphertext is inert; a dangling ref is not.
-	if entered && bodyErr == nil && sealed != "" {
-		s.log.WarnContext(ctx,
-			"a client secret was sealed but the settings transaction did not report a clean commit; the blob is KEPT because the write may have landed, so it is either live or an orphan to reconcile",
-			"vendor", k.name, "credential_ref", sealed, "err", txErr)
-		return "", txErr
-	}
+	// Discard keeps the sealed secret when the commit's outcome is unknown: a
+	// stored ref naming a deleted blob reads as configured and cannot be repaired.
 	if sealed != "" && s.vault != nil {
 		keyvault.Discard(ctx, txErr, s.settings.WriteTx, s.vault, s.log, ws.UUID, k.name+" app write refused", keyvault.Ref(sealed))
 	}

@@ -59,7 +59,10 @@ func (s *Store) openMeetingLink(ctx context.Context, ref string) (string, error)
 // Nothing names it, so it is queued first and a failed delete is left to the
 // vault sweep.
 func (s *Store) discardMeetingLink(ctx context.Context, cause error, ref string) {
-	workspace, err := s.db.Workspace(ctx)
+	// A cancelled request still names the workspace, so the link is cleaned up.
+	resolveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), keyvault.CleanupTimeout)
+	defer cancel()
+	workspace, err := s.db.Workspace(resolveCtx)
 	if err != nil || s.meetingVault == nil {
 		return
 	}

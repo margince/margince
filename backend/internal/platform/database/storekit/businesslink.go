@@ -28,7 +28,8 @@ func BusinessCustomerLastInboundSQL(thread, link string) string {
 	return "GREATEST((SELECT max(i.occurred_at) FROM activity i WHERE i.thread_key = " + thread +
 		" AND i.kind = 'message' AND i.direction = 'inbound'), (SELECT max(i.occurred_at) FROM activity i" +
 		" JOIN channel_connection i_link ON i_link.id = i.business_chat_link_id" +
-		" WHERE i.thread_key IN (SELECT kin.thread_key FROM activity kin WHERE kin.business_chat_customer_keys &&" +
+		" WHERE i.thread_key IN (SELECT kin.thread_key FROM activity kin WHERE kin.business_chat_link_id IS NOT NULL" +
+		" AND kin.kind = 'message' AND kin.business_chat_customer_keys &&" +
 		" (SELECT array_agg(DISTINCT own.key) FROM activity t CROSS JOIN LATERAL unnest(t.business_chat_customer_keys) AS own(key)" +
 		" WHERE t.thread_key = " + thread + "))" +
 		" AND i.kind = 'message' AND i.direction = 'inbound'" +

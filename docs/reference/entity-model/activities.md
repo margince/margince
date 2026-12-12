@@ -181,7 +181,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 **Indexes**
 
 - `activity_business_chat_connection`: `btree (business_chat_link_id) WHERE (business_chat_link_id IS NOT NULL)`
-- `activity_business_chat_customer_keys`: `gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message') AND (archived_at IS NULL))`
+- `activity_business_chat_customer_keys`: `gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message'))`
 - `activity_business_chat_messages`: `btree (business_chat_link_id, thread_key, direction, occurred_at DESC) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message') AND (archived_at IS NULL))`
 - `activity_business_chat_tasks`: `btree (business_chat_link_id, source_activity_id) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'task') AND (archived_at IS NULL))`
 - `activity_meeting_no_overlap`: `gist (host_user_id, tsrange(timezone('UTC', occurred_at), (timezone('UTC', occurred_at) + (( CASE WHEN booking_interval_exact THEN duration_seconds ELSE 3600 END)::double precision * '00:00:01'::interval)), '[)')) WHERE ((kind = 'meeting') AND (host_user_id IS NOT NULL) AND (archived_at IS NULL) AND claims_host_slot AND (meeting_status IS DISTINCT FROM 'canceled'))`

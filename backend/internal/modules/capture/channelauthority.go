@@ -5,7 +5,6 @@ package capture
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 
@@ -48,8 +47,4 @@ func (s *ChannelStore) writeAuthority(ctx context.Context, tx pgx.Tx, action pri
 		return nil, err
 	}
 	return ctx, nil
-}
-
-func channelAuthorityRefused(err error) bool {
-	return errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrSeatTierInsufficient)
 }

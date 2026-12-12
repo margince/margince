@@ -273,15 +273,10 @@ func (s *ChannelStore) Connect(ctx context.Context, req ConnectRequest) (Channel
 	}
 	row, err := s.insertConnected(ctx, req.Provider, address, bot, refs)
 	if err != nil {
-		if channelAuthorityRefused(err) {
-			s.discardUnnamed(ctx, err, ws, "channel-connect-authority-refused", refs.token, refs.events)
-			return ChannelConnection{}, err
-		}
-		// A lost race for a unique index GUARANTEES no row persisted, so the
-		// just-sealed refs are safe to destroy. Any other error leaves the commit
-		// outcome ambiguous, and deleting then could strand a live credential.
+		// No row names the refs just sealed. Discard keeps them when the
+		// commit's outcome is unknown.
+		s.discardUnnamed(ctx, err, ws, "channel-connect-refused", refs.token, refs.events)
 		if constraint, unique := storekit.UniqueViolation(err); unique {
-			s.discardUnnamed(ctx, err, ws, "channel-connect-lost-race", refs.token, refs.events)
 			return ChannelConnection{}, channelUniquenessRefusal(constraint)
 		}
 		return ChannelConnection{}, err

@@ -80,18 +80,11 @@ func (s *ChannelStore) ReplaceToken(ctx context.Context, id ids.UUID, token, eve
 		return err
 	}
 	if err := s.repoint(ctx, current, bot, refs); err != nil {
-		// Each of these proves the transaction wrote NOTHING — a unique index
-		// refused it, zero rows matched the version predicate, or the row was
-		// archived out from under it — so the ref just sealed is definitely
-		// orphaned and safe to destroy. Any other error leaves the commit outcome
-		// ambiguous, and destroying then could strand a live connection's
-		// credential.
+		// No row names the refs just sealed. Discard keeps them when the
+		// commit's outcome is unknown.
+		s.discardUnnamed(ctx, err, ws, "channel-replace-lost-race", refs.token, refs.events)
 		if constraint, unique := storekit.UniqueViolation(err); unique {
-			s.discardUnnamed(ctx, err, ws, "channel-replace-lost-race", refs.token, refs.events)
 			return channelUniquenessRefusal(constraint)
-		}
-		if errors.Is(err, apperrors.ErrVersionSkew) || errors.Is(err, apperrors.ErrNotFound) || channelAuthorityRefused(err) {
-			s.discardUnnamed(ctx, err, ws, "channel-replace-lost-race", refs.token, refs.events)
 		}
 		return err
 	}

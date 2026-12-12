@@ -293,7 +293,6 @@ func (s *store) write(ctx context.Context, user *ids.UserID, key string, secret 
 	}
 
 	var oldRef keyvault.Ref
-	committing := false
 	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := requireUser(ctx, tx, user); err != nil {
 			return err
@@ -323,19 +322,12 @@ func (s *store) write(ctx context.Context, user *ids.UserID, key string, secret 
 		if err := s.audit(ctx, tx, action, user, key); err != nil {
 			return err
 		}
-		committing = true
 		return nil
 	})
 	if err != nil {
-		if !committing {
-			// The closure failed, so the transaction definitely did not
-			// commit and nothing names the material just sealed. An error
-			// raised after the closure SUCCEEDED is a commit failure, whose
-			// outcome is ambiguous — destroying then could strip a live
-			// mapping row of its secret, so that blob is left orphaned
-			// (inert, encrypted, unreferenced) instead.
-			keyvault.Discard(ctx, err, s.inTx, s.vault, s.log, ws.UUID, "ext-secret-put-rolled-back", newRef)
-		}
+		// No row names the material just sealed. Discard keeps it when the
+		// commit's outcome is unknown.
+		keyvault.Discard(ctx, err, s.inTx, s.vault, s.log, ws.UUID, "ext-secret-put-rolled-back", newRef)
 		return err
 	}
 	keyvault.DeleteDetached(ctx, s.vault, s.log, ws.UUID, oldRef, rotatedLifecycle)

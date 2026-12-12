@@ -91,9 +91,8 @@ func (r *Registry) Grant(ctx context.Context, name string, auth connector.Auth, 
 	}
 	// Put-then-commit (like blobstore): seal the credential in the vault
 	// first, then commit the row that names it. The row stores the opaque ref;
-	// the bytes never touch it. A refusal inside the transaction deletes the
-	// blob. A transaction that fails for any other reason strands it, inert and
-	// encrypted, since the row may name it after all.
+	// the bytes never touch it. A failed transaction discards the blob, which
+	// Discard keeps when the commit's outcome is unknown.
 	ref, err := r.vault.Put(ctx, ids.From[ids.WorkspaceKind](ws), []byte(auth))
 	if err != nil {
 		return ids.Nil, fmt.Errorf("capture: sealing connector credential: %w", err)
@@ -107,18 +106,15 @@ func (r *Registry) Grant(ctx context.Context, name string, auth connector.Auth, 
 	}
 	var id ids.UUID
 	var priorRef *string
-	refused := false
 	if err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		id, priorRef, refused, err = r.grantTx(ctx, tx, row, target)
+		id, priorRef, err = r.grantTx(ctx, tx, row, target)
 		if err != nil || priorRef == nil {
 			return err
 		}
 		return keyvault.Retire(ctx, tx, keyvault.Ref(*priorRef), "reconnect")
 	}); err != nil {
-		if refused {
-			keyvault.Discard(ctx, err, r.db.Tx, r.vault, slog.Default(), ws, "refused connect", ref)
-		}
+		keyvault.Discard(ctx, err, r.db.Tx, r.vault, slog.Default(), ws, "refused connect", ref)
 		if errors.Is(err, ErrNoConnection) {
 			return ids.Nil, err
 		}
@@ -138,13 +134,12 @@ func (r *Registry) Grant(ctx context.Context, name string, auth connector.Auth, 
 	return id, nil
 }
 
-// grantTx writes one grant's row under the locks it needs. refused reports a
-// refusal, after which the caller destroys the credential it sealed.
-func (r *Registry) grantTx(ctx context.Context, tx pgx.Tx, row connectionUpsert, target ids.UUID) (ids.UUID, *string, bool, error) {
+// grantTx writes one grant's row under the locks it needs.
+func (r *Registry) grantTx(ctx context.Context, tx pgx.Tx, row connectionUpsert, target ids.UUID) (ids.UUID, *string, error) {
 	// Asked again before any row lock and held until commit: a demotion
 	// since the check above either waits for this row or refuses it.
 	if _, err := r.sink.captureAllowedTx(ctx, tx, row.userID); err != nil {
-		return ids.Nil, nil, true, err
+		return ids.Nil, nil, err
 	}
 	// The same lock the OAuth-app write takes, before anything counts this
 	// row. refuseStrandingConnections reads the connection count under it and
@@ -152,14 +147,13 @@ func (r *Registry) grantTx(ctx context.Context, tx pgx.Tx, row connectionUpsert,
 	// the two, connected against a client id that no longer exists.
 	if key := appSettingKeyForConnector(row.provider); key != "" {
 		if err := settings.LockForWrite(ctx, tx, key); err != nil {
-			return ids.Nil, nil, false, err
+			return ids.Nil, nil, err
 		}
 	}
 	if err := lockConnectionClaimsTx(ctx, tx, row.userID, target, row.accountLabel); err != nil {
-		return ids.Nil, nil, false, err
+		return ids.Nil, nil, err
 	}
-	id, priorRef, err := upsertConnection(ctx, tx, row, target)
-	return id, priorRef, errors.Is(err, ErrReconnectOtherAccount) || errors.Is(err, ErrNoConnection), err
+	return upsertConnection(ctx, tx, row, target)
 }
 
 // requireCapturingMember is requireCapturingGrantor for the member a history

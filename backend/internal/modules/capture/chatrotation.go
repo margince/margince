@@ -63,9 +63,7 @@ func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider strin
 	}
 	err = s.commitChatCredentials(ctx, provider, id, prior, next, read)
 	if err != nil {
-		if errors.Is(err, apperrors.ErrVersionSkew) {
-			s.discardUnnamed(ctx, err, ws, provider+"-rotation-refused", next.token, next.events)
-		}
+		s.discardUnnamed(ctx, err, ws, provider+"-rotation-refused", next.token, next.events)
 		return err
 	}
 	for _, ref := range []keyvault.Ref{prior.token, prior.events} {
