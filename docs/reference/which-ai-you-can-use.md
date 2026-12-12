@@ -20,8 +20,8 @@ Also called: which model should I use, best model, recommended model, which LLM,
 
 | Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured |
 |---|---|---:|---:|---:|---:|
-| Google Gemini | global cloud | 32 | 6 | 0 | 0 |
-| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 32 | 6 | 0 | 0 |
+| Google Gemini | global cloud | 32 | 5 | 1 | 0 |
+| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 32 | 5 | 1 | 0 |
 | Anthropic Claude | global cloud | 31 | 4 | 3 | 0 |
 | OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 0 |
 | Gemma 4 you could run yourself, through OpenRouter | global cloud | 21 | 9 | 8 | 0 |
@@ -29,7 +29,7 @@ Also called: which model should I use, best model, recommended model, which LLM,
 | Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 21 | 0 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 38 |
 
-[70 of these 266 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
+[68 of these 266 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 
 ### What does a grade of a Margince AI feature mean?
 A grade of a Margince AI feature says how often it was right. **Ready** means right in at least 90 of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody has tested that feature on that model yet.
@@ -40,8 +40,8 @@ Also called: grade, rating, certified, how reliable is the AI.
 
 | Model setup | Not reliable yet |
 |---|---|
-| Google Gemini | none |
-| Google Gemini in the EU, through Vertex AI | none |
+| Google Gemini | Deal status card |
+| Google Gemini in the EU, through Vertex AI | Deal status card |
 | Anthropic Claude | Agent reasoning loop<br>Record summary<br>Meeting follow-up extraction |
 | OpenAI models, through OpenRouter | Agent reasoning loop<br>Message classification<br>Thread confidentiality check<br>Signal extraction<br>Meeting follow-up extraction |
 | Gemma 4 you could run yourself, through OpenRouter | Agent reasoning loop<br>Deal status card<br>Document extraction<br>Company fit assessment<br>Natural-language search<br>Signal extraction<br>Record summary<br>Voice DNA build |

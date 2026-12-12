@@ -264,7 +264,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/deal_health/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "deal_health", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/deal_health/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
+	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
 	// records/deal_health/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/deal_health/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -272,7 +272,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/deal_health/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/deal_health/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
+	{Task: "deal_health", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "supported_degraded", State: "stale"},
 	// records/deal_health/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "deal_health", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/deal_health/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
@@ -756,7 +756,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/stage_evidence_extract/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "stage_evidence_extract", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/stage_evidence_extract/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -764,7 +764,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/stage_evidence_extract/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
+	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
 	// records/stage_evidence_extract/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
 	{Task: "stage_evidence_extract", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
