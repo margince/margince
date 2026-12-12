@@ -107,7 +107,7 @@ func repliedRequestsSQL(private bool) string {
 	return `((` + requestSettleableSQL + `) OR (` + reArmedSettlementSQL + `)) AND (` + acceptedRequestSQL + ` OR NOT ` + invitationNeverOwedSQL("$1::timestamptz", "$4") + `)
  AND ` + judgeableAudienceSQL("a", private) + `
  AND NOT ` + auth.ActivityRestrictedSQL("a.id") + `
- AND a.counterparty_email IS NOT NULL
+ AND (a.counterparty_email IS NOT NULL OR (a.kind IN ('call', 'meeting') AND EXISTS (` + spokenBuyerAddressesSQL("a") + `)))
  AND EXISTS (` + settlementAnswersSQL(private) + `)
  AND ` + settlementEvidenceCompleteSQL + `
  AND NOT EXISTS (SELECT 1 FROM activity_request_settlement judged
@@ -189,7 +189,7 @@ func (s *Store) RepliedRequests(ctx context.Context, asOf time.Time, limit int) 
 			return err
 		}
 		rows, err := tx.Query(ctx, storekit.SQLf(`
-			SELECT a.id, coalesce(a.counterparty_email, ''),
+			SELECT a.id, coalesce(a.counterparty_email, (`+spokenBuyerPrimaryAddressSQL("a")+`), ''),
 			       latest.id,
 			       task.id, coalesce(task.version, 0),
 			       -- The reminder is still the machine's to retitle: the pass filed

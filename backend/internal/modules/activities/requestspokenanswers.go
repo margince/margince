@@ -13,21 +13,45 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
+// spokenBuyerContactSQL is a scalar subquery: the one contact the request
+// reminder of the call under alias is filed on, which is the buyer who asked
+// (requestLinks). It is NULL when there is no reminder or it names more than
+// one contact, so a call whose buyer is unclear matches nobody. The call keeps
+// no counterparty_email: that column marks a message (erasure reads it so).
+func spokenBuyerContactSQL(alias string) string {
+	return `SELECT (array_agg(l.contact_id))[1] FROM activity task JOIN activity_link l ON l.activity_id = task.id
+	   WHERE task.source_system = '` + EmailRequestTaskSource + `' AND task.source_activity_id = ` + alias + `.id
+	     AND l.contact_id IS NOT NULL HAVING count(DISTINCT l.contact_id) = 1`
+}
+
+// spokenBuyerAddressesSQL lists the buyer's own live addresses, folded.
+func spokenBuyerAddressesSQL(alias string) string {
+	return `SELECT lower(btrim(buyer_address.email)) FROM contact_email buyer_address
+	   WHERE buyer_address.archived_at IS NULL AND buyer_address.contact_id = (` + spokenBuyerContactSQL(alias) + `)`
+}
+
+// spokenBuyerPrimaryAddressSQL is the one address the buyer is reached at.
+func spokenBuyerPrimaryAddressSQL(alias string) string {
+	return `SELECT e.email FROM contact_email e
+	   WHERE e.archived_at IS NULL AND e.contact_id = (` + spokenBuyerContactSQL(alias) + `)` + contactaddress.ReachableOrder + ` LIMIT 1`
+}
+
 // spokenAnswersSQL is, for a request the buyer made aloud, the buyer's later
-// mail on the same deal. A call has no thread. So mail from the same
-// correspondent, authenticated and filed on a deal the call is filed on,
-// may answer or withdraw the ask.
+// mail on the same deal. A call has no thread. So mail from one of the asking
+// buyer's own live addresses, authenticated and filed on a deal the call is
+// filed on, may answer or withdraw the ask. Mail from another contact never does.
 func spokenAnswersSQL(private bool) string {
 	return `SELECT reply.id, reply.occurred_at FROM activity reply
    WHERE a.kind IN ('call', 'meeting') AND a.source_system = '` + meetingoutcome.TranscriptSourceSystem + `'
      AND reply.kind = 'email' AND reply.archived_at IS NULL AND reply.id <> a.id
-     AND reply.counterparty_email = a.counterparty_email
+     AND reply.counterparty_email IN (` + spokenBuyerAddressesSQL("a") + `)
      AND ` + CapturedInboundSQL("reply") + ` AND ` + judgeableAudienceSQL("reply", private) + `
      AND ` + occurredday.BegunSQL("reply", "$1") + ` AND ` + occurredday.AnswersSQL("reply", "a") + `
      AND EXISTS (SELECT 1 FROM activity_link on_reply JOIN activity_link on_call ON on_call.deal_id = on_reply.deal_id

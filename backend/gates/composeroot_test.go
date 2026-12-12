@@ -372,7 +372,8 @@ const (
 	// Mailbox, revenue, preview and calendar cases bind private composition readers.
 	// Raised by 204 test lines for the same call request cases.
 	// Raised by 91 for the same settlement pass case.
-	composeRootTestLines = 371_013
+	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
+	composeRootTestLines = 371_101
 )
 
 // A read under these floors stopped early or read the wrong place, and would

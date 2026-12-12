@@ -20,7 +20,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -101,47 +101,16 @@ func (s *Store) FileTranscriptRequestTx(ctx context.Context, tx pgx.Tx, in Trans
 	if stated {
 		request.DueAt, request.DueHasTime = &due.at, due.timed
 	}
-	if _, err := setOwedVerdictTx(ctx, tx, in.Source.UUID, OwedVerdictAsksUs, TranscriptRequestRuleset, in.AsOf, nil, ask); err != nil {
-		return false, err
-	}
-	if err := bindSpokenCorrespondentTx(ctx, tx, in.Source.UUID, in.Buyer.UUID); err != nil {
+	// A verdict that was not written leaves the call to its reviewer or to a
+	// newer verdict, so no reminder is filed for it.
+	written, err := setOwedVerdictTx(ctx, tx, in.Source.UUID, OwedVerdictAsksUs, TranscriptRequestRuleset, in.AsOf, nil, ask)
+	if err != nil || !written {
 		return false, err
 	}
 	if _, _, err := s.LogActivityTx(ctx, tx, request); err != nil {
 		return false, err
 	}
 	return true, nil
-}
-
-// bindSpokenCorrespondentTx records on the call the address of the buyer who
-// asked. A later mail from that address on the same deal is what the
-// settlement pass reads as the answer. For a mail request, its sender is that address.
-func bindSpokenCorrespondentTx(ctx context.Context, tx pgx.Tx, source, buyer ids.UUID) error {
-	var email string
-	err := tx.QueryRow(ctx, `SELECT e.email FROM contact_email e
-		WHERE e.contact_id = $1 AND e.archived_at IS NULL`+contactaddress.ReachableOrder+` LIMIT 1`, buyer).Scan(&email)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("activities: reading the address of the buyer who asked: %w", err)
-	}
-	var before *string
-	if err := tx.QueryRow(ctx, `SELECT counterparty_email FROM activity WHERE id = $1 FOR UPDATE`, source).Scan(&before); err != nil {
-		return err
-	}
-	if before != nil && *before == email {
-		return nil
-	}
-	if _, err := tx.Exec(ctx, `UPDATE activity SET counterparty_email = $2 WHERE id = $1 AND archived_at IS NULL`, source, email); err != nil {
-		return err
-	}
-	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", source,
-		map[string]any{"counterparty_email": before}, map[string]any{"counterparty_email": email}, nil)
-	if err != nil {
-		return err
-	}
-	return storekit.EmitEvent(ctx, tx, auditID, source, crmcontracts.PublicEventActivityUpdated{})
 }
 
 // requestedDeal is the deal a buyer's ask belongs to and the seat that owns it.
@@ -251,5 +220,54 @@ func RequestSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (m
 		}
 		out[id] = source
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, spokenCorrespondentsTx(ctx, tx, out)
+}
+
+// spokenCorrespondentsTx names, on each call or meeting source, the address of
+// the buyer who asked. A call carries no counterparty address, so it is read
+// from the contact the request reminder is filed on. A reader who may not read
+// contacts, or whose scope leaves the buyer out, learns no address.
+func spokenCorrespondentsTx(ctx context.Context, tx pgx.Tx, sources map[ids.UUID]RequestSource) error {
+	var spoken []ids.UUID
+	for id, source := range sources {
+		if source.Kind == string(crmcontracts.ActivityKindCall) || source.Kind == string(crmcontracts.ActivityKindMeeting) {
+			spoken = append(spoken, id)
+		}
+	}
+	if len(spoken) == 0 || !auth.ReadGranted(ctx, "contact") {
+		return nil
+	}
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	where := []string{fmt.Sprintf("a.id = ANY($%d)", arg(spoken))}
+	scope, err := auth.ScopeClauseFor(ctx, "contact", "buyer", arg)
+	if err != nil {
+		return err
+	}
+	if scope != "" {
+		where = append(where, scope)
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id, (`+spokenBuyerPrimaryAddressSQL("a")+`)
+		FROM activity a JOIN contact buyer ON buyer.id = (`+spokenBuyerContactSQL("a")+`)
+		WHERE `+joinAnd(where), args...)
+	if err != nil {
+		return fmt.Errorf("activities: reading the address of the buyer who asked: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id ids.UUID
+		var address *string
+		if err := rows.Scan(&id, &address); err != nil {
+			return err
+		}
+		if address != nil {
+			source := sources[id]
+			source.Correspondent = correspondence.Fold(*address)
+			sources[id] = source
+		}
+	}
+	return rows.Err()
 }
