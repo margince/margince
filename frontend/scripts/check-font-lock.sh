@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Font-lock gate, two rules over one tree.
 #
-# 1. The three-family rule (design §2): every font-family declaration under
+# 1. The four-family rule (DESIGN.md §4): every font-family declaration under
 #    frontend/src or an extension unit's frontend names only Outfit (display;
 #    Be Vietnam Pro when the language is Vietnamese, which Outfit cannot
-#    write), Geist (body), or Geist Mono (code). Allowed besides the three families: the
-#    generic stack fallbacks the §2 token definitions name (system-ui,
-#    sans-serif, ui-monospace, monospace), var(--f-*) references, which resolve
+#    write), Geist (body), Geist Mono (code), or Newsreader (the serif for the
+#    sentences Margince wrote; decision D5 of #14855). Allowed besides the
+#    four families: the generic stack fallbacks the token definitions name
+#    (system-ui, sans-serif, ui-serif, serif, ui-monospace, monospace),
+#    var(--f-*) references, which resolve
 #    inside tokens.css, and the `inherit` keyword, which names no family at all
 #    — it takes whatever the root already resolved, and the root is the one
 #    place a family is chosen.
@@ -82,16 +84,19 @@ strip_allowed() {
     | sed -E 's/Geist Mono//g' \
     | sed -E 's/Geist//g' \
     | sed -E 's/Outfit//g' \
+    | sed -E 's/Newsreader//g' \
     | sed -E 's/Be Vietnam Pro//g' \
     | sed -E 's/system-ui//g' \
     | sed -E 's/sans-serif//g' \
+    | sed -E 's/ui-serif//g' \
+    | sed -E 's/serif//g' \
     | sed -E 's/ui-monospace//g' \
     | sed -E 's/monospace//g' \
     | sed -E 's/(^|[^A-Za-z0-9_-])inherit([^A-Za-z0-9_-]|$)/\1\2/g'
 }
 
 # For each font-family declaration, strip everything allowed; any residue is
-# a family outside the three-family rule.
+# a family outside the four-family rule.
 while IFS= read -r hit; do
   # A declaration whose value starts on the next line matches nothing here, and
   # under pipefail that no-match would end the whole gate with a bare exit 1.
@@ -107,7 +112,7 @@ while IFS= read -r hit; do
   done
   stripped=$(echo "$stripped" | tr -d '",'"'"',; \t')
   if [[ -n "$stripped" ]]; then
-    echo "FAIL (family outside the three-family rule): $hit"
+    echo "FAIL (family outside the four-family rule): $hit"
     EXIT=1
   fi
 done < <(
@@ -270,12 +275,30 @@ if [[ "${#SCRIPT_FILES[@]}" -gt 0 ]]; then
   )
 fi
 
+# ---------------------------------------------------------------------------
+# The serif is a token.
+# ---------------------------------------------------------------------------
+
+# A rule that wants the serif reads var(--fontFamilySerif). Naming the family
+# or the generic `serif` on a declaration anywhere but tokens.css (the token)
+# and fonts.css (the @font-face rules) is a second place that decides which
+# sentences are Margince's voice.
+while IFS= read -r hit; do
+  echo "FAIL (the serif is named outside tokens.css and fonts.css — read var(--fontFamilySerif)): $hit"
+  EXIT=1
+done < <(
+  printf '%s\0' "${FILES[@]}" \
+    | xargs -0 grep -nHE '(font-family|fontFamily)\s*:[^;]*(Newsreader|ui-serif|(^|[^-A-Za-z])serif)' 2>/dev/null \
+    | grep -vE '(^|/)(design-system/tokens|fonts)\.css:' \
+  || true
+)
+
 if [[ "$EXIT" == "0" ]]; then
-  echo "PASS — only Outfit / Geist / Geist Mono (+ generic fallbacks), and mono on code alone"
+  echo "PASS — only Outfit / Geist / Geist Mono / Newsreader (+ generic fallbacks), mono on code alone, serif by token"
 else
   echo ""
-  echo "Allowed: Outfit, Geist, Geist Mono; generics system-ui,"
-  echo "sans-serif, ui-monospace, monospace; var(--fontFamily*) token references,"
+  echo "Allowed: Outfit, Geist, Geist Mono, Newsreader; generics system-ui,"
+  echo "sans-serif, ui-serif, serif, ui-monospace, monospace; var(--fontFamily*) token references,"
   echo "their fallbacks held to the same rule; and the inherit keyword."
   echo "Mono is for code: only code, pre, samp and .code-block wear it; a figure"
   echo "aligns with t-num (font-variant-numeric: tabular-nums) in the body face."
