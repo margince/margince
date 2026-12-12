@@ -86,7 +86,7 @@ func heldSince(f facts) string {
 // readReviews reads the open quiet-deal reminders the product filed for the
 // deal's owner. Another seat's reminder and any other system task are left out.
 func (s *Service) readReviews(ctx context.Context, dealID ids.DealID, f *facts) error {
-	entityType, owner := "deal", ownerOf(*f)
+	entityType, owner := linkDeal, ownerOf(*f)
 	system, _, err := s.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{
 		AsOf:       f.now,
 		EntityType: &entityType, EntityID: &dealID.UUID, Limit: reviewLookupLimit,

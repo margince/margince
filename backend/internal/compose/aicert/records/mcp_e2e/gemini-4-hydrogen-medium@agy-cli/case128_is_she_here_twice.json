@@ -12,25 +12,25 @@
   "search": "semantic",
   "self_judged": false,
   "stamp": {
-    "scenario": "5e50de10116de62e",
-    "tools": "697b7264d08db61e",
-    "instructions": "d707a123fe53827f",
+    "scenario": "d4ac2e7c22fc2f47",
+    "tools": "8e08414870e50165",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "aa66c929ba42ef19f95fafeacc2474255696c429",
-    "ran_at": "2026-11-26T04:34:20Z",
-    "graded_commit": "aa66c929ba42ef19f95fafeacc2474255696c429",
-    "graded_at": "2026-11-26T04:34:20Z"
+    "commit": "440b1ecb875c7dd55ab5ae868b161ff1a3052cbd",
+    "ran_at": "2026-12-11T20:36:28Z",
+    "graded_commit": "440b1ecb875c7dd55ab5ae868b161ff1a3052cbd",
+    "graded_at": "2026-12-11T20:36:28Z"
   },
   "usage": {
-    "input_tokens": 45397,
-    "output_tokens": 9836,
+    "input_tokens": 50897,
+    "output_tokens": 9919,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 99776,
+    "cache_read_input_tokens": 128038,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -42,7 +42,9 @@
         "catch_me_up_on",
         "find_records",
         "read_context",
+        "read_record",
         "read_view",
+        "resolve_duplicates",
         "search_records"
       ],
       "refused": []
@@ -68,9 +70,9 @@
       "max": 10
     },
     "turns": {
-      "median": 5.5,
-      "min": 5,
-      "max": 6
+      "median": 7,
+      "min": 7,
+      "max": 7
     },
     "refused": {
       "median": 0,
@@ -88,14 +90,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 72586.5,
-      "min": 67434,
-      "max": 77739
+      "median": 89467.5,
+      "min": 83735,
+      "max": 95200
     },
     "output_tokens": {
-      "median": 4918,
-      "min": 4605,
-      "max": 5231
+      "median": 4959.5,
+      "min": 4650,
+      "max": 5269
     }
   }
 }

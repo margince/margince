@@ -49365,6 +49365,11 @@ export interface components {
             occurred_precision: components["schemas"]["OccurredPrecision"];
             /** @description Who the mail is from, named as the caller may see them: a contact's name only when the caller may see that contact. Absent when capture recorded no sender. */
             sender?: components["schemas"]["EmailParty"];
+            /**
+             * @description Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
+             * @enum {string|null}
+             */
+            direction?: null | "inbound" | "outbound";
         };
         AddAttachmentLinkRequest: {
             /** @enum {string} */

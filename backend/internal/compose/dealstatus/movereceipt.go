@@ -113,9 +113,9 @@ func moveBasisFingerprint(f facts) (string, error) {
 		Seats           []moveSeatStamp
 		Day, Zone, Lang string
 		Policy          string
-		Focus           *focus             `json:",omitempty"`
-		SystemReview    *moveTaskStamp     `json:",omitempty"`
-		Held            *moveActivityStamp `json:",omitempty"`
+		Focus           *focus             `json:"focus,omitempty"`
+		SystemReview    *moveTaskStamp     `json:"system_review,omitempty"`
+		Held            *moveActivityStamp `json:"held,omitempty"`
 	}{
 		DealID: f.deal.Id, DealVersion: f.deal.Version, DealName: f.deal.Name, DealStatus: f.deal.Status,
 		LastContact: activityStamp(last), Current: requestStamp(f.currentRequests), Review: requestStamp(f.requests),

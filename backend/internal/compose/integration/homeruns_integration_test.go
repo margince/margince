@@ -127,7 +127,7 @@ func TestRunOneCallMeNextWeekMovesTheSmallDealOutOfActNow(t *testing.T) {
 		small := h.assertStanding(t, got, shapeSmall, dealstatus.StateScheduled, dealstatus.OwnerBuyer, dealstatus.SourceRequest)
 		x := &standingExpectations{t: t, e: h.e, now: homeNow}
 		x.load()
-		next, _ := x.due(dueNextWeek)
+		next := x.due(dueNextWeek)
 		if small.DueAt == nil || !small.DueAt.Equal(next) || !small.DueHasTime {
 			t.Errorf("the small deal is due %v, want next Monday at the start of the seller's hours %v", small.DueAt, next)
 		}

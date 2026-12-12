@@ -87,19 +87,8 @@ func (s *Store) FileTranscriptRequestTx(ctx context.Context, tx pgx.Tx, in Trans
 		return false, err
 	}
 	request.Links = requestLinks(request.Links, deal, in.Buyer.UUID)
-	why := systemtext.Sentence("request.asked_unnamed", systemtext.Text(ask))
-	if party := strings.TrimSpace(in.Party); party != "" {
-		why = systemtext.Sentence("request.asked", systemtext.Text(party), systemtext.Text(ask))
-	}
-	if err := request.SayWhy(why, textlang.English); err != nil {
+	if err := s.describeTranscriptRequest(ctx, tx, &request, source, seat, ask, in.Party); err != nil {
 		return false, err
-	}
-	due, stated, err := s.statedDueIn(ctx, tx, ask, source.OccurredAt, ids.From[ids.UserKind](seat.UserID))
-	if err != nil {
-		return false, err
-	}
-	if stated {
-		request.DueAt, request.DueHasTime = &due.at, due.timed
 	}
 	// A verdict that was not written leaves the call to its reviewer or to a
 	// newer verdict, so no reminder is filed for it.
@@ -111,6 +100,26 @@ func (s *Store) FileTranscriptRequestTx(ctx context.Context, tx pgx.Tx, in Trans
 		return false, err
 	}
 	return true, nil
+}
+
+// describeTranscriptRequest says on the reminder who asked for what, and sets
+// the due date the ask states, read in the seat's own zone.
+func (s *Store) describeTranscriptRequest(ctx context.Context, tx pgx.Tx, request *LogActivityInput, source crmcontracts.Activity, seat principal.Principal, ask, party string) error {
+	why := systemtext.Sentence("request.asked_unnamed", systemtext.Text(ask))
+	if party := strings.TrimSpace(party); party != "" {
+		why = systemtext.Sentence("request.asked", systemtext.Text(party), systemtext.Text(ask))
+	}
+	if err := request.SayWhy(why, textlang.English); err != nil {
+		return err
+	}
+	due, stated, err := s.statedDueIn(ctx, tx, ask, source.OccurredAt, ids.From[ids.UserKind](seat.UserID))
+	if err != nil {
+		return err
+	}
+	if stated {
+		request.DueAt, request.DueHasTime = &due.at, due.timed
+	}
+	return nil
 }
 
 // requestedDeal is the deal a buyer's ask belongs to and the seat that owns it.

@@ -172,9 +172,9 @@ func TestAClockTimeAfterADeadlineWordIsAMinuteOfTheDay(t *testing.T) {
 		"Bitte rufen Sie vor 11:00 Uhr an.":   11 * 60,
 		"Deadline: 17:00 today, please sign.": 17 * 60,
 	} {
-		got, ok := ClockTime(text)
+		got, ok := clockTime(text)
 		if !ok || got != want {
-			t.Errorf("ClockTime(%q) = %d, %v; want %d", text, got, ok, want)
+			t.Errorf("clockTime(%q) = %d, %v; want %d", text, got, ok, want)
 		}
 	}
 }
@@ -190,8 +190,8 @@ func TestANumberThatIsNotAClockTimeStatesNone(t *testing.T) {
 		"Call before 10:75",
 		"",
 	} {
-		if got, ok := ClockTime(text); ok {
-			t.Errorf("ClockTime(%q) = %d; want no time", text, got)
+		if got, ok := clockTime(text); ok {
+			t.Errorf("clockTime(%q) = %d; want no time", text, got)
 		}
 	}
 }

@@ -395,9 +395,10 @@ export const SendUnavailable: Story = {
 // only the words and the consent purpose, so the server files the reply under
 // the conversation's own links — which is why this composer STATES its filing
 // where the mail one above offers a picker.
-function channelReplyStory(conversation: RouteMap[string]) {
+function channelReplyStory(conversation: RouteMap[string], extra?: RouteMap) {
   return () => {
     installFetchStub({
+      ...extra,
       "GET /me": meRoute({}),
       "GET /consent-purposes": () => jsonResponse(PURPOSES),
       "GET /activities/act-1": conversation,
@@ -446,6 +447,38 @@ export const ChannelReplyFiled: Story = {
 export const ChannelReplyUnfiled: Story = {
   render: channelReplyStory(() =>
     jsonResponse({ ...CHANNEL_CONVERSATION, links: [] }),
+  ),
+};
+
+// WhatsApp carries no files on a reply, so the composer offers no Attach.
+export const ChannelReplyTextOnly: Story = {
+  render: channelReplyStory(
+    () =>
+      jsonResponse({
+        ...CHANNEL_CONVERSATION,
+        channel_provider: "whatsapp",
+        links: [],
+      }),
+    {
+      "GET /channel-providers": () =>
+        jsonResponse({
+          data: [
+            {
+              provider: "whatsapp",
+              label: "WhatsApp",
+              credential_model: "workspace_bot",
+              supplies_transport: true,
+              attachments: {
+                carries: false,
+                max_files: 0,
+                max_bytes_per_file: 0,
+                max_total_bytes: 0,
+                max_body_with_files: 0,
+              },
+            },
+          ],
+        }),
+    },
   ),
 };
 

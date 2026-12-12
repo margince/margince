@@ -44198,6 +44198,11 @@ components:
           $ref: '#/components/schemas/EmailParty'
           description: >-
             Who the mail is from, named as the caller may see them: a contact's name only when the caller may see that contact. Absent when capture recorded no sender.
+        direction:
+          type: [string, 'null']
+          enum: [null, inbound, outbound]
+          description: >-
+            Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
     AddAttachmentLinkRequest:
       type: object
       required: [entity_type, entity_id, url]

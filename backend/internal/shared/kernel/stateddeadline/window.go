@@ -57,11 +57,6 @@ func Request(text string, sent Day, hours Hours) (Window, bool) {
 	return Window{}, false
 }
 
-// ClockTime is the minute of the day a text asks for after a deadline word, as
-// in "before 11:00", "by 11am", "bis 11 Uhr" or "vor 11:00". A bare number with
-// no colon, no am or pm and no word for the hour names no time.
-func ClockTime(text string) (int, bool) { return clockTime(text) }
-
 const clockLead = `\b(?:before|by|until|till|no\s+later\s+than|deadline|due|bis|vor|spatestens|frist|fallig|truoc|han(?:\s+chot)?)\s*[:\-–]?\s*(?:(?:um|at|about|ca\.?|gegen)\s+)?`
 
 var (
@@ -69,6 +64,9 @@ var (
 	clockSuffix = regexp.MustCompile(clockLead + `(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|uhr|h|gio)\b`)
 )
 
+// clockTime is the minute of the day a text asks for after a deadline word, as
+// in "before 11:00", "by 11am", "bis 11 Uhr" or "vor 11:00". A bare number with
+// no colon, no am or pm and no word for the hour names no time.
 func clockTime(text string) (int, bool) {
 	folded := specifics.Fold(text)
 	if m := clockColon.FindStringSubmatch(folded); m != nil {

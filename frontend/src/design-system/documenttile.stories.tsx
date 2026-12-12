@@ -119,3 +119,33 @@ export const Picture: Story = {
     meta: ["Message attachment", "11 Dec 2026"],
   },
 };
+
+// A picture in a list row: the badge ends the row and no stamp covers the
+// picture, in either theme.
+export const PictureRow: Story = {
+  decorators: Row.decorators,
+  args: {
+    ...Picture.args,
+    layout: "row",
+    mark: <Badge job="status">Current</Badge>,
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, nothing on the row is drawn over its picture
+    const picture = canvasElement.querySelector(".board-doc-picture");
+    if (!(picture instanceof HTMLElement)) throw new Error("Picture missing");
+    const box = picture.getBoundingClientRect();
+    for (const part of canvasElement.querySelectorAll(
+      ".board-doc-kind, .board-doc-mark",
+    )) {
+      const over = part.getBoundingClientRect();
+      const visible = over.width > 0 && over.height > 0;
+      const overlaps =
+        over.left < box.right &&
+        over.right > box.left &&
+        over.top < box.bottom &&
+        over.bottom > box.top;
+      if (visible && overlaps)
+        throw new Error(`${part.className} covers the picture`);
+    }
+  },
+};

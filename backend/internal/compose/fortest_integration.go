@@ -70,7 +70,7 @@ func TaskRecommendationForTest(pool *pgxpool.Pool, now func() time.Time) activit
 
 // DealMovesForHomeForTest is the deal advice the Home queue reads, bound to
 // the deal status service the way the Worklist wires it.
-func DealMovesForHomeForTest(cards *dealstatus.Service) attention.DealMoves {
+func DealMovesForHomeForTest(cards *dealstatus.Service) attention.DealMoves { //nolint:ireturn // the seam is public, its type private to compose.
 	return attentionDealMoves{cards: cards}
 }
 

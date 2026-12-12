@@ -154,27 +154,7 @@ func standingOf(f facts, x standingExtras) Standing {
 	obligations, openRequests := obligationsOf(f, x)
 	obligations, openRequests = mergeSameRequest(obligations, openRequests, x)
 	out.MoreRequestsAtLeast = x.cut
-	endOfToday := dayEnd(f.now, f.loc)
-	var today, later, undated []obligation
-	for _, o := range obligations {
-		switch {
-		case o.due == nil:
-			undated = append(undated, o)
-		case deadline.Passed(o.due, endOfToday):
-			today = append(today, o)
-		default:
-			later = append(later, o)
-		}
-	}
-	// An explicit request without a date is due today.
-	for _, o := range undated {
-		if o.request {
-			end := endOfToday.Add(-time.Second)
-			o.due, o.hasTime = &end, false
-			today = append(today, o)
-		}
-	}
-	undated = slices.DeleteFunc(undated, func(o obligation) bool { return o.request })
+	today, later, undated := byDueDay(obligations, dayEnd(f.now, f.loc))
 	sortObligations(today)
 	sortObligations(later)
 	switch {
@@ -201,6 +181,30 @@ func standingOf(f facts, x standingExtras) Standing {
 		out.waiting(f, undated)
 	}
 	return out
+}
+
+// byDueDay splits obligations into those due by the end of today, those due
+// later and those with no date. An explicit request without a date is due today.
+func byDueDay(obligations []obligation, endOfToday time.Time) (today, later, undated []obligation) {
+	for _, o := range obligations {
+		switch {
+		case o.due == nil:
+			undated = append(undated, o)
+		case deadline.Passed(o.due, endOfToday):
+			today = append(today, o)
+		default:
+			later = append(later, o)
+		}
+	}
+	for _, o := range undated {
+		if o.request {
+			end := endOfToday.Add(-time.Second)
+			o.due, o.hasTime = &end, false
+			today = append(today, o)
+		}
+	}
+	undated = slices.DeleteFunc(undated, func(o obligation) bool { return o.request })
+	return today, later, undated
 }
 
 func (s *Standing) apply(o obligation) {

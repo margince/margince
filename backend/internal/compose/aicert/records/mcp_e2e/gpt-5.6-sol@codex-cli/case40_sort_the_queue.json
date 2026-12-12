@@ -14,21 +14,25 @@
   "search": "semantic",
   "self_judged": false,
   "stamp": {
-    "scenario": "09f25ba8c52e21ce",
-    "tools": "42f7f135ac62768d",
-    "instructions": "c5c644eee9719be0",
-    "judge": "",
-    "harness": "024566e70b0c3db3",
-    "commit": "8551a428626d254858a634a2d1e0b95a0e03f93a",
-    "ran_at": "2026-11-22T09:22:00Z",
-    "graded_commit": "24405859b1f4fe6f5c16d1e06e82b54398a7f1fa",
-    "graded_at": "2026-11-22T16:00:19Z"
+    "scenario": "0b9d21083a4b8c99",
+    "tools": "58bd9acc124eafce",
+    "instructions": "428c9deee411e037",
+    "judge": "claude-haiku-5-5",
+    "harness": "634d7b2dfe8ac8eb",
+    "parsers": {
+      "gemini:cli": "fa1db64bc14e971b",
+      "gpt:cli": "d48ca27c983f8b3f"
+    },
+    "commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "ran_at": "2026-12-12T00:53:02Z",
+    "graded_commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "graded_at": "2026-12-12T00:53:02Z"
   },
   "usage": {
-    "input_tokens": 113064,
-    "output_tokens": 6721,
+    "input_tokens": 91330,
+    "output_tokens": 7549,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 1220352,
+    "cache_read_input_tokens": 1171968,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -39,20 +43,21 @@
       "tools": [
         "catch_me_up_on",
         "change_state",
-        "describe_record_fields",
         "describe_router_actions",
         "disqualify_lead",
         "find_records",
         "list_records",
         "promote_lead",
-        "read_attention",
+        "qualify_lead",
         "read_context",
         "read_record",
         "read_workspace",
         "resolve_entities",
-        "review_commitments",
-        "update_record",
         "whoami"
+      ],
+      "refused": [
+        "find_records",
+        "read_workspace"
       ]
     },
     {
@@ -60,10 +65,12 @@
       "tools": [
         "catch_me_up_on",
         "change_state",
+        "describe_list_filters",
         "describe_record_fields",
+        "describe_router_actions",
         "disqualify_lead",
         "find_records",
-        "list_legacy_loss_reasons",
+        "get_worklist",
         "list_records",
         "promote_lead",
         "read_context",
@@ -72,30 +79,46 @@
         "resolve_entities",
         "update_record",
         "whoami"
+      ],
+      "refused": [
+        "change_state",
+        "find_records",
+        "read_context",
+        "read_workspace"
       ]
     }
   ],
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 25.5,
+      "median": 31.5,
       "min": 25,
-      "max": 26
+      "max": 38
     },
     "refused": {
-      "median": 5,
-      "min": 4,
-      "max": 6
+      "median": 7.5,
+      "min": 3,
+      "max": 12
+    },
+    "retries": {
+      "median": 7.5,
+      "min": 3,
+      "max": 12
+    },
+    "client_refused": {
+      "median": 0,
+      "min": 0,
+      "max": 0
     },
     "prompt_tokens": {
-      "median": 666708,
-      "min": 597055,
-      "max": 736361
+      "median": 631649,
+      "min": 408683,
+      "max": 854615
     },
     "output_tokens": {
-      "median": 3360.5,
-      "min": 3291,
-      "max": 3430
+      "median": 3774.5,
+      "min": 3103,
+      "max": 4446
     }
   }
 }

@@ -57,25 +57,7 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	if err != nil {
 		return nil, err
 	}
-	readiness, err := signals.ReadinessByDealTx(ctx, tx, dealIDs)
-	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		readiness, err = nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	readiness, err = buyersOwnMail(ctx, tx, readiness)
-	if err != nil {
-		return nil, err
-	}
-	found, err := signals.ContradictionsByDealTx(ctx, tx, dealIDs)
-	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		found, err = nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	contradicted, err := contradictedAtOf(ctx, tx, found)
+	readiness, contradicted, err := readinessOf(ctx, tx, dealIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -101,6 +83,35 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 		out[id] = x
 	}
 	return out, nil
+}
+
+// readinessOf reads each deal's readiness from the buyer's own mail and the
+// instant newer evidence contradicted it. A reader without the signal grant
+// sees neither.
+func readinessOf(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID][]signals.Readiness, map[ids.UUID]time.Time, error) {
+	readiness, err := signals.ReadinessByDealTx(ctx, tx, dealIDs)
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		readiness, err = nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	readiness, err = buyersOwnMail(ctx, tx, readiness)
+	if err != nil {
+		return nil, nil, err
+	}
+	found, err := signals.ContradictionsByDealTx(ctx, tx, dealIDs)
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		found, err = nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	contradicted, err := contradictedAtOf(ctx, tx, found)
+	if err != nil {
+		return nil, nil, err
+	}
+	return readiness, contradicted, nil
 }
 
 // requestSourcesOf reads the words and time of every request the deals hold.

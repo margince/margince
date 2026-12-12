@@ -23,7 +23,7 @@ The heaviest menu is `overnight_at_risk_sweep`: 6571 of the window's 32768 token
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `morning_brief` | 5 | 5 of 48 | 2087 | 1671 | 4489 | 13% | 11895 | 0 | 4 |
 | `overnight_at_risk_sweep` | 7 | 7 of 48 | 3242 | 2598 | 6571 | 20% | 9813 | 0 | 5 |
-| _whole served catalog's listing, for scale; no run is offered it_ | 48 |  | 54638 |  |  | 166% |  |  |  |
+| _whole served catalog's listing, for scale; no run is offered it_ | 48 |  | 54652 |  |  | 166% |  |  |  |
 
 ### `morning_brief`
 
