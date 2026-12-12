@@ -18,7 +18,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
-	"github.com/riverqueue/river/rivertype"
 
 	"github.com/margince/margince/backend/internal/compose/dealstanding"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
@@ -32,13 +31,6 @@ const (
 	dealStandingActor = "system:deal-standing"
 )
 
-// queuedStandingStates are the states in which a queued recompute still has its
-// reads ahead of it. A run in flight is left out, so an event that lands after
-// its reads queues another.
-var queuedStandingStates = []rivertype.JobState{
-	rivertype.JobStateAvailable, rivertype.JobStatePending, rivertype.JobStateScheduled, rivertype.JobStateRetryable,
-}
-
 // DealStandingRecomputeArgs is one recompute of an open deal's stored standing.
 type DealStandingRecomputeArgs struct {
 	DealID ids.UUID `json:"deal_id" river:"unique"`
@@ -48,10 +40,20 @@ type DealStandingRecomputeArgs struct {
 func (DealStandingRecomputeArgs) Kind() string { return "deal_standing_recompute" }
 
 func dealStandingRecomputeInsertOpts() *river.InsertOpts {
-	return jobs.QueuedAs[DealStandingRecomputeArgs](&river.InsertOpts{
-		MaxAttempts: 3,
-		UniqueOpts:  river.UniqueOpts{ByArgs: true, ByState: queuedStandingStates},
-	})
+	return jobs.QueuedAs[DealStandingRecomputeArgs](&river.InsertOpts{MaxAttempts: 3})
+}
+
+// enqueueDealStanding queues one recompute unless one for the deal is waiting
+// to start. A recompute already running is not enough: its reads may predate
+// the change, so the change queues another. River's unique jobs cannot say
+// this, because they always count a running job.
+func enqueueDealStanding(ctx context.Context, tx pgx.Tx, queue DealStandingEnqueuer, deal ids.UUID) error {
+	args := DealStandingRecomputeArgs{DealID: deal}
+	waiting, err := jobs.IsWaitingTx(ctx, tx, args)
+	if err != nil || waiting {
+		return err
+	}
+	return queue.EnqueueTx(ctx, tx, args, dealStandingRecomputeInsertOpts())
 }
 
 // DealStandingSweepArgs is the daily recompute of every open deal.
@@ -102,7 +104,7 @@ func queueDealStanding(ctx context.Context, tx pgx.Tx, deal ids.UUID) error {
 	if err != nil {
 		return err
 	}
-	return queue.EnqueueTx(ctx, tx, DealStandingRecomputeArgs{DealID: deal}, dealStandingRecomputeInsertOpts())
+	return enqueueDealStanding(ctx, tx, queue, deal)
 }
 
 // queueOwnersDealStandings queues the recompute of every open deal a member
@@ -124,7 +126,7 @@ func queueOwnersDealStandings(ctx context.Context, tx pgx.Tx, owner ids.UUID) er
 // NewDealStandingTrigger builds the cg:deal-standing consumer.
 func NewDealStandingTrigger(pool *pgxpool.Pool, queue DealStandingEnqueuer, log *slog.Logger) *dealstanding.Trigger {
 	enqueue := func(ctx context.Context, tx pgx.Tx, deal ids.UUID) error {
-		return queue.EnqueueTx(ctx, tx, DealStandingRecomputeArgs{DealID: deal}, dealStandingRecomputeInsertOpts())
+		return enqueueDealStanding(ctx, tx, queue, deal)
 	}
 	return dealstanding.New(pool, deals.NewStore(InstallationDB(pool), DealsInstallation()), enqueue, log)
 }

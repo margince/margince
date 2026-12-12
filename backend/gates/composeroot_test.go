@@ -282,8 +282,8 @@ const (
 	// Raised by 16 for the proposer that files a buyer's ask from a call.
 	// Raised by 19 for the settlement pass reading a call's ask as the lead of its evidence.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
-	// Raised by 168 for the deal standing jobs, whose args types and workers the job contract places here.
-	composeRootProductionLines = 235_369
+	// Raised by 183 for the deal standing jobs, whose args types and workers the job contract places here.
+	composeRootProductionLines = 235_384
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -379,7 +379,8 @@ const (
 	// Raised by 91 for the same settlement pass case.
 	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
-	composeRootTestLines = 371_164
+	// Raised by 2 for the deal standing sweep kinds in the attempt-cap check.
+	composeRootTestLines = 371_166
 )
 
 // A read under these floors stopped early or read the wrong place, and would

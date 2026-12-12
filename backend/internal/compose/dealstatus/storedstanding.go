@@ -74,7 +74,7 @@ type storedReadiness struct {
 // reader who sees them. It keeps what names a record.
 type storedMove struct {
 	Action      string                          `json:"action"`
-	Arguments   *map[string]interface{}         `json:"arguments,omitempty"`
+	Arguments   *map[string]any                 `json:"arguments,omitempty"`
 	Basis       *crmcontracts.WorkEvidenceBasis `json:"basis,omitempty"`
 	Fingerprint *string                         `json:"fingerprint,omitempty"`
 	Contacts    []ids.UUID                      `json:"contact_ids,omitempty"`
@@ -324,23 +324,23 @@ func moveEvidenceIDs(move crmcontracts.DealStatusCardMove) []ids.UUID {
 // activity it works on and the entities it links. Every other argument is
 // text somebody or a model wrote, such as a subject or a body, and is left out.
 // The reader's side writes the sentences again.
-func IDArguments(move crmcontracts.DealStatusCardMove) *map[string]interface{} {
+func IDArguments(move crmcontracts.DealStatusCardMove) *map[string]any {
 	if move.Arguments == nil {
 		return nil
 	}
 	args := *move.Arguments
-	out := map[string]interface{}{}
+	out := map[string]any{}
 	for _, key := range []string{argActivityID, argRequestActivityID} {
 		if id, ok := owedwork.RecordArgument(args[key]); ok {
 			out[key] = id.String()
 		}
 	}
-	var links []map[string]interface{}
+	var links []map[string]any
 	for _, link := range linkMaps(args[argLinks]) {
 		kind, isText := link[argEntityType].(string)
 		id, isID := linkID(link[argEntityID])
 		if isText && isID {
-			links = append(links, map[string]interface{}{argEntityType: kind, argEntityID: id.String()})
+			links = append(links, map[string]any{argEntityType: kind, argEntityID: id.String()})
 		}
 	}
 	if len(links) > 0 {

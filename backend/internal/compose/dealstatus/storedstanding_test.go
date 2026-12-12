@@ -143,7 +143,7 @@ func TestTheStoredDocumentRoundTripsAndIsStable(t *testing.T) {
 
 func TestAStoredMoveKeepsIdsAndDropsEveryWrittenArgument(t *testing.T) {
 	contact, activity := ids.NewV7(), ids.NewV7()
-	move := crmcontracts.DealStatusCardMove{Action: ActionCreateTask, Arguments: &map[string]interface{}{
+	move := crmcontracts.DealStatusCardMove{Action: ActionCreateTask, Arguments: &map[string]any{
 		"subject": "Call Annabelle about the 90000 euro budget", "request_activity_id": activity,
 		"links": []map[string]any{{"entity_type": "contact", "entity_id": contact}},
 	}}
@@ -168,7 +168,7 @@ func TestAReaderWhoCannotOpenTheEvidenceLosesTheMoveAndTheReadinessItem(t *testi
 		State: StateActNow, Source: storedRef{Kind: SourceRequest, ActivityID: &cited},
 		Readiness: []storedReadiness{{ActivityID: cited}, {ActivityID: hidden}},
 		Move: &storedMove{Action: ActionCreateTask, Contacts: []ids.UUID{contact},
-			Arguments: &map[string]interface{}{"request_activity_id": cited.String()}},
+			Arguments: &map[string]any{"request_activity_id": cited.String()}},
 	}
 	readable := map[ids.UUID]bool{cited: true}
 	got := admitStored(doc, readable, map[ids.UUID]bool{}, map[ids.UUID]bool{})

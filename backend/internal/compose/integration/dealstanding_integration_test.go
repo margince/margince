@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"maps"
 	"slices"
 	"strconv"
 	"testing"
@@ -53,9 +54,7 @@ func newStoredEnv(t *testing.T, e *integration.Env, now time.Time) *storedEnv {
 	t.Helper()
 	perms := integration.AccountRepPerms
 	perms.Objects = map[string]principal.ObjectGrant{}
-	for object, grant := range integration.AccountRepPerms.Objects {
-		perms.Objects[object] = grant
-	}
+	maps.Copy(perms.Objects, integration.AccountRepPerms.Objects)
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true}
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })
 	unseated, reseated := map[ids.UUID]bool{}, map[ids.UUID]ids.UUID{}

@@ -12007,7 +12007,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.site_deep_read": "Đọc trang web công ty",
   "jobs.kind.deal_standing_recompute": "Tính lại tình trạng deal",
   "jobs.kind.deal_standing_sweep": "Kiểm tra tình trạng deal hằng ngày",
-  "jobs.kind.deal_standing_due_sweep": "Kiểm tra mốc thời gian của tình trạng deal",
+  "jobs.kind.deal_standing_due_sweep":
+    "Kiểm tra mốc thời gian của tình trạng deal",
   "jobs.kind.deal_standing_backfill": "Bổ sung tình trạng deal",
   "jobs.kind.standing_line_check": "Kiểm tra tình hình",
   "jobs.kind.stored_object_reap": "Dọn dẹp kho tệp",
