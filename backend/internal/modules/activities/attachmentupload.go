@@ -285,12 +285,13 @@ func identicalListedTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, check
 		return crmcontracts.Attachment{}, false, err
 	}
 	where := documentMembership(in.EntityType, arg(in.EntityID)) + " AND " + visible
-	var id ids.UUID
-	err = tx.QueryRow(ctx, sprintf(`SELECT at.id FROM attachment at
+	query := sprintf(`SELECT at.id FROM attachment at
 		 WHERE %s AND NOT at.bytes_withheld AND at.checksum = $%d AND at.byte_size = $%d
 		   AND at.contract_id IS NOT DISTINCT FROM $%d
 		 ORDER BY at.created_at, at.id LIMIT 1`,
-		where, arg(checksum), arg(size), arg(in.ContractID)), args...).Scan(&id)
+		where, arg(checksum), arg(size), arg(in.ContractID))
+	var id ids.UUID
+	err = tx.QueryRow(ctx, query, args...).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return crmcontracts.Attachment{}, false, nil
 	}
