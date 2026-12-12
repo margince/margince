@@ -135,10 +135,10 @@ const publishedToolCeiling = 48
 // document as contract paper and take it off.
 // Raised by 200 bytes for read_details channel_link, whose record_type a
 // recorded run passed with nothing in tools/list to name it.
-// Raised by 1,100 bytes for read_details deal_margince_changes, deal_suggestions,
-// latest_weekly_review and magic, which GPT and Gemini runs called the same way,
-// and for run_research naming file_channel_message, which runs missed without it.
-const publishedCatalogByteCeiling = 253_300
+// Raised by 500 bytes for read_details deal_margince_changes, deal_suggestions and
+// magic, which GPT and Gemini runs called the same way, and for run_research
+// naming file_channel_message, which runs missed without it.
+const publishedCatalogByteCeiling = 252_700
 
 type mcpInfoFile struct {
 	Totals struct {

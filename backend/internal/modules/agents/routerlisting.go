@@ -36,8 +36,8 @@ var listedActions = map[string][]string{
 	"read_details": {
 		"channel_link", "company_brief", "company_contracts", "company_linkedin_reach", "contact_brief",
 		"contact_consent", "contact_consent_guard", "contact_optout_records", "contact_overrides", "contact_stops",
-		"deal_lines", "deal_margince_changes", "deal_suggestions", "dossier", "field_history", "job_health_history",
-		"latest_weekly_review", "lead_promotion_preview", "magic", "mail_draft", "meeting_proposals",
+		"deal_lines", "deal_margince_changes", "deal_suggestions", "dossier", "field_history",
+		"lead_promotion_preview", "magic", "meeting_proposals",
 		"notice_case_review", "notice_source_evidence", "notice_source_preview", "notices", "scheduled_sends",
 	},
 	"run_research": {"draft_intro_request", "file_channel_message"},

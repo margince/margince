@@ -15,10 +15,10 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 247.1 KB |
+| Tool catalog | 246.5 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64652 |
-| Largest tool | `read_details` (16.8 KB) |
+| Approx. wire tokens | 64506 |
+| Largest tool | `read_details` (16.3 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
 Those are the bytes on the wire: they carry each tool's output schema and the
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.4 KB | 20% | Yes, every step |
-| Input schemas | 151.5 KB | 61% | Yes, every step |
+| Input schemas | 150.9 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **202.9 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **202.3 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -7139,24 +7139,6 @@ read_attention for what needs the user now, and read_record for a record's own f
       ],
       "type": "string"
     },
-    "anchor_id": {
-      "description": "mail_draft only",
-      "format": "uuid",
-      "type": "string"
-    },
-    "anchor_type": {
-      "description": "mail_draft only",
-      "enum": [
-        "activity",
-        "forward",
-        "contact",
-        "company",
-        "deal",
-        "lead",
-        "project"
-      ],
-      "type": "string"
-    },
     "change_kind": {
       "description": "deal_margince_changes only",
       "items": {
@@ -7181,10 +7163,6 @@ read_attention for what needs the user now, and read_record for a record's own f
     "cursor": {
       "description": "company_contracts, contact_overrides, deal_margince_changes, deal_suggestions, field_history, handled_for_you, job_health_history, lead_score, legal_reviews, magic_line_records, my_linkedin_reach, notice_source_evidence, notices only",
       "type": "string"
-    },
-    "days": {
-      "description": "job_health_history, response_metrics only",
-      "type": "integer"
     },
     "deals_cursor": {
       "description": "lead_promotion_preview only",
@@ -7213,10 +7191,6 @@ read_attention for what needs the user now, and read_record for a record's own f
     },
     "id": {
       "description": "activity_pipeline, automation_preview, capture_triage, channel_link, communication_review, company_brief, company_contracts, company_linkedin_reach, company_logo, company_logo_icon, company_scan, contact_brief, contact_consent, contact_consent_guard, contact_optout_records, contact_overrides, contact_profile_fields, contact_stops, contract, controller_mail_preview, deal_legal_reviews, deal_lines, deal_margince_changes, deal_products, deal_room_brief, deal_suggestion, document_extraction, dossier, edit_access_request, enrichment_run, evidence, finance_invoice_pdf, growth_fit, handoff_assignee, import_problems, intro_requests, knowledge_document, lead_promotion_preview, lead_score, lead_signals, lead_stops, legal_entity_logo, legal_review, link_candidates, magic_line_records, meeting_availability, notice_case, notice_case_review, notice_source_evidence, notice_source_preview, offer_pdf, offered_values, ownership_offer, ownership_offer_candidates, ownership_request, product_translations, project_filing, relationship_nudge, scheduled_send, tag_suggestion, voice_source_preview, website_inquiry_preview, win_billing, win_evidence only",
-      "type": "string"
-    },
-    "kind": {
-      "description": "controller_mail_preview, job_health_history only",
       "type": "string"
     },
     "limit": {
@@ -7273,15 +7247,6 @@ read_attention for what needs the user now, and read_record for a record's own f
       "format": "uuid",
       "type": "string"
     },
-    "state": {
-      "description": "job_health_history only",
-      "enum": [
-        "retryable",
-        "discarded",
-        "cancelled"
-      ],
-      "type": "string"
-    },
     "status": {
       "description": "company_contracts, legal_reviews, scheduled_sends only",
       "enum": [
@@ -7306,11 +7271,6 @@ read_attention for what needs the user now, and read_record for a record's own f
     "under_contract_only": {
       "description": "company_contracts only",
       "type": "boolean"
-    },
-    "week": {
-      "description": "latest_weekly_review only",
-      "format": "date",
-      "type": "string"
     }
   },
   "required": [

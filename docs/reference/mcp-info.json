@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 252990,
+    "tool_catalog_bytes": 252406,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64652,
-    "largest_tool_bytes": 17249,
+    "approx_wire_tokens_total": 64506,
+    "largest_tool_bytes": 16665,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52622,
-      "input_schema_bytes": 155136,
+      "input_schema_bytes": 154552,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 207758
+      "description_plus_input_schema_bytes": 207174
     }
   },
   "tools": {
@@ -6440,24 +6440,6 @@
               ],
               "type": "string"
             },
-            "anchor_id": {
-              "description": "mail_draft only",
-              "format": "uuid",
-              "type": "string"
-            },
-            "anchor_type": {
-              "description": "mail_draft only",
-              "enum": [
-                "activity",
-                "forward",
-                "contact",
-                "company",
-                "deal",
-                "lead",
-                "project"
-              ],
-              "type": "string"
-            },
             "change_kind": {
               "description": "deal_margince_changes only",
               "items": {
@@ -6482,10 +6464,6 @@
             "cursor": {
               "description": "company_contracts, contact_overrides, deal_margince_changes, deal_suggestions, field_history, handled_for_you, job_health_history, lead_score, legal_reviews, magic_line_records, my_linkedin_reach, notice_source_evidence, notices only",
               "type": "string"
-            },
-            "days": {
-              "description": "job_health_history, response_metrics only",
-              "type": "integer"
             },
             "deals_cursor": {
               "description": "lead_promotion_preview only",
@@ -6514,10 +6492,6 @@
             },
             "id": {
               "description": "activity_pipeline, automation_preview, capture_triage, channel_link, communication_review, company_brief, company_contracts, company_linkedin_reach, company_logo, company_logo_icon, company_scan, contact_brief, contact_consent, contact_consent_guard, contact_optout_records, contact_overrides, contact_profile_fields, contact_stops, contract, controller_mail_preview, deal_legal_reviews, deal_lines, deal_margince_changes, deal_products, deal_room_brief, deal_suggestion, document_extraction, dossier, edit_access_request, enrichment_run, evidence, finance_invoice_pdf, growth_fit, handoff_assignee, import_problems, intro_requests, knowledge_document, lead_promotion_preview, lead_score, lead_signals, lead_stops, legal_entity_logo, legal_review, link_candidates, magic_line_records, meeting_availability, notice_case, notice_case_review, notice_source_evidence, notice_source_preview, offer_pdf, offered_values, ownership_offer, ownership_offer_candidates, ownership_request, product_translations, project_filing, relationship_nudge, scheduled_send, tag_suggestion, voice_source_preview, website_inquiry_preview, win_billing, win_evidence only",
-              "type": "string"
-            },
-            "kind": {
-              "description": "controller_mail_preview, job_health_history only",
               "type": "string"
             },
             "limit": {
@@ -6574,15 +6548,6 @@
               "format": "uuid",
               "type": "string"
             },
-            "state": {
-              "description": "job_health_history only",
-              "enum": [
-                "retryable",
-                "discarded",
-                "cancelled"
-              ],
-              "type": "string"
-            },
             "status": {
               "description": "company_contracts, legal_reviews, scheduled_sends only",
               "enum": [
@@ -6607,11 +6572,6 @@
             "under_contract_only": {
               "description": "company_contracts only",
               "type": "boolean"
-            },
-            "week": {
-              "description": "latest_weekly_review only",
-              "format": "date",
-              "type": "string"
             }
           },
           "required": [
