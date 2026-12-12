@@ -5728,6 +5728,7 @@ public.deal.source_id text gen=- def=-
 public.deal.source_system text gen=- def=-
 public.deal.stage_id uuid NOT NULL gen=- def=-
 public.deal.standing jsonb gen=- def=-
+public.deal.standing_boundary_at timestamp with time zone gen=- def=-
 public.deal.standing_computed_at timestamp with time zone gen=- def=-
 public.deal.standing_due_at timestamp with time zone gen=- def=-
 public.deal.standing_due_has_time boolean gen=- def=-
@@ -7441,6 +7442,7 @@ public.idx_deal_stage CREATE INDEX idx_deal_stage ON public.deal USING btree (st
 public.idx_deal_stage_history_changed CREATE INDEX idx_deal_stage_history_changed ON public.deal_stage_history USING btree (changed_at)
 public.idx_deal_stage_history_lost_reason_code CREATE INDEX idx_deal_stage_history_lost_reason_code ON public.deal_stage_history USING btree (lost_reason_code_at_change) WHERE (lost_reason_code_at_change IS NOT NULL)
 public.idx_deal_stalled CREATE INDEX idx_deal_stalled ON public.deal USING btree (last_activity_at) WHERE ((status = 'open'::text) AND (archived_at IS NULL))
+public.idx_deal_standing_boundary CREATE INDEX idx_deal_standing_boundary ON public.deal USING btree (standing_boundary_at) WHERE ((status = 'open'::text) AND (archived_at IS NULL) AND (standing_boundary_at IS NOT NULL))
 public.idx_deal_suggestion_accepted_deal CREATE INDEX idx_deal_suggestion_accepted_deal ON public.deal_suggestion USING btree (accepted_deal_id) WHERE (accepted_deal_id IS NOT NULL)
 public.idx_deal_suggestion_company CREATE INDEX idx_deal_suggestion_company ON public.deal_suggestion USING btree (company_id, decided_at)
 public.idx_deal_suggestion_evidence_activity CREATE INDEX idx_deal_suggestion_evidence_activity ON public.deal_suggestion_evidence USING btree (activity_id) WHERE (activity_id IS NOT NULL)
@@ -11021,7 +11023,7 @@ BEGIN NEW.updated_at = now(); RETURN NEW; END;
 public.set_updated_at_bump_version() secdef=false cfg=- acl=- 
 DECLARE
   derived constant text[] := ARRAY['standing', 'standing_state', 'standing_due_at', 'standing_due_has_time',
-                                   'standing_event_at', 'standing_version', 'standing_computed_at'];
+                                   'standing_event_at', 'standing_version', 'standing_computed_at', 'standing_boundary_at'];
   generated constant text[] := ARRAY['priority_rank', 'search_tsv'];
 BEGIN
   IF current_setting('margince.last_activity_move', true) = 'on' THEN

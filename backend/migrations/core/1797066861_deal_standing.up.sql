@@ -12,6 +12,11 @@ ALTER TABLE deal ADD COLUMN IF NOT EXISTS standing_due_has_time boolean;
 ALTER TABLE deal ADD COLUMN IF NOT EXISTS standing_event_at timestamptz;
 ALTER TABLE deal ADD COLUMN IF NOT EXISTS standing_version int;
 ALTER TABLE deal ADD COLUMN IF NOT EXISTS standing_computed_at timestamptz;
+-- The earliest later instant at which a rule that reads the clock would change
+-- this standing: a booked meeting starting, a request ageing out of the current
+-- horizon, a suggested time passing. The frequent sweep recomputes a deal once
+-- the instant has come. NULL when nothing the standing rests on moves with time.
+ALTER TABLE deal ADD COLUMN IF NOT EXISTS standing_boundary_at timestamptz;
 
 -- A recompute writes only the standing columns. It is not a user's edit, so it
 -- leaves version and updated_at alone, as an If-Match write against the deal
@@ -24,7 +29,7 @@ CREATE OR REPLACE FUNCTION set_updated_at_bump_version() RETURNS trigger
     AS $$
 DECLARE
   derived constant text[] := ARRAY['standing', 'standing_state', 'standing_due_at', 'standing_due_has_time',
-                                   'standing_event_at', 'standing_version', 'standing_computed_at'];
+                                   'standing_event_at', 'standing_version', 'standing_computed_at', 'standing_boundary_at'];
   generated constant text[] := ARRAY['priority_rank', 'search_tsv'];
 BEGIN
   IF current_setting('margince.last_activity_move', true) = 'on' THEN

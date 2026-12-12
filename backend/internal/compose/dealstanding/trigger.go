@@ -37,6 +37,9 @@ type Lookups interface {
 	OpenDealsOfContractTx(ctx context.Context, tx pgx.Tx, contract ids.UUID) ([]ids.UUID, error)
 	OpenDealsOfSignalTx(ctx context.Context, tx pgx.Tx, signal ids.UUID) ([]ids.UUID, error)
 	OpenDealsOfCompanyTx(ctx context.Context, tx pgx.Tx, company ids.UUID) ([]ids.UUID, error)
+	OpenDealsOfOwnerTx(ctx context.Context, tx pgx.Tx, owner ids.UUID) ([]ids.UUID, error)
+	OpenDealsOfContactTx(ctx context.Context, tx pgx.Tx, contact ids.UUID) ([]ids.UUID, error)
+	OpenDealsRelinkedAwayTx(ctx context.Context, tx pgx.Tx, audit ids.UUID) ([]ids.UUID, error)
 }
 
 // Trigger is the cg:deal-standing consumer: one recompute for each deal an
@@ -88,7 +91,11 @@ func (t *Trigger) dealsOf(ctx context.Context, tx pgx.Tx, env events.Envelope) (
 	family, _, _ := strings.Cut(env.Type, ".")
 	switch family {
 	case "activity":
-		return t.lookups.OpenDealsOfActivityTx(ctx, tx, env.Entity.ID)
+		return t.dealsOfActivity(ctx, tx, env)
+	case "retention":
+		return t.dealsOfRetention(ctx, tx, env)
+	case "user_timezone":
+		return t.lookups.OpenDealsOfOwnerTx(ctx, tx, env.Entity.ID)
 	case "contract":
 		return t.lookups.OpenDealsOfContractTx(ctx, tx, env.Entity.ID)
 	case "signal":
@@ -102,6 +109,40 @@ func (t *Trigger) dealsOf(ctx context.Context, tx pgx.Tx, env events.Envelope) (
 		return t.dealEvent(ctx, env), nil
 	}
 	return t.namedDeal(ctx, env), nil
+}
+
+// dealsOfActivity is the open deals the activity is filed on now. A relink also
+// names the deals it took the activity off, which only its audit row holds as
+// the links it removed, and the event carries that row's id.
+func (t *Trigger) dealsOfActivity(ctx context.Context, tx pgx.Tx, env events.Envelope) ([]ids.UUID, error) {
+	out, err := t.lookups.OpenDealsOfActivityTx(ctx, tx, env.Entity.ID)
+	if err != nil || env.Type != "activity.updated" || env.Trace.AuditLogID == ids.Nil {
+		return out, err
+	}
+	away, err := t.lookups.OpenDealsRelinkedAwayTx(ctx, tx, env.Trace.AuditLogID)
+	return append(out, away...), err
+}
+
+// dealsOfRetention maps a restriction or an erasure to the deals it can move.
+// A restriction names its activity in the payload. An erasure names its record
+// as the event's entity, and only an activity or a contact reaches a deal.
+func (t *Trigger) dealsOfRetention(ctx context.Context, tx pgx.Tx, env events.Envelope) ([]ids.UUID, error) {
+	if env.Type == "retention.restricted" {
+		var restricted struct {
+			Activity ids.UUID `json:"activity_id"`
+		}
+		if !t.read(ctx, env, &restricted) || restricted.Activity == ids.Nil {
+			return nil, nil
+		}
+		return t.lookups.OpenDealsOfActivityTx(ctx, tx, restricted.Activity)
+	}
+	switch env.Entity.Type {
+	case "activity":
+		return t.lookups.OpenDealsOfActivityTx(ctx, tx, env.Entity.ID)
+	case "contact":
+		return t.lookups.OpenDealsOfContactTx(ctx, tx, env.Entity.ID)
+	}
+	return nil, nil
 }
 
 // dealEvent is the deal itself, and for a merge the survivor too.

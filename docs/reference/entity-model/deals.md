@@ -76,7 +76,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## deal
 
-61 columns · primary key `(id)` · referenced by 32 foreign keys
+62 columns · primary key `(id)` · referenced by 32 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -119,6 +119,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 | `source_id` | `text` |  | At most 128 characters. |
 | `stage_id` | `uuid` | yes | The deal's current stage; must belong to pipeline_id. |
 | `standing` | `jsonb` |  |  |
+| `standing_boundary_at` | `timestamp with time zone` |  |  |
 | `standing_computed_at` | `timestamp with time zone` |  |  |
 | `standing_due_at` | `timestamp with time zone` |  |  |
 | `standing_due_has_time` | `boolean` |  |  |
@@ -215,6 +216,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `idx_deal_search`: `gin (search_tsv)`
 - `idx_deal_stage`: `btree (stage_id) WHERE (archived_at IS NULL)`
 - `idx_deal_stalled`: `btree (last_activity_at) WHERE ((status = 'open') AND (archived_at IS NULL))`
+- `idx_deal_standing_boundary`: `btree (standing_boundary_at) WHERE ((status = 'open') AND (archived_at IS NULL) AND (standing_boundary_at IS NOT NULL))`
 - `uq_deal_source`: `unique, btree (source_system, source_id) WHERE ((source_system IS NOT NULL) AND (source_id IS NOT NULL))`
 
 **Triggers**

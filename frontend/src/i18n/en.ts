@@ -12272,6 +12272,7 @@ export const en = {
   "jobs.kind.site_deep_read": "Company website read",
   "jobs.kind.deal_standing_recompute": "Deal standing recompute",
   "jobs.kind.deal_standing_sweep": "Deal standing daily check",
+  "jobs.kind.deal_standing_due_sweep": "Deal standing clock check",
   "jobs.kind.deal_standing_backfill": "Deal standing backfill",
   "jobs.kind.standing_line_check": "How it stands check",
   "jobs.kind.stored_object_reap": "File storage cleanup",

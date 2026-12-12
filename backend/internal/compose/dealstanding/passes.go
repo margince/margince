@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -41,6 +42,7 @@ func OwnerSeat(seats *identity.Service) dealstatus.SeatContext {
 // OpenDeals pages the open deals in id order.
 type OpenDeals interface {
 	OpenDealsToStandTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, missingOnly bool, version int) ([]ids.UUID, error)
+	OpenDealsDueTx(ctx context.Context, tx pgx.Tx, now time.Time, limit int) ([]ids.UUID, error)
 }
 
 // Passes recomputes stored standings: one deal at a time for the consumer's
@@ -50,11 +52,19 @@ type Passes struct {
 	stored *dealstatus.StoredStandings
 	open   OpenDeals
 	log    *slog.Logger
+	now    func() time.Time
 }
 
 // NewPasses binds the computation to the database.
 func NewPasses(pool *pgxpool.Pool, stored *dealstatus.StoredStandings, open OpenDeals, log *slog.Logger) *Passes {
-	return &Passes{pool: pool, stored: stored, open: open, log: log}
+	return &Passes{pool: pool, stored: stored, open: open, log: log, now: time.Now}
+}
+
+// WithClock sets the clock the due sweep reads boundaries against.
+func (p *Passes) WithClock(now func() time.Time) *Passes {
+	withClock := *p
+	withClock.now = now
+	return &withClock
 }
 
 // Recompute stores the standing of each deal in one transaction.
@@ -92,5 +102,30 @@ func (p *Passes) Sweep(ctx context.Context, missingOnly bool) error {
 			return err
 		}
 		after, seen, changed = page[len(page)-1], seen+len(page), changed+n
+	}
+}
+
+// SweepDue recomputes the open deals whose stored boundary has come, a page at
+// a time, each in its own transaction. A recompute moves a deal's boundary past
+// now, so a page is not read twice. It returns how many deals it recomputed.
+func (p *Passes) SweepDue(ctx context.Context) (int, error) {
+	now, seen := p.now(), 0
+	for {
+		var page []ids.UUID
+		err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
+			var err error
+			page, err = p.open.OpenDealsDueTx(ctx, tx, now, pageSize)
+			return err
+		})
+		if err != nil || len(page) == 0 {
+			return seen, err
+		}
+		if _, err := p.Recompute(ctx, page); err != nil {
+			return seen, err
+		}
+		seen += len(page)
+		if len(page) < pageSize {
+			return seen, nil
+		}
 	}
 }

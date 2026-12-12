@@ -13,6 +13,7 @@ BEGIN
 END;
 $$;
 
+ALTER TABLE deal DROP COLUMN IF EXISTS standing_boundary_at;
 ALTER TABLE deal DROP COLUMN IF EXISTS standing_computed_at;
 ALTER TABLE deal DROP COLUMN IF EXISTS standing_version;
 ALTER TABLE deal DROP COLUMN IF EXISTS standing_event_at;

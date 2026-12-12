@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package dealstatus
+
+// The one reader of the stored standing. The document was computed as the deal
+// owner and cites activities and contacts the owner may open. A colleague or a
+// manager reading the same deal may not. ReadAsTx admits every cited activity
+// and named contact under the actual reader in ctx, and drops what that reader
+// cannot open. No other code reads the raw document:
+// TestOnlyTheStandingReaderOpensTheStoredDocument holds it.
+
+import (
+	"context"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// ReadAsTx returns the stored standing of each deal the actual reader may read,
+// cut to what that reader may open. A deal with no stored standing is absent.
+//
+//   - A move whose activity, linked contact or cited evidence the reader cannot
+//     open is dropped and MoveWithheld is set, as the live read does.
+//   - A readiness item whose message or contact the reader cannot open is dropped.
+//   - A pending item whose message the reader cannot open is dropped.
+//   - The open requests counted beyond the cited one are only those the reader
+//     may open.
+//   - When the cited source itself cannot be opened, the standing falls back to
+//     Waiting with no source, no date and no move. The live read would have
+//     chosen another item, which the stored document cannot rebuild.
+func (w *StoredStandings) ReadAsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]Stored, error) {
+	rows, err := w.store.ReadStandingsTx(ctx, tx, dealIDs)
+	if err != nil {
+		return nil, err
+	}
+	docs := make(map[ids.UUID]Stored, len(rows))
+	var activityIDs, contactIDs, moveContacts []ids.UUID
+	for id, row := range rows {
+		doc, err := DecodeStored(row.Document)
+		if err != nil {
+			return nil, err
+		}
+		docs[id] = doc
+		activityIDs = append(activityIDs, doc.Evidence...)
+		contactIDs = append(contactIDs, doc.Contacts...)
+		if doc.Move != nil {
+			moveContacts = append(moveContacts, doc.Move.Contacts...)
+		}
+	}
+	readable, err := readableActivities(ctx, tx, uniqueIDs(activityIDs))
+	if err != nil {
+		return nil, err
+	}
+	seen, err := readableContacts(ctx, tx, uniqueIDs(contactIDs))
+	if err != nil {
+		return nil, err
+	}
+	fileable, err := contactsStillFileable(ctx, tx, uniqueIDs(moveContacts))
+	if err != nil {
+		return nil, err
+	}
+	for id, doc := range docs {
+		docs[id] = admitStored(doc, readable, seen, fileable)
+	}
+	return docs, nil
+}
+
+func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stored {
+	if doc.Source.ActivityID != nil && !activity[*doc.Source.ActivityID] {
+		return Stored{
+			Version: doc.Version, State: StateWaiting, Owner: OwnerBuyer, Source: storedRef{Kind: SourceNone},
+			Readiness: []storedReadiness{}, MoveWithheld: doc.Move != nil || doc.MoveWithheld,
+			RequestIDs: []ids.UUID{}, Contacts: []ids.UUID{}, Evidence: []ids.UUID{},
+		}
+	}
+	if doc.Pending != nil && doc.Pending.Source.ActivityID != nil && !activity[*doc.Pending.Source.ActivityID] {
+		doc.Pending = nil
+	}
+	doc.Readiness = slices.DeleteFunc(slices.Clone(doc.Readiness), func(piece storedReadiness) bool {
+		return !activity[piece.ActivityID] || (piece.ContactID != nil && !contact[*piece.ContactID])
+	})
+	if doc.State == StateActNow {
+		counted := 0
+		for _, id := range doc.RequestIDs {
+			if activity[id] {
+				counted++
+			}
+		}
+		if doc.Source.Kind == SourceRequest {
+			counted--
+		}
+		doc.MoreRequests = max(0, counted)
+	}
+	if doc.Move != nil && !moveAdmitted(*doc.Move, activity, fileable) {
+		doc.Move, doc.MoveWithheld = nil, true
+	}
+	return doc
+}
+
+// moveAdmitted is the live read's test of a move: the activity it names is
+// readable, every contact it names may still be filed against, and every
+// activity it cites is readable.
+func moveAdmitted(move storedMove, activity, fileable map[ids.UUID]bool) bool {
+	if named, ok := namedActivityOf(move); ok && !activity[named] {
+		return false
+	}
+	for _, id := range move.Contacts {
+		if !fileable[id] {
+			return false
+		}
+	}
+	if move.Basis != nil && !activity[ids.UUID(move.Basis.SourceActivityId)] {
+		return false
+	}
+	return true
+}
+
+func uniqueIDs(list []ids.UUID) []ids.UUID {
+	slices.SortFunc(list, func(a, b ids.UUID) int { return slices.Compare(a[:], b[:]) })
+	return slices.Compact(list)
+}
+
+func namedActivityOf(move storedMove) (ids.UUID, bool) {
+	return NamedActivity(crmcontracts.DealStatusCardMove{Arguments: move.Arguments})
+}
+
+// readableContacts answers which of these contacts the reader may open, by the
+// same row visibility every contact read applies.
+func readableContacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[ids.UUID]bool, error) {
+	if len(contactIDs) == 0 {
+		return map[ids.UUID]bool{}, nil
+	}
+	return auth.VisibleSubset(ctx, tx, "contact", contactIDs)
+}

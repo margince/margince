@@ -22,7 +22,7 @@ func storedFrom(t *testing.T, f facts, x standingExtras) Stored {
 		x.hours = nineToFiveHours
 	}
 	standing := standingOfFacts(f, x)
-	row, err := storedRow(f, x, standing, f.now)
+	row, err := storedRow(f, x, standing, f.now, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestTheStoredDocumentCarriesEvidenceIdsAndNoWords(t *testing.T) {
 	request := inboundMail(standingNow.Add(-time.Hour))
 	x := standingExtras{requests: []crmcontracts.Activity{request}, readiness: []signals.Readiness{piece}}
 	standing := standingOfFacts(f, standingExtras{requests: x.requests, readiness: x.readiness, hours: nineToFiveHours})
-	row, err := storedRow(f, x, standing, standingNow)
+	row, err := storedRow(f, x, standing, standingNow, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,11 +124,11 @@ func TestTheStoredDocumentRoundTripsAndIsStable(t *testing.T) {
 	f := standingFacts()
 	x := standingExtras{requests: []crmcontracts.Activity{inboundMail(standingNow.Add(-time.Hour))}}
 	standing := standingOfFacts(f, standingExtras{requests: x.requests, hours: nineToFiveHours})
-	first, err := storedRow(f, x, standing, standingNow)
+	first, err := storedRow(f, x, standing, standingNow, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := storedRow(f, x, standing, standingNow.Add(time.Minute))
+	second, err := storedRow(f, x, standing, standingNow.Add(time.Minute), 30)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,5 +138,65 @@ func TestTheStoredDocumentRoundTripsAndIsStable(t *testing.T) {
 	var back Stored
 	if err := json.Unmarshal(first.Document, &back); err != nil || back.State != standing.State || back.Source.Kind != standing.Source.Kind {
 		t.Errorf("round trip gave %+v, %v", back, err)
+	}
+}
+
+func TestAStoredMoveKeepsIdsAndDropsEveryWrittenArgument(t *testing.T) {
+	contact, activity := ids.NewV7(), ids.NewV7()
+	move := crmcontracts.DealStatusCardMove{Action: ActionCreateTask, Arguments: &map[string]interface{}{
+		"subject": "Call Annabelle about the 90000 euro budget", "request_activity_id": activity,
+		"links": []map[string]any{{"entity_type": "contact", "entity_id": contact}},
+	}}
+	kept := IDArguments(move)
+	if kept == nil {
+		t.Fatal("the move lost every operand")
+	}
+	if _, has := (*kept)["subject"]; has || len(*kept) != 2 {
+		t.Errorf("kept %v, want only the activity id and the links", *kept)
+	}
+	if named, ok := NamedActivity(crmcontracts.DealStatusCardMove{Arguments: kept}); !ok || named != activity {
+		t.Errorf("the kept arguments name %v, want %v", named, activity)
+	}
+	if got := NamedContacts(crmcontracts.DealStatusCardMove{Arguments: kept}); len(got) != 1 || got[0] != contact {
+		t.Errorf("the kept arguments name contacts %v, want %v", got, contact)
+	}
+}
+
+func TestAReaderWhoCannotOpenTheEvidenceLosesTheMoveAndTheReadinessItem(t *testing.T) {
+	cited, hidden, contact := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	doc := Stored{
+		State: StateActNow, Source: storedRef{Kind: SourceRequest, ActivityID: &cited},
+		Readiness: []storedReadiness{{ActivityID: cited}, {ActivityID: hidden}},
+		Move: &storedMove{Action: ActionCreateTask, Contacts: []ids.UUID{contact},
+			Arguments: &map[string]interface{}{"request_activity_id": cited.String()}},
+	}
+	readable := map[ids.UUID]bool{cited: true}
+	got := admitStored(doc, readable, map[ids.UUID]bool{}, map[ids.UUID]bool{})
+	if got.Move != nil || !got.MoveWithheld || len(got.Readiness) != 1 {
+		t.Errorf("admitted %+v, want no move and one readiness item", got)
+	}
+	got = admitStored(doc, readable, map[ids.UUID]bool{}, map[ids.UUID]bool{contact: true})
+	if got.Move == nil {
+		t.Error("a reader who may open everything lost the move")
+	}
+	got = admitStored(doc, map[ids.UUID]bool{}, nil, nil)
+	if got.State != StateWaiting || got.Source.Kind != SourceNone || got.Move != nil {
+		t.Errorf("a reader who cannot open the source sees %+v, want waiting with no source", got)
+	}
+}
+
+func TestTheBoundaryIsTheNextClockRuleToFire(t *testing.T) {
+	f := standingFacts()
+	start := standingNow.Add(3 * time.Hour)
+	f.nextMeeting = &activities.BookedMeeting{ID: ids.NewV7(), StartsAt: start}
+	x := standingExtras{hours: nineToFiveHours}
+	standing := standingOfFacts(f, x)
+	got := boundaryOf(f, x, standing, storedOf(f, x, standing), 30)
+	if got == nil || !got.Equal(start) {
+		t.Errorf("boundary %v, want the meeting start %v", got, start)
+	}
+	f.nextMeeting = nil
+	if got := boundaryOf(f, x, standingOfFacts(f, x), Stored{}, 30); got != nil {
+		t.Errorf("boundary %v with nothing on the clock, want none", got)
 	}
 }

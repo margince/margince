@@ -4,8 +4,8 @@
 package compose
 
 // The stored standing of an open deal. The cg:deal-standing consumer queues one
-// recompute per deal when something the standing rests on changes. A daily
-// sweep follows the clock, and a backfill fills rows that have none.
+// recompute per deal when something the standing rests on changes. A five-minute sweep follows the stored clock boundaries and a daily
+// one is the safety net behind it, and a backfill fills rows that have none.
 
 import (
 	"context"
@@ -62,6 +62,18 @@ func (DealStandingSweepArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{MaxAttempts: 3, UniqueOpts: river.UniqueOpts{ByState: activeSweepStates}}
 }
 
+// DealStandingDueSweepArgs is the frequent recompute of the open deals whose
+// stored clock boundary has come.
+type DealStandingDueSweepArgs struct{}
+
+// Kind is the string River persists for this job.
+func (DealStandingDueSweepArgs) Kind() string { return "deal_standing_due_sweep" }
+
+// InsertOpts carries the attempt cap the declaration publishes.
+func (DealStandingDueSweepArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{MaxAttempts: 3, UniqueOpts: river.UniqueOpts{ByState: activeSweepStates}}
+}
+
 // DealStandingBackfillArgs recomputes the open deals with no current standing.
 type DealStandingBackfillArgs struct{}
 
@@ -78,6 +90,32 @@ func dealStandingBackfillInsertOpts() *river.InsertOpts {
 // DealStandingEnqueuer queues a job in a transaction the caller holds.
 type DealStandingEnqueuer interface {
 	EnqueueTx(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) error
+}
+
+// queueDealStanding queues the recompute of one deal in the caller's
+// transaction, so the work commits with the change that asks for it.
+func queueDealStanding(ctx context.Context, tx pgx.Tx, deal ids.UUID) error {
+	queue, err := callerTxJobs()
+	if err != nil {
+		return err
+	}
+	return queue.EnqueueTx(ctx, tx, DealStandingRecomputeArgs{DealID: deal}, dealStandingRecomputeInsertOpts())
+}
+
+// queueOwnersDealStandings queues the recompute of every open deal a member
+// owns. A saved set of working hours moves the suggested times of those deals.
+func queueOwnersDealStandings(ctx context.Context, tx pgx.Tx, owner ids.UUID) error {
+	system := principal.SystemActing(ctx, dealStandingActor)
+	owned, err := deals.NewStore(nil, DealsInstallation()).OpenDealsOfOwnerTx(system, tx, owner)
+	if err != nil {
+		return err
+	}
+	for _, deal := range owned {
+		if err := queueDealStanding(ctx, tx, deal); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // NewDealStandingTrigger builds the cg:deal-standing consumer.
@@ -115,6 +153,13 @@ func (w dealStandingSweepWorker) Work(ctx context.Context, _ *river.Job[DealStan
 	return jobs.FaultContext(ctx, w.passes.Sweep(principal.SystemActing(ctx, dealStandingActor), false))
 }
 
+type dealStandingDueSweepWorker struct{ passes *dealstanding.Passes }
+
+func (w dealStandingDueSweepWorker) Work(ctx context.Context, _ *river.Job[DealStandingDueSweepArgs]) error {
+	_, err := w.passes.SweepDue(principal.SystemActing(ctx, dealStandingActor))
+	return jobs.FaultContext(ctx, err)
+}
+
 type dealStandingBackfillWorker struct{ passes *dealstanding.Passes }
 
 func (w dealStandingBackfillWorker) Work(ctx context.Context, _ *river.Job[DealStandingBackfillArgs]) error {
@@ -125,5 +170,6 @@ func addDealStandingJobs(reg *jobRegistry, pool *pgxpool.Pool, log *slog.Logger)
 	passes := newDealStandingPasses(pool, log)
 	addDeclaredWorker[DealStandingRecomputeArgs](reg, dealStandingRecomputeWorker{passes})
 	addDeclaredWorker[DealStandingSweepArgs](reg, dealStandingSweepWorker{passes})
+	addDeclaredWorker[DealStandingDueSweepArgs](reg, dealStandingDueSweepWorker{passes})
 	addDeclaredWorker[DealStandingBackfillArgs](reg, dealStandingBackfillWorker{passes})
 }

@@ -105,6 +105,7 @@ const JOB_KIND_NAME: Readonly<Record<string, MessageKey>> = {
   stage_evidence_reread: "systemJob.stage_evidence_reread",
   deal_standing_recompute: "jobs.kind.deal_standing_recompute",
   deal_standing_sweep: "jobs.kind.deal_standing_sweep",
+  deal_standing_due_sweep: "jobs.kind.deal_standing_due_sweep",
   deal_standing_backfill: "jobs.kind.deal_standing_backfill",
   standing_line_check: "jobs.kind.standing_line_check",
   stored_object_reap: "jobs.kind.stored_object_reap",

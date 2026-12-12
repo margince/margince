@@ -13,6 +13,8 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -40,6 +42,11 @@ type storedEnv struct {
 	reader context.Context
 	system context.Context
 	zone   *time.Location
+	// unseated lists owners whose seat cannot be resolved, and reseated the
+	// owner whose seat answers for the deals of another.
+	unseated map[ids.UUID]bool
+	reseated map[ids.UUID]ids.UUID
+	perms    principal.Permissions
 }
 
 func newStoredEnv(t *testing.T, e *integration.Env, now time.Time) *storedEnv {
@@ -51,11 +58,20 @@ func newStoredEnv(t *testing.T, e *integration.Env, now time.Time) *storedEnv {
 	}
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true}
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })
+	unseated, reseated := map[ids.UUID]bool{}, map[ids.UUID]ids.UUID{}
 	seat := func(_ context.Context, _ pgx.Tx, owner ids.UUID) (context.Context, bool, error) {
-		return e.As(owner, []ids.UUID{e.Team1}, perms), true, nil
+		if unseated[owner] {
+			return nil, false, nil
+		}
+		teams := []ids.UUID{e.Team1}
+		if as, ok := reseated[owner]; ok {
+			owner, teams = as, []ids.UUID{e.Team2}
+		}
+		return e.As(owner, teams, perms), true, nil
 	}
 	x := &storedEnv{
 		e: e, now: now, svc: svc, stored: dealstatus.NewStoredStandings(svc, e.Deals, seat),
+		unseated: unseated, reseated: reseated, perms: perms,
 		reader: e.As(e.Rep1, []ids.UUID{e.Team1}, perms),
 		system: principal.SystemActing(e.Admin(), "system:deal-standing"),
 	}
@@ -93,8 +109,10 @@ func (x *storedEnv) read(t *testing.T, dealIDs []ids.UUID) map[ids.UUID]deals.St
 	return rows
 }
 
-// agree checks the stored standing of each deal against what the owner reads from
-// CurrentStandings at the same moment, and StateAt against its state.
+// agree checks the whole stored document of each deal against what the owner
+// reads from CurrentStandings at the same moment: the state, due time, source,
+// counts, readiness identities, the move with its operands, fingerprint and
+// named contacts, and the citations. StateAt must give the same state.
 func (x *storedEnv) agree(t *testing.T, label string, dealIDs []ids.UUID) {
 	t.Helper()
 	want, err := x.svc.CurrentStandings(x.reader, dealIDs)
@@ -112,33 +130,107 @@ func (x *storedEnv) agree(t *testing.T, label string, dealIDs []ids.UUID) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, expect := doc, want[id]
-		if got.State != expect.State || got.Owner != expect.Owner || got.Source.Kind != expect.Source.Kind ||
-			got.MoreRequests != expect.MoreRequests || got.MoveWithheld != expect.MoveWithheld {
-			t.Errorf("%s: deal %s stored %s/%s/%s, CurrentStandings %s/%s/%s", label, id,
-				got.State, got.Owner, got.Source.Kind, expect.State, expect.Owner, expect.Source.Kind)
-		}
-		if (got.Source.ActivityID != nil && *got.Source.ActivityID != expect.Source.ActivityID) ||
-			(got.Source.ActivityID == nil && expect.Source.ActivityID != (ids.UUID{})) {
-			t.Errorf("%s: deal %s cites %v, CurrentStandings cites %v", label, id, got.Source.ActivityID, expect.Source.ActivityID)
-		}
-		if !sameInstant(got.DueAt, expect.DueAt) || !sameInstant(got.EventAt, expect.EventAt) || got.DueHasTime != expect.DueHasTime {
-			t.Errorf("%s: deal %s due %v/%v event %v, CurrentStandings due %v/%v event %v", label, id,
-				got.DueAt, got.DueHasTime, got.EventAt, expect.DueAt, expect.DueHasTime, expect.EventAt)
-		}
-		if (got.Move == nil) != (expect.Move.Action == dealstatus.ActionNone) || (got.Move != nil && got.Move.Action != expect.Move.Action) {
-			t.Errorf("%s: deal %s stored move %+v, CurrentStandings move %q", label, id, got.Move, expect.Move.Action)
-		}
-		if len(got.Readiness) != len(expect.Readiness) {
-			t.Errorf("%s: deal %s stores %d readiness pieces, CurrentStandings %d", label, id, len(got.Readiness), len(expect.Readiness))
-		}
-		if shown := dealstatus.StateAt(x.now, x.zone, doc).State; shown != expect.State {
-			t.Errorf("%s: deal %s StateAt = %s, CurrentStandings = %s", label, id, shown, expect.State)
+		x.sameAsLive(t, label, id, doc, want[id])
+		if shown := dealstatus.StateAt(x.now, x.zone, doc).State; shown != want[id].State {
+			t.Errorf("%s: deal %s StateAt = %s, CurrentStandings = %s", label, id, shown, want[id].State)
 		}
 		if row.State != string(doc.State) || row.Version != dealstatus.StandingVersion {
 			t.Errorf("%s: deal %s columns %s v%d do not repeat the document", label, id, row.State, row.Version)
 		}
+		if row.BoundaryAt != nil && !row.BoundaryAt.After(x.now) {
+			t.Errorf("%s: deal %s stores a boundary %v that is not after now %v", label, id, row.BoundaryAt, x.now)
+		}
 	}
+}
+
+func (x *storedEnv) sameAsLive(t *testing.T, label string, id ids.UUID, got dealstatus.Stored, live dealstatus.Standing) {
+	t.Helper()
+	name := func(what string) string { return label + ": deal " + id.String() + " " + what }
+	if got.State != live.State || got.Owner != live.Owner || got.Source.Kind != live.Source.Kind ||
+		got.MoreRequests != live.MoreRequests || got.MoreRequestsAtLeast != live.MoreRequestsAtLeast || got.MoveWithheld != live.MoveWithheld {
+		t.Errorf("%s: stored %s/%s/%s more %d(%v) withheld %v, live %s/%s/%s more %d(%v) withheld %v", name("state"),
+			got.State, got.Owner, got.Source.Kind, got.MoreRequests, got.MoreRequestsAtLeast, got.MoveWithheld,
+			live.State, live.Owner, live.Source.Kind, live.MoreRequests, live.MoreRequestsAtLeast, live.MoveWithheld)
+	}
+	if (got.Source.ActivityID != nil && *got.Source.ActivityID != live.Source.ActivityID) ||
+		(got.Source.ActivityID == nil && live.Source.ActivityID != (ids.UUID{})) {
+		t.Errorf("%s cites %v, live cites %v", name("source"), got.Source.ActivityID, live.Source.ActivityID)
+	}
+	if !sameInstant(got.DueAt, live.DueAt) || !sameInstant(got.EventAt, live.EventAt) || got.DueHasTime != live.DueHasTime {
+		t.Errorf("%s stored due %v/%v event %v, live due %v/%v event %v", name("times"),
+			got.DueAt, got.DueHasTime, got.EventAt, live.DueAt, live.DueHasTime, live.EventAt)
+	}
+	if len(got.Readiness) != len(live.Readiness) {
+		t.Fatalf("%s stores %d readiness pieces, live %d", name("readiness"), len(got.Readiness), len(live.Readiness))
+	}
+	for i, piece := range live.Readiness {
+		stored := got.Readiness[i]
+		if stored.ActivityID != piece.ActivityID || stored.Kind != piece.Kind || !stored.At.Equal(piece.At) ||
+			(stored.ContactID == nil) != (piece.ContactID == nil) || (piece.ContactID != nil && *stored.ContactID != *piece.ContactID) {
+			t.Errorf("%s piece %d is %+v, live %+v", name("readiness"), i, stored, piece)
+		}
+	}
+	if (got.Move == nil) != (live.Move.Action == dealstatus.ActionNone) {
+		t.Fatalf("%s stored move %+v, live action %q", name("move"), got.Move, live.Move.Action)
+	}
+	cited := map[ids.UUID]bool{}
+	for _, evidence := range got.Evidence {
+		cited[evidence] = true
+	}
+	must := func(what string, id ids.UUID) {
+		if !cited[id] {
+			t.Errorf("%s: evidence %v lacks %s %s", name("citations"), got.Evidence, what, id)
+		}
+	}
+	if live.Source.ActivityID != (ids.UUID{}) {
+		must("the source", live.Source.ActivityID)
+	}
+	for _, piece := range live.Readiness {
+		must("a readiness message", piece.ActivityID)
+	}
+	for _, request := range live.RequestIDs {
+		must("a counted request", request)
+	}
+	if !slices.Equal(got.RequestIDs, live.RequestIDs) {
+		t.Errorf("%s counts %v, live %v", name("requests"), got.RequestIDs, live.RequestIDs)
+	}
+	if got.Pending != nil && got.State != dealstatus.StateSuggested && got.State != dealstatus.StateReview {
+		t.Errorf("%s keeps a pending item in state %s", name("pending"), got.State)
+	}
+	if got.Move == nil {
+		return
+	}
+	if got.Move.Action != live.Move.Action {
+		t.Errorf("%s stored %q, live %q", name("move action"), got.Move.Action, live.Move.Action)
+	}
+	if !sameJSON(got.Move.Arguments, dealstatus.IDArguments(live.Move)) {
+		t.Errorf("%s stored operands %v, live ids %v", name("move operands"), got.Move.Arguments, dealstatus.IDArguments(live.Move))
+	}
+	if (got.Move.Fingerprint == nil) != (live.Move.Fingerprint == nil) || (got.Move.Fingerprint != nil && *got.Move.Fingerprint != *live.Move.Fingerprint) {
+		t.Errorf("%s stored %v, live %v", name("move fingerprint"), got.Move.Fingerprint, live.Move.Fingerprint)
+	}
+	if want := dealstatus.NamedContacts(live.Move); !slices.Equal(got.Move.Contacts, want) {
+		t.Errorf("%s stored %v, live %v", name("move contacts"), got.Move.Contacts, want)
+	}
+	if named, ok := dealstatus.NamedActivity(live.Move); ok {
+		must("the move's activity", named)
+	}
+	for _, cite := range live.Move.Evidence {
+		if cite.ActivityId != nil {
+			must("move evidence", ids.UUID(*cite.ActivityId))
+		}
+	}
+	for _, contact := range got.Move.Contacts {
+		if !slices.Contains(got.Contacts, contact) {
+			t.Errorf("%s: the document's contacts %v lack %s", name("contacts"), got.Contacts, contact)
+		}
+	}
+}
+
+func sameJSON(a, b any) bool { //craft:ignore naked-any compares two decoded argument maps by their JSON text
+	left, _ := json.Marshal(a)
+	right, _ := json.Marshal(b)
+	return string(left) == string(right)
 }
 
 func sameInstant(a, b *time.Time) bool {
@@ -277,8 +369,12 @@ func TestARecomputeIsIdempotentAndLeavesTheDealsWriteShapeAlone(t *testing.T) {
 	if again := e.WsScalar(t, `SELECT standing_computed_at::text FROM deal WHERE id = $1`, deal); again != computed {
 		t.Errorf("an unchanged standing was rewritten: computed_at %s, then %s", computed, again)
 	}
-	if after := x.snapshot(t, deal); after != before {
-		t.Errorf("a recompute moved the deal's version, update time, audit rows or events: %+v, then %+v", before, after)
+	// One audit row records the first write, a rewrite of the same document adds
+	// none, and no event is emitted, so cg:deal-standing cannot feed itself.
+	after := x.snapshot(t, deal)
+	wantAudits := strconv.Itoa(atoi(t, before.audits) + 1)
+	if after.version != before.version || after.updated != before.updated || after.events != before.events || after.audits != wantAudits {
+		t.Errorf("a recompute left %+v, want the version, update time and events of %+v and one more audit row", after, before)
 	}
 	if got := e.WsScalar(t, `SELECT captured_by FROM deal WHERE id = $1`, deal); got != capturedBy {
 		t.Errorf("captured_by is %q after a recompute, want %q", got, capturedBy)
@@ -350,4 +446,13 @@ func TestTheDealStandingTriggerQueuesTheDealsAnEventMoves(t *testing.T) {
 			t.Errorf("%s: queued %v, want %v", c.name, queued, c.want)
 		}
 	}
+}
+
+func atoi(t *testing.T, text string) int {
+	t.Helper()
+	n, err := strconv.Atoi(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

@@ -2166,10 +2166,27 @@ kinds:
     opts_owner: args
     cadence: 24h
     reason: >-
-      Daily, because a stored standing holds times and the clock moves it with
-      no event: a request dated yesterday, a suggested time that has passed.
+      Daily, as the safety net behind the five-minute due sweep. A stored standing
+      holds times and the clock moves it with no event: a day rolling over, or
+      a rule the stored boundary does not name.
       The pass recomputes every open deal in pages of a hundred, each in its own
       transaction, so a failure keeps the pages already stored.
+
+  deal_standing_due_sweep:
+    role: worker
+    go_type: DealStandingDueSweepArgs
+    queue: default
+    timeout: 5m
+    max_attempts: 3
+    opts_owner: args
+    cadence: 5m
+    reason: >-
+      A stored standing holds times, and some rules move with the clock and no
+      event: a booked meeting starts, a request ages out of the current
+      horizon, a suggested time passes. Each recompute stores the earliest such
+      instant on the deal, and this pass, every five minutes, recomputes the
+      open deals whose instant has come, found by the partial index on it. The
+      daily sweep stays as the safety net for a rule this pass does not name.
 
   deal_standing_backfill:
     role: worker

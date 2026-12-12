@@ -197,6 +197,7 @@ func placedSchedules(cfg JobRunnerConfig) []*river.PeriodicJob {
 		periodicFor(cfg, RequestProofExpiryArgs{}),
 		periodicFor(cfg, WaitingHorizonRefreshArgs{}),
 		periodicFor(cfg, DealStandingSweepArgs{}),
+		periodicFor(cfg, DealStandingDueSweepArgs{}),
 		periodicFor(cfg, EvidenceAuthorshipArgs{}),
 		periodicFor(cfg, ApprovalExpiryArgs{}),
 		periodicFor(cfg, PastActivityClockRefoldArgs{}),

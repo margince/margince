@@ -12368,6 +12368,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.site_deep_read": "Analyse der Unternehmenswebsite",
   "jobs.kind.deal_standing_recompute": "Neuberechnung des Dealstands",
   "jobs.kind.deal_standing_sweep": "Tägliche Prüfung der Dealstände",
+  "jobs.kind.deal_standing_due_sweep": "Zeitprüfung der Dealstände",
   "jobs.kind.deal_standing_backfill": "Nachtrag der Dealstände",
   "jobs.kind.standing_line_check": "Prüfung von „Wie es steht“",
   "jobs.kind.stored_object_reap": "Bereinigung des Dateispeichers",

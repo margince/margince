@@ -79,7 +79,8 @@ var (
 	DealSeatsTypes             = NewTypeSet("activity.captured", "activity.updated", "deal.created", "deal.updated", "deal.stage_changed")
 	// DealStandingTypes are the events that can change where an open deal stands.
 	// They cover its activities, the deal, its company's owner, offers, contracts,
-	// room traffic and signals.
+	// room traffic and signals, and the retention and time zone events that
+	// ride the contact stream.
 	DealStandingTypes = NewTypeSet(
 		"activity.captured", "activity.updated", "activity.archived",
 		"deal.created", "deal.updated", "deal.stage_changed", "deal.owner_changed", "deal.archived", "deal.restored", "deal.merged",
@@ -88,6 +89,9 @@ var (
 		"contract.created", "contract.updated", "contract.status_changed", "contract.archived",
 		"deal_room.opened", "deal_room.updated", "deal_room.comment_posted", "deal_room.decision_recorded", "deal_room.thread_resolved",
 		"signal.detected", "signal.updated", "signal.resolved",
+		// An erasure or a restriction takes records away from the deals that cite
+		// them, and a member's time zone moves the owner's suggested times.
+		"retention.applied", "retention.restricted", "user_timezone.changed",
 	)
 	// ActivityNarrowingTypes leave fewer members able to read an activity:
 	// archived, restricted, or its audience changed.

@@ -4,20 +4,27 @@
 package deals
 
 // The stored standing columns on deal, computed in compose as the owner's seat.
-// They are derived state, so a write commits no audit_log or event_outbox row.
-// Each fact the standing rests on is audited at its own writer. An event would
-// feed the consumer that queues the recompute. The trg_deal_updated function
-// keeps version and updated_at off these writes.
+// They are a derived reading of the deal, like owed_verdict on an activity: one
+// audit row records a change of the stored document, and no event follows. The
+// closed catalog has no verb for a derived reading, and deal.updated would be
+// false because the deal did not change. Each fact the standing rests on is
+// announced at its own writer, and cg:deal-standing reads those events, so a
+// standing write that sent one would feed the consumer that queues it. The
+// trg_deal_updated function keeps version and updated_at off these writes.
+// TestEveryAuditedMutationEmitsAnEvent lists SetStandingTx and ClearStandingTx.
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -36,6 +43,9 @@ type StoredStanding struct {
 	// Version is the rule version that wrote the document.
 	Version    int
 	ComputedAt time.Time
+	// BoundaryAt is the earliest later instant at which a rule that reads the
+	// clock would change the document. Nil when none would.
+	BoundaryAt *time.Time
 }
 
 // StandingTarget is what a recompute needs to know about a deal before it runs.
@@ -46,41 +56,84 @@ type StandingTarget struct {
 	Live bool
 }
 
-// SetStandingTx stores a standing, and reports whether the row changed. A
-// document equal to the stored one writes nothing. An archived deal is left
-// as it is.
+// SetStandingTx stores a standing, and reports whether the stored document
+// changed. A document equal to the stored one leaves the audit trail alone and
+// only moves the boundary and the computed time. An archived deal is left as it
+// is.
 func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredStanding) (bool, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return false, err
 	}
-	tag, err := tx.Exec(ctx, `UPDATE deal SET standing = $2::jsonb, standing_state = $3, standing_due_at = $4,
-			standing_due_has_time = $5, standing_event_at = $6, standing_version = $7, standing_computed_at = $8
-		WHERE id = $1 AND archived_at IS NULL
-		  AND (standing IS DISTINCT FROM $2::jsonb OR standing_version IS DISTINCT FROM $7)`,
+	var (
+		changed    bool
+		priorState *string
+	)
+	err := tx.QueryRow(ctx, `WITH prior AS (
+			SELECT id, standing, standing_state, standing_due_at, standing_version, standing_boundary_at
+			  FROM deal WHERE id = $1 AND archived_at IS NULL FOR UPDATE
+		), written AS (
+			UPDATE deal d SET standing = $2::jsonb, standing_state = $3, standing_due_at = $4,
+				standing_due_has_time = $5, standing_event_at = $6, standing_version = $7, standing_computed_at = $8,
+				standing_boundary_at = $9
+			FROM prior WHERE d.id = prior.id
+			  AND (prior.standing IS DISTINCT FROM $2::jsonb OR prior.standing_version IS DISTINCT FROM $7
+			       OR prior.standing_boundary_at IS DISTINCT FROM $9)
+			RETURNING prior.standing IS DISTINCT FROM $2::jsonb OR prior.standing_version IS DISTINCT FROM $7,
+				prior.standing_state
+		) SELECT * FROM written`,
 		standing.DealID, string(standing.Document), standing.State, standing.DueAt, standing.DueHasTime,
-		standing.EventAt, standing.Version, standing.ComputedAt)
+		standing.EventAt, standing.Version, standing.ComputedAt, standing.BoundaryAt).
+		Scan(&changed, &priorState)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
 	if err != nil {
 		return false, fmt.Errorf("store a deal's standing: %w", err)
 	}
-	return tag.RowsAffected() == 1, nil
+	if !changed {
+		return false, nil
+	}
+	// The row names the change in its evidence and carries no image, so the
+	// History tab, which prints images, does not list a derived reading as an
+	// edit of the deal.
+	if _, err := storekit.AuditEventWithEvidence(ctx, tx, "update", "deal", standing.DealID, nil, map[string]any{
+		"standing_state_before": priorState, "standing_state": standing.State,
+		"standing_version": standing.Version, "standing_due_at": standing.DueAt,
+	}); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
-// ClearStandingTx removes the stored standing of a deal that is no longer open.
+// ClearStandingTx removes the stored standing of deals that no longer have one
+// to show, and records the change on each that held one.
 func (s *Store) ClearStandingTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (int, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return 0, err
 	}
-	tag, err := tx.Exec(ctx, `UPDATE deal SET standing = NULL, standing_state = NULL, standing_due_at = NULL,
-			standing_due_has_time = NULL, standing_event_at = NULL, standing_version = NULL, standing_computed_at = NULL
-		WHERE id = ANY($1) AND standing IS NOT NULL`, dealIDs)
+	cleared, err := generatedsummary.ForgetStandings(ctx, tx, generatedsummary.StandingScope{Deals: dealIDs})
 	if err != nil {
-		return 0, fmt.Errorf("clear a closed deal's standing: %w", err)
+		return 0, err
 	}
-	return int(tag.RowsAffected()), nil
+	if len(cleared) == 0 {
+		return 0, nil
+	}
+	for _, id := range cleared {
+		if _, err := storekit.AuditEventWithEvidence(ctx, tx, "update", "deal", id, nil,
+			map[string]any{"standing_cleared": true}); err != nil {
+			return 0, err
+		}
+	}
+	return len(cleared), nil
 }
 
 // ReadStandingsTx returns the stored standing of each readable deal that has
 // one. A deal the caller may not read, and one with no standing, are absent.
+//
+// The document it returns was computed as the deal's owner and cites records
+// the caller may not read. Only compose/dealstatus's StoredStandings.ReadAsTx
+// calls it, and it admits each cited record under the actual reader.
+// TestOnlyTheStandingReaderOpensTheStoredDocument holds that.
 func (s *Store) ReadStandingsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]StoredStanding, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
@@ -135,6 +188,21 @@ func (s *Store) StandingTargetsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.
 		out = append(out, target)
 	}
 	return out, rows.Err()
+}
+
+// OpenDealsDueTx lists the open deals whose stored boundary has come, soonest
+// first. Each is recomputed, which moves its boundary on.
+func (s *Store) OpenDealsDueTx(ctx context.Context, tx pgx.Tx, now time.Time, limit int) ([]ids.UUID, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT id FROM deal
+		WHERE status = 'open' AND archived_at IS NULL AND standing_boundary_at IS NOT NULL AND standing_boundary_at <= $1
+		ORDER BY standing_boundary_at, id LIMIT $2`, now, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list the open deals past their boundary: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
 // OpenDealsToStandTx pages the open deals in id order. With missingOnly it

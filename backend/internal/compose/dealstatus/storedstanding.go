@@ -18,9 +18,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
 
 // StandingVersion is the rule version a stored document was written under. Raise
@@ -38,6 +40,7 @@ type StandingStore interface {
 	SetStandingTx(ctx context.Context, tx pgx.Tx, standing deals.StoredStanding) (bool, error)
 	ClearStandingTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (int, error)
 	StandingTargetsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) ([]deals.StandingTarget, error)
+	ReadStandingsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]deals.StoredStanding, error)
 }
 
 // StoredStandings computes standings and writes them to the deal rows.
@@ -102,6 +105,10 @@ type Stored struct {
 	Move                *storedMove       `json:"move,omitempty"`
 	MoveWithheld        bool              `json:"move_withheld"`
 	Pending             *Pending          `json:"pending,omitempty"`
+	// RequestIDs are the open requests counted in MoreRequests.
+	RequestIDs []ids.UUID `json:"request_ids"`
+	// Contacts lists every contact the document names.
+	Contacts []ids.UUID `json:"contact_ids"`
 	// Evidence lists every activity the document cites, so a reader's access to
 	// each can be checked in one statement.
 	Evidence []ids.UUID `json:"evidence"`
@@ -130,26 +137,49 @@ func (w *StoredStandings) RecomputeTx(ctx context.Context, tx pgx.Tx, dealIDs []
 		return 0, err
 	}
 	for owner, owned := range byOwner {
-		seatCtx, ok, err := w.seat(ctx, tx, owner)
+		n, err := w.recomputeOwned(ctx, tx, owner, owned)
 		if err != nil {
 			return 0, err
 		}
-		if !ok {
-			continue
-		}
-		rows, err := w.standingsAs(seatCtx, tx, ids.From[ids.UserKind](owner), owned)
-		if err != nil {
-			return 0, err
-		}
-		for _, row := range rows {
-			wrote, err := w.store.SetStandingTx(ctx, tx, row)
-			if err != nil {
-				return 0, err
-			}
-			changed += boolInt(wrote)
-		}
+		changed += n
 	}
 	return changed, nil
+}
+
+// recomputeOwned stores the standing of one owner's deals. An owner whose seat
+// cannot be resolved, and a deal that owner's seat reads no standing for, lose
+// the stored standing: it would otherwise keep showing what an owner who has
+// gone or may not sign in last saw.
+func (w *StoredStandings) recomputeOwned(ctx context.Context, tx pgx.Tx, owner ids.UUID, owned []ids.UUID) (int, error) {
+	seatCtx, ok, err := w.seat(ctx, tx, owner)
+	if err != nil {
+		return 0, err
+	}
+	if !ok {
+		return w.store.ClearStandingTx(ctx, tx, owned)
+	}
+	rows, err := w.standingsAs(seatCtx, tx, ids.From[ids.UserKind](owner), owned)
+	if err != nil {
+		return 0, err
+	}
+	changed := 0
+	stored := map[ids.UUID]bool{}
+	for _, row := range rows {
+		stored[row.DealID] = true
+		wrote, err := w.store.SetStandingTx(ctx, tx, row)
+		if err != nil {
+			return 0, err
+		}
+		changed += boolInt(wrote)
+	}
+	var unread []ids.UUID
+	for _, id := range owned {
+		if !stored[id] {
+			unread = append(unread, id)
+		}
+	}
+	cleared, err := w.store.ClearStandingTx(ctx, tx, unread)
+	return changed + cleared, err
 }
 
 // standingsAs runs the rules CurrentStandings runs, for one seat, in a
@@ -187,6 +217,10 @@ func (w *StoredStandings) standingsAs(ctx context.Context, tx pgx.Tx, user ids.U
 		return nil, err
 	}
 	computed := s.now().UTC()
+	horizon, err := activities.WaitingHorizonDaysTx(ctx, tx, computed)
+	if err != nil {
+		return nil, err
+	}
 	rows := make([]deals.StoredStanding, 0, len(standings))
 	for id, standing := range standings {
 		if move, kept := moves[id]; kept {
@@ -194,7 +228,7 @@ func (w *StoredStandings) standingsAs(ctx context.Context, tx pgx.Tx, user ids.U
 		} else if standing.Move.Action != ActionNone {
 			standing.Move, standing.MoveWithheld = crmcontracts.DealStatusCardMove{Action: ActionNone}, true
 		}
-		row, err := storedRow(current[id], extras[id], standing, computed)
+		row, err := storedRow(current[id], extras[id], standing, computed, horizon)
 		if err != nil {
 			return nil, err
 		}
@@ -204,7 +238,7 @@ func (w *StoredStandings) standingsAs(ctx context.Context, tx pgx.Tx, user ids.U
 	return rows, nil
 }
 
-func storedRow(f facts, x standingExtras, standing Standing, computed time.Time) (deals.StoredStanding, error) {
+func storedRow(f facts, x standingExtras, standing Standing, computed time.Time, horizonDays int) (deals.StoredStanding, error) {
 	doc := storedOf(f, x, standing)
 	raw, err := json.Marshal(doc)
 	if err != nil {
@@ -214,8 +248,52 @@ func storedRow(f facts, x standingExtras, standing Standing, computed time.Time)
 	return deals.StoredStanding{
 		DealID: standing.DealID, Document: raw, State: string(doc.State),
 		DueAt: doc.DueAt, DueHasTime: &hasTime, EventAt: doc.EventAt,
-		Version: StandingVersion, ComputedAt: computed,
+		Version: StandingVersion, ComputedAt: computed, BoundaryAt: boundaryOf(f, x, standing, doc, horizonDays),
 	}, nil
+}
+
+// boundaryOf is the earliest later instant at which a rule that reads the
+// clock would change this standing, or nil. StateAt shows the state of the
+// stored times, but the move, the pending item and the suggested time were
+// chosen at f.now, so each of these instants asks for a new recompute:
+//   - a booked meeting starts, or its day ends, and so is no longer next;
+//   - a meeting comes within meetingHorizon and so starts to count;
+//   - a counted request ages past the waiting horizon;
+//   - a suggested time passes, and the next working moment takes its place;
+//   - the day an item is due begins, and a later item turns Act now.
+func boundaryOf(f facts, x standingExtras, standing Standing, doc Stored, horizonDays int) *time.Time {
+	var next *time.Time
+	consider := func(at time.Time) {
+		if at.After(f.now) && (next == nil || at.Before(*next)) {
+			next = &at
+		}
+	}
+	if m := f.nextMeeting; m != nil {
+		if m.Precision == activities.PrecisionDay {
+			consider(dayEnd(meetingDay(*m, f.loc), f.loc))
+		} else {
+			consider(m.StartsAt)
+		}
+		consider(m.StartsAt.Add(-meetingHorizon))
+	}
+	if standing.State == StateSuggested && standing.DueAt != nil {
+		consider(*standing.DueAt)
+	}
+	for _, request := range x.requests {
+		consider(request.OccurredAt.AddDate(0, 0, horizonDays))
+	}
+	if standing.State == StateScheduled && standing.DueAt != nil {
+		consider(dayStart(*standing.DueAt, f.loc))
+	}
+	if doc.Pending != nil && doc.Pending.DueAt != nil {
+		consider(dayStart(*doc.Pending.DueAt, f.loc))
+	}
+	return utc(next)
+}
+
+// dayStart is the first instant of the day t falls on in loc.
+func dayStart(t time.Time, loc *time.Location) time.Time {
+	return dayEnd(t, loc).AddDate(0, 0, -1)
 }
 
 // storedOf builds the document. Times are in UTC, so one instant has one text.
@@ -238,15 +316,49 @@ func storedOf(f facts, x standingExtras, standing Standing) Stored {
 	if standing.State == StateSuggested || standing.State == StateReview {
 		doc.Pending = pendingOf(f, x)
 	}
+	doc.RequestIDs = standing.RequestIDs
+	doc.Contacts = storedContacts(doc)
 	doc.Evidence = storedCitations(doc, standing.Move)
 	return doc
 }
 
 func storedMoveOf(move crmcontracts.DealStatusCardMove) *storedMove {
 	return &storedMove{
-		Action: move.Action, Arguments: move.Arguments, Basis: move.Basis,
+		Action: move.Action, Arguments: IDArguments(move), Basis: move.Basis,
 		Fingerprint: move.Fingerprint, Contacts: NamedContacts(move),
 	}
+}
+
+// IDArguments keeps the arguments of a move that name a record by id: the
+// activity it works on and the entities it links. Every other argument is
+// text somebody or a model wrote, such as a subject or a body, and is left out.
+// The reader's side writes the sentences again.
+func IDArguments(move crmcontracts.DealStatusCardMove) *map[string]interface{} {
+	if move.Arguments == nil {
+		return nil
+	}
+	args := *move.Arguments
+	out := map[string]interface{}{}
+	for _, key := range []string{argActivityID, argRequestActivityID} {
+		if id, ok := owedwork.RecordArgument(args[key]); ok {
+			out[key] = id.String()
+		}
+	}
+	var links []map[string]interface{}
+	for _, link := range linkMaps(args[argLinks]) {
+		kind, isText := link[argEntityType].(string)
+		id, isID := linkID(link[argEntityID])
+		if isText && isID {
+			links = append(links, map[string]interface{}{argEntityType: kind, argEntityID: id.String()})
+		}
+	}
+	if len(links) > 0 {
+		out[argLinks] = links
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return &out
 }
 
 func refOf(source Source) storedRef {
@@ -278,6 +390,9 @@ func storedCitations(doc Stored, move crmcontracts.DealStatusCardMove) []ids.UUI
 	if doc.Pending != nil {
 		add(doc.Pending.Source.ActivityID)
 	}
+	for i := range doc.RequestIDs {
+		add(&doc.RequestIDs[i])
+	}
 	for _, piece := range doc.Readiness {
 		add(&piece.ActivityID)
 	}
@@ -296,6 +411,21 @@ func storedCitations(doc Stored, move crmcontracts.DealStatusCardMove) []ids.UUI
 	}
 	slices.SortFunc(out, func(a, b ids.UUID) int { return slices.Compare(a[:], b[:]) })
 	return out
+}
+
+// storedContacts lists the contacts the document names, each once, in id order.
+func storedContacts(doc Stored) []ids.UUID {
+	var out []ids.UUID
+	if doc.Move != nil {
+		out = append(out, doc.Move.Contacts...)
+	}
+	for _, piece := range doc.Readiness {
+		if piece.ContactID != nil {
+			out = append(out, *piece.ContactID)
+		}
+	}
+	slices.SortFunc(out, func(a, b ids.UUID) int { return slices.Compare(a[:], b[:]) })
+	return slices.Compact(out)
 }
 
 // pendingOf finds the earliest dated item after today. It uses the split of
