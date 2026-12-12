@@ -15,10 +15,10 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 245.5 KB |
+| Tool catalog | 246.4 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64239 |
-| Largest tool | `read_details` (15.6 KB) |
+| Approx. wire tokens | 64494 |
+| Largest tool | `read_details` (16.6 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
 Those are the bytes on the wire: they carry each tool's output schema and the
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.3 KB | 20% | Yes, every step |
-| Input schemas | 149.9 KB | 61% | Yes, every step |
+| Input schemas | 150.9 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **201.3 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **202.3 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -7131,6 +7131,18 @@ read_attention for what needs the user now, and read_record for a record's own f
       ],
       "type": "string"
     },
+    "change_kind": {
+      "description": "deal_margince_changes only",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "company_id": {
+      "description": "deal_suggestions only",
+      "format": "uuid",
+      "type": "string"
+    },
     "contact_id": {
       "description": "meeting_proposals only",
       "format": "uuid",
@@ -7185,6 +7197,28 @@ read_attention for what needs the user now, and read_record for a record's own f
       "description": "company_contracts, contact_overrides, deal_suggestions, field_history, lead_score, legal_reviews, magic, magic_line_records, my_linkedin_reach, notices only",
       "type": "integer"
     },
+    "note_activity_id": {
+      "description": "deal_margince_changes only",
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "owner_id": {
+      "description": "deal_suggestions, teammate_weekly_plan only",
+      "type": "string"
+    },
+    "owner_team_id": {
+      "description": "deal_suggestions only",
+      "format": "uuid",
+      "type": "string"
+    },
+    "pipeline_id": {
+      "description": "deal_suggestions only",
+      "format": "uuid",
+      "type": "string"
+    },
     "project_id": {
       "description": "company_brief only",
       "format": "uuid",
@@ -7197,6 +7231,21 @@ read_attention for what needs the user now, and read_record for a record's own f
     "request_body": {
       "description": "ai_budget_preview, ai_routing_preview, ai_task_overrides_preview, automation_preview, backfill_preview, filter_preview, mail_deal_repair_preview, notice_source_preview, voice_source_preview, website_inquiry_preview only: The chosen action's request body; read_workspace topic actions lists its shape",
       "type": "object"
+    },
+    "since": {
+      "description": "magic, magic_line_records, team_margince_changes only",
+      "format": "date-time",
+      "type": "string"
+    },
+    "stage_history_id": {
+      "description": "deal_margince_changes only",
+      "format": "uuid",
+      "type": "string"
+    },
+    "stage_id": {
+      "description": "deal_suggestions only",
+      "format": "uuid",
+      "type": "string"
     },
     "state": {
       "description": "job_health_history only",
@@ -7224,9 +7273,18 @@ read_attention for what needs the user now, and read_record for a record's own f
       ],
       "type": "string"
     },
+    "unassigned": {
+      "description": "deal_suggestions only",
+      "type": "boolean"
+    },
     "under_contract_only": {
       "description": "company_contracts only",
       "type": "boolean"
+    },
+    "week": {
+      "description": "latest_weekly_review only",
+      "format": "date",
+      "type": "string"
     }
   },
   "required": [

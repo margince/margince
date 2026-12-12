@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 251341,
+    "tool_catalog_bytes": 252359,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64239,
-    "largest_tool_bytes": 16024,
+    "approx_wire_tokens_total": 64494,
+    "largest_tool_bytes": 17042,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52567,
-      "input_schema_bytes": 153542,
+      "input_schema_bytes": 154560,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 206109
+      "description_plus_input_schema_bytes": 207127
     }
   },
   "tools": {
@@ -6432,6 +6432,18 @@
               ],
               "type": "string"
             },
+            "change_kind": {
+              "description": "deal_margince_changes only",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "company_id": {
+              "description": "deal_suggestions only",
+              "format": "uuid",
+              "type": "string"
+            },
             "contact_id": {
               "description": "meeting_proposals only",
               "format": "uuid",
@@ -6486,6 +6498,28 @@
               "description": "company_contracts, contact_overrides, deal_suggestions, field_history, lead_score, legal_reviews, magic, magic_line_records, my_linkedin_reach, notices only",
               "type": "integer"
             },
+            "note_activity_id": {
+              "description": "deal_margince_changes only",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "owner_id": {
+              "description": "deal_suggestions, teammate_weekly_plan only",
+              "type": "string"
+            },
+            "owner_team_id": {
+              "description": "deal_suggestions only",
+              "format": "uuid",
+              "type": "string"
+            },
+            "pipeline_id": {
+              "description": "deal_suggestions only",
+              "format": "uuid",
+              "type": "string"
+            },
             "project_id": {
               "description": "company_brief only",
               "format": "uuid",
@@ -6498,6 +6532,21 @@
             "request_body": {
               "description": "ai_budget_preview, ai_routing_preview, ai_task_overrides_preview, automation_preview, backfill_preview, filter_preview, mail_deal_repair_preview, notice_source_preview, voice_source_preview, website_inquiry_preview only: The chosen action's request body; read_workspace topic actions lists its shape",
               "type": "object"
+            },
+            "since": {
+              "description": "magic, magic_line_records, team_margince_changes only",
+              "format": "date-time",
+              "type": "string"
+            },
+            "stage_history_id": {
+              "description": "deal_margince_changes only",
+              "format": "uuid",
+              "type": "string"
+            },
+            "stage_id": {
+              "description": "deal_suggestions only",
+              "format": "uuid",
+              "type": "string"
             },
             "state": {
               "description": "job_health_history only",
@@ -6525,9 +6574,18 @@
               ],
               "type": "string"
             },
+            "unassigned": {
+              "description": "deal_suggestions only",
+              "type": "boolean"
+            },
             "under_contract_only": {
               "description": "company_contracts only",
               "type": "boolean"
+            },
+            "week": {
+              "description": "latest_weekly_review only",
+              "format": "date",
+              "type": "string"
             }
           },
           "required": [
