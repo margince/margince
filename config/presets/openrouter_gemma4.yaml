@@ -11,6 +11,12 @@
 # confidentiality decisions matter: a task graded `supported_degraded` or
 # `not_supported` answers wrongly often enough to have been measured doing so.
 #
+# The misses that remain after the scenario and prompt defects were fixed are
+# the model's own: output that runs to the token cap on a long JSON answer, a
+# refused call sent again with the same arguments, an empty event list for a
+# plain promise, and a filter read wrongly in Vietnamese or from a list of
+# countries. Check the record of a task before relying on this setup for it.
+#
 # No task list here on purpose. The bands move when a prompt is fixed or the
 # corpus grows, and a list in this comment would read as true long after it
 # stopped being.
