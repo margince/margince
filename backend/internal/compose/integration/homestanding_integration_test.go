@@ -350,21 +350,22 @@ func (x *standingExpectations) load() {
 	}
 }
 
-func (x *standingExpectations) due(kind dueKind) (time.Time, bool) {
+func (x *standingExpectations) due(kind dueKind) time.Time {
 	day := x.now.In(x.zone)
 	switch kind {
 	case dueClock:
-		return time.Date(day.Year(), day.Month(), day.Day(), 0, 14*60, 0, 0, x.hoursL), true
+		return time.Date(day.Year(), day.Month(), day.Day(), 0, 14*60, 0, 0, x.hoursL)
 	case dueNextWeek:
 		monday := time.Date(2026, 9, 21, 0, x.hours.StartMinute, 0, 0, x.hoursL)
-		return monday, true
+		return monday
 	case dueEndOfToday:
-		return time.Date(day.Year(), day.Month(), day.Day(), 23, 59, 59, 0, x.zone), true
+		return time.Date(day.Year(), day.Month(), day.Day(), 23, 59, 59, 0, x.zone)
 	case dueTomorrow:
 		next := day.AddDate(0, 0, 1)
-		return time.Date(next.Year(), next.Month(), next.Day(), 23, 59, 59, 0, x.zone), true
+		return time.Date(next.Year(), next.Month(), next.Day(), 23, 59, 59, 0, x.zone)
 	}
-	return time.Time{}, false
+	x.t.Fatalf("no due instant is defined for kind %d", kind)
+	return time.Time{}
 }
 
 func (x *standingExpectations) check(label string, got dealstatus.Standing, want expectation) {
@@ -391,7 +392,7 @@ func (x *standingExpectations) check(label string, got dealstatus.Standing, want
 			x.t.Errorf("%s: suggested time %v, want a time of day not before %v", label, got.DueAt, x.now)
 		}
 	default:
-		due, _ := x.due(want.dueKind)
+		due := x.due(want.dueKind)
 		if got.DueAt == nil || !got.DueAt.Equal(due) || got.DueHasTime != want.timed {
 			x.t.Errorf("%s: due %v (time of day %v), want %v (%v)", label, got.DueAt, got.DueHasTime, due, want.timed)
 		}
