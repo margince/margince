@@ -10,10 +10,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
+
+// credentialsReplaced names a rotation in the credential queue and its log lines.
+func credentialsReplaced(provider string) string { return provider + "-credentials-replaced" }
 
 func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider string, id ids.UUID,
 	build func(connectionRefs, []byte) (string, string, error), read func(pgx.Tx) error,
@@ -60,11 +64,13 @@ func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider strin
 	err = s.commitChatCredentials(ctx, provider, id, prior, next, read)
 	if err != nil {
 		if errors.Is(err, apperrors.ErrVersionSkew) {
-			s.destroyDetached(ctx, ws, provider+"-rotation-refused", next.token, next.events)
+			s.discardUnnamed(ctx, ws, provider+"-rotation-refused", next.token, next.events)
 		}
 		return err
 	}
-	s.destroyDetached(ctx, ws, provider+"-credentials-replaced", prior.token, prior.events)
+	for _, ref := range []keyvault.Ref{prior.token, prior.events} {
+		keyvault.DeleteDetached(ctx, s.vault, s.log, ws, ref, credentialsReplaced(provider))
+	}
 	return nil
 }
 
@@ -85,6 +91,11 @@ func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider strin
 		if _, err := tx.Exec(ctx, `UPDATE channel_connection SET credential_ref=@token, events_credential_ref=@events, status='connected' WHERE id=@id`,
 			pgx.NamedArgs{"id": id, "token": string(next.token), sqlArgEvents: string(next.events)}); err != nil {
 			return err
+		}
+		for _, ref := range []keyvault.Ref{prior.token, prior.events} {
+			if err := keyvault.Retire(ctx, tx, ref, credentialsReplaced(provider)); err != nil {
+				return err
+			}
 		}
 		if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id,
 			map[string]any{detailProvider: provider, columnStatus: status}, map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "credentials_replaced": true}); err != nil {

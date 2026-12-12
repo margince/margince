@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/jackc/pgx/v5"
 
@@ -22,6 +23,13 @@ import (
 // as they are created. It is the mode a customer who connected a provider
 // almost certainly wanted, and PI-PARAM-2 pins it.
 const defaultMode = provider.Trigger("automatic_on_create")
+
+// The vault deletion queue names why a provider key stopped being used.
+const (
+	providerKeyRotated       = "provider key rotated"
+	providerDisconnected     = "provider disconnected"
+	providerConnectAbandoned = "provider connect rolled back"
+)
 
 // ErrVerificationFailed reports that the provider refused the credential. The
 // key is NOT stored when this happens — nothing about a rejected key reaches
@@ -107,6 +115,11 @@ func (s *Store) Connect(ctx context.Context, in ConnectInput) (Connection, error
 			return err
 		}
 		displaced = old.displacedRef
+		if displaced != nil {
+			if err := keyvault.Retire(ctx, tx, keyvault.Ref(*displaced), providerKeyRotated); err != nil {
+				return err
+			}
+		}
 		if err := s.writeBudgets(ctx, tx, in.Provider, cfg.Budgets, credits); err != nil {
 			return err
 		}
@@ -129,9 +142,7 @@ func (s *Store) Connect(ctx context.Context, in ConnectInput) (Connection, error
 	if err != nil {
 		// The row did not commit, so the sealed secret has nothing pointing
 		// at it: destroy it rather than leaving an orphan in the vault.
-		if delErr := s.vault.Delete(ctx, ws, ref); delErr != nil {
-			return Connection{}, errors.Join(err, fmt.Errorf("integrations: abandoning the sealed credential: %w", delErr))
-		}
+		keyvault.Discard(ctx, s.db.Tx, s.vault, slog.Default(), ws.UUID, providerConnectAbandoned, ref)
 		return Connection{}, err
 	}
 
@@ -197,6 +208,9 @@ func (s *Store) Disconnect(ctx context.Context, name string) error {
 			       execution_epoch = execution_epoch + 1
 			 WHERE provider = $1`, name); err != nil {
 			return fmt.Errorf("integrations: disconnecting: %w", err)
+		}
+		if err := keyvault.Retire(ctx, tx, ref, providerDisconnected); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `
 			UPDATE provider_run SET state = 'cancelled', completed_at = now()

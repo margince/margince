@@ -607,6 +607,9 @@ var tableOwners = map[string]string{
 	// workspace_id — a deployment credential belongs to the installation, not a
 	// tenant.
 	"vault_secret": keyVaultStoreDir,
+	// The refs waiting for the vault to confirm their delete, queued in the
+	// transaction that stops naming each one. Same package, same posture.
+	"vault_secret_retired": keyVaultStoreDir,
 
 	// River's own queue table. Owned by the package that runs the fleet, which
 	// is the only one that writes it directly: the client library writes the

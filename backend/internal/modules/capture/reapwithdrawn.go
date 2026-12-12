@@ -77,22 +77,24 @@ func (r *Registry) ReapWithdrawnCredentials(ctx context.Context, userID ids.User
 	if r.vault == nil {
 		return errors.New("capture: connections carry credential refs but no keyvault is configured to delete them")
 	}
+	const lifecycle = "deactivation"
 	for _, row := range rows {
-		keyvault.DeleteDetached(ctx, r.vault, slog.Default(), ws, keyvault.Ref(row.ref), "deactivation")
-		// Only the ref THIS pass resolved and deleted (credential_ref = $3).
-		// Without that guard a reconnect landing in between — Connect writes a
-		// NEW ref onto the same row — would have its live, still-vaulted ref
-		// nulled from under it: a connected row with no credential, and the
-		// fresh secret orphaned.
+		// Only the ref this pass resolved (credential_ref = $3). A reconnect in
+		// between writes a new ref onto the same row, and that live ref must
+		// survive. The ref is queued as the row stops naming it.
 		if err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, `
 				UPDATE capture_connection SET credential_ref = NULL
 				 WHERE user_id = $1 AND provider = $2 AND credential_ref = $3`,
 				userID, row.provider, row.ref)
-			return err
+			if err != nil {
+				return err
+			}
+			return keyvault.Retire(ctx, tx, keyvault.Ref(row.ref), lifecycle)
 		}); err != nil {
 			return err
 		}
+		keyvault.DeleteDetached(ctx, r.vault, slog.Default(), ws, keyvault.Ref(row.ref), lifecycle)
 	}
 	return nil
 }

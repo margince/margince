@@ -181,12 +181,15 @@ func (r *ZaloRenewer) recordRefusal(ctx context.Context, id ids.UUID, refusal cr
 	return nil
 }
 
+// zaloRenewalLifecycle names a renewal in the credential queue and its log lines.
+const zaloRenewalLifecycle = "zalo-token-renewed"
+
 // settle decides what a spent refresh token left behind (keyvault.Settle).
 // When the row kept the old pair, Zalo's new pair is lost. The old one no
 // longer works either, so the connection needs a new authorization.
 func (r *ZaloRenewer) settle(ctx context.Context, workspace, id ids.UUID, done zaloRenewal, txErr error) error {
-	rotation := keyvault.Rotation{Created: done.newRef, Retired: done.oldRef, Lifecycle: "zalo-token-renewed"}
-	outcome, err := keyvault.Settle(ctx, r.Vault, r.Log.With("connection", id.String()), workspace, rotation, txErr, func(ctx context.Context) (keyvault.Ref, error) {
+	rotation := keyvault.Rotation{Created: done.newRef, Retired: done.oldRef, Lifecycle: zaloRenewalLifecycle}
+	outcome, err := keyvault.Settle(ctx, r.Vault, r.Log.With("connection", id.String()), workspace, rotation, txErr, r.inTx, func(ctx context.Context) (keyvault.Ref, error) {
 		return r.credentialRef(ctx, id)
 	})
 	if outcome != keyvault.RotationDropped {
@@ -269,6 +272,9 @@ func (r *ZaloRenewer) renewLocked(ctx context.Context, tx pgx.Tx, workspace, id 
 	// From here Zalo has spent the old refresh token.
 	renewed := zaloTokens{AccessToken: pair.AccessToken, RefreshToken: pair.RefreshToken, ExpiresAt: r.Now().Add(pair.ExpiresIn).UTC()}
 	newRef, err := r.storeRenewedPair(ctx, tx, ws, id, renewed, due)
+	if err == nil {
+		err = keyvault.Retire(ctx, tx, keyvault.Ref(row.tokenRef), zaloRenewalLifecycle)
+	}
 	if err != nil {
 		return zaloRenewal{newRef: newRef, spent: true}, err
 	}

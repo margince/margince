@@ -64,17 +64,16 @@ func (s *ChannelStore) sealConnectionSecrets(ctx context.Context, ws ids.UUID, t
 	}
 	eventsRef, err := s.sealSecret(ctx, ws, "events secret", eventsSecret)
 	if err != nil {
-		s.destroyDetached(ctx, ws, "channel-events-secret-unsealed", tokenRef)
+		s.discardUnnamed(ctx, ws, "channel-events-secret-unsealed", tokenRef)
 		return connectionRefs{}, err
 	}
 	return connectionRefs{token: tokenRef, events: eventsRef}, nil
 }
 
-// destroyDetached destroys refs no row names any more. An empty ref is skipped.
-func (s *ChannelStore) destroyDetached(ctx context.Context, ws ids.UUID, lifecycle string, refs ...keyvault.Ref) {
-	for _, ref := range refs {
-		keyvault.DeleteDetached(ctx, s.vault, s.log, ws, ref, lifecycle)
-	}
+// discardUnnamed destroys refs sealed for a write that did not commit. An
+// empty ref is skipped.
+func (s *ChannelStore) discardUnnamed(ctx context.Context, ws ids.UUID, lifecycle string, refs ...keyvault.Ref) {
+	keyvault.Discard(ctx, s.db.Tx, s.vault, s.log, ws, lifecycle, refs...)
 }
 
 // LiveBotEvents returns the provider's live bot without its token, and the

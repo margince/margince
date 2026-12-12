@@ -155,6 +155,13 @@ func validProvider(provider string) bool {
 	return provider == "dispact" || provider == "slack" || provider == "teams"
 }
 
+// The lifecycles name why a member credential is destroyed, in the credential queue and its log lines.
+const (
+	memberReplaced     = "messenger credential replacement"
+	memberDisconnected = "messenger disconnect"
+	memberDeparted     = "member departure"
+)
+
 const memberGrantColumns = "id,user_id,provider,provider_workspace,provider_user,address,status,consent_version,credential_ref"
 
 func scanMemberGrant(row pgx.Row) (MemberGrant, error) {
@@ -248,16 +255,19 @@ func (s *Store) ConnectMember(ctx context.Context, grant MemberGrant, secret []b
 	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var writeErr error
 		grant, previous, writeErr = s.connectMemberTx(ctx, tx, grant, ref)
-		return writeErr
+		if writeErr != nil {
+			return writeErr
+		}
+		return keyvault.Retire(ctx, tx, keyvault.Ref(previous.credential), memberReplaced)
 	})
 	if err != nil {
-		keyvault.DeleteDetached(ctx, vault, slog.Default(), ws.UUID, ref, "messenger connect rollback")
+		keyvault.Discard(ctx, s.db.Tx, vault, slog.Default(), ws.UUID, "messenger connect rollback", ref)
 		if _, duplicate := storekit.UniqueViolation(err); duplicate {
 			return MemberGrant{}, apperrors.ErrConflict
 		}
 		return MemberGrant{}, err
 	}
-	keyvault.DeleteDetached(ctx, vault, slog.Default(), ws.UUID, keyvault.Ref(previous.credential), "messenger credential replacement")
+	keyvault.DeleteDetached(ctx, vault, slog.Default(), ws.UUID, keyvault.Ref(previous.credential), memberReplaced)
 
 	return grant, nil
 }
@@ -329,7 +339,10 @@ func (s *Store) DisconnectMember(ctx context.Context, provider string) error {
 			return err
 		}
 		credential = before.credential
-		return disconnectMemberGrantTx(ctx, tx, before, "member_disconnect")
+		if err := disconnectMemberGrantTx(ctx, tx, before, "member_disconnect"); err != nil {
+			return err
+		}
+		return keyvault.Retire(ctx, tx, keyvault.Ref(credential), memberDisconnected)
 	})
 	if err != nil {
 		return err
@@ -338,7 +351,7 @@ func (s *Store) DisconnectMember(ctx context.Context, provider string) error {
 	if s.vault != nil {
 		vault = s.vault()
 	}
-	keyvault.DeleteDetached(ctx, vault, slog.Default(), ws.UUID, keyvault.Ref(credential), "messenger disconnect")
+	keyvault.DeleteDetached(ctx, vault, slog.Default(), ws.UUID, keyvault.Ref(credential), memberDisconnected)
 	return nil
 }
 

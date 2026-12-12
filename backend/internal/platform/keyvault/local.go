@@ -184,11 +184,9 @@ func (v *localVault) Put(ctx context.Context, ws ids.WorkspaceID, secret []byte)
 	if err != nil {
 		return "", err
 	}
-	// The ref's random token makes a PK collision astronomically unlikely; an
-	// INSERT (not upsert) is correct because a re-Put mints a fresh ref and
-	// the old ciphertext is left orphaned rather than overwritten — encrypted,
-	// unreferenced, and benign (there is no vault_secret sweeper today; if one
-	// is ever added it reclaims these, but nothing depends on that).
+	// The ref's random token makes a PK collision astronomically unlikely. An
+	// INSERT (not upsert) is correct because a re-Put mints a fresh ref. The old
+	// ciphertext stays until its caller retires it (Retire, Discard).
 	if _, err := v.pool.Exec(ctx,
 		`INSERT INTO vault_secret (ref, ciphertext) VALUES ($1, $2)`,
 		string(ref), sealed); err != nil {
@@ -233,7 +231,11 @@ func (v *localVault) Delete(ctx context.Context, ws ids.WorkspaceID, ref Ref) er
 		// deleting it is a no-op, so a crash-retry is safe.
 		return nil
 	}
-	if _, err := v.pool.Exec(ctx, `DELETE FROM vault_secret WHERE ref = $1`, string(ref)); err != nil {
+	// The queue entry goes in the same statement, so a confirmed delete leaves
+	// nothing for SweepRetired.
+	if _, err := v.pool.Exec(ctx, `
+		WITH dequeued AS (DELETE FROM vault_secret_retired WHERE ref = $1)
+		DELETE FROM vault_secret WHERE ref = $1`, string(ref)); err != nil {
 		return fmt.Errorf("keyvault: deleting secret %s: %w", refLogSafe(ref), err)
 	}
 	return nil

@@ -250,11 +250,12 @@ func (s *ConnectorAppStore) Store(ctx context.Context, p AppProvider, in AppInpu
 	next := ConnectorApp{
 		ClientID: clientID, ClientSecretRef: string(ref), Tenant: tenant, ConfigID: configID, SigningSecretSet: in.SigningSecret != "",
 	}
-	previous, err := s.swap(ctx, ws, k, next, string(ref))
+	lifecycle := string(p) + " app rotated"
+	previous, err := s.swap(ctx, ws, k, next, string(ref), lifecycle)
 	if err != nil {
 		return err
 	}
-	s.retire(ctx, ws, previous, string(p)+" app rotated")
+	s.retire(ctx, ws, previous, lifecycle)
 	return nil
 }
 
@@ -371,23 +372,24 @@ func (s *ConnectorAppStore) Remove(ctx context.Context, p AppProvider) error {
 	if err != nil {
 		return err
 	}
-	previous, err := s.swap(ctx, ws, k, ConnectorApp{}, "")
+	lifecycle := string(p) + " app removed"
+	previous, err := s.swap(ctx, ws, k, ConnectorApp{}, "", lifecycle)
 	if err != nil {
 		return err
 	}
-	s.retire(ctx, ws, previous, string(p)+" app removed")
+	s.retire(ctx, ws, previous, lifecycle)
 	return nil
 }
 
 // swap writes the app inside a single locked transaction and returns the secret
-// ref it displaced.
+// ref it displaced, which it queues for deletion under lifecycle.
 //
 // The lock is taken before the READ for the same reason ai.ProviderKeyStore
 // takes it there: the displaced ref is computed from the current value, so a
 // read outside the write's transaction is a lost update — two admins rotating at
 // once would each retire a blob the other still references.
 func (s *ConnectorAppStore) swap(
-	ctx context.Context, ws ids.WorkspaceID, k appKind, next ConnectorApp, sealed string,
+	ctx context.Context, ws ids.WorkspaceID, k appKind, next ConnectorApp, sealed, lifecycle string,
 ) (previous string, err error) {
 	// Separated from the transaction's own error so the two can be told apart
 	// below; they mean different things about what committed.
@@ -408,7 +410,10 @@ func (s *ConnectorAppStore) swap(
 			return bodyErr
 		}
 		previous = current.ClientSecretRef
-		bodyErr = k.writeTx(ctx, s.settings, tx, next)
+		if bodyErr = k.writeTx(ctx, s.settings, tx, next); bodyErr != nil {
+			return bodyErr
+		}
+		bodyErr = keyvault.Retire(ctx, tx, keyvault.Ref(previous), lifecycle)
 		return bodyErr
 	})
 	if txErr == nil {
@@ -426,14 +431,14 @@ func (s *ConnectorAppStore) swap(
 			"vendor", k.name, "credential_ref", sealed, "err", txErr)
 		return "", txErr
 	}
-	if sealed != "" {
-		s.retire(ctx, ws, sealed, k.name+" app write refused")
+	if sealed != "" && s.vault != nil {
+		keyvault.Discard(ctx, s.settings.WriteTx, s.vault, s.log, ws.UUID, k.name+" app write refused", keyvault.Ref(sealed))
 	}
 	return "", txErr
 }
 
-// retire deletes a secret nothing references any more, through the shared helper
-// for a detached credential.
+// retire deletes a secret swap queued, through the shared helper for a
+// detached credential.
 func (s *ConnectorAppStore) retire(ctx context.Context, ws ids.WorkspaceID, ref, lifecycle string) {
 	if ref == "" {
 		return

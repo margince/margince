@@ -238,6 +238,9 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
 			return err
 		}
+		if err := retireSecret(ctx, tx, replacedRef, secretReplaced); err != nil {
+			return err
+		}
 		if _, err := storekit.Audit(ctx, tx, "update", auditEntity, id, auditImage(current), auditImage(next)); err != nil {
 			return err
 		}
@@ -245,10 +248,10 @@ func (s *Store) writeFormUpdate(ctx context.Context, id ids.UUID, in UpdateInput
 		return err
 	})
 	if err != nil {
-		s.dropSecret(ctx, newRef, "web form secret update rolled back")
+		s.discardSecret(ctx, newRef, "web form secret update rolled back")
 		return Form{}, err
 	}
-	s.dropSecret(ctx, replacedRef, "web form secret replaced")
+	s.dropSecret(ctx, replacedRef, secretReplaced)
 	return out, nil
 }
 
@@ -359,6 +362,9 @@ func (s *Store) RotateSecret(ctx context.Context, id ids.UUID) (Form, string, er
 		} else if err != nil {
 			return err
 		}
+		if err := retireSecret(ctx, tx, oldRef, secretRotated); err != nil {
+			return err
+		}
 		if _, err := storekit.AuditEvent(ctx, tx, "update", auditEntity, id, map[string]any{"signing_secret_rotated": true}); err != nil {
 			return err
 		}
@@ -366,10 +372,10 @@ func (s *Store) RotateSecret(ctx context.Context, id ids.UUID) (Form, string, er
 		return err
 	})
 	if err != nil {
-		s.dropSecret(ctx, newRef, "web form rotation rolled back")
+		s.discardSecret(ctx, newRef, "web form rotation rolled back")
 		return Form{}, "", err
 	}
-	s.dropSecret(ctx, oldRef, "web form secret rotated")
+	s.dropSecret(ctx, oldRef, secretRotated)
 	return out, secret, nil
 }
 
@@ -413,6 +419,9 @@ func (s *Store) retireForm(ctx context.Context, id ids.UUID) (Form, error) {
 			} else if err != nil {
 				return err
 			}
+			if err := retireSecret(bound, tx, out.SecretRef, formArchived); err != nil {
+				return err
+			}
 			_, err = storekit.Audit(bound, tx, "archive", auditEntity, id, nil, nil)
 			return err
 		})
@@ -424,7 +433,7 @@ func (s *Store) retireForm(ctx context.Context, id ids.UUID) (Form, error) {
 	if err != nil || repeated {
 		return out, err
 	}
-	s.dropSecret(ctx, out.SecretRef, "web form archived")
+	s.dropSecret(ctx, out.SecretRef, formArchived)
 	return out, nil
 }
 

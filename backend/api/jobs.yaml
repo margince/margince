@@ -532,18 +532,20 @@ kinds:
     fleet: true
     go_type: ChannelCredentialReapArgs
     queue: default
-    timeout: 10m
+    timeout: 15m
     opts_owner: caller
     cadence: 1h
     registration: {when: [ChannelVault], absent: registers_nothing}
     reason: >-
       Hourly. A disconnect destroys the sealed credentials of a chat connection
-      after its archive commits, and a vault delete that fails leaves them
-      decryptable with only a log line to show it. This pass retries those
-      deletes, so the hour bounds how long a revoked credential outlives its
-      connection. Ten minutes covers one batch even when every delete in it
-      waits out its own cleanup deadline. An empty pass is one read of the
-      archived rows.
+      after its archive commits, and every other lifecycle change destroys a
+      credential it stopped naming after its own commit. A vault delete that
+      fails leaves the credential decryptable with only a log line to show it.
+      This pass retries the deletes the archived rows and the vault's
+      retirement queue still name, so the hour bounds how long a revoked
+      credential outlives its use. Fifteen minutes covers one batch of each even
+      when every delete in it waits out its own cleanup deadline. An empty pass
+      is one read of the archived rows and one of the queue.
 
   captured_deal_refile:
     role: worker

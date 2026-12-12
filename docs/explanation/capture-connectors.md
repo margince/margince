@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/modules/capture/forwardtoself.go backend/internal/modules/capture/captureauthority.go backend/internal/modules/capture/health.go backend/internal/modules/capture/healthfleet.go backend/internal/modules/contacts/employerresolve.go backend/internal/shared/ports/connector backend/internal/modules/capture/sink.go backend/internal/modules/capture/registry.go backend/internal/modules/capture/syncstate.go backend/internal/modules/capture/mailmap/mailmap.go backend/internal/compose/connectors.go backend/internal/compose/connectors_picture.go backend/internal/compose/capture.go backend/internal/modules/capture/gcal/client.go backend/internal/modules/capture/googleconn/userinfo.go backend/internal/compose/avatarprovider.go backend/internal/modules/identity/providerpicture.go backend/internal/compose/jobs.go frontend/src/features/capture/connectors.tsx backend/internal/modules/capture/graph/deletions.go backend/internal/modules/capture/imap/send.go -->
+<!-- describes: backend/internal/modules/capture/forwardtoself.go backend/internal/modules/capture/captureauthority.go backend/internal/modules/capture/health.go backend/internal/modules/capture/healthfleet.go backend/internal/modules/contacts/employerresolve.go backend/internal/shared/ports/connector backend/internal/modules/capture/sink.go backend/internal/modules/capture/registry.go backend/internal/modules/capture/syncstate.go backend/internal/modules/capture/mailmap/mailmap.go backend/internal/compose/connectors.go backend/internal/compose/connectors_picture.go backend/internal/compose/capture.go backend/internal/modules/capture/gcal/client.go backend/internal/modules/capture/googleconn/userinfo.go backend/internal/compose/avatarprovider.go backend/internal/modules/identity/providerpicture.go backend/internal/compose/jobs.go frontend/src/features/capture/connectors.tsx backend/internal/modules/capture/graph/deletions.go backend/internal/modules/capture/imap/send.go backend/internal/platform/keyvault/retired.go -->
 # Capture connectors: the inbound integration seam and the mail pipeline
 
 `internal/modules/capture` is the **inbound** integration surface of Margince. A *connector* works with an
@@ -198,8 +198,9 @@ fallback.
 
 Every connect path needs the vault, IMAP too. Without `MARGINCE_KEYVAULT_ROOT_KEY`, the connector surface
 answers `501`, and does not store a credential in some other place. Disconnect is the mirror: it deletes
-the sealed secret, so removing a connection removes the credential with the row. The worker moves any old
-rows with `auth` bytes into the vault at boot (it can run twice safely).
+the sealed secret, so removing a connection removes the credential with the row. The write that stops naming
+a credential queues it (`keyvault.Retire`), and the hourly `channel_credential_reap` pass retries a failed
+delete. The worker moves any old rows with `auth` bytes into the vault at boot (it can run twice safely).
 
 ## How records come in: five ways
 

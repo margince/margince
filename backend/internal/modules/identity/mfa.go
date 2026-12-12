@@ -31,6 +31,12 @@ const (
 	recoveryCodeBytes = 10 // ~16 base64url chars: enough entropy, short enough to type.
 )
 
+// The lifecycles name why a TOTP secret is destroyed, in the credential queue and its log lines.
+const (
+	totpEnrolmentRestarted = "totp-enrolment-restarted"
+	mfaDisabled            = "mfa-disabled"
+)
+
 var (
 	errMFAAlreadyEnrolled = errors.New("identity: multi-factor authentication is already enrolled")
 	errMFANotEnrolled     = errors.New("identity: no multi-factor enrolment to confirm")
@@ -108,6 +114,9 @@ func (s *Service) StartTOTPEnrolment(ctx context.Context) (string, error) {
 		default:
 			superseded = prevRef
 		}
+		if err := keyvault.Retire(ctx, tx, keyvault.Ref(superseded), totpEnrolmentRestarted); err != nil {
+			return err
+		}
 		// last_used_step resets with the secret: a fresh secret opens a fresh
 		// step namespace, and a stale high-water mark would refuse its first code.
 		if _, err := tx.Exec(ctx,
@@ -130,12 +139,12 @@ func (s *Service) StartTOTPEnrolment(ctx context.Context) (string, error) {
 			// ref, so destroying the blob then could strip a live enrolment of
 			// its secret, and it is left orphaned (inert, encrypted,
 			// unreferenced) instead — the same posture extsecrets takes.
-			keyvault.DeleteDetached(ctx, s.vault, slog.Default(), wsID.UUID, ref, "totp-enrolment-refused")
+			keyvault.Discard(ctx, s.db.Tx, s.vault, slog.Default(), wsID.UUID, "totp-enrolment-refused", ref)
 		}
 		return "", err
 	}
 	if superseded != "" {
-		keyvault.DeleteDetached(ctx, s.vault, slog.Default(), wsID.UUID, keyvault.Ref(superseded), "totp-enrolment-restarted")
+		keyvault.DeleteDetached(ctx, s.vault, slog.Default(), wsID.UUID, keyvault.Ref(superseded), totpEnrolmentRestarted)
 	}
 	return secret, nil
 }
@@ -306,6 +315,9 @@ func (s *Service) DisableMFA(ctx context.Context, code string) error {
 			`DELETE FROM user_mfa WHERE user_id = $1 RETURNING secret_ref`, human).Scan(&ref); scanErr != nil {
 			return scanErr
 		}
+		if err := keyvault.Retire(ctx, tx, keyvault.Ref(ref), mfaDisabled); err != nil {
+			return err
+		}
 		return logAuthEvent(ctx, tx, human, "mfa_disabled", "authenticator and recovery codes removed")
 	})
 	if err == nil {
@@ -319,7 +331,7 @@ func (s *Service) DisableMFA(ctx context.Context, code string) error {
 		// disable the member asked for already happened, so the erase runs
 		// detached and can only ever log — failing the request here would report
 		// a disable that DID happen as one that did not.
-		keyvault.DeleteDetached(ctx, s.vault, slog.Default(), wsID.UUID, keyvault.Ref(ref), "mfa-disabled")
+		keyvault.DeleteDetached(ctx, s.vault, slog.Default(), wsID.UUID, keyvault.Ref(ref), mfaDisabled)
 	}
 	return nil
 }

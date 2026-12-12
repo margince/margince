@@ -1452,6 +1452,8 @@ public.transcript_read.status_detail document checked: fixed sentences with coun
 public.user_mfa.secret_ref document
 public.user_record_view.entity_type document
 public.vault_secret.ref document
+public.vault_secret_retired.lifecycle document
+public.vault_secret_retired.ref document
 public.voice_build.candidate_action document
 public.voice_build.reason note
 public.voice_build.source_hash document

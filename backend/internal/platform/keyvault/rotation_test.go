@@ -10,8 +10,16 @@ import (
 	"log/slog"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
+
+// noQueue is a transaction seam with no database behind it. A discard still
+// reaches the vault when it cannot queue the ref.
+func noQueue(context.Context, func(pgx.Tx) error) error {
+	return errors.New("the unit lane has no database")
+}
 
 func TestSettleKeepsWhicheverCredentialTheRowNames(t *testing.T) {
 	commitDropped := errors.New("conn closed")
@@ -50,7 +58,7 @@ func TestSettleKeepsWhicheverCredentialTheRowNames(t *testing.T) {
 				names = func(Ref, Ref) (Ref, error) { return "", errors.New("a committed rotation needs no read") }
 			}
 			got, err := Settle(ctx, vault, slog.New(slog.NewTextHandler(io.Discard, nil)), ws.UUID,
-				Rotation{Created: created, Retired: retired, Lifecycle: "test"}, tc.txErr,
+				Rotation{Created: created, Retired: retired, Lifecycle: "test"}, tc.txErr, noQueue,
 				func(context.Context) (Ref, error) { return names(created, retired) })
 			if got != tc.want {
 				t.Fatalf("outcome %v, want %v (err %v)", got, tc.want, err)

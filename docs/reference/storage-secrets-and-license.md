@@ -47,6 +47,8 @@ command line, where any user on the machine can read argv.
 - A connector credential is sealed with `AES-256-GCM` under this key, and stored as ciphertext in
   the `vault_secret` table. The `connector_connection` row carries only a `credential_ref` that
   tells nothing and is scoped to the workspace, never the credential bytes.
+- A credential no row names any more waits in `vault_secret_retired` until the vault confirms its
+  delete. The hourly `channel_credential_reap` job retries each waiting delete.
 - Leave `MARGINCE_KEYVAULT_ROOT_KEY` unset on an installation that has sealed nothing, and there is
   no vault. Then the connect path of every connector refuses with a clear error, and does not store
   a credential in plain text. Gmail, gcal, graph and IMAP all connect through the same operation,
