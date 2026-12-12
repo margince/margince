@@ -156,10 +156,13 @@ describe("DealHistoryTab", () => {
     render(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
 
     await screen.findByText("Send the revised quote");
-    expect(screen.getAllByRole("button", { name: "Write email" })).toHaveLength(
-      2,
-    );
-    expect(screen.getAllByRole("button", { name: "Reply" })).toHaveLength(1);
+    // Write email and Reply are hosted verbs, so they can draw after the rows.
+    await waitFor(() => {
+      expect(
+        screen.getAllByRole("button", { name: "Write email" }),
+      ).toHaveLength(2);
+      expect(screen.getAllByRole("button", { name: "Reply" })).toHaveLength(1);
+    });
     expect(screen.getAllByRole("button", { name: "Open task" })).toHaveLength(
       2,
     );
