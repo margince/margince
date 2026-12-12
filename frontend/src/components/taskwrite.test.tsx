@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { parseInstallHint } from "../lib/installhint";
 import { readStoredJson, removeStored, STORAGE_KEYS } from "../lib/storage";
+import { homeDayOptions } from "../lib/worklistday";
 import { useTaskDone } from "./taskwrite";
 
 afterEach(() => {
@@ -70,4 +71,68 @@ it("notes nothing when the write is refused", async () => {
   answerPatch(409);
   expect(await completeOn("#/home")).toBe(false);
   expect(taskDoneOnHome()).toBe(false);
+});
+
+it("reads Home's day once after Done and reads no other Worklist page", async () => {
+  answerPatch(200);
+  history.replaceState(null, "", "#/home");
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const row = { source: "task", id: "task-1", category: "tasks" };
+  const other = { source: "task", id: "task-2", category: "tasks" };
+  const day = {
+    pages: [
+      {
+        queue: [row, other],
+        focus: {
+          items: [row],
+          total: 1,
+          by_category: [{ category: "tasks", total: 1 }],
+        },
+      },
+    ],
+    pageParams: [undefined],
+  };
+  const handled = {
+    pages: [{ receipts: [{ id: "r-1" }] }],
+    pageParams: [undefined],
+  };
+  const homeKey: unknown[] = [...homeDayOptions().queryKey];
+  const screenKey = ["worklist", "mine", "all", "", "today"];
+  const handledKey = ["worklist", "handled"];
+  client.setQueryData(homeKey, day);
+  client.setQueryData(screenKey, day);
+  client.setQueryData(handledKey, handled);
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  const { result } = renderHook(() => useTaskDone("task-1", 1), {
+    wrapper: ({ children }: Readonly<{ children: ReactNode }>) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">{children}</LocaleProvider>
+      </QueryClientProvider>
+    ),
+  });
+  let done = false;
+  await act(async () => {
+    done = await result.current.complete();
+  });
+  expect(done).toBe(true);
+  const cache = client.getQueryCache();
+  const touched = (key: unknown[]) =>
+    invalidate.mock.calls.filter(([filters]) =>
+      cache
+        .findAll(filters)
+        .some(
+          (query) => JSON.stringify(query.queryKey) === JSON.stringify(key),
+        ),
+    ).length;
+  expect(touched(homeKey)).toBe(1);
+  expect(touched(handledKey)).toBe(0);
+  expect(client.getQueryData(handledKey)).toEqual(handled);
+  const screen = client.getQueryData<typeof day>(screenKey);
+  expect(screen?.pages[0]?.queue).toEqual([other]);
+  expect(screen?.pages[0]?.focus).toMatchObject({ items: [], total: 0 });
+  expect(
+    cache.find({ queryKey: screenKey, exact: true })?.state.fetchStatus,
+  ).toBe("idle");
 });

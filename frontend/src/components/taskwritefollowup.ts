@@ -1,15 +1,18 @@
-import type {
-  InfiniteData,
-  QueryClient,
-  QueryKey,
+import {
+  hashKey,
+  type InfiniteData,
+  type QueryClient,
+  type QueryKey,
 } from "@tanstack/react-query";
 import type { components } from "../api/schema";
 import { taskDueOnDay } from "../format/calendarday";
 import { showsAMessage, TASK_QUEUE_KEY } from "../lib/activitykeys";
 import { ENTITY_KINDS } from "../lib/entity";
+import { withoutRows } from "../lib/homerows";
 import { problemCodeOf } from "../lib/problem";
 import { recordWriteKeys } from "../lib/recordwritekeys";
-import { worklistKey } from "../lib/workkeys";
+import { isHandledRead, worklistKey } from "../lib/workkeys";
+import { homeDayOptions } from "../lib/worklistday";
 
 // The task's own reads are refreshed too, always. A modal open on it would
 // otherwise show the old due date and verbs that no longer apply. Its written
@@ -24,6 +27,45 @@ export function refetchAfterWrite(
       queryClient.invalidateQueries({ queryKey }),
     ),
   );
+}
+
+/**
+ * After a task's Done write. The Home day was already told by hideHomeRows,
+ * which reads it again once. Every other cached Worklist page loses the task's
+ * row in place; only a Worklist screen on show reads again, so its counts stay
+ * true. "Done for you" is not read again: the reader's own Done is not in it.
+ * Every other key the control names is refreshed as after any write.
+ */
+export function refetchAfterDone(
+  queryClient: QueryClient,
+  invalidateKeys: readonly QueryKey[],
+  taskId: string,
+) {
+  const worklistPrefix = (key: QueryKey) =>
+    key.length === 1 && key[0] === worklistKey[0];
+  const rest = refetchAfterWrite(
+    queryClient,
+    invalidateKeys.filter((key) => !worklistPrefix(key)),
+    taskId,
+  );
+  if (!invalidateKeys.some(worklistPrefix)) return rest;
+  const drop = withoutRows([{ source: "task", id: taskId }]);
+  queryClient.setQueriesData<InfiniteData<Worklist>>(
+    { queryKey: worklistKey },
+    (day) =>
+      day && Array.isArray(day.pages)
+        ? { ...day, pages: day.pages.map(drop) }
+        : day,
+  );
+  const homeHash = hashKey(homeDayOptions().queryKey);
+  return Promise.all([
+    rest,
+    queryClient.invalidateQueries({
+      queryKey: worklistKey,
+      predicate: (query) =>
+        query.queryHash !== homeHash && !isHandledRead(query.queryKey),
+    }),
+  ]);
 }
 
 const taskOwnKeys = (taskId: string): QueryKey[] => [

@@ -14,6 +14,8 @@
 // The markup is read as a syntax tree, so a class name inside a comment is not
 // a class name.
 
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import ts from "typescript";
 import { stable } from "../../src/format/collate";
 import { classNamesOn } from "../../src/testing/classnames";
@@ -160,6 +162,29 @@ const sheetsOf = (tree: CensusTree) =>
 const suitesOf = (tree: CensusTree) =>
   tree.files.filter((file) => file.area === "e2e" && file.rel.endsWith(".ts"));
 
+/**
+ * The frozen click dummies a suite opens from e2e/reference/, such as
+ * `new URL("./reference/home-reference.html", import.meta.url)`. The page is a
+ * file nobody edits and the app's sheets never style it, so the suite's
+ * selectors are checked against that file's own `<style>` blocks.
+ */
+const REFERENCE_PAGE = /["'](\.\/reference\/[\w.-]+\.html)["']/g;
+
+function referenceStyles(file: CensusFile): Set<string> | null {
+  const pages = [...file.text.matchAll(REFERENCE_PAGE)]
+    .map((found) => resolve(dirname(file.path), found[1]))
+    .filter((page) => existsSync(page));
+  if (pages.length === 0) return null;
+  const css = pages.flatMap((page) =>
+    [
+      ...readFileSync(page, "utf8").matchAll(
+        /<style[^>]*>([\s\S]*?)<\/style>/g,
+      ),
+    ].map((block) => block[1]),
+  );
+  return new Set(css.flatMap((text) => [...declaredIn(text)]));
+}
+
 const declaredByTree = new WeakMap<CensusTree, Set<string>>();
 
 function declaredOf(tree: CensusTree): Set<string> {
@@ -220,20 +245,23 @@ export const rule: CensusRule = {
             )
         : [],
     );
-    const pinned = suitesOf(tree).flatMap((file) =>
-      file.source
+    const pinned = suitesOf(tree).flatMap((file) => {
+      const ownStyles = referenceStyles(file);
+      return file.source
         ? selectorClassesIn(file.source)
             .map((name) => ({ name, walked: `${file.rel} walks .${name}` }))
             .filter(
               ({ name, walked }) =>
-                !declared.has(name) && !onPurpose.has(walked),
+                !declared.has(name) &&
+                !ownStyles?.has(name) &&
+                !onPurpose.has(walked),
             )
             .map(
               ({ walked }) =>
                 `${walked}, which no stylesheet declares; give the element a data-testid and walk that`,
             )
-        : [],
-    );
+        : [];
+    });
     return [...new Set([...orphans, ...pinned])].sort(stable);
   },
   advice:
