@@ -156,6 +156,34 @@ export const ContactsListPhone: Story = {
   tags: ["uat-phone"],
 };
 
+// A seat that adds contacts: the head fills New contact, with the import beside.
+function renderForWriter(data: readonly unknown[]) {
+  return () => {
+    installFetchStub({
+      "GET /me": meRoute({ contact: ["read", "create", "update"] }),
+      "GET /contacts": () =>
+        jsonResponse({ data, page: { next_cursor: null, has_more: false } }),
+    });
+    return (
+      <StoryProviders>
+        <ContactsScreen />
+      </StoryProviders>
+    );
+  };
+}
+
+export const ContactsListWithCreate: Story = { render: renderForWriter(team) };
+
+export const ContactsListWithCreatePhone: Story = {
+  render: renderForWriter(team),
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+/** The first-run list offers New contact after its sentence. */
+export const ContactsListFirstRun: Story = { render: renderForWriter([]) };
+
 // The list stories below are all about what the TABLE shows, so they share one
 // session and it is the smallest one that makes the read legitimate: a contact
 // reader. ContactsScreen gates no affordance on a grant — the archived badge

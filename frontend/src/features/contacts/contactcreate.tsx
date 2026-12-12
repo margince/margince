@@ -1,8 +1,9 @@
-import { NewContactAction } from "../../components/newcontact";
-import { QuickCaptureAction } from "../../components/quickcapture";
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
 
-// The Contacts list's typed creates; the list adds the vCard import after them.
-export function ContactCreateActions({
+import { NewContactAction } from "../../components/newcontact";
+
+export function ContactCreateAction({
   startCreating = false,
   refusalId,
 }: Readonly<{
@@ -11,12 +12,10 @@ export function ContactCreateActions({
   refusalId?: string;
 }>) {
   return (
-    <>
-      <QuickCaptureAction refusalId={refusalId} />
-      <NewContactAction
-        listCreate={{ open: startCreating }}
-        refusalId={refusalId}
-      />
-    </>
+    <NewContactAction
+      listCreate={{ open: startCreating }}
+      refusalId={refusalId}
+      primary
+    />
   );
 }

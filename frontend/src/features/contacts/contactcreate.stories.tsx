@@ -8,7 +8,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { ContactCreateActions } from "./contactcreate";
+import { ContactCreateAction } from "./contactcreate";
 
 function actions(startCreating: boolean) {
   return () => {
@@ -16,7 +16,7 @@ function actions(startCreating: boolean) {
     return (
       <StoryProviders>
         <Row gap="2">
-          <ContactCreateActions startCreating={startCreating} />
+          <ContactCreateAction startCreating={startCreating} />
         </Row>
       </StoryProviders>
     );
@@ -31,8 +31,8 @@ export default meta;
 
 type Story = StoryObj;
 
-/** New contact names `C`, the key that opens it, while single keys are on. */
-export const QuickCaptureAndNewContact: Story = {};
+/** New contact, filled, names `C`, the key that opens it, while single keys are on. */
+export const NewContact: Story = {};
 
 /** Opened by its address, `#/contacts/new`. */
 export const OpenedByItsAddress: Story = {

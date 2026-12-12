@@ -446,3 +446,79 @@ export const HeadVerbsFoldIntoAMenuPhone: Story = {
     );
   },
 };
+
+// The head's filled verb stands outside the menu the other verbs fold into.
+// So it stays in reach where the head is too narrow for them all.
+export const PrimaryActionWhereTheHeadFolds: Story = {
+  parameters: {
+    layout: "fullscreen",
+    viewport: {
+      options: {
+        laptop: {
+          name: "Laptop (1024px)",
+          styles: { width: "1024px", height: "768px" },
+        },
+      },
+    },
+  },
+  globals: { viewport: { value: "laptop" } },
+  render: () => (
+    <ListSurface
+      title="Firmen"
+      count={<CountLine first={1} last={12} total={12} />}
+      action={<Button action="open">Importieren</Button>}
+      primaryAction={
+        <Button variant="primary">
+          <Plus aria-hidden="true" />
+          Neue Firma
+        </Button>
+      }
+    >
+      <p>Zeilen</p>
+    </ListSurface>
+  ),
+};
+
+// On a phone the filled verb shares the name's line, so the tabs keep theirs.
+export const PrimaryVerbOnTheNamesLinePhone: Story = {
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  render: () => (
+    <ListSurface
+      title="Kontakte"
+      views={[
+        { label: "Alle" },
+        { label: "Meine" },
+        { label: "Für mich freigegeben" },
+      ]}
+      activeView={0}
+      onViewChange={() => undefined}
+      count={<CountLine first={1} last={5} total={5} />}
+      action={<Button action="open">Importieren</Button>}
+      primaryAction={
+        <Button variant="primary">
+          <Plus aria-hidden="true" />
+          Neuer Kontakt
+        </Button>
+      }
+    >
+      <p>Zeilen</p>
+    </ListSurface>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the verb's line and the rail's cut are measured
+    const canvas = within(canvasElement);
+    const verb = await canvas.findByRole("button", { name: "Neuer Kontakt" });
+    const name = canvas.getByRole("heading", { name: "Kontakte" });
+    const rail = canvasElement.querySelector(".lt-views");
+    await waitFor(() =>
+      expect(
+        Math.abs(
+          verb.getBoundingClientRect().top - name.getBoundingClientRect().top,
+        ),
+      ).toBeLessThan(name.getBoundingClientRect().height),
+    );
+    await expect(rail).not.toHaveClass("is-clipped-end");
+  },
+};

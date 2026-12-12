@@ -295,7 +295,9 @@ it("refuses an address it cannot read and keeps the dialog open", async () => {
   expect(screen.getByRole("dialog", { name: "Email" })).toBeInTheDocument();
   // The app's own sentence on the field, not the browser's bubble.
   expect(
-    await screen.findByText("Enter an email address for Email."),
+    await screen.findByText(
+      "Enter a full address for Email, like name@company.com.",
+    ),
   ).toBeInTheDocument();
   expect(input).toHaveAttribute("aria-invalid", "true");
   expect(save).not.toHaveBeenCalled();

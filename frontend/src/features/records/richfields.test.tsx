@@ -180,6 +180,7 @@ describe("repeatable-row fields", () => {
       {
         emails: [{ email: "second@x.test" }, { email: "first@x.test" }],
       },
+      { another: false },
     );
   });
 
@@ -276,13 +277,29 @@ describe("repeatable-row fields", () => {
     await user.click(screen.getByText("Add email"));
     await user.type(screen.getByLabelText("Email *"), "a@x.test");
     await pickOption(user, screen.getByLabelText("Type"), "Work");
-    await user.click(screen.getByRole("radio", { name: "Primary" }));
     await user.click(screen.getByRole("button", { name: "Create" }));
     expect(onSubmit).toHaveBeenCalledWith(
       {},
-      {
-        emails: [{ email: "a@x.test", email_type: "work", is_primary: "true" }],
-      },
+      { emails: [{ email: "a@x.test", email_type: "work" }] },
+      { another: false },
     );
+  });
+
+  // One row has nothing to order or choose between, and the group's label
+  // already names its box.
+  it("offers Primary and the move buttons only once there are two rows", async () => {
+    const user = userEvent.setup();
+    render(<Harness fields={[emailsField]} onSubmit={vi.fn()} />);
+    await user.click(screen.getByText("Add email"));
+    expect(screen.queryByRole("radio", { name: "Primary" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Move row/ })).toBeNull();
+    const label = document.querySelector<HTMLLabelElement>(
+      `label[for="${screen.getByLabelText("Email *").id}"]`,
+    );
+    expect(label?.className).toBe("sr-only");
+    await user.click(screen.getByText("Add email"));
+    expect(screen.getAllByRole("radio", { name: "Primary" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Move row 2 up" })).toBeTruthy();
+    expect(label?.className).toBe("t-label");
   });
 });

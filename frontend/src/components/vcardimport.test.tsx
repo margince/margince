@@ -11,6 +11,7 @@ import {
   fireEvent,
   render as rtlRender,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -683,5 +684,37 @@ describe("isCardPhoto", () => {
     for (const extension of CARD_PHOTO_EXTENSIONS) {
       expect(ACCEPTED_ATTACHMENT_EXTENSIONS).toContain(extension);
     }
+  });
+});
+
+describe("what an import refreshes", () => {
+  it("refreshes the companies list, since a card's company line may add one", async () => {
+    const user = userEvent.setup();
+    answering({ results: [] });
+    const { client } = render(drawer());
+    client.setQueryData(["companies", "all"], {});
+
+    await user.upload(fileInput(), VCARD);
+
+    await waitFor(() =>
+      expect(client.getQueryState(["companies", "all"])?.isInvalidated).toBe(
+        true,
+      ),
+    );
+  });
+
+  it("refreshes the company's page, whose counts include the new contacts", async () => {
+    const user = userEvent.setup();
+    answering({ results: [] });
+    const { client } = render(drawer("co-acme"));
+    client.setQueryData(["company360", "co-acme"], {});
+
+    await user.upload(fileInput(), VCARD);
+
+    await waitFor(() =>
+      expect(
+        client.getQueryState(["company360", "co-acme"])?.isInvalidated,
+      ).toBe(true),
+    );
   });
 });

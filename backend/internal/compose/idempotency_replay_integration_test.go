@@ -8,9 +8,12 @@ package compose
 // The replay half of the Idempotency-Key promise, against the real claim
 // table: a replay repeats the ORIGINAL status, body and media type. A refusal
 // that saved nothing releases the claim; one after a committed write does not.
+// Routes that share a claim scope meet each other's claims as a conflict.
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -24,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // keyedTemplateRouter wires a stub per route, as the generated router does.
@@ -194,5 +198,98 @@ func TestReplayRefusesOnceTheCallerHasLostSightOfTheRecord(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Fatalf("handler ran %d times, want 1 — the refused replay must not re-execute the mutation either", calls)
+	}
+}
+
+const (
+	quickCaptureRoute = "POST /v1/contacts/quick-capture"
+	fullCreateRoute   = "POST /v1/contacts"
+	contactCreateBody = `{"full_name":"Dana Buyer"}`
+)
+
+// contactCreateRouter puts a counting stub behind both contact creates.
+func contactCreateRouter(e *integration.Env, calls *int) chi.Router {
+	stub := func(w http.ResponseWriter, _ *http.Request) {
+		*calls++
+		w.WriteHeader(http.StatusCreated)
+	}
+	r := chi.NewRouter()
+	r.With(idempotency(e.Pool, nil, nil)).Post("/v1/contacts", stub)
+	r.With(idempotency(e.Pool, nil, nil)).Post("/v1/contacts/quick-capture", stub)
+	return r
+}
+
+func contactCreateCall(ctx context.Context, r chi.Router, route, key string) *httptest.ResponseRecorder {
+	method, path, _ := strings.Cut(route, " ")
+	req := httptest.NewRequest(method, path, strings.NewReader(contactCreateBody)).WithContext(ctx)
+	req.Header.Set(idempotencyKeyHeader, key)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	return rec
+}
+
+// claimAs takes the key the way the middleware does for route, and leaves it unsettled.
+func claimAs(ctx context.Context, t *testing.T, e *integration.Env, route, key string) claimHold {
+	t.Helper()
+	actor, _ := principal.Actor(ctx)
+	endpoint, digest := claimIdentity(replayableOperations[route], route, route, []byte(contactCreateBody))
+	outcome, hold, _, err := claimKey(ctx, e.Pool, retryHolder(actor), key, endpoint, digest)
+	if err != nil || outcome != claimFresh {
+		t.Fatalf("claiming %s = %v, %v; want a fresh claim", route, outcome, err)
+	}
+	return hold
+}
+
+// A switch of route meets the other route's claim as a conflict, while that call
+// still runs and after it failed. The switched call never runs.
+func TestARouteSwitchUnderOneKeyIsAConflict(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	for _, first := range []string{quickCaptureRoute, fullCreateRoute} {
+		second := map[string]string{quickCaptureRoute: fullCreateRoute, fullCreateRoute: quickCaptureRoute}[first]
+		for _, failed := range []bool{false, true} {
+			key := first + " then " + second
+			if failed {
+				key += " after a failure"
+			}
+			ctx := e.Admin()
+			hold := claimAs(ctx, t, e, first, key)
+			if failed {
+				if err := recordClaimOutcome(ctx, e.Pool, hold, http.StatusInternalServerError, "{}", "application/json", 0); err != nil {
+					t.Fatalf("recording the failure: %v", err)
+				}
+			}
+			calls := 0
+			rec := contactCreateCall(ctx, contactCreateRouter(e, &calls), second, key)
+			if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), idempotencyConflict) || calls != 0 {
+				t.Errorf("%s = %d %s after %d runs, want 409 %s and none", key, rec.Code, rec.Body, calls, idempotencyConflict)
+			}
+		}
+	}
+}
+
+// A full create claimed under its body digest alone, as a replica without the
+// scope claims it, still replays its recorded answer.
+func TestAFullCreateClaimWithAPlainDigestStillReplays(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := e.Admin()
+	actor, _ := principal.Actor(ctx)
+	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
+	sum := sha256.Sum256([]byte(contactCreateBody))
+	const key = "plain-digest"
+
+	_, hold, _, err := claimKey(ctx, e.Pool, retryHolder(actor), key, fullCreateRoute, hex.EncodeToString(sum[:]))
+	if err != nil {
+		t.Fatalf("claiming under the plain digest: %v", err)
+	}
+	recorded := `{"id":"` + contact.String() + `"}`
+	if err := settleClaim(ctx, e.Pool, hold, http.StatusCreated, recorded, "application/json", true); err != nil {
+		t.Fatalf("settling the claim: %v", err)
+	}
+	calls := 0
+	rec := contactCreateCall(ctx, contactCreateRouter(e, &calls), fullCreateRoute, key)
+	if rec.Code != http.StatusCreated || rec.Body.String() != recorded || calls != 0 {
+		t.Fatalf("retry = %d %s after %d runs, want the recorded 201 and no run", rec.Code, rec.Body, calls)
 	}
 }

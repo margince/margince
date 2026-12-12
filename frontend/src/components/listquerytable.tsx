@@ -78,6 +78,7 @@ export function ListTable<Row>({
   views = [],
   dataViews = [],
   action,
+  primaryAction,
   refusal,
   caption,
   footer,
@@ -157,6 +158,7 @@ export function ListTable<Row>({
    */
   dataViews?: readonly SavedViewTab[];
   action?: ReactNode;
+  primaryAction?: ReactNode;
   /** Why `action` is refused; see the design-system ListTable. */
   refusal?: ListRefusal;
   /** What this list is, for the lists that need saying. Never the screen name. */
@@ -394,6 +396,7 @@ export function ListTable<Row>({
       emptyLine={emptyLine}
       emptyAction={emptyAction}
       action={action}
+      primaryAction={primaryAction}
       refusal={refusal}
       caption={caption ? t(caption) : undefined}
       footer={footer}

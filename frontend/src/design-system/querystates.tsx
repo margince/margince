@@ -117,6 +117,7 @@ export function QueryStates({
  */
 export function WriteRefused({
   titleKey,
+  titleValues,
   message,
   error,
   fieldLabels,
@@ -124,6 +125,8 @@ export function WriteRefused({
   actions,
 }: Readonly<{
   titleKey: MessageKey;
+  /** The words a parameterised heading names, such as the record's name. */
+  titleValues?: Readonly<Record<string, string>>;
   message?: string | null;
   error?: unknown;
   /** The form's own words for the fields a refusal may name. */
@@ -144,7 +147,7 @@ export function WriteRefused({
   }
   return (
     <RefusedCallout
-      title={t(titleKey)}
+      title={t(titleKey, titleValues)}
       cause={cause}
       id={id}
       actions={actions}

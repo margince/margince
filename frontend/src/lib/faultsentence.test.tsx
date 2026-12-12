@@ -78,14 +78,14 @@ describe("a field fault worded from the screen's label and limit", () => {
     {
       code: "email_malformed",
       named: {
-        en: "Enter an email address for Win probability.",
-        de: "Gib für Gewinnwahrscheinlichkeit eine E-Mail-Adresse ein.",
-        vi: "Nhập địa chỉ email cho Xác suất thắng.",
+        en: "Enter a full address for Win probability, like name@company.com.",
+        de: "Gib für Gewinnwahrscheinlichkeit eine vollständige Adresse ein, etwa name@firma.de.",
+        vi: "Nhập địa chỉ đầy đủ cho Xác suất thắng, ví dụ name@company.com.",
       },
       bare: {
-        en: "Enter an email address.",
-        de: "Gib eine E-Mail-Adresse ein.",
-        vi: "Nhập địa chỉ email.",
+        en: "Enter a full address, like name@company.com.",
+        de: "Gib eine vollständige Adresse ein, etwa name@firma.de.",
+        vi: "Nhập địa chỉ đầy đủ, ví dụ name@company.com.",
       },
     },
     {

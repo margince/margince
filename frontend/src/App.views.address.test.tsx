@@ -12,6 +12,7 @@ import { ScreenView } from "./App.views";
 import { Shell } from "./app/shell";
 import { withListPage } from "./components/listqueryparams";
 import { LocaleProvider } from "./i18n";
+import { en } from "./i18n/en";
 import { navigateReplacing, useHash, useRoute } from "./lib/router";
 import { settingsRouteTarget } from "./lib/settingsrouting";
 import { useUnsavedGuard } from "./lib/unsavedclaims";
@@ -204,7 +205,9 @@ describe("Stay on a held draft", () => {
     const user = await holdDraftOn(HELD, "contact", "#/companies");
     const length = window.history.length;
 
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(
+      screen.getByRole("button", { name: en["unsaved.keepEditing"] }),
+    );
 
     expect(go.mock.calls).toEqual([[-1]]);
     await waitFor(() => expect(window.location.hash).toBe(HELD));
@@ -216,8 +219,12 @@ describe("Stay on a held draft", () => {
     const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
     const user = await holdDraftOn(HELD, "contact", "#/companies");
 
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(
+      screen.getByRole("button", { name: en["unsaved.keepEditing"] }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["unsaved.keepEditing"] }),
+    );
 
     expect(go.mock.calls).toEqual([[-1]]);
     expect(window.location.hash).toBe("#/companies");
@@ -238,7 +245,9 @@ describe("Stay on a held draft", () => {
     await screen.findByRole("dialog");
     const length = window.history.length;
 
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(
+      screen.getByRole("button", { name: en["unsaved.keepEditing"] }),
+    );
 
     expect(go).not.toHaveBeenCalled();
     expect(window.location.hash).toBe(HELD);

@@ -533,7 +533,7 @@ describe("closing a request with the requester's address", () => {
     kind: "access",
     identity_verified: true,
   };
-  const notEmail = `Enter an email address for ${en["privacy.requesterEmail"]}.`;
+  const notEmail = `Enter a full address for ${en["privacy.requesterEmail"]}, like name@company.com.`;
 
   async function closeWith(address: string) {
     const user = userEvent.setup();

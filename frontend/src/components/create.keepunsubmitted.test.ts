@@ -3,11 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import { keepUnsubmitted } from "./create";
+import { keepUnsubmittedRows } from "./create.fields";
 
-// A quick-capture form stays open to take the next record, and nothing stops
-// the reader typing while the previous save is still in flight. What lands
-// then decides whether they lose that typing, so the rule is proven here
-// rather than left to the shape of the render.
+// A form whose save keeps it open for the next record lets the reader type
+// while that save is out. Whether that typing survives is proven here.
 describe("what survives a save on a form that stays open", () => {
   const defaults = { kind: "work" };
 
@@ -49,5 +48,41 @@ describe("what survives a save on a form that stays open", () => {
     expect(keepUnsubmitted(current, submitted, defaults)).toEqual({
       kind: "mobile",
     });
+  });
+});
+
+describe("which rows survive a save on a form that stays open", () => {
+  const sent = { phones: [{ phone: "111", kind: "work" }] };
+
+  it("clears a row still holding exactly what was sent", () => {
+    expect(keepUnsubmittedRows(sent, sent)).toEqual({});
+  });
+
+  it("keeps a row added or changed while the save was in flight", () => {
+    const current = {
+      phones: [
+        { phone: "111", kind: "work" },
+        { phone: "222", kind: "work" },
+        { phone: "333", kind: "mobile" },
+      ],
+    };
+    const changed = { phones: [{ phone: "111", kind: "mobile" }] };
+    expect(keepUnsubmittedRows(current, sent)).toEqual({
+      phones: [
+        { phone: "222", kind: "work" },
+        { phone: "333", kind: "mobile" },
+      ],
+    });
+    expect(keepUnsubmittedRows(changed, sent)).toEqual(changed);
+  });
+
+  it("clears one sent row for each copy that was sent", () => {
+    const current = {
+      phones: [
+        { phone: "111", kind: "work" },
+        { phone: "111", kind: "work" },
+      ],
+    };
+    expect(keepUnsubmittedRows(current, sent)).toEqual(sent);
   });
 });

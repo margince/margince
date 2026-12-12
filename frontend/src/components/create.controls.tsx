@@ -198,13 +198,30 @@ export function fieldControl(
       // A number box hands over "" for text it cannot read, so a typo would
       // save as no value. The field's validate reads the text instead.
       type={field.type === "email" ? "email" : "text"}
-      inputMode={TYPED_NUMBER_MODE[field.type ?? "text"]}
+      inputMode={field.inputMode ?? TYPED_NUMBER_MODE[field.type ?? "text"]}
+      autoComplete={field.autoComplete}
       maxLength={field.maxLength}
       value={value}
       placeholder={field.placeholder}
       onChange={(event) => setValue(event.target.value)}
     />
   );
+}
+
+// A control that a refusal said outside its own field also names: invalid,
+// and described by each refusal's line.
+export function withRefusals<T extends { "aria-describedby"?: string }>(
+  control: T,
+  refusalIds: readonly (string | undefined)[],
+): T {
+  const ids = refusalIds.filter((id): id is string => id !== undefined);
+  if (ids.length === 0) return control;
+  const described = [control["aria-describedby"], ...ids];
+  return {
+    ...control,
+    "aria-invalid": true,
+    "aria-describedby": described.filter(Boolean).join(" "),
+  };
 }
 
 // A multiselect field writes its set back through the scalar string channel
@@ -215,12 +232,15 @@ export function MultiselectField({
   setValue,
   labelHidden,
   error,
+  refusalId,
 }: Readonly<{
   field: CreateField;
   value: string;
   setValue: (next: string) => void;
   labelHidden?: boolean;
   error?: string;
+  // A refusal said outside the field, such as its section's.
+  refusalId?: string;
 }>) {
   const t = useT();
   return (
@@ -233,7 +253,7 @@ export function MultiselectField({
     >
       {(control) => (
         <MultiSelect
-          {...control}
+          {...withRefusals(control, [refusalId])}
           options={field.options ?? []}
           values={splitMultiselectValue(value, field.multiselectEncoding)}
           onChange={(next) =>

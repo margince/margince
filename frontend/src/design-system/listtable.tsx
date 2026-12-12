@@ -86,6 +86,7 @@ export function ListTable<Row>({
   onViewChange,
   scopeKey = "",
   action,
+  primaryAction,
   refusal,
   caption,
   footer,
@@ -296,6 +297,7 @@ export function ListTable<Row>({
         title={title}
         closed
         action={action}
+        primaryAction={primaryAction}
         refusal={refusal}
         caption={caption}
       >
@@ -323,6 +325,7 @@ export function ListTable<Row>({
       )}
       holdCount={holdsCount(bodyOwnsPaging, pending, dials, rows.length)}
       action={action}
+      primaryAction={primaryAction}
       refusal={refusal}
       caption={caption}
       search={search}

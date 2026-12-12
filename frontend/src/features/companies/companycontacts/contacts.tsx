@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "../../../api/client";
 import type { components, paths } from "../../../api/schema";
 import {
@@ -11,7 +11,6 @@ import {
   useListQuery,
 } from "../../../components/listquery";
 import { NewContactAction } from "../../../components/newcontact";
-import { QuickCaptureAction } from "../../../components/quickcapture";
 import {
   CompanyVCardImportAction,
   VCardImportDrawer,
@@ -103,13 +102,13 @@ export function CompanyContactsList({
   companyId,
   bandSlot,
   hidden,
-  mayCreate = false,
+  newContact,
 }: Readonly<{
   companyId: string;
   /** The current employees the reader's scope withheld, from the company 360. */
   hidden?: HiddenRecords;
-  /** Whether the reader may write the company, and so file a new contact under it. */
-  mayCreate?: boolean;
+  /** Present when the reader may write the company, and so file a new contact under it. */
+  newContact?: Readonly<{ companyName: string }>;
   /**
    * Drawn above the table, inside this component, so the band's doors can
    * narrow the list without the two sharing state through the screen. It
@@ -174,7 +173,6 @@ export function CompanyContactsList({
     fetchPage,
   });
 
-  const home = { id: companyId, listKey: companyContactsListKey(companyId) };
   // Which company's import is open: the tab is reused across companies, and a
   // drawer opened for one must not file contacts under the next.
   const [importingFor, setImportingFor] = useState<string>();
@@ -195,17 +193,26 @@ export function CompanyContactsList({
         layoutKey="company-contacts"
         searchable
         showArchivedToggle={false}
-        action={
-          mayCreate ? (
+        primaryAction={
+          newContact ? (
             // Keyed by the company: the page is reused across companies, and
             // an open form must not file its contact under the last one.
-            <Fragment key={companyId}>
-              <QuickCaptureAction company={home} />
-              <NewContactAction company={home} />
-              <CompanyVCardImportAction
-                onOpen={() => setImportingFor(companyId)}
-              />
-            </Fragment>
+            <NewContactAction
+              key={companyId}
+              company={{
+                id: companyId,
+                name: newContact.companyName,
+                listKey: companyContactsListKey(companyId),
+              }}
+              primary
+            />
+          ) : undefined
+        }
+        action={
+          newContact ? (
+            <CompanyVCardImportAction
+              onOpen={() => setImportingFor(companyId)}
+            />
           ) : undefined
         }
         // The colleague-by-contact comparison, kept as the diagnostic it is

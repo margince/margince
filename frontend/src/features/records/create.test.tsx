@@ -46,6 +46,18 @@ afterEach(() => {
   window.location.hash = "";
 });
 
+function sentFullName(body: unknown): string {
+  if (
+    typeof body === "object" &&
+    body !== null &&
+    "full_name" in body &&
+    typeof body.full_name === "string"
+  ) {
+    return body.full_name;
+  }
+  throw new Error("the create sent no full_name");
+}
+
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -142,16 +154,12 @@ describe("contact create flow", () => {
     stubApi({});
     const user = userEvent.setup();
     render(<ContactsScreen />);
-    await user.click(
-      screen.getByRole("button", { name: en["create.contact"] }),
-    );
+    await user.click(screen.getByTestId("new-record"));
     await screen.findByLabelText("Full name *");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    await user.click(
-      screen.getByRole("button", { name: en["create.contact"] }),
-    );
+    await user.click(screen.getByTestId("new-record"));
     await user.type(await screen.findByLabelText("Full name *"), "Peter Neu");
     await user.keyboard("{Escape}");
     await user.click(
@@ -159,56 +167,50 @@ describe("contact create flow", () => {
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    await user.click(
-      screen.getByRole("button", { name: en["create.contact"] }),
-    );
+    await user.click(screen.getByTestId("new-record"));
     await screen.findByLabelText("Full name *");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("posts the typed values with source=manual and navigates to the new 360", async () => {
-    const user = userEvent.setup();
+  it("posts the typed values and navigates to the new 360", async () => {
     const captured: Captured[] = [];
     stubApi(
       {
-        "POST /contacts": (body) =>
+        "POST /contacts/quick-capture": (body) =>
           jsonResponse(
             {
-              id: "p-new",
-              full_name: (body as { full_name: string }).full_name,
-              captured_by: "human:u1",
-              source: "manual",
-              version: 1,
+              contact: {
+                id: "p-new",
+                full_name: sentFullName(body),
+                version: 1,
+              },
             },
             201,
           ),
       },
       captured,
     );
+    const user = userEvent.setup();
     render(<ContactsScreen />);
-    await user.click(
-      screen.getByRole("button", { name: en["create.contact"] }),
-    );
+    await user.click(screen.getByTestId("new-record"));
     await user.type(await screen.findByLabelText("Full name *"), "Peter Neu");
-    await user.click(screen.getByText("Add email"));
-    await user.type(screen.getByLabelText("Email *"), "peter@neu.example");
-    await user.click(screen.getByRole("radio", { name: "Primary" }));
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.type(inForm().getByLabelText("Email"), "peter@neu.example");
+    await user.click(
+      screen.getByRole("button", { name: en["create.saveContact"] }),
+    );
     await waitFor(() => expect(window.location.hash).toBe("#/contacts/p-new"));
-    const post = captured.find((entry) => entry.key === "POST /contacts");
+    const post = captured.find(
+      (entry) => entry.key === "POST /contacts/quick-capture",
+    );
     expect(post?.body).toMatchObject({
       full_name: "Peter Neu",
-      source: "manual",
-      emails: [
-        { email: "peter@neu.example", email_type: "work", is_primary: true },
-      ],
+      email: "peter@neu.example",
     });
   });
 
-  // The server holds one primary address per contact, whatever its type, so
-  // marking a second row primary clears the first.
-  it("keeps one primary address across a WORK and a PERSONAL row", async () => {
+  // The server holds one primary address per contact: the Email box's.
+  it("keeps the Email box primary ahead of a PERSONAL row under More details", async () => {
     const captured: Captured[] = [];
     stubApi(
       {
@@ -216,7 +218,7 @@ describe("contact create flow", () => {
           jsonResponse(
             {
               id: "p-new",
-              full_name: (body as { full_name: string }).full_name,
+              full_name: sentFullName(body),
               captured_by: "human:u1",
               source: "manual",
               version: 1,
@@ -228,77 +230,72 @@ describe("contact create flow", () => {
     );
     const user = userEvent.setup();
     render(<ContactsScreen />);
-    await user.click(
-      screen.getByRole("button", { name: en["create.contact"] }),
-    );
+    await user.click(screen.getByTestId("new-record"));
     await user.type(await screen.findByLabelText("Full name *"), "Peter Neu");
+    await user.type(inForm().getByLabelText("Email"), "peter.work@neu.example");
 
+    await user.click(screen.getByText(en["create.moreDetails"]));
     await user.click(screen.getByText("Add email"));
-    await user.click(screen.getByText("Add email"));
-    const emailInputs = screen.getAllByLabelText("Email *");
-    await user.type(emailInputs[0], "peter.work@neu.example");
-    await user.type(emailInputs[1], "peter.personal@neu.example");
+    await user.type(
+      screen.getByLabelText("Email *"),
+      "peter.personal@neu.example",
+    );
+    await pickOption(
+      user,
+      screen.getByRole("combobox", { name: "Type" }),
+      "Personal",
+    );
+    expect(screen.queryByRole("radio", { name: "Primary" })).toBeNull();
 
-    const types = screen.getAllByRole("combobox", { name: "Type" });
-    await pickOption(user, types[0], "Work");
-    await pickOption(user, types[1], "Personal");
-
-    const primaries = screen.getAllByRole("radio", {
-      name: "Primary",
-    }) as HTMLInputElement[];
-    await user.click(primaries[0]);
-    await user.click(primaries[1]);
-
-    expect(primaries[0].checked).toBe(false);
-    expect(primaries[1].checked).toBe(true);
-
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(
+      screen.getByRole("button", { name: en["create.saveContact"] }),
+    );
     await waitFor(() => expect(window.location.hash).toBe("#/contacts/p-new"));
     const post = captured.find((entry) => entry.key === "POST /contacts");
     expect(post?.body).toMatchObject({
+      source: "manual",
       emails: [
         {
           email: "peter.work@neu.example",
           email_type: "work",
-          is_primary: false,
+          is_primary: true,
         },
         {
           email: "peter.personal@neu.example",
           email_type: "personal",
-          is_primary: true,
+          is_primary: false,
         },
       ],
     });
   });
 
   it("renders the server's 422 detail verbatim and stays open", async () => {
-    const user = userEvent.setup();
     stubApi({
-      "POST /contacts": () =>
+      "POST /contacts/quick-capture": () =>
         jsonResponse(
           { title: "Unprocessable", detail: "full_name must not be blank" },
           422,
         ),
     });
+    const user = userEvent.setup();
     render(<ContactsScreen />);
-    await user.click(
-      screen.getByRole("button", { name: en["create.contact"] }),
-    );
+    await user.click(screen.getByTestId("new-record"));
     await user.type(await screen.findByLabelText("Full name *"), "x");
     await user.type(
       screen.getByLabelText("LinkedIn"),
       "https://www.linkedin.com/in/dana-buyer",
     );
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(
+      screen.getByRole("button", { name: en["create.saveContact"] }),
+    );
     await waitFor(() =>
       expect(screen.getByText("full_name must not be blank")).toBeTruthy(),
     );
     expect(screen.getByLabelText("Full name *")).toBeTruthy();
     // Announced, not merely rendered: nothing moves when a refusal appears, so
-    // the reason is silent to a screen reader without a live region. The edit
-    // dialog renders this same form body, so it is covered by the same node.
+    // the reason is silent to a screen reader without a live region.
     const alert = screen.getByRole("alert");
-    expect(alert.textContent).toContain(en["create.notSaved"]);
+    expect(alert.textContent).toContain("Contact not saved");
     expect(alert.textContent).toContain("full_name must not be blank");
   });
 });

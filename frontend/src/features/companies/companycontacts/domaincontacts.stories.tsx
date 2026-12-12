@@ -188,9 +188,9 @@ export const ListChanged: Story = {
   play: async () => {
     // state: the refusal comes back from pressing Link, which no prop does
     const dialog = await tickAndLink(/Anja/, "Link 1 contact");
-    await expect(
-      await within(dialog).findByText(/The list changed/),
-    ).toBeVisible();
+    const changed = await within(dialog).findByText(/The list changed/);
+    // The dialog fades in from transparent, so visible is a state it reaches.
+    await waitFor(() => expect(changed).toBeVisible());
   },
 };
 

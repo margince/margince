@@ -54,7 +54,7 @@ export const EmailRefused: Story = {
   render: () => (
     <Closing
       initial={{ ...DRAFT, requesterEmail: "not-an-email" }}
-      emailError="Enter an email address for Requester’s email address."
+      emailError="Enter a full address for Requester’s email address, like name@company.com."
     />
   ),
 };

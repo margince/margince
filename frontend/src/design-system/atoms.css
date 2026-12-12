@@ -691,6 +691,12 @@
     box-shadow: 0 var(--space-6) 0 var(--ground);
     padding-top: var(--space-3);
   }
+  /* Three verbs or more do not fit a phone's row, and a wrap strands one of
+     them on a line alone. They stack full-width instead, the confirm on top. */
+  .modal .drawer-foot.actions:has(> :nth-child(3)) {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
 }
 
 /*
@@ -1867,6 +1873,10 @@ span.error-line {
 .disclosure-label {
   flex: 1;
   min-inline-size: 0;
+}
+/* The caption takes its own line under the name. */
+.disclosure-caption {
+  display: block;
 }
 .disclosure-summary::-webkit-details-marker {
   display: none;

@@ -3,20 +3,19 @@ export {
   splitMultiselectValue,
 } from "./create.multiselect";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useIdempotencyKey } from "../api/idempotencykey";
-import { awaitArrival } from "../design-system/arrivalfocus";
 import { Button } from "../design-system/atoms";
 import { useActionGlyph } from "../design-system/button";
 import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import type { RequiredGrant } from "../lib/capability";
 import { binding, shortcutTip } from "../lib/keymap";
 import { leaveReservedPage, replaceReservedPage } from "../lib/listreturn";
-import { fromHere } from "../lib/navigatefrom";
 import { ProblemError, problemExistingId } from "../lib/problem";
-import { navigate, type Route, type Screen } from "../lib/router";
+import type { Route, Screen } from "../lib/router";
+import { recordNounKey } from "../lib/searchkinds";
 import { useShortcutAria } from "../lib/shortcuts";
 import { useAddressWriters } from "../lib/urlstate";
 import { useActionRefusal, useMeSettled } from "../lib/writerefusal";
@@ -28,12 +27,19 @@ import "../design-system/querystates.css";
 // transport. A refusal stands on the field it names, in the reader's words.
 import {
   type CreateField,
+  createDefaults,
   type FormRows,
   keepUnsubmitted,
+  keepUnsubmittedRows,
   usePublishedValues,
 } from "./create.fields";
 import { RecordFormBody } from "./create.form";
-import { type CreateConflict, fieldRefusals } from "./create.refusals";
+import { type CreateTransport, useCreateRecord } from "./create.record";
+import {
+  type CreateConflict,
+  fieldRefusals,
+  footLine,
+} from "./create.refusals";
 
 export { fieldControl } from "./create.controls";
 export {
@@ -43,6 +49,7 @@ export {
   dayOutOfRange,
   type FormRow,
   type FormRows,
+  type FormSection,
   fieldLabel,
   fieldOptions,
   inlineTextKind,
@@ -53,93 +60,18 @@ export {
   visibleFields,
 } from "./create.fields";
 export { RecordFormBody, SUBMIT_COPY, type SubmitIntent } from "./create.form";
+export {
+  type CreateTransport,
+  useCreateRecord,
+} from "./create.record";
 export type { CreateConflict } from "./create.refusals";
-
-// The rail's WROTE head for a create here (agentrail-copy.ts). Only the three
-// kinds a salesperson creates by hand have one; others leave the ticker silent.
-const CREATE_MUTATION_HEAD: Readonly<Partial<Record<Screen, string>>> = {
-  contacts: "contact-new",
-  companies: "company-new",
-  deals: "deal-new",
-};
-
-// A screen's create transport. `extra` carries body fields a refusal's own
-// verb adds when it sends the same form again, such as the leads to convert.
-export type CreateTransport<Created> = (
-  values: Record<string, string>,
-  rows: FormRows | undefined,
-  idempotencyKey: string,
-  extra?: Record<string, unknown>,
-) => Promise<Created>;
-
-// The shared post-create choreography: refresh the list, close the modal,
-// open the fresh record's 360. Screens supply only their transport.
-export function useCreateRecord<Created extends { id: string }>({
-  create,
-  invalidate,
-  screen,
-  onDone,
-  stay = false,
-  aboutId,
-  onCreated,
-}: Readonly<{
-  create: CreateTransport<Created>;
-  invalidate: string;
-  screen: Screen;
-  // `session` is the form opening the save came from, so a caller can tell a
-  // late answer for a form already closed.
-  onDone: (session: number) => void;
-  // The created record, for a caller that reports what landed. Runs before
-  // onDone, so a caller can name the record in a toast while the form it came
-  // from is still the thing on screen.
-  onCreated?: (created: Created) => void;
-  // For a create that is a PROPERTY of the record on screen (a tag, a list
-  // membership): its id is not one `screen` can load, so the reader stays.
-  stay?: boolean;
-  // The record this create is ABOUT when not the one created: a new deal has no
-  // id to name it by, so its company does. Absent, the ticker's plain phrase.
-  aboutId?: string;
-}>) {
-  const queryClient = useQueryClient();
-  const head = stay ? undefined : CREATE_MUTATION_HEAD[screen];
-  return useMutation({
-    mutationKey:
-      head === undefined ? undefined : aboutId ? [head, aboutId] : [head],
-    mutationFn: ({
-      values,
-      rows,
-      idempotencyKey,
-      extra,
-    }: {
-      values: Record<string, string>;
-      rows: FormRows;
-      idempotencyKey: string;
-      session: number;
-      extra?: Record<string, unknown>;
-    }) => create(values, rows, idempotencyKey, extra),
-    onMutate: fromHere,
-    onSuccess: (created, { session }, from) => {
-      // Asked before onDone, which may close the form's own address.
-      const opens = !stay && from.stillHere();
-      queryClient.invalidateQueries({ queryKey: [invalidate] });
-      onCreated?.(created);
-      onDone(session);
-      if (opens) {
-        // Focus is not on the new record's page, so its name takes it once
-        // that page mounts (design-system/arrivalfocus.ts).
-        const page = { screen, id: created.id };
-        awaitArrival(page);
-        navigate(page);
-      }
-    },
-  });
-}
 
 // The whole per-screen create affordance in one piece: the button, the modal,
 // its open state, and the post-create choreography. A list screen supplies
 // its label, fields, and transport — nothing else.
 export function CreateAction<Created extends { id: string }>({
   label,
+  title,
   fields,
   create,
   invalidate,
@@ -148,7 +80,6 @@ export function CreateAction<Created extends { id: string }>({
   resolveExisting,
   stay = false,
   aboutId,
-  keepOpen = false,
   onCreated,
   onValuesChange,
   testId,
@@ -158,17 +89,31 @@ export function CreateAction<Created extends { id: string }>({
   link,
   refusalNotice,
   conflict,
+  existingLink,
+  header,
+  submitLabel,
+  another,
+  primary,
 }: Readonly<{
   label: string;
+  // The dialog's title, where it says more than the verb that opens it.
+  title?: string;
   fields: CreateField[];
   // See CreateConflict.
-  conflict?: CreateConflict;
+  conflict?: CreateConflict | readonly CreateConflict[];
+  // The way to the record a conflict collided with, under its field.
+  existingLink?: (existing: { id: string; code: string }) => ReactNode;
+  // See RecordFormBody.
+  header?: (values: Record<string, string>, rows: FormRows) => ReactNode;
+  submitLabel?: MessageKey;
+  // A second verb whose save empties the form for the next record.
+  another?: Readonly<{ label: MessageKey }>;
+  // Draws the verb filled, as a list head's primary action.
+  primary?: boolean;
   // Draws the verb as a card's text link. See NewRecordButton.
   link?: boolean;
-  // The grant the create asks. Required, so no create opens a form its save
-  // would refuse: a seat without it sees the verb refused with the reason. The
-  // verb stays visible, because a hidden create reads as "there is nothing to
-  // add".
+  // The grant the create asks, so no form opens that its save would refuse.
+  // A seat without it sees the verb refused: hidden reads as "nothing to add".
   requires: RequiredGrant;
   // A refusal the caller knows beside the grant, with its own sentence; it
   // refuses the verb whatever the grant says.
@@ -189,17 +134,15 @@ export function CreateAction<Created extends { id: string }>({
     error: unknown,
     resend: (extra: Record<string, unknown>) => void,
     pending: boolean,
+    close: () => void,
   ) => ReactNode | null;
   invalidate: string;
   screen: Screen;
   // A list's form is its address `#/<screen>/new`, so closing it leaves that address.
   listCreate?: Readonly<{ open: boolean }>;
-  // `keepOpen` makes one save "saved, next" for capture in a run: the modal
-  // empties, not closes. It implies `stay`: opening the record would end a run.
-  keepOpen?: boolean;
   // What was created, for a caller that reports it — the toast naming each
   // saved record is the only feedback a form that never closes gives.
-  onCreated?: (created: Created) => void;
+  onCreated?: (created: Created, saved: Readonly<{ another: boolean }>) => void;
   // Names this button when a screen carries two of them. See NewRecordButton.
   testId?: string;
   // See useCreateRecord: keep the reader on this record when what was created
@@ -208,9 +151,8 @@ export function CreateAction<Created extends { id: string }>({
   // See useCreateRecord: the record this create is about, when it is not the
   // record being created.
   aboutId?: string;
-  // Duplicate (409) dedupe: given the problem's code + collided record id,
-  // builds the route to that record. Absent screens simply never show the
-  // "view existing" link.
+  // A duplicate (409): the route to the collided record, from the problem's
+  // code and its id. Without it the "view existing" link never shows.
   resolveExisting?: (code: string, id: string) => Route;
 }>) {
   const t = useT();
@@ -245,14 +187,14 @@ export function CreateAction<Created extends { id: string }>({
     create,
     invalidate,
     screen,
-    stay: stay || keepOpen,
+    stay,
     aboutId,
-    onDone: (session) => {
+    onDone: (session, saveAnother) => {
       if (session !== opening.current) {
         return;
       }
       renew();
-      if (keepOpen) {
+      if (saveAnother) {
         setSaved((n) => n + 1);
         return;
       }
@@ -280,19 +222,21 @@ export function CreateAction<Created extends { id: string }>({
     conflict,
     mutation.variables?.values,
   );
-  const notice = mutation.isError
-    ? refusalNotice?.(
-        mutation.error,
-        (extra) => {
-          const last = mutation.variables;
-          // Another body under the spent key is refused by the server.
-          if (last) {
-            mutation.mutate({ ...last, extra, idempotencyKey: renew() });
-          }
-        },
-        mutation.isPending,
-      )
-    : null;
+  const notice = (closeForm: () => void) =>
+    mutation.isError
+      ? refusalNotice?.(
+          mutation.error,
+          (extra) => {
+            const last = mutation.variables;
+            // Another body under the spent key is refused by the server.
+            if (last) {
+              mutation.mutate({ ...last, extra, idempotencyKey: renew() });
+            }
+          },
+          mutation.isPending,
+          closeForm,
+        )
+      : null;
   return (
     <>
       <NewRecordButton
@@ -309,6 +253,7 @@ export function CreateAction<Created extends { id: string }>({
         reason={reason}
         reasonId={refused ? refusalId : undefined}
         link={link}
+        primary={primary}
         opensOnCreateKey={listCreate !== undefined}
       />
       <CreateRecordModal
@@ -316,25 +261,32 @@ export function CreateAction<Created extends { id: string }>({
         // reader may no longer take must not stay one press from the server.
         open={shown && settled && !refused}
         onClose={() => close(leaveReservedPage)}
-        title={label}
+        title={title ?? label}
         fields={fields}
         pending={mutation.isPending}
         error={
-          mutation.isError && !fieldRefused.allPlaced ? fieldRefused.rest : null
+          mutation.isError ? footLine(mutation.error, fieldRefused, t) : null
         }
         fieldRefusals={fieldRefused.byField}
         refusedAt={mutation.isError ? mutation.submittedAt : undefined}
         existing={existing}
         resolveExisting={resolveExisting}
+        existingLink={existingLink}
+        existingAt={existingLink ? fieldRefused.conflictAt : undefined}
         notice={notice}
+        header={header}
+        recordNoun={recordNounKey(requires.object)}
+        submitLabel={submitLabel}
+        another={another}
         resetToken={saved}
         onValuesChange={onValuesChange}
-        onSubmit={(values, rows) =>
+        onSubmit={(values, rows, submit) =>
           mutation.mutate({
             values,
             rows: rows ?? {},
             idempotencyKey,
             session: opening.current,
+            another: submit?.another === true,
           })
         }
       />
@@ -350,14 +302,17 @@ export function NewRecordButton({
   reason,
   reasonId,
   link,
+  primary,
   opensOnCreateKey = false,
 }: Readonly<{
   label: string;
   onClick: () => void;
   // A record page card's header link ("New deal"): text only, no plus glyph.
   link?: boolean;
-  // Two create buttons can share a list header (full form, quick capture); a
-  // shared id would make both unaddressable.
+  // Filled, as a list head's primary action.
+  primary?: boolean;
+  // A screen that carries two create buttons names each, since one shared id
+  // would make both unaddressable.
   testId?: string;
   pending?: boolean;
   reason?: string;
@@ -376,7 +331,7 @@ export function NewRecordButton({
       pending={pending}
       reason={reason}
       reasonId={reasonId}
-      variant={link ? "link" : undefined}
+      variant={link ? "link" : primary ? "primary" : undefined}
       aria-keyshortcuts={keyShortcut}
       title={
         keyShortcut === undefined
@@ -410,6 +365,12 @@ export function CreateRecordModal({
   onSubmit,
   onValuesChange,
   resetToken = 0,
+  existingLink,
+  existingAt,
+  header,
+  recordNoun,
+  submitLabel,
+  another,
 }: Readonly<{
   open: boolean;
   onClose: () => void;
@@ -421,8 +382,20 @@ export function CreateRecordModal({
   refusedAt?: number;
   existing?: { id: string; code: string } | null;
   resolveExisting?: (code: string, id: string) => Route;
-  notice?: ReactNode;
-  onSubmit: (values: Record<string, string>, rows?: FormRows) => void;
+  // Its verbs may close the form, as Cancel does.
+  notice?: (close: () => void) => ReactNode;
+  onSubmit: (
+    values: Record<string, string>,
+    rows?: FormRows,
+    submit?: Readonly<{ another: boolean }>,
+  ) => void;
+  // See RecordFormBody.
+  existingLink?: (existing: { id: string; code: string }) => ReactNode;
+  existingAt?: string;
+  header?: (values: Record<string, string>, rows: FormRows) => ReactNode;
+  recordNoun?: MessageKey;
+  submitLabel?: MessageKey;
+  another?: Readonly<{ label: MessageKey }>;
   // The form's live answers, for a caller driving a server read from them.
   onValuesChange?: (values: Record<string, string>) => void;
   // Bumped after a save that keeps the form open; the seeding below treats it
@@ -434,6 +407,7 @@ export function CreateRecordModal({
   // What the last submit carried, so a reset can tell the saved record's words
   // apart from words typed after it while the save was still in flight.
   const [submitted, setSubmitted] = useState<Record<string, string>>({});
+  const [submittedRows, setSubmittedRows] = useState<FormRows>({});
   // Seeded DURING RENDER on the closed→open transition, not in an effect (see
   // EditRecordModal), nor on `fields`, which a refetch renews, wiping input.
   // Starts false, not `open`: a modal mounted already open still has to seed.
@@ -446,20 +420,17 @@ export function CreateRecordModal({
     setSeededOpen(open);
     setSeededReset(resetToken);
     if (open) {
-      // A fresh open starts from the fields' defaults (first select option
-      // for required selects), never from a previous attempt's leftovers.
-      const defaults: Record<string, string> = {};
-      for (const field of fields) {
-        if (field.type === "select" && field.required) {
-          defaults[field.key] = field.options?.[0]?.value ?? "";
-        }
-      }
+      // A fresh open starts from the fields' defaults, never from a
+      // previous attempt's leftovers.
+      const defaults = createDefaults(fields);
       // A form kept open clears only what the save carried: words typed while
       // it was in flight belong to the next record.
       setValues((current) =>
         reopened ? defaults : keepUnsubmitted(current, submitted, defaults),
       );
-      setRows({});
+      setRows((current) =>
+        reopened ? {} : keepUnsubmittedRows(current, submittedRows),
+      );
     }
   }
 
@@ -477,10 +448,17 @@ export function CreateRecordModal({
       refusedAt={refusedAt}
       existing={existing}
       resolveExisting={resolveExisting}
-      notice={notice}
-      onSubmit={(sent, sentRows) => {
+      notice={notice?.(onClose)}
+      existingLink={existingLink}
+      existingAt={existingAt}
+      header={header}
+      recordNoun={recordNoun}
+      submitLabel={submitLabel}
+      another={another}
+      onSubmit={(sent, sentRows, submit) => {
         setSubmitted(sent);
-        onSubmit(sent, sentRows);
+        setSubmittedRows(sentRows ?? {});
+        onSubmit(sent, sentRows, submit);
       }}
       onClose={onClose}
       intent="create"

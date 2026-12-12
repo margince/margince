@@ -270,7 +270,8 @@ const (
 	// Raised by 2 for the history file upload declaring its keys in the ledger.
 	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
 	// Mailbox, revenue, preview and calendar cases bind private composition readers.
-	composeRootProductionLines = 234_960
+	// Raised by 21 for the claim scope the two contact creates share, read where the key is claimed.
+	composeRootProductionLines = 234_981
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -362,7 +363,8 @@ const (
 	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
 	// Raised by 69 for the history file sweep cases, which drive the unexported reaper.
 	// Mailbox, revenue, preview and calendar cases bind private composition readers.
-	composeRootTestLines = 370_717
+	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
+	composeRootTestLines = 370_871
 )
 
 // A read under these floors stopped early or read the wrong place, and would

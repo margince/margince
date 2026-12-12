@@ -14,7 +14,7 @@ import {
 import { useContactAboutSections } from "./contactdetails";
 import "./contact360.css";
 
-// The employer changes from its row in the About section's dialog, which steps
+// The employer changes from its row in the More details dialog, which steps
 // aside for the employer's own dialog.
 
 type Contact360 = components["schemas"]["Contact360"];
@@ -48,7 +48,7 @@ const employed: Contact360 = {
   },
 };
 
-function About() {
+function Details() {
   const about = useContactAboutSections(employed);
   return (
     <>
@@ -72,7 +72,7 @@ const meta: Meta = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 320 }}>
-          <About />
+          <Details />
         </div>
       </StoryProviders>
     );
@@ -82,16 +82,19 @@ export default meta;
 
 type Story = StoryObj;
 
-export const FromAboutDialog: Story = {
+export const FromMoreDetailsDialog: Story = {
   play: async ({ canvasElement }) => {
-    // state: the Employer dialog opens from the About dialog, which no prop does
+    // state: the Employer dialog opens from the More details dialog, which no prop does
     const user = userEvent.setup();
+    const more = en["record.details.more"];
     await user.click(
-      await within(canvasElement).findByRole("button", { name: "Edit About" }),
+      await within(canvasElement).findByRole("button", {
+        name: `Edit ${more}`,
+      }),
     );
-    const about = await screen.findByRole("dialog", { name: "About" });
+    const details = await screen.findByRole("dialog", { name: more });
     await user.click(
-      within(about).getByRole("button", { name: "Change Employer" }),
+      within(details).getByRole("button", { name: "Change Employer" }),
     );
     const change = await screen.findByRole("dialog", {
       name: en["contact.employer.changeTitle"],
@@ -100,13 +103,13 @@ export const FromAboutDialog: Story = {
   },
 };
 
-export const FromAboutDialogDark: Story = {
-  ...FromAboutDialog,
+export const FromMoreDetailsDialogDark: Story = {
+  ...FromMoreDetailsDialog,
   globals: { theme: "dark" },
 };
 
-export const FromAboutDialogPhone: Story = {
-  ...FromAboutDialog,
+export const FromMoreDetailsDialogPhone: Story = {
+  ...FromMoreDetailsDialog,
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],

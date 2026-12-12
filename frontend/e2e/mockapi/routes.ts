@@ -194,6 +194,11 @@ export const routes: readonly MockRoute[] = [
   { path: "/company", handle: reply(session.company) },
   { method: "GET", path: "/contacts", handle: reply(page([anna])) },
   { method: "POST", path: "/contacts", handle: records.createContact },
+  {
+    method: "POST",
+    path: "/contacts/quick-capture",
+    handle: records.quickCaptureContact,
+  },
   { path: "/contacts/p-new", handle: reply(records.newContact) },
   { path: "/contacts/p-jonas", handle: reply(records.jonas) },
   { method: "POST", path: "/companies", handle: records.createCompany },

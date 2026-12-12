@@ -25,6 +25,10 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+// An Idempotency-Key is a random UUID, as crypto.randomUUID draws one.
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 const emptyPage = { data: [], page: { next_cursor: null, has_more: false } };
 
 function leadHolds(details: Record<string, unknown>) {
@@ -72,7 +76,9 @@ function stubWrites(path: string, details: Record<string, unknown>) {
   return { posted, keys };
 }
 
-async function submit(button: string) {
+// Fills New contact and saves it: the quick path with only the boxes up front,
+// the full path once More details holds a last name.
+async function submit(path: "quick" | "full") {
   const user = userEvent.setup();
   render(
     <QueryClientProvider
@@ -85,27 +91,29 @@ async function submit(button: string) {
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  await user.click(screen.getByTestId(button));
+  await user.click(screen.getByTestId("new-record"));
   await user.type(screen.getByLabelText("Full name *"), "Dana Buyer");
-  if (button === "new-record") await user.click(screen.getByText("Add email"));
-  await user.type(
-    screen.getByLabelText(button === "quick-capture" ? "Email" : "Email *"),
-    "dana@example.test",
+  await user.type(screen.getByLabelText("Email"), "dana@example.test");
+  if (path === "full") {
+    await user.click(screen.getByText(englishCopy["create.moreDetails"]));
+    await user.type(screen.getByLabelText("Last name"), "Buyer");
+  }
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["create.saveContact"] }),
   );
-  await user.click(screen.getByRole("button", { name: "Create" }));
   await screen.findByText(englishCopy["contact.leadHeld.title"]);
   return user;
 }
 
 describe("a contact form over a live lead", () => {
-  it("New contact converts the lead by sending the form again under a new key", async () => {
+  it("the full form converts the lead by sending it again under a new key", async () => {
     const { posted, keys } = stubWrites("/contacts", {
       existing_id: "lead-1",
       lead_ids: ["lead-1"],
       convertible: true,
       field: "emails",
     });
-    const user = await submit("new-record");
+    const user = await submit("full");
     await user.click(
       screen.getByRole("button", {
         name: englishCopy["contact.leadHeld.convert"],
@@ -117,26 +125,33 @@ describe("a contact form over a live lead", () => {
       convert_lead_ids: ["lead-1"],
     });
     expect(posted[0]).not.toHaveProperty("convert_lead_ids");
-    expect(keys[0]).toBeTruthy();
-    expect(keys[1]).toBeTruthy();
+    expect(keys[0]).toMatch(UUID);
+    expect(keys[1]).toMatch(UUID);
     expect(keys[1]).not.toBe(keys[0]);
   });
 
-  it("Quick capture converts the lead by sending the form again", async () => {
-    const { posted } = stubWrites("/quick-capture", {
+  it("the quick form converts the lead by sending it again under a new key", async () => {
+    const { posted, keys } = stubWrites("/quick-capture", {
       existing_id: "lead-2",
       lead_ids: ["lead-2"],
       convertible: true,
       field: "email",
     });
-    const user = await submit("quick-capture");
+    const user = await submit("quick");
     await user.click(
       screen.getByRole("button", {
         name: englishCopy["contact.leadHeld.convert"],
       }),
     );
     await waitFor(() => expect(posted).toHaveLength(2));
-    expect(posted[1]).toMatchObject({ convert_lead_ids: ["lead-2"] });
+    expect(posted[1]).toMatchObject({
+      full_name: "Dana Buyer",
+      email: "dana@example.test",
+      convert_lead_ids: ["lead-2"],
+    });
+    expect(keys[0]).toMatch(UUID);
+    expect(keys[1]).toMatch(UUID);
+    expect(keys[1]).not.toBe(keys[0]);
   });
 
   it("opens the lead instead of offering a convert the reader may not make", async () => {
@@ -146,7 +161,7 @@ describe("a contact form over a live lead", () => {
       convertible: false,
       field: "emails",
     });
-    const user = await submit("new-record");
+    const user = await submit("full");
     expect(
       screen.queryByRole("button", {
         name: englishCopy["contact.leadHeld.convert"],
@@ -170,7 +185,7 @@ describe("a contact form over a live lead", () => {
 
   it("names no lead the reader cannot open", async () => {
     stubWrites("/contacts", {});
-    await submit("new-record");
+    await submit("full");
     expect(
       screen.queryByRole("button", {
         name: englishCopy["contact.leadHeld.open"],
