@@ -13,7 +13,7 @@
   "self_judged": false,
   "stamp": {
     "scenario": "d76bb950088b8bfe",
-    "tools": "0ece77730a6bf565",
+    "tools": "15c26c9b448b704e",
     "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
     "harness": "634d7b2dfe8ac8eb",
@@ -21,16 +21,16 @@
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
-    "ran_at": "2026-12-12T10:53:21Z",
-    "graded_commit": "ec5c502f036bb317c27bb31d0a3ddf5a151bb00b+uncommitted",
-    "graded_at": "2026-12-12T10:53:21Z"
+    "commit": "a883ac998fe563abf9db4e129c15fac8f00261db+uncommitted",
+    "ran_at": "2026-12-12T11:37:15Z",
+    "graded_commit": "a883ac998fe563abf9db4e129c15fac8f00261db+uncommitted",
+    "graded_at": "2026-12-12T11:37:15Z"
   },
   "usage": {
-    "input_tokens": 52161,
-    "output_tokens": 7703,
+    "input_tokens": 49036,
+    "output_tokens": 7024,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 108487,
+    "cache_read_input_tokens": 76129,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -55,7 +55,6 @@
       "tools": [
         "find_records",
         "get_company_dossier",
-        "list_weekly_reviews",
         "read_details",
         "search_records"
       ],
@@ -67,14 +66,14 @@
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 4.5,
-      "min": 4,
+      "median": 4,
+      "min": 3,
       "max": 5
     },
     "turns": {
-      "median": 5,
-      "min": 5,
-      "max": 5
+      "median": 4,
+      "min": 4,
+      "max": 4
     },
     "refused": {
       "median": 1,
@@ -92,14 +91,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 80324,
-      "min": 76532,
-      "max": 84116
+      "median": 62582.5,
+      "min": 61937,
+      "max": 63228
     },
     "output_tokens": {
-      "median": 3851.5,
-      "min": 3613,
-      "max": 4090
+      "median": 3512,
+      "min": 3211,
+      "max": 3813
     }
   }
 }
