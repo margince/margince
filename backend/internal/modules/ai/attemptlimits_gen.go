@@ -55,12 +55,12 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "anthropic", model: "claude-haiku-5-5", limit: 30 * time.Second},
 		// records/deal_health/anthropic_claude-sonnet-5-5_cloud_frontier.json: p95 12.883s
 		{provider: "anthropic", model: "claude-sonnet-5-5", limit: 30 * time.Second},
+		// records/deal_health/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 1.966s
+		{provider: "gemini", model: "gemini-3.1-flash-lite", limit: 30 * time.Second},
 		// records/deal_health/gemini_gemini-3.5-flash_cloud_frontier.json: p95 9.281s
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
 		// records/deal_health/gemini_gemini-3.6-flash_cloud_frontier.json: p95 10.104s
 		{provider: "gemini", model: "gemini-3.6-flash", limit: 30 * time.Second},
-		// records/deal_health/gemini_gemini-3.8-flash_cloud_frontier.json: p95 3.923s
-		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
 		// records/deal_health/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json: p95 22.537s
 		{provider: "openai_compatible", model: "deepseek/deepseek-v4.1-flash", limit: 34 * time.Second},
 		// records/deal_health/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 1m29.345s
@@ -83,10 +83,12 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
 		// records/draft_reply/gemini_gemini-3.5-flash-lite_cloud_frontier.json: p95 2.936s
 		{provider: "gemini", model: "gemini-3.5-flash-lite", limit: 30 * time.Second},
-		// records/draft_reply/gemini_gemini-3.8-flash_cloud_frontier.json: p95 3.929s
+		// records/draft_reply/gemini_gemini-3.8-flash_cloud_frontier.json: p95 3.711s
 		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
 		// records/draft_reply/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json: p95 19.237s
 		{provider: "openai_compatible", model: "deepseek/deepseek-v4.1-flash", limit: 30 * time.Second},
+		// records/draft_reply/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 18.203s
+		{provider: "openai_compatible", model: "google/gemma-4-31b-it", limit: 30 * time.Second},
 		// records/draft_reply/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 3m54.581s
 		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0", limit: 300 * time.Second},
 		// records/draft_reply/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json: p95 24.988s

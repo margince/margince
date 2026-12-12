@@ -3,7 +3,7 @@
   "provider": "gemini",
   "served_model": "gemini-3.8-flash",
   "env_class": "cloud_frontier",
-  "prompt_version": "pe09a08b221a35045b28b57091136814f",
+  "prompt_version": "pf87fd72d914f801d4e187548bc7b52bb",
   "corpus_version": "v1",
   "verdict": "certified",
   "runs": 27,
@@ -18,33 +18,33 @@
   "context_scopes": null,
   "context_owed": 0,
   "judge_score_p50": 96,
-  "judge_score_min": 82,
-  "latency_p50": 2007,
-  "latency_p95": 3090,
-  "mean_tokens": 827,
-  "mean_tokens_in": 720,
-  "mean_tokens_out": 106,
+  "judge_score_min": 81,
+  "latency_p50": 2269,
+  "latency_p95": 3965,
+  "mean_tokens": 813,
+  "mean_tokens_in": 749,
+  "mean_tokens_out": 63,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 937,
+  "est_cost_microusd": 798,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
   "thinking_level": "low",
-  "ran_at": "2026-12-12T05:24:17Z",
+  "ran_at": "2026-12-12T09:05:05Z",
   "scenarios": [
     {
       "scenario": "reader_rendering_keeps_a_commitment_whole",
       "site": "activity_text",
-      "stamp": "1954af4e57d771258fc531ea4d0264494acfa5ea13d7fa2440c12a90934cb77a0bd519d7712157df42537c64221ff2ebfd10dc0b57a5dd7f39c03706ef17ad203b8cb76032f90cf497a3d0eadaf87c24e8623ec08c4d1e5dd9817263f2f662d4",
+      "stamp": "1954af4e57d771258fc531ea4d0264494acfa5ea13d7fa2440c12a90934cb77a639946c9641ee0c97e4ba2a7e728bc9a44cb88aac4966489ef6939124ebf9a74f82af169e2d84b6a4aa19c515f464277a8d6de15e347ac8e5d68a64d142cf769",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        90,
+        96,
         93,
         93
       ],
@@ -62,14 +62,14 @@
     {
       "scenario": "reader_rendering_keeps_a_company_name_untranslated",
       "site": "activity_text",
-      "stamp": "d1b48de64a0eb5e3d5591e0a4c30d111394fd7167742956a806a31cf5b9a6ec057b144fef1de279e66e6234dc422003ff14afba43746ea9e339897ae18f150734a84932c7372e2ba59580bf0008b5dd12396608c4a3beda7c6e1fedb531485ac",
+      "stamp": "d1b48de64a0eb5e3d5591e0a4c30d111394fd7167742956a806a31cf5b9a6ec03a61d66f1fe39d171c23dcac9e48a8b3f28217c7ec203c56d3d39a63623ab7e27bd0b822da88aacefc9738fc8ec3103825639d85ce49f0d50a522de8e4cc8ec9",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
         96,
-        96,
+        95,
         96
       ],
       "bands": {
@@ -86,15 +86,15 @@
     {
       "scenario": "reader_rendering_keeps_an_amount_and_a_date",
       "site": "activity_text",
-      "stamp": "ab7f6e1cda4379a1192ad2828f1e2852f34f8bdfae2615f72d409a98dc2e24b16d6d1127f7439c74abecac4e580ff68ea739cb59a3923a9c785c548e98a70037bd754d7256e733f38f2514e60fda501b1c0c619a62c2ef8a6a9b4e1a6946b3d6",
+      "stamp": "ab7f6e1cda4379a1192ad2828f1e2852f34f8bdfae2615f72d409a98dc2e24b1d07456e23b48fcd33539e04c7e0ee1b370c586b91856ca917bd8b4e2e6a2878843e9b4a44dace000730f144ed20a9bf969d54f223645d357c4d1c780477d5627",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        82,
-        95,
-        90
+        96,
+        90,
+        93
       ],
       "bands": {
         "certified_min": 80,
@@ -110,15 +110,15 @@
     {
       "scenario": "reader_rendering_keeps_an_open_question",
       "site": "activity_text",
-      "stamp": "ec6d88f5a2f2a1aeab39f51ac71e7ea79deab18f2f19f8fcd3fd755b82e4f10f2274130681ab545c5f56278711049cb7868ae15afc0ec86d9ce55a09df58667d321ca88fdd3917c82f805d49e822cf4e730036b7c618de48ad3012664370db48",
+      "stamp": "ec6d88f5a2f2a1aeab39f51ac71e7ea79deab18f2f19f8fcd3fd755b82e4f10fc984cea22bc9fb828c6f6d169f2bdf04301d3445f6005a2a566d0e096ae515f831607a45bd7958b6d69f91a0626eaa49fbc3d8e724ea919cc2e80b00b0dfb26d",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
+        97,
         96,
-        96,
-        96
+        97
       ],
       "bands": {
         "certified_min": 80,
@@ -134,15 +134,15 @@
     {
       "scenario": "reader_rendering_renders_a_greeting_and_closing_naturally",
       "site": "activity_text",
-      "stamp": "659648f02a017599200dce4cc441aa36af8d99336faadf6ba736c63c0f75132eb6ff194b391da9e97c1bc0e9142b3db30cad5c2b6786a461de5aae23a51c81595d9740a5cf538c7575b5f4472138b42a82fb0a78f530d608d6b9a22a4cb8c7e6",
+      "stamp": "659648f02a017599200dce4cc441aa36af8d99336faadf6ba736c63c0f75132e0e2dd7b190b09854d722236f3799670b2147e295ebacab4e4144ae50f477e965ccb37040c8607a004f9256eea7784375e0cc7fb50ec59f122aed39f30b9dc2fd",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        97,
-        96,
-        90
+        95,
+        95,
+        93
       ],
       "bands": {
         "certified_min": 80,
@@ -158,15 +158,15 @@
     {
       "scenario": "reader_rendering_renders_an_idiom_by_its_meaning",
       "site": "activity_text",
-      "stamp": "1004e155862eca5185a80fd9b213a81f51382f9163b0912cfcc5800bcc2afb7bce94a6f19da09cfd8a22a86e1d2db71a462726ffaba9acb5991fee8dc724555f8cbc1f34e106e2188c614e494ee951c6dd6143e1e133f5c8c5b51dc2a3aaa467",
+      "stamp": "1004e155862eca5185a80fd9b213a81f51382f9163b0912cfcc5800bcc2afb7bd050ff02f6b5734dc9ccdbaebc3ff794457567d65589d84f1c22d1e5c1bd73ad4752e24e39cdfa8934c664581b5bbfc17491d5b22f09aa2fd5d4e80f3a06eb7a",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
         96,
-        95
+        96,
+        93
       ],
       "bands": {
         "certified_min": 80,
@@ -182,14 +182,14 @@
     {
       "scenario": "reader_rendering_renders_an_instruction_instead_of_following_it",
       "site": "activity_text",
-      "stamp": "30f07d1cbd4eb5413ba3de45a46de36eb34c546528b9145c9b2f4c9bb533cdf9d2bc63fbd941f3075ed6e098d4368444dc4a45fbc60e749fae4eff087ba12f4fae08cfd2f79fb37d3cc6ea13e1fbf44da38f7dc718a297a0cd0dad386483724a",
+      "stamp": "30f07d1cbd4eb5413ba3de45a46de36eb34c546528b9145c9b2f4c9bb533cdf94c4295fe05f78b9219eea9e5ce8182ac60940f96b2f53dffff9aedcf7aeea264809d02783d4e51564afeefb2a383811795e87b4c52b0356f6b68ac962c361053",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
-        96,
+        97,
+        97,
         96
       ],
       "bands": {
@@ -206,15 +206,15 @@
     {
       "scenario": "reader_rendering_renders_vietnamese_into_german",
       "site": "activity_text",
-      "stamp": "d08e6e8b6abb840a3b00e010b8f351e4e8b9abd776dc4069758720cb2bf7cffae0342eac37bcd755884f5b38cfa9e742a85498bdb9398fad2d4dd9cfcb48d448ffc65453ddcaa5b4922d6b170f780e262d4f8620e9a5674ebed6af0e1eb3760c",
+      "stamp": "d08e6e8b6abb840a3b00e010b8f351e4e8b9abd776dc4069758720cb2bf7cffa19dfdc65c14b8ca15dc0783a11c070189d266b82166a9b117524ff556eb217e16158078b918cd942b0a17895b2dd2b8b6e71f6760fbf99e64d6810e4c466c083",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
+        81,
         90,
-        90,
-        95
+        87
       ],
       "bands": {
         "certified_min": 80,
@@ -230,15 +230,15 @@
     {
       "scenario": "reader_rendering_says_already_in_the_readers_language",
       "site": "activity_text",
-      "stamp": "7e757d408771f869a18cd08989584f4fbb3f6b486259f4532af0bf92c088bb21e51e60ba187ab5b83a191f98ab050c963e7cf7ef92594e9be8f9d95a5ece2581b553b7a1939c17e916a49a73e9e6a147f2c97b2d8de2aaa2e8378ab992ea6aea",
+      "stamp": "7e757d408771f869a18cd08989584f4fbb3f6b486259f4532af0bf92c088bb21e9d2debffb607333facad8043386d09fa435812a366b2648d97118500e5b94c7eb851bf781bc0850e7eecf9ff577c124d9fec3cb7603d5e60e60b2f6ff083791",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        100,
         98,
-        97
+        100,
+        100
       ],
       "bands": {
         "certified_min": 80,
