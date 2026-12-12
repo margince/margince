@@ -238,6 +238,15 @@ func (p *TranscriptProposer) stage(
 		if err != nil {
 			return transcriptStaging{}, err
 		}
+		if outcome == commitmentRequestOutcome && commitment.Theirs != nil && commitment.PromiserSpoke {
+			// A buyer's ask is held as a request like one in mail, so it
+			// reaches the deal owner's standing. A line a colleague spoke is not.
+			if _, err := p.messages.FileTranscriptRequestTx(runBooks(ctx), tx, activities.TranscriptRequest{
+				Source: activityID, Buyer: *commitment.Theirs, Party: commitment.Party, Ask: commitment.Quote, AsOf: asOf,
+			}); err != nil {
+				return transcriptStaging{}, err
+			}
+		}
 		if outcome.withheld() {
 			out.withheld[outcome]++
 			continue

@@ -103,6 +103,7 @@ var taskSourceWriters = map[string][]string{
 	"modules/activities/recommendation.go:checkTaskRecommendation":         {provenance.AcceptedRecommendationSource},
 	"compose/taskrecommendationseam.go:taskRecommendationFrom":             {writesHumanTask},
 	"modules/activities/requesttask.go:emailRequestTask":                   {provenance.EmailRequestSource},
+	"modules/activities/transcriptrequest.go:FileTranscriptRequestTx":      {provenance.EmailRequestSource},
 	"compose/csvactivitywriter.go:createActivity":                          {writesCallerSource},
 	"compose/extcore.go:Create":                                            {writesCallerSource},
 	"modules/activities/provider.go:Create":                                {writesCallerSource},

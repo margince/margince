@@ -66,6 +66,8 @@ var extractKinds = map[string]string{
 	"contract_ended":  "warn",
 	"new_opportunity": "info",
 	"commitment_made": "info",
+	// buyer_readiness is stored as a buying_intent signal on the deal.
+	extractKindReadiness: "info",
 }
 
 // signalScanActor is the principal the signal pass runs as, and what the
@@ -120,6 +122,9 @@ type extractedEvent struct {
 	RequestKind  string `json:"request_kind"`
 	BudgetQuote  string `json:"budget_quote"`
 	DecisionDate string `json:"decision_date"`
+	// ReadinessKind says what the buyer showed for a buyer_readiness event
+	// (buyerreadiness.Kinds). Empty for every other kind.
+	ReadinessKind string `json:"readiness_kind"`
 }
 
 // Events is a POINTER so an absent key stays distinguishable from an empty
@@ -379,6 +384,9 @@ func (x *SignalExtractor) recordExtractedEvent(
 		// supplied, so this cannot come from the model; it would mean
 		// the ids we sent are unparseable, which is our own bug.
 		return false, fmt.Errorf("cited message id: %w", err)
+	}
+	if event.Kind == extractKindReadiness {
+		return recordReadinessSignal(ctx, tx, thread, event, cited, now)
 	}
 	if event.Kind != extractKindCommitment {
 		return recordEventSignal(ctx, tx, thread, event, cited, now, CommitmentRemembered)

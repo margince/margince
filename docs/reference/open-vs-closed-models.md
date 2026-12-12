@@ -9,12 +9,12 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 
 | Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Google Gemini | closed | 32 | 6 | 0 | 0 | 0 | $0.0658 | 1.0× |
-| Anthropic Claude | closed | 31 | 4 | 3 | 0 | 16 | $0.2566 | 3.9× |
-| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 16 | $0.0470 | 0.7× |
-| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 0 | 0 | $0.0295 | 0.4× |
-| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 31 | 5 | 2 | 0 | 11 | $0.0453 | 0.7× |
-| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 16 | $0.0875 | 1.3× |
+| Google Gemini | closed | 32 | 6 | 0 | 0 | 2 | $0.0659 | 1.0× |
+| Anthropic Claude | closed | 31 | 4 | 3 | 0 | 17 | $0.2566 | 3.9× |
+| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 17 | $0.0470 | 0.7× |
+| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 0 | 3 | $0.0295 | 0.4× |
+| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 31 | 5 | 2 | 0 | 12 | $0.0453 | 0.7× |
+| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 17 | $0.0875 | 1.3× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
 
@@ -37,7 +37,7 @@ The standard is Google Gemini.
 | Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0003 | $0.0002 |
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0007 | $0.0006 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0019 | $0.0006 |
-| Deal status card | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0011 | $0.0009 |
+| Deal status card | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`google/gemma-4-31b-it`) | $0.0011 | $0.0009 |
 | Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Usable with care (`google/gemma-4-26b-a4b-it`) | $0.0005 | $0.0005 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0018 | $0.0003 |
 | Reply drafting | Usable with care (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0035 | $0.0016 |
@@ -53,11 +53,11 @@ The standard is Google Gemini.
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0005 | $0.0009 |
 | Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Usable with care (`google/gemma-4-26b-a4b-it`) | $0.0005 | $0.0004 |
 | Rewriting | Ready (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0011 | $0.0002 |
-| Signal extraction | Ready (`gemini-3.8-flash`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0040 | $0.0012 |
+| Signal extraction | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`google/gemma-4-31b-it`) | $0.0042 | $0.0012 |
 | Website research | Ready (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0013 | $0.0005 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Usable with care (`google/gemma-4-31b-it`) | $0.0005 | $0.0004 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0002 | $0.0003 |
-| Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0003 | $0.0004 |
+| Stage evidence extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0003 | $0.0004 |
 | Record summary | Ready (`gemini-3.8-flash`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0022 | $0.0010 |
 | Tag suggestions | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0003 | $0.0002 |
 | Meeting follow-up extraction | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0024 | $0.0008 |
@@ -76,12 +76,15 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 - Assessing a sales report
 - Checking whether the reply answered the request
 - Rewriting
-- Signal extraction
 - Website research
 - Website fact extraction
 - Record summary
 - Voice DNA build
 - Weekly review narrative
+
+Gemini is Ready and this setup is not, on these features that wait for a re-check:
+
+- Signal extraction
 
 ## Feature by feature: DeepSeek V4.1 Flash, through OpenRouter
 
@@ -100,7 +103,7 @@ The standard is Google Gemini.
 | Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0002 |
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0005 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0019 | $0.0004 |
-| Deal status card | Usable with care (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0015 |
+| Deal status card | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0015 |
 | Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0004 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0018 | $0.0005 |
 | Reply drafting | Usable with care (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0035 | $0.0012 |
@@ -116,11 +119,11 @@ The standard is Google Gemini.
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0028 |
 | Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0004 |
 | Rewriting | Ready (`gemini-3.8-flash`) | Usable with care · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0005 |
-| Signal extraction | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0040 | $0.0010 |
+| Signal extraction | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0042 | $0.0010 |
 | Website research | Ready (`gemini-3.8-flash`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0013 | $0.0009 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0006 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0002 | $0.0001 |
-| Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0003 |
+| Stage evidence extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0003 |
 | Record summary | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0022 | $0.0013 |
 | Tag suggestions | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0001 |
 | Meeting follow-up extraction | Ready (`gemini-3.8-flash`) | Not reliable yet (`deepseek/deepseek-v4.1-flash`) | $0.0024 | $0.0009 |
@@ -157,7 +160,7 @@ The standard is Google Gemini.
 | Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0003 | $0.0001 |
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0019 | $0.0049 |
-| Deal status card | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0011 | $0.0005 |
+| Deal status card | Usable with care · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0011 | $0.0005 |
 | Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0005 | $0.0002 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-large-4-0`) | $0.0018 | $0.0051 |
 | Reply drafting | Usable with care (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0035 | $0.0007 |
@@ -173,11 +176,11 @@ The standard is Google Gemini.
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0005 | $0.0002 |
 | Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0005 | $0.0003 |
 | Rewriting | Ready (`gemini-3.8-flash`) | Usable with care · re-check pending (`mistralai/mistral-large-4-0`) | $0.0011 | $0.0118 |
-| Signal extraction | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0040 | $0.0007 |
+| Signal extraction | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0042 | $0.0007 |
 | Website research | Ready (`gemini-3.8-flash`) | Usable with care (`mistralai/mistral-large-4-0`) | $0.0013 | $0.0057 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0005 | $0.0003 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`mistralai/mistral-small-2603`) | $0.0002 | $0.0001 |
-| Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0003 | $0.0002 |
+| Stage evidence extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0003 | $0.0002 |
 | Record summary | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0022 | $0.0004 |
 | Tag suggestions | Ready (`gemini-3.1-flash-lite`) | Ready (`mistralai/mistral-small-2603`) | $0.0003 | $0.0001 |
 | Meeting follow-up extraction | Ready (`gemini-3.8-flash`) | Ready (`mistralai/mistral-large-4-0`) | $0.0024 | $0.0078 |
@@ -197,7 +200,6 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 - Buying-role reading
 - Assessing a sales report
 - Website research
-- Stage evidence extraction
 - What last week taught
 - Weekly review narrative
 
@@ -212,6 +214,7 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 - Rewriting
 - Signal extraction
 - Website fact extraction
+- Stage evidence extraction
 - Record summary
 - Voice DNA build
 

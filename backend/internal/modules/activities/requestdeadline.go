@@ -11,6 +11,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -38,18 +39,13 @@ func (p *Provider) WithRecordZone(zone RecordZone) *Provider {
 	return p
 }
 
-// statedRequestDue is the end of the day the request's own words name as its
-// deadline. It is false when none is stated or that day is over by asOf.
-// Only the sender's current message is read: quoted history states someone
-// else's deadline.
-func (s *Store) statedRequestDue(ctx context.Context, tx pgx.Tx, source crmcontracts.Activity, asOf time.Time) (time.Time, bool, error) {
-	if s.recordZone == nil {
-		return time.Time{}, false, nil
-	}
-	zone, err := s.recordZone(ctx, tx)
-	if err != nil {
-		return time.Time{}, false, err
-	}
+// statedRequestDue is the moment the request's own words ask to be answered
+// by. A day ends at 23:59:59. "Next week" is the start of the seat's hours on
+// its first working day. The sent day and the moment are read in that seat's
+// zone. A moment already over when the mail was sent is not kept. One that
+// passed since is kept, so the reader sees it late. Only the current message
+// is read, because quoted history states another deadline.
+func (s *Store) statedRequestDue(ctx context.Context, tx pgx.Tx, source crmcontracts.Activity, seat ids.UserID) (stated statedDue, ok bool, err error) {
 	text := ""
 	if source.Subject != nil {
 		text = *source.Subject
@@ -57,10 +53,34 @@ func (s *Store) statedRequestDue(ctx context.Context, tx pgx.Tx, source crmcontr
 	if source.Body != nil {
 		text += "\n" + textlang.CurrentMessage(*source.Body)
 	}
-	day, ok := stateddeadline.In(text, stateddeadline.SentDay(source.OccurredAt, zone))
-	if !ok {
-		return time.Time{}, false, nil
+	return s.statedDueIn(ctx, tx, text, source.OccurredAt, seat)
+}
+
+// statedDueIn is statedRequestDue over the words of the ask alone.
+// A request read out of a call passes the buyer's sentence.
+// It does not pass the transcript, so another line cannot state its deadline.
+func (s *Store) statedDueIn(ctx context.Context, tx pgx.Tx, text string, sentAt time.Time, seat ids.UserID) (stated statedDue, ok bool, err error) {
+	if s.recordZone == nil {
+		return statedDue{}, false, nil
 	}
-	due := time.Date(day.Year, day.Month, day.Day, 23, 59, 59, 0, zone)
-	return due, !deadline.Passed(&due, asOf), nil
+	if _, err := s.recordZone(ctx, tx); err != nil {
+		return statedDue{}, false, err
+	}
+	hours := s.hoursOf(ctx, seat)
+	window, ok := stateddeadline.Request(text, stateddeadline.SentDay(sentAt, hours.Location),
+		stateddeadline.Hours{StartMinute: hours.StartMinute, Workdays: hours.Days})
+	if !ok {
+		return statedDue{}, false, nil
+	}
+	due := time.Date(window.Day.Year, window.Day.Month, window.Day.Day, 23, 59, 59, 0, hours.Location)
+	if window.Timed {
+		due = time.Date(window.Day.Year, window.Day.Month, window.Day.Day, 0, window.Minute, 0, 0, hours.Location)
+	}
+	return statedDue{at: due, timed: window.Timed}, !deadline.Passed(&due, sentAt), nil
+}
+
+// statedDue is a request's stated moment, and whether the request named a time of day.
+type statedDue struct {
+	at    time.Time
+	timed bool
 }
