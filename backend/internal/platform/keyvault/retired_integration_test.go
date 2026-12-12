@@ -207,3 +207,33 @@ func TestASweepThatCannotReadTheQueueSaysSo(t *testing.T) {
 		t.Fatalf("a sweep on a closed pool answered %d, %v; want the failed read", destroyed, err)
 	}
 }
+
+// poolClosingVault deletes for real, then closes the sweep's pool, so the sweep
+// loses the database between the vault's delete and the queue's.
+type poolClosingVault struct {
+	keyvault.Vault
+	sweep *pgxpool.Pool
+}
+
+func (v poolClosingVault) Delete(ctx context.Context, ws ids.WorkspaceID, ref keyvault.Ref) error {
+	err := v.Vault.Delete(ctx, ws, ref)
+	v.sweep.Close()
+	return err
+}
+
+func TestASweepThatLosesTheDatabaseAfterADeleteSaysSo(t *testing.T) {
+	t.Parallel()
+	pool, vault, ws, ref := sealed(t)
+	retireInTx(t, pool, ref)
+	sweep, err := testdb.OwnPoolFromConfig(t.Context(), pool.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	destroyed, err := keyvault.SweepRetired(t.Context(), sweep, poolClosingVault{Vault: vault, sweep: sweep}, 10)
+	if err == nil || destroyed != 0 {
+		t.Fatalf("a sweep that lost its pool answered %d, %v; want the failed queue clear", destroyed, err)
+	}
+	if _, err := vault.Get(t.Context(), ws, ref); !errors.Is(err, keyvault.ErrNotFound) {
+		t.Fatalf("reading the swept secret answered %v; want ErrNotFound", err)
+	}
+}
