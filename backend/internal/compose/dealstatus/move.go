@@ -177,6 +177,10 @@ func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
 // this work here: kernel/nextstep is now the one predicate both ask.
 func quietDealMove(f facts) crmcontracts.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
+	// A review the product already filed is opened, never doubled.
+	if review, ok := openReview(f); ok {
+		return reviewMove(f, review)
+	}
 	missing := nextstep.Missing(nextstep.Facts{
 		DealOpen:       true,
 		MeetingBooked:  f.nextMeeting != nil,
@@ -227,9 +231,12 @@ func meetingRequest(f facts, seat Seat) crmcontracts.DealStatusCardMove {
 	if !seat.Attachable || seat.ContactID == (ids.UUID{}) {
 		seat.Name = ""
 	}
+	reason := fmt.Sprintf(said.Say(statusWords.Book), sinceLastContact(f), said.seatWords(seat))
+	if f.lastHeld != nil {
+		reason = fmt.Sprintf(said.Say(statusWords.BookHeld), heldSince(f), said.seatWords(seat))
+	}
 	return ruleMove(ruleMeetingRequest,
-		fmt.Sprintf(said.Say(statusWords.Book),
-			sinceLastContact(f), said.seatWords(seat)),
+		reason,
 		map[string]any{
 			"subject": said.meetingSubject(seat, f.deal),
 			argLinks:  links,
@@ -401,6 +408,9 @@ func nextStepReason(f facts) string {
 	last, ok := lastContact(f)
 	if !ok {
 		return said.Say(statusWords.NoContactNext)
+	}
+	if f.lastHeld != nil {
+		return fmt.Sprintf(said.Say(statusWords.QuietNextHeld), heldSince(f))
 	}
 	return fmt.Sprintf(said.Say(statusWords.QuietNext),
 		said.since(f.now, activitywhen.MomentOf(last), f.loc))

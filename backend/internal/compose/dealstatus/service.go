@@ -113,6 +113,11 @@ type facts struct {
 	// database rather than taken off the timeline page: nil means nothing is
 	// booked at all, which the timeline could only ever suggest.
 	nextMeeting *activities.BookedMeeting
+	// reviews are the open tasks the product filed on this deal itself,
+	// such as a quiet-deal review. Nobody agreed any of them with the buyer.
+	reviews []activities.OpenTask
+	// lastHeld is the newest meeting on the deal that took place.
+	lastHeld *crmcontracts.Activity
 	// followUps are the reader's meetings on this deal owed a follow-up.
 	followUps []activities.AwaitingReply
 	room      *crmcontracts.DealRoom
@@ -189,7 +194,7 @@ func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardRe
 	if err != nil {
 		return crmcontracts.DealStatusCard{}, err
 	}
-	return withRefusedMove(ctx, card), nil
+	return withRefusedMove(ctx, s.withAdviceEvidence(ctx, dealID, card)), nil
 }
 
 // cardEvidence collects the card's citations that could name a message: the
@@ -365,15 +370,19 @@ func (s *Service) gatherSnapshot(ctx context.Context, dealID ids.DealID) (facts,
 	// a deal three weeks silent was told to go tick off a forecast input. The
 	// exclusion is the module's own SQL predicate, so the answer is
 	// authoritative rather than a page filtered after it was read.
+	owner := ownerOf(f)
 	open, more, err := s.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{
 		AsOf:       f.now,
 		EntityType: &entityType, EntityID: &dealID.UUID, Limit: timelineWindow,
-		ExcludeSystemMinted: true,
+		ExcludeSystemMinted: true, AssignedToOrNobody: &owner,
 	})
 	if err != nil {
 		return facts{}, fmt.Errorf("deal status: reading the deal's open tasks: %w", err)
 	}
 	f.openTasks, f.moreTasks = open, more
+	if err := s.readReviews(ctx, dealID, &f); err != nil {
+		return facts{}, err
+	}
 	// Asked of the database rather than read off the timeline page above: that
 	// page holds 25 rows newest-first, so a busy deal hides its own booked
 	// meeting behind newer notes, and the card would tell a rep to arrange what
@@ -456,6 +465,17 @@ func (s *Service) gatherLastExchange(ctx context.Context, dealID ids.DealID, f *
 	f.contactChecked = true
 	if len(contactRows) > 0 {
 		f.lastExchange = &contactRows[0]
+	}
+	meeting := string(crmcontracts.ActivityKindMeeting)
+	heldRows, _, err := s.activities.ListActivities(ctx, activities.ListActivitiesInput{
+		EntityType: &entityType, EntityID: &dealID.UUID, Kind: &meeting, Limit: &one,
+		InteractionsAsOf: &f.now, CollapseSeatCopies: true, FactsOnly: true,
+	})
+	if err != nil {
+		return fmt.Errorf("deal status: reading the last held meeting: %w", err)
+	}
+	if len(heldRows) > 0 {
+		f.lastHeld = &heldRows[0]
 	}
 	return nil
 }
