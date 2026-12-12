@@ -62,7 +62,7 @@ type fakeFile struct {
 	// emptyFirst answers this many downloads with 200 and no bytes, as a CDN
 	// does before an upload has finished.
 	emptyFirst int
-	redirect  string
+	redirect   string
 }
 
 // mediaFake is the Graph API, the file hosts of both networks, and a Zalo user

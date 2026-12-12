@@ -12,12 +12,7 @@ import {
   useConversationNames,
   windowTitle,
 } from "./composeanchor";
-import {
-  AttachAction,
-  AttachedFiles,
-  replyProvider,
-  useReplyCarriage,
-} from "./composeattachments";
+import { AttachAction, AttachedFiles } from "./composeattachments";
 import { useKeptDraft } from "./composeautosave";
 import { useDealChoice } from "./composedeal";
 import { useDraftRecipient } from "./composedealrecipient";
@@ -47,6 +42,7 @@ import {
 } from "./composetarget";
 import { ThreadBar } from "./composethreadbar";
 import { useDraftOnOpen, useVoiceDraft } from "./composevoicedraft";
+import { replyProvider, useReplyCarriage } from "./replycarriage";
 import "./compose.css";
 import { ComposeHead } from "./compose.head";
 import {

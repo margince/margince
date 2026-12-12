@@ -28,7 +28,7 @@ import { useRichTextLabels } from "../../lib/richtextlabels";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Activity, VoiceProfile } from "./compose";
 import { AiDraftBand } from "./composeaiband";
-import { CarriageNotice, type ReplyCarriage } from "./composeattachments";
+import { CarriageNotice } from "./composeattachments";
 import type { ComposeFields } from "./composefields";
 import { FieldNeed, toBox } from "./composehead";
 import type { Refusal } from "./composerefusal";
@@ -38,6 +38,7 @@ import { ScheduleMenu, scheduledSendLabel } from "./composeschedule";
 import type { ComposeSend } from "./composesend";
 import { SignOffPreview } from "./composesignoff";
 import type { VoiceDraft } from "./composevoicedraft";
+import type { ReplyCarriage } from "./replycarriage";
 import { NoMailboxLine, SendRefusal } from "./sendrefusal";
 
 // The composer's window: docked beside the page, at its own size, grown or
