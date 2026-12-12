@@ -51,9 +51,15 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 	if err != nil {
 		return nil, err
 	}
-	companyScope, err := auth.ScopeClauseFor(ctx, "company", "c", arg)
-	if err != nil {
-		return nil, err
+	// Row scope alone is not the object grant: a role with deal:read and no
+	// company:read must not get a company's name, id or owner. It also has no
+	// account-owner arm, because the company it would own is one it cannot read.
+	companyRead := auth.ReadGranted(ctx, "company")
+	companyScope := ""
+	if companyRead {
+		if companyScope, err = auth.ScopeClauseFor(ctx, "company", "c", arg); err != nil {
+			return nil, err
+		}
 	}
 	amount, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
@@ -69,7 +75,13 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 		return nil, err
 	}
 	visibleCompany := "true"
-	if companyScope != "" {
+	accountArm := `
+			UNION
+			SELECT p.id FROM deal p JOIN company pc ON pc.id = p.company_id
+			WHERE pc.owner_id = $` + fmt.Sprint(me) + ` AND p.status = 'open' AND p.archived_at IS NULL`
+	if !companyRead {
+		visibleCompany, accountArm = "false", ""
+	} else if companyScope != "" {
 		visibleCompany = "(" + companyScope + ")"
 	}
 	where := "TRUE"
@@ -85,9 +97,7 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 		LEFT JOIN company c ON c.id = d.company_id
 		WHERE d.id IN (
 			SELECT o.id FROM deal o WHERE o.owner_id = $`+fmt.Sprint(me)+` AND o.status = 'open' AND o.archived_at IS NULL
-			UNION
-			SELECT p.id FROM deal p JOIN company pc ON pc.id = p.company_id
-			WHERE pc.owner_id = $`+fmt.Sprint(me)+` AND p.status = 'open' AND p.archived_at IS NULL)
+`+accountArm+`)
 		AND d.merged_into_id IS NULL AND `+where+`
 		ORDER BY d.id`, args...)
 	if err != nil {

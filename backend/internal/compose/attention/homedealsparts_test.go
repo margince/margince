@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+import (
+	"errors"
+	"testing"
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+func aboutRecord(kind crmcontracts.AttentionSubjectType, id ids.UUID) *crmcontracts.AttentionSubject {
+	return &crmcontracts.AttentionSubject{Type: kind, Id: openapi_types.UUID(id)}
+}
+
+func TestADealWithATaskAndAMailIsOneRowInDealsAndNoneInOtherWork(t *testing.T) {
+	t.Parallel()
+	mine, theirs := ids.UUID{1}, ids.UUID{2}
+	system := destinationSystemHealth
+	queue := []crmcontracts.WorklistItem{
+		{Id: "a", Source: crmcontracts.WorklistItemSourceTask, Subject: aboutRecord(subjectDeal, mine)},
+		{Id: "b", Source: crmcontracts.WorklistItemSourceCustomerWaiting, Subject: aboutRecord(subjectDeal, mine)},
+		{Id: "c", Source: crmcontracts.WorklistItemSourceTask, Subject: aboutRecord(subjectDeal, theirs)},
+		{Id: "d", Source: crmcontracts.WorklistItemSourceMeeting, Subject: aboutRecord(subjectDeal, mine)},
+		{Id: "e", Source: crmcontracts.WorklistItemSourceDealAtRisk, Subject: aboutRecord(subjectDeal, theirs)},
+		{Id: "f", Source: crmcontracts.WorklistItemSourceApproval},
+		{Id: "g", Source: crmcontracts.WorklistItemSourceCaptureHealth, Destination: &system},
+		{Id: "h", Source: crmcontracts.WorklistItemSourceLeadResponse, Subject: aboutRecord(subjectLead, ids.UUID{3})},
+	}
+	other, meetings, systemIssues := sortHomeDay(queue, map[ids.UUID]bool{mine: true}, time.Time{}, time.UTC)
+	var got []string
+	for _, item := range other {
+		got = append(got, item.Id)
+	}
+	if want := []string{"c", "f"}; len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("other work = %v, want %v: a colleague's deal task and the decision stay, the deal's own rows and the lead's do not", got, want)
+	}
+	if len(meetings) != 1 || meetings[0].Id != "d" {
+		t.Errorf("meetings = %v, want the one meeting of the day", meetings)
+	}
+	if systemIssues != 1 {
+		t.Errorf("system issues = %d, want 1, counted and drawn nowhere", systemIssues)
+	}
+}
+
+func TestTheCountsAreOnePassOverTheRowsOfTheAnswer(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	row := func(state crmcontracts.HomeDealRowState, counts, isNew bool) crmcontracts.HomeDealRow {
+		return crmcontracts.HomeDealRow{State: state, CountsForToday: counts, NewSinceBrief: isNew}
+	}
+	rows := []crmcontracts.HomeDealRow{
+		row(crmcontracts.HomeDealRowStateActNow, true, true),
+		row(crmcontracts.HomeDealRowStateActNow, false, false),
+		row(crmcontracts.HomeDealRowStateReview, true, false),
+		row(crmcontracts.HomeDealRowStateSuggested, true, false),
+		row(crmcontracts.HomeDealRowStateWaiting, true, false),
+	}
+	later := now.AddDate(0, 0, 3)
+	other := []crmcontracts.WorklistItem{{Id: "undated"}, {Id: "today", DueAt: &now}, {Id: "later", DueAt: &later}}
+	c := homeCounts(rows, other, 2, now, time.UTC)
+	if c.DealsNeedYou != 3 || c.Suggested != 1 || c.OpenDeals != 5 || c.OtherThings != 2 || c.SystemIssues != 2 || c.NewSinceBrief != 1 {
+		t.Errorf("counts = %+v", c)
+	}
+	// The deal with no permitted channel is in "deals need you" but not in the work for today.
+	if c.WorkThrough != 2+1+2 {
+		t.Errorf("work through = %d, want act now and review that count, suggested and other things", c.WorkThrough)
+	}
+}
+
+func TestAFailedSourceIsNamedAndNeverReadsAsAnEmptySection(t *testing.T) {
+	t.Parallel()
+	failed := sectionOf(0, errors.New("down"), nil, nil, false)
+	if failed.State != crmcontracts.HomeSectionStateStateFailed || failed.EmptyReason == nil ||
+		*failed.EmptyReason != crmcontracts.HomeSectionStateEmptyReasonSourceUnreadable {
+		t.Errorf("a failed section = %+v, want failed and unreadable", failed)
+	}
+	partial := sectionOf(3, nil, []string{"accounting_sync"}, nil, false)
+	if partial.State != crmcontracts.HomeSectionStateStatePartial || partial.EmptyReason != nil || partial.FailedSources == nil {
+		t.Errorf("a partial section = %+v, want partial, named, with rows", partial)
+	}
+	quiet := sectionOf(0, nil, nil, nil, true)
+	if quiet.EmptyReason == nil || *quiet.EmptyReason != crmcontracts.HomeSectionStateEmptyReasonWorkOutsideToday {
+		t.Errorf("an empty section with later work = %+v, want work outside today", quiet)
+	}
+}

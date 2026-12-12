@@ -18,11 +18,14 @@ package consent
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -138,32 +141,117 @@ func recordedAnswersOf(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (m
 	return out, rows.Err()
 }
 
-// liveStopsOfContacts reads the live suppressions held against these contacts, the
-// contact arm of liveSuppression for a list.
+// liveStopsOfContacts reads the live suppressions that stop these contacts: the
+// ones held against the contact and the ones held against one of its live
+// addresses, by plain address or hash. It is liveSuppression for a list, with
+// the same address arm (storekit.StopOnAddressesSQL), in two statements.
 func liveStopsOfContacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[ids.UUID][]liveStop, error) {
+	addressRows, err := tx.Query(ctx, `
+		SELECT contact_id, email FROM contact_email
+		WHERE contact_id = ANY($1) AND archived_at IS NULL`, contactIDs)
+	if err != nil {
+		return nil, fmt.Errorf("consent: read the addresses of a list of contacts: %w", err)
+	}
+	type addressSet struct{ lowered, hashes map[string]bool }
+	byContact := map[ids.UUID]*addressSet{}
+	var every []string
+	for addressRows.Next() {
+		var contact ids.UUID
+		var email string
+		if err := addressRows.Scan(&contact, &email); err != nil {
+			addressRows.Close()
+			return nil, err
+		}
+		lowered, hashes := storekit.StopAddressArgs(ctx, email)
+		set := byContact[contact]
+		if set == nil {
+			set = &addressSet{lowered: map[string]bool{}, hashes: map[string]bool{}}
+			byContact[contact] = set
+		}
+		for _, l := range lowered {
+			set.lowered[l] = true
+		}
+		for _, h := range hashes {
+			set.hashes[h] = true
+		}
+		every = append(every, email)
+	}
+	addressRows.Close()
+	if err := addressRows.Err(); err != nil {
+		return nil, err
+	}
+	lowered, hashes := storekit.StopAddressArgs(ctx, every...)
 	rows, err := tx.Query(ctx, `
-		SELECT contact_id, kind, purpose_id, max(recorded_at), string_agg(id::text, ',' ORDER BY id)
-		FROM communication_suppression
-		WHERE revoked_at IS NULL AND contact_id = ANY($1)
-		GROUP BY contact_id, kind, purpose_id`, contactIDs)
+		SELECT s.id::text, s.contact_id, s.address, s.address_hash, s.kind, s.purpose_id, s.recorded_at
+		FROM communication_suppression s
+		WHERE s.revoked_at IS NULL
+		  AND (s.contact_id = ANY($1) OR `+storekit.StopOnAddressesSQL("s", "$2", "$3")+`)`,
+		contactIDs, lowered, hashes)
 	if err != nil {
 		return nil, fmt.Errorf("consent: read the suppressions of a list of contacts: %w", err)
 	}
 	defer rows.Close()
-	out := map[ids.UUID][]liveStop{}
+	type stopKey struct {
+		contact ids.UUID
+		kind    string
+		purpose ids.UUID
+		has     bool
+	}
+	type grouped struct {
+		revisions []string
+		at        time.Time
+	}
+	groups := map[stopKey]*grouped{}
+	var order []stopKey
 	for rows.Next() {
-		var contact ids.UUID
-		var kind, revision string
+		var id, kind string
+		var contact *ids.UUID
+		var address, hash *string
 		var purposeID *ids.UUID
 		var recordedAt time.Time
-		if err := rows.Scan(&contact, &kind, &purposeID, &recordedAt, &revision); err != nil {
+		if err := rows.Scan(&id, &contact, &address, &hash, &kind, &purposeID, &recordedAt); err != nil {
 			return nil, err
 		}
-		out[contact] = append(out[contact], liveStop{
-			Revision: revision, Kind: reasonForSuppressionKind(kind), PurposeID: purposeID, RecordedAt: recordedAt,
-		})
+		for _, owner := range contactIDs {
+			set := byContact[owner]
+			held := contact != nil && *contact == owner
+			if !held && set != nil {
+				held = (address != nil && set.lowered[strings.ToLower(*address)]) || (hash != nil && set.hashes[*hash])
+			}
+			if !held {
+				continue
+			}
+			key := stopKey{contact: owner, kind: kind}
+			if purposeID != nil {
+				key.purpose, key.has = *purposeID, true
+			}
+			g := groups[key]
+			if g == nil {
+				g = &grouped{}
+				groups[key] = g
+				order = append(order, key)
+			}
+			g.revisions = append(g.revisions, id)
+			if recordedAt.After(g.at) {
+				g.at = recordedAt
+			}
+		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := map[ids.UUID][]liveStop{}
+	for _, key := range order {
+		g := groups[key]
+		slices.Sort(g.revisions)
+		stop := liveStop{Revision: strings.Join(g.revisions, ","), Kind: reasonForSuppressionKind(key.kind), RecordedAt: g.at}
+		if key.has {
+			p := key.purpose
+			stop.PurposeID = &p
+		}
+		out[key.contact] = append(out[key.contact], stop)
+	}
+	return out, nil
 }
 
 // channelGuardOf is the verdict of one purpose from the facts read in a batch.

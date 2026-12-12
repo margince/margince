@@ -106,6 +106,7 @@ func (s *Service) readHomeDeals(ctx context.Context) (HomeDealsRead, error) {
 	if s.homeDeals == nil {
 		return HomeDealsRead{}, errHomeDealsUnbound
 	}
+	defer timeStage(ctx, "home_deal_rows")()
 	var read HomeDealsRead
 	err := s.degradable(ctx, "home_deals", laneBudget, func(ctx context.Context) error {
 		var err error
@@ -121,6 +122,7 @@ func (s *Service) readHomeDeals(ctx context.Context) (HomeDealsRead, error) {
 // readHomeDay reads the reader's ranked day without a page, as a lane the page
 // can lose. The deal rows are not in it, so a failed lane here never empties them.
 func (s *Service) readHomeDay(ctx context.Context) (crmcontracts.Worklist, error) {
+	defer timeStage(ctx, "home_other_work")()
 	whole := *s
 	whole.homeAllRows = true
 	var day crmcontracts.Worklist

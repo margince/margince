@@ -281,7 +281,8 @@ func homeActionOf(f homeFacts, read dealstatus.StoredRead, shown dealstatus.Show
 	var contact *crmcontracts.HomeDealContact
 	if id != nil {
 		if c, ok := f.contacts[*id]; ok {
-			contact = homeContactOf(c, f.guards[c.ID], f.guards != nil)
+			guard, answered := f.guards[c.ID]
+			contact = homeContactOf(c, guard, f.guards != nil && answered)
 		}
 	}
 	if shown.State == dealstatus.StateWaiting || shown.State == dealstatus.StateScheduled {
@@ -337,14 +338,19 @@ func homeActionOf(f homeFacts, read dealstatus.StoredRead, shown dealstatus.Show
 	return contact, nil
 }
 
-// homeContactOf states how a contact may be reached. A guard that is not known
-// leaves each channel as the means allow, with no consent recorded.
+// homeContactOf states how a contact may be reached. A guard that answered
+// `unknown` leaves each channel as the means allow, with no consent recorded.
+// A guard that was not read, or has no answer for this contact, fails closed:
+// no channel is permitted.
 func homeContactOf(c contacts.HomeContact, guard consent.ChannelGuards, guarded bool) *crmcontracts.HomeDealContact {
 	out := &crmcontracts.HomeDealContact{
 		Id: openapi_types.UUID(c.ID), Name: c.Name, HasPhone: c.HasPhone, HasEmail: c.HasEmail, Missing: []string{},
 	}
 	out.Email = channelPermission(guard.Email, c.HasEmail, guarded, false)
 	out.Call = channelPermission(guard.Phone, c.HasPhone, guarded, true)
+	if !guarded {
+		out.Missing = append(out.Missing, "consent_unread")
+	}
 	if !c.HasPhone {
 		out.Missing = append(out.Missing, "no_phone")
 	} else if guarded && guard.Phone.Verdict == consent.VerdictBlocked && guard.Phone.ReasonCode != consent.ReasonNoCallPath {
@@ -363,9 +369,10 @@ func homeContactOf(c contacts.HomeContact, guard consent.ChannelGuards, guarded 
 // objection of the contact, so it does not remove a call that a number allows.
 func channelPermission(g consent.ChannelGuard, hasMeans, guarded, phone bool) crmcontracts.HomeChannelPermission {
 	verdict := crmcontracts.HomeChannelPermissionVerdictUnknown
-	if guarded {
-		verdict = crmcontracts.HomeChannelPermissionVerdict(g.Verdict)
+	if !guarded {
+		return crmcontracts.HomeChannelPermission{Verdict: verdict}
 	}
+	verdict = crmcontracts.HomeChannelPermissionVerdict(g.Verdict)
 	blocked := verdict == crmcontracts.HomeChannelPermissionVerdictBlocked && !(phone && g.ReasonCode == consent.ReasonNoCallPath)
 	out := crmcontracts.HomeChannelPermission{
 		Verdict: verdict, Permitted: hasMeans && !blocked,
