@@ -36,6 +36,9 @@ func (s *Store) MessengerProviders(ctx context.Context) ([]string, error) {
 	return providers, err
 }
 
+// serviceDisconnected names a service switch in the credential queue and its log lines.
+const serviceDisconnected = "team messaging service disconnect"
+
 // DisconnectProviderMembers withdraws every local personal grant for an administrator's service switch.
 func (s *Store) DisconnectProviderMembers(ctx context.Context, provider string, expected teamchat.Selection) error {
 	if _, err := memberMutationActor(ctx); err != nil {
@@ -72,13 +75,16 @@ func (s *Store) DisconnectProviderMembers(ctx context.Context, provider string, 
 			if err := disconnectMemberGrantTx(ctx, tx, before, "service_switch"); err != nil {
 				return err
 			}
+			if err := keyvault.Retire(ctx, tx, keyvault.Ref(before.credential), serviceDisconnected); err != nil {
+				return err
+			}
 			retired = append(retired, keyvault.Ref(before.credential))
 		}
 		return nil
 	})
 	if err == nil && s.vault != nil {
 		for _, ref := range retired {
-			keyvault.DeleteDetached(ctx, s.vault(), slog.Default(), workspace.UUID, ref, "team messaging service disconnect")
+			keyvault.DeleteDetached(ctx, s.vault(), slog.Default(), workspace.UUID, ref, serviceDisconnected)
 		}
 	}
 	return err

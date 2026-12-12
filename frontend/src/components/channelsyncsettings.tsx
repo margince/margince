@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
-import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button, Checkbox, Disclosure, Modal } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
@@ -13,10 +11,11 @@ import { SettingList, SettingRow } from "../design-system/settingrow";
 import { Switch } from "../design-system/switch";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
-import { problemMessageOf, unwrap } from "../lib/problem";
+import { problemMessageOf } from "../lib/problem";
 import { ChannelConversationPicker } from "./channelconversationpicker";
 import { ChannelDeliveryRecovery } from "./channeldeliveryreview";
 import { ChannelHistoryProfile } from "./channelhistoryprofile";
+import { enablePostsFrom, useChannelLinkPatch } from "./channellink.queries";
 import {
   isVerbosity,
   type Verbosity,
@@ -53,28 +52,14 @@ export function ChannelSyncSettings({
   const [previewOpen, setPreviewOpen] = useState(initialPreview);
   const heading = useId();
   const toast = useToast();
-  const mutation = useMutation({
-    mutationFn: async ({
-      recordType,
-      recordId,
-      body,
-    }: Readonly<{ recordType: Kind; recordId: string; body: Patch }>) =>
-      unwrap(
-        await api.PATCH("/channel-links/{record_type}/{id}", {
-          params: { path: { record_type: recordType, id: recordId } },
-          body,
-        }),
-      ),
-    onSuccess: () => {
-      onSaved();
-      toast.show(t("settings.saved"));
-      setPreviewOpen(false);
-    },
+  const mutation = useChannelLinkPatch(() => {
+    onSaved();
+    toast.show(t("settings.saved"));
+    setPreviewOpen(false);
   });
   const patch = (body: Patch) =>
     mutation.mutate({
-      recordType,
-      recordId,
+      record: { recordType, recordId },
       body: { ...body, expected_link_id: channel.id },
     });
   return (
@@ -131,13 +116,7 @@ export function ChannelSyncSettings({
             busy={mutation.isPending}
             error={mutation.error ? problemMessageOf(mutation.error, t) : null}
             onClose={() => setPreviewOpen(false)}
-            onConfirm={(preview) =>
-              patch({
-                send_crm_updates: true,
-                expected_link_id: preview.link_id,
-                expected_version: preview.version,
-              })
-            }
+            onConfirm={(preview) => patch(enablePostsFrom(preview))}
           />
         )}
         <ChannelDeliveryRecovery

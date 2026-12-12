@@ -122,3 +122,54 @@ export const RelinkedDark: Story = {
   ...Relinked,
   globals: { theme: "dark" },
 };
+
+// A new link with posts off keeps the shortcut to its posting review.
+export const LinkedPostsOff: Story = {
+  render: stateStory({
+    state: "linked",
+    link: { ...link, send_crm_updates: false },
+  }),
+};
+
+// Linking answers a link with posts off, which opens its posting review.
+export const LinkEndsInPostingReview: Story = {
+  render: () => {
+    let answer: unknown = { state: "none" };
+    const linked = { ...link, send_crm_updates: false };
+    installFetchStub({
+      [`GET /channel-links/deal/${DEAL_ID}`]: () => jsonResponse(answer),
+      [`POST /channel-links/deal/${DEAL_ID}`]: () => {
+        answer = { state: "linked", link: linked };
+        return jsonResponse(answer);
+      },
+      [`GET /channel-links/deal/${DEAL_ID}/channels`]: () =>
+        jsonResponse({
+          channels: [{ slug: "deal-acme-renewal", name: "deal-acme-renewal" }],
+        }),
+      [`GET /channel-links/deal/${DEAL_ID}/delivery-preview`]: () =>
+        jsonResponse({
+          link_id: linked.id,
+          version: 1,
+          provider: "dispact",
+          workspace: "Example",
+          channel_name: linked.channel_name,
+          audience: [
+            { id: "member-1", name: "Deal owner" },
+            { id: "member-2", name: "Sales engineer" },
+          ],
+          overview_text: "*Acme renewal* · Proposal · Close in March",
+          update_text: "",
+          pending_updates: 0,
+          excluded_updates: 0,
+          verbosity: linked.verbosity,
+        }),
+      "GET /messenger/service": () =>
+        jsonResponse({ active_provider: "dispact", providers: ["dispact"] }),
+    });
+    return (
+      <StoryProviders>
+        <ChannelPanel recordType="deal" recordId={DEAL_ID} canEdit />
+      </StoryProviders>
+    );
+  },
+};

@@ -5,16 +5,22 @@ package database
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // commitBudget bounds a COMMIT or ROLLBACK that runs past a caller context with
 // no later deadline of its own. It is a ceiling on a stuck database.
 const commitBudget = 10 * time.Second
+
+// ErrCommitOutcomeUnknown marks a COMMIT the server never answered, so its
+// write may have landed. Cleanup that assumes a rollback must not run on it.
+var ErrCommitOutcomeUnknown = errors.New("pg: commit: the outcome is unknown")
 
 type commitDeadlineKey struct{}
 
@@ -56,7 +62,17 @@ func commitWhileAnswerable(ctx context.Context, tx pgx.Tx) error {
 	}
 	finish, cancel := finishContext(ctx, time.Now())
 	defer cancel()
-	return tx.Commit(finish)
+	return commitFailure(tx.Commit(finish))
+}
+
+// commitFailure marks a failed COMMIT the server did not refuse. A refusal
+// (an error from the server, or a transaction already aborted) rolled back.
+func commitFailure(err error) error {
+	var refused *pgconn.PgError
+	if err == nil || errors.As(err, &refused) || errors.Is(err, pgx.ErrTxCommitRollback) {
+		return err
+	}
+	return fmt.Errorf("%w: %w", ErrCommitOutcomeUnknown, err)
 }
 
 // rollbackDetached rolls back on the finishing context. A rollback on an ended

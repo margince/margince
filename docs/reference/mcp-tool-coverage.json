@@ -87,10 +87,10 @@
       "cases_with_a_committed_run": 88,
       "cases_that_reached_their_bar": 84,
       "cases_below_their_bar": 4,
-      "cases_measured_on_an_earlier_listing": 88,
-      "runs": 181,
+      "cases_measured_on_an_earlier_listing": 73,
+      "runs": 183,
       "passed": 171,
-      "reliability": 0.9447513812154696,
+      "reliability": 0.9344262295081968,
       "cases_below_their_bar_named": [
         "case103_stop_telling_me",
         "case107_tidy_up_the_room",
@@ -99,9 +99,9 @@
       ],
       "route": "Codex CLI",
       "self_judged": false,
-      "calls_per_case": "9 over 88",
+      "calls_per_case": "8.75 over 88",
       "slow_cases": [],
-      "median_calls_per_case": "9",
+      "median_calls_per_case": "8.75",
       "median_turns_per_case": "-",
       "median_refused_per_case": "2",
       "median_retries_per_case": "2"
@@ -2197,26 +2197,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 9.5,
+              "median": 11,
               "min": 8,
-              "max": 11
+              "max": 14
             },
             "turns": null,
             "refused": {
-              "median": 2,
+              "median": 3.5,
               "min": 2,
-              "max": 2
+              "max": 5
             },
             "retries": {
-              "median": 2,
+              "median": 3.5,
               "min": 2,
-              "max": 2
+              "max": 5
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -2662,35 +2658,31 @@
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
-          "runs": 2,
+          "runs": 3,
           "passed": 2,
           "pass_at": 2,
           "held": true,
           "driver": "gpt:cli",
           "search": "semantic",
           "efficiency": {
-            "runs": 2,
+            "runs": 3,
             "calls": {
-              "median": 4,
+              "median": 5,
               "min": 4,
-              "max": 4
+              "max": 7
             },
             "turns": null,
             "refused": {
-              "median": 2,
+              "median": 3,
               "min": 2,
-              "max": 2
+              "max": 4
             },
             "retries": {
-              "median": 1,
+              "median": 2,
               "min": 1,
-              "max": 1
+              "max": 3
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -3490,26 +3482,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 12.5,
+              "median": 13,
               "min": 12,
-              "max": 13
+              "max": 14
             },
             "turns": null,
             "refused": {
               "median": 3.5,
-              "min": 2,
-              "max": 5
+              "min": 3,
+              "max": 4
             },
             "retries": {
               "median": 3.5,
-              "min": 2,
-              "max": 5
+              "min": 3,
+              "max": 4
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -3622,11 +3610,7 @@
               "min": 0,
               "max": 0
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -4831,25 +4815,21 @@
             "runs": 2,
             "calls": {
               "median": 8,
-              "min": 8,
-              "max": 8
+              "min": 7,
+              "max": 9
             },
             "turns": null,
             "refused": {
-              "median": 3,
-              "min": 3,
+              "median": 2.5,
+              "min": 2,
               "max": 3
             },
             "retries": {
-              "median": 2,
+              "median": 2.5,
               "min": 2,
-              "max": 2
+              "max": 3
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -4950,26 +4930,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 9,
+              "median": 8.5,
               "min": 8,
-              "max": 10
+              "max": 9
             },
             "turns": null,
             "refused": {
-              "median": 2,
+              "median": 1.5,
               "min": 1,
-              "max": 3
+              "max": 2
             },
             "retries": {
-              "median": 2,
+              "median": 1.5,
               "min": 1,
-              "max": 3
+              "max": 2
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -5069,26 +5045,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 5.5,
-              "min": 5,
-              "max": 6
+              "median": 6.5,
+              "min": 6,
+              "max": 7
             },
             "turns": null,
             "refused": {
+              "median": 3,
+              "min": 3,
+              "max": 3
+            },
+            "retries": {
               "median": 2,
               "min": 2,
               "max": 2
-            },
-            "retries": {
-              "median": 1,
-              "min": 1,
-              "max": 1
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -5188,26 +5160,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 22.5,
-              "min": 8,
-              "max": 37
+              "median": 9,
+              "min": 6,
+              "max": 12
             },
             "turns": null,
             "refused": {
-              "median": 4,
+              "median": 3.5,
               "min": 2,
-              "max": 6
+              "max": 5
             },
             "retries": {
-              "median": 4,
+              "median": 3,
               "min": 2,
-              "max": 6
+              "max": 4
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -5307,26 +5275,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 7.5,
+              "median": 5.5,
               "min": 5,
-              "max": 10
+              "max": 6
             },
             "turns": null,
             "refused": {
-              "median": 3,
+              "median": 1.5,
               "min": 1,
-              "max": 5
+              "max": 2
             },
             "retries": {
-              "median": 3,
+              "median": 1.5,
               "min": 1,
-              "max": 5
+              "max": 2
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -9023,26 +8987,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 11,
-              "min": 7,
-              "max": 15
+              "median": 13.5,
+              "min": 10,
+              "max": 17
             },
             "turns": null,
             "refused": {
-              "median": 3,
-              "min": 3,
-              "max": 3
-            },
-            "retries": {
               "median": 2.5,
               "min": 2,
               "max": 3
+            },
+            "retries": {
+              "median": 2,
+              "min": 1,
+              "max": 3
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -9372,9 +9332,9 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 2,
+              "median": 2.5,
               "min": 2,
-              "max": 2
+              "max": 3
             },
             "turns": null,
             "refused": {
@@ -9387,11 +9347,7 @@
               "min": 1,
               "max": 1
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -9723,26 +9679,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 7.5,
+              "median": 6.5,
               "min": 5,
-              "max": 10
+              "max": 8
             },
             "turns": null,
             "refused": {
-              "median": 2,
+              "median": 1.5,
               "min": 1,
-              "max": 3
+              "max": 2
             },
             "retries": {
-              "median": 2,
+              "median": 1.5,
               "min": 1,
-              "max": 3
+              "max": 2
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -9948,35 +9900,31 @@
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
-          "runs": 2,
+          "runs": 3,
           "passed": 2,
           "pass_at": 2,
           "held": true,
           "driver": "gpt:cli",
           "search": "semantic",
           "efficiency": {
-            "runs": 2,
+            "runs": 3,
             "calls": {
-              "median": 10,
-              "min": 8,
-              "max": 12
+              "median": 9,
+              "min": 7,
+              "max": 10
             },
             "turns": null,
             "refused": {
-              "median": 2.5,
+              "median": 2,
               "min": 2,
               "max": 3
             },
             "retries": {
-              "median": 1.5,
+              "median": 1,
               "min": 1,
               "max": 2
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -10650,26 +10598,22 @@
           "efficiency": {
             "runs": 2,
             "calls": {
-              "median": 19.5,
-              "min": 18,
-              "max": 21
+              "median": 21.5,
+              "min": 19,
+              "max": 24
             },
             "turns": null,
             "refused": {
+              "median": 7.5,
+              "min": 5,
+              "max": 10
+            },
+            "retries": {
               "median": 6.5,
               "min": 5,
               "max": 8
-            },
-            "retries": {
-              "median": 4.5,
-              "min": 3,
-              "max": 6
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -10768,25 +10712,21 @@
             "runs": 2,
             "calls": {
               "median": 18,
-              "min": 15,
-              "max": 21
+              "min": 18,
+              "max": 18
             },
             "turns": null,
             "refused": {
               "median": 7,
-              "min": 5,
-              "max": 9
+              "min": 6,
+              "max": 8
             },
             "retries": {
               "median": 6.5,
-              "min": 5,
-              "max": 8
+              "min": 6,
+              "max": 7
             }
-          },
-          "measured_on_an_earlier_listing": [
-            "tool copy",
-            "server instructions and resources"
-          ]
+          }
         }
       ]
     },
@@ -12466,6 +12406,7 @@
         "case5_before_the_meeting",
         "case59_file_it_on_the_meeting_and_the_contract",
         "case6_ask_the_company",
+        "case70_clear_my_notices",
         "case76_she_said_yes_at_the_fair",
         "case77_record_her_yes",
         "case78_she_asked_us_to_stop",
@@ -13106,7 +13047,6 @@
         "case59_file_it_on_the_meeting_and_the_contract",
         "case63_is_she_already_here",
         "case65_clear_out_the_dead_deals",
-        "case77_record_her_yes",
         "case91_add_a_review_stage",
         "case94_a_field_for_the_region",
         "case99_they_raised_money"
@@ -13907,6 +13847,7 @@
       ],
       "called_in_held_runs": [
         "case105_what_changed_there",
+        "case108_ask_sofia_for_an_intro",
         "case118_is_the_crane_job_at_risk",
         "case120_what_the_pump_customer_wants",
         "case22_can_i_trust_the_numbers",

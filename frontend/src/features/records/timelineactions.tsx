@@ -32,8 +32,10 @@ import { fileListKeys } from "../../lib/attachmentkeys";
 import { useMessageAudience } from "../../lib/audienceservice";
 import { useCanWriteRecord } from "../../lib/capability";
 import { captureReviewTarget } from "../../lib/capturereview";
+import { useChannelReply, useHostedRelink } from "../../lib/channelreply";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
+import type { RelinkKind } from "../../lib/recordtargets";
 import { navigate, routeHash } from "../../lib/router";
 import { hashWithParams } from "../../lib/urlstate";
 import { useCoarsePointer, usePhoneViewport } from "../../lib/viewport";
@@ -44,15 +46,6 @@ import {
   messageAudienceChoices,
   useAudienceCandidates,
 } from "../lists/audiencemembers";
-// Reply and Relink stay in compose.tsx for now: they are the composer's own
-// verbs, and moving them too would make a behaviour-preserving extraction into
-// a much larger diff. What moved here is the cluster and the two audience
-// controls, which are about reading a message rather than writing one.
-import {
-  ChannelReplyAction,
-  type RelinkKind,
-  RelinkModal,
-} from "../mail/compose";
 import { ActivityFilesAction, ThreadAudienceAction } from "./activityfiles";
 import { audienceWords } from "./audiencewords";
 import {
@@ -93,6 +86,9 @@ export function RowAnswerActions({
   extra,
 }: RowVerbProps) {
   const t = useT();
+  // The shell hosts the composer's verbs, so a timeline draws Reply and File
+  // under without loading mail.
+  const channelReply = useChannelReply();
   return (
     <>
       {activity.kind === "task" && activity.content_state !== "withheld" && (
@@ -104,19 +100,19 @@ export function RowAnswerActions({
           taskRefreshKeys={taskWriteKeys(entityType, entityId)}
         />
       )}
-      <ChannelReplyAction
-        activityId={activity.id}
-        kind={activity.kind}
-        emailTarget={activity.email_target}
-        channelProvider={activity.channel_provider ?? undefined}
-        entityType={entityType}
-        entityId={entityId}
-        contactId={contactId}
-        contact={contact}
-        contentWithheld={activity.content_state === "withheld"}
-        invitation={activity.email_summary?.calendar_invitation}
-        businessReply={activity.business_reply}
-      />
+      {channelReply?.({
+        activityId: activity.id,
+        kind: activity.kind,
+        emailTarget: activity.email_target,
+        channelProvider: activity.channel_provider ?? undefined,
+        entityType,
+        entityId,
+        contactId,
+        contact,
+        contentWithheld: activity.content_state === "withheld",
+        invitation: activity.email_summary?.calendar_invitation,
+        businessReply: activity.business_reply,
+      })}
       {activity.invitation_status && activity.content_state !== "withheld" && (
         <Button
           onClick={() =>
@@ -254,6 +250,8 @@ function RelinkAction({
   const t = useT();
   const [open, setOpen] = useState(false);
   const writable = useCanWriteRecord("activity", activity);
+  const relink = useHostedRelink();
+  if (!relink) return null;
   return (
     <>
       <Button
@@ -263,15 +261,15 @@ function RelinkAction({
       >
         {t("email.fileUnder")}
       </Button>
-      <RelinkModal
-        activityId={activity.id}
-        activityVersion={activity.version}
-        threadKey={activity.thread_key}
-        entityType={entityType}
-        entityId={entityId}
-        open={open}
-        onClose={() => setOpen(false)}
-      />
+      {relink({
+        activityId: activity.id,
+        activityVersion: activity.version,
+        threadKey: activity.thread_key,
+        entityType,
+        entityId,
+        open,
+        onClose: () => setOpen(false),
+      })}
     </>
   );
 }

@@ -189,8 +189,10 @@ func TestNativeOutboundReadsTheCompleteBodyAndRechecksItBeforeDelivery(t *testin
 				return
 			}
 			if change != "unchanged" {
-				if err == nil || len(posts) != 1 {
-					t.Fatalf("changed source/audience leaked a stale summary: err=%v posts=%v", err, posts)
+				// A changed source fails the flush for a retry; an audience
+				// waiting for review ends it, since only a member clears it.
+				if (err == nil) != (change == "channel audience changed") || len(posts) != 1 {
+					t.Fatalf("changed source/audience leaked a stale summary or ended wrongly: err=%v posts=%v", err, posts)
 				}
 				return
 			}
