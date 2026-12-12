@@ -823,10 +823,10 @@ describe("log activity from a 360", () => {
 // Details is the rich editor, sized as a field in the drawer and on the card
 // alike. A transcript is never formatted, because a citation points at its lines.
 describe("the Details field", () => {
-  it("is a rich editor sized as a field, not filling the drawer", () => {
+  it("is a rich editor sized as a field, not filling the drawer", async () => {
     stubApi({});
     render(<LogActivityAction entityType="deal" entityId="d1" openOnMount />);
-    const details = screen.getByRole("textbox", { name: "Details" });
+    const details = await screen.findByRole("textbox", { name: "Details" });
 
     expect(details.getAttribute("contenteditable")).toBe("true");
     expect(details.closest(".richtext")?.classList).not.toContain("is-filling");

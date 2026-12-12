@@ -9,13 +9,10 @@ import {
  * The walk through the new Home and its Worklist drawer (#14857).
  *
  * Each step is one function over a page and an adapter. The reference run
- * (home-reference.spec.ts) drives the click dummy in e2e/reference; a product
- * run supplies its own adapter and runs the same steps, so the product is held
- * to what the dummy shows. "Look" steps write screenshots for a person to
- * compare side by side and assert only the words; "behaviour" steps assert.
- *
- * The dummy shows Friday 11 December at 10:12. The data is in
- * e2e/reference/home-reference.data.ts.
+ * (home-reference.spec.ts) drives the click dummy in e2e/reference. A product
+ * run supplies its own adapter and runs the same steps. "Look" steps write
+ * screenshots to compare side by side and assert only the words. "Behaviour"
+ * steps assert. The dummy shows Friday 11 December at 10:12.
  */
 
 /** How a run finds the parts of Home. The steps never use a selector of their own. */
@@ -32,7 +29,7 @@ export interface HomeWalkAdapter {
   sectionMeta(page: Page, name: HomeSection): Locator;
   /** Every row a section shows, in order. */
   rows(section: Locator): Locator;
-  /** The row whose title is exactly this. */
+  /** The row whose title is this text in full. */
   row(page: Page, title: string): Locator;
   /** The row's own action buttons. A quiet row has none. */
   rowActions(row: Locator): Locator;

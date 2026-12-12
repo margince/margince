@@ -13,7 +13,7 @@ import { ListChecks } from "lucide-react";
 import { type ReactNode, Suspense, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { LazyMeetingBriefDrawer } from "../../components/meetingbrief/lazy";
+import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { useTaskUpdate } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -24,7 +24,21 @@ import { refreshSuggestedMoves, useCurrentMove } from "../../lib/currentmove";
 import { useOpenEmail } from "../../lib/openemail";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { LazyOpenEmailDrawer } from "../mail/openemaildrawer.lazy";
+
+// The two drawers load the first time a move opens one.
+const MeetingBriefDrawer = lazyWhenAsked(
+  async () => ({
+    default: (await import("../../components/meetingbrief/drawer"))
+      .MeetingBriefDrawer,
+  }),
+  (props) => props.open,
+);
+const OpenEmailDrawer = lazyWhenAsked(
+  async () => ({
+    default: (await import("../mail/openemaildrawer")).OpenEmailDrawer,
+  }),
+  (props) => Boolean(props.activityId),
+);
 
 // The task modal and the composer load when a move opens them, not with the row.
 function Quiet({ children }: Readonly<{ children: ReactNode }>) {
@@ -280,13 +294,13 @@ export function MoveButton({
             {t("deal360.openBrief")}
           </Button>
           <ErrorLine error={openBrief.error} />
-          <LazyMeetingBriefDrawer
+          <MeetingBriefDrawer
             activityId={briefId ?? activityId}
             open={briefId !== null}
             onClose={() => setBriefId(null)}
             onOpenEmail={setOpenEmail}
           />
-          <LazyOpenEmailDrawer
+          <OpenEmailDrawer
             activityId={openEmail}
             zone={zone}
             onClose={() => setOpenEmail(null)}

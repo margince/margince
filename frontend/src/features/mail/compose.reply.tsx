@@ -190,14 +190,11 @@ function ReplyAction({
         <Suspense fallback={null}>
           <ComposeModal
             key={reply.seq}
-            // No anchor when the content is withheld, which is what makes the
-            // dialog match the button. `Write email` is an ACCOUNT-STARTED send
-            // — ComposeModal's own word for one with no prior message to anchor
-            // to — and handing it the withheld activity made it behave like a
-            // reply that could not read what it was replying to: `THIS
-            // CONVERSATION` re-rendered the row the reader had just been told
-            // was not theirs, above a To field useReplyRecipient could resolve
-            // nobody into.
+            // No anchor when the content is withheld, so the dialog matches the
+            // button. `Write email` is an account-started send with no prior
+            // message to anchor to. Given the withheld activity, it acted as a
+            // reply that could not read its original. It showed the row the
+            // reader was told was not theirs.
             {...composerRecord({
               activityId: withheld ? undefined : activityId,
               entityType,
@@ -206,20 +203,15 @@ function ReplyAction({
               company,
             })}
             // `email`, not the withheld row's own kind. ComposeModal reads
-            // `message` as a CHANNEL reply and posts to send-message, which
-            // needs the conversation it answers — and the anchor is exactly
-            // what is withheld here. Passing the original kind left the
-            // button's own Send throwing "a channel reply needs the
-            // conversation it answers": the dialog opened and could not send.
-            //
-            // Email is not a fallback, it is what the button says. `Write
-            // email` is an account-started send, the same shape the composer
-            // uses when there is no prior message at all.
+            // `message` as a channel reply and posts to send-message, which
+            // needs the conversation it answers. That anchor is withheld here.
+            // The original kind made Send throw "a channel reply needs the
+            // conversation it answers". Email is what the button says.
             kind={withheld || company ? "email" : kind}
-            // WHY THIS ONE IS BEING ANSWERED, where the caller knows. The drawer
-            // reads the thread for itself; what it cannot read is the judgement
-            // that put this message in front of a rep, and that judgement is what
-            // the steer field is for.
+            // Why this one is being answered, where the caller knows. The drawer
+            // reads the thread itself. It cannot read the judgement that put
+            // this message in front of a rep, which is what the steer field
+            // is for.
             intent={proposed?.intent}
             draftOnOpen={proposed !== undefined}
             open={reply.open}

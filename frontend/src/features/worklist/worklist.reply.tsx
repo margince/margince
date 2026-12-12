@@ -23,9 +23,13 @@ import { intentAbout } from "../../lib/compose.intent";
 import { RELINK_KINDS, type RelinkKind } from "../../lib/recordtargets";
 import { useViewerZone } from "../../lib/viewerzone";
 import { partyName, phrasedReasons, reasonText } from "../../lib/worklistcopy";
-import { ChannelReplyAction } from "../mail/compose.reply";
 
 // The composer loads when the reader asks for the follow-up, not with the row.
+// The Reply control loads on its own, a small module that holds the composer
+// back until the reader presses it.
+const ChannelReplyAction = lazy(async () => ({
+  default: (await import("../mail/compose")).ChannelReplyAction,
+}));
 const ComposeModal = lazy(async () => ({
   default: (await import("../mail/compose")).ComposeModal,
 }));
@@ -136,22 +140,24 @@ export function WaitingReply({
     );
   }
   return (
-    <ChannelReplyAction
-      activityId={message}
-      kind="email"
-      entityType={to.type}
-      entityId={to.id}
-      invitation={item.email_summary?.calendar_invitation}
-      prepared={prepared}
-      // `worklistKey`, not `[worklistKey]`. The key IS the segment array, so
-      // wrapping it once more asks for a query whose first segment is itself
-      // an array — which nothing in the cache is, so the invalidation matched
-      // nothing and the row a rep had just answered stayed in the waiting
-      // lane until they reloaded the page.
-      onSent={() =>
-        void queryClient.invalidateQueries({ queryKey: worklistKey })
-      }
-    />
+    <Suspense fallback={null}>
+      <ChannelReplyAction
+        activityId={message}
+        kind="email"
+        entityType={to.type}
+        entityId={to.id}
+        invitation={item.email_summary?.calendar_invitation}
+        prepared={prepared}
+        // `worklistKey`, not `[worklistKey]`. The key is the segment array.
+        // Wrapping it once more asks for a query whose first segment is an
+        // array, which nothing in the cache is. The invalidation then matched
+        // nothing, and the answered row stayed in the waiting lane until a
+        // reload.
+        onSent={() =>
+          void queryClient.invalidateQueries({ queryKey: worklistKey })
+        }
+      />
+    </Suspense>
   );
 }
 

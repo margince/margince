@@ -12,9 +12,9 @@ import type { Locale, Translator } from "../../i18n";
 
 // When somebody last wrote, or that nobody has.
 //
-// "Never" is a reading rather than a gap: a customer nobody has ever answered
-// is the strongest case on the page for answering now, and an em dash would
-// leave the reader to guess whether the fact was missing or the silence real.
+// "Never" is a reading, not a gap. A customer nobody has answered is the
+// strongest case on the page for answering now. A dash would leave the reader
+// to guess whether the fact was missing or the silence real.
 // A contact's pair counts only what this reader can open (last_touch_basis).
 function spoken(
   at: string | null | undefined,
@@ -58,15 +58,11 @@ const TOUCH_TERMS = {
 } as const satisfies Record<TouchHolder, readonly [string, string]>;
 
 /**
- * When they last wrote and when we did, as the two facts every surface that
- * answers a row prints — the pane beside the queue, the Brief's row in hand
- * and every queue row — so one relationship is never described two ways.
- * Spelled once here, beside the read that first carried them.
+ * When they last wrote and when we did. Every surface that answers a row prints
+ * it the same, so one relationship is never described two ways.
  *
- * NOTHING when the moments were withheld: a reader without the activity grant
- * is not told "Never", which is a claim about the relationship the server
- * declined to make. The caller passes nothing then, and a missing pair printed
- * as "Never" would be the wrong fact rather than no fact.
+ * Nothing when the moments were withheld. A reader without the activity grant
+ * is not told "Never". A missing pair printed that way would be a wrong fact.
  */
 export function lastTouch(
   touch: HeldTouch | undefined,

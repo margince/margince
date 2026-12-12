@@ -1,7 +1,7 @@
 /**
  * The data the Home click dummy shows (#14857), as data. The product run of the
  * Home walk (e2e/homewalk.ts) needs the new Home read (#14861) to answer with
- * these buyers, deals, leads and other work, so the same steps find the same
+ * these buyers, deals, leads and other work. Then the same steps find the same
  * rows. #14862 turns this list into the mock API's answer once the read's shape
  * exists. Every name, company, amount and number is invented.
  *

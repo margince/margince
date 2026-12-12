@@ -420,8 +420,8 @@ describe("Add task writes only tasks", () => {
     expect(
       within(drawer).getByRole("heading", { name: "Add task" }),
     ).toBeTruthy();
+    const due = await within(drawer).findByLabelText("Due date");
     expect(within(drawer).queryByLabelText(en["log.kind"])).toBeNull();
-    const due = within(drawer).getByLabelText("Due date");
     await user.clear(due);
     const year = new Date().getFullYear() + 1;
     await user.type(due, `16/03/${year}`);
@@ -449,7 +449,7 @@ describe("Add task writes only tasks", () => {
       await screen.findByRole("button", { name: en["log.title"] }),
     );
     const drawer = await screen.findByRole("dialog");
-    expect(within(drawer).getByLabelText(en["log.kind"])).toBeTruthy();
+    expect(await within(drawer).findByLabelText(en["log.kind"])).toBeTruthy();
     expect(within(drawer).getByText(en["log.dateHint"])).toBeTruthy();
     expect(
       within(drawer).getByRole("button", { name: en["log.save"] }),

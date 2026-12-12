@@ -3,10 +3,10 @@ import { type HomeWalkAdapter, homeWalk } from "./homewalk";
 
 /**
  * The Home walk (#14857) against the click dummy in e2e/reference. The dummy is
- * a file with no server, so this spec opens it by its file URL and needs
- * neither the preview build nor the mock API. It blocks the font host: the
- * dummy loads its fonts from a third party, the product never does, and no
- * assertion depends on them.
+ * a file with no server. This spec opens it by its file URL and needs neither
+ * the preview build nor the mock API. It blocks the font host. The dummy loads
+ * its fonts from a third party and the product never does. No assertion
+ * depends on them.
  *
  * A product run of the same steps supplies its own adapter (#14862).
  */

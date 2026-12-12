@@ -3,12 +3,9 @@
 
 import { type ReactNode, Suspense, useRef, useState } from "react";
 import { ConversationSuggestionRows } from "../../components/conversationsuggestions";
+import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { MeetingOutcome } from "../../components/meetingoutcome";
-import {
-  useAutomationRetry,
-  useClaimSettle,
-  useTaskDone,
-} from "../../components/taskactions";
+import { useClaimSettle, useTaskDone } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
@@ -37,6 +34,7 @@ import {
 import { MeetingReadyVerb, needsReadiness } from "./worklist.ready";
 import { RowTaskReminder } from "./worklist.reminder";
 import { repliedMessage, replyTarget, WaitingReply } from "./worklist.reply";
+import { AutomationRetry } from "./worklist.row.retry";
 import { answerBelow } from "./worklist.suggestion";
 
 /**
@@ -309,9 +307,10 @@ const loadApproval = () => import("../automations/approvaldrawer");
 const ApprovalDecision = lazy(async () => ({
   default: (await loadApproval()).ApprovalDecision,
 }));
-const ApprovalDecisionDrawer = lazy(async () => ({
-  default: (await loadApproval()).ApprovalDecisionDrawer,
-}));
+const ApprovalDecisionDrawer = lazyWhenAsked(
+  async () => ({ default: (await loadApproval()).ApprovalDecisionDrawer }),
+  (props) => props.open,
+);
 const ApprovalProposalPreview = lazy(async () => ({
   default: (await loadApproval()).ApprovalProposalPreview,
 }));
@@ -365,9 +364,6 @@ export function inlineDecision(item: WorklistItem): ReactNode {
 function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  // Mounted from the first open on, so closing it plays the drawer's exit.
-  const [asked, setAsked] = useState(false);
-  if (open && !asked) setAsked(true);
   const opener = useRef<HTMLButtonElement>(null);
   return (
     // A test id, not a class: which rows offer a decision is what a
@@ -381,16 +377,12 @@ function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
       >
         {t("worklist.verb.decide")}
       </Button>
-      {asked && (
-        <Suspense fallback={null}>
-          <ApprovalDecisionDrawer
-            approvalId={item.id}
-            open={open}
-            onClose={() => setOpen(false)}
-            returnFocusTo={() => opener.current}
-          />
-        </Suspense>
-      )}
+      <ApprovalDecisionDrawer
+        approvalId={item.id}
+        open={open}
+        onClose={() => setOpen(false)}
+        returnFocusTo={() => opener.current}
+      />
     </div>
   );
 }
@@ -418,62 +410,6 @@ function TaskComplete({
       {t(inquiry ? "inquiry.markHandled" : "tasks.complete")}
     </Button>
   );
-}
-
-// Running a failed rule again, from the row that reported it.
-//
-// The answer is more than success or failure. The server may refuse with a
-// reason: the firing was stopped, the rule is not cleared to repeat, or the
-// event behind it is gone. The reader needs each said in words. A refusal is a
-// normal response, read from the resolved value, not guessed at on an error path.
-function AutomationRetry({ id }: Readonly<{ id: string }>) {
-  const t = useT();
-  const toast = useToast();
-  const retry = useAutomationRetry([worklistKey]);
-  return (
-    <Button
-      pending={retry.isPending}
-      onClick={() =>
-        retry.mutate(id, {
-          onSuccess: (result) =>
-            toast.show(
-              result?.retried === true
-                ? t("worklist.verb.retryStarted")
-                : t(refusalMessage(result?.refusal)),
-              // `info` and not `success`: an accepted retry has started, not
-              // finished, and the work is still in flight.
-              { tone: result?.retried === true ? "info" : "danger" },
-            ),
-          // A rejected retry leaves the button idle with nothing on screen to
-          // say so, which looks like a click that did nothing.
-          onError: () =>
-            toast.show(t("worklist.verb.retryFailed"), { tone: "danger" }),
-        })
-      }
-    >
-      {t("worklist.verb.retry")}
-    </Button>
-  );
-}
-
-// The reason a retry was declined, in the reader's words. An unknown refusal
-// falls back to the generic failure, not a raw enum. A value this build cannot
-// word is still a thing that did not happen.
-function refusalMessage(
-  refusal: string | undefined,
-): Parameters<ReturnType<typeof useT>>[0] {
-  switch (refusal) {
-    case "not_failed":
-      return "worklist.verb.retryRefusedNotFailed";
-    case "repeats_its_effect":
-      return "worklist.verb.retryRefusedRepeats";
-    case "trigger_event_unavailable":
-      return "worklist.verb.retryRefusedEventGone";
-    case "passport_revoked":
-      return "worklist.verb.retryRefusedPassportRevoked";
-    default:
-      return "worklist.verb.retryFailed";
-  }
 }
 
 // How a meeting went is recorded by `MeetingOutcome` in
