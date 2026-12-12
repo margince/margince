@@ -133,7 +133,12 @@ type facts struct {
 	// coverageRisks are the coverage findings read with the seats; empty when
 	// the reader may not read the stakeholder edge, as seats are.
 	coverageRisks []CoverageRisk
+	// focus, when set, is the one obligation the move must act on.
+	focus *focus
 }
+
+// focusAllows reports whether the move may rest on this kind of obligation.
+func focusAllows(f facts, kind SourceKind) bool { return f.focus == nil || f.focus.Kind == kind }
 
 // Get returns the deal's status card, writing it when no current one is
 // cached. A refresh forces the rewrite: the reader asking for a second

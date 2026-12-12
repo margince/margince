@@ -77,6 +77,10 @@ type OpenTask struct {
 	About        []TaskAbout
 	// Version is the task row's, which a write to the task names.
 	Version int64
+	// SourceSystem and SourceActivityID say what the task was filed from. A
+	// reminder for a buyer's mail request has the mail as its source.
+	SourceSystem     string
+	SourceActivityID *ids.UUID
 }
 
 // ListOpenTasksInput narrows one sweep. Every field is optional except the
@@ -106,6 +110,12 @@ type ListOpenTasksInput struct {
 	// minted is nobody's commitment; a caller that lists open work leaves it
 	// false, because the reminder is still real work.
 	ExcludeSystemMinted bool
+	// KeepSourceSystem keeps the system-minted tasks of this source when
+	// ExcludeSystemMinted drops the rest.
+	KeepSourceSystem string
+	// AssignedToDealOwner, in a per-deal read, keeps the tasks assigned to the
+	// deal's owner or to nobody.
+	AssignedToDealOwner bool
 	// MostRecentlySlippedFirst orders the overdue promises by the deadline
 	// that passed LAST rather than by the earliest deadline.
 	//
@@ -299,7 +309,11 @@ func openTasksFilter(ctx context.Context, in ListOpenTasksInput, identities stri
 		where = append(where, sprintf("a.assignee_id = $%d", arg(*in.AssigneeID)))
 	}
 	if in.ExcludeSystemMinted {
-		where = append(where, "NOT "+SystemMintedExpr("a"))
+		keep := "NOT " + SystemMintedExpr("a")
+		if in.KeepSourceSystem != "" {
+			keep = "(" + keep + sprintf(" OR a.source_system = $%d)", arg(in.KeepSourceSystem))
+		}
+		where = append(where, keep)
 	}
 	if in.WithinProjectID != nil {
 		where = append(where, ActivityWithinProject(arg(*in.WithinProjectID)))
@@ -370,7 +384,7 @@ func attachTaskAbout(ctx context.Context, tx pgx.Tx, tasks []OpenTask) error {
 
 func scanOpenTask(row pgx.CollectableRow) (OpenTask, error) {
 	var t OpenTask
-	err := row.Scan(&t.ID, &t.Subject, &t.DueAt, &t.DueHasTime, &t.AssigneeID, &t.AssigneeName, &t.CreatedAt, &t.DueIntent, &t.Version, &t.Overdue)
+	err := row.Scan(&t.ID, &t.Subject, &t.DueAt, &t.DueHasTime, &t.AssigneeID, &t.AssigneeName, &t.CreatedAt, &t.DueIntent, &t.Version, &t.Overdue, &t.SourceSystem, &t.SourceActivityID)
 	t.DueHasTime = t.DueHasTime && t.DueAt != nil
 	return t, err
 }
@@ -405,7 +419,8 @@ func joinAnd(terms []string) string {
 func openTaskColumns(moment, zoneSQL string) string {
 	return "a.id, coalesce(a.subject, ''), " + storekit.TaskDueSQL("a") +
 		", a.due_has_time, a.assignee_id, coalesce(u.display_name, ''), a.created_at, " + storekit.IntentWireSQL("a", "due") +
-		", a.version, " + storekit.TaskDueBeforeInSQL("a", moment, zoneSQL)
+		", a.version, " + storekit.TaskDueBeforeInSQL("a", moment, zoneSQL) +
+		", coalesce(a.source_system, ''), a.source_activity_id"
 }
 
 // openTasksMoment is the SQL for the instant a sweep judges lateness against:
