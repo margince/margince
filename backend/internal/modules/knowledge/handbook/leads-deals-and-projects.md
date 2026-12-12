@@ -169,7 +169,7 @@ To create a deal in Margince, open **Deals** in the sidebar and choose **New dea
 1. Enter a **Deal name** (required).
 2. Pick a **Currency** (required) and a **Stage** (required; only open stages are offered).
    The form opens on your base currency. Type a code or a name, such as "dong", to find another.
-3. You may add a **Value**, a **Company**, and a **Project** (offered once a company is chosen).
+3. You may fill **Total we bill over the whole contract**, **Company** and **Project** (offered once a company is chosen).
    You may also set the **Owner** (you by default), **Acquisition source**, partner details, **Expected close** and custom fields.
 4. Choose **Create**. If a required field is empty, Create says so under it and takes you to the first one.
 The currency is saved only when you also enter a value.
@@ -195,7 +195,7 @@ Also called: update an opportunity, rename a deal, change deal details.
 The **Total we bill over the whole contract** is our revenue before tax. For a referral, enter only our share. The client’s full cost can go in the description. **Work starts on** records the first day of the work. See [When billing is asked](deal-billing.md#when-does-margince-ask-for-a-deals-billing).
 
 To change a deal's value or currency, press **Edit** in the **Value** section of the deal's **Details** panel, change them and choose **Save**.
-Value and currency go together: a value with no currency is refused, and so is a currency with no value. Changing the currency keeps the figures as typed and converts nothing; empty **Value** on an open deal to remove its price.
+Value and currency go together: a value with no currency is refused, and so is a currency with no value. A new currency keeps the figures as typed and converts nothing; to remove an open deal's price, empty **Total we bill over the whole contract**.
 The recurring value may come from an accepted offer. Then the row reads **Expected ARR**, "comes from the accepted offer and is not edited here"; accepting another offer replaces it.
 Also called: change the amount, update deal size, switch to dollars.
 

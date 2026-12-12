@@ -48,7 +48,7 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
   it("carries the debounced search term into the next fetch", async () => {
     const { urls } = stubFetch(async () => emptyPage());
     render(<LeadsScreen />);
-    const search = await screen.findByPlaceholderText("Search");
+    const search = await screen.findByLabelText("Search");
 
     vi.useFakeTimers();
     try {
@@ -298,10 +298,8 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     );
     await user.click(screen.getByRole("button", { name: "Unassigned" }));
 
-    // Both dials in the same request, and not the New & unassigned view's
-    // request, which also asks unassigned=true and also sorts by arrival. An
-    // assertion satisfied by either one is satisfied by the wrong one, and
-    // stays green with the sort deleted.
+    // Both dials in the same request, and no status: an assertion that a
+    // narrower request also meets stays green with the sort deleted.
     await waitFor(() =>
       expect(
         urls.some(
@@ -314,10 +312,10 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     );
   });
 
-  it("the New & unassigned view composes both dimensions in one ask", async () => {
+  it("the New quick filter on the Unassigned view asks for both in one read", async () => {
     // Status is lifecycle and ownership is ownership: a New lead may already
-    // have an owner, and an older Contacted one may have none. The view that
-    // answers "new work nobody has picked up" has to say both.
+    // have an owner, and an older Contacted one may have none. "New work
+    // nobody has picked up" has to say both.
     const user = userEvent.setup();
     const { urls } = stubFetch(async () =>
       jsonResponse({
@@ -329,10 +327,9 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     await waitFor(() =>
       expect(screen.getByText("Jonas Petersen")).toBeTruthy(),
     );
+    await user.click(screen.getByRole("button", { name: "Unassigned" }));
     await user.click(
-      screen.getByRole("button", {
-        name: englishCopy["lead.viewNewUnassigned"],
-      }),
+      screen.getByRole("button", { name: englishCopy["lead.statusNew"] }),
     );
 
     await waitFor(() =>
@@ -693,7 +690,8 @@ describe("LeadsScreen — a lead archived at an open status", () => {
 });
 
 describe("LeadsScreen — the count line", () => {
-  it("counts one lead as a range with no noun", async () => {
+  // The list's noun is a plural, so one lead reads as one result, never "1 leads".
+  it("counts one lead as one result", async () => {
     stubFetch(async () =>
       jsonResponse({
         data: [lead],
@@ -703,7 +701,7 @@ describe("LeadsScreen — the count line", () => {
     const { container } = render(<LeadsScreen />);
     await waitFor(() =>
       expect(container.querySelector(".lt-count")).toHaveTextContent(
-        /^1-1 of 1/,
+        /^1 result$/,
       ),
     );
   });
@@ -767,14 +765,10 @@ describe("LeadsScreen — the one ownership dial (DM-VOCAB-OWN-1)", () => {
       expect(screen.getByText("Jonas Petersen")).toBeTruthy(),
     );
 
-    const owner = await screen.findByRole("group", { name: /Owner:/ });
-    const valueButton = within(owner)
-      .getAllByRole("button", { name: "You" })
-      .find((button) => button.hasAttribute("aria-expanded"));
-    if (!valueButton) throw new Error("owner value control is missing");
-    await user.click(valueButton);
-    // The value menu is drawn on the body, beside its segment, not in the row.
-    await user.click(screen.getByRole("radio", { name: "Unassigned" }));
+    // Mine states the owner, so the filter has no applied row: View reaches it.
+    expect(screen.queryByRole("group", { name: /Owner:/ })).toBeNull();
+    const owner = await openFilterValues(user, "Owner");
+    await user.click(within(owner).getByRole("radio", { name: "Unassigned" }));
 
     await waitFor(() =>
       expect(

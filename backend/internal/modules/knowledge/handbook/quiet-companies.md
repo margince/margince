@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/shared/kernel/dormancy backend/internal/compose/company360/dormancy.go backend/internal/modules/contacts/dormancysettings.go frontend/src/features/companies/companyactivity.ts -->
+<!-- describes: backend/internal/shared/kernel/dormancy backend/internal/compose/company360/dormancy.go backend/internal/modules/contacts/dormancysettings.go frontend/src/features/companies/companyactivity.ts frontend/src/features/companies/companysignal.ts backend/internal/modules/contacts/company_dormancy.go -->
 # Companies that have gone quiet
 
 Margince shows how long it has been since anything happened with a company, and suggests getting
@@ -25,7 +25,9 @@ Mail that a colleague holds as personal does not count. Neither does a message o
 marked as not about that deal. It still counts when it is also filed on the company or on one of
 its contacts.
 
-On **Companies**, the **Activity** filter lists the companies on one of these steps.
+On **Companies**, the **Activity** filter lists the companies on one of these steps. The
+**Signal** column there says "Quiet 64d" for a company that is **Dormant** or **Inactive**, by the
+same rule.
 
 An administrator can change the three days in the configuration, as
 `contacts.dormancy_days`. They must go up, such as 30, 60 and 90. The first day also ends **New**.

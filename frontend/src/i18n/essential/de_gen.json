@@ -2089,6 +2089,7 @@
   "filePreview.loading": "Datei wird geladen…",
   "filePreview.failedTitle": "Keine Vorschau für diese Datei",
   "filePreview.failed": "Lade die Datei herunter, um sie in einer anderen Anwendung zu öffnen.",
+  "list.moreViews": "Ansichten",
   "list.viewToggleOn": "An",
   "list.viewToggleOff": "Aus",
   "list.viewMenu": "Ansicht",

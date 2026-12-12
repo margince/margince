@@ -12,11 +12,18 @@ import type { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { type RequiredGrant, useCan } from "../lib/capability";
 import { routeHash, type Screen } from "../lib/router";
+import type { RowSignal } from "../lib/rowsignal";
 import { GLOBAL_DIALS, hashWithParams, useUrlParams } from "../lib/urlstate";
 import { useActionRefusal } from "../lib/writerefusal";
 import { OwnerName } from "./entityref";
-import { type ListState, useTagChips, type ViewSpec } from "./listquery";
+import {
+  type ListQuery,
+  type ListState,
+  useTagChips,
+  type ViewSpec,
+} from "./listquery";
 import { useOwnerChips } from "./ownerdials";
+import { RowSignalView } from "./rowsignal";
 
 type RowTag = components["schemas"]["RowTag"];
 
@@ -60,6 +67,7 @@ export function tagsColumn<Row extends TaggedRecord>(
   return {
     key: "tags",
     header: t("tags.columnHeader"),
+    holds: "tags",
     cell: (row) => <TagsCell tags={row.tags} />,
   };
 }
@@ -91,7 +99,23 @@ export function ownerColumn<Row extends OwnedRecord>(
     ),
     sort: "owner_id",
     holds: "colleague",
+    // Last to give way: who works a record matters more than when it began.
+    narrowHidden: 3,
   };
+}
+
+/**
+ * The Owner column, or none while every row has the same owner: the reader's
+ * own rows, or the unassigned queue. There each cell would say the same.
+ */
+export function ownerColumnUnlessOneOwner<Row extends OwnedRecord>(
+  t: Translate,
+  state: Readonly<{ query: ListQuery }>,
+  viewerId: string | undefined,
+): readonly ListColumn<Row>[] {
+  const { owner_id, unassigned } = state.query.filters;
+  const mine = viewerId !== undefined && owner_id === viewerId;
+  return mine || unassigned === "true" ? [] : [ownerColumn<Row>(t)];
 }
 
 /** The Created column, in the record zone, sortable by created_at. */
@@ -104,6 +128,7 @@ export function createdColumn<Row extends OwnedRecord>(
     key: "created",
     header: t("list.created"),
     holds: "date",
+    narrowHidden: 1,
     cell: (row) => (
       <span>
         {row.created_at ? listDay(row.created_at, locale, recordZone) : ABSENT}
@@ -146,6 +171,33 @@ export function lastActivityColumn<Row extends OwnedRecord>(
     holds: "date",
     cell: lastActivityCell<Row>(locale, recordZone),
     sort: "last_activity_at",
+  };
+}
+
+/**
+ * The column of a row's one live signal, which `decide` reads from the row.
+ * It takes the key of the column it replaced, so a reader's ticks still hold.
+ */
+export function signalColumn<Row>(
+  t: Translate,
+  recordZone: string,
+  decide: (row: Row, now: number, zone: string) => RowSignal | null,
+  column: Readonly<{ key: string; sort?: string; sortLabel?: string }>,
+): ListColumn<Row> {
+  return {
+    ...column,
+    header: t("list.signal"),
+    holds: "signal",
+    // The dash is returned bare, so a phone row can tell it and drop it.
+    cell: (row) => {
+      const now = Date.now();
+      const signal = decide(row, now, recordZone);
+      return signal ? (
+        <RowSignalView signal={signal} now={now} zone={recordZone} />
+      ) : (
+        <AbsentCell />
+      );
+    },
   };
 }
 

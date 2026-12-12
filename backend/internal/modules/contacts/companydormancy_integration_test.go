@@ -94,6 +94,23 @@ func TestTheDormancyFilterAgreesWithTheLadderOnEveryBoundaryDay(t *testing.T) {
 		}
 	}
 
+	// Each row states the rung the filter put it on, with no filter set.
+	rows, _, err := e.store.ListCompanies(owner, ListCompaniesInput{IDs: named})
+	if err != nil {
+		t.Fatalf("listing the companies: %v", err)
+	}
+	for _, row := range rows {
+		id := ids.UUID(row.Id)
+		var last *occurredday.Moment
+		if at := lastActivity[id]; at != nil {
+			last = &occurredday.Moment{At: *at}
+		}
+		want := dormancy.Default.ReadAccount(last, created[id], now, berlin).Rung
+		if row.Dormancy == nil || string(*row.Dormancy) != string(want) {
+			t.Errorf("company with last activity %v states rung %v, want %s", lastActivity[id], row.Dormancy, want)
+		}
+	}
+
 	if _, _, err := e.store.ListCompanies(owner, ListCompaniesInput{Dormancy: new("frozen")}); err == nil {
 		t.Error("an unknown rung was accepted, want a validation error")
 	}

@@ -55,6 +55,13 @@ export const Value: Story = {
   ),
 };
 
+// A list cell has no room for the marks, so it draws the number alone.
+export const ValueAlone: Story = {
+  render: () => (
+    <CallAction appearance="value" record={dana} number={DIALS} chats={false} />
+  ),
+};
+
 export const ValueWithTelegramOff: Story = {
   render: () => {
     installFetchStub({

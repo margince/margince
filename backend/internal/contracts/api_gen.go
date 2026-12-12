@@ -43924,6 +43924,13 @@ type Company struct {
 	DisplayName string           `json:"display_name"`
 	Domains     *[]CompanyDomain `json:"domains,omitempty"`
 
+	// Dormancy The account's rung on the dormancy ladder today, read from the stored `last_activity_at` by
+	// the window the `dormancy` filter of `listCompanies` uses, so a row and that filter always
+	// agree. Sent on the rows of a company list (`listCompanies`, and the tools that list
+	// companies), never on a single-company read. The company page reads
+	// `state_strip.dormancy`, which also counts a later message its reader may open.
+	Dormancy *DormancyRung `json:"dormancy,omitempty"`
+
 	// Email The company's general address, for example info@example.com. It never creates or matches a contact.
 	Email *openapi_types.Email `json:"email,omitempty"`
 
@@ -93710,6 +93717,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "domains")
 	}
 
+	if raw, found := object["dormancy"]; found {
+		err = json.Unmarshal(raw, &a.Dormancy)
+		if err != nil {
+			return fmt.Errorf("error reading 'dormancy': %w", err)
+		}
+		delete(object, "dormancy")
+	}
+
 	if raw, found := object["email"]; found {
 		err = json.Unmarshal(raw, &a.Email)
 		if err != nil {
@@ -94082,6 +94097,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["domains"], err = json.Marshal(a.Domains)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'domains': %w", err)
+		}
+	}
+
+	if a.Dormancy != nil {
+		object["dormancy"], err = json.Marshal(a.Dormancy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'dormancy': %w", err)
 		}
 	}
 

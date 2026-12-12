@@ -39386,6 +39386,14 @@ export interface components {
             readonly last_activity_at?: string | null;
             /** @description How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null. */
             readonly last_activity_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * @description The account's rung on the dormancy ladder today, read from the stored `last_activity_at` by
+             *     the window the `dormancy` filter of `listCompanies` uses, so a row and that filter always
+             *     agree. Sent on the rows of a company list (`listCompanies`, and the tools that list
+             *     companies), never on a single-company read. The company page reads
+             *     `state_strip.dormancy`, which also counts a later message its reader may open.
+             */
+            readonly dormancy?: components["schemas"]["DormancyRung"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */

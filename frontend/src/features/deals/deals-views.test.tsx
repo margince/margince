@@ -37,7 +37,7 @@ type Stage = components["schemas"]["Stage"];
 
 /** The saved view every case here picks, and the filter it narrows by. */
 const VIEW_NAME = "Slipping this quarter";
-const STALLED_CHIP = "Stalled only";
+const STALLED_CHIP = "Stalled";
 
 const stages: Stage[] = [
   {
@@ -230,35 +230,26 @@ describe("a saved view over the deals board", () => {
     expect(viewTab(VIEW_NAME).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("shows the filter that narrowed the board, and clears it from there", async () => {
+  it("states the filter that narrowed the board as a pressed chip, and clears it there", async () => {
     const dealUrls: string[] = [];
     const user = await pickOnTable(dealUrls);
     await showLayout(user, "Board");
 
-    // The filter reads as a row of its own — the attribute and the value the
-    // reader is looking at — rather than as a set of deals with no explanation.
-    const row = screen.getByRole("group", {
-      name: `${STALLED_CHIP}: ${STALLED_CHIP}`,
-    });
-    await user.click(
-      within(row).getByRole("button", {
-        name: `More actions for the ${STALLED_CHIP} filter`,
-      }),
-    );
-    await user.click(
-      screen.getByRole("button", { name: englishCopy["table.deleteFilter"] }),
-    );
+    // The pressed chip already says what narrowed the board, so no applied row
+    // says it a second time.
+    const chip = screen.getByRole("button", { name: STALLED_CHIP });
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      screen.queryByRole("group", { name: `${STALLED_CHIP}: ${STALLED_CHIP}` }),
+    ).toBeNull();
+    await user.click(chip);
 
     // Cleared means WIDENED, not un-drawn: the next read of the list asks the
     // server for the deals the filter was keeping off the board.
     await waitFor(() =>
       expect(dealUrls.at(-1)?.includes("stalled=true")).toBe(false),
     );
-    expect(
-      screen.queryByRole("group", {
-        name: `${STALLED_CHIP}: ${STALLED_CHIP}`,
-      }),
-    ).toBeNull();
+    expect(chip.getAttribute("aria-pressed")).toBe("false");
     // And the tab stops claiming a list it no longer describes.
     expect(viewTab(VIEW_NAME).getAttribute("aria-pressed")).toBe("false");
   });
@@ -328,13 +319,14 @@ describe("a saved view over the deals board", () => {
     vi.stubGlobal("fetch", stubBackend({ deals: [deal({})] }));
     render(<DealsScreen />);
     await screen.findByText("Fleet retrofit");
-    const panel = await openView(user);
+    const board = await openView(user);
+    expect(within(board).queryByRole("button", { name: "Compact" })).toBeNull();
+    await user.keyboard("{Escape}");
 
-    expect(within(panel).queryByRole("button", { name: "Compact" })).toBeNull();
-
-    await user.click(within(panel).getByRole("button", { name: "Table" }));
+    await showLayout(user, "Table");
+    const table = await openView(user);
     expect(
-      await within(panel).findByRole("button", { name: "Compact" }),
+      await within(table).findByRole("button", { name: "Compact" }),
     ).toBeInTheDocument();
   });
 });
@@ -350,7 +342,7 @@ describe("a view saved on a pipeline", () => {
     await showLayout(user, "Table");
     await user.click(
       screen.getByRole("button", {
-        name: "Sort by Total we bill over the whole contract",
+        name: "Sort by Contract total",
       }),
     );
     await user.click(
@@ -436,7 +428,7 @@ describe("the deals list narrows like every other record list", () => {
 
     vi.useFakeTimers();
     try {
-      fireEvent.change(screen.getByPlaceholderText("Search"), {
+      fireEvent.change(screen.getByLabelText("Search"), {
         target: { value: "retrofit" },
       });
       act(() => {

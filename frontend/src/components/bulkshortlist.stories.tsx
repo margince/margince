@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { OverflowMenu } from "../design-system/atoms";
 import { listsMe, shortlist } from "../testing/lists.fixtures";
 import {
   installFetchStub,
@@ -10,8 +11,8 @@ import {
 } from "../testing/story-utils";
 import { ShortlistVerb } from "./bulkshortlist";
 
-// "Add to Shortlist" in the bulk bar: the Shortlists this reader looks after,
-// less the one the rows are already shown on.
+// "Add to Shortlist" under the bulk bar's More: the Shortlists this reader
+// looks after, less the one the rows are already shown on.
 const meta: Meta = {
   title: "Records/Bulk change/Add to Shortlist",
   parameters: { layout: "padded" },
@@ -35,12 +36,13 @@ export const Picker: Story = {
     });
     return (
       <StoryProviders>
-        <ShortlistVerb
-          recordType="company"
-          disabled={false}
-          exclude={shortlist.id}
-          onPick={() => {}}
-        />
+        <OverflowMenu label="More" text="More" face="button" glyphs="action">
+          <ShortlistVerb
+            recordType="company"
+            exclude={shortlist.id}
+            onPick={() => {}}
+          />
+        </OverflowMenu>
       </StoryProviders>
     );
   },

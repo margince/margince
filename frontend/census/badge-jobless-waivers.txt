@@ -143,7 +143,6 @@ src/features/capture/held-threads.tsx 3
 src/features/capture/integrations-provider-credential.tsx 1
 src/features/capture/own-domains.tsx 1
 src/features/capture/telegram-connect-form.tsx 2
-src/features/companies/companies.list.tsx 3
 src/features/companies/company-context.refresh.tsx 1
 src/features/companies/company360.deals.tsx 1
 src/features/companies/companyassistant.tsx 1

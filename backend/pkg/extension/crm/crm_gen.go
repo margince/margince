@@ -1179,6 +1179,33 @@ func (e DealWinChanceEffectSignal) Valid() bool {
 	}
 }
 
+// Defines values for DormancyRung.
+const (
+	DormancyRungActive  DormancyRung = "active"
+	DormancyRungCooling DormancyRung = "cooling"
+	DormancyRungDormant DormancyRung = "dormant"
+	DormancyRungNew     DormancyRung = "new"
+	DormancyRungStale   DormancyRung = "stale"
+)
+
+// Valid indicates whether the value is a known member of the DormancyRung enum.
+func (e DormancyRung) Valid() bool {
+	switch e {
+	case DormancyRungActive:
+		return true
+	case DormancyRungCooling:
+		return true
+	case DormancyRungDormant:
+		return true
+	case DormancyRungNew:
+		return true
+	case DormancyRungStale:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EmailAccessStatus.
 const (
 	Participants EmailAccessStatus = "participants"
@@ -1568,28 +1595,28 @@ func (e PartnerKind) Valid() bool {
 
 // Defines values for PartnerStageMeaning.
 const (
-	Active    PartnerStageMeaning = "active"
-	Candidate PartnerStageMeaning = "candidate"
-	Dormant   PartnerStageMeaning = "dormant"
-	Ended     PartnerStageMeaning = "ended"
-	Ready     PartnerStageMeaning = "ready"
-	Signed    PartnerStageMeaning = "signed"
+	PartnerStageMeaningActive    PartnerStageMeaning = "active"
+	PartnerStageMeaningCandidate PartnerStageMeaning = "candidate"
+	PartnerStageMeaningDormant   PartnerStageMeaning = "dormant"
+	PartnerStageMeaningEnded     PartnerStageMeaning = "ended"
+	PartnerStageMeaningReady     PartnerStageMeaning = "ready"
+	PartnerStageMeaningSigned    PartnerStageMeaning = "signed"
 )
 
 // Valid indicates whether the value is a known member of the PartnerStageMeaning enum.
 func (e PartnerStageMeaning) Valid() bool {
 	switch e {
-	case Active:
+	case PartnerStageMeaningActive:
 		return true
-	case Candidate:
+	case PartnerStageMeaningCandidate:
 		return true
-	case Dormant:
+	case PartnerStageMeaningDormant:
 		return true
-	case Ended:
+	case PartnerStageMeaningEnded:
 		return true
-	case Ready:
+	case PartnerStageMeaningReady:
 		return true
-	case Signed:
+	case PartnerStageMeaningSigned:
 		return true
 	default:
 		return false
@@ -2560,6 +2587,13 @@ type Company struct {
 	DisplayName string           `json:"display_name"`
 	Domains     *[]CompanyDomain `json:"domains,omitempty"`
 
+	// Dormancy The account's rung on the dormancy ladder today, read from the stored `last_activity_at` by
+	// the window the `dormancy` filter of `listCompanies` uses, so a row and that filter always
+	// agree. Sent on the rows of a company list (`listCompanies`, and the tools that list
+	// companies), never on a single-company read. The company page reads
+	// `state_strip.dormancy`, which also counts a later message its reader may open.
+	Dormancy *DormancyRung `json:"dormancy,omitempty"`
+
 	// Email The company's general address, for example info@example.com. It never creates or matches a contact.
 	Email *string `json:"email,omitempty"`
 
@@ -3113,6 +3147,15 @@ type DealWinChance struct {
 
 // DealWinChanceEffectSignal The risk signal that moved the chance. Null when none did.
 type DealWinChanceEffectSignal string
+
+// DormancyRung How cold an account has gone, counted in calendar days of the installation zone since its
+// stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+// message its reader may open. `active` before the first day of the ladder, `cooling` from it,
+// `dormant` from the second and `stale` from the third. The days are the installation's
+// `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
+// all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+// then on.
+type DormancyRung string
 
 // EmailAccessStatus What a reader is allowed to know about who else reads this message, in one word the
 // badge can print.
@@ -5554,6 +5597,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "domains")
 	}
 
+	if raw, found := object["dormancy"]; found {
+		err = json.Unmarshal(raw, &a.Dormancy)
+		if err != nil {
+			return fmt.Errorf("error reading 'dormancy': %w", err)
+		}
+		delete(object, "dormancy")
+	}
+
 	if raw, found := object["email"]; found {
 		err = json.Unmarshal(raw, &a.Email)
 		if err != nil {
@@ -5926,6 +5977,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["domains"], err = json.Marshal(a.Domains)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'domains': %w", err)
+		}
+	}
+
+	if a.Dormancy != nil {
+		object["dormancy"], err = json.Marshal(a.Dormancy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'dormancy': %w", err)
 		}
 	}
 

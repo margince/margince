@@ -20,7 +20,12 @@ import {
 import type { ListChip } from "../design-system/listsurface";
 import { LocaleProvider } from "../i18n";
 import { filtersStepName, labelled } from "./listview.names";
-import { openView, openViewStep, walkBack } from "./listview.testkit";
+import {
+  openView,
+  openViewStep,
+  viewButton,
+  walkBack,
+} from "./listview.testkit";
 import { meFixture } from "./mefixture";
 
 export function render(ui: ReactNode): RenderResult {
@@ -116,11 +121,20 @@ export async function openFilterValues(
   return screen.findByRole("group", { name: attribute });
 }
 
-/** Draws the list as `layout` through View's switch, then closes the panel. */
+/**
+ * Draws the list as `layout` through its switch. It stands on the toolbar's row
+ * where the window is wide enough, else in View, whose panel then closes.
+ */
 export async function showLayout(
   user: Pick<UserEvent, "click" | "keyboard">,
   layout: string,
 ): Promise<void> {
+  const toolbar = (await viewButton()).closest<HTMLElement>(".lt-tools");
+  const inRow = toolbar?.querySelector<HTMLElement>(".lt-layout");
+  if (inRow) {
+    await user.click(within(inRow).getByRole("button", { name: layout }));
+    return;
+  }
   const panel = await openView(user);
   // A panel left on a step walks back to its rows, where the switch stands.
   await walkBack(panel, user);

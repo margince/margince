@@ -23,7 +23,7 @@ import {
 } from "./listgrid.phone";
 import "./listgrid.css";
 import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
-import { HeaderCell } from "./listheader";
+import { HeaderCell, useSortStop } from "./listheader";
 import { PageSelectBox, type SelectAll } from "./listselection";
 import type { SortControl } from "./listsurface";
 import { CELL_STRIP_CLASS } from "./listtable.floors";
@@ -166,6 +166,7 @@ export function ListGrid<Row>({
   all?: SelectAll;
   children: ReactNode;
 }>) {
+  const stop = useSortStop(shown, sort);
   return (
     <div
       className={`lt-scroll${frozen.shifted ? " shifted" : ""}`}
@@ -207,6 +208,8 @@ export function ListGrid<Row>({
                 onResizeStart={layout.onResizeStart}
                 onResize={layout.onResize}
                 onResizeEnd={layout.onResizeEnd}
+                tabStop={stop.key === column.key}
+                onStop={() => stop.set(column.key)}
                 lead={
                   column.fixed && all ? <PageSelectBox all={all} /> : undefined
                 }

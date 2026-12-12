@@ -85,6 +85,14 @@ async function submit(button: string) {
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  // Quick capture waits behind the head's ⋯; New contact stands beside it.
+  if (button === "quick-capture") {
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["list.headActions"],
+      }),
+    );
+  }
   await user.click(screen.getByTestId(button));
   await user.type(screen.getByLabelText("Full name *"), "Dana Buyer");
   if (button === "new-record") await user.click(screen.getByText("Add email"));

@@ -14,10 +14,12 @@ import {
 import { formatDate, formatMoney } from "../../format/format";
 import type { Locale, Translator } from "../../i18n";
 import {
+  BEFORE_TODAY,
   CLOSE_DAY_DIAL,
   encodeRange,
   parseDayRange,
   parseMinorRange,
+  THIS_MONTH,
   THIS_QUARTER,
   VALUE_DIAL,
 } from "../../lib/dealranges";
@@ -40,7 +42,8 @@ export function closeDayName(
   value: string | undefined,
   { t, locale, zone }: RangeWords,
 ): string | undefined {
-  if (value === THIS_QUARTER) return t("reporting.this_quarter");
+  const word = closeDayWords(t).find((each) => each.value === value);
+  if (word) return word.label;
   const range = parseDayRange(value);
   if (!range) return undefined;
   const day = (iso: string) => formatDate(iso, locale, zone);
@@ -75,6 +78,16 @@ function boundsName(
   if (low && high) return `${low} – ${high}`;
   if (low) return t("deals.rangeFrom", { value: low });
   return high && t("deals.rangeTo", { value: high });
+}
+
+// The close days a reader picks by name: each means the same days relative to
+// today however long a saved view keeps it.
+function closeDayWords(t: Translator) {
+  return [
+    { value: THIS_MONTH, label: t("reporting.this_month") },
+    { value: THIS_QUARTER, label: t("reporting.this_quarter") },
+    { value: BEFORE_TODAY, label: t("deals.closeBeforeToday") },
+  ];
 }
 
 /** The value step's "any" entry, which is also how the dial is cleared. */
@@ -112,17 +125,19 @@ function CloseDayEditor({
   const [from, setFrom] = useState(isoOrBlank(typed?.from));
   const [to, setTo] = useState(isoOrBlank(typed?.to));
   const draft = encodeRange(from, to);
-  const quarter = t("reporting.this_quarter");
   return (
     <>
       <AnyValue group={group} value={value} label={anyLabel} onPick={onPick} />
-      <Radio
-        className="lt-mi"
-        name={group}
-        checked={value === THIS_QUARTER}
-        label={quarter}
-        onChange={() => onPick(THIS_QUARTER, quarter)}
-      />
+      {closeDayWords(t).map((word) => (
+        <Radio
+          key={word.value}
+          className="lt-mi"
+          name={group}
+          checked={value === word.value}
+          label={word.label}
+          onChange={() => onPick(word.value, word.label)}
+        />
+      ))}
       <div className="lt-frange">
         <Field label={t("reporting.fromDate")}>
           {(field) => (

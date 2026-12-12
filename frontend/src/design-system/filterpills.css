@@ -48,6 +48,22 @@
   color: var(--textPrimary);
 }
 
+/* A quick filter can be on beside others that are on too, so it says so past
+   its ground: the pressed control's inset ground, the control edge, and a
+   check before its name. */
+.filterpill-quick {
+  gap: var(--space-1);
+}
+.filterpill-quick[aria-pressed="true"] {
+  border-color: var(--borderControl);
+  background: var(--bgInset);
+}
+.filterpill-quick > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+}
+
 /* THE LIST LAYOUT: the same cuts as a column of rows. Each pill takes the
    column's width with its count pushed to the far end, so a reader runs down
    the lanes the way they run down the rows beside them. The pills lose the

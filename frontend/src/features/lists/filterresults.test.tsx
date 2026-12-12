@@ -382,7 +382,7 @@ describe("a first page of many", () => {
       { wrapper },
     );
 
-    expect(document.querySelector(".lt-count")).toHaveTextContent(
+    expect(document.querySelector(".lt-range")).toHaveTextContent(
       /^1-25 of 214/,
     );
   });
@@ -422,7 +422,7 @@ describe("a first page of many", () => {
 
     await user.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(document.querySelector(".lt-count")).toHaveTextContent(
+    expect(document.querySelector(".lt-range")).toHaveTextContent(
       /^26-50 of 214/,
     );
     expect(screen.getByText(en["filters.resultsCaption"])).toBeInTheDocument();

@@ -2089,6 +2089,7 @@
   "filePreview.loading": "Đang tải tệp…",
   "filePreview.failedTitle": "Không thể xem trước tệp",
   "filePreview.failed": "Tải tệp xuống để mở bằng ứng dụng khác.",
+  "list.moreViews": "Chế độ xem",
   "list.viewToggleOn": "Bật",
   "list.viewToggleOff": "Tắt",
   "list.viewMenu": "Chế độ xem",

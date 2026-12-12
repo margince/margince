@@ -4,7 +4,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { loadLocale } from "../src/i18n/catalogs";
 import { de } from "../src/i18n/de";
-import { viewMenuName } from "../src/testing/listview.names";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import { copy } from "./copy";
 import { mockApi } from "./seed";
@@ -18,11 +17,10 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
-/** Board or Table is a choice in the deals list's View panel. */
+/** Board or Table sits on the deals toolbar's row from tablet width up. */
 async function showDealsAsTable(page: Page) {
-  await page.getByRole("button", { name: viewMenuName("de") }).click();
   await page
-    .getByRole("dialog", { name: viewMenuName("de") })
+    .locator(".lt-layout")
     .getByRole("button", { name: de["deals.viewTable"], exact: true })
     .click();
 }
@@ -116,7 +114,8 @@ function stagesSpillingSideways(
 test("AC-pipeline-8: one stage width at every window, and no stage scrolls sideways", async ({
   page,
 }) => {
-  await page.goto("/#/deals");
+  // A phone opens on the table, so the address asks for the board at every width.
+  await page.goto("/#/deals?view=board");
   await expect(page.locator(".board-col").first()).toBeVisible();
 
   // 768 is inside the fold and 1440 is a wide desktop, and the stage width is
@@ -380,6 +379,8 @@ test("AC-pipeline-11: both views name a deal's owner", async ({ page }) => {
   await (await openedAt(tab, /#\/deals\/d-fleet$/)).close();
   await mark.click();
   await expect(page).toHaveURL(/#\/deals\/d-fleet$/);
+  // Wide enough for Owner: a narrower table gives it up so as not to scroll sideways.
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto("/#/deals");
   await showDealsAsTable(page);
   const row = page.getByRole("row", { name: /Fleet retrofit/ });
@@ -534,7 +535,8 @@ test.describe("AC-deal-7: a card's menu at 390px", () => {
   test("opens by tap and moves the deal to the next stage", async ({
     page,
   }) => {
-    await page.goto("/#/deals");
+    // A phone opens on the table, so the address asks for the board.
+    await page.goto("/#/deals?view=board");
     const card = page.locator('[data-deal="d-fleet"]');
     await expect(card).toBeAttached();
     await card
