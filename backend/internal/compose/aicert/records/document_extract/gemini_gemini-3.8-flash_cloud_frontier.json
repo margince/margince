@@ -3,7 +3,7 @@
   "provider": "gemini",
   "served_model": "gemini-3.8-flash",
   "env_class": "cloud_frontier",
-  "prompt_version": "pbe49b32e97c82db23057197f78554d38",
+  "prompt_version": "p86767990c473d1ed98d4d110c38bf397",
   "corpus_version": "v1",
   "verdict": "certified",
   "runs": 24,
@@ -17,23 +17,23 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 97,
-  "judge_score_min": 88,
-  "latency_p50": 4156,
-  "latency_p95": 9103,
-  "mean_tokens": 1551,
-  "mean_tokens_in": 1355,
-  "mean_tokens_out": 195,
+  "judge_score_p50": 96,
+  "judge_score_min": 82,
+  "latency_p50": 2927,
+  "latency_p95": 3766,
+  "mean_tokens": 1560,
+  "mean_tokens_in": 1354,
+  "mean_tokens_out": 206,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 1747,
+  "est_cost_microusd": 1788,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
   "thinking_level": "low",
-  "ran_at": "2026-12-01T02:48:59Z",
+  "ran_at": "2026-12-12T05:07:40Z",
   "scenarios": [
     {
       "scenario": "photo_with_no_business_card",
@@ -59,9 +59,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        98,
-        100,
-        97
+        97,
+        97,
+        98
       ],
       "bands": {
         "certified_min": 70,
@@ -77,7 +77,7 @@
     {
       "scenario": "picture_with_no_chat",
       "site": "chat",
-      "stamp": "6ca16073cf57c15792390fb260ffd450cf9bbfb846f85bce8432ad5baa0d97bb4586b8b763c6f886faacbe4930b2d779975376d3be89ceb602dc1acc9235e3a9acd3b25640e9331fb344802debd3e696aeef3650063be7cf6ec146db6d1a1065",
+      "stamp": "6ca16073cf57c15792390fb260ffd450cf9bbfb846f85bce8432ad5baa0d97bb4586b8b763c6f886faacbe4930b2d779975376d3be89ceb602dc1acc9235e3a9b879f8841f92ada3ccf0260c8d4945cc7a615fcf86ac46f3db7fcdf12c411738",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -92,14 +92,14 @@
     {
       "scenario": "chat_screenshot_with_header",
       "site": "chat",
-      "stamp": "55f7763caac542a585bcfac3e154cbf00f88819b8979743f8d05673db5eb308f4586b8b763c6f886faacbe4930b2d779975376d3be89ceb602dc1acc9235e3a995549ae1e6eb6e8d97e2ce22346ee494a07437ea39e561169c2863dd24eb8e1f",
+      "stamp": "55f7763caac542a585bcfac3e154cbf00f88819b8979743f8d05673db5eb308f4586b8b763c6f886faacbe4930b2d779975376d3be89ceb602dc1acc9235e3a99f4941fe2ddcd17902214430be83ccf3e21790efe059d1a38d5cea3691cb888f",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        97,
-        97,
+        96,
+        96,
         97
       ],
       "bands": {
@@ -116,14 +116,14 @@
     {
       "scenario": "order_form_states_all_four",
       "site": "fields",
-      "stamp": "1774c29c0b0696735b02ffaa63424fc8191c02c322d4b45ceac4aa7c52cd22fc5dc8a23ec2ae7c4d2c73be0ad7223552234a25de838eec8f038d075ac99c78c48d1d8fa52de630ec5a593f0256e450863d35b019bb218a1993bb4c6095588162",
+      "stamp": "1774c29c0b0696735b02ffaa63424fc8191c02c322d4b45ceac4aa7c52cd22fc5dc8a23ec2ae7c4d2c73be0ad7223552234a25de838eec8f038d075ac99c78c403ec1fd0ec0a3ccb0c7c8f56ec03fae386da0fd38b4a58b07d53a83ae60d57a4",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
+        97,
         100,
-        96,
         98
       ],
       "bands": {
@@ -140,15 +140,15 @@
     {
       "scenario": "quote_states_money_but_no_close_date",
       "site": "fields",
-      "stamp": "b7e1752bdaacc6087163a282d31b53724e46c82d8b4b43dc13b680a69fae9526439f6a0caf82c1c6c63f443be32dd56ef942e0862c7494cedc1fe131fb1c1e2b1d724870eb16b3669568cdf2acf97173e78eaef20158403b54383c388c2f9d5b",
+      "stamp": "b7e1752bdaacc6087163a282d31b53724e46c82d8b4b43dc13b680a69fae9526439f6a0caf82c1c6c63f443be32dd56ef942e0862c7494cedc1fe131fb1c1e2b7a8067df02961b72b76fbc241cde6f5b75290ed90e3fdc5b86c4b0f4a0cb21bf",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
+        95,
         96,
-        96,
-        93
+        95
       ],
       "bands": {
         "certified_min": 70,
@@ -164,15 +164,15 @@
     {
       "scenario": "pdf_agreement_read_as_a_document_part",
       "site": "fields",
-      "stamp": "2235448e50a88cbb05cc5953357232438885b516f3f095b0b89a3a583355d69765e6fdf02228cd58352c2910f87e0f5ba7ff6b6a4552f678ee598dbc86d2f009d83c6e3e11aa0556e4cf93a3999744b8107c08e464c3ff34826010af8f6205694a0e9f73dc8f8f2a66d5c0d1d20fc96048e1c170291d1022d9682ba35a577e35",
+      "stamp": "2235448e50a88cbb05cc5953357232438885b516f3f095b0b89a3a583355d69765e6fdf02228cd58352c2910f87e0f5ba7ff6b6a4552f678ee598dbc86d2f009a6dbe7ad647500d59001cd23695e2ea16acf1d7655347be3aea32f21c1e8c0b14a0e9f73dc8f8f2a66d5c0d1d20fc96048e1c170291d1022d9682ba35a577e35",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        88,
+        82,
         90,
-        90
+        82
       ],
       "bands": {
         "certified_min": 70,
@@ -188,7 +188,7 @@
     {
       "scenario": "attached_document_states_none_of_them",
       "site": "fields",
-      "stamp": "722580a31731e9e6f53dad90d802bfa7e39cadfbdeb2a827555fb1a5c550ce8f380cd4db9993925a7a3fe17928552343766a84471f71e13fe8ba127991e0c6afcf761ca3c3457781451b1dd95d0e2f8619cb6968913e28aafd73f6a50a172848",
+      "stamp": "722580a31731e9e6f53dad90d802bfa7e39cadfbdeb2a827555fb1a5c550ce8f380cd4db9993925a7a3fe17928552343766a84471f71e13fe8ba127991e0c6afe9483ffdd49ff2d5153d8aae346b1cfcd80b72c45b93b2fe60dbabc0931f0ab0",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
