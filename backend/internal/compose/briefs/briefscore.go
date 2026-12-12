@@ -60,9 +60,8 @@ const (
 )
 
 // Score bands: the composite runs 0..1 and maps to a bar count. The band
-// floors live here and nowhere else; the frontend mirrors them in
-// frontend/src/lib/scorebands.ts. Starting values, to be confirmed by the
-// maintainer before the mark ships.
+// floors live here and nowhere else; the frontend receives the bar count.
+// These are starting values, to be confirmed by the maintainer before the mark ships.
 const (
 	ScoreBandThreeBars = 0.7
 	ScoreBandTwoBars   = 0.5

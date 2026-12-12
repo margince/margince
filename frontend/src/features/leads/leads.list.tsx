@@ -57,12 +57,12 @@ import { LEAD_IDENTITY_CREATE_FIELDS } from "./leads.form";
 import "./leads.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import { leadPartnerCreateFields, useLeadPartnerOptions } from "./leadpartner";
-import { LEAD_HOT_MIN_SCORE, LEAD_SCORE_BANDS } from "../../lib/scorebands";
 import {
   createLead,
   fetchLeadsPage,
   UNASSIGNED_OWNER,
 } from "./leads.list.queries";
+import { LEAD_HOT_MIN_SCORE, LEAD_SCORE_BANDS } from "./leadscorebands";
 
 export { mapLeadBody, UNASSIGNED_OWNER } from "./leads.list.queries";
 
