@@ -2,11 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
-  render as rtlRender,
   screen,
   waitFor,
   within,
@@ -14,9 +12,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
+import { render as hostedRender } from "../../testing/compose.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { project, project360 } from "../../testing/projects.fixtures";
 import { RecordShell } from "../../testing/recordshell.testkit";
@@ -45,16 +43,7 @@ function lastOf(nodes: HTMLElement[]): HTMLElement {
 }
 
 function render(ui: ReactNode) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return rtlRender(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
+  return hostedRender(<RecordShell>{ui}</RecordShell>);
 }
 
 describe("ProjectScreen", () => {

@@ -6,37 +6,109 @@ import type { components } from "../api/schema";
 import type { RelinkKind } from "./recordtargets";
 
 /**
- * What a surface outside mail hands the composer's Reply on a chat message.
- * The shell hosts the Reply (`app/channelreplyhost.tsx`), so such a surface
- * offers it without importing the composer.
+ * What a surface outside mail hands the composer's Reply on a message. The
+ * shell hosts the Reply (`app/channelreplyhost.tsx`), so such a surface
+ * offers it without importing the composer. Mail's own Reply takes this type.
  */
 export type ChannelReplyProps = Readonly<{
   activityId: string;
   kind: components["schemas"]["Activity"]["kind"];
+  /** Where a new email about this row goes (`email_target`). */
+  emailTarget?: components["schemas"]["ActivityEmailTarget"];
   channelProvider?: string;
   entityType: RelinkKind;
   entityId: string;
   contactId?: string;
+  /** The contact whose page draws the row: the reply files under it. */
+  contact?: { readonly attachable?: boolean };
+  // Told when the message actually went, for a caller whose own view the send
+  // changes, such as the worklist's waiting lane. The composer refreshes only
+  // the record timelines it knows about.
+  onSent?: () => void;
+  // The row's content is not this reader's to see. The verb still works, but
+  // it is not a REPLY: calling it one claims access to the message answered.
+  contentWithheld?: boolean;
+  /**
+   * This reply is the move a rule PREPARED. The button is indigo because the
+   * press has the model write: the composer drafts on open from `intent`.
+   * `label` is the caller's, since the word belongs to the ranking surface.
+   * The timelines leave it out: nothing proposed their replies.
+   */
+  prepared?: { label: string; intent: string };
+  /**
+   * The row is a calendar invitation the reader can still answer
+   * (`email_summary.calendar_invitation`). It asks for an RSVP, so the answers
+   * stand where the reply would, and `onSent` hears an answer.
+   */
+  invitation?: components["schemas"]["EmailCalendarInvitation"];
+  /**
+   * The row answers a linked business account's chat (`business_reply`). The
+   * reply goes to its `anchor_id` as the account, and a refusal draws Reply
+   * disabled with its reason rather than hiding it.
+   */
   businessReply?: components["schemas"]["ActivityBusinessReply"];
+}>;
+
+/** What the composer's dialog that files a message elsewhere is handed. */
+export type RelinkProps = Readonly<{
+  activityId: string;
+  // Sent as If-Match, so a relink cannot overwrite a change nobody saw. The
+  // thread door takes none: one version cannot condition a move of many rows.
+  activityVersion?: number | null;
+  threadKey?: string | null;
+  entityType: RelinkKind;
+  entityId: string;
+  open: boolean;
+  onClose: () => void;
+}>;
+
+/** A fresh email the composer opens on a record, such as a meeting follow-up. */
+export type HostedComposeProps = Readonly<{
+  entityType: RelinkKind;
+  entityId: string;
+  contactId?: string;
+  /** Further recipients, and the meeting the message follows up. */
+  followUp?: Readonly<{ alsoTo: readonly string[]; aboutActivityId?: string }>;
+  intent?: string;
+  draftOnOpen?: boolean;
+  open: boolean;
+  onClose: () => void;
   onSent?: () => void;
 }>;
 
 export type ChannelReply = (props: ChannelReplyProps) => ReactNode;
 
-const ChannelReplyContext = createContext<ChannelReply | null>(null);
+/** The composer's verbs the shell draws for a surface outside mail. */
+export type HostedComposer = Readonly<{
+  reply: ChannelReply;
+  relink: (props: RelinkProps) => ReactNode;
+  compose: (props: HostedComposeProps) => ReactNode;
+}>;
+
+const HostedComposerContext = createContext<HostedComposer | null>(null);
 
 /** The hosted Reply, or null where no shell hosts one. */
 export function useChannelReply(): ChannelReply | null {
-  return useContext(ChannelReplyContext);
+  return useContext(HostedComposerContext)?.reply ?? null;
+}
+
+/** The hosted relink dialog, or null where no shell hosts one. */
+export function useHostedRelink(): HostedComposer["relink"] | null {
+  return useContext(HostedComposerContext)?.relink ?? null;
+}
+
+/** The hosted composer, or null where no shell hosts one. */
+export function useHostedCompose(): HostedComposer["compose"] | null {
+  return useContext(HostedComposerContext)?.compose ?? null;
 }
 
 export function ChannelReplyProvider({
-  reply,
+  composer,
   children,
-}: Readonly<{ reply: ChannelReply; children: ReactNode }>) {
+}: Readonly<{ composer: HostedComposer; children: ReactNode }>) {
   return (
-    <ChannelReplyContext.Provider value={reply}>
+    <HostedComposerContext.Provider value={composer}>
       {children}
-    </ChannelReplyContext.Provider>
+    </HostedComposerContext.Provider>
   );
 }

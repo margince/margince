@@ -146,6 +146,8 @@ The WhatsApp test number from Meta may message only the phones on its recipient 
 - no customer message is recent enough: the customer must have written in the last 24 hours on Telegram and WhatsApp, or 48 hours on Zalo;
 - the account is not connected.
 
+A WhatsApp customer who writes once with their phone number and once without it has two chats on the same number. The later message counts as recent for both.
+
 Then reply in the network's own app: Telegram, the WhatsApp Business app or OA Admin chat. Margince captures that reply when the network delivers it. A WhatsApp number used only through the Meta API has no app. Once its window has closed, you can reply when the customer writes again. An assistant cannot send the reply; a member of the reader team sends it.
 Also called: reply to Telegram Business, reply to WhatsApp, reply to Zalo, Reply is off, reply window, reply not sent, recipient list.
 

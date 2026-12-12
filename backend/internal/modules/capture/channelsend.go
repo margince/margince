@@ -325,7 +325,7 @@ func (r *Registry) businessReplyLink(ctx context.Context, user ids.UserID, netwo
 	var lastInbound *time.Time
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT link.id, `+chatLinkSendsSQL("link")+`, `+auth.SeatReadsSharedMailboxSQL("seat", "@user::uuid")+`,
-			`+storekit.BusinessThreadLastInboundSQL("reply.thread_key")+`
+			`+storekit.BusinessCustomerLastInboundSQL("reply.thread_key", "reply.business_chat_customer_keys", "link")+`
 			FROM activity reply JOIN channel_connection link ON link.id = reply.business_chat_link_id
 			JOIN capture_connection seat ON seat.id = link.seat_id
 			WHERE reply.id = @reply AND reply.restricted_at IS NULL AND link.seat_id = @link_seat AND link.provider = @link_provider`,

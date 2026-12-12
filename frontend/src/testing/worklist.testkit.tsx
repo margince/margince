@@ -18,6 +18,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type RenderResult, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { components } from "../api/schema";
+import { ChannelReplyHost } from "../app/channelreplyhost";
 import { WorklistScreen } from "../features/worklist/worklist";
 import { type Locale, LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
@@ -211,7 +212,9 @@ export function renderWorklist(
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial={locale}>
-        <WorklistScreen opensOn={opensOn} />
+        <ChannelReplyHost>
+          <WorklistScreen opensOn={opensOn} />
+        </ChannelReplyHost>
       </LocaleProvider>
     </QueryClientProvider>,
   );

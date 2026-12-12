@@ -20,11 +20,18 @@ func BusinessLinkMayReplySQL(link string) string {
 	return link + ".business_can_reply IS DISTINCT FROM false"
 }
 
-// BusinessThreadLastInboundSQL is when the customer last wrote into the thread
-// that the text expression thread names. The reply window runs from it.
-func BusinessThreadLastInboundSQL(thread string) string {
-	return "(SELECT max(i.occurred_at) FROM activity i WHERE i.thread_key = " + thread +
-		" AND i.kind = 'message' AND i.direction = 'inbound')"
+// BusinessCustomerLastInboundSQL is when the customer last wrote to the account
+// of the channel_connection aliased link, in thread or under any of keys. The
+// reply window runs from it. A WhatsApp customer who wrote by BSUID and then by
+// phone has two threads, and either message opens the window. A phone key is
+// the same under every account, so only messages to this account count.
+func BusinessCustomerLastInboundSQL(thread, keys, link string) string {
+	return "GREATEST((SELECT max(i.occurred_at) FROM activity i WHERE i.thread_key = " + thread +
+		" AND i.kind = 'message' AND i.direction = 'inbound'), (SELECT max(i.occurred_at) FROM activity i" +
+		" JOIN channel_connection i_link ON i_link.id = i.business_chat_link_id" +
+		" WHERE i.business_chat_customer_keys && " + keys + " AND i.business_chat_link_id IS NOT NULL" +
+		" AND i.kind = 'message' AND i.direction = 'inbound' AND i.archived_at IS NULL" +
+		" AND i_link.provider = " + link + ".provider AND i_link.account_id = " + link + ".account_id))"
 }
 
 // BusinessChatCustomerKey names one identity of a business chat's customer in
