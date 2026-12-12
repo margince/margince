@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 64,
-    "sites_best_current": 48,
+    "sites_best_current": 47,
     "sites_best_partial": 0,
-    "sites_best_stale": 16,
+    "sites_best_stale": 17,
     "sites_absent": 0,
     "scenarios": 365,
     "records": 468,
@@ -12220,7 +12220,7 @@
       "usable_with_care": 5,
       "not_reliable_yet": 0,
       "too_few_runs": 16,
-      "recheck_pending": 31,
+      "recheck_pending": 32,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -12258,9 +12258,9 @@
             "thinking_level": "low"
           },
           "sites": 54,
-          "sites_current": 25,
+          "sites_current": 24,
           "sites_partial": 0,
-          "sites_stale": 29,
+          "sites_stale": 30,
           "runs": 1044,
           "passed": 1041,
           "reliability": 0.9971264367816092,
@@ -15520,9 +15520,9 @@
         "thinking_level": "low"
       },
       "sites": 54,
-      "sites_current": 25,
+      "sites_current": 24,
       "sites_partial": 0,
-      "sites_stale": 29,
+      "sites_stale": 30,
       "runs": 1044,
       "passed": 1041,
       "reliability": 0.9971264367816092,
