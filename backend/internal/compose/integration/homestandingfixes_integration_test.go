@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -111,10 +112,7 @@ func (w *requestWorld) hours(seat ids.UUID, zone string, start int) {
 // reader is a seat that may read deals, mail, tasks and signals, as itself.
 func (w *requestWorld) reader(seat ids.UUID) context.Context {
 	perms := integration.AccountRepPerms
-	perms.Objects = map[string]principal.ObjectGrant{}
-	for object, grant := range integration.AccountRepPerms.Objects {
-		perms.Objects[object] = grant
-	}
+	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true}
 	return w.e.As(seat, []ids.UUID{w.e.Team1}, perms)
 }

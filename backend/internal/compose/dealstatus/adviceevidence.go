@@ -9,6 +9,7 @@ package dealstatus
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -49,7 +50,7 @@ func (s *Service) adviceEvidence(ctx context.Context, dealID ids.DealID) (*crmco
 			}
 			found, visible := all[dealID.UUID]
 			if !visible {
-				return fmt.Errorf("the deal is not readable")
+				return errors.New("the deal is not readable")
 			}
 			f = found
 			return nil

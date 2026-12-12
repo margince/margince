@@ -90,6 +90,9 @@ type Standing struct {
 	// EventAt is when the cited source happened or was written. Review rows
 	// and Suggested rows order by it, newest first.
 	EventAt *time.Time
+	// SameRequest lists the other sources that state the cited request again,
+	// such as the call that repeats a mail. They are one request with one row.
+	SameRequest []Source
 	// MoreRequests counts the open requests beyond the cited one.
 	MoreRequests int
 	// MoreRequestsAtLeast says a read was cut at its cap, so MoreRequests is a floor.
@@ -111,6 +114,10 @@ type standingExtras struct {
 	// tasks are the open tasks, soonest due first.
 	tasks     []activities.OpenTask
 	readiness []signals.Readiness
+	// sources hold the words and the time of each request, by activity.
+	sources map[ids.UUID]activities.RequestSource
+	// contradictedAt is when the newest open signal against a buy was detected.
+	contradictedAt *time.Time
 	// hours are the deal owner's, who is the seat the standing answers for.
 	hours sellerHours
 	// cut says the requests or the tasks were read to their cap.
@@ -133,6 +140,8 @@ type obligation struct {
 	owner   Owner
 	at      *time.Time
 	request bool
+	// folded are the older requests of the same key that this one replaces.
+	folded []ids.UUID
 }
 
 // standingOf gives a deal its state and the one obligation it cites. The move
@@ -143,6 +152,7 @@ func standingOf(f facts, x standingExtras) Standing {
 	pieces := distinctReadiness(x.readiness)
 	out.Readiness = pieces
 	obligations, openRequests := obligationsOf(f, x)
+	obligations, openRequests = mergeSameRequest(obligations, openRequests, x)
 	out.MoreRequestsAtLeast = x.cut
 	endOfToday := dayEnd(f.now, f.loc)
 	var today, later, undated []obligation
@@ -172,7 +182,7 @@ func standingOf(f facts, x standingExtras) Standing {
 		out.State = StateActNow
 		out.apply(today[0])
 		out.MoreRequests = max(0, openRequests-boolInt(today[0].request))
-	case len(pieces) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces):
+	case len(pieces) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
 		out.State, out.Owner = StateSuggested, OwnerMargince
 		suggested := nextWorkingMoment(f.now, x.hours)
 		out.DueAt, out.DueHasTime = &suggested, true
@@ -196,6 +206,9 @@ func standingOf(f facts, x standingExtras) Standing {
 func (s *Standing) apply(o obligation) {
 	s.Owner, s.DueAt, s.DueHasTime, s.EventAt = o.owner, o.due, o.hasTime, o.at
 	s.Source = Source{Kind: o.kind, ActivityID: o.id}
+	for _, id := range o.folded {
+		s.SameRequest = append(s.SameRequest, Source{Kind: o.kind, ActivityID: id})
+	}
 }
 
 // waiting cites what the deal waits on: the seller's own undated task, or else
@@ -249,6 +262,10 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, int) {
 			o.kind, o.id, o.owner = SourceRequest, *task.SourceActivityID, OwnerBuyer
 			o.request = true
 			counted[o.id] = true
+			if source, ok := x.sources[o.id]; ok {
+				at := source.At
+				o.at = &at
+			}
 		}
 		out = append(out, o)
 	}
@@ -267,36 +284,6 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, int) {
 		out = append(out, obligation{kind: SourceMeeting, id: f.nextMeeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller})
 	}
 	return out, len(counted)
-}
-
-// reminderHeldByAnother reports a request whose reminder exists but is not in
-// the deal owner's tasks: it is a colleague's to answer.
-func reminderHeldByAnother(request crmcontracts.Activity) bool {
-	return request.EmailSummary != nil && request.EmailSummary.RequestHasReminder != nil && *request.EmailSummary.RequestHasReminder
-}
-
-// taskDue is a task's due moment. A task dated by day is due at the end of it.
-func taskDue(task activities.OpenTask, loc *time.Location) (*time.Time, bool) {
-	if task.DueAt == nil {
-		return nil, false
-	}
-	if task.SourceSystem == activities.EmailRequestTaskSource && !task.DueHasTime {
-		// A request's reminder stores the end of the day in the seat's own zone.
-		due := *task.DueAt
-		return &due, false
-	}
-	if task.DueHasTime {
-		due := *task.DueAt
-		return &due, true
-	}
-	day := *task.DueAt
-	if task.DueIntent != nil && len(task.DueIntent.WallClock) >= len(time.DateOnly) {
-		if parsed, err := time.ParseInLocation(time.DateOnly, task.DueIntent.WallClock[:len(time.DateOnly)], loc); err == nil {
-			day = parsed
-		}
-	}
-	end := dayEnd(day, loc).Add(-time.Second)
-	return &end, false
 }
 
 // dayEnd is the first instant after the day t falls on in loc.

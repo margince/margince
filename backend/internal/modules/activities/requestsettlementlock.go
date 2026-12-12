@@ -22,11 +22,15 @@ import (
 // settlementEvidenceKeysSQL names the conversation keys a request's answers
 // arrive under: its thread, its sender's addresses and the sender's contact.
 // Writers of activities, participants, links and contact addresses take the
-// same keys shared (the settlement_evidence_share triggers).
-const settlementEvidenceKeysSQL = `SELECT settlement_evidence_key('thread', a.thread_key) FROM activity a
+// same keys shared (the settlement_evidence_share triggers). A call or meeting
+// has no sender; its keys are the asking buyer's own addresses.
+var settlementEvidenceKeysSQL = `SELECT settlement_evidence_key('thread', a.thread_key) FROM activity a
    WHERE a.id = $1 AND a.thread_key IS NOT NULL
  UNION SELECT settlement_evidence_key('address', lower(btrim(a.counterparty_email))) FROM activity a
    WHERE a.id = $1 AND a.counterparty_email IS NOT NULL
+ UNION SELECT settlement_evidence_key('address', buyer.address) FROM activity a
+   CROSS JOIN LATERAL (` + spokenBuyerAddressesSQL("a") + `) buyer(address)
+   WHERE a.id = $1 AND a.kind IN ('call', 'meeting')
  UNION SELECT settlement_evidence_key('address', lower(btrim(p.address))) FROM activity_participant p
    WHERE p.activity_id = $1 AND p.role = 'from' AND p.address IS NOT NULL
  UNION SELECT settlement_evidence_key('address', lower(btrim(e.email))) FROM activity_participant p

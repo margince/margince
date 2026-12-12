@@ -141,7 +141,9 @@ export const en = {
   "history.field.name_source": "Name source",
   "history.field.narrowing_reason": "Reason for narrowing access",
   "history.field.next_step_due_at": "Next step due on",
+  "history.field.owed_ask": "Request asked",
   "history.field.owed_verdict": "Request result",
+  "history.field.owed_verdict_at": "Request judged at",
   "history.field.owed_verdict_ruleset": "Request rules version",
   "history.field.participant_addresses_not_lowercase":
     "Participant addresses with mixed case",

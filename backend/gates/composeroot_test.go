@@ -104,7 +104,9 @@ const (
 	// Raised by 1 for the meeting reminder pass's own test file.
 	// Raised by 1 for the history file sweep cases, which drive the unexported reaper.
 	// Mailbox, revenue, preview and calendar cases bind private composition readers.
-	composeRootTestFiles = 1_951
+	// Raised by 2 for the call request cases, which drive the unexported transcript reader.
+	// Raised by 1 for the settlement pass case that drives the unexported settler on a call request.
+	composeRootTestFiles = 1_954
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -274,7 +276,9 @@ const (
 	// Raised by 33 for the deal advice test seams.
 	// They bind the Home deal moves, the slipping list and the accept-time
 	// check to the real wiring.
-	composeRootProductionLines = 235_007
+	// Raised by 16 for the proposer that files a buyer's ask from a call.
+	// Raised by 19 for the settlement pass reading a call's ask as the lead of its evidence.
+	composeRootProductionLines = 235_042
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -366,7 +370,10 @@ const (
 	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
 	// Raised by 69 for the history file sweep cases, which drive the unexported reaper.
 	// Mailbox, revenue, preview and calendar cases bind private composition readers.
-	composeRootTestLines = 370_717
+	// Raised by 204 test lines for the same call request cases.
+	// Raised by 91 for the same settlement pass case.
+	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
+	composeRootTestLines = 371_101
 )
 
 // A read under these floors stopped early or read the wrong place, and would

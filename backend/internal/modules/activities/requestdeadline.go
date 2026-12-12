@@ -46,12 +46,6 @@ func (p *Provider) WithRecordZone(zone RecordZone) *Provider {
 // passed since is kept, so the reader sees it late. Only the current message
 // is read, because quoted history states another deadline.
 func (s *Store) statedRequestDue(ctx context.Context, tx pgx.Tx, source crmcontracts.Activity, seat ids.UserID) (stated statedDue, ok bool, err error) {
-	if s.recordZone == nil {
-		return statedDue{}, false, nil
-	}
-	if _, err := s.recordZone(ctx, tx); err != nil {
-		return statedDue{}, false, err
-	}
 	text := ""
 	if source.Subject != nil {
 		text = *source.Subject
@@ -59,8 +53,21 @@ func (s *Store) statedRequestDue(ctx context.Context, tx pgx.Tx, source crmcontr
 	if source.Body != nil {
 		text += "\n" + textlang.CurrentMessage(*source.Body)
 	}
+	return s.statedDueIn(ctx, tx, text, source.OccurredAt, seat)
+}
+
+// statedDueIn is statedRequestDue over the words of the ask alone.
+// A request read out of a call passes the buyer's sentence.
+// It does not pass the transcript, so another line cannot state its deadline.
+func (s *Store) statedDueIn(ctx context.Context, tx pgx.Tx, text string, sentAt time.Time, seat ids.UserID) (stated statedDue, ok bool, err error) {
+	if s.recordZone == nil {
+		return statedDue{}, false, nil
+	}
+	if _, err := s.recordZone(ctx, tx); err != nil {
+		return statedDue{}, false, err
+	}
 	hours := s.hoursOf(ctx, seat)
-	window, ok := stateddeadline.Request(text, stateddeadline.SentDay(source.OccurredAt, hours.Location),
+	window, ok := stateddeadline.Request(text, stateddeadline.SentDay(sentAt, hours.Location),
 		stateddeadline.Hours{StartMinute: hours.StartMinute, Workdays: hours.Days})
 	if !ok {
 		return statedDue{}, false, nil
@@ -69,7 +76,7 @@ func (s *Store) statedRequestDue(ctx context.Context, tx pgx.Tx, source crmcontr
 	if window.Timed {
 		due = time.Date(window.Day.Year, window.Day.Month, window.Day.Day, 0, window.Minute, 0, 0, hours.Location)
 	}
-	return statedDue{at: due, timed: window.Timed}, !deadline.Passed(&due, source.OccurredAt), nil
+	return statedDue{at: due, timed: window.Timed}, !deadline.Passed(&due, sentAt), nil
 }
 
 // statedDue is a request's stated moment, and whether the request named a time of day.
