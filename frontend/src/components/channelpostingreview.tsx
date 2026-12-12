@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { components } from "../api/schema";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
@@ -58,7 +58,7 @@ function PostingReviewAfterLink({
   const t = useT();
   const qc = useQueryClient();
   const toast = useToast();
-  const enable = useChannelLinkPatch(record, () => {
+  const enable = useChannelLinkPatch(() => {
     void qc.invalidateQueries({ queryKey: [CHANNEL_LINK_KEY] });
     toast.show(t("settings.saved"));
     onClose();
@@ -73,7 +73,9 @@ function PostingReviewAfterLink({
       cancelLabel={t("channelPreview.notNow")}
       returnFocusTo={returnFocusTo}
       onClose={onClose}
-      onConfirm={(preview) => enable.mutate(enablePostsFrom(preview))}
+      onConfirm={(preview) =>
+        enable.mutate({ record, body: enablePostsFrom(preview) })
+      }
     />
   );
 }
@@ -92,10 +94,7 @@ export function usePostingReviewAfterLink(
     state !== undefined && link?.id === reviewing && offersPostingReview(state);
   // Posts turned on elsewhere end the wait, so a later "posts off" never
   // reopens a review nobody asked for.
-  const stale = reviewing !== null && link !== undefined && !due;
-  useEffect(() => {
-    if (stale) setReviewing(null);
-  }, [stale]);
+  if (reviewing !== null && link !== undefined && !due) setReviewing(null);
   return {
     onLinked: (answer) => {
       if (answer.link && offersPostingReview(answer))

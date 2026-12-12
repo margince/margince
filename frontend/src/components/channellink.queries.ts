@@ -2,8 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import {
+  isWindowFocused,
+  subscribeToWindowFocus,
+} from "../design-system/window-focus";
 import { useT } from "../i18n";
 import { unwrap } from "../lib/problem";
 import type { MessengerProvider } from "./messenger/messenger.queries";
@@ -53,10 +58,13 @@ export function useLinkChannel(
 
 // The settings write of a linked channel: its two directions, its verbosity,
 // and the posting switch the outbound preview confirms.
-export function useChannelLinkPatch(record: RecordRef, onSaved: () => void) {
+export function useChannelLinkPatch(onSaved: () => void) {
   const t = useT();
   return useMutation({
-    mutationFn: async (body: ChannelLinkPatch) =>
+    mutationFn: async ({
+      record,
+      body,
+    }: Readonly<{ record: RecordRef; body: ChannelLinkPatch }>) =>
       unwrap(
         await api.PATCH("/channel-links/{record_type}/{id}", {
           ...linkPath(record),
@@ -89,7 +97,7 @@ export function useLinkableChannels(
   provider: MessengerProvider,
 ) {
   const t = useT();
-  return useQuery({
+  const channels = useQuery({
     queryKey: [
       CHANNEL_LINK_KEY,
       "linkable",
@@ -111,4 +119,16 @@ export function useLinkableChannels(
         t,
       ).channels,
   });
+  const { refetch } = channels;
+  // TanStack hears only visibilitychange, which a return from a chat app
+  // beside a visible browser never fires; the window's own focus does.
+  useEffect(() => {
+    if (!open) return;
+    let wasFocused = isWindowFocused();
+    return subscribeToWindowFocus((focused) => {
+      if (focused && !wasFocused) void refetch({ cancelRefetch: false });
+      wasFocused = focused;
+    });
+  }, [open, refetch]);
+  return channels;
 }

@@ -52,13 +52,16 @@ export function ChannelSyncSettings({
   const [previewOpen, setPreviewOpen] = useState(initialPreview);
   const heading = useId();
   const toast = useToast();
-  const mutation = useChannelLinkPatch({ recordType, recordId }, () => {
+  const mutation = useChannelLinkPatch(() => {
     onSaved();
     toast.show(t("settings.saved"));
     setPreviewOpen(false);
   });
   const patch = (body: Patch) =>
-    mutation.mutate({ ...body, expected_link_id: channel.id });
+    mutation.mutate({
+      record: { recordType, recordId },
+      body: { ...body, expected_link_id: channel.id },
+    });
   return (
     <Modal
       open
@@ -130,7 +133,7 @@ export function ChannelSyncSettings({
         <VerbositySetting
           verbosity={channel.verbosity}
           pendingVerbosity={
-            mutation.isPending ? mutation.variables.verbosity : undefined
+            mutation.isPending ? mutation.variables.body.verbosity : undefined
           }
           canEdit={!paused}
           busy={mutation.isPending}

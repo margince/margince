@@ -248,4 +248,18 @@ it("reads the bot's channels on each open, on focus and on Refresh list", async 
   expect(
     await screen.findByRole("option", { name: "deal-beta" }),
   ).toBeVisible();
+  // Three reads of the channel list, each with its own waiter: a ceiling of its own.
+}, 30_000);
+
+it("reads the bot's channels again when the window itself regains focus", async () => {
+  const server = chatServer();
+  renderPanel();
+  const user = userEvent.setup();
+  await openLinkDialog(user);
+  await waitFor(() => expect(server.channelReads).toBe(1));
+  act(() => {
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await waitFor(() => expect(server.channelReads).toBe(2));
 });

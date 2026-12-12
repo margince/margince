@@ -171,27 +171,31 @@ function RecordMessengerWindow({
       </>
     );
   }
+  // The review keeps the first slot in both returns, so the arriving
+  // conversation does not remount it and drop a pending enable.
   return (
-    <DockedWindow
-      title={title}
-      state={dock}
-      onStateChange={setDock}
-      onClose={onClose}
-    >
-      <div className="record-messenger">
-        <QueryStates query={link} pendingLabel={t("messenger.loading")}>
-          <MessengerUnavailable
-            linked={linked}
-            confirmed={confirmed}
-            identity={identity}
-            context={context}
-            scope={scope}
-            onLinked={onLinked}
-          />
-        </QueryStates>
-        {review}
-      </div>
-    </DockedWindow>
+    <>
+      {review}
+      <DockedWindow
+        title={title}
+        state={dock}
+        onStateChange={setDock}
+        onClose={onClose}
+      >
+        <div className="record-messenger">
+          <QueryStates query={link} pendingLabel={t("messenger.loading")}>
+            <MessengerUnavailable
+              linked={linked}
+              confirmed={confirmed}
+              identity={identity}
+              context={context}
+              scope={scope}
+              onLinked={onLinked}
+            />
+          </QueryStates>
+        </div>
+      </DockedWindow>
+    </>
   );
 }
 

@@ -280,7 +280,7 @@ func (w *Flusher) refreshCard(ctx context.Context, chat chatlinks.Chat, link cha
 func (w *Flusher) answerFailure(ctx context.Context, pending chatlinks.Pending, err error) error {
 	var limited *connector.RateLimitedError
 	switch {
-	// Only a person reviewing the channel clears this, so a retry cannot help;
+	// Only a member reviewing the channel clears this, so a retry cannot help;
 	// the recorded audience_changed is the whole answer.
 	case errors.Is(err, chatlinks.ErrAudienceNeedsReview):
 		return nil
