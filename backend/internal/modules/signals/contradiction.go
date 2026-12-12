@@ -5,8 +5,8 @@ package signals
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -21,11 +21,20 @@ import (
 // A reader of readiness lets it outweigh the readiness found before it.
 var ContradictingKinds = []string{"stalled_deal", "champion_left", "project_gone_quiet", "contract_ended", "risk"}
 
-// ContradictionsByDealTx gives, for each deal, when the newest open
-// contradicting signal the reader may read was detected. A dismissed, resolved
-// or archived signal is not read, so clearing the card lifts the contradiction.
-func ContradictionsByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]time.Time, error) {
-	out := map[ids.UUID]time.Time{}
+// Contradiction is one open signal against a buy and the words it cites.
+type Contradiction struct {
+	DealID     ids.UUID
+	ActivityID ids.UUID
+	Passage    string
+}
+
+// ContradictionsByDealTx lists, for each deal, the activities the open
+// contradicting signals the reader may read cite. The reader decides the
+// time from the cited activity, not from when the signal was detected. A
+// dismissed, resolved or archived signal is not read, so clearing the card
+// lifts the contradiction.
+func ContradictionsByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID][]Contradiction, error) {
+	out := map[ids.UUID][]Contradiction{}
 	if len(dealIDs) == 0 {
 		return out, nil
 	}
@@ -43,18 +52,26 @@ func ContradictionsByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) 
 	if scope != "" {
 		where += " AND " + scope
 	}
-	rows, err := tx.Query(ctx, `SELECT s.entity_id, max(s.detected_at) FROM signal s WHERE `+where+` GROUP BY s.entity_id`, args...)
+	rows, err := tx.Query(ctx, `SELECT s.entity_id, s.evidence FROM signal s WHERE `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the contradicting signals: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var deal ids.UUID
-		var at time.Time
-		if err := rows.Scan(&deal, &at); err != nil {
+		var evidence []byte
+		if err := rows.Scan(&deal, &evidence); err != nil {
 			return nil, err
 		}
-		out[deal] = at
+		var cites []readinessCite
+		if json.Unmarshal(evidence, &cites) != nil {
+			continue
+		}
+		for _, cite := range cites {
+			if activity, err := ids.Parse(cite.SourceID); err == nil {
+				out[deal] = append(out[deal], Contradiction{DealID: deal, ActivityID: activity, Passage: cite.Snippet})
+			}
+		}
 	}
 	return out, rows.Err()
 }

@@ -68,10 +68,14 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	if err != nil {
 		return nil, err
 	}
-	contradicted, err := signals.ContradictionsByDealTx(ctx, tx, dealIDs)
+	found, err := signals.ContradictionsByDealTx(ctx, tx, dealIDs)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		contradicted, err = nil, nil
+		found, err = nil, nil
 	}
+	if err != nil {
+		return nil, err
+	}
+	contradicted, err := contradictedAtOf(ctx, tx, found)
 	if err != nil {
 		return nil, err
 	}
@@ -153,22 +157,52 @@ func ownersHours(ctx context.Context, tx pgx.Tx, reader ids.UserID, current map[
 // own words and sits on the same deal. That is inbound email or a call transcript.
 // A seller's mail or a deal-room download shows no readiness of the buyer.
 func buyersOwnMail(ctx context.Context, tx pgx.Tx, byDeal map[ids.UUID][]signals.Readiness) (map[ids.UUID][]signals.Readiness, error) {
-	var dealIDs, cited []ids.UUID
+	var dealIDs []ids.UUID
+	var cited []activities.BuyerCite
 	for deal, rows := range byDeal {
 		dealIDs = append(dealIDs, deal)
 		for _, row := range rows {
-			cited = append(cited, row.ActivityID)
+			cited = append(cited, activities.BuyerCite{ActivityID: row.ActivityID, Passage: row.Passage})
 		}
 	}
-	inbound, err := activities.BuyerWordsOnDealsTx(ctx, tx, dealIDs, cited)
+	said, err := activities.BuyerWordsOnDealsTx(ctx, tx, dealIDs, cited)
 	if err != nil {
 		return nil, err
 	}
 	out := map[ids.UUID][]signals.Readiness{}
 	for deal, rows := range byDeal {
 		for _, row := range rows {
-			if inbound[deal][row.ActivityID] {
+			if at, ok := said[deal][row.ActivityID]; ok {
+				row.At = at
 				out[deal] = append(out[deal], row)
+			}
+		}
+	}
+	return out, nil
+}
+
+// contradictedAtOf gives, for each deal, when the buyer last said something
+// that speaks against a buy. The time is the one of the cited message or
+// spoken line, never the time a signal was found. A citation that is not the
+// buyer's own words counts for nothing.
+func contradictedAtOf(ctx context.Context, tx pgx.Tx, found map[ids.UUID][]signals.Contradiction) (map[ids.UUID]time.Time, error) {
+	var dealIDs []ids.UUID
+	var cited []activities.BuyerCite
+	for deal, rows := range found {
+		dealIDs = append(dealIDs, deal)
+		for _, row := range rows {
+			cited = append(cited, activities.BuyerCite{ActivityID: row.ActivityID, Passage: row.Passage})
+		}
+	}
+	said, err := activities.BuyerWordsOnDealsTx(ctx, tx, dealIDs, cited)
+	if err != nil {
+		return nil, err
+	}
+	out := map[ids.UUID]time.Time{}
+	for deal, rows := range found {
+		for _, row := range rows {
+			if at, ok := said[deal][row.ActivityID]; ok && at.After(out[deal]) {
+				out[deal] = at
 			}
 		}
 	}

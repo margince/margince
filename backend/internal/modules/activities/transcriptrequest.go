@@ -20,9 +20,11 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -35,6 +37,8 @@ const maxTranscriptAsk = 500
 
 // TranscriptRequest is one ask a buyer made in a transcript, as the reading found it.
 type TranscriptRequest struct {
+	// Buyer is the contact who said it, verified against the cited line.
+	Buyer ids.ContactID
 	// Source is the call or meeting the transcript belongs to.
 	Source ids.ActivityID
 	// Party is who asked, as the transcript names them.
@@ -66,10 +70,8 @@ func (s *Store) FileTranscriptRequestTx(ctx context.Context, tx pgx.Tx, in Trans
 	if ask == "" {
 		return false, nil
 	}
-	if len([]rune(ask)) > maxTranscriptAsk {
-		ask = string([]rune(ask)[:maxTranscriptAsk])
-	}
-	owner, err := openDealOwner(ctx, tx, in.Source.UUID)
+	ask = textcut.Runes(ask, maxTranscriptAsk)
+	deal, owner, err := requestedDeal(ctx, tx, in.Source.UUID, in.Buyer.UUID)
 	if err != nil || owner.IsZero() {
 		return false, err
 	}
@@ -84,6 +86,7 @@ func (s *Store) FileTranscriptRequestTx(ctx context.Context, tx pgx.Tx, in Trans
 	if err != nil {
 		return false, err
 	}
+	request.Links = requestLinks(request.Links, deal, in.Buyer.UUID)
 	why := systemtext.Sentence("request.asked_unnamed", systemtext.Text(ask))
 	if party := strings.TrimSpace(in.Party); party != "" {
 		why = systemtext.Sentence("request.asked", systemtext.Text(party), systemtext.Text(ask))
@@ -101,33 +104,105 @@ func (s *Store) FileTranscriptRequestTx(ctx context.Context, tx pgx.Tx, in Trans
 	if _, err := setOwedVerdictTx(ctx, tx, in.Source.UUID, OwedVerdictAsksUs, TranscriptRequestRuleset, in.AsOf, nil, ask); err != nil {
 		return false, err
 	}
+	if err := bindSpokenCorrespondentTx(ctx, tx, in.Source.UUID, in.Buyer.UUID); err != nil {
+		return false, err
+	}
 	if _, _, err := s.LogActivityTx(ctx, tx, request); err != nil {
 		return false, err
 	}
 	return true, nil
 }
 
-// openDealOwner is the owner of the first open deal the activity is filed on.
-// It is the zero id when there is none.
-func openDealOwner(ctx context.Context, tx pgx.Tx, activity ids.UUID) (ids.UUID, error) {
-	var owner *ids.UUID
-	err := tx.QueryRow(ctx, `SELECT d.owner_id FROM activity_link l
-		JOIN deal d ON d.id = l.deal_id
-		WHERE l.activity_id = $1 AND d.archived_at IS NULL AND d.status = 'open' AND d.owner_id IS NOT NULL
-		ORDER BY l.id LIMIT 1`, activity).Scan(&owner)
-	if errors.Is(err, pgx.ErrNoRows) || owner == nil {
-		return ids.UUID{}, nil
+// bindSpokenCorrespondentTx records on the call the address of the buyer who
+// asked. A later mail from that address on the same deal is what the
+// settlement pass reads as the answer. For a mail request, its sender is that address.
+func bindSpokenCorrespondentTx(ctx context.Context, tx pgx.Tx, source, buyer ids.UUID) error {
+	var email string
+	err := tx.QueryRow(ctx, `SELECT e.email FROM contact_email e
+		WHERE e.contact_id = $1 AND e.archived_at IS NULL`+contactaddress.ReachableOrder+` LIMIT 1`, buyer).Scan(&email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
 	}
 	if err != nil {
-		return ids.UUID{}, fmt.Errorf("activities: reading who holds the deal a request is filed on: %w", err)
+		return fmt.Errorf("activities: reading the address of the buyer who asked: %w", err)
 	}
-	return *owner, nil
+	var before *string
+	if err := tx.QueryRow(ctx, `SELECT counterparty_email FROM activity WHERE id = $1 FOR UPDATE`, source).Scan(&before); err != nil {
+		return err
+	}
+	if before != nil && *before == email {
+		return nil
+	}
+	if _, err := tx.Exec(ctx, `UPDATE activity SET counterparty_email = $2 WHERE id = $1 AND archived_at IS NULL`, source, email); err != nil {
+		return err
+	}
+	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", source,
+		map[string]any{"counterparty_email": before}, map[string]any{"counterparty_email": email}, nil)
+	if err != nil {
+		return err
+	}
+	return storekit.EmitEvent(ctx, tx, auditID, source, crmcontracts.PublicEventActivityUpdated{})
+}
+
+// requestedDeal is the deal a buyer's ask belongs to and the seat that owns it.
+// A call filed on one open deal is about that deal. A call filed on several is
+// about the one the buyer is a stakeholder of. When that does not settle it, no
+// deal is chosen and nothing is filed: guessing would hand the ask to a stranger.
+func requestedDeal(ctx context.Context, tx pgx.Tx, activity, buyer ids.UUID) (deal, owner ids.UUID, err error) {
+	rows, err := tx.Query(ctx, `SELECT d.id, d.owner_id,
+		EXISTS (SELECT 1 FROM relationship r WHERE r.deal_id = d.id AND r.contact_id = $2 AND r.archived_at IS NULL)
+		FROM activity_link l JOIN deal d ON d.id = l.deal_id
+		WHERE l.activity_id = $1 AND d.archived_at IS NULL AND d.status = 'open' AND d.owner_id IS NOT NULL
+		ORDER BY d.id`, activity, buyer)
+	if err != nil {
+		return ids.UUID{}, ids.UUID{}, fmt.Errorf("activities: reading the deals a request is filed on: %w", err)
+	}
+	defer rows.Close()
+	type candidate struct {
+		deal, owner ids.UUID
+		stakeholder bool
+	}
+	var all, stakeholders []candidate
+	for rows.Next() {
+		var c candidate
+		if err := rows.Scan(&c.deal, &c.owner, &c.stakeholder); err != nil {
+			return ids.UUID{}, ids.UUID{}, err
+		}
+		all = append(all, c)
+		if c.stakeholder {
+			stakeholders = append(stakeholders, c)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return ids.UUID{}, ids.UUID{}, err
+	}
+	switch {
+	case len(all) == 1:
+		return all[0].deal, all[0].owner, nil
+	case len(stakeholders) == 1:
+		return stakeholders[0].deal, stakeholders[0].owner, nil
+	}
+	return ids.UUID{}, ids.UUID{}, nil
+}
+
+// requestLinks files the reminder on the one deal and the one buyer who asked.
+// Records that are neither a deal nor a contact, such as the company, stay.
+func requestLinks(links []ActivityLinkInput, deal, buyer ids.UUID) []ActivityLinkInput {
+	out := []ActivityLinkInput{{EntityType: linkEntityDeal, EntityID: deal}, {EntityType: linkEntityContact, EntityID: buyer}}
+	for _, link := range links {
+		if link.EntityType != linkEntityDeal && link.EntityType != linkEntityContact {
+			out = append(out, link)
+		}
+	}
+	return out
 }
 
 // RequestSource is what a reader needs of the activity a request rests on,
 // whatever channel it came by.
 type RequestSource struct {
 	Kind string
+	// Correspondent is the address of the buyer who asked, when it is known.
+	Correspondent string
 	// At is when the buyer made the request.
 	At time.Time
 	// Words are the buyer's own words for the ask. That is the quoted ask
@@ -156,7 +231,7 @@ func RequestSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (m
 	if scope != "" {
 		where = append(where, scope)
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, coalesce(a.owed_ask, ''),
+	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, coalesce(a.owed_ask, ''), lower(coalesce(a.counterparty_email, '')),
 		coalesce(a.subject, ''), coalesce(left(a.body, `+fmt.Sprint(storedBodyReadRunes)+`), '')
 		FROM activity a WHERE `+joinAnd(where), args...)
 	if err != nil {
@@ -167,7 +242,7 @@ func RequestSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (m
 		var id ids.UUID
 		var source RequestSource
 		var ask, subject, body string
-		if err := rows.Scan(&id, &source.Kind, &source.At, &ask, &subject, &body); err != nil {
+		if err := rows.Scan(&id, &source.Kind, &source.At, &ask, &source.Correspondent, &subject, &body); err != nil {
 			return nil, err
 		}
 		source.Words = strings.TrimSpace(ask)

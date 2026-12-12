@@ -18,33 +18,43 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/requestkey"
 )
 
-// mergeSameRequest keeps one request for each thing the buyer asked for.
-// The key is the deal plus the action the words name (requestkey.Of).
-// Only a call ask has an action, so a quote and a contract stay two.
-// When one key holds several requests, the newest source decides.
-// It gives the window and the source. The older ones fold into it.
+// mergeSameRequest keeps one request for a thing the buyer asked twice.
+// Two requests are the same when one buyer asked for the same action once by
+// mail and once aloud in a call. Two asks of one channel stay two, and so do
+// asks of different buyers. The newer source decides, the older folds into it.
 func mergeSameRequest(list []obligation, open int, x standingExtras) ([]obligation, int) {
-	newest := map[requestkey.Action]int{}
+	type key struct {
+		action requestkey.Action
+		buyer  string
+	}
+	newest := map[key]map[bool]int{}
 	dropped := map[int]bool{}
 	for i, o := range list {
-		if !o.request {
+		source := x.sources[o.id]
+		action := requestkey.Of(source.Words)
+		if !o.request || action == requestkey.ActionNone || source.Correspondent == "" {
 			continue
 		}
-		action := requestkey.Of(x.sources[o.id].Words)
-		if action == requestkey.ActionNone {
+		k, spoken := key{action, source.Correspondent}, source.Kind == string(crmcontracts.ActivityKindCall) || source.Kind == string(crmcontracts.ActivityKindMeeting)
+		if newest[k] == nil {
+			newest[k] = map[bool]int{}
+		}
+		if j, seen := newest[k][spoken]; !seen || newerRequest(o, list[j]) {
+			newest[k][spoken] = i
+		}
+	}
+	for _, byChannel := range newest {
+		mail, hasMail := byChannel[false]
+		call, hasCall := byChannel[true]
+		if !hasMail || !hasCall {
 			continue
 		}
-		j, seen := newest[action]
-		switch {
-		case !seen:
-			newest[action] = i
-		case newerRequest(o, list[j]):
-			list[i].folded = append(append(list[i].folded, list[j].id), list[j].folded...)
-			dropped[j], newest[action] = true, i
-		default:
-			list[j].folded = append(list[j].folded, o.id)
-			dropped[i] = true
+		keep, fold := mail, call
+		if newerRequest(list[call], list[mail]) {
+			keep, fold = call, mail
 		}
+		list[keep].folded = append(append(list[keep].folded, list[fold].id), list[fold].folded...)
+		dropped[fold] = true
 	}
 	if len(dropped) == 0 {
 		return list, open
@@ -77,7 +87,13 @@ func readinessContradicted(x standingExtras, pieces []signals.Readiness) bool {
 	if x.contradictedAt == nil || len(pieces) == 0 {
 		return false
 	}
-	return deadline.Passed(&pieces[0].At, *x.contradictedAt)
+	newest := pieces[0].At
+	for _, piece := range pieces {
+		if piece.At.After(newest) {
+			newest = piece.At
+		}
+	}
+	return deadline.Passed(&newest, *x.contradictedAt)
 }
 
 // Sort puts standings in the order Home lists them: state first, then Compare's

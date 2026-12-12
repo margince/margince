@@ -63,7 +63,7 @@ func (h *homeFixture) fillDownload() {
 	roomID := ids.From[ids.DealRoomKind](ids.UUID(room.Id))
 	buyer := h.buyer(shapeDownload)
 	invited, err := h.rooms.InviteParticipant(ctx, roomID, dealrooms.InviteInput{
-		FullName: buyer.person, Email: buyer.address, Capability: "view", Source: "manual",
+		FullName: buyer.name, Email: buyer.address, Capability: "view", Source: "manual",
 	})
 	if err != nil {
 		h.t.Fatalf("inviting the buyer: %v", err)

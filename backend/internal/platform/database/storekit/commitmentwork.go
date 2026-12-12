@@ -51,11 +51,8 @@ func scopedTaskClause(alias string, asOf time.Time, identities string, arg func(
  AND ` + HeldTaskClause("successor") + `)
  AND ` + occurredday.BegunSQL("request_source", instant) + `
  AND ` + occurredday.FromSQL("request_source", instant+` - make_interval(days => `+horizon+`)`) + ` AND (` + DirectMailRecipientSQL("request_source", MailSeatAddressesSQL(identities, pinner)) + held + `))`
-	// A request a buyer made in a call or meeting transcript is current while
-	// its source is live and still judged as asking us. No mail answers it.
-	spoken := `EXISTS (SELECT 1 FROM activity spoken_source WHERE spoken_source.id = ` + alias + `.source_activity_id
- AND spoken_source.kind IN ('call', 'meeting') AND spoken_source.source_system = 'transcript'
- AND spoken_source.archived_at IS NULL AND ` + AsksUsClause("spoken_source") + `)`
+	spoken := SpokenRequestSQL("spoken_source")
+	spoken = `EXISTS (SELECT 1 FROM activity spoken_source WHERE spoken_source.id = ` + alias + `.source_activity_id AND ` + spoken + `)`
 	engagement := leadEngagementSQL(provenance.TaskSourceActivitySQL(alias), instant, asOf, arg, "") + " AND " + latestLeadAdviceSQL(alias)
 	// A request and a lead cue both lapse once their source message is
 	// answered. They ask it once: the answer test is the largest part of

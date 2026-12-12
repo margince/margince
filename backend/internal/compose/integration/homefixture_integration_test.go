@@ -71,6 +71,7 @@ const (
 	smallMailAndCall
 	smallNextWeek
 	smallReadiness
+	smallSellerReadiness
 )
 
 // homeWords is the fixture's text in one language.
@@ -142,7 +143,7 @@ var homeTexts = map[string]homeWords{
 
 // homeBuyer is the invented buyer of one deal.
 type homeBuyer struct {
-	company, person, address string
+	company, name, address string
 }
 
 // homeBuyers names one buyer for each shape. The address of each is on .test.
@@ -218,7 +219,11 @@ func buildHomeFixture(t *testing.T, lang string, mode smallMode) *homeFixture {
 		h.deal[shape] = id
 		h.order = append(h.order, shape)
 		if buyer, ok := homeBuyers[shape]; ok {
-			h.buyers[shape] = e.SeedContact(t, buyer.person, &owner)
+			h.buyers[shape] = e.SeedContact(t, buyer.name, &owner)
+			if shape == shapeSmall {
+				e.WsExec(t, `INSERT INTO contact_email (id, contact_id, email, email_type, is_primary, source, captured_by)
+					VALUES ($1, $2, $3, 'work', true, 'manual', 'human:fixture')`, ids.NewV7(), h.buyers[shape], buyer.address)
+			}
 		}
 	}
 	h.fillShapes()
@@ -287,8 +292,14 @@ func (h *homeFixture) fillSmall() {
 	case smallCall:
 		h.small.call = h.callRequest(h.words.smallAsk, monday.Add(8*time.Hour+30*time.Minute))
 	case smallMailAndCall:
+		// The call is the day before: a call on the mail's own day counts as an answer to it.
+		h.small.call = h.callRequest(h.words.smallAsk, monday.Add(-16*time.Hour+30*time.Minute))
 		h.small.mail = h.inbound(shapeSmall, h.words.smallAsk, activities.OwedVerdictAsksUs, at)
-		h.small.call = h.callRequest(h.words.smallAsk, monday.Add(8*time.Hour+30*time.Minute))
+	case smallSellerReadiness:
+		first := h.transcriptOf(shapeSmall, "Budget call", "Rowan Seller: "+h.words.readyBudget, monday.Add(-4*24*time.Hour), h.buyers[shapeSmall])
+		second := h.transcriptOf(shapeSmall, "Legal call", "Rowan Seller: "+h.words.readyLegal, monday.Add(-2*24*time.Hour), h.buyers[shapeSmall])
+		h.readiness(shapeSmall, first, "budget_confirmed", h.words.readyBudget, monday.Add(-4*24*time.Hour))
+		h.readiness(shapeSmall, second, "legal_cleared", h.words.readyLegal, monday.Add(-2*24*time.Hour))
 	case smallReadiness:
 		h.small.call = h.transcript(shapeSmall, "Budget call", h.words.readyBudget, monday.Add(-4*24*time.Hour))
 		h.small.mail = h.inbound(shapeSmall, h.words.readyLegal, activities.OwedVerdictInformsUs, monday.Add(-2*24*time.Hour))
@@ -436,17 +447,27 @@ func (h *homeFixture) fillAutomatic() {
 // transcript logs a call whose body is the buyer saying text.
 func (h *homeFixture) transcript(shape, subject, text string, at time.Time) ids.UUID {
 	h.t.Helper()
-	buyer := h.buyer(shape)
-	body := buyer.person + ": " + text
+	return h.transcriptOf(shape, subject, h.buyer(shape).name+": "+text, at, h.buyers[shape])
+}
+
+// transcriptOf logs a call with the given body. The seller and each given
+// contact attend it, and it is filed on the shape's deal and on those contacts.
+func (h *homeFixture) transcriptOf(shape, subject, body string, at time.Time, attendees ...ids.UUID) ids.UUID {
+	h.t.Helper()
 	source := "transcript"
+	links := []activities.ActivityLinkInput{{EntityType: "deal", EntityID: h.deal[shape]}}
+	for _, contact := range attendees {
+		links = append(links, activities.ActivityLinkInput{EntityType: "contact", EntityID: contact})
+	}
 	activity, _, err := h.e.Activities.LogActivity(h.e.Admin(), activities.LogActivityInput{
-		Kind: "call", Subject: &subject, Body: &body, OccurredAt: &at, SourceSystem: &source, Source: "manual",
-		Links: []activities.ActivityLinkInput{
-			{EntityType: "deal", EntityID: h.deal[shape]}, {EntityType: "contact", EntityID: h.buyers[shape]},
-		},
+		Kind: "call", Subject: &subject, Body: &body, OccurredAt: &at, SourceSystem: &source, Source: "manual", Links: links,
 	})
 	if err != nil {
 		h.t.Fatal(err)
+	}
+	h.e.WsExec(h.t, `INSERT INTO activity_participant (activity_id, user_id, role) VALUES ($1, $2, 'attendee')`, activity.Id, h.e.Rep1)
+	for _, contact := range attendees {
+		h.e.WsExec(h.t, `INSERT INTO activity_participant (activity_id, contact_id, role) VALUES ($1, $2, 'attendee')`, activity.Id, contact)
 	}
 	return ids.UUID(activity.Id)
 }
@@ -464,7 +485,7 @@ func (h *homeFixture) callRequest(ask string, at time.Time) ids.UUID {
 	})
 	err := database.WithTx(books, h.e.Pool, func(tx pgx.Tx) error {
 		filed, err := h.files.FileTranscriptRequestTx(books, tx, activities.TranscriptRequest{
-			Source: ids.From[ids.ActivityKind](call), Party: buyer.person, Ask: ask, AsOf: at.Add(time.Hour),
+			Source: ids.From[ids.ActivityKind](call), Buyer: ids.From[ids.ContactKind](h.buyers[shapeSmall]), Party: buyer.name, Ask: ask, AsOf: at.Add(time.Hour),
 		})
 		if err == nil && !filed {
 			err = fmt.Errorf("the request in the call was not filed")

@@ -30,10 +30,20 @@ const (
 // reads folded text: lower case, no diacritics.
 var callWords = regexp.MustCompile(`\b(?:call|phone|ring|give\s+me\s+a\s+ring|callback|call\s+back|speak\s+to|talk\s+to|anruf\w*|rueckruf|ruckruf|zurueckrufen|zuruckrufen|rufen\s+sie|ruf\s+mich|telefon\w*|anrufen|goi|dien\s+thoai)\b`)
 
-// Of returns the action the text asks for.
+// negation matches a word that turns a clause against the ask, in English,
+// German and Vietnamese: "do not call", "no need to call", "nicht anrufen".
+var negation = regexp.MustCompile(`\b(?:don'?t|do\s+not|no\s+need|not|never|without|nicht|kein\w*|ohne|nie|khong|dung)\b`)
+
+// clauseEnd splits text into the clauses a negation may reach across.
+var clauseEnd = regexp.MustCompile(`[.;!?\n]+|\bbut\b|\baber\b|\bsondern\b`)
+
+// Of returns the action the text asks for. A clause that names the action
+// and denies it asks for nothing, so "do not call, email the quote" has none.
 func Of(text string) Action {
-	if callWords.MatchString(specifics.Fold(text)) {
-		return ActionCall
+	for _, clause := range clauseEnd.Split(specifics.Fold(text), -1) {
+		if callWords.MatchString(clause) && !negation.MatchString(clause) {
+			return ActionCall
+		}
 	}
 	return ActionNone
 }

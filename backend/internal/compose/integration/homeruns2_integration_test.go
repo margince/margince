@@ -29,7 +29,7 @@ import (
 
 // settle runs the request settlement pass at asOf and applies the verdict a
 // model would give to the small deal's mail request.
-func (h *homeFixture) settle(asOf time.Time, verdict, remaining string) {
+func (h *homeFixture) settle(request ids.UUID, asOf time.Time, verdict, remaining string) {
 	h.t.Helper()
 	ctx := principal.WithActor(h.e.Admin(), principal.Principal{
 		Type: principal.PrincipalSystem, ID: activities.RequestSettlementActor,
@@ -40,16 +40,16 @@ func (h *homeFixture) settle(asOf time.Time, verdict, remaining string) {
 		h.t.Fatalf("reading the answered requests: %v", err)
 	}
 	for _, candidate := range offered {
-		if candidate.RequestID != h.small.mail {
+		if candidate.RequestID != request {
 			continue
 		}
 		in := activities.RequestSettlementInput{Request: candidate, Verdict: verdict, Remaining: remaining, Confidence: 0.9, DecidedBy: "seeded-verdict"}
 		if err := h.e.Activities.SettleRequest(ctx, in); err != nil {
-			h.t.Fatalf("settling the small deal's request as %s: %v", verdict, err)
+			h.t.Fatalf("settling the request as %s: %v", verdict, err)
 		}
 		return
 	}
-	h.t.Fatalf("the pass did not offer the small deal's request at %s; it offered %d others", asOf, len(offered))
+	h.t.Fatalf("the pass did not offer the request at %s; it offered %d others", asOf, len(offered))
 }
 
 // reply files a buyer's message on the small deal, in the thread of its request.
@@ -70,7 +70,7 @@ func TestRunOneAWithdrawnRequestIsClosedBySettlement(t *testing.T) {
 			t.Fatal("the request has no open reminder before the withdrawal")
 		}
 		h.reply(h.words.withdraw, monday.Add(8*time.Hour+50*time.Minute))
-		h.settle(homeNow, activities.RequestSettled, "")
+		h.settle(h.small.mail, homeNow, activities.RequestSettled, "")
 		if h.reminderOpen() {
 			t.Error("the reminder is still open after the settled verdict")
 		}
@@ -94,12 +94,12 @@ func TestRunOneALaterContradictingMessageDecidesThroughSettlement(t *testing.T) 
 	t.Parallel()
 	forEachLanguage(t, smallMail, func(t *testing.T, h *homeFixture) {
 		h.reply(h.words.withdraw, monday.Add(8*time.Hour+45*time.Minute))
-		h.settle(monday.Add(8*time.Hour+50*time.Minute), activities.RequestSettled, "")
+		h.settle(h.small.mail, monday.Add(8*time.Hour+50*time.Minute), activities.RequestSettled, "")
 		if h.reminderOpen() {
 			t.Fatal("the withdrawal did not close the reminder")
 		}
 		h.reply(h.words.reverse, monday.Add(8*time.Hour+55*time.Minute))
-		h.settle(homeNow, activities.RequestStillOwed, h.words.reverse)
+		h.settle(h.small.mail, homeNow, activities.RequestStillOwed, h.words.reverse)
 		if !h.reminderOpen() {
 			t.Fatal("the newer message did not reopen the reminder")
 		}
@@ -164,16 +164,17 @@ func TestRunTwoADownloadPlusOneSignalIsNotSuggested(t *testing.T) {
 	})
 }
 
-// contradict stores one open signal against a buy on the small deal, found at the given time.
-func (h *homeFixture) contradict(kind string, at time.Time) {
+// contradictFrom stores one open signal against a buy on the small deal. It
+// cites a message and is detected at the given time, which may be much later.
+func (h *homeFixture) contradictFrom(kind string, message ids.UUID, at time.Time) {
 	h.t.Helper()
 	ctx := principal.SystemActing(context.Background(), "agent:signal-scan")
 	err := database.WithTx(ctx, h.e.Pool, func(tx pgx.Tx) error {
 		_, err := signals.RecordDerived(ctx, tx, signals.DerivedSignal{
 			Kind: kind, CompanyID: h.company, DealID: h.deal[shapeSmall],
 			Summary: h.words.paused, Severity: "warn",
-			Fingerprint: fmt.Sprintf("contradiction:%s:%s", kind, h.deal[shapeSmall]),
-			Evidence:    []signals.DerivedEvidence{{ActivityID: h.small.mail, Snippet: h.words.paused}},
+			Fingerprint: fmt.Sprintf("contradiction:%s:%s:%s", kind, message, h.deal[shapeSmall]),
+			Evidence:    []signals.DerivedEvidence{{ActivityID: message, Snippet: h.words.paused}},
 		}, at)
 		return err
 	})
@@ -185,15 +186,17 @@ func (h *homeFixture) contradict(kind string, at time.Time) {
 func TestRunTwoNewerContradictingEvidenceStalesReadiness(t *testing.T) {
 	t.Parallel()
 	forEachLanguage(t, smallReadiness, func(t *testing.T, h *homeFixture) {
-		h.contradict("project_gone_quiet", monday.Add(-3*24*time.Hour))
+		older := h.inbound(shapeSmall, h.words.paused, activities.OwedVerdictInformsUs, monday.Add(-3*24*time.Hour))
+		h.contradictFrom("project_gone_quiet", older, monday.Add(-time.Hour))
 		got, _ := h.read()
 		h.assertStanding(t, got, shapeSmall, dealstatus.StateSuggested, dealstatus.OwnerMargince, dealstatus.SourceReadiness)
 
 		h.e.WsExec(t, `UPDATE signal SET status = 'dismissed' WHERE entity_id = $1 AND kind = 'project_gone_quiet'`, h.deal[shapeSmall])
-		h.contradict("risk", monday.Add(-time.Hour))
+		newer := h.inbound(shapeSmall, h.words.paused, activities.OwedVerdictInformsUs, monday.Add(-time.Hour))
+		h.contradictFrom("risk", newer, monday.Add(-time.Hour))
 		got, _ = h.read()
 		if state := got[h.deal[shapeSmall]].State; state == dealstatus.StateSuggested {
-			t.Errorf("a risk found after the readiness leaves the deal %s, want it not Suggested", state)
+			t.Errorf("a risk the buyer wrote after the readiness leaves the deal %s, want it not Suggested", state)
 		}
 
 		h.e.WsExec(t, `UPDATE signal SET status = 'dismissed' WHERE entity_id = $1 AND kind = 'risk'`, h.deal[shapeSmall])

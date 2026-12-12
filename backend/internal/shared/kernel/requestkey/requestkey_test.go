@@ -23,3 +23,23 @@ func TestOfNamesTheCallAskInEachLanguage(t *testing.T) {
 		}
 	}
 }
+
+func TestOfNamesNoActionWhenTheCallIsDenied(t *testing.T) {
+	t.Parallel()
+	denied := []string{
+		"Don't call; email the quote.",
+		"No need to call, I will sign online.",
+		"Please do not call us before we write.",
+		"Bitte nicht anrufen, schicken Sie das Angebot.",
+		"Kein Anruf nötig, ich unterschreibe online.",
+		"Đừng gọi, hãy gửi báo giá.",
+	}
+	for _, text := range denied {
+		if got := Of(text); got != ActionNone {
+			t.Errorf("Of(%q) = %q, want no action", text, got)
+		}
+	}
+	if got := Of("No need to send the quote. Please call me before 11:00."); got != ActionCall {
+		t.Errorf("a denied quote and an asked call give %q, want the call", got)
+	}
+}
