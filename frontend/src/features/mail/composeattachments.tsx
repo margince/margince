@@ -44,7 +44,10 @@ import {
   type AttachmentParent,
   uploadAttachment,
 } from "../../lib/attachmentupload";
-import { useProviderCarriage } from "../../lib/channelproviders";
+import {
+  useProviderCarriage,
+  useProviderLabel,
+} from "../../lib/channelproviders";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { type CarriageViolation, carriageViolations } from "./carriage";
 import type { RelinkKind } from "./compose";
@@ -381,23 +384,43 @@ function AttachPicker({
 }
 
 /**
- * Where this message breaks the resolved channel's carriage bounds, read from
- * the directory the transport publishes.
- *
- * Empty when the transport is unknown — mail, or a provider the directory does
- * not name — so the mail path keeps its own limits and only a channel reply is
- * held here. The dispatcher's `carriageRefusal` is the authority (backend
- * `comms/gates.go`); this pre-check moves the same answer in front of the send.
+ * The provider a channel reply goes out on: the answered message's own, however
+ * the composer was opened, else the transport the reader picked. None for mail.
  */
-export function useCarriageBlocks(
+export function replyProvider(
+  isChannelReply: boolean,
+  anchor: Readonly<{ channel_provider?: string | null }> | undefined,
+  channel: Readonly<{ id: string }> | undefined,
+): string | undefined {
+  if (!isChannelReply) return undefined;
+  return anchor?.channel_provider ?? channel?.id;
+}
+
+export type ReplyCarriage = Readonly<{
+  blocks: readonly CarriageViolation[];
+  takesFiles: boolean;
+  channel?: string;
+}>;
+
+/**
+ * Where this message breaks its channel's published carriage bounds, and
+ * whether the channel takes files at all. Mail and an unnamed provider get no
+ * blocks. The dispatcher's `carriageRefusal` decides; this warns before Send.
+ */
+export function useReplyCarriage(
   provider: string | undefined,
   files: readonly ChosenFile[],
   body: string,
   enabled = true,
-): CarriageViolation[] {
+): ReplyCarriage {
   const carriageFor = useProviderCarriage(enabled);
+  const labelFor = useProviderLabel();
   const carriage = provider ? carriageFor(provider) : undefined;
-  return carriage ? carriageViolations(carriage, files, body) : [];
+  return {
+    blocks: carriage ? carriageViolations(carriage, files, body) : [],
+    takesFiles: carriage?.carries !== false,
+    channel: provider ? labelFor(provider) : undefined,
+  };
 }
 
 // carriageReason is one broken bound in the reader's own language. The wording

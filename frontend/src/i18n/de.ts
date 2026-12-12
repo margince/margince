@@ -8806,6 +8806,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "files.empty":
     "Noch keine Dateien an diesem Deal. Lade eine Datei hoch oder verknüpfe eine E-Mail mit Anhang.",
   "files.originUnknown": "unbekannter Absendeadresse",
+  "files.originTeam": "deinem Team",
   "files.origin.mail": "Von {who} · {subject}",
   "files.hiddenBadge": "Ausgeblendet",
   "files.hide": "An diesem Deal ausblenden",
@@ -14257,7 +14258,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaDashboard": "Meta App Dashboard öffnen",
   "connectors.business.metaWebhookGuide": "Webhook-Anleitung von Meta",
   "connectors.business.metaNavigate":
-    "Wähle die App für diese WhatsApp-Nummer. Öffne Use cases, Customize, dann Step 2. Production setup und suche Configure Webhooks. In der älteren Ansicht öffne WhatsApp, dann Configuration, dann Webhook. Solange die App unveröffentlicht ist, sendet Meta ihr nur Test-Webhooks aus dem Dashboard. Veröffentliche die App, um Nachrichten von Kunden zu erhalten.",
+    "Wähle die App für diese WhatsApp-Nummer. Öffne Use cases, Customize, dann Step 2. Production setup und suche Configure Webhooks. In der älteren Ansicht öffne WhatsApp, dann Configuration, dann Webhook. Mit der Testnummer von Meta erreicht eine Nachricht von jedem Handy Margince. Eine Antwort erreicht nur die Handys auf der Empfängerliste der Testnummer.",
   "connectors.business.metaPaste": "Diese beiden Werte in Meta einfügen",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Callback-URL kopieren",

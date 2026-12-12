@@ -161,8 +161,9 @@
   margin-top: var(--space-1);
 }
 
-/* A row in a list: the stage narrows to a lead holding the kind and the mark,
-   and the page shape gives way, so a long library reads at a glance. */
+/* A row in a list: the stage narrows to a lead holding the kind, the mark
+   ends the row, and the page shape gives way, so a long library reads at a
+   glance. */
 .board-doc-row {
   flex-direction: row;
   flex-wrap: wrap;
@@ -185,7 +186,7 @@
   display: none;
 }
 
-/* In flow, yet still over a picture that fills the stage. */
+/* In flow: the kind stands in the lead, the mark at the row's end. */
 .board-doc-row .board-doc-kind,
 .board-doc-row .board-doc-mark {
   position: relative;
@@ -195,6 +196,17 @@
 /* The stamp only marks the kind, so a press on it still opens the file. */
 .board-doc-row .board-doc-kind {
   pointer-events: none;
+}
+
+/* A picture says its own kind, and the narrow lead has no corner to spare. */
+.board-doc-row .board-doc-picture ~ .board-doc-kind {
+  display: none;
+}
+
+.board-doc-row > .board-doc-mark {
+  flex-basis: auto;
+  align-self: center;
+  padding-inline-end: var(--padCard);
 }
 
 .board-doc-row .board-doc-body {

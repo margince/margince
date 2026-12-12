@@ -200,8 +200,8 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 1. In Margince, use the webhook step that follows **Verify and connect**, or reopen **Setup guide** from the account menu.
    Open the [Meta App Dashboard](https://developers.facebook.com/apps/), select the app for this number and open
    **Use cases → Customize → Step 2. Production setup → Configure Webhooks**. In the older layout, open
-   **WhatsApp → Configuration → Webhook**. While the app is unpublished, Meta delivers only the test webhooks that its
-   dashboard sends, and no customer message, so publish the app to capture real ones.
+   **WhatsApp → Configuration → Webhook**. With Meta's test number, a message from any phone reaches the
+   webhook, and a reply reaches only the phones on the test number's recipient list.
 2. Copy **Callback URL** and **Verify token** into the corresponding Meta fields, then choose **Verify and save**
    in Meta. For a saved account, select **Show verification token** in the guide. If the callback URL is missing,
    configure the public HTTPS address first. Meta calls the callback with `hub.challenge` and receives the challenge

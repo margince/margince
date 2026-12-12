@@ -47,7 +47,8 @@ func TestAttachTurnsDownloadsIntoPartsAndDropsByReason(t *testing.T) {
 		{"a file", body(pdf, nil), false, 1, "", false, kept},
 		{"a refusal drops the file", body(nil, Refused(DropRefused, refused)), false, 0, DropRefused, false, lostOne},
 		{"too large drops the file, which no download lost", body(nil, Refused(DropTooLarge, refused)), false, 0, DropTooLarge, false, bounded},
-		{"an empty download drops the file", body(nil, nil), false, 0, DropEmpty, false, lostOne},
+		{"an empty download retries the job", body(nil, nil), false, 0, "", true, nil},
+		{"an empty download on the last attempt drops the file", body([]byte{}, nil), true, 0, DropUnavailable, false, lostOne},
 		{"a passing failure retries the job", body(nil, refused), false, 0, "", true, nil},
 		{"a passing failure on the last attempt drops the file", body(nil, refused), true, 0, DropUnavailable, false, lostOne},
 	}
@@ -71,6 +72,26 @@ func TestAttachTurnsDownloadsIntoPartsAndDropsByReason(t *testing.T) {
 				t.Errorf("downloads = %+v, want %+v", msg.Downloads, tc.wantDownloads)
 			}
 		})
+	}
+}
+
+func TestAFileServedEmptyIsKeptOnTheAttemptThatGetsItsBytes(t *testing.T) {
+	served := [][]byte{nil, []byte("%PDF-1.4 x")}
+	ref := MediaRef{Ordinal: 1, Name: "a.pdf", Download: func(context.Context, ids.UUID, int64) ([]byte, error) {
+		next := served[0]
+		served = served[1:]
+		return next, nil
+	}}
+	var first connector.ChatMessage
+	if err := attach(context.Background(), ids.NewV7(), []MediaRef{ref}, false, time.UTC, &first); !errors.Is(err, errEmptyDownload) {
+		t.Fatalf("first attempt = %v, want the empty download to retry the job", err)
+	}
+	var second connector.ChatMessage
+	if err := attach(context.Background(), ids.NewV7(), []MediaRef{ref}, false, time.UTC, &second); err != nil {
+		t.Fatal(err)
+	}
+	if len(second.Parts) != 1 || len(second.PartDrops) != 0 || !second.Downloads.AllKept {
+		t.Errorf("retry kept %d parts and dropped %+v, want the file kept", len(second.Parts), second.PartDrops)
 	}
 }
 

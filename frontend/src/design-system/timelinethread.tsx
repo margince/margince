@@ -398,13 +398,8 @@ export function ThreadRow({
   const [carrier] = carriers;
   const filesAreOnOneShownMessage =
     carriers.length === 1 && carrier !== undefined && shown.includes(carrier);
-  // The subject, from a member whose words the reader may read. A thread every
-  // member of which is withheld says so where its subject would go.
-  const titled = group.entries.find((entry) => !entry.withheld);
-  const subject = titled?.title;
-  // A conversation with no subject is titled by its words. The message under
-  // the title then says only who and when, not the same words again.
-  const wordsAreTitle = titled !== undefined && !titled.subject?.trim();
+  const { subject, chatTitle, titledByWords, source, sourceInTitle } =
+    threadHeading(group.entries, newest, participants, t);
   const rowDay = entryDay(newest, locale, zone);
   return (
     <li
@@ -431,8 +426,10 @@ export function ThreadRow({
         )}
         <span className="tl-head">
           <span className="tl-head-part">{groupCountLabel(group, locale)}</span>
-          {participants && <span className="tl-head-part">{participants}</span>}
-          <SourceWords provenance={newest.provenance} />
+          {participants && !chatTitle && (
+            <span className="tl-head-part">{participants}</span>
+          )}
+          {!sourceInTitle && <SourceWords provenance={source} />}
           <ThreadSides entries={group.entries} />
           {/* Whose move the conversation waits on, read off its newest
               message; never on the members inside. */}
@@ -457,7 +454,7 @@ export function ThreadRow({
                 zone={zone}
                 rowDay={rowDay}
                 threadChannel={newest.channel}
-                showWords={!(wordsAreTitle && entry === titled)}
+                showWords={entry !== titledByWords}
               />
             </li>
           ))}
@@ -497,4 +494,49 @@ export function ThreadRow({
       </div>
     </li>
   );
+}
+
+type ThreadHeading = Readonly<{
+  subject: string | undefined;
+  chatTitle: string | undefined;
+  titledByWords: TimelineEntry | undefined;
+  source: TimelineEntry["provenance"];
+  sourceInTitle: boolean;
+}>;
+
+// The title, from a member whose words the reader may read. A thread every
+// member of which is withheld says so where its subject would go.
+function threadHeading(
+  entries: readonly TimelineEntry[],
+  newest: TimelineEntry,
+  participants: string | undefined,
+  t: ReturnType<typeof useT>,
+): ThreadHeading {
+  const titled = entries.find((entry) => !entry.withheld);
+  // A chat has no subject, and one message's words as its title would empty
+  // that message's row and change with every reply. Where and with whom stay.
+  const chatTitle =
+    titled?.kind === "message" && !titled.subject?.trim()
+      ? [titled.channel ?? t(TIMELINE_KIND_LABEL.message), participants]
+          .filter(Boolean)
+          .join(" · ")
+      : undefined;
+  // A chat came in through its channel, whoever wrote last. The title already
+  // says so when it names the channel, so the head does not repeat it.
+  const source = chatTitle
+    ? (entries.find((entry) => entry.provenance.kind === "connector")
+        ?.provenance ?? newest.provenance)
+    : newest.provenance;
+  return {
+    subject: chatTitle ?? titled?.title,
+    chatTitle,
+    // Any other conversation with no subject is titled by its words. Its
+    // message then says only who and when, not those words again.
+    titledByWords: chatTitle || titled?.subject?.trim() ? undefined : titled,
+    source,
+    sourceInTitle:
+      chatTitle !== undefined &&
+      Boolean(titled?.channel) &&
+      source.kind === "connector",
+  };
 }
