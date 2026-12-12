@@ -11,7 +11,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -57,7 +58,7 @@ func (s *Service) adviceEvidence(ctx context.Context, dealID ids.DealID) (*crmco
 	if err != nil {
 		return nil, err
 	}
-	out := adviceEvidenceOf(f)
+	out := adviceEvidenceOf(f, viewerOf(ctx))
 	proposals, err := s.sentProposals(ctx, dealID)
 	if err != nil {
 		return nil, err
@@ -69,11 +70,11 @@ func (s *Service) adviceEvidence(ctx context.Context, dealID ids.DealID) (*crmco
 }
 
 // adviceEvidenceOf keeps the facts apart: the review the product set, the
-// steps a person set or agreed with the buyer, the meetings and the exchange.
-func adviceEvidenceOf(f facts) crmcontracts.DealAdviceEvidence {
+// steps a colleague set or agreed with the buyer, the meetings and the exchange.
+func adviceEvidenceOf(f facts, viewer ids.UUID) crmcontracts.DealAdviceEvidence {
 	var out crmcontracts.DealAdviceEvidence
 	if review, ok := openReview(f); ok {
-		task := adviceTask(review, crmcontracts.DealAdviceTaskOriginMargince)
+		task := adviceTask(review, crmcontracts.DealAdviceTaskOriginMargince, viewer)
 		out.Review = &task
 	}
 	steps := make([]crmcontracts.DealAdviceTask, 0, len(f.openTasks))
@@ -82,7 +83,7 @@ func adviceEvidenceOf(f facts) crmcontracts.DealAdviceEvidence {
 		if task.SourceSystem == provenance.CommitmentTaskSource {
 			origin = crmcontracts.DealAdviceTaskOriginBuyerAgreed
 		}
-		steps = append(steps, adviceTask(task, origin))
+		steps = append(steps, adviceTask(task, origin, viewer))
 	}
 	if len(steps) > 0 {
 		out.NextSteps = &steps
@@ -105,9 +106,12 @@ func adviceEvidenceOf(f facts) crmcontracts.DealAdviceEvidence {
 		exchange := crmcontracts.DealAdviceExchange{
 			ActivityId: last.Id, Kind: string(last.Kind), At: last.OccurredAt, AtPrecision: last.OccurredPrecision,
 		}
-		if last.Direction != nil {
-			direction := crmcontracts.DealAdviceExchangeDirection(*last.Direction)
-			exchange.Direction = &direction
+		if ours, known := activities.WroteItOurSide(*last); known {
+			side := crmcontracts.DealAdviceExchangeWrittenByTheirs
+			if ours {
+				side = crmcontracts.DealAdviceExchangeWrittenByOurs
+			}
+			exchange.WrittenBy = &side
 		}
 		out.LastExchange = &exchange
 	}
@@ -121,22 +125,43 @@ func precisionOf(stored string) string {
 	return stored
 }
 
-func adviceTask(task activities.OpenTask, origin crmcontracts.DealAdviceTaskOrigin) crmcontracts.DealAdviceTask {
-	subject, hasTime := task.Subject, task.DueHasTime
-	return crmcontracts.DealAdviceTask{
-		TaskId: openapi_types.UUID(task.ID), Subject: &subject, DueAt: task.DueAt, DueHasTime: &hasTime, Origin: origin,
+// viewerOf is the user the evidence is read for, or the zero id.
+func viewerOf(ctx context.Context) ids.UUID {
+	if p, ok := principal.Actor(ctx); ok {
+		return p.UserID
 	}
+	return ids.UUID{}
 }
 
-// sentProposals lists the PDF files that went out with the seller's own mail
-// on this deal. The deal's Files read applies the reader's audience to each
-// file, so a file the reader may not see is not listed.
+// adviceTask names who holds the task, so a step another seat set is never
+// shown as the reader's own.
+func adviceTask(task activities.OpenTask, origin crmcontracts.DealAdviceTaskOrigin, viewer ids.UUID) crmcontracts.DealAdviceTask {
+	subject, hasTime := task.Subject, task.DueHasTime
+	out := crmcontracts.DealAdviceTask{
+		TaskId: openapi_types.UUID(task.ID), Subject: &subject, DueAt: task.DueAt, DueHasTime: &hasTime, DueIntent: task.DueIntent, Origin: origin,
+	}
+	if task.AssigneeID != nil {
+		mine := *task.AssigneeID == viewer
+		out.AssignedToYou = &mine
+		if !mine && task.AssigneeName != "" {
+			name := task.AssigneeName
+			out.AssigneeName = &name
+		}
+	}
+	return out
+}
+
+// sentProposals lists the files filed as an offer that went out on the
+// seller's own mail. The category is the seller's own statement that the file
+// is a proposal, so an ordinary outbound PDF such as an invoice is not one.
+// The deal's Files read applies the reader's audience to each file. Newest
+// sent comes first.
 func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]crmcontracts.DealAdviceProposal, error) {
-	category := string(crmcontracts.AttachmentCategoryEmailAttachment)
+	category := string(crmcontracts.AttachmentCategoryOffer)
 	limit := proposalWindow
 	docs, _, err := s.activities.ListDealDocuments(ctx, dealID.UUID, activities.DealDocumentFilters{Category: &category, Limit: &limit})
 	if err != nil {
-		return nil, fmt.Errorf("read the deal's mail files: %w", err)
+		return nil, fmt.Errorf("read the deal's offer files: %w", err)
 	}
 	if len(docs) == 0 {
 		return nil, nil
@@ -150,12 +175,13 @@ func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]crmco
 	}
 	outbound := map[openapi_types.UUID]bool{}
 	for _, row := range rows {
-		outbound[row.Id] = row.Direction != nil && *row.Direction == crmcontracts.ActivityDirectionOutbound
+		ours, known := activities.WroteItOurSide(row)
+		outbound[row.Id] = ours && known
 	}
 	var out []crmcontracts.DealAdviceProposal
 	for _, doc := range docs {
 		origin := doc.Attachment.Origin
-		if doc.Hidden || origin == nil || !outbound[origin.ActivityId] || !isProposalFile(doc.Attachment) {
+		if doc.Hidden || origin == nil || !outbound[origin.ActivityId] {
 			continue
 		}
 		out = append(out, crmcontracts.DealAdviceProposal{
@@ -163,13 +189,6 @@ func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]crmco
 			SentAt: origin.OccurredAt, SentPrecision: origin.OccurredPrecision,
 		})
 	}
+	slices.SortStableFunc(out, func(a, b crmcontracts.DealAdviceProposal) int { return b.SentAt.Compare(a.SentAt) })
 	return out, nil
-}
-
-// isProposalFile is a PDF, the form a proposal takes when it goes out by mail.
-func isProposalFile(file crmcontracts.Attachment) bool {
-	if file.ContentType != nil && strings.EqualFold(*file.ContentType, "application/pdf") {
-		return true
-	}
-	return strings.HasSuffix(strings.ToLower(file.Filename), ".pdf")
 }

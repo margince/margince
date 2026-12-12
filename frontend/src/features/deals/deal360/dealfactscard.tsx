@@ -10,6 +10,7 @@ import {
 } from "../../../design-system/overviewcard";
 import { formatDayMonthNearYear, formatPercent } from "../../../format/format";
 import { type Locale, type Translator, useLocale, useT } from "../../../i18n";
+import { useCompanyZone } from "../../../lib/companyzone";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { dealStatements } from "./dealfacts";
 import type { DealStandingInputs } from "./dealstanding";
@@ -19,7 +20,7 @@ type Deal = components["schemas"]["Deal"];
 type Words = Readonly<{ t: Translator; locale: Locale; zone: string }>;
 
 /**
- * Where a deal's figures come from: the stage's own probability, one a person
+ * Where a deal's figures come from: the stage's own probability, one a colleague
  * set, a provisional close date and an amount nobody confirmed. Each line says
  * so, so a sentence about the buyer's intent never rests on one of them as if
  * the buyer had confirmed it.
@@ -86,7 +87,8 @@ export function DealFactsCard({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const words = { t, locale, zone };
+  const companyZone = useCompanyZone();
+  const words = { t, locale, zone, companyZone };
   const statements = dealStatements(inputs.card?.evidence, inputs, words);
   const origins = valueOrigins(inputs.deal, inputs.asOf, words);
   if (statements.length === 0 && origins.length === 0) {

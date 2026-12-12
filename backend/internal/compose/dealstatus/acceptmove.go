@@ -63,7 +63,7 @@ func (s *Service) ValidateRecommendationTx(ctx context.Context, tx pgx.Tx, recei
 }
 
 // existingTaskFor names the task that already stands where an accepted
-// suggestion would create one. A review or a person's task that appeared since
+// suggestion would create one. A review or a colleague's task that appeared since
 // the suggestion was made is returned, and the accept writes nothing.
 func existingTaskFor(receipt crmcontracts.RecommendationReceipt, current crmcontracts.DealStatusCardMove) (ids.UUID, bool) {
 	switch moveRule(receipt.Rule) {

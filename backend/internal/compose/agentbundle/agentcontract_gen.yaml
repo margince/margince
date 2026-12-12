@@ -38335,7 +38335,7 @@ components:
         next_steps:
           type: array
           items: {$ref: '#/components/schemas/DealAdviceTask'}
-          description: Open tasks that a person set or agreed, soonest first.
+          description: Open tasks that a colleague set or the buyer agreed, soonest first.
         last_held_meeting:
           allOf: [{$ref: '#/components/schemas/DealAdviceMeeting'}]
           description: The newest meeting that took place, with the time it was held and the time it was filed.
@@ -38358,6 +38358,13 @@ components:
         subject: {type: [string, 'null']}
         due_at: {type: [string, 'null'], format: date-time}
         due_has_time: {type: boolean}
+        due_intent: {$ref: '#/components/schemas/IntentTime'}
+        assigned_to_you:
+          type: boolean
+          description: Whether the reader holds the task. Absent when nobody holds it.
+        assignee_name:
+          type: string
+          description: Who holds the task when it is another seat. Absent when the reader holds it or nobody does.
         origin:
           type: string
           enum: [margince, buyer_agreed, own]
@@ -38384,10 +38391,10 @@ components:
       properties:
         activity_id: {type: string, format: uuid}
         kind: {type: string, description: 'The activity kind: email, call, meeting or message.'}
-        direction:
+        written_by:
           type: string
-          enum: [inbound, outbound]
-          description: Absent for a meeting or a call without a direction.
+          enum: [ours, theirs]
+          description: Which side wrote the exchange, read from its author. Absent when the record does not say.
         at: {type: string, format: date-time}
         at_precision: {$ref: '#/components/schemas/OccurredPrecision'}
       additionalProperties: false

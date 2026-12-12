@@ -9,6 +9,7 @@ import type { components } from "../../../api/schema";
 import type { ReadingTone } from "../../../design-system/readingtone";
 import type { StandingDim } from "../../../design-system/standingdims";
 import { activityDay } from "../../../format/activitywhen";
+import { taskDueOnDay, taskDueZone } from "../../../format/calendarday";
 import {
   formatDateTime,
   formatDayMonth,
@@ -23,7 +24,14 @@ type Evidence = components["schemas"]["DealAdviceEvidence"];
 type AdviceTask = components["schemas"]["DealAdviceTask"];
 type AdviceMeeting = components["schemas"]["DealAdviceMeeting"];
 
-type Words = Readonly<{ t: Translator; locale: Locale; zone: string }>;
+type Words = Readonly<{
+  t: Translator;
+  locale: Locale;
+  zone: string;
+  // The calendar a date-only task counts its day on. It is the reader's zone
+  // when absent.
+  companyZone?: string;
+}>;
 
 export type DealStatement = Readonly<{
   key: "meeting" | "agreed" | "review";
@@ -42,12 +50,38 @@ function momentOf(meeting: AdviceMeeting, words: Words, asOf: string): string {
     : formatDateTime(meeting.at, words.locale, words.zone);
 }
 
-function taskDue(task: AdviceTask, words: Words, asOf: string) {
-  return task.due_at ? dayOf(task.due_at, words, asOf) : undefined;
+// The instant a task is due. A date-only task is due at the end of its chosen
+// day on the company's calendar, the same reading the task rows use.
+function dueInstant(task: AdviceTask, words: Words): string | undefined {
+  if (!task.due_at) {
+    return undefined;
+  }
+  const zone = taskDueZone(
+    task.due_has_time,
+    words.zone,
+    words.companyZone ?? words.zone,
+  );
+  return taskDueOnDay(task.due_at, task.due_has_time, task.due_intent, zone);
 }
 
-function overdue(task: AdviceTask, asOf: string): boolean {
-  return task.due_at ? Date.parse(task.due_at) < Date.parse(asOf) : false;
+function taskDue(task: AdviceTask, words: Words, asOf: string) {
+  const due = dueInstant(task, words);
+  if (!due) {
+    return undefined;
+  }
+  return task.due_has_time === false
+    ? formatDayMonthNearYear(
+        due,
+        words.locale,
+        words.companyZone ?? words.zone,
+        new Date(asOf),
+      )
+    : dayOf(due, words, asOf);
+}
+
+function overdue(task: AdviceTask, words: Words, asOf: string): boolean {
+  const due = dueInstant(task, words);
+  return due ? Date.parse(due) < Date.parse(asOf) : false;
 }
 
 /**
@@ -144,7 +178,7 @@ function reviewStatement(
     return undefined;
   }
   const due = taskDue(review, words, asOf);
-  const late = overdue(review, asOf);
+  const late = overdue(review, words, asOf);
   return {
     key: "review",
     text: due
@@ -166,6 +200,13 @@ function taskLine(
 ): string {
   const subject = task.subject?.trim() || "";
   const due = taskDue(task, words, asOf);
+  // A step another seat holds is named for that seat, never as the reader's own.
+  if (dated === "deal.facts.ownReminder" && task.assigned_to_you === false) {
+    const name = task.assignee_name ?? words.t("deal.facts.colleague");
+    return due
+      ? words.t("deal.facts.otherReminder", { name, subject, date: due })
+      : words.t("deal.facts.otherReminderUndated", { name, subject });
+  }
   return due
     ? words.t(dated, { subject, date: due })
     : words.t(undated, { subject });
@@ -195,9 +236,9 @@ export function engagedQuestion(
   const sub = !exchange
     ? t("deal.question.engaged.noExchange")
     : t(
-        exchange.direction === "inbound"
+        exchange.written_by === "theirs"
           ? "deal.question.engaged.theyWrote"
-          : exchange.direction === "outbound"
+          : exchange.written_by === "ours"
             ? "deal.question.engaged.weWrote"
             : "deal.question.engaged.last",
         { date: when ?? "" },
@@ -271,7 +312,12 @@ export function championQuestion(
   };
 }
 
-type Dated = Readonly<{ what: string; due: string; late: boolean }>;
+type Dated = Readonly<{
+  what: string;
+  due: string;
+  day: string;
+  late: boolean;
+}>;
 
 // The dated obligations the records hold: the review, the open steps and the
 // booked meeting, with the day each falls on.
@@ -291,8 +337,9 @@ function datedObligations(
       ? [
           {
             what: task.subject?.trim() || words.t("task.untitled"),
-            due: task.due_at,
-            late: overdue(task, asOf),
+            due: dueInstant(task, words) ?? task.due_at,
+            day: taskDue(task, words, asOf) ?? "",
+            late: overdue(task, words, asOf),
           },
         ]
       : [],
@@ -306,6 +353,7 @@ function datedObligations(
             when: momentOf(meeting, words, asOf),
           }),
           due: meeting.at,
+          day: dayOf(meeting.at, words, asOf),
           late: false,
         },
       ]
@@ -330,8 +378,7 @@ export function obligationQuestion(
   const [first] = late.length > 0 ? late : dated;
   const count = late.length + atRisk.length;
   if (count > 0) {
-    const named =
-      atRisk[0] ?? `${first.what}, ${dayOf(first.due, words, inputs.asOf)}`;
+    const named = atRisk[0] ?? `${first.what}, ${first.day}`;
     return {
       ...base,
       value: translatePlural(locale, "deal.question.obligation.atRisk", count, {
@@ -346,7 +393,7 @@ export function obligationQuestion(
     value: t("deal.question.obligation.none"),
     sub: first
       ? t("deal.question.obligation.next", {
-          what: `${first.what}, ${dayOf(first.due, words, inputs.asOf)}`,
+          what: `${first.what}, ${first.day}`,
         })
       : t("deal.question.obligation.nothingDated"),
     tone: "neutral",

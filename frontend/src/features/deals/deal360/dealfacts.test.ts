@@ -79,6 +79,72 @@ describe("the three statements", () => {
   });
 });
 
+describe("when a review is overdue", () => {
+  const dated = (over: Record<string, unknown>) =>
+    statements({
+      review: { ...review, ...over } as unknown as NonNullable<
+        Evidence["review"]
+      >,
+    }).find((each) => each.key === "review");
+
+  it("reads a date-only review due today as not overdue after midnight", () => {
+    const out = dated({
+      due_at: "2026-12-12T00:00:00Z",
+      due_has_time: false,
+      due_intent: { wall_clock: "2026-12-12T23:59:59", timezone: "UTC" },
+    });
+    expect(out?.tone).toBe("neutral");
+    expect(out?.text).toBe(t("deal.facts.review", { date: "12 Dec" }));
+  });
+
+  it("reads a date-only review due yesterday as overdue", () => {
+    const out = dated({
+      due_at: "2026-12-11T00:00:00Z",
+      due_has_time: false,
+      due_intent: { wall_clock: "2026-12-11T23:59:59", timezone: "UTC" },
+    });
+    expect(out?.tone).toBe("warning");
+    expect(out?.text).toBe(t("deal.facts.reviewOverdue", { date: "11 Dec" }));
+  });
+
+  it("reads a timed review whose hour has passed as overdue", () => {
+    const out = dated({ due_at: "2026-12-12T08:00:00Z", due_has_time: true });
+    expect(out?.tone).toBe("warning");
+  });
+});
+
+describe("whose reminder a step is", () => {
+  const step = (over: Record<string, unknown>) =>
+    statements({
+      next_steps: [
+        {
+          task_id: "t3",
+          subject: "Call Mai",
+          due_at: "2026-12-15T09:00:00Z",
+          due_has_time: true,
+          origin: "own",
+          ...over,
+        } as unknown as NonNullable<Evidence["review"]>,
+      ],
+    }).find((each) => each.key === "agreed")?.sub;
+
+  it("calls a step the reader holds their own reminder", () => {
+    expect(step({ assigned_to_you: true })).toBe(
+      t("deal.facts.ownReminder", { subject: "Call Mai", date: "15 Dec" }),
+    );
+  });
+
+  it("names the colleague for a step another seat holds", () => {
+    expect(step({ assigned_to_you: false, assignee_name: "Jonas" })).toBe(
+      t("deal.facts.otherReminder", {
+        name: "Jonas",
+        subject: "Call Mai",
+        date: "15 Dec",
+      }),
+    );
+  });
+});
+
 describe("where a value comes from", () => {
   const open = deal({
     status: "open",
@@ -101,7 +167,7 @@ describe("where a value comes from", () => {
     expect(out[2].sub).toBe(t("deal.value.amountUnconfirmed"));
   });
 
-  it("names the person who set a probability", () => {
+  it("names the colleague who set a probability", () => {
     const out = valueOrigins(
       {
         ...open,

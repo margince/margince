@@ -83,13 +83,14 @@ func heldSince(f facts) string {
 	return said.since(f.now, activitywhen.MomentOf(*f.lastHeld), f.loc)
 }
 
-// readReviews reads the open tasks the product filed on the deal.
+// readReviews reads the open quiet-deal reminders the product filed for the
+// deal's owner. Another seat's reminder and any other system task are left out.
 func (s *Service) readReviews(ctx context.Context, dealID ids.DealID, f *facts) error {
-	entityType := "deal"
+	entityType, owner := "deal", ownerOf(*f)
 	system, _, err := s.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{
 		AsOf:       f.now,
 		EntityType: &entityType, EntityID: &dealID.UUID, Limit: reviewLookupLimit,
-		OnlySystemMinted: true,
+		OnlySourceSystems: provenance.EngineReminderSources(), AssignedToOrNobody: &owner,
 	})
 	if err != nil {
 		return fmt.Errorf("deal status: reading the reviews the product filed: %w", err)

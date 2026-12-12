@@ -64,21 +64,42 @@ func (w *adviceWorld) link(deal ids.UUID) []activities.ActivityLinkInput {
 	return []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal}}
 }
 
-// review files the quiet-deal review the way the clock does: under the system
-// principal, with the reminder identity and a due date.
+// review files the quiet-deal review the way the clock does. It runs under the
+// system principal, with the reminder identity and a due date. The deal owner holds it.
 func (w *adviceWorld) review(deal ids.UUID, due time.Time) ids.UUID {
 	w.t.Helper()
+	return w.systemTask(deal, due, provenance.NoActivityReminderSource, w.e.Rep1)
+}
+
+// systemTask files a task under the system principal with the given source
+// identity, held by the given seat.
+func (w *adviceWorld) systemTask(deal ids.UUID, due time.Time, source string, holder ids.UUID) ids.UUID {
+	w.t.Helper()
 	w.serial++
-	system, key := provenance.NoActivityReminderSource, fmt.Sprintf("%s:anchor:%d", deal, w.serial)
+	key := fmt.Sprintf("%s:anchor:%d", deal, w.serial)
 	subject := "Review the deal"
-	owner := ids.From[ids.UserKind](w.e.Rep1)
+	assignee := ids.From[ids.UserKind](holder)
 	task, _, err := w.store.LogActivity(principal.SystemActing(w.e.Admin(), "system:time-scan"), activities.LogActivityInput{
-		Kind: "task", Subject: &subject, DueAt: &due, AssigneeID: &owner, Links: w.link(deal),
-		SourceSystem: &system, SourceID: &key, Source: provenance.RecordSourceAutomation,
+		Kind: "task", Subject: &subject, DueAt: &due, AssigneeID: &assignee, Links: w.link(deal),
+		SourceSystem: &source, SourceID: &key, Source: provenance.RecordSourceAutomation,
 		Origin: activities.OriginSystemRemediation,
 	})
 	if err != nil {
-		w.t.Fatalf("filing the review: %v", err)
+		w.t.Fatalf("filing the system task %s: %v", source, err)
+	}
+	return ids.UUID(task.Id)
+}
+
+// humanTask files a task a colleague set, held by the given seat.
+func (w *adviceWorld) humanTask(deal ids.UUID, due time.Time, holder ids.UUID) ids.UUID {
+	w.t.Helper()
+	subject := "Call the buyer"
+	assignee := ids.From[ids.UserKind](holder)
+	task, _, err := w.store.LogActivity(w.reader, activities.LogActivityInput{
+		Kind: "task", Subject: &subject, DueAt: &due, AssigneeID: &assignee, Source: "manual", Links: w.link(deal),
+	})
+	if err != nil {
+		w.t.Fatalf("filing the task: %v", err)
 	}
 	return ids.UUID(task.Id)
 }
@@ -95,28 +116,59 @@ func (w *adviceWorld) meetingHeld(deal ids.UUID, at time.Time) crmcontracts.Acti
 	return meeting
 }
 
-func (w *adviceWorld) proposalMail(deal ids.UUID, at time.Time) ids.UUID {
+// sentFile files an outbound mail with one PDF on it and returns the mail and
+// the file. The file keeps the category capture gave it.
+func (w *adviceWorld) sentFile(deal ids.UUID, name string, at time.Time) (mail, file ids.UUID) {
 	w.t.Helper()
-	subject, outbound := "Our proposal", "outbound"
-	mail, _, err := w.store.LogActivity(w.reader, activities.LogActivityInput{
-		Kind: "email", Subject: &subject, Direction: &outbound, ThreadKey: "advice-proposal", OccurredAt: &at,
+	w.serial++
+	subject, outbound := "Our mail "+name, "outbound"
+	logged, _, err := w.store.LogActivity(w.reader, activities.LogActivityInput{
+		Kind: "email", Subject: &subject, Direction: &outbound, ThreadKey: fmt.Sprintf("advice-%d", w.serial), OccurredAt: &at,
 		Source: "manual", Links: w.link(deal),
 	})
 	if err != nil {
-		w.t.Fatalf("filing the proposal mail: %v", err)
+		w.t.Fatalf("filing the mail: %v", err)
 	}
-	w.e.CaptureMailFile(w.t, blobstore.NewMemory(), ids.UUID(mail.Id), "Proposal.pdf", "application/pdf", []byte("%PDF-1.4 proposal"))
-	return ids.UUID(mail.Id)
+	file = w.e.CaptureMailFile(w.t, blobstore.NewMemory(), ids.UUID(logged.Id), name, "application/pdf", []byte("%PDF-1.4 "+name))
+	return ids.UUID(logged.Id), file
 }
 
+// proposalMail files an outbound mail whose PDF the seller marked as an offer.
+func (w *adviceWorld) proposalMail(deal ids.UUID, at time.Time) ids.UUID {
+	w.t.Helper()
+	mail, file := w.sentFile(deal, "Proposal.pdf", at)
+	w.markOffer(file)
+	return mail
+}
+
+func (w *adviceWorld) markOffer(file ids.UUID) {
+	w.t.Helper()
+	offer := string(crmcontracts.AttachmentCategoryOffer)
+	if _, err := w.store.UpdateAttachmentMetadata(w.reader, file, activities.DocumentMetadata{Category: &offer}); err != nil {
+		w.t.Fatalf("marking the file as an offer: %v", err)
+	}
+}
+
+// move is the advice the Home queue reads, through the same adapter the
+// Worklist is wired with.
 func (w *adviceWorld) move(deal ids.UUID) (crmcontracts.DealStatusCardMove, bool) {
 	w.t.Helper()
-	moves, err := w.svc.CurrentMoves(w.reader, []ids.UUID{deal})
+	moves, err := compose.DealMovesForHomeForTest(w.svc).CurrentMoves(w.reader, []ids.UUID{deal})
 	if err != nil {
-		w.t.Fatalf("reading the move: %v", err)
+		w.t.Fatalf("reading the move on Home: %v", err)
 	}
 	mv, ok := moves[deal]
 	return mv, ok
+}
+
+// onDeal is the advice the deal's own card carries, read through the card path.
+func (w *adviceWorld) onDeal(deal ids.UUID) (crmcontracts.DealStatusCardMove, bool) {
+	w.t.Helper()
+	card := w.card(deal)
+	if card.Next == nil {
+		return crmcontracts.DealStatusCardMove{}, false
+	}
+	return *card.Next, true
 }
 
 func (w *adviceWorld) card(deal ids.UUID) crmcontracts.DealStatusCard {
@@ -214,7 +266,10 @@ func TestAcceptingTheAdviceNeverFilesASecondFollowUp(t *testing.T) {
 	t.Run("accept twice, then on the deal after Home", func(t *testing.T) {
 		deal := w.deal("Accepted twice")
 		onHome, _ := w.move(deal)
-		onDeal, _ := w.move(deal)
+		onDeal, offered := w.onDeal(deal)
+		if !offered || onDeal.Action != onHome.Action {
+			t.Fatalf("the deal card offers %q (%v) where Home offers %q", onDeal.Action, offered, onHome.Action)
+		}
 		first, err := w.accept(onHome)
 		if err != nil {
 			t.Fatalf("the first accept: %v", err)
@@ -308,8 +363,8 @@ func TestAdviceLinksTheSentProposalAndNamesTheReview(t *testing.T) {
 	if card.Evidence.Review == nil || ids.UUID(card.Evidence.Review.TaskId) != review {
 		t.Fatalf("the scheduled review is not named: %+v", card.Evidence.Review)
 	}
-	if card.Evidence.LastExchange == nil || card.Evidence.LastExchange.Direction == nil ||
-		*card.Evidence.LastExchange.Direction != crmcontracts.DealAdviceExchangeDirectionOutbound {
+	if card.Evidence.LastExchange == nil || card.Evidence.LastExchange.WrittenBy == nil ||
+		*card.Evidence.LastExchange.WrittenBy != crmcontracts.DealAdviceExchangeWrittenByOurs {
 		t.Errorf("the last exchange is not named as ours: %+v", card.Evidence.LastExchange)
 	}
 }
@@ -343,6 +398,148 @@ func TestAdviceNeverSaysTheBuyerHasNotReplied(t *testing.T) {
 		lower := strings.ToLower(text)
 		if strings.Contains(lower, "not replied") || strings.Contains(lower, "has not answered") || strings.Contains(lower, "never replied") {
 			t.Errorf("a sentence claims the buyer has not replied: %q", text)
+		}
+	}
+}
+
+// A colleague's reminder and review on the reader's deal are not the reader's
+// follow-up. Before the fix the advice opened the colleague's task and a stale
+// accept returned it.
+func TestAdviceIgnoresAColleaguesTaskAndReview(t *testing.T) {
+	t.Parallel()
+	w := newAdviceWorld(t)
+	deal := w.deal("Team deal")
+	stale, ok := w.move(deal)
+	if !ok || stale.Action != dealstatus.ActionCreateTask {
+		t.Fatalf("the empty deal is advised %q, want a create", stale.Action)
+	}
+	colleagueReview := w.systemTask(deal, clocktest.Now(t).Add(72*time.Hour), provenance.NoActivityReminderSource, w.e.Rep2)
+	colleagueTask := w.humanTask(deal, clocktest.Now(t).Add(48*time.Hour), w.e.Rep2)
+
+	for label, read := range map[string]func(ids.UUID) (crmcontracts.DealStatusCardMove, bool){"Home": w.move, "deal": w.onDeal} {
+		mv, ok := read(deal)
+		if ok && mv.Action == dealstatus.ActionOpenTask {
+			id, _ := dealstatus.NamedActivity(mv)
+			t.Errorf("on %s the advice opens task %v of another seat", label, id)
+		}
+	}
+	card := w.card(deal)
+	if card.Evidence != nil && (card.Evidence.Review != nil || card.Evidence.NextSteps != nil) {
+		t.Errorf("the evidence names another seat's work: %+v", card.Evidence)
+	}
+	got, err := w.accept(stale)
+	if err != nil || ids.UUID(got.Id) == colleagueReview || ids.UUID(got.Id) == colleagueTask {
+		t.Fatalf("the accept returned %v (%v), which is a colleague's task", got.Id, err)
+	}
+}
+
+// Read by a colleague, the owner's own reminder is named as the owner's.
+func TestAdviceNamesWhoHoldsAStep(t *testing.T) {
+	t.Parallel()
+	w := newAdviceWorld(t)
+	deal := w.deal("Owner reminder")
+	task := w.humanTask(deal, clocktest.Now(t).Add(48*time.Hour), w.e.Rep1)
+
+	check := func(reader context.Context, wantMine bool) {
+		card, err := w.svc.ReadFacts(reader, ids.From[ids.DealKind](deal))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if card.Evidence == nil || card.Evidence.NextSteps == nil || len(*card.Evidence.NextSteps) != 1 {
+			t.Fatalf("the evidence names no step: %+v", card.Evidence)
+		}
+		step := (*card.Evidence.NextSteps)[0]
+		if ids.UUID(step.TaskId) != task || step.AssignedToYou == nil || *step.AssignedToYou != wantMine {
+			t.Fatalf("step %+v, want task %v assigned_to_you=%v", step, task, wantMine)
+		}
+		if !wantMine && (step.AssigneeName == nil || *step.AssigneeName == "") {
+			t.Errorf("the colleague's step names no holder: %+v", step)
+		}
+	}
+	check(w.reader, true)
+	check(w.e.As(w.e.Rep2, []ids.UUID{w.e.Team1}, integration.AdminPerms), false)
+}
+
+// An ordinary outbound PDF is not a proposal. A file filed as an offer is, and
+// the newest sent comes first whatever order the files were stored in.
+func TestAdviceListsOnlyOfferFilesNewestSentFirst(t *testing.T) {
+	t.Parallel()
+	w := newAdviceWorld(t)
+	deal := w.deal("Proposals")
+	now := clocktest.Now(t)
+	newer := w.proposalMail(deal, now.Add(-24*time.Hour).Truncate(time.Minute))
+	w.sentFile(deal, "Invoice.pdf", now.Add(-12*time.Hour).Truncate(time.Minute))
+	older := w.proposalMail(deal, now.Add(-72*time.Hour).Truncate(time.Minute))
+
+	card := w.card(deal)
+	if card.Evidence == nil || card.Evidence.Proposals == nil {
+		t.Fatalf("no proposals listed: %+v", card.Evidence)
+	}
+	got := *card.Evidence.Proposals
+	if len(got) != 2 {
+		t.Fatalf("%d proposals, want the two offer files and not the invoice: %+v", len(got), got)
+	}
+	if ids.UUID(got[0].ActivityId) != newer || ids.UUID(got[1].ActivityId) != older {
+		t.Fatalf("order %v then %v, want newest sent %v then %v", got[0].ActivityId, got[1].ActivityId, newer, older)
+	}
+}
+
+// The review is a quiet-deal reminder, not any task the system filed.
+func TestAdviceReviewIsOnlyAQuietDealReminder(t *testing.T) {
+	t.Parallel()
+	w := newAdviceWorld(t)
+
+	t.Run("another system task is not the review", func(t *testing.T) {
+		deal := w.deal("Assurance task")
+		w.systemTask(deal, clocktest.Now(t).Add(24*time.Hour), provenance.AssuranceTaskSource, w.e.Rep1)
+		if card := w.card(deal); card.Evidence != nil && card.Evidence.Review != nil {
+			t.Fatalf("an assurance task is read as the review: %+v", card.Evidence.Review)
+		}
+		if mv, ok := w.move(deal); ok && mv.Action == dealstatus.ActionOpenTask {
+			t.Fatalf("the advice opens a task that is not a review")
+		}
+	})
+
+	t.Run("a completed review is not offered", func(t *testing.T) {
+		deal := w.deal("Done review")
+		review := w.review(deal, clocktest.Now(t).Add(24*time.Hour))
+		w.e.WsExec(t, `UPDATE activity SET is_done = true, done_at = now() WHERE id = $1`, review)
+		if card := w.card(deal); card.Evidence != nil && card.Evidence.Review != nil {
+			t.Fatalf("a completed review is offered: %+v", card.Evidence.Review)
+		}
+	})
+
+	t.Run("more than four system tasks still find the review", func(t *testing.T) {
+		deal := w.deal("Crowded")
+		for range 5 {
+			w.systemTask(deal, clocktest.Now(t).Add(time.Hour), provenance.AssuranceTaskSource, w.e.Rep1)
+		}
+		review := w.review(deal, clocktest.Now(t).Add(96*time.Hour))
+		card := w.card(deal)
+		if card.Evidence == nil || card.Evidence.Review == nil || ids.UUID(card.Evidence.Review.TaskId) != review {
+			t.Fatalf("the review %v is hidden behind other system tasks: %+v", review, card.Evidence)
+		}
+	})
+}
+
+// The deal overview word and the seller's slipping list are two computations.
+// A deal with nothing agreed reads as drifting on its card.
+// It is neither quiet nor past its close date, so the list does not hold it.
+func TestADriftingDealNeedNotBeInTheSlippingList(t *testing.T) {
+	t.Parallel()
+	w := newAdviceWorld(t)
+	deal := w.deal("Fresh and unagreed")
+	card := w.card(deal)
+	if card.Verdict == nil || card.Verdict.Standing != "drifting" {
+		t.Fatalf("the card's call is %+v, want drifting for a deal with nothing agreed", card.Verdict)
+	}
+	list, err := compose.SlippingListerForTest(w.e.Pool)(w.reader, 14, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, slipping := range list {
+		if ids.UUID(slipping.DealID) == deal {
+			t.Fatalf("the slipping list holds a deal that is neither quiet nor past its close")
 		}
 	}
 }

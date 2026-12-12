@@ -110,15 +110,19 @@ type ListOpenTasksInput struct {
 	// minted is nobody's commitment; a caller that lists open work leaves it
 	// false, because the reminder is still real work.
 	ExcludeSystemMinted bool
-	// OnlySystemMinted keeps only those tasks: the reviews and reminders the
-	// product filed itself, so a caller can find work that already exists.
-	OnlySystemMinted bool
+	// OnlySourceSystems keeps only the tasks written by one of these
+	// source_system values, so a caller can find one family of work that
+	// already exists. It is applied before the limit.
+	OnlySourceSystems []string
 	// KeepSourceSystem keeps the system-minted tasks of this source when
 	// ExcludeSystemMinted drops the rest.
 	KeepSourceSystem string
 	// AssignedToDealOwner, in a per-deal read, keeps the tasks assigned to the
-	// deal's owner or to nobody.
+	// deal's owner or to nobody. Only the batched deal read honours it. A
+	// read that names one deal sets AssignedToOrNobody to the owner instead.
 	AssignedToDealOwner bool
+	// AssignedToOrNobody keeps the tasks assigned to this seat or to nobody.
+	AssignedToOrNobody *ids.UUID
 	// MostRecentlySlippedFirst orders the overdue promises by the deadline
 	// that passed LAST rather than by the earliest deadline.
 	//
@@ -318,8 +322,8 @@ func openTasksFilter(ctx context.Context, in ListOpenTasksInput, identities stri
 		}
 		where = append(where, keep)
 	}
-	if in.OnlySystemMinted {
-		where = append(where, SystemMintedExpr("a"))
+	if len(in.OnlySourceSystems) > 0 {
+		where = append(where, sprintf("a.source_system = ANY($%d)", arg(in.OnlySourceSystems)))
 	}
 	if in.WithinProjectID != nil {
 		where = append(where, ActivityWithinProject(arg(*in.WithinProjectID)))
@@ -333,6 +337,9 @@ func openTasksFilter(ctx context.Context, in ListOpenTasksInput, identities stri
 		// deal must stay ONE row, or the bound above would count it twice and
 		// the reviewer would read the same promise as two.
 		where = append(where, "EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id AND "+target.linkedSQL("l", arg(*in.EntityID))+")")
+	}
+	if in.AssignedToOrNobody != nil {
+		where = append(where, sprintf("(a.assignee_id IS NULL OR a.assignee_id = $%d)", arg(*in.AssignedToOrNobody)))
 	}
 	return where, nil
 }

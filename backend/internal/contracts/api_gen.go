@@ -11995,18 +11995,18 @@ func (e DealAdvancedWonWithoutContractReason) Valid() bool {
 	}
 }
 
-// Defines values for DealAdviceExchangeDirection.
+// Defines values for DealAdviceExchangeWrittenBy.
 const (
-	DealAdviceExchangeDirectionInbound  DealAdviceExchangeDirection = "inbound"
-	DealAdviceExchangeDirectionOutbound DealAdviceExchangeDirection = "outbound"
+	DealAdviceExchangeWrittenByOurs   DealAdviceExchangeWrittenBy = "ours"
+	DealAdviceExchangeWrittenByTheirs DealAdviceExchangeWrittenBy = "theirs"
 )
 
-// Valid indicates whether the value is a known member of the DealAdviceExchangeDirection enum.
-func (e DealAdviceExchangeDirection) Valid() bool {
+// Valid indicates whether the value is a known member of the DealAdviceExchangeWrittenBy enum.
+func (e DealAdviceExchangeWrittenBy) Valid() bool {
 	switch e {
-	case DealAdviceExchangeDirectionInbound:
+	case DealAdviceExchangeWrittenByOurs:
 		return true
-	case DealAdviceExchangeDirectionOutbound:
+	case DealAdviceExchangeWrittenByTheirs:
 		return true
 	default:
 		return false
@@ -51861,7 +51861,7 @@ type DealAdviceEvidence struct {
 	// NextMeeting The soonest meeting that is still booked.
 	NextMeeting *DealAdviceMeeting `json:"next_meeting,omitempty"`
 
-	// NextSteps Open tasks that a person set or agreed, soonest first.
+	// NextSteps Open tasks that a colleague set or the buyer agreed, soonest first.
 	NextSteps *[]DealAdviceTask `json:"next_steps,omitempty"`
 
 	// Proposals Files the seller sent by mail on this deal that the reader may see, newest first.
@@ -51880,15 +51880,15 @@ type DealAdviceExchange struct {
 	// AtPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	AtPrecision OccurredPrecision `json:"at_precision"`
 
-	// Direction Absent for a meeting or a call without a direction.
-	Direction *DealAdviceExchangeDirection `json:"direction,omitempty"`
-
 	// Kind The activity kind: email, call, meeting or message.
 	Kind string `json:"kind"`
+
+	// WrittenBy Which side wrote the exchange, read from its author. Absent when the record does not say.
+	WrittenBy *DealAdviceExchangeWrittenBy `json:"written_by,omitempty"`
 }
 
-// DealAdviceExchangeDirection Absent for a meeting or a call without a direction.
-type DealAdviceExchangeDirection string
+// DealAdviceExchangeWrittenBy Which side wrote the exchange, read from its author. Absent when the record does not say.
+type DealAdviceExchangeWrittenBy string
 
 // DealAdviceMeeting defines model for DealAdviceMeeting.
 type DealAdviceMeeting struct {
@@ -51919,8 +51919,16 @@ type DealAdviceProposal struct {
 
 // DealAdviceTask defines model for DealAdviceTask.
 type DealAdviceTask struct {
-	DueAt      *time.Time `json:"due_at,omitempty"`
-	DueHasTime *bool      `json:"due_has_time,omitempty"`
+	// AssignedToYou Whether the reader holds the task. Absent when nobody holds it.
+	AssignedToYou *bool `json:"assigned_to_you,omitempty"`
+
+	// AssigneeName Who holds the task when it is another seat. Absent when the reader holds it or nobody does.
+	AssigneeName *string    `json:"assignee_name,omitempty"`
+	DueAt        *time.Time `json:"due_at,omitempty"`
+	DueHasTime   *bool      `json:"due_has_time,omitempty"`
+
+	// DueIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
+	DueIntent *IntentTime `json:"due_intent,omitempty"`
 
 	// Origin Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
 	// a commitment made with the buyer. `own` is a reminder the seller set for themselves.

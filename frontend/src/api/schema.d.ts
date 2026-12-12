@@ -43063,7 +43063,7 @@ export interface components {
              *     offers no second follow-up while it exists.
              */
             review?: components["schemas"]["DealAdviceTask"];
-            /** @description Open tasks that a person set or agreed, soonest first. */
+            /** @description Open tasks that a colleague set or the buyer agreed, soonest first. */
             next_steps?: components["schemas"]["DealAdviceTask"][];
             /** @description The newest meeting that took place, with the time it was held and the time it was filed. */
             last_held_meeting?: components["schemas"]["DealAdviceMeeting"];
@@ -43081,6 +43081,11 @@ export interface components {
             /** Format: date-time */
             due_at?: string | null;
             due_has_time?: boolean;
+            due_intent?: components["schemas"]["IntentTime"];
+            /** @description Whether the reader holds the task. Absent when nobody holds it. */
+            assigned_to_you?: boolean;
+            /** @description Who holds the task when it is another seat. Absent when the reader holds it or nobody does. */
+            assignee_name?: string;
             /**
              * @description Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
              *     a commitment made with the buyer. `own` is a reminder the seller set for themselves.
@@ -43110,10 +43115,10 @@ export interface components {
             /** @description The activity kind: email, call, meeting or message. */
             kind: string;
             /**
-             * @description Absent for a meeting or a call without a direction.
+             * @description Which side wrote the exchange, read from its author. Absent when the record does not say.
              * @enum {string}
              */
-            direction?: "inbound" | "outbound";
+            written_by?: "ours" | "theirs";
             /** Format: date-time */
             at: string;
             at_precision: components["schemas"]["OccurredPrecision"];

@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 func (s *Service) currentMoveFacts(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]facts, error) {
@@ -93,7 +94,7 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		return err
 	}
 	open, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
-		AsOf: now, Limit: one, ExcludeSystemMinted: true,
+		AsOf: now, Limit: one, ExcludeSystemMinted: true, AssignedToDealOwner: true,
 	})
 	if err != nil {
 		return err
@@ -103,7 +104,8 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		return err
 	}
 	reviews, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
-		AsOf: now, Limit: reviewLookupLimit, OnlySystemMinted: true,
+		AsOf: now, Limit: reviewLookupLimit, OnlySourceSystems: provenance.EngineReminderSources(),
+		AssignedToDealOwner: true,
 	})
 	if err != nil {
 		return err

@@ -88,7 +88,7 @@ func TestEvidenceKeepsTheReviewApartFromWhatTheBuyerAgreed(t *testing.T) {
 	held := act(crmcontracts.ActivityKindMeeting, testNow.Add(-26*time.Hour))
 	held.CreatedAt = testNow
 	f.lastHeld = &held
-	out := adviceEvidenceOf(f)
+	out := adviceEvidenceOf(f, ids.UUID{})
 	if out.Review == nil || out.Review.TaskId != openapi_types.UUID(review) || out.Review.Origin != crmcontracts.DealAdviceTaskOriginMargince {
 		t.Fatalf("review = %+v", out.Review)
 	}

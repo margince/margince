@@ -271,7 +271,10 @@ const (
 	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
 	// Mailbox, revenue, preview and calendar cases bind private composition readers.
 	// Raised by 14 for the deal status wiring Home's deal moves share with the Home read bench.
-	composeRootProductionLines = 234_974
+	// Raised by 33 for the deal advice test seams.
+	// They bind the Home deal moves, the slipping list and the accept-time
+	// check to the real wiring.
+	composeRootProductionLines = 235_007
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

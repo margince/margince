@@ -114,7 +114,7 @@ type facts struct {
 	// booked at all, which the timeline could only ever suggest.
 	nextMeeting *activities.BookedMeeting
 	// reviews are the open tasks the product filed on this deal itself,
-	// such as a quiet-deal review. A person agreed none of them with the buyer.
+	// such as a quiet-deal review. Nobody agreed any of them with the buyer.
 	reviews []activities.OpenTask
 	// lastHeld is the newest meeting on the deal that took place.
 	lastHeld *crmcontracts.Activity
@@ -370,10 +370,11 @@ func (s *Service) gatherSnapshot(ctx context.Context, dealID ids.DealID) (facts,
 	// a deal three weeks silent was told to go tick off a forecast input. The
 	// exclusion is the module's own SQL predicate, so the answer is
 	// authoritative rather than a page filtered after it was read.
+	owner := ownerOf(f)
 	open, more, err := s.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{
 		AsOf:       f.now,
 		EntityType: &entityType, EntityID: &dealID.UUID, Limit: timelineWindow,
-		ExcludeSystemMinted: true,
+		ExcludeSystemMinted: true, AssignedToOrNobody: &owner,
 	})
 	if err != nil {
 		return facts{}, fmt.Errorf("deal status: reading the deal's open tasks: %w", err)
