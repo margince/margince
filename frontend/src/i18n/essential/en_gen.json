@@ -1403,6 +1403,7 @@
   "systemJob.task_due_date": "Due date question",
   "systemJob.employer_change": "Employer change question",
   "systemJob.deal_scout": "Deal Scout",
+  "systemJob.deal_standing": "Deal standing",
   "systemJob.overnight": "Overnight pass",
   "systemJob.project_health": "Project health check",
   "systemJob.tag_scout": "Tag suggestions",

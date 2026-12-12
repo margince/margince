@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
@@ -59,6 +60,9 @@ type Service struct {
 	lane             Completer
 	routingVersion   func() string
 	now              func() time.Time
+	// queueStanding queues the recompute of a deal's stored standing in the
+	// caller's transaction. Nil queues nothing.
+	queueStanding func(ctx context.Context, tx pgx.Tx, deal ids.UUID) error
 }
 
 // NewService binds the reads. Each store carries its own gates.
@@ -67,6 +71,12 @@ func NewService(pool *pgxpool.Pool, d *deals.Store, a *activities.Store, r *deal
 		now = time.Now
 	}
 	return &Service{pool: pool, deals: d, activities: a, rooms: r, now: now}
+}
+
+// WithStandingQueue binds the queue a set-aside writes to, in its transaction.
+func (s *Service) WithStandingQueue(queue func(ctx context.Context, tx pgx.Tx, deal ids.UUID) error) *Service {
+	s.queueStanding = queue
+	return s
 }
 
 // WithSeats binds the read that says who is on the deal. Without it the card

@@ -38,12 +38,13 @@ import (
 // task body uses. They are named rather than typed at each site because a typo
 // in one copy is a button that carries no operand and says nothing about why.
 const (
-	argActivityID = "activity_id"
-	argEntityType = "entity_type"
-	argEntityID   = "entity_id"
-	argLinks      = "links"
-	linkDeal      = "deal"
-	linkContact   = "contact"
+	argActivityID        = "activity_id"
+	argRequestActivityID = "request_activity_id"
+	argEntityType        = "entity_type"
+	argEntityID          = "entity_id"
+	argLinks             = "links"
+	linkDeal             = "deal"
+	linkContact          = "contact"
 )
 
 const (

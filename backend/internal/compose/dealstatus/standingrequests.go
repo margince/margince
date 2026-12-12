@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/requestkey"
 )
 
@@ -145,4 +146,25 @@ func taskDue(task activities.OpenTask, loc *time.Location) (*time.Time, bool) {
 	}
 	end := dayEnd(day, loc).Add(-time.Second)
 	return &end, false
+}
+
+// withoutFolded drops the requests folded into another one, so a merged
+// request counts once among the ids a reader is shown.
+func withoutFolded(requestIDs []ids.UUID, kept []obligation) []ids.UUID {
+	folded := map[ids.UUID]bool{}
+	for _, o := range kept {
+		for _, id := range o.folded {
+			folded[id] = true
+		}
+	}
+	if len(folded) == 0 {
+		return requestIDs
+	}
+	out := make([]ids.UUID, 0, len(requestIDs))
+	for _, id := range requestIDs {
+		if !folded[id] {
+			out = append(out, id)
+		}
+	}
+	return out
 }

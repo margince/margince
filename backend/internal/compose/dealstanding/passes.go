@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package dealstanding
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/authz"
+)
+
+// pageSize is how many deals one sweep transaction recomputes.
+const pageSize = 100
+
+// OwnerSeat binds a deal owner's own principal, as the identity service
+// resolves it now. An owner who is gone or has no seat gets no standing.
+func OwnerSeat(seats *identity.Service) dealstatus.SeatContext {
+	return func(ctx context.Context, tx pgx.Tx, owner ids.UUID) (context.Context, bool, error) {
+		rbac, seat, err := seats.EffectiveAuthorityTx(ctx, tx, owner)
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+			return nil, false, nil
+		}
+		if err != nil {
+			return nil, false, err
+		}
+		return principal.WithActor(ctx, authz.HumanPrincipal(owner, rbac, seat)), true, nil
+	}
+}
+
+// OpenDeals pages the open deals in id order.
+type OpenDeals interface {
+	OpenDealsToStandTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, missingOnly bool, version int) ([]ids.UUID, error)
+	OpenDealsDueTx(ctx context.Context, tx pgx.Tx, now time.Time, limit int) ([]ids.UUID, error)
+}
+
+// Passes recomputes stored standings: one deal at a time for the consumer's
+// jobs, and every open deal for the sweep and the backfill.
+type Passes struct {
+	pool   *pgxpool.Pool
+	stored *dealstatus.StoredStandings
+	open   OpenDeals
+	log    *slog.Logger
+	now    func() time.Time
+}
+
+// NewPasses binds the computation to the database.
+func NewPasses(pool *pgxpool.Pool, stored *dealstatus.StoredStandings, open OpenDeals, log *slog.Logger) *Passes {
+	return &Passes{pool: pool, stored: stored, open: open, log: log, now: time.Now}
+}
+
+// WithClock sets the clock the due sweep reads boundaries against.
+func (p *Passes) WithClock(now func() time.Time) *Passes {
+	withClock := *p
+	withClock.now = now
+	return &withClock
+}
+
+// Recompute stores the standing of each deal in one transaction.
+func (p *Passes) Recompute(ctx context.Context, dealIDs []ids.UUID) (int, error) {
+	changed := 0
+	err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
+		var err error
+		changed, err = p.stored.RecomputeTx(ctx, tx, dealIDs)
+		return err
+	})
+	return changed, err
+}
+
+// Sweep recomputes the open deals page by page, each page in its own
+// transaction. With missingOnly it takes only those with no standing at the
+// current rule version.
+func (p *Passes) Sweep(ctx context.Context, missingOnly bool) error {
+	after, seen, changed := ids.Nil, 0, 0
+	for {
+		var page []ids.UUID
+		err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
+			var err error
+			page, err = p.open.OpenDealsToStandTx(ctx, tx, after, pageSize, missingOnly, dealstatus.StandingVersion)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		if len(page) == 0 {
+			p.log.InfoContext(ctx, "deal standing pass done", "deals", seen, "changed", changed, "missing_only", missingOnly)
+			return nil
+		}
+		n, err := p.Recompute(ctx, page)
+		if err != nil {
+			return err
+		}
+		after, seen, changed = page[len(page)-1], seen+len(page), changed+n
+	}
+}
+
+// SweepDue recomputes the open deals whose stored boundary has come, a page at
+// a time, each in its own transaction. A recompute moves a deal's boundary past
+// now, so a page is not read twice. It returns how many deals it recomputed.
+func (p *Passes) SweepDue(ctx context.Context) (int, error) {
+	now, seen := p.now(), 0
+	for {
+		var page []ids.UUID
+		err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
+			var err error
+			page, err = p.open.OpenDealsDueTx(ctx, tx, now, pageSize)
+			return err
+		})
+		if err != nil || len(page) == 0 {
+			return seen, err
+		}
+		if _, err := p.Recompute(ctx, page); err != nil {
+			return seen, err
+		}
+		seen += len(page)
+		if len(page) < pageSize {
+			return seen, nil
+		}
+	}
+}

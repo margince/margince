@@ -20,12 +20,12 @@ import (
 // of the installed composition. Every production identity service is built here
 // or by identityServiceFor, so none resolves grants without the units' objects.
 func IdentityService(pool *pgxpool.Pool) *identity.Service {
-	return identity.NewService(pool).WithRbacObjects(installedRbacObjects())
+	return identity.NewService(pool).WithRbacObjects(installedRbacObjects()).WithWorkingHoursChanged(queueOwnersDealStandings)
 }
 
 // identityServiceFor is IdentityService over a workspace-bound handle.
 func identityServiceFor(db *database.DB) *identity.Service {
-	return identity.NewServiceFor(db).WithRbacObjects(installedRbacObjects())
+	return identity.NewServiceFor(db).WithRbacObjects(installedRbacObjects()).WithWorkingHoursChanged(queueOwnersDealStandings)
 }
 
 // readAuthorityTx is identity.ReadAuthorityTx under the installed composition's vocabulary.

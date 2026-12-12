@@ -16,7 +16,7 @@ func requestAt(id ids.UUID, at time.Time) obligation {
 	return obligation{kind: SourceRequest, id: id, owner: OwnerBuyer, at: &at, request: true}
 }
 
-func sourceOf(kind, who, words string) activities.RequestSource {
+func requestSourceOf(kind, who, words string) activities.RequestSource {
 	return activities.RequestSource{Kind: kind, Correspondent: who, Words: words}
 }
 
@@ -24,8 +24,8 @@ func TestAMailAndACallOfOneBuyerAskingForACallAreOneRequestAndTheNewerDecides(t 
 	mail, call := ids.NewV7(), ids.NewV7()
 	base := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
 	x := standingExtras{sources: map[ids.UUID]activities.RequestSource{
-		mail: sourceOf("email", "mira@brindle.test", "Please call me before 11:00"),
-		call: sourceOf("call", "mira@brindle.test", "Bitte rufen Sie mich an"),
+		mail: requestSourceOf("email", "mira@brindle.test", "Please call me before 11:00"),
+		call: requestSourceOf("call", "mira@brindle.test", "Bitte rufen Sie mich an"),
 	}}
 	kept, open := mergeSameRequest([]obligation{requestAt(mail, base), requestAt(call, base.Add(time.Hour))}, 2, x)
 	if len(kept) != 1 || kept[0].id != call || open != 1 {
@@ -40,8 +40,8 @@ func TestTwoCallAsksOfOneChannelStayTwoRequests(t *testing.T) {
 	first, second := ids.NewV7(), ids.NewV7()
 	base := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
 	x := standingExtras{sources: map[ids.UUID]activities.RequestSource{
-		first:  sourceOf("email", "mira@brindle.test", "Please call me about the invoice"),
-		second: sourceOf("email", "mira@brindle.test", "Please call me about the site visit"),
+		first:  requestSourceOf("email", "mira@brindle.test", "Please call me about the invoice"),
+		second: requestSourceOf("email", "mira@brindle.test", "Please call me about the site visit"),
 	}}
 	kept, open := mergeSameRequest([]obligation{requestAt(first, base), requestAt(second, base.Add(time.Hour))}, 2, x)
 	if len(kept) != 2 || open != 2 {
@@ -53,8 +53,8 @@ func TestACallAskOfAnotherBuyerIsNotTheSameRequest(t *testing.T) {
 	mail, call := ids.NewV7(), ids.NewV7()
 	base := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
 	x := standingExtras{sources: map[ids.UUID]activities.RequestSource{
-		mail: sourceOf("email", "mira@brindle.test", "Please call me"),
-		call: sourceOf("call", "joren@castell.test", "Please call me"),
+		mail: requestSourceOf("email", "mira@brindle.test", "Please call me"),
+		call: requestSourceOf("call", "joren@castell.test", "Please call me"),
 	}}
 	if kept, _ := mergeSameRequest([]obligation{requestAt(mail, base), requestAt(call, base)}, 2, x); len(kept) != 2 {
 		t.Fatalf("kept %d, want both: two buyers asked", len(kept))
@@ -65,8 +65,8 @@ func TestAQuoteAndAContractStayTwoRequests(t *testing.T) {
 	quote, contract := ids.NewV7(), ids.NewV7()
 	base := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
 	x := standingExtras{sources: map[ids.UUID]activities.RequestSource{
-		quote:    sourceOf("email", "mira@brindle.test", "Could you send me the quote?"),
-		contract: sourceOf("call", "mira@brindle.test", "Please also send the contract by 16:00."),
+		quote:    requestSourceOf("email", "mira@brindle.test", "Could you send me the quote?"),
+		contract: requestSourceOf("call", "mira@brindle.test", "Please also send the contract by 16:00."),
 	}}
 	kept, open := mergeSameRequest([]obligation{requestAt(quote, base), requestAt(contract, base)}, 2, x)
 	if len(kept) != 2 || open != 2 {

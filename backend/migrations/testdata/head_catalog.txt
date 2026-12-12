@@ -5727,6 +5727,14 @@ public.deal.source_change_is_remembered CREATE TRIGGER source_change_is_remember
 public.deal.source_id text gen=- def=-
 public.deal.source_system text gen=- def=-
 public.deal.stage_id uuid NOT NULL gen=- def=-
+public.deal.standing jsonb gen=- def=-
+public.deal.standing_boundary_at timestamp with time zone gen=- def=-
+public.deal.standing_computed_at timestamp with time zone gen=- def=-
+public.deal.standing_due_at timestamp with time zone gen=- def=-
+public.deal.standing_due_has_time boolean gen=- def=-
+public.deal.standing_event_at timestamp with time zone gen=- def=-
+public.deal.standing_state text gen=- def=-
+public.deal.standing_version integer gen=- def=-
 public.deal.status text NOT NULL gen=- def='open'::text
 public.deal.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.deal FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"name": 120, "source": 20000, "status": 20000, "priority": 20000, "captured_by": 20000, "description": 20000, "lost_reason": 2000, "source_system": 20000, "commercial_mode": 20000, "lost_reason_code": 2000, "commercial_motion": 20000, "lost_reason_basis": 2000, "acquisition_source": 20000, "partner_attribution": 20000, "win_probability_set_by": 20000, "won_without_contract_detail": 20000, "won_without_contract_reason": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"acquisition_source":20000,"captured_by":20000,"commercial_mode":20000,"commercial_motion":20000,"description":20000,"lost_reason":2000,"lost_reason_basis":2000,"lost_reason_code":2000,"name":120,"partner_attribution":20000,"priority":20000,"source":20000,"source_system":20000,"status":20000,"win_probability_set_by":20000,"won_without_contract_detail":20000,"won_without_contract_reason":2000}')
 public.deal.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.deal FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"name": 120, "source": 20000, "status": 20000, "priority": 20000, "captured_by": 20000, "description": 20000, "lost_reason": 2000, "source_system": 20000, "commercial_mode": 20000, "lost_reason_code": 2000, "commercial_motion": 20000, "lost_reason_basis": 2000, "acquisition_source": 20000, "partner_attribution": 20000, "win_probability_set_by": 20000, "won_without_contract_detail": 20000, "won_without_contract_reason": 2000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"acquisition_source":20000,"captured_by":20000,"commercial_mode":20000,"commercial_motion":20000,"description":20000,"lost_reason":2000,"lost_reason_basis":2000,"lost_reason_code":2000,"name":120,"partner_attribution":20000,"priority":20000,"source":20000,"source_system":20000,"status":20000,"win_probability_set_by":20000,"won_without_contract_detail":20000,"won_without_contract_reason":2000}')
@@ -7406,6 +7414,7 @@ public.idx_deal_lost_reason_code CREATE INDEX idx_deal_lost_reason_code ON publi
 public.idx_deal_lost_reason_note_key CREATE INDEX idx_deal_lost_reason_note_key ON public.deal USING btree (md5(lower(btrim(lost_reason)))) WHERE (lost_reason IS NOT NULL)
 public.idx_deal_merged_into CREATE INDEX idx_deal_merged_into ON public.deal USING btree (merged_into_id) WHERE (merged_into_id IS NOT NULL)
 public.idx_deal_name_trgm CREATE INDEX idx_deal_name_trgm ON public.deal USING gin (f_fold_apostrophes(lower(name)) gin_trgm_ops)
+public.idx_deal_open_standing_by_owner CREATE INDEX idx_deal_open_standing_by_owner ON public.deal USING btree (owner_id, standing_state) WHERE ((status = 'open'::text) AND (archived_at IS NULL))
 public.idx_deal_owner CREATE INDEX idx_deal_owner ON public.deal USING btree (owner_id) WHERE (archived_at IS NULL)
 public.idx_deal_partner CREATE INDEX idx_deal_partner ON public.deal USING btree (partner_company_id) WHERE ((partner_company_id IS NOT NULL) AND (archived_at IS NULL))
 public.idx_deal_partner_attribution CREATE INDEX idx_deal_partner_attribution ON public.deal USING btree (partner_attribution) WHERE ((partner_attribution IS NOT NULL) AND (archived_at IS NULL))
@@ -7433,6 +7442,7 @@ public.idx_deal_stage CREATE INDEX idx_deal_stage ON public.deal USING btree (st
 public.idx_deal_stage_history_changed CREATE INDEX idx_deal_stage_history_changed ON public.deal_stage_history USING btree (changed_at)
 public.idx_deal_stage_history_lost_reason_code CREATE INDEX idx_deal_stage_history_lost_reason_code ON public.deal_stage_history USING btree (lost_reason_code_at_change) WHERE (lost_reason_code_at_change IS NOT NULL)
 public.idx_deal_stalled CREATE INDEX idx_deal_stalled ON public.deal USING btree (last_activity_at) WHERE ((status = 'open'::text) AND (archived_at IS NULL))
+public.idx_deal_standing_boundary CREATE INDEX idx_deal_standing_boundary ON public.deal USING btree (standing_boundary_at) WHERE ((status = 'open'::text) AND (archived_at IS NULL) AND (standing_boundary_at IS NOT NULL))
 public.idx_deal_suggestion_accepted_deal CREATE INDEX idx_deal_suggestion_accepted_deal ON public.deal_suggestion USING btree (accepted_deal_id) WHERE (accepted_deal_id IS NOT NULL)
 public.idx_deal_suggestion_company CREATE INDEX idx_deal_suggestion_company ON public.deal_suggestion USING btree (company_id, decided_at)
 public.idx_deal_suggestion_evidence_activity CREATE INDEX idx_deal_suggestion_evidence_activity ON public.deal_suggestion_evidence USING btree (activity_id) WHERE (activity_id IS NOT NULL)
@@ -11011,8 +11021,17 @@ public.set_updated_at() secdef=false cfg=- acl=-
 BEGIN NEW.updated_at = now(); RETURN NEW; END;
 
 public.set_updated_at_bump_version() secdef=false cfg=- acl=- 
+DECLARE
+  derived constant text[] := ARRAY['standing', 'standing_state', 'standing_due_at', 'standing_due_has_time',
+                                   'standing_event_at', 'standing_version', 'standing_computed_at', 'standing_boundary_at'];
+  generated constant text[] := ARRAY['priority_rank', 'search_tsv'];
 BEGIN
   IF current_setting('margince.last_activity_move', true) = 'on' THEN
+    RETURN NEW;
+  END IF;
+  IF TG_TABLE_NAME = 'deal'
+     AND to_jsonb(OLD) - generated IS DISTINCT FROM to_jsonb(NEW) - generated
+     AND to_jsonb(OLD) - generated - derived IS NOT DISTINCT FROM to_jsonb(NEW) - generated - derived THEN
     RETURN NEW;
   END IF;
   NEW.updated_at = now();

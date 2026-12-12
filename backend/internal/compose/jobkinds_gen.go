@@ -11,7 +11,7 @@ import (
 // jobContractHash is the sha256 of api/jobs.yaml this file was generated
 // from — the same fingerprint jobs.JobContractHash carries, so a stale
 // half of the pair is visible without diffing the two tables.
-const jobContractHash = "4e23872ed10d83251c30c8443d793b7d9760e2c0cb9cb29c830731df10d035e1"
+const jobContractHash = "3c2d701b59b34a97011bf3da4153b5bf0e819d1952e70c41bfbeb9e4d6e52c94"
 
 // declaredJobArgs requires the generated registration marker for the exact args type.
 // Handwritten markers are refused by the registration census.
@@ -65,6 +65,10 @@ func (CompanyNamePromotionArgs) declaredJobType(CompanyNamePromotionArgs)       
 func (DataTaskReconcileArgs) declaredJobType(DataTaskReconcileArgs)                   {}
 func (DataTaskRunArgs) declaredJobType(DataTaskRunArgs)                               {}
 func (DealScoutArgs) declaredJobType(DealScoutArgs)                                   {}
+func (DealStandingBackfillArgs) declaredJobType(DealStandingBackfillArgs)             {}
+func (DealStandingDueSweepArgs) declaredJobType(DealStandingDueSweepArgs)             {}
+func (DealStandingRecomputeArgs) declaredJobType(DealStandingRecomputeArgs)           {}
+func (DealStandingSweepArgs) declaredJobType(DealStandingSweepArgs)                   {}
 func (DedupeRecheckArgs) declaredJobType(DedupeRecheckArgs)                           {}
 func (DocumentExtractArgs) declaredJobType(DocumentExtractArgs)                       {}
 func (EmbedDriftSweepArgs) declaredJobType(EmbedDriftSweepArgs)                       {}

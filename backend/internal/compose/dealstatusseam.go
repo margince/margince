@@ -40,7 +40,7 @@ import (
 
 // The deal page and Worklist share the card builder and its evidence clock.
 func newDealStatusService(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
-	return newCurrentAdviceService(pool, now).WithSeats(dealSeatReader(pool))
+	return newCurrentAdviceService(pool, now).WithSeats(dealSeatReader(pool)).WithStandingQueue(queueDealStanding)
 }
 
 func newCurrentAdviceService(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
