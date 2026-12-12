@@ -17,7 +17,7 @@ require (
 	github.com/go-pdf/fpdf v0.9.0
 	github.com/jackc/pgerrcode v0.0.0-20250907135507-afb5586c32a6
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/klippa-app/go-pdfium v1.21.5
+	github.com/klippa-app/go-pdfium v1.21.6
 	// The composed extension set (ADR-0120): a constant import path the role
 	// binaries wire: api, worker and migrate. Bare builds resolve the committed
 	// vanilla stub via this replace, `make` lanes override it with the
@@ -25,10 +25,10 @@ require (
 	// workspace `use` wins over a member replace).
 	github.com/margince/margince/composition v0.0.0
 	github.com/minio/minio-go/v7 v7.4.1
-	github.com/oapi-codegen/runtime v1.9.1
+	github.com/oapi-codegen/runtime v1.10.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/common v0.74.0
-	github.com/redis/go-redis/v9 v9.23.0
+	github.com/redis/go-redis/v9 v9.24.1
 	github.com/riverqueue/river v0.51.2
 	github.com/riverqueue/river/riverdriver v0.51.2
 	github.com/riverqueue/river/riverdriver/riverpgxv5 v0.51.2
