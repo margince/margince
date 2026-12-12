@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { PageAsideProvider } from "../components/pageaside";
 
-// A record page's details fields read the shell's provider in
-// components/pageaside.tsx, so a record suite mounts the real one.
+// A record page claims its details pane through components/pageaside.tsx.
+// Without that provider a record screen has no pane to open. Every assertion
+// about the cards in it then fails for a reason unrelated to the record.
 //
 // The answer is the real provider rather than a stand-in — a test that supplied
 // its own column would prove nothing about the one the product draws. It lives
@@ -17,10 +18,14 @@ import { PageAsideProvider } from "../components/pageaside";
 // needs around it, and a story of it would picture nothing.
 
 /**
- * A record screen with the shell's details provider around it. Wrap the `ui` a
- * suite renders, inside whatever providers that suite already carries; this
- * adds the provider and nothing else.
+ * A record screen with the shell's details pane around it, standing OPEN.
+ *
+ * Open, because what a suite or a story reaches for is the cards inside the
+ * pane, and a reader who has never folded anything finds it closed. Wrap the
+ * `ui` a suite renders, inside whatever providers that suite already carries —
+ * this adds the pane and nothing else, so a suite keeps its own query client,
+ * locale and toast region.
  */
 export function RecordShell({ children }: Readonly<{ children: ReactNode }>) {
-  return <PageAsideProvider>{children}</PageAsideProvider>;
+  return <PageAsideProvider open>{children}</PageAsideProvider>;
 }
