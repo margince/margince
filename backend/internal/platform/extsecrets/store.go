@@ -319,10 +319,7 @@ func (s *store) write(ctx context.Context, user *ids.UserID, key string, secret 
 		if oldRef != "" {
 			action = actionRotated
 		}
-		if err := s.audit(ctx, tx, action, user, key); err != nil {
-			return err
-		}
-		return nil
+		return s.audit(ctx, tx, action, user, key)
 	})
 	if err != nil {
 		// No row names the material just sealed. Discard keeps it when the
