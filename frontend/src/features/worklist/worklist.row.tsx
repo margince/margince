@@ -358,6 +358,7 @@ export function WorklistRow({
               chipped={chipped}
               marks={titleMarks}
               dueTold={dueTold}
+              verdictTold={verdictAsReason(framed, reason)}
             />
           )}
           <BusinessReplyLine item={item} href={href} density={density} />
@@ -408,6 +409,11 @@ export function WorklistRow({
       </PutDownByThumb>
     </PanelRow>
   );
+}
+
+// A framed card with no written reason of its own states the verdict as one.
+function verdictAsReason(framed: boolean, reason: ReactNode): boolean {
+  return framed && reason === undefined;
 }
 
 // The frame names the row's records itself, so a framed row withholds them.

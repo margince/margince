@@ -358,7 +358,6 @@ it("names a task's contact on its waiting card", () => {
       day={readingsDay({}, [waitingEmailRow(), owed])}
       onContext={() => undefined}
       state="ready"
-      changed={undefined}
       refreshFailed={false}
       onRetry={() => undefined}
     />,
@@ -379,7 +378,6 @@ it("names a waiting row by its subject", () => {
       day={readingsDay({}, [taskRow("t", "Call Weber"), waitingEmailRow()])}
       onContext={() => undefined}
       state="ready"
-      changed={undefined}
       refreshFailed={false}
       onRetry={() => undefined}
     />,

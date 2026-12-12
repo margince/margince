@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
-import { useLocale, useT } from "../../i18n";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { sourceUnavailableText } from "../../lib/worklistcopy";
+import { pillFigure } from "../../lib/worklistcounts";
+import { worklistLaneHref } from "../../lib/worklistrouting";
 import type { Worklist } from "../worklist/worklist.queries";
 import { omittedFactorsText } from "./brief.factors";
 import type { MorningBrief } from "./brief.queries";
@@ -50,9 +54,12 @@ export function BriefCoverage({
     t,
     locale,
   );
-  if (missing.length === 0 && withheldFactors === null) return null;
+  const system = pillFigure(day, "all", "system");
+  const stopped = system !== undefined && system.count > 0 ? system : undefined;
+  if (missing.length === 0 && withheldFactors === null && !stopped) return null;
   return (
     <div className="brief-coverage">
+      {stopped && <SystemIssues count={stopped.count} floor={stopped.floor} />}
       {failed.length > 0 && (
         <div role="status">
           <ul>
@@ -76,5 +83,26 @@ export function BriefCoverage({
         </ul>
       )}
     </div>
+  );
+}
+
+// Stopped connections, automations and sends take no card, so the note names
+// them and opens the System view that lists each one.
+function SystemIssues({
+  count,
+  floor,
+}: Readonly<{ count: number; floor: boolean }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (
+    <p>
+      {plural("brief.coverage.system", count, {
+        count: `${formatNumber(count, locale)}${floor ? "+" : ""}`,
+      })}{" "}
+      <AppLink className="entity-link" href={worklistLaneHref("system")}>
+        {t("brief.coverage.systemOpen")}
+      </AppLink>
+    </p>
   );
 }

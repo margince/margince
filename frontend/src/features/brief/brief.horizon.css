@@ -52,6 +52,9 @@
     "greet side"
     "focus side"
     "foot foot";
+  /* Spare height from a taller panel falls under the work, never between the
+     greeting and the card in hand. */
+  grid-template-rows: auto 1fr auto;
   gap: var(--space-3) var(--space-8);
   padding: var(
     --space-8
@@ -65,6 +68,7 @@
 }
 .hz-focus {
   grid-area: focus;
+  align-self: start;
   min-width: 0;
 }
 .hz-foot:empty {
@@ -165,6 +169,14 @@
 .hz-main .brief-triage-lead .worklist-row-facts-line:empty {
   display: none;
 }
+/* The headline and the chips already name who, when and what; the preview
+   keeps only the words of the message. */
+.hz-main
+  .brief-triage-lead
+  .emailentry:has(.emailentry__preview)
+  :is(.emailentry__lead, .emailentry__subject) {
+  display: none;
+}
 /* Two lines of the message; the message itself, opened, holds the rest. */
 .hz-main .brief-triage-lead .emailentry__preview {
   -webkit-line-clamp: 2;
@@ -189,6 +201,15 @@
   font: var(--fontDisplayMedium);
   color: var(--textPrimary);
   text-wrap: balance;
+}
+/* Three lines at most; the details and the accessible name keep the whole. */
+.hz-main .brief-triage-lead p.worklist-row-title,
+.hz-main .brief-triage-title > .heading {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--headlineLines, 3);
+  line-clamp: var(--headlineLines, 3);
+  overflow: hidden;
 }
 .hz-main .brief-triage-lead .worklist-row-title > .btn-valuelabel {
   display: inline;
@@ -222,7 +243,12 @@
 .hz-main .brief-triage-lead .worklist-row-acts > span {
   order: -1;
   flex-basis: 100%;
+  /* The line still breaks the row; its words keep the ask line's measure. */
+  padding-inline-end: max(0px, 100% - 34rem);
   color: var(--textSecondary);
+}
+.hz-main .worklist-row-verdict-when {
+  white-space: nowrap;
 }
 .hz-main .btn.btn-link.brief-triage-upnext {
   align-self: start;
@@ -243,6 +269,7 @@
 }
 .hz-main .brief-caughtup {
   align-items: start;
+  justify-items: start;
   padding: 0;
   border: 0;
   background: none;
@@ -304,9 +331,11 @@
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
+/* Each count stands beside its kind, so the eye never crosses the band. */
 .hz-split > li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto auto;
+  justify-content: start;
   align-items: center;
   gap: var(--space-2);
 }
@@ -323,6 +352,14 @@
 .btn.btn-link.hz-door {
   align-self: start;
   padding: 0;
+}
+@media (pointer: coarse) {
+  .btn.btn-link.hz-door {
+    min-block-size: 44px;
+  }
+}
+.hz-changed {
+  align-self: start;
 }
 
 /* ── The ring around the orb ──────────────────────────────────────────────── */
@@ -363,6 +400,10 @@
 }
 .hz-side .is-planned {
   --shade: color-mix(in srgb, var(--aiText) 65%, transparent);
+}
+/* Judgements and system work are no seller's day, so they stand in grey. */
+.hz-side .is-review {
+  --shade: var(--textSecondary);
 }
 .hz-ring :is(.hz-ring-track, .hz-ring-seg, .hz-ring-lit) {
   stroke: var(--shade);
@@ -458,8 +499,8 @@
   padding: 2px var(--space-3); /* ds:ignore the now pill sits on the line, as tight as a chip */
   border: 3px solid var(--ground);
   border-radius: var(--r-full);
-  background: var(--accent);
-  color: var(--textOnAccent);
+  background: var(--textPrimary);
+  color: var(--textInverse);
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
   white-space: nowrap;
@@ -495,6 +536,9 @@
   translate: -50% 0;
   background: color-mix(in srgb, var(--aiText) 22%, var(--borderSubtle));
 }
+.hz-day-meeting.is-folded::before {
+  content: none;
+}
 .hz-day-meeting[data-edge="end"]::before {
   inset-inline: auto 0;
   translate: 50% 0;
@@ -512,10 +556,12 @@
   translate: -7px -2px;
   border: 3px solid var(--ground);
   border-radius: var(--r-full);
-  background: var(--accent);
+  background: var(--textPrimary);
 }
+/* A pill that would pass the line's end slides back by --pull. */
 .hz-day-event {
   margin-block-start: calc(var(--lane) * var(--space-10));
+  margin-inline-start: calc(var(--pull, 0px) * -1);
 }
 .hz-day-event {
   display: flex;
@@ -523,10 +569,9 @@
   white-space: nowrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  max-inline-size: 100%;
   translate: calc(var(--space-2) * -1) 0;
   padding: 2px var(--space-3) 2px var(--space-2); /* ds:ignore a pill on the line, as tight as a chip */
-  border: 1px solid var(--borderSubtle);
+  border: 1px solid var(--borderStrong);
   border-radius: var(--r-full);
   background: var(--ground);
   position: relative;
@@ -547,19 +592,71 @@
   font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
 }
+/* A past meeting steps back in its dot, edge and weight, and keeps its text
+   at full contrast. The pill stays solid, so a later stem passes behind it. */
 .hz-day-meeting.is-past .hz-day-dot {
-  background: var(--textSecondary);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--textSecondary);
 }
-/* The pill stays solid, so a stem from a later meeting passes behind it. */
-.hz-day-meeting.is-past .hz-day-event > * {
-  opacity: 0.55;
+.hz-day-meeting.is-past .hz-day-event {
+  border-color: var(--borderSubtle);
+}
+.hz-day-meeting.is-past .hz-day-event .btn-valuelabel {
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+}
+.hz-day-left {
+  white-space: nowrap;
+}
+.hz-day .btn.btn-link.hz-day-more {
+  grid-column: 2;
+  justify-self: end;
+  margin-block-start: calc(var(--space-4) * -1);
+  margin-inline-end: var(--space-4);
+  padding: 0;
+  color: var(--textSecondary);
+}
+.hz-day .btn.btn-link.hz-day-more:hover:not(:disabled, [aria-disabled="true"]) {
+  color: var(--textPrimary);
 }
 
-.hz-foot > .rail-schedule {
+.hz-day-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.btn.btn-link.hz-day-asline {
+  align-self: start;
+  padding: 0;
+}
+.hz-foot .rail-schedule {
   --padPanel: 0;
   border: 0;
   background: none;
   box-shadow: none;
+}
+
+/* Under the greeting, the meeting about to start; only the narrow card needs
+   it, since its meetings list sits at the far end of the card. */
+.hz-cue {
+  display: none;
+  margin: var(--space-2) 0 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
+}
+.hz-cue .btn.btn-link.hz-cue-prep {
+  block-size: auto;
+  padding: 0;
+  vertical-align: baseline;
+}
+/* The breakpoint the meetings list follows; DaySchedule reads --hz-day-form. */
+@container hz-card (max-width: 52rem) {
+  .hz-foot {
+    --hz-day-form: list;
+  }
+  .hz-cue {
+    display: block;
+  }
 }
 
 /* ── Open deals ───────────────────────────────────────────────────────────── */
@@ -636,12 +733,12 @@
 /* On a wide card the panel is the work's counterweight: an inner panel in the
    agent's tint from the greeting to the Next line, its parts one centred column. */
 @container hz-card (width > 52rem) {
+  /* The title holds the panel's top; the dial and its facts share the rest. */
   .hz-side {
     --dialSize: 11rem;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
     gap: var(--space-5);
     padding: var(--space-6) var(--space-5);
     border: 1px solid var(--groundEdge);
@@ -649,10 +746,14 @@
     background: var(--aiLight);
     text-align: center;
   }
+  .hz-side .hz-dial {
+    margin-block-start: auto;
+  }
   .hz-side-read {
     flex: none;
     align-items: center;
     gap: var(--space-5);
+    margin-block-end: auto;
   }
   .hz-side-facts {
     align-items: center;
@@ -668,13 +769,18 @@
     display: inline-flex;
     gap: var(--space-1);
   }
-  .btn.btn-link.hz-door {
+  .btn.btn-link.hz-door,
+  .hz-changed {
     align-self: center;
+  }
+  /* An empty ring has nothing to show, so the dial steps back. */
+  .hz-side[data-empty] {
+    --dialSize: 7rem;
   }
 }
 /* A wide panel carries a larger dial, so the ring keeps its share of it. */
 @container hz-card (width > 90rem) {
-  .hz-side {
+  .hz-side:not([data-empty]) {
     --dialSize: 13rem;
   }
 }
@@ -688,6 +794,7 @@
       "focus"
       "side"
       "foot";
+    grid-template-rows: none;
     gap: var(--space-4);
     padding: var(
       --space-6
@@ -707,6 +814,9 @@
     padding: var(--space-4) 0 0;
     border-inline-start: 0;
     border-block-start: 1px solid var(--borderSubtle);
+  }
+  .hz-side[data-empty] {
+    --dialSize: 3rem;
   }
   .hz-side-title {
     grid-area: title;
@@ -730,9 +840,8 @@
   .hz-main .brief-triage-lead-long .brief-triage-title > .heading {
     font: var(--fontHeadingLarge);
   }
-  .hz-day {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+  .hz-main .brief-lead-pending-shapes {
+    --leadHeadlineLine: 1.75rem;
   }
 }
 @container hz-card (max-width: 34rem) {
@@ -742,6 +851,13 @@
   .hz-main .glance-greeting {
     font: var(--fontHeadingMedium);
     font-weight: var(--fontWeightRegular);
+  }
+  .hz-main .brief-triage-lead {
+    --headlineLines: 2;
+  }
+  /* The answer takes the whole line on a phone, as the card's verbs do. */
+  .hz-main .brief-lead-pending-verbs > :first-child {
+    max-inline-size: none;
   }
   .hz-main .brief-triage-lead .worklist-row-acts {
     flex-wrap: wrap;

@@ -3,20 +3,25 @@
 
 import { ArrowRight } from "lucide-react";
 import { type ReactNode, useId, useRef, useState } from "react";
-import { Button, Card } from "../../design-system/atoms";
+import { AppLink } from "../../design-system/applink";
+import { Button, Card, Skeleton } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { usePointerLight } from "../../design-system/focuscard.motion";
 import { MarginceCoreScene } from "../../design-system/margince-core";
+import { useDetailTooltip } from "../../design-system/tooltip";
+import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { pillFigure } from "../../lib/worklistcounts";
 import type { Worklist } from "../../lib/worklisttypes";
+import { categoryInView, DEFAULT_VIEW } from "../../lib/worklistviews";
 import { WORKLIST_DRAWER_ID } from "./brief.queue";
 import "../../design-system/focuscard.css";
 import "../../design-system/focuscard.motion.css";
 import "./brief.horizon.css";
 
-// Up to a dozen open items the ring draws one segment each; past that each
+// Up to a dozen open items the ring draws one segment each. Past that, each
 // kind of work is one arc as long as its share, so no item goes unmarked.
 const RING_R = 96;
 const RING_C = 2 * Math.PI * RING_R;
@@ -25,23 +30,52 @@ const MOST_SEGMENTS = 12;
 // That leaves a hairline between segments, as the design draws the ring.
 const SEGMENT_GAP = 10;
 const LIT_TRIM = 6;
+// Past a few dozen items a segment is shorter than its caps; the lit one still
+// reads as a stroke.
+const LIT_LEAST = 18;
 
-type Pressure = "urgent" | "due" | "planned";
+type Pressure = "urgent" | "due" | "planned" | "review";
 
 const PRESSURE_WORDS: Readonly<Record<Pressure, MessageKey>> = {
   urgent: "brief.horizon.legend.urgent",
   due: "brief.horizon.legend.due",
   planned: "brief.horizon.legend.planned",
+  review: "brief.horizon.legend.review",
 };
+
+// Review rows are judgements and system work, held by the Decisions and System
+// views. The door's Today view counts them only if it holds those kinds.
+const TODAY_HOLDS_REVIEW =
+  categoryInView("decisions", DEFAULT_VIEW) ||
+  categoryInView("system", DEFAULT_VIEW);
 
 function pressuresOf(day: Worklist | undefined): [Pressure, number][] {
   const buckets = day?.summary.buckets;
   if (!buckets) return [];
-  return [
+  const today: [Pressure, number][] = [
     ["urgent", buckets.urgent],
     ["due", buckets.due_today],
     ["planned", buckets.planned],
   ];
+  return TODAY_HOLDS_REVIEW ? [...today, ["review", buckets.review]] : today;
+}
+
+/**
+ * The day's one figure, as the list the door opens counts it: the kinds its
+ * Today view holds. The ring, the kinds under it and the place's "of N" all
+ * count from it. A server that sends no kinds has no review count to subtract.
+ */
+export function dayFigure(
+  day: Worklist | undefined,
+): Readonly<{ count: number; floor: boolean }> | undefined {
+  if (!day) return undefined;
+  const count = day.summary.buckets
+    ? pressuresOf(day).reduce((sum, [, held]) => sum + held, 0)
+    : day.summary.total;
+  return {
+    count,
+    floor: pillFigure(day, "all", DEFAULT_VIEW)?.floor === true,
+  };
 }
 
 /** One stroke of the ring: where it starts on the circle and how long it is. */
@@ -78,9 +112,11 @@ export function ringOf(
   if (place === undefined || place < 1 || place > total) return { arcs };
   const at = place - 1;
   const lead = dashed(at * step, step, total === 1);
-  // The lit stroke is wider, so its round caps are trimmed back into the gap.
-  const trimmed = Math.max(lead.length - LIT_TRIM, 0.01);
-  return { arcs, lead: { kind: kindAt(at), from: lead.from, length: trimmed } };
+  // The lit stroke is wider, so its round caps are trimmed back into the gap,
+  // and it is centred on the item it stands for.
+  const length = Math.max(lead.length - LIT_TRIM, LIT_LEAST);
+  const from = lead.from + (lead.length - length) / 2;
+  return { arcs, lead: { kind: kindAt(at), from, length } };
 }
 
 function RingStroke({
@@ -103,9 +139,24 @@ function Dial({
   day,
   place,
 }: Readonly<{ day: Worklist | undefined; place?: number }>) {
+  const t = useT();
+  const { locale } = useLocale();
   const { arcs, lead } = ringOf(day, place);
-  return (
-    <span className="hz-dial">
+  const figure = dayFigure(day);
+  // The lit stroke says which item is in hand and what kind it is, in words.
+  const said =
+    lead && place !== undefined && figure
+      ? t("brief.horizon.dialItem", {
+          place: formatNumber(place, locale),
+          total: formatNumber(figure.count, locale),
+          kind: t(PRESSURE_WORDS[lead.kind]),
+        })
+      : "";
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(said);
+  // The label names the dial, so the tip adds no description.
+  const { "aria-describedby": _spoken, ...onHover } = trigger;
+  const ring = (
+    <>
       <svg className="hz-ring" viewBox="0 0 220 220" aria-hidden="true">
         <circle className="hz-ring-halo" cx="110" cy="110" r={RING_R - 12} />
         {arcs.length === 0 && (
@@ -123,6 +174,19 @@ function Dial({
         )}
       </svg>
       <MarginceCoreScene size="md" className="hz-core" />
+    </>
+  );
+  if (!said) return <span className="hz-dial">{ring}</span>;
+  return (
+    <span
+      ref={ref}
+      {...onHover}
+      role="img"
+      aria-label={said}
+      className="hz-dial"
+    >
+      {ring}
+      {tip}
     </span>
   );
 }
@@ -145,19 +209,27 @@ function DaySplit({ day }: Readonly<{ day: Worklist | undefined }>) {
   );
 }
 
-/** Where the card in hand stands in the list, or why that cannot be said. */
+/**
+ * Where the card in hand stands in the day. A failed read says nothing here:
+ * the card itself says it failed, once.
+ */
 function DayPlace({
+  day,
   place,
-  total,
   unread,
-}: Readonly<{ place?: number; total?: string; unread: boolean }>) {
+}: Readonly<{ day: Worklist | undefined; place?: number; unread: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
-  if (unread)
-    return (
-      <p className="t-caption hz-place-unread">{t("brief.horizon.unread")}</p>
-    );
-  if (total === undefined) return null;
+  if (unread) return null;
+  const figure = dayFigure(day);
+  if (!figure) return <Skeleton width="5rem" height="var(--space-6)" />;
+  if (figure.count === 0)
+    return <p className="hz-place">{t("brief.horizon.empty")}</p>;
+  const total = floorFigure(
+    formatNumber(figure.count, locale),
+    figure.floor,
+    figure.count,
+  );
   return (
     <p className="t-num hz-place">
       {place === undefined
@@ -170,24 +242,40 @@ function DayPlace({
   );
 }
 
+/** What moved since the overnight run, and the door to those rows. */
+function DayChanged({ changed }: Readonly<{ changed?: DayChange }>) {
+  const { locale } = useLocale();
+  const plural = usePlural();
+  if (!changed) return null;
+  return (
+    <AppLink className="entity-link t-caption hz-changed" href={changed.href}>
+      {plural("brief.horizon.changed", changed.count, {
+        count: formatNumber(changed.count, locale),
+      })}
+    </AppLink>
+  );
+}
+
+type DayChange = Readonly<{ count: number; href: string }>;
+
 /** The Worklist drawer's one way in from Home, and the words for each state. */
 export type WorklistDoor = Readonly<{ open: boolean; onToggle: () => void }>;
 
 /**
- * The day in one column beside the work: the ring of what it holds with the
- * card in hand lit, its place in the list, the kinds of work, and the door.
+ * The day in one column beside the work. The ring shows what it holds, with the
+ * card in hand lit; under it stand its place, the kinds of work and the door.
  */
 function DayRail({
   day,
   place,
-  total,
   unread,
+  changed,
   door,
 }: Readonly<{
   day: Worklist | undefined;
   place?: number;
-  total?: string;
   unread: boolean;
+  changed?: DayChange;
   door?: WorklistDoor;
 }>) {
   const t = useT();
@@ -200,6 +288,7 @@ function DayRail({
       className="hz-side"
       aria-labelledby={titleId}
       data-awake={awake ? "" : undefined}
+      data-empty={dayFigure(day)?.count === 0 ? "" : undefined}
     >
       <Eyebrow as="h2" size="xxsmall" id={titleId} className="hz-side-title">
         {t("brief.horizon.title")}
@@ -207,8 +296,9 @@ function DayRail({
       <Dial day={day} place={unread ? undefined : place} />
       <div className="hz-side-read">
         <div className="hz-side-facts" id={factsId}>
-          <DayPlace place={place} total={total} unread={unread} />
+          <DayPlace day={day} place={place} unread={unread} />
           <DaySplit day={day} />
+          <DayChanged changed={changed} />
         </div>
         {door && (
           <Button
@@ -243,8 +333,8 @@ export function HorizonCard({
   head,
   focus,
   place,
-  total,
   unread = false,
+  changed,
   door,
   foot,
 }: Readonly<{
@@ -252,12 +342,12 @@ export function HorizonCard({
   head: ReactNode;
   /** The work in hand. */
   focus: ReactNode;
-  /** The card in hand's place in the Worklist, counted from one. */
+  /** The card in hand's place in the day, counted from one. */
   place?: number;
-  /** How many items the Worklist holds, as the drawer counts them. */
-  total?: string;
   /** The day's read failed, so no count can be given. */
   unread?: boolean;
+  /** How many rows moved since the overnight run, and where they are. */
+  changed?: DayChange;
   door?: WorklistDoor;
   /** The day's meetings, on one line. */
   foot?: ReactNode;
@@ -276,8 +366,8 @@ export function HorizonCard({
           <DayRail
             day={day}
             place={place}
-            total={total}
             unread={unread}
+            changed={changed}
             door={door}
           />
           {foot && <div className="hz-foot">{foot}</div>}

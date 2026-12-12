@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { act, renderHook } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FACES,
@@ -25,37 +26,68 @@ vi.mock("../../design-system/fontsloaded", () => ({
 const PILL: FaceWidths = { named: 300, timed: 140, bare: 60 };
 
 describe("placePills", () => {
+  const past = (x: number) => ({ x, widths: PILL, past: true });
+  const ahead = (x: number) => ({ x, widths: PILL, past: false });
+
   it("draws a name whole where it fits, opening toward the line's end", () => {
-    expect(placePills([{ x: 100, widths: PILL }], 1000)).toEqual([
-      { face: "named", opensLeft: false, lane: 0 },
+    expect(placePills([ahead(100)], 1000)).toEqual([
+      { face: "named", opensLeft: false, pull: 0, lane: 0, folded: false },
     ]);
   });
 
   it("opens leftward near the line's end, so the pill stays inside", () => {
-    expect(placePills([{ x: 900, widths: PILL }], 1000)).toEqual([
-      { face: "named", opensLeft: true, lane: 0 },
+    expect(placePills([ahead(900)], 1000)).toEqual([
+      { face: "named", opensLeft: true, pull: 0, lane: 0, folded: false },
     ]);
   });
 
-  it("drops the name, then the badge, before a pill passes either end", () => {
-    expect(placePills([{ x: 150, widths: PILL }], 300)).toEqual([
-      { face: "timed", opensLeft: false, lane: 0 },
+  it("slides a meeting still to come back from the end rather than drop its name", () => {
+    expect(placePills([ahead(150)], 320)).toEqual([
+      { face: "named", opensLeft: false, pull: 130, lane: 0, folded: false },
     ]);
-    expect(placePills([{ x: 100, widths: PILL }], 200)).toEqual([
-      { face: "bare", opensLeft: false, lane: 0 },
-    ]);
+  });
+
+  it("drops a past meeting's name, then its badge, before it passes either end", () => {
+    expect(placePills([past(150)], 300)).toMatchObject([{ face: "timed" }]);
+    expect(placePills([past(100)], 200)).toMatchObject([{ face: "bare" }]);
+  });
+
+  it("drops a name to its time only where the name is longer than the line", () => {
+    expect(placePills([ahead(100)], 200)).toMatchObject([{ face: "bare" }]);
   });
 
   it("takes only the rows its pills need", () => {
-    const slots = placePills(
-      [
-        { x: 0, widths: PILL },
-        { x: 100, widths: PILL },
-        { x: 700, widths: PILL },
-      ],
-      1200,
-    );
+    const slots = placePills([ahead(0), ahead(100), ahead(700)], 1200);
     expect(slots.map(({ lane }) => lane)).toEqual([0, 1, 0]);
+  });
+
+  it("gives past meetings the richest face a row still has room for, latest first", () => {
+    const slots = placePills(
+      [past(0), past(100), past(200), ahead(600)],
+      1200,
+      2,
+    );
+    expect(slots.map(({ face }) => face)).toEqual([
+      "timed",
+      "named",
+      "named",
+      "named",
+    ]);
+    expect(slots.some(({ folded }) => folded)).toBe(false);
+  });
+
+  it("folds the meetings past the last row it may take", () => {
+    const slots = placePills(
+      [ahead(0), ahead(50), ahead(100), ahead(150)],
+      1200,
+      3,
+    );
+    expect(slots.map(({ folded }) => folded)).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
   });
 });
 
@@ -68,42 +100,58 @@ describe("usePillWidths", () => {
     );
   });
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
-  function lineOfOnePill(): HTMLElement {
-    const track = document.createElement("div");
-    for (const face of FACES) {
-      const pill = document.createElement("span");
-      pill.dataset.face = face;
-      pill.dataset.meeting = "m-1";
-      track.append(pill);
+  type Measured = ReturnType<typeof usePillWidths>["sized"];
+
+  /** A line of one meeting's three faces, as the day line draws it unmeasured. */
+  function lineOfOnePill(title: string, seen: (sized: Measured) => void) {
+    function Line() {
+      const { trackRef, sized } = usePillWidths(`m-1:${title}`);
+      seen(sized);
+      return createElement(
+        "div",
+        { ref: trackRef },
+        FACES.map((face) =>
+          createElement("span", {
+            key: face,
+            "data-face": face,
+            "data-meeting": "m-1",
+          }),
+        ),
+      );
     }
-    return track;
+    return createElement(Line);
   }
 
   it("measures again when a meeting's name changes", () => {
-    const track = lineOfOnePill();
+    const seen: { last: Measured } = { last: null };
+    const see = (sized: Measured) => {
+      seen.last = sized;
+    };
     drawn = 100;
-    const { result, rerender } = renderHook(
-      ({ key }) => usePillWidths(track, key),
-      { initialProps: { key: "m-1:Intro" } },
-    );
-    expect(result.current?.widths.get("m-1")?.named).toBe(100);
+    const { rerender } = render(lineOfOnePill("Intro", see));
+    expect(seen.last?.widths.get("m-1")?.named).toBe(100);
 
     drawn = 180;
-    rerender({ key: "m-1:Intro with Acme" });
-    expect(result.current?.widths.get("m-1")?.named).toBe(180);
+    rerender(lineOfOnePill("Intro with Acme", see));
+    expect(seen.last?.widths.get("m-1")?.named).toBe(180);
   });
 
   it("measures again once a web font loads", () => {
-    const track = lineOfOnePill();
+    const seen: { last: Measured } = { last: null };
     drawn = 100;
-    const { result } = renderHook(() => usePillWidths(track, "m-1:Intro"));
-    expect(result.current?.widths.get("m-1")?.named).toBe(100);
+    render(
+      lineOfOnePill("Intro", (sized) => {
+        seen.last = sized;
+      }),
+    );
+    expect(seen.last?.widths.get("m-1")?.named).toBe(100);
 
     drawn = 120;
     act(() => fonts.loaded?.());
-    expect(result.current?.widths.get("m-1")?.named).toBe(120);
+    expect(seen.last?.widths.get("m-1")?.named).toBe(120);
   });
 });

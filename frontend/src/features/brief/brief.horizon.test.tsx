@@ -53,7 +53,11 @@ describe("DayLine", () => {
 
   it("offers the next meeting's brief only where the card above does not", () => {
     const day = readingsDay({}, [meetingAt("m-10", 10), meetingAt("m-14", 14)]);
-    const prepare = { name: en["worklist.verb.open_meeting_brief"] };
+    const prepare = {
+      name: new RegExp(
+        `^${en["brief.schedule.prepareAt"].replace("{time}", ".+")}$`,
+      ),
+    };
     const line = (briefOnCard?: string) =>
       render(
         <DayLine
@@ -96,8 +100,8 @@ describe("DayLine", () => {
 });
 
 describe("DayLine names", () => {
-  // happy-dom lays nothing out, so each face of a pill and the line are given
-  // the widths a browser measures on a phone: the name has no room.
+  // happy-dom lays nothing out, so each pill face and the line get the widths
+  // a browser measures on a phone. There the name has no room.
   function phoneWidths(trackWidth = 300) {
     const box = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
@@ -265,16 +269,25 @@ describe("DaySchedule", () => {
 });
 
 describe("HorizonCard", () => {
-  const dayOf = (urgent: number, due: number, planned: number): Worklist => ({
+  const dayOf = (
+    urgent: number,
+    due: number,
+    planned: number,
+    review = 0,
+  ): Worklist => ({
     ...readingsDay({}, []),
     summary: {
       urgent,
       due,
       lower_priority: planned,
-      total: urgent + due + planned,
-      buckets: { urgent, due_today: due, planned, review: 0 },
+      total: urgent + due + planned + review,
+      buckets: { urgent, due_today: due, planned, review },
     },
   });
+  const placeText = (place: number, total: number) =>
+    en["brief.horizon.place"]
+      .replace("{place}", String(place))
+      .replace("{total}", String(total));
   const strokes = (container: HTMLElement, selector: string) =>
     [...container.querySelectorAll(selector)].map((stroke) => ({
       kind: stroke.getAttribute("class"),
@@ -316,22 +329,72 @@ describe("HorizonCard", () => {
 
   it("lights the card in hand's segment where it stands, in its kind", () => {
     const { container } = render(
+      <HorizonCard day={dayOf(1, 2, 0)} place={2} head={null} focus={null} />,
+    );
+
+    const [lit] = strokes(container, ".hz-ring-lit");
+    const [, second] = strokes(container, ".hz-ring-seg");
+    const middle = (stroke = { from: Number.NaN, length: Number.NaN }) =>
+      stroke.from + stroke.length / 2;
+    expect(lit?.kind).toBe("hz-ring-lit is-due");
+    expect(middle(lit)).toBeCloseTo(middle(second));
+    expect(container.textContent).toContain(placeText(2, 3));
+  });
+
+  it("counts the ring, the kinds and the place from one figure, review left out", () => {
+    const { container } = render(
       <HorizonCard
-        day={dayOf(1, 2, 0)}
-        place={2}
-        total="3"
+        day={dayOf(1, 2, 3, 2)}
+        place={1}
+        head={null}
+        focus={null}
+      />,
+    );
+
+    const drawn = strokes(container, ".hz-ring-seg");
+    const listed = [...container.querySelectorAll(".hz-split .t-num")].map(
+      (count) => Number(count.textContent),
+    );
+    const sum = listed.reduce((total, count) => total + count, 0);
+    expect(sum).toBe(6);
+    expect(drawn).toHaveLength(sum);
+    expect(
+      drawn.filter((stroke) => stroke.kind?.includes("is-review")),
+    ).toHaveLength(0);
+    expect(container.textContent).toContain(placeText(1, sum));
+  });
+
+  it("keeps the card in hand a visible stroke on a crowded ring, and names it", () => {
+    const { container, getByRole } = render(
+      <HorizonCard
+        day={dayOf(14, 19, 14)}
+        place={1}
         head={null}
         focus={null}
       />,
     );
 
     const [lit] = strokes(container, ".hz-ring-lit");
-    const [, second] = strokes(container, ".hz-ring-seg");
-    expect(lit?.kind).toBe("hz-ring-lit is-due");
-    expect(lit?.from).toBeCloseTo(second?.from ?? Number.NaN);
-    expect(container.textContent).toContain(
-      en["brief.horizon.place"].replace("{place}", "2").replace("{total}", "3"),
+    expect(lit?.length).toBeGreaterThanOrEqual(18);
+    expect(
+      getByRole("img", {
+        name: en["brief.horizon.dialItem"]
+          .replace("{place}", "1")
+          .replace("{total}", "47")
+          .replace("{kind}", en["brief.horizon.legend.urgent"]),
+      }),
+    ).toBeTruthy();
+  });
+
+  it("says nothing is open on an empty day, with a smaller dial", () => {
+    const { container, getByText } = render(
+      <HorizonCard day={dayOf(0, 0, 0)} head={null} focus={null} />,
     );
+
+    expect(getByText(en["brief.horizon.empty"])).toBeTruthy();
+    expect(
+      container.querySelector(".hz-side")?.hasAttribute("data-empty"),
+    ).toBe(true);
   });
 
   it("opens the Worklist from its one door, which says the drawer's state", () => {
@@ -340,7 +403,6 @@ describe("HorizonCard", () => {
       <HorizonCard
         day={dayOf(0, 2, 1)}
         place={1}
-        total="3"
         door={{ open, onToggle }}
         head={null}
         focus={null}
@@ -352,11 +414,8 @@ describe("HorizonCard", () => {
       name: en["brief.queue.show"],
       expanded: false,
       description: (text) =>
-        text.includes(
-          en["brief.horizon.place"]
-            .replace("{place}", "1")
-            .replace("{total}", "3"),
-        ) && text.includes(en["brief.horizon.legend.planned"]),
+        text.includes(placeText(1, 3)) &&
+        text.includes(en["brief.horizon.legend.planned"]),
     });
     expect(door.getAttribute("aria-controls")).toBe(WORKLIST_DRAWER_ID);
     fireEvent.click(door);
@@ -367,12 +426,12 @@ describe("HorizonCard", () => {
     ).toBeTruthy();
   });
 
-  it("says the count is unavailable when the day's read failed, and lights nothing", () => {
-    const { container, getByText } = render(
+  it("keeps the panel quiet when the day's read failed, and lights nothing", () => {
+    const { container } = render(
       <HorizonCard day={undefined} place={1} unread head={null} focus={null} />,
     );
 
-    expect(getByText(en["brief.horizon.unread"])).toBeTruthy();
+    expect(container.querySelector(".hz-place, .hz-side .skeleton")).toBeNull();
     expect(container.querySelector(".hz-ring-lit")).toBeNull();
     expect(container.querySelector(".hz-ring-track")).not.toBeNull();
   });

@@ -1,19 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
-import { floorFigure } from "../../format/figure";
-import { formatNumber } from "../../format/format";
-import { useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCan } from "../../lib/capability";
 import { useMagic } from "../../lib/magic.queries";
 import { usePendingMarginceChanges } from "../../lib/marginchanges";
-import { pillFigure } from "../../lib/worklistcounts";
-import { DEFAULT_VIEW } from "../../lib/worklistviews";
 import { useMorningBrief } from "./brief.queries";
-
-type Worklist = components["schemas"]["Worklist"];
 
 // The reads Home's morning is drawn from, beside the day itself.
 
@@ -38,16 +30,4 @@ export function useDealReads() {
 /** What the waiting lanes are counted since: no last brief exists before the first. */
 export function waitingHeading(firstDay: boolean): MessageKey {
   return firstDay ? "magic.heading.firstBrief" : "magic.heading.brief";
-}
-
-/** The Worklist's own total as the drawer counts it, "50+" past what was read; none at zero. */
-export function useQueueFigure(day: Worklist | undefined): string | undefined {
-  const { locale } = useLocale();
-  const figure = day && pillFigure(day, "all", DEFAULT_VIEW);
-  if (!figure || figure.count === 0) return undefined;
-  return floorFigure(
-    formatNumber(figure.count, locale),
-    figure.floor,
-    figure.count,
-  );
 }

@@ -25,7 +25,7 @@ func TestAGreetingUsesTheChosenNameElseTheFirstWord(t *testing.T) {
 	}{
 		{"chosen name wins", "Sofia", "Dr. Sofia Meier", "Sofia"},
 		{"family name first", "Lan", "Nguyễn Thị Lan", "Lan"},
-		{"nothing chosen", "", "Dr. Sofia Meier", "Dr."},
+		{"nothing chosen", "", "Dr. Sofia Meier", "Sofia"},
 		{"blank is nothing chosen", "  \t ", "Lena Brandt", "Lena"},
 		{"a chosen name stays one line", "Sofia\nP.S.", "Sofia Meier", "Sofia P.S."},
 		{"no name at all", "", "", ""},

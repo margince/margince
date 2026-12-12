@@ -3,15 +3,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useLayoutEffect, useState } from "react";
-import { AppLink } from "../../design-system/applink";
-import { Badge, Button, Card, PendingBody } from "../../design-system/atoms";
+import { Button, Card, PendingBody, Skeleton } from "../../design-system/atoms";
+import { Callout } from "../../design-system/callout";
 import { Eyebrow } from "../../design-system/eyebrow";
 import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import {
   type Worklist,
@@ -29,27 +29,22 @@ import { HOME_DAY_TIMING } from "./elementtiming";
 import "../worklist/worklist.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import { briefMeetingOf } from "../../lib/worklistcopy";
-import { pillFigure } from "../../lib/worklistcounts";
-import { worklistLaneHref } from "../../lib/worklistrouting";
 import "./brief.feed.css";
 
 export function BriefFeed({
   day,
   state,
-  changed,
   refreshFailed = false,
   onRetry,
   onContext,
   waiting,
   leadOnly,
   stamped,
-  total,
   onPlace,
   onBriefOffered,
 }: Readonly<{
   day: Worklist | undefined;
   state: SectionState;
-  changed?: Readonly<{ count: number; href: string }>;
   refreshFailed?: boolean;
   onRetry?: () => void;
   onContext?: (item: WorklistItem) => void;
@@ -59,8 +54,6 @@ export function BriefFeed({
   leadOnly?: boolean;
   /** The page already says when Margince looked, so a clear day names no time. */
   stamped?: boolean;
-  /** The Worklist's count, so the Next line can say where it leads. */
-  total?: string;
   /** Told where the card in hand stands in the list, counted from one. */
   onPlace?: (place: number | undefined) => void;
   /** Told which meeting's brief the card in hand offers, so nothing else does. */
@@ -68,8 +61,6 @@ export function BriefFeed({
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
-  const { locale } = useLocale();
-  const plural = usePlural();
   const [openEmail, setOpenEmail] = useState<string | null>(null);
   // The row in hand, by identity. The queue is re-read and answered rows
   // leave it, so an index would hand over the row that moved up. A chosen
@@ -104,16 +95,6 @@ export function BriefFeed({
         <Eyebrow as="h2" id={titleId}>
           {t("brief.first.title")}
         </Eyebrow>
-        {changed && (
-          <AppLink className="entity-link" href={changed.href}>
-            <Badge>
-              {plural("brief.feed.changedBadge", changed.count, {
-                count: formatNumber(changed.count, locale),
-              })}
-            </Badge>
-          </AppLink>
-        )}
-        <SystemBadge day={day} />
         <ShownOf
           shown={rows.length}
           total={day?.focus?.total}
@@ -128,39 +109,28 @@ export function BriefFeed({
           </Button>
         </p>
       )}
-      {/* The card in hand is taller than a few lines of text, so its wait is
-          drawn in the card's own frame, and the page does not jump when the
-          day lands under it. */}
-      {state === "loading" ? (
-        <Card as="div" className="brief-triage-lead brief-triage-pending">
-          <PendingBody label={t("brief.feed.loading")} lines={6} />
-        </Card>
-      ) : shown === "empty" && day ? (
-        <CaughtUp asOf={day.as_of} untimed={stamped} />
-      ) : (
-        <SurfaceState
-          state={shown}
-          emptyLabel={t("brief.feed.caughtUp")}
-          loadingLabel={t("brief.feed.loading")}
-          detail={{ onRetry }}
-        >
-          {rows.length === 0 && partial && <p>{t("brief.feed.incomplete")}</p>}
-          {lead && (
-            <HomeListReturnScope>
-              <Triage
-                rows={rows}
-                at={at}
-                lead={lead}
-                onChoose={choose}
-                onOpenEmail={setOpenEmail}
-                onContext={onContext}
-                leadOnly={leadOnly}
-                total={total}
-              />
-            </HomeListReturnScope>
-          )}
-        </SurfaceState>
-      )}
+      <FeedBody
+        day={day}
+        shown={shown}
+        home={leadOnly === true}
+        stamped={stamped}
+        incomplete={rows.length === 0 && partial}
+        onRetry={onRetry}
+      >
+        {lead && (
+          <HomeListReturnScope>
+            <Triage
+              rows={rows}
+              at={at}
+              lead={lead}
+              onChoose={choose}
+              onOpenEmail={setOpenEmail}
+              onContext={onContext}
+              leadOnly={leadOnly}
+            />
+          </HomeListReturnScope>
+        )}
+      </FeedBody>
       {state !== "loading" && waiting}
       <OpenEmailDrawer
         activityId={openEmail}
@@ -171,6 +141,67 @@ export function BriefFeed({
         }
       />
     </section>
+  );
+}
+
+/**
+ * The panel's body in each state. The card in hand is taller than a few lines
+ * of text. Its wait is drawn in the card's own frame, so the page does not jump
+ * when the day lands under it.
+ */
+function FeedBody({
+  day,
+  shown,
+  home,
+  stamped,
+  incomplete,
+  onRetry,
+  children,
+}: Readonly<{
+  day: Worklist | undefined;
+  shown: SectionState;
+  /** Home's top card: its own wait, and a failure said once under the greeting. */
+  home: boolean;
+  stamped?: boolean;
+  incomplete: boolean;
+  onRetry?: () => void;
+  children: ReactNode;
+}>) {
+  const t = useT();
+  if (shown === "loading" && home) return <LeadPending />;
+  if (shown === "loading")
+    return (
+      <Card as="div" className="brief-triage-lead brief-triage-pending">
+        <PendingBody label={t("brief.feed.loading")} lines={6} />
+      </Card>
+    );
+  if (shown === "failed" && home)
+    return (
+      <Callout
+        tone="warning"
+        kind="event"
+        title={t("brief.feed.unread")}
+        actions={
+          <Button variant="ghost" onClick={onRetry}>
+            {t("state.retry")}
+          </Button>
+        }
+      >
+        {t("brief.feed.unreadRest")}
+      </Callout>
+    );
+  if (shown === "empty" && day)
+    return <CaughtUp asOf={day.as_of} untimed={stamped} />;
+  return (
+    <SurfaceState
+      state={shown}
+      emptyLabel={t("brief.feed.caughtUp")}
+      loadingLabel={t("brief.feed.loading")}
+      detail={{ onRetry }}
+    >
+      {incomplete && <p>{t("brief.feed.incomplete")}</p>}
+      {children}
+    </SurfaceState>
   );
 }
 
@@ -239,17 +270,33 @@ function useCardChoice(rows: readonly WorklistItem[]) {
   };
 }
 
-// Stopped sources and automations take no card. The badge counts every row of
-// the System view it opens, so a bounce that holds a card is counted there too.
-function SystemBadge({ day }: Readonly<{ day: Worklist | undefined }>) {
-  const { locale } = useLocale();
-  const plural = usePlural();
-  const figure = day && pillFigure(day, "all", "system");
-  if (!figure || figure.count === 0) return null;
-  const count = `${formatNumber(figure.count, locale)}${figure.floor ? "+" : ""}`;
+// The card in hand's own shapes while the day is read. A two-line headline, its
+// chips, its reason and its verbs keep the card from growing much as it lands.
+function LeadPending() {
+  const t = useT();
   return (
-    <AppLink className="entity-link" href={worklistLaneHref("system")}>
-      <Badge>{plural("brief.agenda.system", figure.count, { count })}</Badge>
-    </AppLink>
+    <>
+      <PendingBody label={t("brief.feed.loading")} lines={0} />
+      <div className="brief-lead-pending-shapes" aria-hidden="true">
+        <div className="brief-lead-pending-head">
+          <Skeleton width="80%" height="var(--leadHeadlineLine)" />
+          <Skeleton width="55%" height="var(--leadHeadlineLine)" />
+        </div>
+        <div className="brief-lead-pending-row">
+          <Skeleton width="6rem" height="var(--space-6)" />
+          <Skeleton width="9rem" height="var(--space-6)" />
+        </div>
+        <Skeleton width="70%" />
+        <div className="brief-lead-pending-row brief-lead-pending-verbs">
+          <Skeleton width="100%" height="var(--controlHeight)" />
+          <Skeleton width="6rem" height="var(--controlHeight)" />
+          <Skeleton
+            width="var(--controlHeight)"
+            height="var(--controlHeight)"
+          />
+        </div>
+        <Skeleton width="40%" />
+      </div>
+    </>
   );
 }

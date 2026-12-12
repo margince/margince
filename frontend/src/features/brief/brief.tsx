@@ -39,7 +39,7 @@ import {
 } from "../worklist/worklist.queries";
 import { ActiveDeals } from "./brief.activedeals";
 import { changedSinceBrief } from "./brief.changed";
-import { DaySchedule } from "./brief.dayschedule";
+import { DaySchedule, SoonMeetingCue } from "./brief.dayschedule";
 import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
@@ -55,11 +55,7 @@ import {
   useStaleFocusCleared,
 } from "./brief.focuslink";
 import { BriefGlance, GlanceFactsLine } from "./brief.glance";
-import {
-  useDealReads,
-  useQueueFigure,
-  waitingHeading,
-} from "./brief.homereads";
+import { useDealReads, waitingHeading } from "./brief.homereads";
 import { HorizonCard } from "./brief.horizon";
 import { homeJourneyMarks } from "./brief.journey";
 import { NewTask } from "./brief.newtask";
@@ -96,9 +92,6 @@ export function BriefScreen() {
       onChange={(next) => setParams(paramsFor(next, params))}
     />
   );
-  // The door to the reader's own Today: it always opens Mine, Today, every
-  // category. So the count beside it is the one the opened list shows.
-  const queueFigure = useQueueFigure(day);
   // The dial ends the facts' line, and the week stepper the title's.
   const glance = (
     <BriefGlance
@@ -153,7 +146,6 @@ export function BriefScreen() {
           address={address}
           query={query}
           glance={glance}
-          figure={queueFigure}
           stamped={morning && Boolean(brief.data?.generated_at)}
         />
       </div>
@@ -168,24 +160,15 @@ function BriefBody({
   address,
   query,
   glance,
-  figure,
   stamped,
 }: Readonly<{
   address: BriefAddress;
   query: ReturnType<typeof useWorklist>;
   glance: ReactNode;
-  figure?: string;
   stamped: boolean;
 }>) {
   if (address.view === "weekly") return <WeeklyPage team={address.team} />;
-  return (
-    <PersonalMorning
-      query={query}
-      glance={glance}
-      figure={figure}
-      stamped={stamped}
-    />
-  );
+  return <PersonalMorning query={query} glance={glance} stamped={stamped} />;
 }
 
 // Customer payments wait for the day's own reads, so their request never competes
@@ -200,13 +183,10 @@ function dayAnswered(
 function PersonalMorning({
   query,
   glance,
-  figure,
   stamped,
 }: Readonly<{
   query: ReturnType<typeof useWorklist>;
   glance: ReactNode;
-  /** The Worklist's count, as the drawer counts it. */
-  figure?: string;
   /** The head already says when the brief was prepared. */
   stamped: boolean;
 }>) {
@@ -274,10 +254,15 @@ function PersonalMorning({
       <div className="brief-morning page-pane arrive-stack">
         <HorizonCard
           day={day}
-          head={glance}
+          head={
+            <>
+              {glance}
+              <SoonMeetingCue day={day} briefOnCard={briefOnCard} />
+            </>
+          }
           place={place}
-          total={figure}
           unread={state === "failed"}
+          changed={changedSinceBrief(day)}
           door={{
             open: queueOpen,
             onToggle: queueOpen ? closeQueue : openQueue,
@@ -287,13 +272,11 @@ function PersonalMorning({
               day={day}
               onContext={(item) => setSelected(identity(item))}
               state={state}
-              changed={changedSinceBrief(day)}
               refreshFailed={query.isRefetchError}
               onRetry={() => void query.refetch()}
               waiting={waiting}
               stamped={stamped}
               leadOnly
-              total={figure}
               onPlace={setPlace}
               onBriefOffered={setBriefOnCard}
             />

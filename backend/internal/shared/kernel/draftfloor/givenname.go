@@ -3,7 +3,10 @@
 
 package draftfloor
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // vietnameseFamilyNames are the common Vietnamese family names, lower-cased,
 // each in its Vietnamese and its plain ASCII spelling. A Vietnamese name puts
@@ -19,6 +22,14 @@ var vietnameseFamilyNames = setOfNames(
 	"vương", "vuong", "lưu", "luu", "phùng", "phung", "lâm", "lam", "tạ", "ta",
 )
 
+// honorifics are titles written before a name, lower-cased with their dot. A
+// greeting by name skips them. The screen keeps the same list beside the family
+// names, held by the same gate.
+var honorifics = setOfNames(
+	"dr.", "prof.", "mag.", "ing.", "dipl.-ing.", "mr.", "mrs.", "ms.",
+	"ths.", "ts.", "pgs.", "gs.",
+)
+
 func setOfNames(names ...string) map[string]bool {
 	out := make(map[string]bool, len(names))
 	for _, name := range names {
@@ -28,9 +39,14 @@ func setOfNames(names ...string) map[string]bool {
 }
 
 // VietnameseFamilyNames lists the family names, for the parity gate.
-func VietnameseFamilyNames() []string {
-	out := make([]string, 0, len(vietnameseFamilyNames))
-	for name := range vietnameseFamilyNames {
+func VietnameseFamilyNames() []string { return namesOf(vietnameseFamilyNames) }
+
+// Honorifics lists the titles a greeting skips, for the parity gate.
+func Honorifics() []string { return namesOf(honorifics) }
+
+func namesOf(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for name := range set {
 		out = append(out, name)
 	}
 	return out
@@ -38,9 +54,12 @@ func VietnameseFamilyNames() []string {
 
 // GivenName is the word of a display name a greeting uses. That is the last
 // word when the name starts with a Vietnamese family name, else the first.
-// A name that also ends with one is written in Western order already.
+// A name that also ends with one is written in Western order already, and a
+// title before the name is no part of it.
 func GivenName(display string) string {
-	fields := strings.Fields(OneLine(display))
+	fields := slices.DeleteFunc(strings.Fields(OneLine(display)), func(word string) bool {
+		return honorifics[strings.ToLower(word)]
+	})
 	switch {
 	case len(fields) == 0:
 		return ""

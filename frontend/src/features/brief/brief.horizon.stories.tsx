@@ -56,8 +56,8 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-// Four meetings at noon: two past and dimmed. The 10:00 one takes the second
-// row, as the 9:00 one crowds it; the 16:00 one opens leftward.
+// Four meetings at noon: two past, each a hollow dot and quieter ink. The 10:00
+// one takes the second row, as the 9:00 one crowds it; the 16:00 one opens leftward.
 export const DayLineMidday: Story = {
   render: () => (
     <StoryProviders>
@@ -95,8 +95,8 @@ export const ScheduleClearDay: Story = {
 
 const door = { open: false, onToggle: () => undefined };
 
-// The card with its rail: the ring split by the day's urgent, due and planned
-// work, the card in hand lit as the second of thirteen, and the one door.
+// The card with its rail. The ring splits the day's kinds of work with the
+// second item lit, and a link counts what moved since the brief.
 export const Card: Story = {
   render: () => (
     <StoryProviders>
@@ -105,7 +105,7 @@ export const Card: Story = {
         head={<Heading size="xlarge">Good morning, Mira</Heading>}
         focus={<p>The lead task stands here.</p>}
         place={2}
-        total="13"
+        changed={{ count: 4, href: "#/worklist?filter=changed_since_brief" }}
         door={door}
         foot={<DayLine day={day} now={at(12)} />}
       />
@@ -124,7 +124,6 @@ export const CardPhone: Story = {
           head={<Heading size="xlarge">Good morning, Mira</Heading>}
           focus={<p>The lead task stands here.</p>}
           place={1}
-          total="13"
           door={door}
           foot={<DayLine day={day} now={at(12)} />}
         />
@@ -133,8 +132,8 @@ export const CardPhone: Story = {
   ),
 };
 
-// A day whose read failed: the rail says no count can be given, and keeps
-// its door.
+// A day whose read failed: the card says so once, so the rail stays quiet
+// and keeps its door.
 export const CardUnread: Story = {
   render: () => (
     <StoryProviders>
@@ -149,7 +148,7 @@ export const CardUnread: Story = {
   ),
 };
 
-// A day whose buckets are all empty draws the ring's track alone.
+// A day whose buckets are all empty says nothing is open, on a smaller dial.
 export const CardQuietDay: Story = {
   globals: { theme: "dark" },
   render: () => (

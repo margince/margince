@@ -116,17 +116,6 @@ export const OneGroupNoHeadings: Story = {
   args: { day: ONE_GROUP, state: "ready" },
 };
 
-// What has MOVED since the brief was cut, in the header band, as the way
-// through to the rows that moved. The badge is the page's claim rather than the
-// panel's: absent, this panel says nothing about it.
-export const ChangedSinceTheBrief: Story = {
-  args: {
-    day: MIXED,
-    state: "ready",
-    changed: { count: 4, href: "#/worklist?filter=changed_since_brief" },
-  },
-};
-
 // A clear morning. The panel says so in one sentence — and it is the only
 // sentence allowed to, because a read that has NOT landed must never wear it.
 export const Clear: Story = {
@@ -141,6 +130,17 @@ export const Loading: Story = {
 // their morning was clear over a failed read would close the page.
 export const ReadFailed: Story = {
   args: { day: undefined, state: "failed" },
+};
+
+// Home's card waits in its own shapes: a two-line headline, chips and verbs.
+export const LoadingOnHome: Story = {
+  args: { day: undefined, state: "loading", leadOnly: true },
+};
+
+// On Home the failure names the section, says the rest of the page holds,
+// and offers the retry, once.
+export const ReadFailedOnHome: Story = {
+  args: { day: undefined, state: "failed", leadOnly: true },
 };
 
 // A source failed under an otherwise empty focus: the panel says the read was

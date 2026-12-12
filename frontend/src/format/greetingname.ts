@@ -84,10 +84,30 @@ const familyName = (word: string | undefined) =>
   word !== undefined && VIETNAMESE_FAMILY_NAMES.has(word.toLowerCase());
 
 /**
+ * Titles written before a name, lower-cased with their dot. A greeting by name
+ * skips them. The server's list in `draftfloor/givenname.go` is the same, held
+ * by the same parity gate.
+ */
+export const HONORIFICS: ReadonlySet<string> = new Set([
+  "dr.",
+  "prof.",
+  "mag.",
+  "ing.",
+  "dipl.-ing.",
+  "mr.",
+  "mrs.",
+  "ms.",
+  "ths.",
+  "ts.",
+  "pgs.",
+  "gs.",
+]);
+
+/**
  * The name a greeting to a colleague uses: the greeting name they chose, else
  * the given name of their display name, else null.
  * The given name is the last word after a Vietnamese family name, else the
- * first word.
+ * first word. A title before the name is no part of it.
  *
  * The same rule as `draftfloor.GreetingName` on the server, so the brief's
  * "Good morning" and a drafted message greet a colleague by the same name.
@@ -97,7 +117,9 @@ export function greetingNameOf(seat: GreetableSeat | undefined): string | null {
   if (chosen) {
     return chosen;
   }
-  const words = seat?.display_name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const words = (seat?.display_name?.trim().split(/\s+/) ?? []).filter(
+    (word) => word && !HONORIFICS.has(word.toLowerCase()),
+  );
   // A name that also ends with a family name is in Western order already.
   const familyFirst =
     words.length > 1 && familyName(words[0]) && !familyName(words.at(-1));

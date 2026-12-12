@@ -43,6 +43,7 @@ export function RowText({
   chipped = false,
   marks = true,
   dueTold = false,
+  verdictTold = false,
 }: Readonly<{
   readings: RowReadings;
   /** Opens a waiting message. Its presence is what names the row. */
@@ -60,6 +61,8 @@ export function RowText({
   marks?: boolean;
   /** The chip line already says the task is late, so the title does not. */
   dueTold?: boolean;
+  /** The card's reason already states the assessment, with its date. */
+  verdictTold?: boolean;
 }>) {
   const {
     item,
@@ -139,7 +142,7 @@ export function RowText({
       {/* How the deal is standing, above the captions, not among them. It is
             a reading and they are facts. A reader who cannot tell those apart
             cannot tell what to trust; worklist.verdict.tsx says more. */}
-      <VerdictLine verdict={item.verdict} zone={zone} />
+      {!verdictTold && <VerdictLine verdict={item.verdict} zone={zone} />}
       {underTitle}
       <RowCaptions
         about={readings.about}

@@ -43,6 +43,36 @@ export function VerdictLine({
   );
 }
 
+/**
+ * The assessment as a card's reason: its concrete fact first, then when it was
+ * written. The saved sentence then never reads as a check made just now.
+ */
+export function VerdictReason({
+  verdict,
+  zone,
+}: Readonly<{ verdict: WorklistDealVerdict; zone: string }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  return (
+    <p className="t-body worklist-row-ask">
+      {verdict.line}
+      {verdict.as_of && (
+        <span className="t-caption worklist-row-verdict-when">
+          {" "}
+          {t("worklist.verdict.asOf", {
+            date: formatDayMonthNearYear(
+              verdict.as_of,
+              locale,
+              zone,
+              new Date(),
+            ),
+          })}
+        </span>
+      )}
+    </p>
+  );
+}
+
 // The date tells a reading from this morning apart from one last week, set as
 // the row's chips set theirs. A verdict sent without an instant names no date.
 function earlierLabel(

@@ -101,7 +101,7 @@ export function RowActs({
   titled?: boolean;
 }>) {
   const t = useT();
-  const folded = useFoldedViewport();
+  const folded = useDoneFolded(framed);
   const [handingOff, setHandingOff] = useState(false);
   const reviews = item.batch !== undefined && onReview !== undefined;
   const routed = reviews ? [] : routedVerbs(item, href);
@@ -146,10 +146,10 @@ export function RowActs({
     <>
       {reviews && onReview && <BatchVerb onReview={onReview} />}
       {!folds && equalVerbs}
-      <DoneVerb write={write} />
+      <DoneVerb write={write} kept={framed} />
     </>
   );
-  // A card is read top to bottom and finished on its answer, so the answer and
+  // A card is read top to bottom and finished on its answer. So the answer and
   // the card's own step lead, then the way into why. Down the queue the answer
   // stands last, at one x on every row.
   return (
@@ -178,7 +178,7 @@ export function RowActs({
             {folds && equals}
           </MenuGroup>
           <MenuGroup>
-            <PutDownLines write={write} />
+            <PutDownLines write={write} kept={framed} />
           </MenuGroup>
           <MenuGroup>
             {ways.map(({ action, destination }) => (
@@ -216,6 +216,11 @@ export function RowActs({
       )}
     </div>
   );
+}
+
+// A card wraps its verbs, so Done keeps its place on the line below the fold.
+function useDoneFolded(framed: boolean | undefined): boolean {
+  return useFoldedViewport() && framed !== true;
 }
 
 // Only a task carries an assignee, and a group row names no single activity.

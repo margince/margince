@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
 import { useT } from "../../i18n";
 import { useRecordHref } from "../../lib/recordhref";
+import { useViewerZone } from "../../lib/viewerzone";
 import { askSentence, saysOpen } from "../../lib/worklistask";
 import {
   briefSubjectLabel,
@@ -17,6 +18,7 @@ import type { HeldTouch } from "./worklist.pane";
 import type { WorklistItem } from "./worklist.queries";
 import { RowProposal } from "./worklist.row.answer";
 import type { RowReadings } from "./worklist.row.compact";
+import { VerdictReason } from "./worklist.verdict";
 
 // The frame already carries the date; the row retains its evidence and figures.
 export function shapedReadings(
@@ -164,6 +166,8 @@ export function useAskLine(item: WorklistItem, framed: boolean): string | null {
   const t = useT();
   const clock = useHappenedClock();
   if (!framed) return null;
+  // A saved assessment names the concrete fact, so it is the card's reason.
+  if (item.verdict) return item.verdict.line;
   // A reminder Margince cannot check says so in place of its event. A row
   // asking whether it may be done has its question below, not the stock ask.
   const event = item.request_check ? null : cardLine(item, t, clock);
@@ -202,12 +206,18 @@ export function RowAsk({
   line: string | null;
   reason?: ReactNode;
 }>) {
+  const zone = useViewerZone();
   if (!framed) return null;
+  const verdict = item.verdict;
   return (
     <>
-      {reason === undefined
-        ? line && <p className="t-body worklist-row-ask">{line}</p>
-        : reason}
+      {reason !== undefined ? (
+        reason
+      ) : verdict && line === verdict.line ? (
+        <VerdictReason verdict={verdict} zone={zone} />
+      ) : (
+        line && <p className="t-body worklist-row-ask">{line}</p>
+      )}
       <RowProposal item={item} />
     </>
   );

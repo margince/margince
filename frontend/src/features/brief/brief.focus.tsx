@@ -5,7 +5,7 @@
 // The panel's head, states and foot are in brief.feed.tsx.
 
 import { ArrowRight } from "lucide-react";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { TaskMeta } from "../../components/taskmeta";
 import {
   TaskNextStepsPending,
@@ -14,12 +14,12 @@ import {
 import { Button, Card } from "../../design-system/atoms";
 import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Heading } from "../../design-system/heading";
-import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useActivity } from "../../lib/activityread";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
 import { taskTypeOf } from "../../lib/tasktype";
+import { useFoldedViewport } from "../../lib/viewport";
 import { briefContextTitle } from "../../lib/worklistcopy";
 import { emailNamesRow } from "../../lib/worklistemailrow";
 import type { WorklistItem } from "../worklist/worklist.queries";
@@ -42,7 +42,6 @@ export function Triage({
   onOpenEmail,
   onContext,
   leadOnly = false,
-  total,
 }: Readonly<{
   rows: readonly WorklistItem[];
   at: number;
@@ -52,8 +51,6 @@ export function Triage({
   onContext?: (item: WorklistItem) => void;
   /** Draws the card in hand alone; its "Next" line walks the rest. */
   leadOnly?: boolean;
-  /** The Worklist's count, for the Next line to say where it leads. */
-  total?: string;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -100,8 +97,6 @@ export function Triage({
   const nextLink = next && (
     <NextLink
       next={next}
-      place={nextAt + 1}
-      total={total}
       leadOnly={leadOnly}
       onPress={() => {
         pressed.current = true;
@@ -113,12 +108,14 @@ export function Triage({
   const details = onContext && (
     <Button
       variant="ghost"
+      action="viewDetails"
       className="brief-triage-details"
       onClick={() => onContext(lead)}
     >
       {t("brief.focus.context")}
     </Button>
   );
+  const placed = useDetailsPlace(details, step.others);
   // The type's step stands beside Done: it is the task's next step.
   const cardVerbs =
     task || taskPending ? (
@@ -150,7 +147,7 @@ export function Triage({
         link={listed}
         taskType={task && taskTypeOf(task)}
         calm={leadOnly}
-        headline={leadOnly ? name : undefined}
+        headline={name}
         visibility={inbox && t(`visibility.${inbox}`)}
       />
     </div>
@@ -184,10 +181,10 @@ export function Triage({
                           new Map([["filter", lead.category]]),
                         )
                       }
-                      context={details}
+                      context={placed.context}
                       verbs={cardVerbs}
                       reason={reason}
-                      menu={step.others}
+                      menu={placed.menu}
                       titleEnd={
                         emailNamesRow(lead) || leadOnly ? undefined : nextLink
                       }
@@ -220,6 +217,21 @@ export function Triage({
   );
 }
 
+// On a phone the line keeps the answer and Done; the details wait in the menu.
+function useDetailsPlace(details: ReactNode, others: ReactNode) {
+  const folded = useFoldedViewport();
+  if (!details || !folded) return { context: details, menu: others };
+  return {
+    context: undefined,
+    menu: (
+      <>
+        {details}
+        {others}
+      </>
+    ),
+  };
+}
+
 /** A card waiting behind the one in hand, with Done on its tick where offered. */
 function QueuedCard({
   item,
@@ -249,18 +261,13 @@ function LeadTick({ item }: Readonly<{ item: WorklistItem }>) {
   return <TaskTick item={item} rowDone={useRowDone(item)} />;
 }
 
+// The day's panel holds the card's place, so the line names only the next task.
 function NextLink({
   next,
-  place,
-  total,
   leadOnly,
   onPress,
 }: Readonly<{
   next: WorklistItem;
-  /** Where the next card stands in the Worklist, counted from one. */
-  place: number;
-  /** The Worklist's count; with it, Home's one line says where Next leads. */
-  total?: string;
   leadOnly: boolean;
   onPress: () => void;
 }>) {
@@ -277,15 +284,7 @@ function NextLink({
       }
       onClick={onPress}
     >
-      {!leadOnly
-        ? t("brief.focus.next")
-        : total
-          ? t("brief.focus.upNextAt", {
-              task,
-              place: formatNumber(place, locale),
-              total,
-            })
-          : t("brief.focus.upNext", { task })}{" "}
+      {leadOnly ? t("brief.focus.upNext", { task }) : t("brief.focus.next")}{" "}
       <ArrowRight aria-hidden />
     </Button>
   );

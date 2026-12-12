@@ -28,6 +28,13 @@ describe("greetingNameOf", () => {
     ).toBe("Ada");
   });
 
+  it("skips a title written before the name", () => {
+    expect(greetingNameOf({ display_name: "Dr. Sofia Meier" })).toBe("Sofia");
+    expect(greetingNameOf({ display_name: "Prof. Dr. Jan Weber" })).toBe("Jan");
+    expect(greetingNameOf({ display_name: "TS. Nguyễn Thu Hà" })).toBe("Hà");
+    expect(greetingNameOf({ display_name: "Dr." })).toBeNull();
+  });
+
   it("answers null when nothing names the seat", () => {
     expect(greetingNameOf(undefined)).toBeNull();
     expect(greetingNameOf({ display_name: "  " })).toBeNull();

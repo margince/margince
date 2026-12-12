@@ -416,7 +416,9 @@ it("opens the reader's own Today and counts that list, whatever the drawer was l
               scope: "team",
             }
           : {
-              ...readingsDay({}, [taskRow("t", "Call Weber")]),
+              ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+                total: 3,
+              }),
               counts: [
                 {
                   category: "tasks",
@@ -451,7 +453,10 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
     "GET /worklist": (_body, query) => {
       views.push(query.get("view"));
       return jsonResponse({
-        ...readingsDay({}, [taskRow("t", "Call Weber")]),
+        ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+          total: 12,
+          buckets: { urgent: 0, due_today: 7, planned: 0, review: 5 },
+        }),
         counts: [
           { category: "tasks", considered: 7, shown: 1, more_available: false },
           {
@@ -473,6 +478,48 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
   ]);
 });
 
+it("draws the ring and its kinds from the drawer's figure, review left out", async () => {
+  window.location.hash = "#/home";
+  stubApi({
+    "GET /worklist": () =>
+      jsonResponse({
+        ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+          total: 12,
+          buckets: { urgent: 1, due_today: 2, planned: 4, review: 5 },
+        }),
+        counts: [
+          { category: "tasks", considered: 7, shown: 1, more_available: false },
+          {
+            category: "system",
+            considered: 5,
+            shown: 0,
+            more_available: false,
+          },
+        ],
+      }),
+  });
+  const user = userEvent.setup();
+  const { container } = render(<BriefScreen />);
+
+  const door = await queueDoor(placeOf("7"));
+  const segments = container.querySelectorAll(".hz-ring-seg");
+  const kinds = [...container.querySelectorAll(".hz-split .t-num")].map(
+    (count) => Number(count.textContent),
+  );
+  expect(segments).toHaveLength(7);
+  expect(container.querySelector(".hz-ring-seg.is-review")).toBeNull();
+  expect(kinds.reduce((sum, count) => sum + count, 0)).toBe(7);
+  await user.click(door);
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  expect(
+    await within(drawer).findByText(
+      en["worklist.view.total.today_other"].replace("{count}", "7"),
+    ),
+  ).toBeTruthy();
+});
+
 it("points from Home's one task to the rest of the day, counted from the same read", async () => {
   window.location.hash = "#/home";
   const views: (string | null)[] = [];
@@ -480,7 +527,9 @@ it("points from Home's one task to the rest of the day, counted from the same re
     "GET /worklist": (_body, query) => {
       views.push(query.get("view"));
       return jsonResponse({
-        ...readingsDay({}, [taskRow("t", "Call Weber")]),
+        ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+          total: 7,
+        }),
         counts: [
           { category: "tasks", considered: 7, shown: 1, more_available: false },
         ],
@@ -521,7 +570,9 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
   stubApi({
     "GET /worklist": () =>
       jsonResponse({
-        ...readingsDay({}, [taskRow("t", "Call Weber")]),
+        ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+          total: tasks,
+        }),
         counts: [
           {
             category: "tasks",
