@@ -200,14 +200,20 @@ describe("the vCard import address", () => {
       window.location.hash = "#/deals";
       renderApp();
       window.location.hash = "#/contacts?q=ada";
+      // Import vCards sits under the head's ⋯ with the list's other ways in,
+      // and the head offers ⋯ once the seat's grants have loaded.
+      const more = { name: englishCopy["list.headActions"] };
       await waitFor(
-        () =>
+        () => {
           expect(
             screen.getByRole("heading", { level: 1, name: "Contacts" }),
-          ).toBeInTheDocument(),
+          ).toBeInTheDocument();
+          expect(screen.getByRole("button", more)).toBeInTheDocument();
+        },
         { timeout: SETTLE_MS },
       );
 
+      await user.click(screen.getByRole("button", more));
       await user.click(screen.getByTestId("vcard-import"));
       const dialog = await drawerOverTheList();
       expect(

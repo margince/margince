@@ -334,7 +334,9 @@ function ContactsList({
           ...(viewerId ? [sharedWithMeView()] : []),
         ]}
       />
-      <ContactImportDrawer open={importing} />
+      {/* Its address is a link anyone can follow, so a reader refused the
+          import gets the list and its sentence, not a form. */}
+      <ContactImportDrawer open={importing && !importRefused} />
     </div>
   );
 }
