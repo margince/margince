@@ -48,7 +48,40 @@ const (
 	// briefOvernightEvidenceCap bounds the per-deal overnight-activity
 	// evidence payload; the momentum boolean is unaffected.
 	briefOvernightEvidenceCap = 50
+
+	// Timing curve for a close date already past. A deal that slipped a
+	// little still needs the rep. One that sat for months must not lead.
+	// Ages are whole days late.
+	briefTimingLateGraceDays = 14  // up to here a late deal still reads as urgent
+	briefTimingLateStaleDays = 60  // up to here it reads as a slipped deal
+	briefTimingLateRecent    = 0.9 // 1..14 days late
+	briefTimingLateSlipped   = 0.4 // 15..60 days late
+	briefTimingLateAbandoned = 0.1 // more than 60 days late
 )
+
+// Score bands: the composite runs 0..1 and maps to a bar count. The band
+// floors live here and nowhere else; the frontend mirrors them in
+// frontend/src/lib/scorebands.ts. Starting values, to be confirmed by the
+// maintainer before the mark ships.
+const (
+	ScoreBandThreeBars = 0.7
+	ScoreBandTwoBars   = 0.5
+	ScoreBandOneBar    = 0.3
+)
+
+// ScoreBars maps a composite score to 0..3 bars using the band floors.
+func ScoreBars(composite float64) int {
+	switch {
+	case composite >= ScoreBandThreeBars:
+		return 3
+	case composite >= ScoreBandTwoBars:
+		return 2
+	case composite >= ScoreBandOneBar:
+		return 1
+	default:
+		return 0
+	}
+}
 
 // BriefFeatureVector is the §10.1 factor decomposition, each 0..1 — the
 // per-item "no mystery number" breakdown the composite reconciles to.
@@ -169,14 +202,13 @@ func briefRevenueScore(baseValueMinor *int64, revenueNormMinor int64) float64 {
 	return math.Min(1.0, float64(*baseValueMinor)/float64(revenueNormMinor))
 }
 
-// briefTimingScore buckets whole calendar days until the expected close:
-// overdue is urgent, this week is hottest, and no date at all reads as the
-// mild-uncertainty midpoint.
+// briefTimingScore buckets whole calendar days until the expected close.
+// This week is hottest. A slightly late close stays urgent and a stale one
+// decays (briefTimingLate constants). No date reads as the midpoint.
 //
-// today is the installation-zone calendar day the caller resolved (Rank, via
-// localDay), not a UTC truncation: a rep east of UTC in her local evening would
-// otherwise read a day behind and see every close a day less urgent than it is.
-// expectedClose is the deal's own date column, already a calendar date, so the
+// today is the installation-zone day the caller resolved (Rank, via
+// localDay), not a UTC truncation. Otherwise a rep east of UTC would read a
+// day behind in her evening. expectedClose is the deal's date column, so the
 // two subtract as whole days.
 func briefTimingScore(expectedClose *time.Time, today time.Time) float64 {
 	if expectedClose == nil {
@@ -184,8 +216,12 @@ func briefTimingScore(expectedClose *time.Time, today time.Time) float64 {
 	}
 	d := expectedClose.Sub(today).Hours() / 24
 	switch {
+	case d < -briefTimingLateStaleDays:
+		return briefTimingLateAbandoned
+	case d < -briefTimingLateGraceDays:
+		return briefTimingLateSlipped
 	case d < 0:
-		return 0.9
+		return briefTimingLateRecent
 	case d <= 7:
 		return 1.0
 	case d <= 30:
