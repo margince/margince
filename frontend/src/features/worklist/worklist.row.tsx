@@ -27,6 +27,7 @@ import {
   subjectHref,
   whenText,
 } from "../../lib/worklistcopy";
+import { isPinned } from "../../lib/worklistcopyreasons";
 import { emailNamesRow } from "../../lib/worklistemailrow";
 import { conditionOf, eyebrowKeyFor } from "../../lib/worklisteyebrow";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
@@ -44,7 +45,6 @@ import { PromiseEmailLine, WaitingEmailLine } from "./worklist.emailtitle";
 import { lastTouch } from "./worklist.lasttouch";
 import { hostText } from "./worklist.meetingparties";
 import { useRowSource } from "./worklist.noticesource";
-import { isPinned } from "./worklist.pinmark";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 import { noticeDetail, sharedResponsibility } from "./worklist.reader";
 import { PromiseRecipients } from "./worklist.recipients";

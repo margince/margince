@@ -14,9 +14,14 @@ import { formatNumber } from "../../format/format";
 import { listFormat } from "../../format/formatters";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { isPinned } from "../../lib/worklistcopyreasons";
 import { type CountFigure, pillFigure } from "../../lib/worklistcounts";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
-import { categoryInView, DEFAULT_VIEW } from "../../lib/worklistviews";
+import {
+  categoryInView,
+  DEFAULT_VIEW,
+  UPCOMING,
+} from "../../lib/worklistviews";
 import { identity } from "./brief.focuslink";
 import { WORKLIST_DRAWER_ID } from "./brief.queue";
 import "../../design-system/focuscard.css";
@@ -89,6 +94,8 @@ type RailDay = Readonly<{
   figure: CountFigure;
   parts: readonly (readonly [Stroke, number])[];
   lit?: Readonly<{ at: number; kind: Pressure }>;
+  /** The card in hand's place in the drawer's order, where Home can know it. */
+  place?: number;
 }>;
 
 /**
@@ -107,7 +114,35 @@ function railDay(
   const rest = figure.count - kinds.reduce((sum, [, count]) => sum + count, 0);
   if (rest < 0) return { figure, parts: [["rest", figure.count]] };
   if (rest > 0) return { figure, parts: [...kinds, ["rest", rest]] };
-  return { figure, parts: kinds, lit: litOf(kinds, day.focus?.items, lead) };
+  return {
+    figure,
+    parts: kinds,
+    lit: litOf(kinds, day.focus?.items, lead),
+    place: placeOf(day, figure, lead),
+  };
+}
+
+// The drawer ranks the Today items, pins first; Focus ranks them before pins.
+// So the Focus cards give the place only when they are every item, ungrouped.
+function placeOf(
+  day: Worklist,
+  figure: CountFigure,
+  lead: WorklistItem | undefined,
+): number | undefined {
+  const focus = day.focus;
+  if (!lead || !focus || figure.floor || focus.total !== focus.items.length)
+    return undefined;
+  const today = focus.items.filter(
+    (card) =>
+      card.category !== UPCOMING && categoryInView(card.category, DEFAULT_VIEW),
+  );
+  if (
+    today.length !== figure.count ||
+    today.some((card) => card.batch !== undefined || isPinned(card))
+  )
+    return undefined;
+  const at = today.findIndex((card) => identity(card) === identity(lead));
+  return at < 0 ? undefined : at + 1;
 }
 
 // The card in hand's stroke: its kind's first stroke, moved on by the Focus
@@ -200,21 +235,22 @@ function Dial({ rail }: Readonly<{ rail: RailDay | undefined }>) {
   const { locale } = useLocale();
   const total = useTotal(rail);
   const { arcs, lead } = ringOf(rail);
-  // The lit stroke says which item is in hand and its kind; else, every kind.
-  const said = rail?.lit
-    ? t("brief.horizon.dialItem", {
-        place: formatNumber(rail.lit.at + 1, locale),
-        total,
-        kind: t(STROKE_WORDS[rail.lit.kind]),
-      })
-    : listFormat(locale, { type: "unit" }).format(
-        (rail?.parts ?? []).map(([kind, count]) =>
-          t("brief.horizon.dialKind", {
-            kind: t(STROKE_WORDS[kind]),
-            figure: formatNumber(count, locale),
-          }),
-        ),
-      );
+  // The card in hand's place and kind, as the rail states them; else, every kind.
+  const said =
+    rail?.lit && rail.place !== undefined
+      ? t("brief.horizon.dialItem", {
+          place: formatNumber(rail.place, locale),
+          total,
+          kind: t(STROKE_WORDS[rail.lit.kind]),
+        })
+      : listFormat(locale, { type: "unit" }).format(
+          (rail?.parts ?? []).map(([kind, count]) =>
+            t("brief.horizon.dialKind", {
+              kind: t(STROKE_WORDS[kind]),
+              figure: formatNumber(count, locale),
+            }),
+          ),
+        );
   const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(said);
   // The label names the dial, so the tip adds no description.
   const { "aria-describedby": _spoken, ...onHover } = trigger;
@@ -290,9 +326,9 @@ function DayPlace({
     return <p className="hz-place">{t("brief.horizon.empty")}</p>;
   return (
     <p className="t-num hz-place">
-      {rail.lit
+      {rail.place !== undefined
         ? t("brief.horizon.place", {
-            place: formatNumber(rail.lit.at + 1, locale),
+            place: formatNumber(rail.place, locale),
             total,
           })
         : t("brief.horizon.open", { total })}

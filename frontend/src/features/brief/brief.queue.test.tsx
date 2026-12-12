@@ -382,8 +382,6 @@ it("opens a follow-up on the conversation it waits on", async () => {
   ).toBeTruthy();
 });
 
-const placeOf = (total: string) =>
-  en["brief.horizon.place"].replace("{place}", "1").replace("{total}", total);
 const openOf = (total: string) =>
   en["brief.horizon.open"].replace("{total}", total);
 
@@ -504,7 +502,9 @@ it("draws the ring and its kinds from the drawer's figure, review left out", asy
   const user = userEvent.setup();
   const { container } = render(<BriefScreen />);
 
-  const door = await queueDoor(placeOf("7"));
+  // One Focus card is not the 7 items, so the rail lights it and claims no place.
+  const door = await queueDoor(openOf("7"));
+  expect(container.querySelector(".hz-ring-lit.is-urgent")).not.toBeNull();
   const segments = container.querySelectorAll(".hz-ring-seg");
   const kinds = [...container.querySelectorAll(".hz-split .t-num")].map(
     (count) => Number(count.textContent),

@@ -299,6 +299,7 @@ describe("HorizonCard", () => {
   // A Focus card of one kind, with the facts the server sorts it by.
   const cardOf = (kind: Kind, id: string): WorklistItem => ({
     ...taskRow(id, `Task ${id}`),
+    category: kind === "review" ? "decisions" : "tasks",
     destination: kind === "review" ? "review" : "today",
     urgent: kind === "urgent",
     due_group: kind === "due" ? "today" : "later",
@@ -443,14 +444,12 @@ describe("HorizonCard", () => {
 
     const [lit] = strokes(container, ".hz-ring-lit");
     expect(lit?.length).toBeGreaterThanOrEqual(18);
-    expect(
-      getByRole("img", {
-        name: en["brief.horizon.dialItem"]
-          .replace("{place}", "1")
-          .replace("{total}", "47")
-          .replace("{kind}", en["brief.horizon.legend.urgent"]),
-      }),
-    ).toBeTruthy();
+    // Six Focus cards are not the 47 items, so no place is claimed.
+    expect(container.textContent).toContain(openText(47));
+    const kind = en["brief.horizon.dialKind"]
+      .replace("{kind}", en["brief.horizon.legend.urgent"])
+      .replace("{figure}", "14");
+    expect(getByRole("img", { name: new RegExp(kind) })).toBeTruthy();
   });
 
   it("says nothing is open on an empty day, with a smaller dial", () => {
@@ -515,7 +514,7 @@ describe("HorizonCard", () => {
     expect(container.querySelector(".hz-ring-lit")).not.toBeNull();
   });
 
-  it("lights the card in hand in its own kind, not the stroke its Focus place falls on", () => {
+  it("lights the card in hand in its kind and places it in the Worklist's order", () => {
     // A reminder brought a task due today ahead of the urgent item.
     const day = dayOf(1, 1, 0, 0, [
       cardOf("due", "reminded"),
@@ -528,11 +527,11 @@ describe("HorizonCard", () => {
     expect(strokes(container, ".hz-ring-lit")[0]?.kind).toBe(
       "hz-ring-lit is-due",
     );
-    expect(container.textContent).toContain(placeText(2, 2));
+    expect(container.textContent).toContain(placeText(1, 2));
     expect(
       getByRole("img", {
         name: en["brief.horizon.dialItem"]
-          .replace("{place}", "2")
+          .replace("{place}", "1")
           .replace("{total}", "2")
           .replace("{kind}", en["brief.horizon.legend.due"]),
       }),
