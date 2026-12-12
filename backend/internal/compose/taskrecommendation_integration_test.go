@@ -32,6 +32,7 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 				t.Fatalf("current recommendation = %+v, %v", card.Next, err)
 			}
 			in := suggestedTaskInput(t, card.Next)
+			var agreed crmcontracts.Activity
 			if change == "task" || change == "meeting" {
 				subject, status, when := "The agreed next step", "booked", at.Add(24*time.Hour)
 				logged := activities.LogActivityInput{
@@ -41,7 +42,7 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 				if change == "meeting" {
 					logged.OccurredAt, logged.MeetingStatus = &when, &status
 				}
-				if _, _, err := e.Activities.LogActivity(reader, logged); err != nil {
+				if agreed, _, err = e.Activities.LogActivity(reader, logged); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -58,15 +59,17 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 			}
 			before := e.WsCount(t, "SELECT count(*) FROM activity")
 			store := activities.NewStore(e.DB()).WithClock(func() time.Time { return at }).WithTaskRecommendation(taskRecommendationFrom(cards))
-			_, created, err := store.LogActivity(reader, in)
+			got, created, err := store.LogActivity(reader, in)
 			if change == "unchanged" {
 				if err != nil || !created || e.WsCount(t, "SELECT count(*) FROM activity") != before+1 {
 					t.Fatalf("current suggestion was not accepted: created=%t, error=%v", created, err)
 				}
 				return
 			}
-			if !errors.Is(err, apperrors.ErrVersionSkew) || e.WsCount(t, "SELECT count(*) FROM activity") != before {
-				t.Fatalf("obsolete or altered suggestion wrote work: created=%t, error=%v", created, err)
+			// The owner's open task is the agreed step, so the accept answers with it.
+			returned := change == "task" && err == nil && got.Id == agreed.Id
+			if returned != (change == "task") || (!returned && !errors.Is(err, apperrors.ErrVersionSkew)) || created || e.WsCount(t, "SELECT count(*) FROM activity") != before {
+				t.Fatalf("obsolete or altered suggestion wrote work: %v, created=%t, error=%v", got.Id, created, err)
 			}
 			if change == "task" {
 				in.Recommendation = nil

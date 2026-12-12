@@ -366,7 +366,8 @@ const (
 	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
 	// Raised by 69 for the history file sweep cases, which drive the unexported reaper.
 	// Mailbox, revenue, preview and calendar cases bind private composition readers.
-	composeRootTestLines = 370_717
+	// Raised by 7 for the suggested-task cases that answer with the owner's agreed task.
+	composeRootTestLines = 370_724
 )
 
 // A read under these floors stopped early or read the wrong place, and would

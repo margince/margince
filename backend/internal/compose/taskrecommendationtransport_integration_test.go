@@ -25,11 +25,13 @@ import (
 	"github.com/margince/margince/backend/pkg/extension/crm"
 )
 
+// Both writers refuse a receipt made stale by a meeting booked since. Over an
+// open task of the owner filed since, both answer with that task.
 func TestSuggestedTaskReceiptsReachTheHTTPAndToolWriters(t *testing.T) {
 	t.Parallel()
 	for _, transport := range []string{"http", "tool"} {
-		for _, stale := range []bool{false, true} {
-			t.Run(transport+map[bool]string{false: "/current", true: "/changed"}[stale], func(t *testing.T) {
+		for _, change := range []string{"current", "changed", "agreed"} {
+			t.Run(transport+"/"+change, func(t *testing.T) {
 				e := setupVerdicts(t)
 				reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 				at := time.Date(2026, 10, 12, 9, 0, 0, 0, time.UTC)
@@ -42,27 +44,32 @@ func TestSuggestedTaskReceiptsReachTheHTTPAndToolWriters(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if stale {
-					subject := "An agreed step"
-					if _, _, err := e.Activities.LogActivity(reader, activities.LogActivityInput{Kind: "task", Subject: &subject, Source: "manual", Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: e.calm}}}); err != nil {
+				var agreed crmcontracts.Activity
+				subject, status, when := "An agreed step", "booked", at.Add(24*time.Hour)
+				logged := activities.LogActivityInput{Kind: "task", Subject: &subject, Source: "manual", Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: e.calm}}}
+				if change == "changed" {
+					logged.Kind, logged.OccurredAt, logged.MeetingStatus = "meeting", &when, &status
+				}
+				if change != "current" {
+					if agreed, _, err = e.Activities.LogActivity(reader, logged); err != nil {
 						t.Fatal(err)
 					}
 				}
 				before := e.WsCount(t, "SELECT count(*) FROM activity WHERE kind='task'")
 				guard := taskRecommendationFrom(service)
+				var answered ids.UUID
 				switch transport {
 				case "http":
 					handler := activities.NewHandlers(e.DB()).WithTaskRecommendation(guard)
 					request := httptest.NewRequest(http.MethodPost, "/v1/tasks", bytes.NewReader(encoded)).WithContext(reader)
 					response := httptest.NewRecorder()
 					handler.CreateTask(response, request, crmcontracts.CreateTaskParams{})
-					want := http.StatusCreated
-					if stale {
-						want = http.StatusConflict
-					}
-					if response.Code != want {
+					want := map[string]int{"current": http.StatusCreated, "changed": http.StatusConflict, "agreed": http.StatusOK}[change]
+					var task crmcontracts.Activity
+					if response.Code != want || (want == http.StatusOK && json.Unmarshal(response.Body.Bytes(), &task) != nil) {
 						t.Fatalf("task status=%d want%d: %s", response.Code, want, response.Body.String())
 					}
+					answered = ids.UUID(task.Id)
 				default:
 					var fields map[string]any
 					if err := json.Unmarshal(encoded, &fields); err != nil {
@@ -70,19 +77,16 @@ func TestSuggestedTaskReceiptsReachTheHTTPAndToolWriters(t *testing.T) {
 					}
 					fields["kind"] = "task"
 					provider := activities.NewProvider(e.DB()).WithTaskRecommendation(guard)
-					_, err := provider.Create(reader, datasource.CreateInput{EntityType: datasource.EntityActivity, Source: "manual", Fields: fields})
-					if stale && !errors.Is(err, apperrors.ErrVersionSkew) {
-						t.Fatalf("stale tool receipt: %v", err)
+					written, err := provider.Create(reader, datasource.CreateInput{EntityType: datasource.EntityActivity, Source: "manual", Fields: fields})
+					if (change == "changed" && !errors.Is(err, apperrors.ErrVersionSkew)) || (change != "changed" && err != nil) {
+						t.Fatalf("%s tool receipt: %v", change, err)
 					}
-					if !stale && err != nil {
-						t.Fatal(err)
-					}
+					answered = written.ID
 				}
-				want := before + 1
-				if stale {
-					want = before
+				if change == "agreed" && answered != ids.UUID(agreed.Id) {
+					t.Fatalf("the receipt over the agreed task answered %v, want task %v", answered, agreed.Id)
 				}
-				if got := e.WsCount(t, "SELECT count(*) FROM activity WHERE kind='task'"); got != want {
+				if got, want := e.WsCount(t, "SELECT count(*) FROM activity WHERE kind='task'"), before+map[string]int{"current": 1}[change]; got != want {
 					t.Fatalf("tasks=%d want%d", got, want)
 				}
 			})
