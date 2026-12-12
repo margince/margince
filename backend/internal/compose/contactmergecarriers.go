@@ -9,6 +9,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/profileverdicts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -40,6 +41,7 @@ type contactMergeDoor[T any] interface {
 	WithFeedbackCarryReader(reader contacts.FeedbackCarryReader) T
 	WithExtensions(r extprivacy.Registry) T
 	WithSenderStamp(stamp contacts.SenderStamp) T
+	WithParticipantCohortFiler(file contacts.ParticipantCohortFiler) T
 	WithPromotionWitness(witness contacts.PromotionWitness) T
 }
 
@@ -64,5 +66,10 @@ func withContactMergeCarriers[T contactMergeDoor[T]](db *database.DB, door T) T 
 		WithFeedbackCarryReader(ai.NewFeedbackStore(db)).
 		WithExtensions(ExtensionData()).
 		WithSenderStamp(activities.StampProvenSendersTx).
+		WithParticipantCohortFiler(contactParticipantFiler(db)).
 		WithPromotionWitness(NewInitiativeStore(pool))
+}
+
+func contactParticipantFiler(db *database.DB) contacts.ParticipantCohortFiler {
+	return capture.ContactParticipantFiling{Authority: identityServiceFor(db)}.FileTx
 }

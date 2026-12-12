@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { plantedFindings } from "../tree";
 import {
+  companyCopy,
   copyFindings,
   coreCatalog,
   englishGate,
@@ -204,11 +205,30 @@ describe("the vi copy checks, over planted catalogs", () => {
 });
 
 describe("the copy-style-vi rule", () => {
-  // The two modules the voices are read from are planted with their real text.
+  // Voice policies are planted with their real text.
   const real = (path: string) => ({
     path,
     area: path.includes("/scripts/") ? ("scripts" as const) : ("src" as const),
     text: readFileSync(path, "utf8"),
+  });
+
+  it.each([
+    ["meeting.calledOffBy.us", false],
+    ["unrelated.value", true],
+  ])("keeps the reader’s company voice scoped to %s", (key, rejected) => {
+    const found = plantedFindings(rule, [
+      {
+        path: coreCatalog,
+        area: "src",
+        text: `export const vi = { "${key}": "Phía mình" };`,
+      },
+      real(englishGate),
+      real(companyCopy),
+      real(germanCatalogs),
+    ]);
+    expect(check(found, "never speaks as chúng ta or mình").length > 0).toBe(
+      rejected,
+    );
   });
 
   it("reads the core catalog from the tree and refuses a planted value", () => {
@@ -219,6 +239,7 @@ describe("the copy-style-vi rule", () => {
         text: 'export const vi = { "book.title": "Đặt lịch!" };',
       },
       real(englishGate),
+      real(companyCopy),
       real(germanCatalogs),
     ]);
     expect(check(found, "uses no exclamation mark")).toEqual([

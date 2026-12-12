@@ -31,14 +31,16 @@ import (
 // `sent` and the return is recorded beside it. Collapsing them here would lose
 // the distinction the screen needs.
 type DeliveryState struct {
-	Status       string
-	Reason       *string
-	SentAt       *time.Time
-	BouncedAt    *time.Time
-	BounceReason *string
-	// Chat marks a messaging channel's send. Its bounce reason is Margince's
-	// own sentence, where a mail bounce carries the remote server's words.
-	Chat bool
+	HandSentActivity *ids.UUID
+	HandSentProvider *string
+	HandSentAt       *time.Time
+	Chat             bool
+	CanRetryDelivery bool
+	Status           string
+	Reason           *string
+	SentAt           *time.Time
+	BouncedAt        *time.Time
+	BounceReason     *string
 	// Files is what the message was staged with, read back from the snapshot
 	// the send wrote — never the live attachment list, which archiving a
 	// document later rewrites.
@@ -168,6 +170,12 @@ func contractDelivery(state DeliveryState, known bool) *crmcontracts.EmailDelive
 	case out.State == crmcontracts.EmailDeliveryStateParked:
 		out.Reason = state.Reason
 		out.ReasonCode = ptrOrNil(deliveryreason.Code(derefString(state.Reason)))
+		if out.ReasonCode != nil && *out.ReasonCode == deliveryreason.SentByHand {
+			out.SentByHandActivityId = (*openapi_types.UUID)(state.HandSentActivity)
+			out.SentByHandProvider = state.HandSentProvider
+			out.SentByHandAt = state.HandSentAt
+			out.CanRetryDelivery = &state.CanRetryDelivery
+		}
 	case out.State == crmcontracts.EmailDeliveryStateSent:
 		out.DeliveredAt = state.SentAt
 	}

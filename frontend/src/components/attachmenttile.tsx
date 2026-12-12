@@ -5,11 +5,16 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import type { components } from "../api/schema";
 import { Badge, SegmentedControl } from "../design-system/atoms";
 import { DocumentTile } from "../design-system/documenttile";
+import { isPictureType } from "../design-system/messagefiles";
 import { activityDay } from "../format/activitywhen";
 import { formatDateAbbrev } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { attachmentAnchor, attachmentTitle } from "../lib/attachmentlink";
+import {
+  attachmentAnchor,
+  attachmentHref,
+  attachmentTitle,
+} from "../lib/attachmentlink";
 import { labelFor, valueFor } from "../lib/labelfor";
 import { linkKind } from "../lib/linkkind";
 import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
@@ -127,6 +132,12 @@ export function AttachmentTile({
       anchor={attachmentAnchor(file)}
       lapsed={superseded || receded}
       layout={view === "list" ? "row" : "tile"}
+      picture={
+        // A link or a withheld file has no bytes to draw.
+        !file.url && !file.bytes_withheld && isPictureType(file.content_type)
+          ? attachmentHref(file.id)
+          : undefined
+      }
       mark={
         file.doc_state ? (
           <Badge tone={superseded ? "warning" : undefined}>

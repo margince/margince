@@ -152,6 +152,8 @@
      "Billing period (months)",
     "billing_model":
      "Billing",
+    "billing_months":
+     "Contract length (months)",
     "body":
      "Body",
     "body_completeness":
@@ -274,6 +276,8 @@
      "Confirmation destination",
     "confirmed":
      "confirmed",
+    "confirmed_billing_total_minor":
+     "Total we bill over the whole contract",
     "consent":
      "consent",
     "consent_contact":
@@ -320,6 +324,8 @@
      "create contact employer",
     "create_contact_record":
      "create contact record",
+    "create_contract_billing_line":
+     "create contract billing line",
     "create_deal_record":
      "create deal record",
     "create_duplicate":
@@ -700,6 +706,8 @@
      "Marketing purpose",
     "marketing_wording":
      "Submitted marketing wording",
+    "meeting_canceled_by":
+     "Called off by",
     "meeting_documents_added":
      "Meeting notes linked from the calendar",
     "meeting_documents_removed":
@@ -1189,7 +1197,7 @@
     "promotion_contact_title":
      "Contact title to add",
     "promotion_deal_amount":
-     "New deal amount",
+     "Total we bill over the whole contract",
     "promotion_deal_name":
      "New deal name",
     "promotion_deal_owner":
@@ -1640,6 +1648,8 @@
      "Details",
     "won_without_contract_reason":
      "How was it won?",
+    "work_starts_on":
+     "Work starts on",
     "write":
      "write"
    },
@@ -3148,6 +3158,26 @@
      "Recurring",
     "billing_model/boolean/true":
      "Yes",
+    "billing_months/lifecycle/customer":
+     "Customer",
+    "billing_months/lifecycle/disqualified":
+     "Disqualified",
+    "billing_months/lifecycle/former_customer":
+     "Former customer",
+    "billing_months/lifecycle/live":
+     "Live",
+    "billing_months/lifecycle/onboarding":
+     "Onboarding",
+    "billing_months/lifecycle/opportunity":
+     "Opportunity",
+    "billing_months/lifecycle/prospect":
+     "Prospect",
+    "billing_months/lifecycle/target":
+     "Target",
+    "billing_months/lifecycle/unknown":
+     "Unknown",
+    "billing_months/boolean/true":
+     "Yes",
     "body/lifecycle/customer":
      "Customer",
     "body/lifecycle/disqualified":
@@ -4428,6 +4458,26 @@
      "Unknown",
     "confirmed/boolean/true":
      "Yes",
+    "confirmed_billing_total_minor/lifecycle/customer":
+     "Customer",
+    "confirmed_billing_total_minor/lifecycle/disqualified":
+     "Disqualified",
+    "confirmed_billing_total_minor/lifecycle/former_customer":
+     "Former customer",
+    "confirmed_billing_total_minor/lifecycle/live":
+     "Live",
+    "confirmed_billing_total_minor/lifecycle/onboarding":
+     "Onboarding",
+    "confirmed_billing_total_minor/lifecycle/opportunity":
+     "Opportunity",
+    "confirmed_billing_total_minor/lifecycle/prospect":
+     "Prospect",
+    "confirmed_billing_total_minor/lifecycle/target":
+     "Target",
+    "confirmed_billing_total_minor/lifecycle/unknown":
+     "Unknown",
+    "confirmed_billing_total_minor/boolean/true":
+     "Yes",
     "consent/lifecycle/customer":
      "Customer",
     "consent/lifecycle/disqualified":
@@ -4891,6 +4941,26 @@
     "create_contact_record/lifecycle/unknown":
      "Unknown",
     "create_contact_record/boolean/true":
+     "Yes",
+    "create_contract_billing_line/lifecycle/customer":
+     "Customer",
+    "create_contract_billing_line/lifecycle/disqualified":
+     "Disqualified",
+    "create_contract_billing_line/lifecycle/former_customer":
+     "Former customer",
+    "create_contract_billing_line/lifecycle/live":
+     "Live",
+    "create_contract_billing_line/lifecycle/onboarding":
+     "Onboarding",
+    "create_contract_billing_line/lifecycle/opportunity":
+     "Opportunity",
+    "create_contract_billing_line/lifecycle/prospect":
+     "Prospect",
+    "create_contract_billing_line/lifecycle/target":
+     "Target",
+    "create_contract_billing_line/lifecycle/unknown":
+     "Unknown",
+    "create_contract_billing_line/boolean/true":
      "Yes",
     "create_deal_record/lifecycle/customer":
      "Customer",
@@ -8742,6 +8812,26 @@
      "Unknown",
     "marketing_wording/boolean/true":
      "Yes",
+    "meeting_canceled_by/lifecycle/customer":
+     "Customer",
+    "meeting_canceled_by/lifecycle/disqualified":
+     "Disqualified",
+    "meeting_canceled_by/lifecycle/former_customer":
+     "Former customer",
+    "meeting_canceled_by/lifecycle/live":
+     "Live",
+    "meeting_canceled_by/lifecycle/onboarding":
+     "Onboarding",
+    "meeting_canceled_by/lifecycle/opportunity":
+     "Opportunity",
+    "meeting_canceled_by/lifecycle/prospect":
+     "Prospect",
+    "meeting_canceled_by/lifecycle/target":
+     "Target",
+    "meeting_canceled_by/lifecycle/unknown":
+     "Unknown",
+    "meeting_canceled_by/boolean/true":
+     "Yes",
     "meeting_documents_added/lifecycle/customer":
      "Customer",
     "meeting_documents_added/lifecycle/disqualified":
@@ -11696,6 +11786,8 @@
      "Manual signals",
     "merge_profile_field/text/margin_tier":
      "Margin tier",
+    "merge_profile_field/text/meeting_canceled_by":
+     "Called off by",
     "merge_profile_field/text/meeting_documents_added":
      "Meeting notes linked from the calendar",
     "merge_profile_field/text/meeting_documents_removed":
@@ -12014,6 +12106,8 @@
      "Probability set on the deal",
     "merge_profile_field/text/win_probability_set_by":
      "Probability set by",
+    "merge_profile_field/text/work_starts_on":
+     "Work starts on",
     "merge_profile_field/lifecycle/CompanyName":
      "Company name",
     "merge_profile_field/lifecycle/FullName":
@@ -12378,6 +12472,8 @@
      "Manual signals",
     "merge_profile_field/lifecycle/margin_tier":
      "Margin tier",
+    "merge_profile_field/lifecycle/meeting_canceled_by":
+     "Called off by",
     "merge_profile_field/lifecycle/meeting_documents_added":
      "Meeting notes linked from the calendar",
     "merge_profile_field/lifecycle/meeting_documents_removed":
@@ -12696,6 +12792,8 @@
      "Probability set on the deal",
     "merge_profile_field/lifecycle/win_probability_set_by":
      "Probability set by",
+    "merge_profile_field/lifecycle/work_starts_on":
+     "Work starts on",
     "merge_profile_field/boolean/true":
      "Yes",
     "merge_profile_kept/lifecycle/customer":
@@ -20266,6 +20364,26 @@
      "Unknown",
     "won_without_contract_reason/boolean/true":
      "Yes",
+    "work_starts_on/lifecycle/customer":
+     "Customer",
+    "work_starts_on/lifecycle/disqualified":
+     "Disqualified",
+    "work_starts_on/lifecycle/former_customer":
+     "Former customer",
+    "work_starts_on/lifecycle/live":
+     "Live",
+    "work_starts_on/lifecycle/onboarding":
+     "Onboarding",
+    "work_starts_on/lifecycle/opportunity":
+     "Opportunity",
+    "work_starts_on/lifecycle/prospect":
+     "Prospect",
+    "work_starts_on/lifecycle/target":
+     "Target",
+    "work_starts_on/lifecycle/unknown":
+     "Unknown",
+    "work_starts_on/boolean/true":
+     "Yes",
     "write/lifecycle/customer":
      "Customer",
     "write/lifecycle/disqualified":
@@ -20742,6 +20860,12 @@
      "Not set",
     "billing_model/execution":
      "Set when applied",
+    "billing_months/boolean":
+     "No",
+    "billing_months/empty":
+     "Not set",
+    "billing_months/execution":
+     "Set when applied",
     "body/boolean":
      "No",
     "body/empty":
@@ -21108,6 +21232,12 @@
      "Not set",
     "confirmed/execution":
      "Set when applied",
+    "confirmed_billing_total_minor/boolean":
+     "No",
+    "confirmed_billing_total_minor/empty":
+     "Not set",
+    "confirmed_billing_total_minor/execution":
+     "Set when applied",
     "consent/boolean":
      "No",
     "consent/empty":
@@ -21245,6 +21375,12 @@
     "create_contact_record/empty":
      "Not set",
     "create_contact_record/execution":
+     "Set when applied",
+    "create_contract_billing_line/boolean":
+     "No",
+    "create_contract_billing_line/empty":
+     "Not set",
+    "create_contract_billing_line/execution":
      "Set when applied",
     "create_deal_record/boolean":
      "No",
@@ -22385,6 +22521,12 @@
     "marketing_wording/empty":
      "Not set",
     "marketing_wording/execution":
+     "Set when applied",
+    "meeting_canceled_by/boolean":
+     "No",
+    "meeting_canceled_by/empty":
+     "Not set",
+    "meeting_canceled_by/execution":
      "Set when applied",
     "meeting_documents_added/boolean":
      "No",
@@ -25270,6 +25412,12 @@
      "Not set",
     "won_without_contract_reason/execution":
      "Set when applied",
+    "work_starts_on/boolean":
+     "No",
+    "work_starts_on/empty":
+     "Not set",
+    "work_starts_on/execution":
+     "Set when applied",
     "write/boolean":
      "No",
     "write/empty":
@@ -25450,6 +25598,8 @@
      "Abrechnungszeitraum (Monate)",
     "billing_model":
      "Abrechnung",
+    "billing_months":
+     "Vertragsdauer (Monate)",
     "body":
      "Nachrichtentext",
     "body_completeness":
@@ -25572,6 +25722,8 @@
      "Zieladresse der Bestätigung",
     "confirmed":
      "confirmed",
+    "confirmed_billing_total_minor":
+     "Unser Umsatz über die gesamte Vertragslaufzeit",
     "consent":
      "consent",
     "consent_contact":
@@ -25618,6 +25770,8 @@
      "create contact employer",
     "create_contact_record":
      "create contact record",
+    "create_contract_billing_line":
+     "create contract billing line",
     "create_deal_record":
      "create deal record",
     "create_duplicate":
@@ -25998,6 +26152,8 @@
      "Marketingzweck",
     "marketing_wording":
      "Eingereichter Marketingtext",
+    "meeting_canceled_by":
+     "Abgesagt von",
     "meeting_documents_added":
      "Terminnotizen aus dem Kalender verknüpft",
     "meeting_documents_removed":
@@ -26487,7 +26643,7 @@
     "promotion_contact_title":
      "Zu ergänzende Position",
     "promotion_deal_amount":
-     "Betrag des neuen Deals",
+     "Unser Umsatz über die gesamte Vertragslaufzeit",
     "promotion_deal_name":
      "Name des neuen Deals",
     "promotion_deal_owner":
@@ -26938,6 +27094,8 @@
      "Details",
     "won_without_contract_reason":
      "Wie wurde der Deal gewonnen?",
+    "work_starts_on":
+     "Arbeitsbeginn",
     "write":
      "write"
    },
@@ -28446,6 +28604,26 @@
      "Wiederkehrend",
     "billing_model/boolean/true":
      "Ja",
+    "billing_months/lifecycle/customer":
+     "Kunde",
+    "billing_months/lifecycle/disqualified":
+     "Disqualifiziert",
+    "billing_months/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "billing_months/lifecycle/live":
+     "Live",
+    "billing_months/lifecycle/onboarding":
+     "Onboarding",
+    "billing_months/lifecycle/opportunity":
+     "Chance",
+    "billing_months/lifecycle/prospect":
+     "Interessent",
+    "billing_months/lifecycle/target":
+     "Zielunternehmen",
+    "billing_months/lifecycle/unknown":
+     "Unbekannt",
+    "billing_months/boolean/true":
+     "Ja",
     "body/lifecycle/customer":
      "Kunde",
     "body/lifecycle/disqualified":
@@ -29726,6 +29904,26 @@
      "Unbekannt",
     "confirmed/boolean/true":
      "Ja",
+    "confirmed_billing_total_minor/lifecycle/customer":
+     "Kunde",
+    "confirmed_billing_total_minor/lifecycle/disqualified":
+     "Disqualifiziert",
+    "confirmed_billing_total_minor/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "confirmed_billing_total_minor/lifecycle/live":
+     "Live",
+    "confirmed_billing_total_minor/lifecycle/onboarding":
+     "Onboarding",
+    "confirmed_billing_total_minor/lifecycle/opportunity":
+     "Chance",
+    "confirmed_billing_total_minor/lifecycle/prospect":
+     "Interessent",
+    "confirmed_billing_total_minor/lifecycle/target":
+     "Zielunternehmen",
+    "confirmed_billing_total_minor/lifecycle/unknown":
+     "Unbekannt",
+    "confirmed_billing_total_minor/boolean/true":
+     "Ja",
     "consent/lifecycle/customer":
      "Kunde",
     "consent/lifecycle/disqualified":
@@ -30189,6 +30387,26 @@
     "create_contact_record/lifecycle/unknown":
      "Unbekannt",
     "create_contact_record/boolean/true":
+     "Ja",
+    "create_contract_billing_line/lifecycle/customer":
+     "Kunde",
+    "create_contract_billing_line/lifecycle/disqualified":
+     "Disqualifiziert",
+    "create_contract_billing_line/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "create_contract_billing_line/lifecycle/live":
+     "Live",
+    "create_contract_billing_line/lifecycle/onboarding":
+     "Onboarding",
+    "create_contract_billing_line/lifecycle/opportunity":
+     "Chance",
+    "create_contract_billing_line/lifecycle/prospect":
+     "Interessent",
+    "create_contract_billing_line/lifecycle/target":
+     "Zielunternehmen",
+    "create_contract_billing_line/lifecycle/unknown":
+     "Unbekannt",
+    "create_contract_billing_line/boolean/true":
      "Ja",
     "create_deal_record/lifecycle/customer":
      "Kunde",
@@ -34040,6 +34258,26 @@
      "Unbekannt",
     "marketing_wording/boolean/true":
      "Ja",
+    "meeting_canceled_by/lifecycle/customer":
+     "Kunde",
+    "meeting_canceled_by/lifecycle/disqualified":
+     "Disqualifiziert",
+    "meeting_canceled_by/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "meeting_canceled_by/lifecycle/live":
+     "Live",
+    "meeting_canceled_by/lifecycle/onboarding":
+     "Onboarding",
+    "meeting_canceled_by/lifecycle/opportunity":
+     "Chance",
+    "meeting_canceled_by/lifecycle/prospect":
+     "Interessent",
+    "meeting_canceled_by/lifecycle/target":
+     "Zielunternehmen",
+    "meeting_canceled_by/lifecycle/unknown":
+     "Unbekannt",
+    "meeting_canceled_by/boolean/true":
+     "Ja",
     "meeting_documents_added/lifecycle/customer":
      "Kunde",
     "meeting_documents_added/lifecycle/disqualified":
@@ -36998,6 +37236,8 @@
      "Manuelle Signale",
     "merge_profile_field/text/margin_tier":
      "Margenstaffel",
+    "merge_profile_field/text/meeting_canceled_by":
+     "Abgesagt von",
     "merge_profile_field/text/meeting_documents_added":
      "Terminnotizen aus dem Kalender verknüpft",
     "merge_profile_field/text/meeting_documents_removed":
@@ -37316,6 +37556,8 @@
      "Abschlusschance am Deal",
     "merge_profile_field/text/win_probability_set_by":
      "Abschlusschance gesetzt von",
+    "merge_profile_field/text/work_starts_on":
+     "Arbeitsbeginn",
     "merge_profile_field/lifecycle/CompanyName":
      "Unternehmensname",
     "merge_profile_field/lifecycle/Email":
@@ -37684,6 +37926,8 @@
      "Manuelle Signale",
     "merge_profile_field/lifecycle/margin_tier":
      "Margenstaffel",
+    "merge_profile_field/lifecycle/meeting_canceled_by":
+     "Abgesagt von",
     "merge_profile_field/lifecycle/meeting_documents_added":
      "Terminnotizen aus dem Kalender verknüpft",
     "merge_profile_field/lifecycle/meeting_documents_removed":
@@ -38002,6 +38246,8 @@
      "Abschlusschance am Deal",
     "merge_profile_field/lifecycle/win_probability_set_by":
      "Abschlusschance gesetzt von",
+    "merge_profile_field/lifecycle/work_starts_on":
+     "Arbeitsbeginn",
     "merge_profile_field/boolean/true":
      "Ja",
     "merge_profile_kept/lifecycle/customer":
@@ -45572,6 +45818,26 @@
      "Unbekannt",
     "won_without_contract_reason/boolean/true":
      "Ja",
+    "work_starts_on/lifecycle/customer":
+     "Kunde",
+    "work_starts_on/lifecycle/disqualified":
+     "Disqualifiziert",
+    "work_starts_on/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "work_starts_on/lifecycle/live":
+     "Live",
+    "work_starts_on/lifecycle/onboarding":
+     "Onboarding",
+    "work_starts_on/lifecycle/opportunity":
+     "Chance",
+    "work_starts_on/lifecycle/prospect":
+     "Interessent",
+    "work_starts_on/lifecycle/target":
+     "Zielunternehmen",
+    "work_starts_on/lifecycle/unknown":
+     "Unbekannt",
+    "work_starts_on/boolean/true":
+     "Ja",
     "write/lifecycle/customer":
      "Kunde",
     "write/lifecycle/disqualified":
@@ -46048,6 +46314,12 @@
      "Nicht gesetzt",
     "billing_model/execution":
      "Wird beim Anwenden festgelegt",
+    "billing_months/boolean":
+     "Nein",
+    "billing_months/empty":
+     "Nicht gesetzt",
+    "billing_months/execution":
+     "Wird beim Anwenden festgelegt",
     "body/boolean":
      "Nein",
     "body/empty":
@@ -46414,6 +46686,12 @@
      "Nicht gesetzt",
     "confirmed/execution":
      "Wird beim Anwenden festgelegt",
+    "confirmed_billing_total_minor/boolean":
+     "Nein",
+    "confirmed_billing_total_minor/empty":
+     "Nicht gesetzt",
+    "confirmed_billing_total_minor/execution":
+     "Wird beim Anwenden festgelegt",
     "consent/boolean":
      "Nein",
     "consent/empty":
@@ -46551,6 +46829,12 @@
     "create_contact_record/empty":
      "Nicht gesetzt",
     "create_contact_record/execution":
+     "Wird beim Anwenden festgelegt",
+    "create_contract_billing_line/boolean":
+     "Nein",
+    "create_contract_billing_line/empty":
+     "Nicht gesetzt",
+    "create_contract_billing_line/execution":
      "Wird beim Anwenden festgelegt",
     "create_deal_record/boolean":
      "Nein",
@@ -47691,6 +47975,12 @@
     "marketing_wording/empty":
      "Nicht gesetzt",
     "marketing_wording/execution":
+     "Wird beim Anwenden festgelegt",
+    "meeting_canceled_by/boolean":
+     "Nein",
+    "meeting_canceled_by/empty":
+     "Nicht gesetzt",
+    "meeting_canceled_by/execution":
      "Wird beim Anwenden festgelegt",
     "meeting_documents_added/boolean":
      "Nein",
@@ -50576,6 +50866,12 @@
      "Nicht gesetzt",
     "won_without_contract_reason/execution":
      "Wird beim Anwenden festgelegt",
+    "work_starts_on/boolean":
+     "Nein",
+    "work_starts_on/empty":
+     "Nicht gesetzt",
+    "work_starts_on/execution":
+     "Wird beim Anwenden festgelegt",
     "write/boolean":
      "Nein",
     "write/empty":
@@ -50756,6 +51052,8 @@
      "Kỳ thanh toán (tháng)",
     "billing_model":
      "Thanh toán",
+    "billing_months":
+     "Thời hạn hợp đồng (tháng)",
     "body":
      "Nội dung",
     "body_completeness":
@@ -50878,6 +51176,8 @@
      "Địa chỉ nhận xác nhận",
     "confirmed":
      "confirmed",
+    "confirmed_billing_total_minor":
+     "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
     "consent":
      "consent",
     "consent_contact":
@@ -50924,6 +51224,8 @@
      "create contact employer",
     "create_contact_record":
      "create contact record",
+    "create_contract_billing_line":
+     "create contract billing line",
     "create_deal_record":
      "create deal record",
     "create_duplicate":
@@ -51304,6 +51606,8 @@
      "Mục đích tiếp thị",
     "marketing_wording":
      "Nội dung tiếp thị đã gửi",
+    "meeting_canceled_by":
+     "Người hủy",
     "meeting_documents_added":
      "Ghi chú cuộc họp được liên kết từ lịch",
     "meeting_documents_removed":
@@ -51793,7 +52097,7 @@
     "promotion_contact_title":
      "Chức danh sẽ thêm",
     "promotion_deal_amount":
-     "Giá trị cơ hội mới",
+     "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
     "promotion_deal_name":
      "Tên cơ hội mới",
     "promotion_deal_owner":
@@ -52244,6 +52548,8 @@
      "Chi tiết",
     "won_without_contract_reason":
      "Chốt được deal bằng cách nào?",
+    "work_starts_on":
+     "Ngày bắt đầu công việc",
     "write":
      "write"
    },
@@ -53752,6 +54058,26 @@
      "Định kỳ",
     "billing_model/boolean/true":
      "Có",
+    "billing_months/lifecycle/customer":
+     "Khách hàng",
+    "billing_months/lifecycle/disqualified":
+     "Đã loại",
+    "billing_months/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "billing_months/lifecycle/live":
+     "Đang vận hành",
+    "billing_months/lifecycle/onboarding":
+     "Đang triển khai",
+    "billing_months/lifecycle/opportunity":
+     "Cơ hội",
+    "billing_months/lifecycle/prospect":
+     "Tiềm năng",
+    "billing_months/lifecycle/target":
+     "Mục tiêu",
+    "billing_months/lifecycle/unknown":
+     "Chưa rõ",
+    "billing_months/boolean/true":
+     "Có",
     "body/lifecycle/customer":
      "Khách hàng",
     "body/lifecycle/disqualified":
@@ -55032,6 +55358,26 @@
      "Chưa rõ",
     "confirmed/boolean/true":
      "Có",
+    "confirmed_billing_total_minor/lifecycle/customer":
+     "Khách hàng",
+    "confirmed_billing_total_minor/lifecycle/disqualified":
+     "Đã loại",
+    "confirmed_billing_total_minor/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "confirmed_billing_total_minor/lifecycle/live":
+     "Đang vận hành",
+    "confirmed_billing_total_minor/lifecycle/onboarding":
+     "Đang triển khai",
+    "confirmed_billing_total_minor/lifecycle/opportunity":
+     "Cơ hội",
+    "confirmed_billing_total_minor/lifecycle/prospect":
+     "Tiềm năng",
+    "confirmed_billing_total_minor/lifecycle/target":
+     "Mục tiêu",
+    "confirmed_billing_total_minor/lifecycle/unknown":
+     "Chưa rõ",
+    "confirmed_billing_total_minor/boolean/true":
+     "Có",
     "consent/lifecycle/customer":
      "Khách hàng",
     "consent/lifecycle/disqualified":
@@ -55495,6 +55841,26 @@
     "create_contact_record/lifecycle/unknown":
      "Chưa rõ",
     "create_contact_record/boolean/true":
+     "Có",
+    "create_contract_billing_line/lifecycle/customer":
+     "Khách hàng",
+    "create_contract_billing_line/lifecycle/disqualified":
+     "Đã loại",
+    "create_contract_billing_line/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "create_contract_billing_line/lifecycle/live":
+     "Đang vận hành",
+    "create_contract_billing_line/lifecycle/onboarding":
+     "Đang triển khai",
+    "create_contract_billing_line/lifecycle/opportunity":
+     "Cơ hội",
+    "create_contract_billing_line/lifecycle/prospect":
+     "Tiềm năng",
+    "create_contract_billing_line/lifecycle/target":
+     "Mục tiêu",
+    "create_contract_billing_line/lifecycle/unknown":
+     "Chưa rõ",
+    "create_contract_billing_line/boolean/true":
      "Có",
     "create_deal_record/lifecycle/customer":
      "Khách hàng",
@@ -59346,6 +59712,26 @@
      "Chưa rõ",
     "marketing_wording/boolean/true":
      "Có",
+    "meeting_canceled_by/lifecycle/customer":
+     "Khách hàng",
+    "meeting_canceled_by/lifecycle/disqualified":
+     "Đã loại",
+    "meeting_canceled_by/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "meeting_canceled_by/lifecycle/live":
+     "Đang vận hành",
+    "meeting_canceled_by/lifecycle/onboarding":
+     "Đang triển khai",
+    "meeting_canceled_by/lifecycle/opportunity":
+     "Cơ hội",
+    "meeting_canceled_by/lifecycle/prospect":
+     "Tiềm năng",
+    "meeting_canceled_by/lifecycle/target":
+     "Mục tiêu",
+    "meeting_canceled_by/lifecycle/unknown":
+     "Chưa rõ",
+    "meeting_canceled_by/boolean/true":
+     "Có",
     "meeting_documents_added/lifecycle/customer":
      "Khách hàng",
     "meeting_documents_added/lifecycle/disqualified":
@@ -62302,6 +62688,8 @@
      "Tín hiệu thủ công",
     "merge_profile_field/text/margin_tier":
      "Mức hoa hồng đối tác",
+    "merge_profile_field/text/meeting_canceled_by":
+     "Người hủy",
     "merge_profile_field/text/meeting_documents_added":
      "Ghi chú cuộc họp được liên kết từ lịch",
     "merge_profile_field/text/meeting_documents_removed":
@@ -62620,6 +63008,8 @@
      "Xác suất đặt cho deal",
     "merge_profile_field/text/win_probability_set_by":
      "Xác suất do ai đặt",
+    "merge_profile_field/text/work_starts_on":
+     "Ngày bắt đầu công việc",
     "merge_profile_field/lifecycle/CompanyName":
      "Tên công ty",
     "merge_profile_field/lifecycle/FullName":
@@ -62986,6 +63376,8 @@
      "Tín hiệu thủ công",
     "merge_profile_field/lifecycle/margin_tier":
      "Mức hoa hồng đối tác",
+    "merge_profile_field/lifecycle/meeting_canceled_by":
+     "Người hủy",
     "merge_profile_field/lifecycle/meeting_documents_added":
      "Ghi chú cuộc họp được liên kết từ lịch",
     "merge_profile_field/lifecycle/meeting_documents_removed":
@@ -63304,6 +63696,8 @@
      "Xác suất đặt cho deal",
     "merge_profile_field/lifecycle/win_probability_set_by":
      "Xác suất do ai đặt",
+    "merge_profile_field/lifecycle/work_starts_on":
+     "Ngày bắt đầu công việc",
     "merge_profile_field/boolean/true":
      "Có",
     "merge_profile_kept/lifecycle/customer":
@@ -70874,6 +71268,26 @@
      "Chưa rõ",
     "won_without_contract_reason/boolean/true":
      "Có",
+    "work_starts_on/lifecycle/customer":
+     "Khách hàng",
+    "work_starts_on/lifecycle/disqualified":
+     "Đã loại",
+    "work_starts_on/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "work_starts_on/lifecycle/live":
+     "Đang vận hành",
+    "work_starts_on/lifecycle/onboarding":
+     "Đang triển khai",
+    "work_starts_on/lifecycle/opportunity":
+     "Cơ hội",
+    "work_starts_on/lifecycle/prospect":
+     "Tiềm năng",
+    "work_starts_on/lifecycle/target":
+     "Mục tiêu",
+    "work_starts_on/lifecycle/unknown":
+     "Chưa rõ",
+    "work_starts_on/boolean/true":
+     "Có",
     "write/lifecycle/customer":
      "Khách hàng",
     "write/lifecycle/disqualified":
@@ -71350,6 +71764,12 @@
      "Chưa đặt",
     "billing_model/execution":
      "Được xác định khi áp dụng",
+    "billing_months/boolean":
+     "Không",
+    "billing_months/empty":
+     "Chưa đặt",
+    "billing_months/execution":
+     "Được xác định khi áp dụng",
     "body/boolean":
      "Không",
     "body/empty":
@@ -71716,6 +72136,12 @@
      "Chưa đặt",
     "confirmed/execution":
      "Được xác định khi áp dụng",
+    "confirmed_billing_total_minor/boolean":
+     "Không",
+    "confirmed_billing_total_minor/empty":
+     "Chưa đặt",
+    "confirmed_billing_total_minor/execution":
+     "Được xác định khi áp dụng",
     "consent/boolean":
      "Không",
     "consent/empty":
@@ -71853,6 +72279,12 @@
     "create_contact_record/empty":
      "Chưa đặt",
     "create_contact_record/execution":
+     "Được xác định khi áp dụng",
+    "create_contract_billing_line/boolean":
+     "Không",
+    "create_contract_billing_line/empty":
+     "Chưa đặt",
+    "create_contract_billing_line/execution":
      "Được xác định khi áp dụng",
     "create_deal_record/boolean":
      "Không",
@@ -72993,6 +73425,12 @@
     "marketing_wording/empty":
      "Chưa đặt",
     "marketing_wording/execution":
+     "Được xác định khi áp dụng",
+    "meeting_canceled_by/boolean":
+     "Không",
+    "meeting_canceled_by/empty":
+     "Chưa đặt",
+    "meeting_canceled_by/execution":
      "Được xác định khi áp dụng",
     "meeting_documents_added/boolean":
      "Không",
@@ -75877,6 +76315,12 @@
     "won_without_contract_reason/empty":
      "Chưa đặt",
     "won_without_contract_reason/execution":
+     "Được xác định khi áp dụng",
+    "work_starts_on/boolean":
+     "Không",
+    "work_starts_on/empty":
+     "Chưa đặt",
+    "work_starts_on/execution":
      "Được xác định khi áp dụng",
     "write/boolean":
      "Không",

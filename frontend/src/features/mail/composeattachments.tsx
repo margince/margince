@@ -38,6 +38,7 @@ import {
   useT,
 } from "../../i18n";
 import { fileListKeys } from "../../lib/attachmentkeys";
+import { attachmentHref } from "../../lib/attachmentlink";
 import {
   ACCEPTED_ATTACHMENT_ATTR,
   type AttachmentParent,
@@ -194,7 +195,7 @@ export const AttachedFiles = memo(function AttachedFiles({
       {chosen.map((file) => (
         <span key={file.id} className="compose-file">
           <FileChip
-            href={`/v1/attachments/${file.id}`}
+            href={attachmentHref(file.id)}
             filename={file.filename}
             size={
               file.byteSize == null

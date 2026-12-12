@@ -340,6 +340,16 @@ export const routes: readonly MockRoute[] = [
       tag: "empty",
     } satisfies components["schemas"]["DealProductListResponse"]),
   },
+  {
+    method: "GET",
+    path: /^\/deals\/([^/]+)\/lines$/,
+    handle: records.getDealCommercial,
+  },
+  {
+    method: "GET",
+    path: /^\/deals\/([^/]+)\/win-billing-preview$/,
+    handle: records.getDealWinBillingPreview,
+  },
   { path: (path) => path.startsWith("/deals/"), handle: records.getDeal },
   { method: "GET", path: "/magic", handle: reply(work.magicReceipt) },
   { method: "GET", path: "/brief", handle: work.getBrief },

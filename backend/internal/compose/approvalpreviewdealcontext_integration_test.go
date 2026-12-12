@@ -28,10 +28,10 @@ func TestStageDecisionCarriesAuthorizedCommercialContext(t *testing.T) {
 	pipeline, open, won := integration.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Harbor account", &e.Rep1))
 	deal := ids.From[ids.DealKind](e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1))
-	if _, err := e.Deals.UpdateDeal(e.Admin(), deal, deals.UpdateDealInput{CompanyID: &company, AmountMinor: new(int64(12500000)), Currency: new("EUR")}); err != nil {
+	if _, err := e.Deals.UpdateDeal(e.Admin(), deal, deals.UpdateDealInput{CompanyID: &company, AmountMinor: new(int64(12500000)), Currency: new("EUR"), WorkStartsOn: new(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))}); err != nil {
 		t.Fatal(err)
 	}
-	raw, hash, err := diffhash.Canonical([]byte(fmt.Sprintf(`{"deal_id":%q,"to_stage_id":%q,"won_without_contract_reason":"verbal"}`, deal, won)))
+	raw, hash, err := diffhash.Canonical([]byte(fmt.Sprintf(`{"deal_id":%q,"to_stage_id":%q,"won_without_contract_reason":"verbal","billing_months":1,"billing_model":"one_time"}`, deal, won)))
 	if err != nil {
 		t.Fatal(err)
 	}

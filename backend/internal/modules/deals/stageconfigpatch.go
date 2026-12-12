@@ -22,22 +22,23 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// pipelineConfig is the pre-update image of the three editable pipeline
-// columns, plus the version an If-Match is judged against. One read serves
+// pipelineConfig is the pre-update image of the editable pipeline
+// settings, plus the version an If-Match is judged against. One read serves
 // both, under the row lock, so the concurrency verdict and the audit
 // before-image describe the same row.
 type pipelineConfig struct {
-	name      string
-	isDefault bool
-	position  int
-	version   int64
+	billingStage *ids.StageID
+	name         string
+	isDefault    bool
+	position     int
+	version      int64
 }
 
 func readPipelineConfig(ctx context.Context, tx pgx.Tx, id ids.PipelineID) (pipelineConfig, error) {
 	var current pipelineConfig
 	err := tx.QueryRow(ctx,
-		`SELECT name, is_default, position, version FROM pipeline WHERE id = $1 AND archived_at IS NULL`, id).
-		Scan(&current.name, &current.isDefault, &current.position, &current.version)
+		`SELECT name, is_default, position, version, billing_asked_from_stage_id FROM pipeline WHERE id = $1 AND archived_at IS NULL`, id).
+		Scan(&current.name, &current.isDefault, &current.position, &current.version, &current.billingStage)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return current, apperrors.ErrNotFound
 	}
@@ -52,6 +53,9 @@ func readPipelineConfig(ctx context.Context, tx pgx.Tx, id ids.PipelineID) (pipe
 // untouched column appears in neither audit image nor in changed_fields.
 func pipelineUpdatePatch(current pipelineConfig, in UpdatePipelineInput) *storekit.Patch {
 	patch := storekit.NewPatch()
+	if in.BillingStageSet {
+		patch.Set("billing_asked_from_stage_id", current.billingStage, in.BillingAskedFromStageID)
+	}
 	if in.Name != nil {
 		patch.Set("name", current.name, *in.Name)
 	}

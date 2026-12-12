@@ -43,6 +43,7 @@ const maskObject = fieldmask.Deal
 //
 //nolint:goconst // wire field names against column names, each its own vocabulary
 var dealWithholders = map[string]func(*crmcontracts.Deal){
+	"work_starts_on":     func(d *crmcontracts.Deal) { d.WorkStartsOn = nil },
 	"amount_minor":       func(d *crmcontracts.Deal) { d.AmountMinor = nil },
 	"expected_arr_minor": func(d *crmcontracts.Deal) { d.ExpectedArrMinor = nil },
 	"currency":           func(d *crmcontracts.Deal) { d.Currency = nil },

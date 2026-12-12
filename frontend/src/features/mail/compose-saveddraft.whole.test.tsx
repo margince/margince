@@ -59,7 +59,7 @@ describe("a saved draft put back whole", () => {
     expect(
       screen.getByRole("button", { name: englishCopy["compose.schedule"] }),
     ).toBeTruthy();
-    expect(screen.getByText(/^Sends /)).toBeTruthy();
+    expect(screen.getByText(/^Not scheduled\. Chosen time:/)).toBeTruthy();
     // What came back is what the draft holds, so nothing is written again.
     expect(calls(sent, "PUT /mail-drafts")).toHaveLength(0);
   });

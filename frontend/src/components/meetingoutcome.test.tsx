@@ -21,7 +21,6 @@ import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
 import { MeetingOutcome, RecordMeetingOutcome } from "./meetingoutcome";
-import { writeMeetingOutcome } from "./taskactions.rowwrites";
 
 // The real writer, watched: the dialog must write through it, so a meeting's
 // outcome has one writer.
@@ -102,7 +101,6 @@ function renderCard(
       version={7}
       title="Site visit"
       invalidateKeys={[]}
-      cancellable
     />
   ),
 ) {
@@ -122,22 +120,6 @@ function renderCard(
 }
 
 describe("MeetingOutcome", () => {
-  // The choice records what happened; "Details" below it is the notes.
-  it("names the Held or No-show choice for what it records", async () => {
-    const user = userEvent.setup();
-    stubServer([]);
-    renderCard();
-
-    await user.click(screen.getByRole("button", { name: /Add notes/ }));
-    const dialog = await screen.findByRole("dialog");
-
-    expect(
-      await within(dialog).findByRole("combobox", {
-        name: englishCopy["worklist.verb.meetingWhatHappened"],
-      }),
-    ).toBeTruthy();
-  });
-
   it("records held without a task when the next step is skipped", async () => {
     const user = userEvent.setup();
     const sent: Sent[] = [];
@@ -175,49 +157,25 @@ describe("MeetingOutcome", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("asks How did it go?, then draws It happened, Add notes and Did not happen", () => {
+  it("offers exactly four outcomes, including for a calendar-managed meeting", () => {
     stubServer([]);
-    renderCard();
-
+    renderCard(
+      <MeetingOutcome
+        id={MEETING_ID}
+        version={7}
+        title="Site visit"
+        invalidateKeys={[]}
+      />,
+    );
     expect(
       screen.getByText(englishCopy["worklist.verb.meetingHowDidItGo"]),
     ).toBeTruthy();
     expect(
       screen.getAllByRole("button").map((button) => button.textContent),
-    ).toEqual([
-      "It happened",
-      "Add notes",
-      englishCopy["worklist.verb.meetingCanceled"],
-    ]);
+    ).toEqual(["It happened", "No-show", "Canceled", "Rescheduled"]);
+    expect(screen.queryByRole("button", { name: /Add notes/ })).toBeNull();
   });
 
-  it("saves the notes dialog through the one outcome writer", async () => {
-    const user = userEvent.setup();
-    const sent: Sent[] = [];
-    stubServer(sent);
-    renderCard();
-
-    await user.click(screen.getByRole("button", { name: /Add notes/ }));
-    const dialog = await screen.findByRole("dialog");
-    await screen.findByDisplayValue("Site visit");
-    await user.click(within(dialog).getByRole("button", { name: "Log" }));
-
-    await waitFor(() => expect(writeMeetingOutcome).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(writeMeetingOutcome).mock.calls[0]?.[0]).toMatchObject({
-      id: MEETING_ID,
-      version: 7,
-      status: "held",
-      subject: "Site visit",
-      meeting_notes: "Agenda",
-    });
-    const patches = sent.filter((request) => request.method === "PATCH");
-    expect(patches).toHaveLength(1);
-    expect(patches[0]?.body).toEqual({
-      meeting_status: "held",
-      subject: "Site visit",
-      meeting_notes: "Agenda",
-    });
-  });
   it("submits a typed next step through the same held outcome write", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-07-06T09:00:00Z"));
@@ -312,162 +270,93 @@ describe("MeetingOutcome", () => {
     ).toEqual([{ meeting_status: "held", meeting_notes: "Budget approved" }]);
   });
 
-  it("says what Did not happen recorded and Undo writes the meeting back at the cancel's version", async () => {
-    const user = userEvent.setup();
+  it.each([
+    ["No-show", "no_show"],
+    ["Canceled", "canceled"],
+    ["Rescheduled", "rescheduled"],
+  ])("records %s with one click", async (label, status) => {
     const sent: Sent[] = [];
     stubServer(sent);
     renderCard();
-
-    await user.click(
-      screen.getByRole("button", { name: "Did not happen: Site visit" }),
-    );
-    expect(
-      await screen.findByText(
-        englishCopy["worklist.verb.meetingCanceledRecorded"],
-      ),
-    ).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Undo" }));
-
+    await userEvent.setup().click(screen.getByRole("button", { name: label }));
     await waitFor(() =>
-      expect(sent.filter((r) => r.method === "PATCH")).toHaveLength(2),
+      expect(sent.filter((r) => r.method === "PATCH")).toHaveLength(1),
     );
-    expect(
-      sent
-        .filter((request) => request.method === "PATCH")
-        .map((r) => [r.ifMatch, r.body]),
-    ).toEqual([
-      ["7", { meeting_status: "canceled" }],
-      ["8", { meeting_status: "booked" }],
-    ]);
+    expect(sent.find((r) => r.method === "PATCH")).toMatchObject({
+      ifMatch: "7",
+      body: { meeting_status: status },
+    });
   });
 
-  it("Undo clears the status when the meeting had none before the cancel", async () => {
-    const user = userEvent.setup();
+  it("stores the optional caller of a cancellation at the saved version", async () => {
     const sent: Sent[] = [];
-    stubServer(sent, null);
+    stubServer(sent);
     renderCard();
-
-    await user.click(
-      screen.getByRole("button", { name: "Did not happen: Site visit" }),
-    );
-    await user.click(await screen.findByRole("button", { name: "Undo" }));
-
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Canceled" }));
+    await user.click(await screen.findByRole("button", { name: "Them" }));
     await waitFor(() =>
       expect(sent.filter((r) => r.method === "PATCH")).toHaveLength(2),
     );
-    expect(
-      sent.filter((r) => r.method === "PATCH").map((r) => [r.ifMatch, r.body]),
-    ).toEqual([
-      ["7", { meeting_status: "canceled" }],
-      ["8", { meeting_status: null }],
-    ]);
+    expect(sent.filter((r) => r.method === "PATCH")[1]).toMatchObject({
+      ifMatch: "8",
+      body: { meeting_status: "canceled", meeting_canceled_by: "them" },
+    });
   });
 
-  it("offers no Did not happen where the invitation owns the cancel", () => {
-    renderCard(
-      <MeetingOutcome
-        id={MEETING_ID}
-        version={7}
-        title="Site visit"
-        invalidateKeys={[]}
-        cancellable={false}
-      />,
-    );
-
+  it("offers optional no-show follow-ups without starting them", async () => {
+    const sent: Sent[] = [];
+    stubServer(sent);
+    renderCard();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "No-show" }));
     expect(
-      screen.getByRole("button", { name: "Add notes to Site visit" }),
-    ).toBeTruthy();
-    expect(
-      screen.queryByRole("button", {
-        name: new RegExp(englishCopy["worklist.verb.meetingCanceled"]),
+      await screen.findByRole("button", {
+        name: englishCopy["meeting.sendBookingLink"],
       }),
-    ).toBeNull();
-    expect(screen.queryByRole("button", { name: /canceled/ })).toBeNull();
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: englishCopy["meeting.remindTomorrow"],
+      }),
+    ).toBeTruthy();
+    expect(sent.filter((r) => r.method !== "GET")).toHaveLength(1);
   });
 
-  it("takes the prior status from the surface that knows it, without a read", async () => {
-    const user = userEvent.setup();
-    const sent: Sent[] = [];
-    stubServer(sent, "booked");
-    renderCard(
-      <MeetingOutcome
-        id={MEETING_ID}
-        version={7}
-        title="Site visit"
-        invalidateKeys={[]}
-        cancellable
-        priorStatus={null}
-      />,
-    );
-
-    await user.click(
-      screen.getByRole("button", { name: "Did not happen: Site visit" }),
-    );
-    await user.click(await screen.findByRole("button", { name: "Undo" }));
-
-    await waitFor(() =>
-      expect(sent.filter((r) => r.method === "PATCH")).toHaveLength(2),
-    );
-    expect(sent.some((r) => r.method === "GET")).toBe(false);
-    expect(sent.filter((r) => r.method === "PATCH")[1]?.body).toEqual({
-      meeting_status: null,
-    });
-  });
-
-  it("says the meeting changed when the Undo is refused as stale", async () => {
-    const user = userEvent.setup();
+  it("creates a next-day reminder only when chosen", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-06T09:00:00Z"));
     const sent: Sent[] = [];
     stubServer(sent);
     renderCard();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "No-show" }));
     await user.click(
-      screen.getByRole("button", { name: "Did not happen: Site visit" }),
+      await screen.findByRole("button", {
+        name: englishCopy["meeting.remindTomorrow"],
+      }),
     );
-    const undo = await screen.findByRole("button", { name: "Undo" });
-    const answer = vi.mocked(fetch).getMockImplementation();
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const request = input instanceof Request ? input : null;
-      if (request?.method === "PATCH") {
-        return new Response(
-          JSON.stringify({ code: "version_skew", title: "Conflict" }),
-          {
-            status: 409,
-            headers: { "content-type": "application/problem+json" },
-          },
-        );
-      }
-      return (answer as typeof fetch)(input, init);
+    await waitFor(() =>
+      expect(sent.find((r) => r.url === "/v1/tasks")).toBeTruthy(),
+    );
+    expect(sent.find((r) => r.url === "/v1/tasks")).toMatchObject({
+      method: "POST",
+      body: { source_activity_id: MEETING_ID, due_has_time: false },
     });
-    await user.click(undo);
-
-    expect(
-      await screen.findByText(/changed after you opened it/i),
-    ).toBeTruthy();
   });
 
-  it("spins only Did not happen while its write runs", async () => {
-    const user = userEvent.setup();
+  it("holds every answer while the outcome is being written", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(() => new Promise<Response>(() => undefined)),
     );
     renderCard();
-
-    await user.click(
-      screen.getByRole("button", { name: "Did not happen: Site visit" }),
-    );
-
-    await waitFor(() =>
-      expect(
-        screen
-          .getByRole("button", { name: "Did not happen: Site visit" })
-          .getAttribute("aria-busy"),
-      ).toBe("true"),
-    );
-    for (const name of ["It happened: Site visit", "Add notes to Site visit"]) {
-      expect(
-        screen.getByRole("button", { name }).getAttribute("aria-busy"),
-      ).not.toBe("true");
-    }
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Canceled" }));
+    for (const button of screen.getAllByRole("button"))
+      expect(button.hasAttribute("disabled")).toBe(true);
   });
 
   it("lets a held meeting take its notes the day after, without answering it again", async () => {

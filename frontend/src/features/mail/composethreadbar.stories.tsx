@@ -104,7 +104,10 @@ export const LongRecord: StoryObj = {
     await userEvent.click(
       await dialog.findByRole("button", { name: /Continue a thread$/ }),
     );
-    await screen.findByRole("button", { name: "Show more" });
+    await within(
+      document.querySelector<HTMLElement>(".compose-threadmenu") ??
+        document.body,
+    ).findAllByRole("button", { name: "Show more" });
     const menu = document.querySelector<HTMLElement>(".compose-threadmenu");
     const list = document.querySelector<HTMLElement>(".compose-threadlist");
     // One scroller: the list. The menu has nothing past its last control.

@@ -2,10 +2,10 @@
 <!-- describes: frontend/src/features/deals backend/internal/modules/deals/deal_advance.go backend/internal/modules/deals/lossreason.go backend/internal/modules/deals/pipeline.go backend/internal/modules/deals/stages.go backend/internal/modules/deals/stagemoveverdict.go backend/internal/modules/deals/closedatesweep.go backend/internal/modules/deals/health.go -->
 # The pipeline: how a deal moves
 
-The pipeline in Margince is the ladder of stages every deal moves through. Deals live under **Deals** in the sidebar.
-That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at.
+The pipeline in Margince is the ladder of stages every deal moves through. Deals live under **Deals** in the sidebar. That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at. See [Deal billing](deal-billing.md) for start dates and payment months.
 
 ## Deal tasks
+
 ### How do I move a deal to the next stage?
 To move a deal to another stage in Margince, open the deal from **Deals** and press its stage under its name. That opens its **Stage** ladder; click the stage you want. Or use the **…** menu on its card on the **Board** view, or drag the card to another column.
 1. Open **Deals** in the sidebar and open the deal, or switch the list to **Board**.

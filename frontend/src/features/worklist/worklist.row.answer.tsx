@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useRef, useState } from "react";
+import { ConversationSuggestionRows } from "../../components/conversationsuggestions";
 import { MeetingOutcome } from "../../components/meetingoutcome";
 import {
   useAutomationRetry,
@@ -115,6 +116,16 @@ const ANSWER_BY_SOURCE: Partial<
   },
   // Any answering verb draws the answer: a redirected site offers discard and
   // reopen but never keep. The control asks the row again for each button.
+  recipient_suggestion: {
+    verbs: ["decide"],
+    draw: (item) => ({
+      equals: (
+        <ConversationSuggestionRows
+          suggestions={item.conversation_suggestions ?? []}
+        />
+      ),
+    }),
+  },
   domain_question: {
     verbs: ["keep", "keep_as_vendor", "discard", "reopen"],
     draw: (item) => ({
@@ -126,7 +137,7 @@ const ANSWER_BY_SOURCE: Partial<
   // about a meeting the product knows nothing about. A filled verb would claim
   // an expectation it has not got.
   meeting_outcome: {
-    verbs: ["decide"],
+    verbs: ["decide", "cancel"],
     draw: (item) => ({
       equals: (
         <MeetingOutcome
@@ -138,7 +149,6 @@ const ANSWER_BY_SOURCE: Partial<
           // it. The dialog falls back to its own heading when a row has none.
           title={item.title}
           invalidateKeys={[worklistKey]}
-          cancellable={item.actions.includes("cancel")}
         />
       ),
     }),

@@ -97,6 +97,7 @@ var updatedFieldWrites = map[string][]string{
 	"call_outcome":                  {colCallOutcome},
 	"call_outcome_cleared":          {colCallOutcome},
 	"commitment_admissions_changed": {},
+	"delivery_changed":              {},
 	"direction":                     {colDirection, "counterparty_email"},
 	"due_at":                        {colDueAt},
 	"due_has_time":                  {"due_has_time"},

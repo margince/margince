@@ -197,13 +197,14 @@ func TestAGroupMarkedDoneComesBackOnANewMember(t *testing.T) {
 func TestDoneIsOfferedWhereTheRowHasNoOtherWayOff(t *testing.T) {
 	t.Parallel()
 	day := crmcontracts.Attention{
-		AsOf:     rankInstant,
-		AtRisk:   lane(item("deal", "deal_at_risk", withQuietDays(40))),
-		Bounces:  lane(item("bounced", "bounce", withOccurred(rankInstant.Add(-time.Hour)))),
-		Planned:  []crmcontracts.AttentionItem{item("task", "task", withActions("complete", "snooze"))},
-		NeedsYou: []crmcontracts.AttentionItem{item("approval", "approval", decidable())},
+		AsOf:               rankInstant,
+		AtRisk:             lane(item("deal", "deal_at_risk", withQuietDays(40))),
+		Bounces:            lane(item("bounced", "bounce", withOccurred(rankInstant.Add(-time.Hour)))),
+		Planned:            []crmcontracts.AttentionItem{item("task", "task", withActions("complete", "snooze"))},
+		MeetingsUnreported: lane(item("outcome", "meeting_outcome")),
+		NeedsYou:           []crmcontracts.AttentionItem{item("approval", "approval", decidable())},
 	}
-	want := map[string]bool{"deal": true, "bounced": true, "task": false, "approval": false}
+	want := map[string]bool{"deal": true, "bounced": true, "task": false, "approval": false, "outcome": false}
 	for _, row := range queueOf(t, day, nil) {
 		offers, asked := want[row.Id]
 		if !asked {

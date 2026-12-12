@@ -6,20 +6,19 @@ import { useState } from "react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { RowLine } from "../design-system/timelinerowline";
-import { undoAction, useToast } from "../design-system/toast";
+import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { useCanWriteRecord } from "../lib/capability";
 import { meetingNotesText } from "../lib/meetingrecord";
-import { isVersionSkewOf, problemFieldErrorsOf } from "../lib/problem";
 import { worklistKey } from "../lib/workkeys";
+import { useWriteTo } from "../lib/writeto";
+import { MeetingAftermath, openRescheduledMeeting } from "./meetingaftermath";
 import {
   type MeetingDialogMode,
   MeetingOutcomeDialog,
 } from "./meetingoutcome.dialog";
 import { MeetingTranscripts } from "./meetingtranscripts";
-import { readMeetingStatus, useMeetingOutcome } from "./taskactions";
-
-const readPrior = (id: string) => readMeetingStatus(id).catch(() => null);
+import { useMeetingOutcome } from "./taskactions";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -34,8 +33,15 @@ export function RecordMeetingOutcome({
   activity: Activity;
   invalidateKeys: readonly QueryKey[];
 }>) {
+  const t = useT();
   return (
     <>
+      {activity.meeting_canceled_by && (
+        <RowLine>
+          {t("meeting.calledOffBy")}{" "}
+          {t(`meeting.calledOffBy.${activity.meeting_canceled_by}`)}
+        </RowLine>
+      )}
       <MeetingOutcomeControls
         activity={activity}
         invalidateKeys={invalidateKeys}
@@ -70,8 +76,6 @@ function MeetingOutcomeControls({
         id={activity.id}
         version={activity.version}
         title={activity.subject ?? undefined}
-        cancellable={activity.calendar_managed !== true}
-        priorStatus={activity.meeting_status === "booked" ? "booked" : null}
         // The Worklist asks about the same meeting, so an answer here clears it there.
         invalidateKeys={[...invalidateKeys, worklistKey]}
       />
@@ -141,80 +145,49 @@ export function MeetingOutcome({
   version,
   title,
   invalidateKeys,
-  cancellable,
-  priorStatus,
 }: Readonly<{
   id: string;
   version: number | undefined;
-  // What the meeting holds now, for the Undo of a cancel. Left out where the
-  // surface does not know it, and read before the cancel then.
-  priorStatus?: "booked" | null;
   // The reads that show this meeting, so each surface refreshes its own list.
   invalidateKeys: readonly QueryKey[];
   // The row's own heading for the meeting, so the dialog is titled before its read answers.
   title: string | undefined;
-  // False where a live invitation holds the meeting: the server refuses the cancel.
-  cancellable: boolean;
 }>) {
   const t = useT();
   const toast = useToast();
   const [open, setOpen] = useState<MeetingDialogMode | undefined>();
-  // An invitation can arrive after the row was read, so its refusal hides Cancel too.
-  const [refusedAsManaged, setRefusedAsManaged] = useState(false);
-  const [reading, setReading] = useState(false);
+  const writeTo = useWriteTo();
   const record = useMeetingOutcome(invalidateKeys);
-  const cancel = async () => {
-    // The row may not carry the status, and an Undo that guesses would write
-    // "booked" over a meeting that had none.
-    setReading(true);
-    const prior = priorStatus === undefined ? await readPrior(id) : priorStatus;
-    setReading(false);
+  const answer = (status: "no_show" | "canceled" | "rescheduled") => {
     record.mutate(
-      { id, version, status: "canceled" },
+      { id, version, status },
       {
-        onSuccess: (saved) =>
-          toast.show(t("worklist.verb.meetingCanceledRecorded"), {
-            action: undoAction(t("common.undo"), () =>
-              // The version is the one the cancel produced. The row may be
-              // gone by then, so a refusal is told here.
-              record
-                .mutateAsync({ id, version: saved.version, status: prior })
-                .catch((error: unknown) =>
-                  toast.show(
-                    t(
-                      isVersionSkewOf(error)
-                        ? "common.versionSkew"
-                        : "worklist.verb.meetingOutcomeFailed",
-                    ),
-                    { tone: "danger" },
-                  ),
-                ),
-            ),
-          }),
-        // A refused write leaves the row as it was, which looks like a
-        // click that did nothing.
-        onError: (error) => {
-          const managed = problemFieldErrorsOf(error).some(
-            (fault) => fault.code === "calendar_managed",
-          );
-          setRefusedAsManaged(managed);
+        onSuccess: (saved) => {
+          if (status === "rescheduled") {
+            void openRescheduledMeeting(saved, writeTo, t).catch(() =>
+              toast.show(t("meeting.nextStepFailed"), { tone: "danger" }),
+            );
+            return;
+          }
           toast.show(
-            t(
-              managed
-                ? "worklist.verb.meetingCancelInCalendar"
-                : "worklist.verb.meetingOutcomeFailed",
-            ),
-            { tone: "danger" },
+            <MeetingAftermath
+              activity={saved}
+              status={status}
+              writeTo={writeTo}
+            />,
+            { sticky: true },
           );
         },
+        onError: () =>
+          toast.show(t("worklist.verb.meetingOutcomeFailed"), {
+            tone: "danger",
+          }),
       },
     );
   };
   return (
     <>
       <span className="t-caption">{t("worklist.verb.meetingHowDidItGo")}</span>
-      {/* Only "Did not happen" writes from here; the other two open a
-          dialog, so they wait on its write without showing it as theirs. */}
       <Button
         action="meetingHeld"
         disabled={record.isPending}
@@ -227,32 +200,15 @@ export function MeetingOutcome({
       >
         {t("worklist.verb.meetingHeld")}
       </Button>
-      <Button
-        action="logActivity"
-        disabled={record.isPending}
-        aria-label={
-          title
-            ? t("worklist.verb.meetingAddNotesFor", { subject: title })
-            : undefined
-        }
-        onClick={() => setOpen("edit")}
-      >
-        {t("worklist.verb.meetingAddNotes")}
+      <Button disabled={record.isPending} onClick={() => answer("no_show")}>
+        {t("worklist.verb.meetingNoShow")}
       </Button>
-      {cancellable && !refusedAsManaged && (
-        <Button
-          action="meetingCanceled"
-          pending={record.isPending || reading}
-          aria-label={
-            title
-              ? t("worklist.verb.meetingCanceledFor", { subject: title })
-              : undefined
-          }
-          onClick={() => void cancel()}
-        >
-          {t("worklist.verb.meetingCanceled")}
-        </Button>
-      )}
+      <Button disabled={record.isPending} onClick={() => answer("canceled")}>
+        {t("worklist.verb.meetingCanceled")}
+      </Button>
+      <Button disabled={record.isPending} onClick={() => answer("rescheduled")}>
+        {t("worklist.verb.meetingRescheduled")}
+      </Button>
       {open && (
         <MeetingOutcomeDialog
           id={id}
@@ -260,6 +216,40 @@ export function MeetingOutcome({
           invalidateKeys={invalidateKeys}
           mode={open}
           onClose={() => setOpen(undefined)}
+        />
+      )}
+    </>
+  );
+}
+
+export function EditHeldMeeting({
+  activity,
+  invalidateKeys,
+}: Readonly<{
+  activity: Activity;
+  invalidateKeys: readonly QueryKey[];
+}>) {
+  const t = useT();
+  const writable = useCanWriteRecord("activity", activity);
+  const [open, setOpen] = useState(false);
+  if (
+    !writable ||
+    activity.kind !== "meeting" ||
+    activity.meeting_status !== "held" ||
+    activity.awaiting_outcome ||
+    activity.content_state === "withheld"
+  )
+    return null;
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>{t("record.edit")}</Button>
+      {open && (
+        <MeetingOutcomeDialog
+          id={activity.id}
+          title={activity.subject ?? undefined}
+          invalidateKeys={invalidateKeys}
+          mode="edit"
+          onClose={() => setOpen(false)}
         />
       )}
     </>

@@ -62,6 +62,7 @@ func (w cardWords) in(lang textlang.Lang) string {
 }
 
 var effectSentences = map[string]cardWords{
+	"create_contract_billing_line": {en: "Create the contract billing line", de: "Zeile für die Abrechnung erstellen", vi: "Tạo dòng thanh toán cho hợp đồng"},
 	"append_recipient_unsubscribe": {
 		en: "Sending adds a recipient-specific unsubscribe link when the recipient has an applicable preference record. The private link is created at execution, not during review.",
 		de: "Beim Versand wird ein empfängerbezogener Abmeldelink ergänzt, wenn ein entsprechender Präferenzdatensatz besteht. Der private Link wird erst bei der Ausführung erstellt, nicht bei der Prüfung.",

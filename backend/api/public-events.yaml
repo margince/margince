@@ -2363,6 +2363,10 @@ components:
         The bounded delta of activity.updated. Each field is carried only when this update touched
         it. The key set is fixed, so it is typed rather than an open map.
       properties:
+        delivery_changed:
+          type: boolean
+          description: Delivery state changed; fetch the activity through its normal content access gate.
+
         meeting_recap_became_ready:
           type: boolean
           description: The stored meeting changed from lacking Held status or usable notes to having both. Consumers recheck current content and access before drafting.
@@ -2450,7 +2454,7 @@ components:
           description: The activity's new completion state (absent when this update did not touch it).
         meeting_status:
           type: string
-          enum: [booked, held, no_show, canceled]
+          enum: [booked, held, no_show, canceled, rescheduled]
           # Named explicitly: `held` generates a constant `Held`, which already
           # exists for another schema's state — and a collision there silently
           # renames THAT enum's constants and breaks modules with no connection
@@ -2460,6 +2464,7 @@ components:
             - MeetingWasHeld
             - MeetingWasNoShow
             - MeetingWasCanceled
+            - MeetingWasRescheduled
           description: >-
             How the meeting went, once somebody recorded it (absent when this
             update did not touch it). Meeting rows only; the update refuses the

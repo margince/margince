@@ -185,6 +185,7 @@ func scorecardToWire(card Scorecard) *crmcontracts.WeeklyReviewScorecard {
 			AnsweredInTarget: l.AnsweredInTarget, Breached: l.Breached,
 			MeetingsBooked: l.Booked, MeetingsHeld: l.Held, MeetingsNoShow: l.NoShow,
 			MeetingsPartialHistory: l.PartialHistory,
+			MeetingsCanceled:       l.Canceled, MeetingsRescheduled: l.Rescheduled,
 		}
 	}
 	if d := card.Deal; d != nil {

@@ -16,6 +16,6 @@ import (
 // deal sweeps ask it here.
 func MeetingIsOverSQL(alias, asOf string) string {
 	return fmt.Sprintf(`(%[1]s.archived_at IS NOT NULL
-		OR %[1]s.meeting_status IN ('canceled', 'no_show')
+		OR %[1]s.meeting_status IN ('canceled', 'no_show', 'rescheduled')
 		OR %[2]s <= %[3]s)`, alias, occurredday.EndSQL(alias), asOf)
 }

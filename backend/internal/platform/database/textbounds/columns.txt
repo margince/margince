@@ -18,6 +18,7 @@ public.activity.due_zone document
 public.activity.kind document
 public.activity.language document
 public.activity.meeting_notes document
+public.activity.meeting_canceled_by exempt a closed enum stores only them, us or other
 public.activity.meeting_status document
 public.activity.meeting_zone document
 public.activity.occurred_precision document

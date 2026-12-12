@@ -15,15 +15,15 @@ anything. This page shows what each declared agent pays, how much room that leav
 what to check before adding a tool. Each tool's own cost is the Prompt tokens column of
 [mcp-info.md](mcp-info.md#index).
 
-The heaviest menu is `overnight_at_risk_sweep`: 6564 of the window's 32768 tokens per step (20%).
+The heaviest menu is `overnight_at_risk_sweep`: 6571 of the window's 32768 tokens per step (20%).
 
 ## The declared agents
 
 | Agent | Tools | Of served | Listing | Step schema | Per step | Of the window | Headroom | Dangling refs | Temptation |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `morning_brief` | 5 | 5 of 48 | 2087 | 1671 | 4489 | 13% | 11895 | 0 | 4 |
-| `overnight_at_risk_sweep` | 7 | 7 of 48 | 3239 | 2595 | 6564 | 20% | 9820 | 0 | 5 |
-| _whole served catalog's listing, for scale; no run is offered it_ | 48 |  | 54352 |  |  | 165% |  |  |  |
+| `overnight_at_risk_sweep` | 7 | 7 of 48 | 3242 | 2598 | 6571 | 20% | 9813 | 0 | 5 |
+| _whole served catalog's listing, for scale; no run is offered it_ | 48 |  | 54638 |  |  | 166% |  |  |  |
 
 ### `morning_brief`
 
@@ -65,8 +65,8 @@ body states the finding and the evidence (cite the records you read). A note wit
 refused. Do not advance stages, send anything, or archive anything.
 ```
 
-Attaches 7 tools and pays 6564 tokens on every step (3239 listing, 2595 step schema), leaving
-9820 of its budget and 26204 tokens of the
+Attaches 7 tools and pays 6571 tokens on every step (3242 listing, 2598 step schema), leaving
+9813 of its budget and 26197 tokens of the
 window for the goal, the grounding and everything it reads.
 
 - `at_risk_relationships`

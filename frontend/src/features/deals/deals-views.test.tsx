@@ -340,7 +340,11 @@ describe("a view saved on a pipeline", () => {
     vi.stubGlobal("fetch", stubBackend({ deals: [deal({})], savedViews }));
     render(<DealsScreen />);
     await showLayout(user, "Table");
-    await user.click(screen.getByRole("button", { name: "Sort by Value" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: "Sort by Total we bill over the whole contract",
+      }),
+    );
     await user.click(
       within(await openView(user)).getByRole("button", { name: "Save view" }),
     );

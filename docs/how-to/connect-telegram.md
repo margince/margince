@@ -8,8 +8,7 @@ surface is the contract (`backend/api/crm.yaml`, `/channel-connections*`).
 
 For the side that takes messages in (the connector seam, the one Sink, how the credential is kept), read
 [explanation/capture-connectors.md](../explanation/capture-connectors.md). For the side that sends (the
-staging row, the gates, the dispatcher), read
-[explanation/outbound-messaging.md](../explanation/outbound-messaging.md).
+staging row, the gates, the dispatcher), read [explanation/outbound-messaging.md](../explanation/outbound-messaging.md).
 
 > **One company per installation.** One installation serves one company, and the server works out which
 > one on its own, so nothing you do here picks a tenant. `channel_connection` has no tenant column at all,
@@ -236,11 +235,14 @@ the handbook page. This section is for those who run Margince.
 - `PATCH /v1/channel-connections/telegram-business/{id}/visibility` with `mail_visibility: shared` and
   `confirm: true` makes the next message follow the sharing of its contact. It needs the workspace setting
   `capture.shared_posture_allowed`. Messages filed before the change keep their audience.
-- A thread is capture-only. A reply from Margince into it answers `422` with `conversation_capture_only`, so the
-  team answers in Telegram. The staging check of an agent refuses it in the same way.
-- The account sends one kind of message into a thread: a question to a confirmed
-  member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply. A refused credential is shown as needing a new connection.
-  `connector.AllowChannelSend` allows that and nothing else.
+- A reader-team member can reply from Margince through the account's link, within 24 hours of the last message from
+  the customer; `connector.AllowChannelSend` decides. A refusal answers `422` with `business_reply_not_reader`,
+  `business_reply_needs_human`, `business_reply_no_reply_right` (the owner did not let the bot reply),
+  `business_reply_window_closed` or `business_reply_account_offline`. A forward kept under its source key answers
+  `conversation_capture_only`. An agent's staging check refuses it the same way.
+- The account also asks a confirmed member who wrote what they forwarded. It asks in the thread,
+  through the bot and the link's `business_connection_id`.
+  `connector.AllowChannelSend` decides who may be asked; `ChatSenders.For` then needs a connected link that lets the bot reply. A refused credential is shown as needing a new connection.
 - An edit changes the text of the filed message. A delete in Telegram removes nothing on a company account, because
   every member of that team may delete there. A delete that comes in before the message is noted, so a copy that
   comes in after it is not filed.

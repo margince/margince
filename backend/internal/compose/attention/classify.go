@@ -48,6 +48,7 @@ func classifyDay(day crmcontracts.Attention, asOf time.Time, money dayMoney) []r
 	rows = appendLane(rows, crmcontracts.WorklistItemSourceApproval, &day.NeedsYou, asOf, classifyDecision)
 	rows = appendLane(rows, crmcontracts.WorklistItemSourceCaptureHealth, day.CaptureHealth, asOf, classifySystem)
 	rows = appendLane(rows, crmcontracts.WorklistItemSourceBookingHealth, day.BookingHealth, asOf, classifySystem)
+	rows = appendLane(rows, crmcontracts.WorklistItemSourceRecipientSuggestion, day.RecipientSuggestions, asOf, classifyRecipientSuggestion)
 	rows = appendLane(rows, crmcontracts.WorklistItemSourceDomainQuestion, day.DomainQuestions, asOf, classifyDomainQuestion)
 	rows = appendLane(rows, crmcontracts.WorklistItemSourceAiWorkHealth, day.AiWorkHealth, asOf, classifySystem)
 	rows = appendLane(rows, crmcontracts.WorklistItemSourceAutomationRun, day.AutomationHealth, asOf, classifySystem)
@@ -91,29 +92,30 @@ func base(
 	consequence crmcontracts.WorklistItemConsequence,
 ) crmcontracts.WorklistItem {
 	return crmcontracts.WorklistItem{
-		Id:                item.Id,
-		Source:            crmcontracts.WorklistItemSource(item.Source),
-		Category:          category,
-		Level:             level,
-		Consequence:       consequence,
-		Kind:              item.Kind,
-		Title:             item.Title,
-		SystemDisplay:     item.SystemDisplay,
-		WebsiteInquiry:    item.WebsiteInquiry,
-		BusinessReply:     item.BusinessReply,
-		SummaryParts:      item.SummaryParts,
-		Detail:            item.Detail,
-		Why:               item.Why,
-		NoticeOrigin:      item.NoticeOrigin,
-		PromiseRecipients: item.PromiseRecipients,
-		MayBeDone:         item.MayBeDone,
-		RequestCheck:      item.RequestCheck,
-		DomainReasonCode:  item.DomainReasonCode,
-		DomainNote:        item.DomainNote,
-		RunReasonCode:     item.RunReasonCode,
-		EffectFailureCode: item.EffectFailureCode,
-		DomainContext:     item.DomainContext,
-		CauseRef:          item.CauseRef,
+		Id:                      item.Id,
+		Source:                  crmcontracts.WorklistItemSource(item.Source),
+		Category:                category,
+		Level:                   level,
+		Consequence:             consequence,
+		Kind:                    item.Kind,
+		Title:                   item.Title,
+		SystemDisplay:           item.SystemDisplay,
+		WebsiteInquiry:          item.WebsiteInquiry,
+		BusinessReply:           item.BusinessReply,
+		SummaryParts:            item.SummaryParts,
+		Detail:                  item.Detail,
+		Why:                     item.Why,
+		NoticeOrigin:            item.NoticeOrigin,
+		PromiseRecipients:       item.PromiseRecipients,
+		MayBeDone:               item.MayBeDone,
+		RequestCheck:            item.RequestCheck,
+		DomainReasonCode:        item.DomainReasonCode,
+		DomainNote:              item.DomainNote,
+		RunReasonCode:           item.RunReasonCode,
+		EffectFailureCode:       item.EffectFailureCode,
+		DomainContext:           item.DomainContext,
+		ConversationSuggestions: item.ConversationSuggestions,
+		CauseRef:                item.CauseRef,
 		// The identity AND the words for it. The identity groups the row; the
 		// label is what the group says. Forwarding only the first is how the
 		// client came to interpolate an identity into a sentence.

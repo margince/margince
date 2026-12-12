@@ -317,7 +317,7 @@ export function useBoardInteractions({
       }
       return Promise.resolve(false);
     }
-    if (toStage.semantic === "open") {
+    if (toStage.semantic === "open" && !toStage.asks_for_billing) {
       const fromStage = stages.find((stage) => stage.id === drawn.stage_id);
       return advance.mutateAsync({ dealId, version, toStage, fromStage }).then(
         () => true,

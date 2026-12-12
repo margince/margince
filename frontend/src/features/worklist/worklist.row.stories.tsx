@@ -723,7 +723,7 @@ export const AMeetingWithNoOutcomeRecorded: Story = {
 
 /**
  * A colleague's meeting the reader attended but may not change. It reminds them
- * that no outcome is recorded, says why they cannot record it, and offers Done.
+ * that no outcome is recorded and says why they cannot record it.
  */
 export const AMeetingTheReaderMayOnlyRead: Story = {
   args: {
@@ -739,7 +739,7 @@ export const AMeetingTheReaderMayOnlyRead: Story = {
       title: "Quarterly review with Turbinenbau",
       because: [{ kind: "outcome_unrecorded" }, { kind: "read_only" }],
       actions: [],
-      dispositions: ["handled"],
+      dispositions: ["snooze"],
     },
   },
 };

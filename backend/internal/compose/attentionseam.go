@@ -184,8 +184,8 @@ func (f attentionFailedEffects) Failed(ctx context.Context, limit int) ([]attent
 }
 
 // newAttentionHandlers assembles the surface for the API role.
-func newAttentionHandlers(pool *pgxpool.Pool, svc *approvals.Service) attention.Handlers {
-	return attention.NewHandlers(newAttentionService(pool, svc, func() time.Time { return time.Now().UTC() }))
+func newAttentionHandlers(pool *pgxpool.Pool, svc *approvals.Service, cfg CaptureConfig) attention.Handlers {
+	return attention.NewHandlers(newAttentionServiceCapped(pool, svc, func() time.Time { return time.Now().UTC() }, laneScanCaps{}, cfg))
 }
 
 // NewAttentionService is the production attention binding, for a test outside
@@ -201,15 +201,10 @@ func NewAttentionService(pool *pgxpool.Pool, svc *approvals.Service, now attenti
 // keep passing while the shipped feed lost one — which is the failure the feed's
 // stub-driven unit tests already have, and the reason its producers went so long
 // without a test that reads them end to end.
-func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock, caps laneScanCaps) *attention.Service {
+func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now attention.Clock, caps laneScanCaps, cfg ...CaptureConfig) *attention.Service {
 	db := InstallationDB(pool)
 	cards := newDealStatusService(pool, now)
-	waiting := attentionWaiting{
-		store: activities.NewStore(db).WithOwnDomains(
-			ownDomainReader{store: capture.NewOwnDomainStore(db)}),
-		deals:    deals.NewStore(db, DealsInstallation()),
-		contacts: newContactsStore(db),
-	}
+	waiting := newAttentionWaiting(db)
 	atRisk := attentionAtRisk{
 		lister: quietDealScanCapped(pool, deals.QuietThresholdDays, now, caps.slippingLimit()),
 		tail:   quietDealTail(pool, deals.QuietThresholdDays),
@@ -270,6 +265,7 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 			registry: captureHealthRegistry(db), store: activities.NewStore(db),
 		}).
 		WithDomainQuestions(attentionDomainQuestions{store: newContactsStore(db)}).
+		WithRecipientSuggestions(attentionRecipientSuggestions(pool, cfg...)).
 		WithBookingHealth(newAttentionBookingHealth(pool, db)).
 		WithDealSuggestions(dealSuggestions).WithDealSuggestionBacklog(dealSuggestions).
 		WithTagSuggestions(tagSuggestions).WithTagSuggestionBacklog(tagSuggestions).
@@ -382,4 +378,13 @@ func (a attentionDealStandings) CachedStandings(
 
 func (a attentionDomainQuestions) OwnsDomainQuestion(ctx context.Context, domain string) (bool, error) {
 	return a.store.OwnsDomainQuestion(ctx, domain)
+}
+
+func newAttentionWaiting(db *database.DB) attentionWaiting {
+	return attentionWaiting{
+		store: activities.NewStore(db).WithOwnDomains(
+			ownDomainReader{store: capture.NewOwnDomainStore(db)}),
+		deals:    deals.NewStore(db, DealsInstallation()),
+		contacts: newContactsStore(db),
+	}
 }

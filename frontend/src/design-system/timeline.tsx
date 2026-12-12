@@ -6,6 +6,7 @@ import { useHistoryEntry } from "../lib/historyentry";
 import { Button } from "./atoms";
 import { EmailEntry } from "./emailentry";
 import { GeneratedText } from "./generatedtext";
+import { isFilePlaceholder, MessageFiles } from "./messagefiles";
 import { ProvenanceTag } from "./trust";
 import { VisibilityBadge } from "./visibility";
 import "./composed.css";
@@ -260,10 +261,14 @@ function TimelineRowText({ entry }: Readonly<{ entry: TimelineEntry }>) {
   if (entry.withheld) {
     return null;
   }
+  // A message outside any thread, such as a captured chat, shows its files too.
+  const files = entry.messageFiles?.length ? entry.messageFiles : undefined;
+  const body = files && isFilePlaceholder(entry.body ?? "") ? "" : entry.body;
   return (
     <>
       {entry.lead}
-      {entry.body && <TimelineBody entry={entry} body={entry.body} />}
+      {body && <TimelineBody entry={entry} body={body} />}
+      {files && <MessageFiles files={files} />}
     </>
   );
 }

@@ -37,6 +37,9 @@ func WithEmailRowFacts(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activ
 	if err := withMessageDeliveries(ctx, tx, page); err != nil {
 		return err
 	}
+	if err := withMessageFiles(ctx, tx, page); err != nil {
+		return err
+	}
 	emailIDs := emailIDsOf(page)
 	if len(emailIDs) == 0 {
 		return nil

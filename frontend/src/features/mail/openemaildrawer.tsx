@@ -4,6 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../../api/schema";
+import { HandSentDelivery } from "../../components/handsentdelivery";
 import { CommitmentReview } from "../../design-system/commitmentreview";
 import { EmailDetail } from "../../design-system/emaildetail";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -185,23 +186,29 @@ function DrawerActions({
     !contact.isError &&
     contact.data?.attachable === true;
   return (
-    <EmailDrawerActions
-      presentation={presentation}
-      onReply={onReply}
-      onForward={onForward}
-      onRelink={onRelink}
-      onBook={
-        canBook && contactId
-          ? () => {
-              onClose();
-              navigate(
-                { screen: "book", id: `contact-${contactId}` },
-                new Map([["activity", presentation.id]]),
-              );
-            }
-          : undefined
-      }
-    />
+    <>
+      <HandSentDelivery
+        activityId={presentation.id}
+        delivery={presentation.summary.delivery}
+      />
+      <EmailDrawerActions
+        presentation={presentation}
+        onReply={onReply}
+        onForward={onForward}
+        onRelink={onRelink}
+        onBook={
+          canBook && contactId
+            ? () => {
+                onClose();
+                navigate(
+                  { screen: "book", id: `contact-${contactId}` },
+                  new Map([["activity", presentation.id]]),
+                );
+              }
+            : undefined
+        }
+      />
+    </>
   );
 }
 

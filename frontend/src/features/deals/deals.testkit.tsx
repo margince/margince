@@ -87,6 +87,7 @@ export function deal(overrides: Partial<Deal>): Deal {
     currency: "EUR",
     pipeline_id: "pl",
     stage_id: "s1",
+    work_starts_on: "2026-06-01",
     status: "open",
     source: "manual",
     captured_by: "human:u1",
@@ -212,6 +213,44 @@ export function stubBackend(
     }
     if (method === "GET" && url.includes("/loss-reasons")) {
       return jsonResponse({ data: LOSS_REASONS });
+    }
+    if (method === "GET" && /\/deals\/[^/?]+\/lines(?:\?.*)?$/.test(url)) {
+      const id = url.split("/deals/")[1]?.split("/")[0] ?? "";
+      const source =
+        opts.single ?? deals.find((row) => row.id === id) ?? deals[0];
+      const amount = source?.amount_minor ?? 0;
+      return jsonResponse({
+        deal_id: id,
+        mode: "lines",
+        amount_basis: "lines_net_committed",
+        commercial_revision: 1,
+        currency: source?.currency ?? "EUR",
+        complete: true,
+        missing: [],
+        money_withheld: false,
+        writable: true,
+        committed_net_minor: amount,
+        known_committed_net_minor: amount,
+        arr_minor: 0,
+        lines: [
+          {
+            id: `line-${id}`,
+            position: 1,
+            description: "Contract",
+            quantity: 1,
+            unit_price_minor: amount,
+            currency: source?.currency ?? "EUR",
+            discount_pct: 0,
+            billing_model: "one_time",
+            line_net_minor: amount,
+            committed_net_minor: amount,
+            missing: [],
+            created_at: "2026-06-01T00:00:00Z",
+            updated_at: "2026-06-01T00:00:00Z",
+            version: 1,
+          },
+        ],
+      });
     }
     if (method === "GET" && url.includes("/win-evidence")) {
       if (opts.winEvidenceRead === "unreadable") {
@@ -448,4 +487,13 @@ export function backendWith(
     const { url, method } = new Request(input, init);
     return (await waits(new URL(url), method)) ?? base(input, init);
   });
+}
+
+export function completedBillingRead(input: RequestInfo | URL) {
+  const request = input instanceof Request ? input : new Request(input);
+  if (request.method !== "GET") return undefined;
+  const id = new URL(request.url).pathname.match(
+    /\/deals\/([^/]+)(?:\/lines)?$/,
+  )?.[1];
+  return id ? stubBackend([deal({ id })])(input) : undefined;
 }
