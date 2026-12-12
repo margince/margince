@@ -264,7 +264,7 @@ func TestATSThatIsNotDispactsIsRefused(t *testing.T) {
 	}
 }
 
-func TestTheChannelListShowsPublicChannelsAndThePrivateOnesTheBotIsIn(t *testing.T) {
+func TestTheChannelListHoldsOnlyTheChannelsTheBotIsIn(t *testing.T) {
 	chat := dispacttest.New("team")
 	chat.AddChannel("deal-acme")
 	chat.AddPublicChannel("general")
@@ -277,7 +277,7 @@ func TestTheChannelListShowsPublicChannelsAndThePrivateOnesTheBotIsIn(t *testing
 	for _, ch := range channels {
 		got[ch.Slug] = ch
 	}
-	if len(got) != 2 || !got["deal-acme"].IsPrivate || !got["deal-acme"].BotIsMember || got["general"].IsPrivate {
-		t.Fatalf("channels = %+v; want deal-acme (private, bot in it) and general (public)", channels)
+	if len(got) != 2 || !got["deal-acme"].IsPrivate || !got["deal-acme"].BotIsMember || got["general"].IsPrivate || !got["general"].BotIsMember {
+		t.Fatalf("channels = %+v; want deal-acme (private) and general (public), the bot in both", channels)
 	}
 }

@@ -498,3 +498,25 @@ func (e *linkEnv) enableOutbound(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestAReviewedAudienceSendsThePostsThatWaitedForIt(t *testing.T) {
+	t.Parallel()
+	e := setupLinks(t)
+	no := false
+	state, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeExisting, Channel: "team-acme", SummarizeHistory: &no})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.enableOutbound(t)
+	if err := e.store.RecordPostResult(e.system(), state.Link.ID, PostAudienceChanged); err != nil {
+		t.Fatal(err)
+	}
+	queued := e.flush.links[state.Link.ID]
+	enabled := true
+	if _, err := e.store.SetSyncOptions(e.seat(e.rep), RecordDeal, e.deal, SyncOptions{Post: &enabled}); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.flush.links[state.Link.ID]; got != queued+1 {
+		t.Fatalf("flushes after the audience review = %d, want %d: the waiting posts never go out", got, queued+1)
+	}
+}

@@ -123,7 +123,7 @@ func (w *Flusher) updateReviewed(ctx context.Context, chat chatlinks.Chat, link 
 func postFailureReason(err error) string {
 	switch {
 	case errors.Is(err, chatlinks.ErrAudienceNeedsReview):
-		return "audience_changed"
+		return chatlinks.PostAudienceChanged
 	case errors.Is(err, messaging.ErrDeliveryUnknown):
 		return "delivery_unknown"
 	default:

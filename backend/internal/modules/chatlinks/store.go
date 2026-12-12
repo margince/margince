@@ -42,6 +42,10 @@ const (
 // PostReviewRequired records that channel confirmation has left automatic posting paused.
 const PostReviewRequired = "posting_review_required"
 
+// PostAudienceChanged records that the channel's audience failed the check
+// before automatic sharing, so posts wait until a person reviews it.
+const PostAudienceChanged = "audience_changed"
+
 type Link struct {
 	WorkspaceName     string
 	CardPaused        bool
@@ -121,6 +125,10 @@ func (s *Store) WithVault(vault func() keyvault.Vault) *Store {
 // NeedsPostingReview keeps the saved preference apart from its current suspension.
 func (l Link) NeedsPostingReview() bool {
 	return l.postError != nil && *l.postError == PostReviewRequired
+}
+
+func (l Link) audienceWaitsForReview() bool {
+	return l.postError != nil && *l.postError == PostAudienceChanged
 }
 
 const linkColumns = `id, connection_id, provider, channel_slug, channel_name, deal_id, project_id, verbosity,

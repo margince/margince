@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { ActionRow } from "../design-system/actionrow";
@@ -26,10 +26,14 @@ import {
   CHANNEL_LINK_KEY,
   linkPath,
   type RecordRef,
-  useLinkableChannels,
   useLinkChannel,
 } from "./channellink.queries";
-import { LinkExistingDialog } from "./channellinkdialog";
+import { LinkRecordChannelAction } from "./channellinkdialog";
+import {
+  channelNeedsConfirmation,
+  offersPostingReview,
+  usePostingReviewAfterLink,
+} from "./channelpostingreview";
 import { ChannelCopyWarning } from "./channelprovidercopies";
 import { ChannelSyncEnded } from "./channelsyncended";
 import { ChannelSyncHealth } from "./channelsynchealth";
@@ -70,6 +74,12 @@ export function ChannelPanel({
   // Held here, not in the unlinked body. A create moves the card to linked,
   // and the notice must outlive the body that asked for the channel.
   const [invites, setInvites] = useState<ChannelInvites | null>(null);
+  const manage = useRef<HTMLButtonElement>(null);
+  const { onLinked, review } = usePostingReviewAfterLink(
+    ref,
+    state,
+    () => manage.current,
+  );
   if (query.isPending || (state?.state === "off" && !state.last_sync))
     return null;
   return (
@@ -85,6 +95,7 @@ export function ChannelPanel({
             canEdit={canEdit}
             hasEndedSync={Boolean(state.last_sync)}
             onCreated={setInvites}
+            onLinked={onLinked}
           />
         )}
         {state?.link && (
@@ -100,7 +111,8 @@ export function ChannelPanel({
               state.sync?.delivery_error === "access_lost"
             }
             canEdit={canEdit}
-            hasEndedSync={Boolean(state.last_sync)}
+            offersReview={canEdit && offersPostingReview(state)}
+            manageRef={manage}
           />
         )}
         {state?.link && state.sync && state.state !== "paused" && (
@@ -116,6 +128,7 @@ export function ChannelPanel({
           />
         )}
         {invites && <InvitesNotice invites={invites} />}
+        {review}
       </QueryStates>
     </OverviewCard>
   );
@@ -126,14 +139,19 @@ function UnlinkedBody({
   canEdit,
   hasEndedSync,
   onCreated,
+  onLinked,
 }: Readonly<{
   record: RecordRef;
   canEdit: boolean;
   hasEndedSync: boolean;
   onCreated: (invites: ChannelInvites | null) => void;
+  onLinked: (answer: ChannelLinkState) => void;
 }>) {
   const t = useT();
-  const link = useLinkChannel(record, onCreated);
+  const link = useLinkChannel(record, (answer, body) => {
+    if (body.mode === "create") onCreated(answer.invites ?? null);
+    onLinked(answer);
+  });
   const service = useMessengerService();
   const provider = messengerServiceInUse(service.data);
   const createFailed = link.isError && link.variables?.mode === "create";
@@ -178,6 +196,7 @@ function UnlinkedBody({
             label={t("channelLink.linkExisting")}
             requested={linkRequested}
             onRequestHandled={() => setLinkRequested(false)}
+            onLinked={onLinked}
           />
         </div>
       )}
@@ -196,54 +215,6 @@ function UnlinkedBody({
         >
           {problemMessageOf(link.error, t)}
         </Callout>
-      )}
-    </>
-  );
-}
-
-export function LinkRecordChannelAction({
-  record,
-  label,
-  requested = false,
-  onRequestHandled,
-}: Readonly<{
-  record: RecordRef;
-  label: string;
-  requested?: boolean;
-  onRequestHandled?: () => void;
-}>) {
-  const service = useMessengerService();
-  const provider = messengerServiceInUse(service.data);
-  const [chosen, setOpen] = useState(false);
-  const open = chosen || requested;
-  const link = useLinkChannel(record);
-  const linkable = useLinkableChannels(
-    record,
-    open && Boolean(provider),
-    provider ?? "dispact",
-  );
-  if (!provider) return null;
-  return (
-    <>
-      <Button onClick={() => setOpen(true)} aria-haspopup="dialog">
-        {label}
-      </Button>
-      {/* Mounted only while open, so each open starts from an empty form. */}
-      {open && (
-        <LinkExistingDialog
-          key={provider}
-          provider={provider}
-          open
-          channels={linkable.data}
-          channelsError={linkable.error}
-          onRetryChannels={() => void linkable.refetch()}
-          onClose={() => {
-            setOpen(false);
-            onRequestHandled?.();
-            link.reset();
-          }}
-          link={link}
-        />
       )}
     </>
   );
@@ -280,14 +251,16 @@ function LinkedBody({
   paused,
   postsBlocked,
   canEdit,
-  hasEndedSync,
+  offersReview,
+  manageRef,
 }: Readonly<{
   record: RecordRef;
   channel: ChannelLink;
   paused: boolean;
   postsBlocked: boolean;
   canEdit: boolean;
-  hasEndedSync: boolean;
+  offersReview: boolean;
+  manageRef: RefObject<HTMLButtonElement | null>;
 }>) {
   const t = useT();
   const qc = useQueryClient();
@@ -360,17 +333,14 @@ function LinkedBody({
       {canEdit && (
         <ActionRow
           primary={
-            hasEndedSync &&
-            !paused &&
-            channel.send_crm_updates === false &&
-            channel.can_send_crm_updates !== false && (
+            offersReview && (
               <Button variant="primary" onClick={openReview}>
                 {t("channelPreview.title")}
               </Button>
             )
           }
         >
-          <Button onClick={() => Manage(true)}>
+          <Button ref={manageRef} onClick={() => Manage(true)}>
             {t("channelLink.manage")}
           </Button>
         </ActionRow>
@@ -395,15 +365,6 @@ function LinkedBody({
         </ChannelSyncSettings>
       )}
     </>
-  );
-}
-
-export function channelNeedsConfirmation(link: ChannelLink): boolean {
-  return (
-    link.status === "identity_needs_review" ||
-    (link.status === "active" &&
-      link.provider === "dispact" &&
-      link.native_identity !== true)
   );
 }
 

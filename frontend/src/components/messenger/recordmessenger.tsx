@@ -17,12 +17,12 @@ import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { settingsHref } from "../../lib/settingsrouting";
 import { useUrlParams } from "../../lib/urlstate";
+import { LinkRecordChannelAction } from "../channellinkdialog";
+import { CHANNEL_LINK_KEY, ConfirmChannelAction } from "../channelpanel";
 import {
-  CHANNEL_LINK_KEY,
-  ConfirmChannelAction,
   channelNeedsConfirmation,
-  LinkRecordChannelAction,
-} from "../channelpanel";
+  usePostingReviewAfterLink,
+} from "../channelpostingreview";
 import { MessengerAccountActions } from "./messenger.account";
 import { MessengerMessages } from "./messenger.messages";
 import {
@@ -33,6 +33,7 @@ import {
 import "./messenger.css";
 
 type ChannelLink = components["schemas"]["ChannelLink"];
+type ChannelLinkState = components["schemas"]["ChannelLinkState"];
 
 type RecordType = components["schemas"]["ChannelLinkRecordType"];
 
@@ -100,6 +101,10 @@ function RecordMessengerWindow({
         t,
       ),
   });
+  const { onLinked, review } = usePostingReviewAfterLink(
+    { recordType, recordId },
+    link.data,
+  );
   const linked = link.data?.link;
   const provider = linked?.provider ?? "dispact";
   const confirmed =
@@ -133,55 +138,64 @@ function RecordMessengerWindow({
     context.data
   ) {
     return (
-      <MessengerMessages
-        key={JSON.stringify([linked.id, context.data.grant_version])}
-        scope={scope}
-        context={context.data}
-        seat={seat}
-        initialRoot={linked.root_id ?? ""}
-        frame={(aside, transcript) => (
-          <DockedWindow
-            title={title}
-            aside={aside}
-            state={dock}
-            onStateChange={setDock}
-            onClose={onClose}
-          >
-            <div className="record-messenger">
-              {context.isError && (
-                <div className="messenger-retry" role="status">
-                  <span>{t("messenger.loadProblem")}</span>
-                  <Button onClick={() => void context.refetch()}>
-                    {t("common.retry")}
-                  </Button>
-                </div>
-              )}
-              {transcript}
-            </div>
-          </DockedWindow>
-        )}
-      />
+      <>
+        {review}
+        <MessengerMessages
+          key={JSON.stringify([linked.id, context.data.grant_version])}
+          scope={scope}
+          context={context.data}
+          seat={seat}
+          initialRoot={linked.root_id ?? ""}
+          frame={(aside, transcript) => (
+            <DockedWindow
+              title={title}
+              aside={aside}
+              state={dock}
+              onStateChange={setDock}
+              onClose={onClose}
+            >
+              <div className="record-messenger">
+                {context.isError && (
+                  <div className="messenger-retry" role="status">
+                    <span>{t("messenger.loadProblem")}</span>
+                    <Button onClick={() => void context.refetch()}>
+                      {t("common.retry")}
+                    </Button>
+                  </div>
+                )}
+                {transcript}
+              </div>
+            </DockedWindow>
+          )}
+        />
+      </>
     );
   }
+  // The review keeps the first slot in both returns, so the arriving
+  // conversation does not remount it and drop a pending enable.
   return (
-    <DockedWindow
-      title={title}
-      state={dock}
-      onStateChange={setDock}
-      onClose={onClose}
-    >
-      <div className="record-messenger">
-        <QueryStates query={link} pendingLabel={t("messenger.loading")}>
-          <MessengerUnavailable
-            linked={linked}
-            confirmed={confirmed}
-            identity={identity}
-            context={context}
-            scope={scope}
-          />
-        </QueryStates>
-      </div>
-    </DockedWindow>
+    <>
+      {review}
+      <DockedWindow
+        title={title}
+        state={dock}
+        onStateChange={setDock}
+        onClose={onClose}
+      >
+        <div className="record-messenger">
+          <QueryStates query={link} pendingLabel={t("messenger.loading")}>
+            <MessengerUnavailable
+              linked={linked}
+              confirmed={confirmed}
+              identity={identity}
+              context={context}
+              scope={scope}
+              onLinked={onLinked}
+            />
+          </QueryStates>
+        </div>
+      </DockedWindow>
+    </>
   );
 }
 
@@ -191,7 +205,9 @@ function MessengerUnavailable({
   identity,
   context,
   scope,
+  onLinked,
 }: Readonly<{
+  onLinked: (answer: ChannelLinkState) => void;
   linked: ChannelLink | undefined;
   confirmed: boolean;
   identity: ReturnType<typeof useMessengerIdentity>;
@@ -209,6 +225,7 @@ function MessengerUnavailable({
           <LinkRecordChannelAction
             record={record}
             label={t("channelLink.linkCta")}
+            onLinked={onLinked}
           />
         )}
       </>

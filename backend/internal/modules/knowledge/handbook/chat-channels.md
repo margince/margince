@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/channelpanel.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/components/channeloutboundpreview.tsx frontend/src/components/channeldeliveryreview.tsx frontend/src/components/channelsyncended.tsx frontend/src/features/deals/dealdeliveryhandoff.tsx frontend/src/features/settings/channelinstallations.tsx frontend/src/design-system/timelinechat.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
+<!-- describes: frontend/src/components/channelpanel.tsx frontend/src/components/channellinkdialog.tsx frontend/src/components/channelpostingreview.tsx frontend/src/components/channelsyncsettings.tsx frontend/src/components/channeloutboundpreview.tsx frontend/src/components/channeldeliveryreview.tsx frontend/src/components/channelsyncended.tsx frontend/src/features/deals/dealdeliveryhandoff.tsx frontend/src/features/settings/channelinstallations.tsx frontend/src/design-system/timelinechat.tsx backend/internal/modules/chatlinks backend/internal/compose/chatsync -->
 # Team chat channels
 
 Use **Team chat** on a company's, deal's or project's Overview to connect a work channel in Dispact,
@@ -16,9 +16,15 @@ messaging account under **Settings**, **Connections**, **Messenger**. Shared ins
 does not give it your private conversations.
 
 On the record, **Team chat** shows the messaging service your company chose. Choose **Link an
-existing channel** and pick a channel the bot is in, or type its name or link. If Margince cannot
-read the bot's channels, the dialog says so under the field and offers **Retry**. You can still type
-a name or link.
+existing channel** and pick a channel the bot is in, or type its name or link. If your channel is not
+in the list, add the bot to it in the chat, then choose **Refresh list**. The list is read again each
+time you open the dialog or come back to it. If Margince cannot read the bot's channels, the dialog
+says so under the field and offers **Retry**. You can still type a name or link.
+
+A new link starts with CRM posts off, and the dialog says so. After **Link channel** or **Create a
+channel**, **Preview and enable posts** opens for the new link. Choose **Enable CRM updates** to start
+posts, or **Not now** to keep them off. **Team chat** then keeps the **Preview and enable posts**
+button. A channel that cannot take posts, or one you must confirm first, skips this step.
 
 Review the channel and its scope. A shared room needs a clear thread so other work
 does not become this record's history. In Dispact and Slack, **Create a channel** makes a private

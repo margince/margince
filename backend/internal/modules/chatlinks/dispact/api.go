@@ -99,9 +99,12 @@ func (c *Client) CreateChannel(ctx context.Context, externalKey, name string) (C
 	return c.Channel(ctx, out.Slug)
 }
 
-// Channels lists the channels the bot can see: every public channel, and each
-// private channel it is a member of. Dispact names a channel here by its slug
-// and leaves archived channels out.
+// channelListCap is how many channels Dispact lists before it cuts the list.
+const channelListCap = 500
+
+// Channels lists the channels the bot is a member of, public and private,
+// at most channelListCap by name. Dispact names a channel here by its slug and
+// leaves archived channels out.
 func (c *Client) Channels(ctx context.Context) ([]Channel, error) {
 	var out struct {
 		Channels []struct {
@@ -114,12 +117,14 @@ func (c *Client) Channels(ctx context.Context) ([]Channel, error) {
 	if err := c.call(ctx, http.MethodGet, "/api/bot/channels", nil, &out); err != nil {
 		return nil, err
 	}
+	if len(out.Channels) >= channelListCap {
+		slog.WarnContext(ctx, "dispact: the channel list is cut at its cap; a channel past it cannot be offered for linking", "cap", channelListCap)
+	}
 	channels := make([]Channel, 0, len(out.Channels))
 	for _, ch := range out.Channels {
 		channels = append(channels, Channel{
 			Slug: ch.Name, Name: ch.Name, NativeID: ch.NativeID, IsPrivate: ch.IsPrivate, IsArchived: ch.IsArchived,
-			// A private channel is listed only to its members.
-			BotIsMember: ch.IsPrivate,
+			BotIsMember: true,
 		})
 	}
 	return channels, nil
