@@ -8,12 +8,10 @@ import {
   useId,
   useState,
 } from "react";
-import { PageAsideToggle } from "../../components/pageaside";
 import { useTaskUpdate } from "../../components/taskactions";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
-import { FlatPanelHeads } from "../../design-system/panel";
 import { greetingNameOf } from "../../format/greetingname";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
@@ -40,7 +38,7 @@ import {
 } from "../worklist/worklist.queries";
 import { ActiveDeals } from "./brief.activedeals";
 import { changedSinceBrief } from "./brief.changed";
-import { DaySchedule } from "./brief.dayschedule";
+import { DaySchedule, SoonMeetingCue } from "./brief.dayschedule";
 import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
@@ -56,11 +54,7 @@ import {
   useStaleFocusCleared,
 } from "./brief.focuslink";
 import { BriefGlance, GlanceFactsLine } from "./brief.glance";
-import {
-  useDealReads,
-  useQueueFigure,
-  waitingHeading,
-} from "./brief.homereads";
+import { useDealReads, waitingHeading } from "./brief.homereads";
 import { HorizonCard } from "./brief.horizon";
 import { homeJourneyMarks } from "./brief.journey";
 import { NewTask } from "./brief.newtask";
@@ -86,7 +80,6 @@ export function BriefScreen() {
   const query = useHomeDay(Boolean(params.get(FOCUS_PARAM)));
   const address = shownAddress(addressFrom(params), me.data?.team_week);
   const day = briefDay(query.data?.pages);
-  const queueOpen = drawerOpen(params);
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);
   const brief = useMorningBrief(useCan("deal", "read"));
@@ -95,22 +88,6 @@ export function BriefScreen() {
     <BriefDials
       address={address}
       onChange={(next) => setParams(paramsFor(next, params))}
-    />
-  );
-  // The way into the reader's own Today: it always opens Mine, Today, every
-  // category, so the number is the one the opened list shows.
-  const queueFigure = useQueueFigure(day);
-  const queueToggle = (
-    <PageAsideToggle
-      controlled={{
-        open: queueOpen,
-        ...queueFigure,
-        labels: {
-          show: t("brief.queue.show"),
-          hide: t("brief.queue.hide"),
-        },
-        onToggle: queueOpen ? closeQueue : openQueue,
-      }}
     />
   );
   // The dial ends the facts' line, and the week stepper the title's.
@@ -134,7 +111,6 @@ export function BriefScreen() {
       }
       week={address.team ? undefined : review.data}
       firstName={firstName}
-      pending={query.isPending}
       briefedAt={morning ? brief.data?.generated_at : undefined}
       controls={morning ? undefined : dials}
       titleAside={morning || address.team ? undefined : <WeekStepper />}
@@ -142,7 +118,7 @@ export function BriefScreen() {
     />
   );
   return (
-    <div className="wrap brief-wrap">
+    <div className="wrap" data-testid="brief">
       {/* A link to one decision, from a notice or a receipt, opens it here. */}
       <LinkedApprovalDrawer />
       {/* The dial stands over the page in both views, so it never moves when
@@ -157,7 +133,6 @@ export function BriefScreen() {
               briefedAt={brief.data?.generated_at}
             />
             {dials}
-            {queueToggle}
             <NewTask />
           </div>
         ) : (
@@ -167,8 +142,7 @@ export function BriefScreen() {
           address={address}
           query={query}
           glance={glance}
-          figure={queueFigure?.countLabel}
-          all={queueFigure?.allLabel}
+          stamped={morning && Boolean(brief.data?.generated_at)}
         />
       </div>
       <BriefQueue />
@@ -182,19 +156,15 @@ function BriefBody({
   address,
   query,
   glance,
-  figure,
-  all,
+  stamped,
 }: Readonly<{
   address: BriefAddress;
   query: ReturnType<typeof useWorklist>;
   glance: ReactNode;
-  figure?: string;
-  all?: string;
+  stamped: boolean;
 }>) {
   if (address.view === "weekly") return <WeeklyPage team={address.team} />;
-  return (
-    <PersonalMorning query={query} glance={glance} figure={figure} all={all} />
-  );
+  return <PersonalMorning query={query} glance={glance} stamped={stamped} />;
 }
 
 // Customer payments wait for the day's own reads, so their request never competes
@@ -209,20 +179,21 @@ function dayAnswered(
 function PersonalMorning({
   query,
   glance,
-  figure,
-  all,
+  stamped,
 }: Readonly<{
   query: ReturnType<typeof useWorklist>;
-  /** The greeting and the day in one sentence, which open the top card. */
   glance: ReactNode;
-  /** The Worklist's count, in words, under the ring. */
-  figure?: string;
-  /** The way to the rest of the day's work, when there is more than one. */
-  all?: string;
+  /** The head already says when the brief was prepared. */
+  stamped: boolean;
 }>) {
   const handled = useHandledForYou();
   const [selected, setSelected] = useState("");
+  // The meeting whose brief the card in hand offers; the day line then does not.
+  const [briefOnCard, setBriefOnCard] = useState<string>();
+  // The card in hand, which the day's rail lights.
+  const [lead, setLead] = useState<WorklistItem>();
   const [params] = useUrlParams();
+  const queueOpen = drawerOpen(params);
   // Finishing a task also changes the advice on its deal and contact.
   const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   // A linked task may sit beyond the loaded queue; its own read says whether
@@ -276,30 +247,44 @@ function PersonalMorning({
   const answeredDay = dayAnswered(state, [handled, ...dealReads]);
   return (
     <>
-      <div className="brief-morning arrive-stack">
-        {firstDay && <FirstDayPanel />}
+      <div className="brief-morning page-pane arrive-stack">
         <HorizonCard
           day={day}
-          onOrb={openQueue}
-          head={glance}
-          figure={figure}
-          more={all}
+          head={
+            <>
+              {glance}
+              <SoonMeetingCue day={day} briefOnCard={briefOnCard} />
+            </>
+          }
+          lead={lead}
+          unread={state === "failed"}
+          changed={changedSinceBrief(day)}
+          door={{
+            open: queueOpen,
+            onToggle: queueOpen ? closeQueue : openQueue,
+          }}
           focus={
             <BriefFeed
               day={day}
               onContext={(item) => setSelected(identity(item))}
               state={state}
-              changed={changedSinceBrief(day)}
               refreshFailed={query.isRefetchError}
               onRetry={() => void query.refetch()}
               waiting={waiting}
+              stamped={stamped}
               leadOnly
+              onLead={setLead}
+              onBriefOffered={setBriefOnCard}
             />
           }
           foot={
             day && (
               <>
-                <ScheduleWithMeetings day={day} state={state} />
+                <HomeSchedule
+                  day={day}
+                  state={state}
+                  briefOnCard={briefOnCard}
+                />
                 <BriefCoverage
                   day={day}
                   run={brief.data}
@@ -309,6 +294,7 @@ function PersonalMorning({
             )
           }
         />
+        {firstDay && <FirstDayPanel />}
         {readsDeals && (
           <FollowThrough
             day={day}
@@ -318,9 +304,7 @@ function PersonalMorning({
             firstDay={firstDay}
           />
         )}
-        <FlatPanelHeads value>
-          <CustomerPaymentsCard enabled={answeredDay} />
-        </FlatPanelHeads>
+        <CustomerPaymentsCard enabled={answeredDay} />
       </div>
       {linkedTask && (
         <TaskDetailModal
@@ -428,15 +412,14 @@ function FocusDetails({
   );
 }
 
-// The schedule, whose meeting titles open the meeting over Home.
-function ScheduleWithMeetings({
-  day,
-  state,
-}: Readonly<Omit<ComponentProps<typeof DaySchedule>, "onOpenMeeting">>) {
+// The day's meetings on the card's foot, each opening its own read over Home.
+function HomeSchedule(
+  props: Readonly<Omit<ComponentProps<typeof DaySchedule>, "onOpenMeeting">>,
+) {
   const [meeting, setMeeting] = useState<string | null>(null);
   return (
     <>
-      <DaySchedule day={day} state={state} onOpenMeeting={setMeeting} />
+      <DaySchedule {...props} onOpenMeeting={setMeeting} />
       {meeting && (
         <ActivityDetailModal
           activityId={meeting}
@@ -457,14 +440,14 @@ const TaskDetailModal = lazy(
   Quiet,
 );
 
-const MeetingDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).MeetingDetailModal }),
+const ActivityDetailModal = lazy(
+  async () => ({ default: (await loadDetails()).ActivityDetailModal }),
   "complete",
   Quiet,
 );
 
-const ActivityDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).ActivityDetailModal }),
+const MeetingDetailModal = lazy(
+  async () => ({ default: (await loadDetails()).MeetingDetailModal }),
   "complete",
   Quiet,
 );

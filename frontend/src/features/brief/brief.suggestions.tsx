@@ -12,12 +12,12 @@ import {
   entityNameObserverQuery,
   usableName,
 } from "../../components/entityref.queries";
-import { Disclosure } from "../../design-system/disclosure";
+import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { PanelRow } from "../../design-system/panel";
+import { Panel, PanelRow } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { formatDate, formatDateTime, formatNumber } from "../../format/format";
+import { formatDayMonthNearYear, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
@@ -26,58 +26,52 @@ import {
   useMorningBrief,
 } from "./brief.queries";
 
-/**
- * The stored run's deal suggestions, behind one opener that counts them. A run
- * that loaded with no deals draws nothing; a failed read stays, so its retry
- * is one press away.
- */
+// The stored run's findings, counted in the title. A run with none draws
+// nothing; a failed read stays, so its retry is in reach.
 export function BriefSuggestions() {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const query = useMorningBrief();
   const [open, setOpen] = useState(false);
-  // An open section stays while its read retries, so the retry is not lost.
-  const empty = query.isSuccess && !query.data?.items.length;
-  if (empty || (query.isPending && !open)) {
-    return null;
-  }
   const found =
     query.data?.items.filter((item) => findingOf(item) !== null).length ?? 0;
+  // Held through the retry's own pending read, which would otherwise unmount it.
+  const failed = query.data === undefined && query.errorUpdatedAt > 0;
+  if (found === 0 && !failed) return null;
   return (
-    <Disclosure
-      summary={
-        found > 0
-          ? plural("brief.suggestions.reviewCount", found, {
+    <Panel
+      flatHead
+      title={
+        failed
+          ? t("brief.suggestions.title")
+          : plural("brief.suggestions.count", found, {
               count: formatNumber(found, locale),
             })
-          : t("brief.suggestions.review")
       }
-      open={open}
-      onToggle={setOpen}
+      titleAction={
+        !failed && (
+          <Button
+            variant="link"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? t("brief.suggestions.hide") : t("brief.suggestions.show")}
+          </Button>
+        )
+      }
     >
-      {open && <StoredSuggestions />}
-    </Disclosure>
+      {(open || failed) && <StoredSuggestions />}
+    </Panel>
   );
 }
 
 function StoredSuggestions() {
-  const readerZone = useViewerZone();
   const query = useMorningBrief();
   const t = useT();
-  const { locale } = useLocale();
   return (
     <QueryGate query={query} pendingLabel={t("brief.feed.loading")}>
-      {(run) =>
-        run?.items.length ? (
-          <>
-            <p className="t-caption">
-              {formatDateTime(run.generated_at, locale, readerZone)}
-            </p>
-            <RunSuggestions run={run} />
-          </>
-        ) : null
-      }
+      {(run) => (run?.items.length ? <RunSuggestions run={run} /> : null)}
     </QueryGate>
   );
 }
@@ -201,7 +195,12 @@ function StoredSuggestion({
           <p className="t-caption">
             {run.annotated_at
               ? t("worklist.verdict.earlierOn", {
-                  date: formatDate(run.annotated_at, locale, readerZone),
+                  date: formatDayMonthNearYear(
+                    run.annotated_at,
+                    locale,
+                    readerZone,
+                    new Date(),
+                  ),
                 })
               : t("worklist.verdict.believes")}
           </p>

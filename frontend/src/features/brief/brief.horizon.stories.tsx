@@ -5,7 +5,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Heading } from "../../design-system/heading";
 import { useMe } from "../../lib/session";
 import type { Worklist, WorklistItem } from "../../lib/worklisttypes";
-import { deal, meetingRow, readingsDay } from "../../testing/brief.fixtures";
+import {
+  deal,
+  meetingRow,
+  readingsDay,
+  wholeMeetings,
+} from "../../testing/brief.fixtures";
 import {
   jsonResponse,
   StoryProviders,
@@ -32,8 +37,25 @@ const meetings: WorklistItem[] = [
   meeting("m-16", 16, "Contract walk-through", false),
 ];
 
+// An urgent Focus card, with the facts the server sorts it by.
+const urgentCard = (id: string): WorklistItem => ({
+  ...meetingRow(id, true),
+  destination: "today",
+  urgent: true,
+});
+
+// The Today view's counts agree with its kinds, as the server sends them.
 const day: Worklist = {
-  ...readingsDay({}, meetings),
+  ...readingsDay({}, meetings, [
+    { category: "tasks", considered: 8, shown: 0, more_available: false },
+    wholeMeetings(meetings.length),
+    { category: "system", considered: 1, shown: 0, more_available: false },
+  ]),
+  focus: {
+    items: [urgentCard("f-1"), urgentCard("f-2")],
+    total: 2,
+    urgent_remaining: 1,
+  },
   summary: {
     urgent: 3,
     due: 4,
@@ -56,8 +78,8 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-// Four meetings at noon: two past and dimmed. The 10:00 one takes the second
-// row, as the 9:00 one crowds it; the 16:00 one opens leftward.
+// Four meetings at noon: two past, each a hollow dot and quieter ink. The 10:00
+// one takes the second row, as the 9:00 one crowds it; the 16:00 one opens leftward.
 export const DayLineMidday: Story = {
   render: () => (
     <StoryProviders>
@@ -93,7 +115,10 @@ export const ScheduleClearDay: Story = {
   ),
 };
 
-// The card with its ring split by the day's urgent, due and planned work.
+const door = { open: false, onToggle: () => undefined };
+
+// The card with its rail. The ring splits the day's kinds of work with the
+// second item lit, and a link counts what moved since the brief.
 export const Card: Story = {
   render: () => (
     <StoryProviders>
@@ -101,14 +126,51 @@ export const Card: Story = {
         day={day}
         head={<Heading size="xlarge">Good morning, Mira</Heading>}
         focus={<p>The lead task stands here.</p>}
-        figure="13 items in the Worklist"
+        lead={day.focus?.items[1]}
+        changed={{ count: 4, href: "#/worklist?filter=changed_since_brief" }}
+        door={door}
         foot={<DayLine day={day} now={at(12)} />}
       />
     </StoryProviders>
   ),
 };
 
-// A day whose buckets are all empty draws the ring's track alone.
+// A phone-wide card: the rail closes the card as a band, the dial beside the
+// count, the kinds and the door.
+export const CardPhone: Story = {
+  render: () => (
+    <StoryProviders>
+      <div style={{ inlineSize: "22rem" }}>
+        <HorizonCard
+          day={day}
+          head={<Heading size="xlarge">Good morning, Mira</Heading>}
+          focus={<p>The lead task stands here.</p>}
+          lead={day.focus?.items[0]}
+          door={door}
+          foot={<DayLine day={day} now={at(12)} />}
+        />
+      </div>
+    </StoryProviders>
+  ),
+};
+
+// A day whose read failed: the card says so once, so the rail stays quiet
+// and keeps its door.
+export const CardUnread: Story = {
+  render: () => (
+    <StoryProviders>
+      <HorizonCard
+        day={undefined}
+        head={<Heading size="xlarge">Good morning, Mira</Heading>}
+        focus={<p>The day did not load.</p>}
+        unread
+        door={door}
+      />
+    </StoryProviders>
+  ),
+};
+
+// A day whose buckets are all empty says nothing is open, on a smaller dial.
 export const CardQuietDay: Story = {
   globals: { theme: "dark" },
   render: () => (
@@ -117,6 +179,73 @@ export const CardQuietDay: Story = {
         day={readingsDay({}, [])}
         head={<Heading size="xlarge">Good morning, Mira</Heading>}
         focus={<p>Nothing needs you right now.</p>}
+      />
+    </StoryProviders>
+  ),
+};
+
+// Two planned tasks were sorted out of five the drawer counts, so the rest
+// stand in grey under Other and no stroke is lit.
+export const CardRestUnsorted: Story = {
+  render: () => (
+    <StoryProviders>
+      <HorizonCard
+        day={{
+          ...readingsDay(
+            {},
+            [],
+            [
+              {
+                category: "tasks",
+                considered: 2,
+                total: 5,
+                shown: 0,
+                more_available: true,
+              },
+            ],
+          ),
+          summary: {
+            urgent: 0,
+            due: 0,
+            lower_priority: 2,
+            total: 2,
+            buckets: { urgent: 0, due_today: 0, planned: 2, review: 0 },
+          },
+        }}
+        head={<Heading size="xlarge">Good morning, Mira</Heading>}
+        focus={<p>The lead task stands here.</p>}
+        door={door}
+      />
+    </StoryProviders>
+  ),
+};
+
+// A source of Today's work did not answer: the rail states no count, as the
+// drawer's tab does, and never says nothing is open.
+export const CardCountUnknown: Story = {
+  render: () => (
+    <StoryProviders>
+      <HorizonCard
+        day={{
+          ...readingsDay(
+            {},
+            [],
+            [
+              {
+                category: "tasks",
+                considered: 0,
+                shown: 0,
+                more_available: false,
+              },
+            ],
+          ),
+          sources_unavailable: [
+            { source: "task", category: "tasks", reason: "failed" },
+          ],
+        }}
+        head={<Heading size="xlarge">Good morning, Mira</Heading>}
+        focus={<p>Some work could not be checked.</p>}
+        door={door}
       />
     </StoryProviders>
   ),

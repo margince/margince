@@ -2,8 +2,7 @@
  *
  * The card holds the greeting, the work in hand and the orb ringed by the day,
  * with the day's meetings along its foot. Under it: the reader's open deals as
- * one row of board cards, then what Margince finished. One column throughout;
- * the context a rail used to hold now lives in the card. */
+ * one row of board cards, then what Margince finished. */
 
 .hz-head {
   display: flex;
@@ -17,7 +16,7 @@
 }
 /* The day's date opens the head, the controls at its end. */
 .hz-head > .glance-facts {
-  flex: 1 1 auto;
+  flex: 1 1 12rem;
   min-width: 0;
   margin: 0;
   color: var(--textSecondary);
@@ -26,102 +25,62 @@
 .brief-morning {
   display: flex;
   flex-direction: column;
-  gap: var(--space-10);
+  gap: var(--gapCards);
   min-width: 0;
 }
 
 /* ── The card ─────────────────────────────────────────────────────────────── */
-/* White into a soft periwinkle toward the orb, the Writing voice ground: the
-   card is where Margince speaks, so its tint is the agent's. */
-.card.hz-card {
-  position: relative;
-  overflow: hidden;
+/* DESIGN.md section 10: the Focus card's edge, glow and pointer light in the
+   agent's indigo, and no shadow of its own. focuscard.css draws all three. */
+.focus-card.hz-card {
+  --focus-hue: var(--ai);
+  container: hz-card / inline-size;
+}
+.focus-card.hz-card > .hz-pane {
+  gap: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.focus-card.hz-card::before,
+.focus-card.hz-card > .focus-card-light {
+  border-radius: var(--r-md);
+}
+.hz-body {
   display: grid;
-  /* The task keeps a reading width, and the orb takes the room beyond it. */
-  grid-template-columns: minmax(0, 52rem) minmax(15rem, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(17rem, 32%, 30rem);
   grid-template-areas:
-    "main side"
+    "greet side"
+    "focus side"
     "foot foot";
-  align-items: center;
-  gap: var(--space-8) var(--space-10);
-  padding: var(--space-12) var(--space-12) var(--space-6); /* ds:ignore the Home hero card breathes wider than a plain card */
-  border: 1px solid color-mix(in srgb, var(--aiText) 22%, var(--borderSubtle));
-  background-image:
-    radial-gradient(
-      55% 90% at 85% 40%,
-      color-mix(in srgb, var(--aiText) 11%, transparent),
-      transparent 75%
-    ),
-    linear-gradient(
-      100deg,
-      transparent 40%,
-      color-mix(in srgb, var(--aiText) 6%, transparent)
-    );
-  box-shadow: var(--shadow-rest);
-}
-:root[data-theme="dark"] .card.hz-card {
-  background-image: radial-gradient(
-    55% 90% at 85% 40%,
-    color-mix(in srgb, var(--aiText) 14%, transparent),
-    transparent 75%
-  );
-}
-/* A field of fine dots fading out from the orb, under everything else. */
-.card.hz-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--aiText) 22%, transparent) 1px,
-    transparent 1.2px
-  );
-  background-size: 18px 18px;
-  mask-image: radial-gradient(40% 70% at 85% 45%, black, transparent 75%);
-  opacity: 0.6;
-}
-/* A hairline of light along the top edge. */
-.card.hz-card::after {
-  content: "";
-  position: absolute;
-  inset-inline: 10%;
-  inset-block-start: 0;
-  block-size: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--aiText) 45%, transparent),
-    transparent
-  );
-}
-.hz-main,
-.hz-side,
-.hz-foot {
-  position: relative;
+  /* Spare height from a taller panel falls under the work, never between the
+     greeting and the card in hand. */
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-3) var(--space-8);
+  padding: var(
+    --space-8
+  ); /* ds:ignore the Home hero keeps one wider inset on every side */
 }
 .hz-main {
-  grid-area: main;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  display: contents;
+}
+.hz-greet {
+  grid-area: greet;
+}
+.hz-focus {
+  grid-area: focus;
+  align-self: start;
   min-width: 0;
 }
-.hz-side {
-  grid-area: side;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  padding-inline-end: var(--space-4);
-  text-align: center;
+.hz-foot:empty {
+  display: none;
 }
 .hz-foot {
   grid-area: foot;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-block-start: var(--space-5);
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-6);
   border-block-start: 1px solid var(--borderSubtle);
 }
 
@@ -136,10 +95,6 @@
 }
 .hz-main .glance-greeting-name {
   font-weight: inherit;
-}
-/* An unwritten opening sentence holds no line here: the title follows. */
-.hz-main .glance-sentence-hold:empty {
-  display: none;
 }
 
 /* The work in hand is the card's title: it sits on the card's own ground. */
@@ -184,17 +139,77 @@
   gap: var(--space-4);
   padding: 0;
 }
-/* Where it came from and when it is due lead, over the title. */
+/* The verdict, then the facts under it, then why, then what to do. */
+.hz-main .brief-triage-lead .worklist-row-title,
+.hz-main .brief-triage-title {
+  order: 1;
+}
 .hz-main .brief-triage-lead-head > .task-meta {
-  order: 0;
+  order: 2;
+}
+.hz-main
+  .brief-triage-lead
+  :is(
+    .worklist-row-ask,
+    .worklist-row-context,
+    .worklist-row-detail,
+    .worklist-row-proposal
+  ) {
+  order: 3;
+}
+.hz-main .brief-triage-lead .emailentry-shell {
+  order: 4;
+}
+/* An earlier assessment reads close under the reason it came before. */
+.hz-main .brief-triage-lead .worklist-row-verdict {
+  order: 5;
+  margin-block-start: calc(var(--space-2) * -1);
+}
+/* A row with no facts draws no line, so it adds no gap of its own. */
+.hz-main .brief-triage-lead .worklist-row-facts-line:empty {
+  display: none;
+}
+/* The headline and the chips already name who, when and what; the preview
+   keeps only the words of the message. */
+.hz-main
+  .brief-triage-lead
+  .emailentry:has(.emailentry__preview)
+  :is(.emailentry__lead, .emailentry__subject) {
+  display: none;
+}
+/* Two lines of the message; the message itself, opened, holds the rest. */
+.hz-main .brief-triage-lead .emailentry__preview {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.hz-main .brief-triage-lead .emailentry-shell > .btn-link {
+  display: none;
+}
+.hz-main .task-meta-status {
+  margin-inline-start: 0;
+}
+.hz-main .brief-triage-lead .worklist-row-acts {
+  order: 8;
+}
+.hz-main .brief-triage-upnext {
+  order: 9;
 }
 .hz-main .brief-triage-lead p.worklist-row-title,
 .hz-main .brief-triage-title,
 .hz-main .brief-triage-title > .heading {
   display: block;
-  font: var(--fontDisplayLarge);
+  font: var(--fontDisplayMedium);
   color: var(--textPrimary);
   text-wrap: balance;
+}
+/* Three lines at most; the details and the accessible name keep the whole. */
+.hz-main .brief-triage-lead p.worklist-row-title,
+.hz-main .brief-triage-title > .heading {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--headlineLines, 3);
+  line-clamp: var(--headlineLines, 3);
+  overflow: hidden;
 }
 .hz-main .brief-triage-lead .worklist-row-title > .btn-valuelabel {
   display: inline;
@@ -203,41 +218,26 @@
   color: inherit;
   white-space: normal;
 }
-.hz-main .brief-triage-lead .worklist-row-title > :first-child {
-  display: inline;
+/* The clamp clips whatever reaches past the title's box, a focused control's
+   ring too, so the ring is drawn on the title around it. */
+.hz-main
+  .brief-triage-lead
+  p.worklist-row-title:has(> :is(.entity-link, .btn-valuelabel):focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
 }
 .hz-main
   .brief-triage-lead
-  .worklist-row-title:has(.brief-triage-then)
-  > :first-child::after {
-  content: ",";
+  p.worklist-row-title
+  > :is(.entity-link, .btn-valuelabel):focus-visible {
+  outline: none;
 }
-/* A long name steps down a size, and its next clause with it. */
+/* A long name steps down a size, so it stays a headline and not a paragraph. */
 .hz-main .brief-triage-lead-long p.worklist-row-title,
 .hz-main .brief-triage-lead-long .brief-triage-title,
 .hz-main .brief-triage-lead-long .brief-triage-title > .heading {
-  font: var(--fontDisplayMedium);
-}
-.hz-main
-  .brief-triage-lead.brief-triage-lead-long
-  .btn.btn-link.brief-triage-then {
-  font: var(--fontHeadingXLarge);
-}
-/* What comes after it, as the title's second, quieter clause. */
-.hz-main .brief-triage-lead .btn.btn-link.brief-triage-then {
-  display: block;
-  block-size: auto;
-  margin: 0;
-  padding: 0;
-  font: var(--fontDisplayMedium);
-  /* Display-size text: three quarters of the grey still reads past 3:1. */
-  color: color-mix(in srgb, var(--textSecondary) 75%, transparent);
-  white-space: normal;
-}
-.hz-main
-  .brief-triage-lead
-  .btn.btn-link.brief-triage-then:hover:not(:disabled, [aria-disabled="true"]) {
-  color: var(--textPrimary);
+  font: var(--fontHeadingXXLarge);
 }
 .hz-main
   .brief-triage-lead
@@ -246,61 +246,145 @@
   font: var(--fontBodyLarge);
   color: var(--textSecondary);
 }
-/* The answer first, then the way into why, then the rest. */
 .hz-main .brief-triage-lead .worklist-row-acts {
   justify-content: start;
   padding: 0;
   border: 0;
 }
-.hz-main .brief-triage-lead .worklist-row-acts > * {
-  order: 2;
-}
-.hz-main .brief-triage-lead .worklist-row-acts > :is(.btn-primary, .btn-ai) {
-  order: 0;
-}
 .hz-main .brief-triage-lead .brief-triage-details {
-  order: 1;
-  margin: 0;
   color: inherit;
 }
-.hz-main .brief-triage-lead .worklist-row-acts > .overflow-menu {
-  order: 3;
+/* A move's own reason reads over the verbs, never between two of them. */
+.hz-main .brief-triage-lead .worklist-row-acts > span {
+  order: -1;
+  flex-basis: 100%;
+  /* The line still breaks the row; its words keep the ask line's measure. */
+  padding-inline-end: max(0px, 100% - 34rem);
+  color: var(--textSecondary);
+}
+.hz-main .worklist-row-verdict-when {
+  white-space: nowrap;
+}
+.hz-main .btn.btn-link.brief-triage-upnext {
+  align-self: start;
+  margin-inline-start: 0;
+  block-size: auto;
+  max-inline-size: 100%;
+  padding: 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
+  white-space: normal;
+}
+.hz-main
+  .btn.btn-link.brief-triage-upnext:hover:not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+  color: var(--textPrimary);
+}
+.hz-main .brief-caughtup {
+  align-items: start;
+  justify-items: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: start;
+}
+.hz-main .brief-caughtup-mark {
+  display: none;
+}
+.hz-main .brief-caughtup > .heading {
+  font: var(
+    --fontDisplayMedium
+  ); /* ds:ignore a clear day is the hero's headline, set as the task's name is */
+}
+.hz-main .brief-caughtup-line {
+  font: var(--fontBodyLarge);
+  color: var(--textSecondary);
 }
 
-/* ── The orb and its ring ─────────────────────────────────────────────────── */
-/* The ring stands clear of the orb, so the orb keeps its own air. */
-.hz-orb {
+/* ── The day's panel ──────────────────────────────────────────────────────── */
+/* What the day holds, where the card in hand stands, and the door to the rest. */
+.hz-side {
+  grid-area: side;
+  min-inline-size: 0;
+  font: var(--fontBody);
+}
+.hz-side-title {
+  margin: 0;
+}
+.hz-side-read {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.hz-side-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.hz-place,
+.hz-place-unread {
+  margin: 0;
+}
+.hz-place {
+  font: var(--fontHeadingMedium);
+  color: var(--textPrimary);
+}
+.hz-place-unread {
+  color: var(--textSecondary);
+}
+.hz-split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+/* Each count stands beside its kind, so the eye never crosses the band. */
+.hz-split > li {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hz-split .t-num {
+  color: var(--textPrimary);
+  text-align: end;
+}
+.hz-swatch {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: var(--r-full);
+  background: var(--shade);
+}
+.btn.btn-link.hz-door {
+  align-self: start;
+  padding: 0;
+}
+@media (pointer: coarse) {
+  .btn.btn-link.hz-door {
+    min-block-size: 44px;
+  }
+}
+.hz-changed {
+  align-self: start;
+}
+
+/* ── The ring around the orb ──────────────────────────────────────────────── */
+.hz-dial {
   position: relative;
   display: grid;
   place-items: center;
-  inline-size: 13.75rem;
+  flex: none;
+  inline-size: var(--dialSize);
   aspect-ratio: 1;
-  margin-block-end: var(--space-3);
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-full);
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-.hz-orb:disabled {
-  cursor: default;
-}
-.hz-orb:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-.hz-orb::before {
-  content: "";
-  position: absolute;
-  inset: 18%;
-  border-radius: var(--r-full);
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--aiText) 22%, transparent),
-    transparent 70%
-  );
-  filter: blur(18px);
 }
 .hz-ring {
   position: absolute;
@@ -316,72 +400,56 @@
 .hz-ring circle.hz-ring-halo {
   stroke-width: 22;
   stroke: color-mix(in srgb, var(--aiText) 7%, transparent);
+  transition: stroke var(--dur-state) var(--ease-out);
 }
-.hz-ring-track,
-.hz-ring-seg.is-planned {
-  stroke: color-mix(in srgb, var(--aiText) 14%, transparent);
+/* Urgent work in the waiting amber; the agent's indigo carries the rest, each
+   shade at 3:1 or more against the card. */
+.hz-ring-track {
+  --shade: color-mix(in srgb, var(--aiText) 22%, transparent);
 }
-.hz-ring-seg.is-urgent {
-  stroke: var(--aiText);
+/* Counted items no kind sorted: a control edge's grey, 3:1 in both themes. */
+.hz-side .is-rest {
+  --shade: var(--borderControl);
 }
-.hz-ring-seg.is-due {
-  stroke: color-mix(in srgb, var(--aiText) 45%, transparent);
+.hz-side .is-urgent {
+  --shade: var(--warning);
 }
-/* A press opens the Worklist, so the dial answers a pointer: the glow warms,
-   the orb leans in and the ring turns a few degrees. */
-.hz-orb::before,
-.hz-orb .hz-core,
-.hz-ring {
-  transition:
-    scale var(--dur-move) var(--ease-spring),
-    rotate var(--dur-enter) var(--ease-out),
-    opacity var(--dur-move) var(--ease-out);
+.hz-side .is-due {
+  --shade: var(--aiText);
 }
-.hz-orb::before {
-  opacity: 0.8;
+.hz-side .is-planned {
+  --shade: color-mix(in srgb, var(--aiText) 65%, transparent);
 }
-.hz-orb:hover:not(:disabled, [aria-disabled="true"])::before {
-  opacity: 1;
-  scale: 1.15;
+/* Judgements and system work are no seller's day, so they stand in grey. */
+.hz-side .is-review {
+  --shade: var(--textSecondary);
 }
-.hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-core {
-  scale: 1.05;
+.hz-ring :is(.hz-ring-track, .hz-ring-seg, .hz-ring-lit) {
+  stroke: var(--shade);
 }
-.hz-orb:hover:not(:disabled, [aria-disabled="true"]) .hz-ring {
-  rotate: -80deg;
+/* The card in hand's segment stands proud of the ring in its own shade. */
+.hz-ring circle.hz-ring-lit {
+  stroke-width: 14;
 }
-@media (prefers-reduced-motion: reduce) {
-  .hz-orb:hover:not(:disabled, [aria-disabled="true"]) :is(.hz-core, .hz-ring) {
-    scale: none;
-    rotate: -90deg;
-  }
-}
-.hz-orb .hz-core {
-  --coreSize: 13.75rem;
-  --coreGlass: 15rem;
+.hz-dial .hz-core {
+  --coreSize: var(--dialSize);
+  --coreGlass: calc(var(--dialSize) * 1.09);
   inline-size: var(--coreSize);
   block-size: var(--coreSize);
+  /* Held inside the ring's outer edge: the ball's contact shadow would land
+     under the figure below it. */
+  clip-path: circle(46%);
+  transition: scale var(--dur-move) var(--ease-spring);
 }
-.hz-figure {
-  margin: 0;
-  font: var(--fontBody);
-  color: var(--textPrimary);
+/* The door wakes the dial: the orb leans in and the halo brightens. The data
+   ring holds still. */
+.hz-side[data-awake] .hz-ring-halo {
+  stroke: color-mix(in srgb, var(--aiText) 13%, transparent);
 }
-/* The count opens the list it counts. Beside the big orb it keeps the
-   design's plain ink; on a phone it is the way in, so it reads as a link. */
-.hz-side .btn.btn-link.hz-figure {
-  block-size: auto;
-  padding: 0;
-  font: var(--fontBody);
-}
-@media (min-width: 641px) {
-  .hz-side .btn.btn-link.hz-figure:not(:hover) {
-    color: var(--textPrimary);
+@media (prefers-reduced-motion: no-preference) {
+  .hz-side[data-awake] .hz-core {
+    scale: 1.05;
   }
-}
-.hz-split {
-  margin: 0;
-  color: var(--textSecondary);
 }
 
 /* ── The day's meetings on one line ───────────────────────────────────────── */
@@ -403,17 +471,11 @@
 .hz-day-prep {
   margin-block-start: var(--space-2);
 }
-.hz-day-scroll {
-  position: relative;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
+/* The line fits the card, so every pill on it is in view. */
 .hz-day-track {
   position: relative;
-  /* An hour keeps its width however long the day runs. */
-  min-inline-size: calc(var(--hours, 10) * 3.6rem);
-  /* The hours, the axis, then one row of names per lane. */
+  min-inline-size: 0;
+  /* The hours, the axis, then one row of pills per lane in use. */
   block-size: calc(
     var(--space-8) +
     var(--rows, 1) *
@@ -456,8 +518,8 @@
   padding: 2px var(--space-3); /* ds:ignore the now pill sits on the line, as tight as a chip */
   border: 3px solid var(--ground);
   border-radius: var(--r-full);
-  background: var(--accent);
-  color: var(--textOnAccent);
+  background: var(--textPrimary);
+  color: var(--textInverse);
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
   white-space: nowrap;
@@ -476,7 +538,6 @@
   align-items: start;
   gap: var(--space-2);
   inline-size: max-content;
-  max-inline-size: var(--name);
 }
 .hz-day-meeting[data-edge="end"] {
   align-items: end;
@@ -493,6 +554,9 @@
   block-size: calc(var(--lane) * var(--space-10) + var(--space-4));
   translate: -50% 0;
   background: color-mix(in srgb, var(--aiText) 22%, var(--borderSubtle));
+}
+.hz-day-meeting.is-folded::before {
+  content: none;
 }
 .hz-day-meeting[data-edge="end"]::before {
   inset-inline: auto 0;
@@ -511,10 +575,24 @@
   translate: -7px -2px;
   border: 3px solid var(--ground);
   border-radius: var(--r-full);
-  background: var(--accent);
+  background: var(--textPrimary);
 }
+/* Each face drawn once, out of sight and out of reach, for the line to measure. */
+.hz-day-measure {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  inline-size: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* A pill that would pass the line's end slides back by --pull. */
 .hz-day-event {
   margin-block-start: calc(var(--lane) * var(--space-10));
+  margin-inline-start: calc(var(--pull, 0px) * -1);
 }
 .hz-day-event {
   display: flex;
@@ -522,62 +600,103 @@
   white-space: nowrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  max-inline-size: 100%;
   translate: calc(var(--space-2) * -1) 0;
   padding: 2px var(--space-3) 2px var(--space-2); /* ds:ignore a pill on the line, as tight as a chip */
-  border: 1px solid var(--borderSubtle);
+  border: 1px solid var(--borderStrong);
   border-radius: var(--r-full);
   background: var(--ground);
   position: relative;
   z-index: 1;
 }
-.hz-day-event > .t-num {
+.hz-day-event > .t-num,
+.hz-day-event > .badge {
+  flex: none;
+}
+.hz-day-event > .t-num,
+.hz-day-event .btn-valuelabel .t-num {
   color: var(--textSecondary);
 }
-/* A name longer than its stretch of the line is cut, so it never runs into
-   the next name on its row. */
+/* A pill shows a name whole or not at all (brief.daylayout.ts picks which). */
 .hz-day-event .btn-valuelabel {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
 }
+/* A past meeting steps back in its dot, edge and weight, and keeps its text
+   at full contrast. The pill stays solid, so a later stem passes behind it. */
 .hz-day-meeting.is-past .hz-day-dot {
-  background: var(--textSecondary);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--textSecondary);
 }
-/* The pill stays solid, so a stem from a later meeting passes behind it. */
-.hz-day-meeting.is-past .hz-day-event > * {
-  opacity: 0.55;
+.hz-day-meeting.is-past .hz-day-event {
+  border-color: var(--borderSubtle);
+}
+.hz-day-meeting.is-past .hz-day-event .btn-valuelabel {
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+}
+.hz-day-left {
+  white-space: nowrap;
+}
+.hz-day .btn.btn-link.hz-day-more {
+  grid-column: 2;
+  justify-self: end;
+  margin-block-start: calc(var(--space-4) * -1);
+  margin-inline-end: var(--space-4);
+  padding: 0;
+  color: var(--textSecondary);
+}
+.hz-day .btn.btn-link.hz-day-more:hover:not(:disabled, [aria-disabled="true"]) {
+  color: var(--textPrimary);
 }
 
-/* With no timed meeting the panel's own words stand in the foot, flat. */
-.hz-foot > .rail-schedule {
+.hz-day-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.btn.btn-link.hz-day-asline {
+  align-self: start;
+  padding: 0;
+}
+.hz-foot .rail-schedule {
+  --padPanel: 0;
   border: 0;
   background: none;
   box-shadow: none;
 }
 
+/* Under the greeting, the meeting about to start; only the narrow card needs
+   it, since its meetings list sits at the far end of the card. */
+.hz-cue {
+  display: none;
+  margin: var(--space-2) 0 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
+}
+.hz-cue .btn.btn-link.hz-cue-prep {
+  block-size: auto;
+  padding: 0;
+  vertical-align: baseline;
+}
+/* The breakpoint the meetings list follows; DaySchedule reads --hz-day-form. */
+@container hz-card (max-width: 52rem) {
+  .hz-foot {
+    --hz-day-form: list;
+  }
+  .hz-cue {
+    display: block;
+  }
+}
+
 /* ── Open deals ───────────────────────────────────────────────────────────── */
-.hz-deals {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.hz-deals-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
+/* A card keeps a board card's width, so two deals do not stretch into banners. */
 .hz-deals-row {
   position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(11rem, 1fr);
+  grid-auto-columns: minmax(12rem, 18rem);
   gap: var(--gapCards);
   margin: 0;
   padding: 0;
@@ -598,7 +717,11 @@
   display: none;
 }
 .hz-deals-row .deal-card .deal-value {
-  font: var(--fontHeadingLarge);
+  font: var(--fontPlateFigure);
+}
+/* A deal with no close date says nothing there rather than "no close date". */
+.hz-deals-row .hz-deal-undated .deal-closes {
+  display: none;
 }
 .hz-deals-row .deal-card .deal-standing {
   flex-direction: column;
@@ -638,150 +761,143 @@
   color: var(--warningText);
 }
 
-/* ── Narrower widths ──────────────────────────────────────────────────────── */
-@media (max-width: 1000px) {
-  .card.hz-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: var(--space-6); /* ds:ignore hero inset, tablet */
+/* On a wide card the panel is the work's counterweight: an inner panel in the
+   agent's tint from the greeting to the Next line, its parts one centred column. */
+@container hz-card (width > 52rem) {
+  /* The title holds the panel's top; the dial and its facts share the rest. */
+  .hz-side {
+    --dialSize: 11rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-6) var(--space-5);
+    border: 1px solid var(--groundEdge);
+    border-radius: var(--r-md);
+    background: var(--aiLight);
+    text-align: center;
   }
-  .hz-orb {
-    inline-size: 8rem;
+  .hz-side .hz-dial {
+    margin-block-start: auto;
   }
-  .hz-orb .hz-core {
-    --coreSize: 5.5rem;
-    --coreGlass: 4.5rem;
+  .hz-side-read {
+    flex: none;
+    align-items: center;
+    gap: var(--space-5);
+    margin-block-end: auto;
   }
-  .hz-day {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+  .hz-side-facts {
+    align-items: center;
+    gap: var(--space-2);
+  }
+  /* One centred row keeps each kind beside its count. */
+  .hz-split {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-4);
+  }
+  .hz-split > li {
+    display: inline-flex;
+    gap: var(--space-1);
+  }
+  .btn.btn-link.hz-door,
+  .hz-changed {
+    align-self: center;
+  }
+  /* An empty ring has nothing to show, so the dial steps back. */
+  .hz-side[data-empty] {
+    --dialSize: 7rem;
   }
 }
-@media (max-width: 640px) {
-  .card.hz-card {
+/* A wide panel carries a larger dial, so the ring keeps its share of it. */
+@container hz-card (width > 90rem) {
+  .hz-side:not([data-empty]) {
+    --dialSize: 13rem;
+  }
+}
+
+/* The card's own width decides its layout, not the window's. */
+@container hz-card (max-width: 52rem) {
+  .hz-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
+      "greet"
+      "focus"
       "side"
-      "main"
       "foot";
-    padding: var(--space-5); /* ds:ignore hero inset, phone */
+    grid-template-rows: none;
+    gap: var(--space-4);
+    padding: var(
+      --space-6
+    ); /* ds:ignore the Home hero's inset on a narrower card */
   }
-  /* The orb beside its two lines of figures, not over them. */
+  /* The rail closes the card as a band: the dial, and beside it the title
+     over the count, the kinds and the door, all from one edge. */
   .hz-side {
+    --dialSize: 4.5rem;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
-    column-gap: var(--space-4);
-    justify-items: start;
-    padding: 0;
-    text-align: start;
+    grid-template-columns: var(--dialSize) minmax(0, 1fr);
+    grid-template-areas:
+      "dial title"
+      "dial read";
+    align-items: start;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4) 0 0;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--borderSubtle);
   }
-  .hz-orb {
-    grid-row: 1 / 3;
-    inline-size: 6rem;
-    margin: 0;
+  .hz-side[data-empty] {
+    --dialSize: 3rem;
   }
-  .hz-figure {
-    align-self: end;
+  .hz-side-title {
+    grid-area: title;
   }
-  .hz-split {
-    align-self: start;
+  .hz-dial {
+    grid-area: dial;
   }
-  .hz-orb .hz-core {
-    --coreSize: 4rem;
-    --coreGlass: 3.25rem;
+  .hz-side-read {
+    grid-area: read;
+    gap: var(--space-3);
+    max-inline-size: 18rem;
   }
   .hz-main .brief-triage-lead p.worklist-row-title,
   .hz-main .brief-triage-title,
-  .hz-main .brief-triage-title > .heading {
-    font: var(--fontDisplayMedium);
-  }
-  .hz-main .brief-triage-lead .btn.btn-link.brief-triage-then {
+  .hz-main .brief-triage-title > .heading,
+  .hz-main .brief-caughtup > .heading {
     font: var(--fontHeadingXLarge);
   }
   .hz-main .brief-triage-lead-long p.worklist-row-title,
   .hz-main .brief-triage-lead-long .brief-triage-title,
   .hz-main .brief-triage-lead-long .brief-triage-title > .heading {
-    font: var(--fontHeadingXLarge);
-  }
-  .hz-main
-    .brief-triage-lead.brief-triage-lead-long
-    .btn.btn-link.brief-triage-then {
     font: var(--fontHeadingLarge);
   }
-  /* The line keeps its real scale and scrolls; mask its cut edges. */
-  .hz-day-scroll {
-    mask-image: linear-gradient(
-      90deg,
-      transparent,
-      currentColor 1rem,
-      currentColor calc(100% - 1.5rem),
-      transparent
-    );
+  .hz-main .brief-lead-pending-shapes {
+    --leadHeadlineLine: 1.75rem;
   }
-  .hz-deals-row {
-    grid-auto-columns: 82%;
-  }
-  /* The orb, the greeting and the count share the card's first rows, so the
-     task starts high. The count is the way to the rest, so the link goes. */
-  .card.hz-card {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "orb greet"
-      "orb figure"
-      "focus focus"
-      "foot foot";
-    row-gap: 0;
-  }
-  .hz-main,
-  .hz-side {
-    display: contents;
-  }
-  .hz-orb {
-    grid-area: orb;
-    align-self: center;
-  }
-  .hz-greet {
-    grid-area: greet;
-    align-self: end;
+}
+@container hz-card (max-width: 34rem) {
+  .hz-body {
+    padding: var(--space-5); /* ds:ignore the Home hero's inset on a phone */
   }
   .hz-main .glance-greeting {
     font: var(--fontHeadingMedium);
     font-weight: var(--fontWeightRegular);
   }
-  .hz-side .hz-figure {
-    grid-area: figure;
-    align-self: start;
-    margin-block-start: var(--space-1);
+  .hz-main .brief-triage-lead {
+    --headlineLines: 2;
   }
-  /* The ring already draws the split; the Worklist names it in full. */
-  .hz-split {
-    display: none;
+  /* The answer takes the whole line on a phone, as the card's verbs do. */
+  .hz-main .brief-lead-pending-verbs > :first-child {
+    max-inline-size: none;
   }
-  /* The count in the card opens the Worklist, so the head keeps one row: the
-     dial at its start and Add task at its end. */
-  .hz-head > .record-details-toggle {
-    display: none;
+  .hz-main .brief-triage-lead .worklist-row-acts {
+    flex-wrap: wrap;
   }
-  .hz-head > .brief-dials {
-    margin-inline-end: auto;
-  }
-  .hz-focus {
-    grid-area: focus;
-    margin-block-start: var(--space-5);
-  }
-  .hz-foot {
-    grid-area: foot;
-    margin-block-start: var(--space-6);
-  }
-  .hz-more {
-    display: none;
-  }
-  /* One row of verbs: Done keeps its own width beside View details. */
-  .hz-main .brief-triage-lead .worklist-row-acts::before {
-    content: none;
-  }
-  .hz-main .brief-triage-lead .worklist-row-acts > :is(.btn-primary, .btn-ai) {
-    flex-grow: 0;
+  .hz-main
+    .brief-triage-lead
+    .worklist-row-acts
+    > :is(.btn-primary, .btn-ai, .worklist-answer) {
+    flex: 1 0 100%;
   }
   /* The model's reason in two lines; View details holds the rest. */
   .hz-main .brief-triage-lead .worklist-row-ask {
@@ -792,15 +908,22 @@
     overflow: hidden;
   }
 }
-/* The way to the rest of the day, read after the task's own buttons. */
-.hz-more {
-  margin-block-start: var(--space-4);
-}
 
-/* The count is a link drawn as text, so a thumb still gets the floor every
-   Button gets from base.css under a coarse pointer. */
-@media (pointer: coarse) {
-  .hz-side .btn.btn-link.hz-figure {
-    min-block-size: max(var(--controlHeight), 44px);
+@media (max-width: 640px) {
+  /* As the board swipes on a phone: the next card peeks, and no bar. */
+  .hz-deals-row {
+    grid-auto-columns: 82%;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .hz-deals-row::-webkit-scrollbar {
+    display: none;
+  }
+  /* The head keeps one row: the dial at its start and Add task at its end. */
+  .hz-head > .brief-dials {
+    margin-inline-end: auto;
+  }
+  .hz-head > .glance-facts {
+    flex-basis: 100%;
   }
 }

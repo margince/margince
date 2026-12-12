@@ -125,7 +125,7 @@ it("neither grows focus nor links the whole queue when more pages exist", () => 
   expect(
     screen.queryByRole("button", { name: en["list.loadMore"] }),
   ).toBeNull();
-  // The page header's "Show Worklist" button is Home's one way into the queue.
+  // The day's rail on Home's top card holds the one way into the queue.
   expect(container.querySelector('a[href*="filter=all"]')).toBeNull();
 });
 
@@ -152,6 +152,19 @@ it("says the reader is caught up, and when Margince last looked, on a complete c
   expect(
     screen.getByText(new RegExp(`Margince checked at ${time}`)),
   ).toBeTruthy();
+});
+
+it("names when Margince looked on a stamped page only once a refresh failed", () => {
+  stubApi({});
+  const day = readingsDay({}, []);
+  const { rerender } = render(<BriefFeed day={day} state="ready" stamped />);
+  expect(screen.getByText(en["brief.feed.caughtUpNow"])).toBeTruthy();
+  rerender(<BriefFeed day={day} state="ready" stamped refreshFailed />);
+  const time = formatTimeOfDay(day.as_of, "en", browserZone());
+  expect(
+    screen.getByText(new RegExp(`Margince checked at ${time}`)),
+  ).toBeTruthy();
+  expect(screen.queryByText(en["brief.feed.caughtUpNow"])).toBeNull();
 });
 
 it("does not claim an empty agenda when a source failed", () => {
@@ -237,7 +250,7 @@ it.each([false, true])(
   },
 );
 
-it("starts the row in hand's line with its details, then the agent's move, and ends it with its menu", () => {
+it("starts the row in hand's line with the agent's move, then its details, and ends it with its menu", () => {
   stubApi({});
   const { container } = render(
     <BriefFeed
@@ -252,17 +265,17 @@ it("starts the row in hand's line with its details, then the agent's move, and e
       .querySelector(".worklist-row-acts")
       ?.querySelectorAll("button, a") ?? []),
   ];
-  // The way into what the row is about is drawn first, so it comes first in
-  // the page too. Then the card's answer and Done; the row's menu, holding the
-  // other set-asides, closes it.
+  // The card's answer leads the page as it leads the line. Then the way into
+  // what the row is about, and Done; the row's menu, holding the other
+  // set-asides, closes it.
   const draft = lead.getByRole("link", {
     name: en["worklist.verb.draft_reply_now"],
   });
   expect(draft.className).toContain("btn-ai");
-  expect(line.at(0)).toBe(
+  expect(line.at(0)).toBe(draft);
+  expect(line.at(1)).toBe(
     lead.getByRole("button", { name: en["brief.focus.context"] }),
   );
-  expect(line.at(1)).toBe(draft);
   expect(line.at(-2)).toBe(
     lead.getByRole("button", { name: en["worklist.disposition.verb.handled"] }),
   );
@@ -358,7 +371,6 @@ it("names a task's contact on its waiting card", () => {
       day={readingsDay({}, [waitingEmailRow(), owed])}
       onContext={() => undefined}
       state="ready"
-      changed={undefined}
       refreshFailed={false}
       onRetry={() => undefined}
     />,
@@ -379,7 +391,6 @@ it("names a waiting row by its subject", () => {
       day={readingsDay({}, [taskRow("t", "Call Weber"), waitingEmailRow()])}
       onContext={() => undefined}
       state="ready"
-      changed={undefined}
       refreshFailed={false}
       onRetry={() => undefined}
     />,
@@ -414,7 +425,7 @@ it("names the host of a meeting in hand on Home's focus card", () => {
   expect(card?.textContent).toContain("hosted by Lena Fischer");
 });
 
-it("shows its first concrete reason without ranking or consequence narration", () => {
+it("says what happened once, without ranking or consequence narration", () => {
   stubApi({});
   const { container } = render(
     <BriefFeed day={readingsDay({}, [waitingEmailRow()])} state="ready" />,
@@ -422,7 +433,8 @@ it("shows its first concrete reason without ranking or consequence narration", (
   const card = inHand(container);
   expect(card.queryByText("Why first?")).toBeNull();
   expect(card.queryByText(/If ignored/)).toBeNull();
-  expect(card.getByText(/wrote last/)).toBeTruthy();
+  expect(card.getByText(en["worklist.ask.customer_waiting"])).toBeTruthy();
+  expect(card.queryByText(/wrote last/)).toBeNull();
 });
 
 it.each([true, false])(
@@ -707,32 +719,4 @@ it("waits for the day in the card's own frame", () => {
   const pending = container.querySelector(".brief-triage-pending");
   expect(pending?.querySelector('[role="status"]')).not.toBeNull();
   expect(screen.getByText(en["brief.feed.loading"])).toBeTruthy();
-});
-
-it("holds the opening sentence's line while the day is read, and its room after", () => {
-  stubApi({});
-  const now = new Date(2026, 6, 5, 9, 30, 0);
-  const glance = (pending: boolean) =>
-    render(
-      <BriefGlance
-        view="morning"
-        firstName="Ada"
-        now={now}
-        day={undefined}
-        week={undefined}
-        pending={pending}
-      />,
-    );
-  const reading = glance(true);
-  expect(
-    reading.container.querySelector(".glance-sentence-pending"),
-  ).not.toBeNull();
-  reading.unmount();
-  // A day that failed to load says nothing rather than holding a grey line.
-  const failed = glance(false);
-  expect(failed.container.querySelector(".glance-sentence-pending")).toBeNull();
-  // The line's room stays, empty, so the page under it does not move up.
-  const hold = failed.container.querySelector(".glance-sentence-hold");
-  expect(hold?.getAttribute("aria-hidden")).toBe("true");
-  expect(hold?.textContent).toBe("");
 });

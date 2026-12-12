@@ -37,9 +37,6 @@
   color: var(--accentText);
   text-align: center;
 }
-.brief-first-queue {
-  margin-inline-start: auto;
-}
 .brief-triage {
   display: flex;
   flex-direction: column;
@@ -237,13 +234,6 @@
   order: 3;
   margin: 0;
 }
-.brief-triage-facts {
-  order: 3;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-}
 .brief-triage-lead .worklist-row-context,
 .brief-triage-lead .worklist-row-detail,
 .brief-triage-lead .worklist-row-sample,
@@ -290,19 +280,6 @@
   order: 2;
   font: var(--fontBodyLarge);
   color: var(--textPrimary);
-}
-/* Details first, alone at the start, the way into more; the answer last. */
-.brief-triage-lead .brief-triage-details {
-  order: -1;
-  margin-inline-end: auto;
-  color: var(--accentText);
-}
-.brief-triage-lead .worklist-row-acts > .btn-primary,
-.brief-triage-lead .worklist-row-acts > .btn-ai {
-  order: 1;
-}
-.brief-triage-lead .worklist-row-acts > .overflow-menu {
-  order: 2;
 }
 /* The chips already say whose it is, when it is due and that it is late, so
    the rank, the kind, and the captions saying so draw nothing. */
@@ -432,19 +409,11 @@
   .brief-triage-lead {
     padding-inline-end: var(--space-4);
   }
-  /* Two lines on purpose: the ways in above, the answer and the menu below,
-     so a verb never wraps alone onto a line of its own. */
-  .brief-triage-lead
-    .worklist-row-acts:has(
-      > :not(.btn-primary, .btn-ai, .overflow-menu)
-    )::before {
-    content: "";
-    order: 1;
-    flex-basis: 100%;
-  }
+  /* The answer takes a line of its own, so no verb wraps alone onto one. */
   .brief-triage-lead .worklist-row-acts > .btn-primary,
-  .brief-triage-lead .worklist-row-acts > .btn-ai {
-    flex-grow: 1;
+  .brief-triage-lead .worklist-row-acts > .btn-ai,
+  .brief-triage-lead .worklist-row-acts > .worklist-answer {
+    flex: 1 0 100%;
   }
 }
 
@@ -557,29 +526,15 @@
 }
 
 /* ── Done for you ──────────────────────────────────────────────────────────── */
-/* Under the deals it reads as a list, not a band of cards: a plain head like
-   the deals', then one hairline row per deal. */
-.brief-morning .brief-done-band {
-  align-items: baseline;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.brief-morning .brief-done-band > .t-eyebrow.brief-section-label {
-  font: var(--fontHeadingSmall);
-  color: var(--textPrimary);
-}
-.brief-morning .brief-done-band > .brief-first-count {
-  color: var(--textSecondary);
-}
+/* In its card it reads as a list, not a band of cards: one hairline row per
+   deal, ruled as the card's other rows are. */
 .brief-morning .brief-done-deals {
   gap: 0;
-  border-block-start: 1px solid var(--borderSubtle);
 }
 .brief-morning .card.brief-done-deal {
   padding: var(--space-3) 0; /* ds:ignore a hairline row, flush with the head */
   border: 0;
-  border-block-end: 1px solid var(--borderSubtle);
+  border-block-start: 1px solid var(--borderSubtle);
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -587,4 +542,27 @@
 .brief-morning .brief-done-name {
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
+}
+
+/* Home's wait in the card in hand's own shapes. */
+.brief-lead-pending-shapes {
+  --leadHeadlineLine: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.brief-lead-pending-head,
+.brief-lead-pending-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.brief-lead-pending-head {
+  flex-direction: column;
+}
+.brief-lead-pending-row {
+  flex-wrap: wrap;
+}
+/* The answer's place, as wide as its label on a wide card. */
+.brief-lead-pending-verbs > :first-child {
+  max-inline-size: 9rem;
 }

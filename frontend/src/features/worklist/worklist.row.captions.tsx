@@ -3,16 +3,22 @@
 
 import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
+import { useT } from "../../i18n";
 import { useRecordHref } from "../../lib/recordhref";
+import { useViewerZone } from "../../lib/viewerzone";
+import { askSentence, saysOpen } from "../../lib/worklistask";
 import {
   briefSubjectLabel,
   contactHref,
   employerOf,
   subjectHref,
 } from "../../lib/worklistcopy";
+import { cardLine, useHappenedClock } from "../../lib/worklisthappened";
 import type { HeldTouch } from "./worklist.lasttouch";
 import type { WorklistItem } from "./worklist.queries";
+import { RowProposal } from "./worklist.row.answer";
 import type { RowReadings } from "./worklist.row.compact";
+import { VerdictReason } from "./worklist.verdict";
 
 // The frame already carries the date; the row retains its evidence and figures.
 export function shapedReadings(
@@ -150,6 +156,74 @@ export function RowCaptions({
           ))}
         </p>
       )}
+    </>
+  );
+}
+
+// The card is read on its own, so it says what happened and what to do about
+// it. A queue row leaves that to the details its reader opens.
+export function useAskLine(item: WorklistItem, framed: boolean): string | null {
+  const t = useT();
+  const clock = useHappenedClock();
+  if (!framed) return null;
+  // A saved assessment names the concrete fact, so it is the card's reason.
+  if (item.verdict) return item.verdict.line;
+  // A reminder Margince cannot check says so in place of its event. A row
+  // asking whether it may be done has its question below, not the stock ask.
+  const event = item.request_check ? null : cardLine(item, t, clock);
+  return event ?? (saysOpen(item) ? askSentence(item, t) : null);
+}
+
+export function cardTold(
+  framed: boolean,
+  reason: ReactNode,
+  line: string | null,
+): boolean {
+  return framed && (reason === undefined ? line !== null : Boolean(reason));
+}
+
+/** A reason as the row may say it, and whether it says the row is read-only. */
+export type RowReason = Readonly<{ text: string; readOnly: boolean }>;
+
+// The row says its one current reason; the rest are facts its Details lists.
+// A card that told its event still says it may only be read, since the event
+// does not say why no verb is drawn.
+export function saidReason(
+  reasons: readonly RowReason[],
+  told: boolean,
+  shown: readonly (string | undefined)[],
+): string[] {
+  const sayable = reasons.filter((reason) => !told || reason.readOnly);
+  return [...new Set(sayable.map((reason) => reason.text))]
+    .filter((text) => !shown.includes(text))
+    .slice(0, 1);
+}
+
+// A null reason is the card withholding its stock line.
+export function RowAsk({
+  item,
+  framed,
+  line,
+  reason,
+}: Readonly<{
+  item: WorklistItem;
+  framed: boolean;
+  line: string | null;
+  reason?: ReactNode;
+}>) {
+  const zone = useViewerZone();
+  if (!framed) return null;
+  const verdict = item.verdict;
+  return (
+    <>
+      {reason !== undefined ? (
+        reason
+      ) : verdict && line === verdict.line ? (
+        <VerdictReason verdict={verdict} zone={zone} />
+      ) : (
+        line && <p className="t-body worklist-row-ask">{line}</p>
+      )}
+      <RowProposal item={item} />
     </>
   );
 }

@@ -66,7 +66,7 @@ it("shows payment totals and opens the invoice list with a route to company fina
   expect(within(drawer).getByRole("link", { name: "Acme" })).toBeTruthy();
 });
 
-it("keeps currency totals separate and calls a confirmed empty ledger quiet", async () => {
+it("keeps currency totals separate and draws nothing for a settled ledger with nothing overdue", async () => {
   servePayments(
     customerPayments({
       totals: [
@@ -89,8 +89,28 @@ it("keeps currency totals separate and calls a confirmed empty ledger quiet", as
       data: [],
     }),
   );
+  const { container, client } = render(<CustomerPaymentsCard />);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(container.textContent).toBe("");
+});
+
+it("keeps the card while a stale ledger's zero is not yet true", async () => {
+  servePayments(
+    customerPayments({
+      state: "stale",
+      invoice_count: 0,
+      company_count: 0,
+      totals: [],
+      customers: [],
+      data: [],
+    }),
+  );
   render(<CustomerPaymentsCard />);
-  expect(await screen.findByText(en["payments.none"])).toBeTruthy();
+  expect(await screen.findByText(en["payments.stale"])).toBeTruthy();
+  expect(screen.getByText(en["payments.none"])).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: en["payments.viewInvoices"] }),
+  ).toBeNull();
 });
 
 it("labels first sync and failed sync without inventing a zero", async () => {

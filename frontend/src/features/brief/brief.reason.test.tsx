@@ -12,6 +12,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { Triage } from "./brief.focus";
+import { quotesTitle } from "./brief.reason";
 
 afterEach(cleanup);
 
@@ -86,4 +87,22 @@ it("a card off Home keeps its own line and asks the model nothing", async () => 
   await screen.findByRole("article");
   expect(screen.queryByText(fact.text, { exact: false })).toBeNull();
   expect(asked).toEqual([]);
+});
+
+// A stock line is withheld only where it quotes a task's name, so a line that
+// quotes something else beside the name keeps its context.
+it("withholds a line only where it sets a task's name in quote marks", () => {
+  const title = "Call the buyer";
+  expect(quotesTitle("Follow-up to “Call the buyer”", title)).toBe(true);
+  expect(quotesTitle('Reminder: "Call the buyer".', title)).toBe(true);
+  expect(quotesTitle("Nachfass zu „Call the buyer“", title)).toBe(true);
+  expect(
+    quotesTitle(
+      "Call the buyer about “renewal” before Friday because pricing expires.",
+      title,
+    ),
+  ).toBe(false);
+  expect(quotesTitle("“Call the buyer back today”, she wrote.", title)).toBe(
+    false,
+  );
 });

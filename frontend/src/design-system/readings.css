@@ -86,7 +86,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 6px 12px;
+  --chipPadBlock: 6px;
+  padding: var(--chipPadBlock) 12px;
   border: 1px solid var(--borderSubtle);
   border-radius: var(--r-full);
   background: var(--bgField);
@@ -113,22 +114,54 @@
  * shared class would tie the two vocabularies together at the first restyle of
  * either. */
 .chip-dense {
+  --chipPadBlock: 0px;
   min-block-size: 20px;
-  padding: 0 8px;
+  padding: var(--chipPadBlock) 8px;
 }
-/* A record's mark leads the chip, flush with its rounded start edge. */
+/* A record's mark leads the chip at one inset on its top, bottom and start,
+   sized to the padding box less that inset so it never grows the chip. */
+@property --chipLine {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 20px;
+}
 .chip-lead {
-  padding-inline-start: 2px;
+  /* Registered, so 1lh resolves to the chip's line here, not the mark's. */
+  --chipLine: 1lh;
+  --chipInset: 2px;
+  /* 18px is a dense chip's 20px floor less its border. */
+  --chipBox: max(var(--chipLine) + 2 * var(--chipPadBlock), 18px);
+  --chipMark: calc(var(--chipBox) - 2 * var(--chipInset));
+  --chipMarkRadius: calc(var(--chipMark) / 2);
+  padding-inline-start: var(--chipInset);
 }
-.chip-dense.chip-lead {
-  padding-inline-start: 0;
+/* A quarter of the side, avatar.css's company corner: a chip cannot read the
+   radius of the mark inside it. */
+.chip-lead:has(> .chip-mark > .avatar[data-shape="square"]) {
+  --chipMarkRadius: calc(var(--chipMark) / 4);
+}
+/* The start corners run parallel to the mark, so a company's square leads a
+   squarer chip than a contact's disc and no corner meets the edge. The pill is
+   half the chip's height: beside 9999px, a browser scales a small corner to 0. */
+.chip-lead:has(> .chip-mark > .avatar) {
+  --chipHalf: calc(var(--chipMark) / 2 + var(--chipInset) + 1px);
+  --chipStart: calc(var(--chipMarkRadius) + var(--chipInset) + 1px);
+  border-radius: var(--chipHalf); /* ds:ignore half the chip's height */
+  border-start-start-radius: var(--chipStart); /* ds:ignore follows the mark */
+  border-end-start-radius: var(--chipStart); /* ds:ignore follows the mark */
+}
+.chip-wrap.chip-lead:has(> .chip-mark > .avatar) {
+  border-start-end-radius: var(--r-sm);
+  border-end-end-radius: var(--r-sm);
 }
 .chip-mark {
   display: contents;
 }
-.chip-dense .chip-mark > .avatar {
-  inline-size: 20px;
-  block-size: 20px;
+/* The doubled class outranks the list table's 20px avatar, which sizes by row. */
+.chip.chip-lead > .chip-mark > .avatar {
+  inline-size: var(--chipMark);
+  block-size: var(--chipMark);
+  margin-block: calc(var(--chipInset) - var(--chipPadBlock));
 }
 /* wrap: a name read whole breaks inside its container, at `.badge-wrap`'s box
    radius so a second line keeps its end letters clear of the curve. */
@@ -374,7 +407,7 @@ button.chip:disabled {
 }
 
 /* A logo in place of the glyph, at the glyph's size and inset; only an
- * avatar sits flush with the rounded edge. */
+ * avatar fills the line at the mark's inset. */
 .chip .provider-mark {
   --providerMarkSize: 14px;
 }

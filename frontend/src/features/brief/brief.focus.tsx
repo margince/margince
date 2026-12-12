@@ -5,7 +5,7 @@
 // The panel's head, states and foot are in brief.feed.tsx.
 
 import { ArrowRight } from "lucide-react";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { TaskMeta } from "../../components/taskmeta";
 import {
   TaskNextStepsPending,
@@ -19,6 +19,7 @@ import { useActivity } from "../../lib/activityread";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
 import { taskTypeOf } from "../../lib/tasktype";
+import { useFoldedViewport } from "../../lib/viewport";
 import { briefContextTitle } from "../../lib/worklistcopy";
 import { emailNamesRow } from "../../lib/worklistemailrow";
 import type { WorklistItem } from "../worklist/worklist.queries";
@@ -48,7 +49,7 @@ export function Triage({
   onChoose: (item: WorklistItem) => void;
   onOpenEmail: (id: string) => void;
   onContext?: (item: WorklistItem) => void;
-  /** Draws the card in hand alone; its "then …" link walks the rest. */
+  /** Draws the card in hand alone; its "Next" line walks the rest. */
   leadOnly?: boolean;
 }>) {
   const t = useT();
@@ -84,10 +85,15 @@ export function Triage({
   // Until the task and its contact are read, Done's weight is a guess, so its
   // place is held rather than drawn filled and then quieted.
   const weighing = taskPending || step.pending;
-  const reason = useLeadReason(lead.id, leadOnly && isTask);
+  const name = taskName(lead, viewer, t, locale);
+  const reason = useLeadReason(
+    lead,
+    leadOnly,
+    rows.map((row) => taskName(row, viewer, t, locale)),
+  );
   // Next steps past a task without answering it; past the last it wraps.
-  // On Home it names the task it moves to, as the title's second clause.
-  const next = rows.length > 1 ? rows[(at + 1) % rows.length] : undefined;
+  const nextAt = (at + 1) % rows.length;
+  const next = rows.length > 1 ? rows[nextAt] : undefined;
   const nextLink = next && (
     <NextLink
       next={next}
@@ -102,12 +108,14 @@ export function Triage({
   const details = onContext && (
     <Button
       variant="ghost"
+      action="viewDetails"
       className="brief-triage-details"
       onClick={() => onContext(lead)}
     >
       {t("brief.focus.context")}
     </Button>
   );
+  const placed = useDetailsPlace(details, step.others);
   // The type's step stands beside Done: it is the task's next step.
   const cardVerbs =
     task || taskPending ? (
@@ -120,8 +128,7 @@ export function Triage({
   // With no line of its own from the producer, the row's ask is its line.
   const told = Boolean(briefContextTitle(lead) || lead.detail);
   // A headline past a short sentence steps down a size, so it stays a headline.
-  const longName =
-    leadOnly && taskName(lead, viewer, t, locale).length > LONG_NAME;
+  const longName = leadOnly && name.length > LONG_NAME;
   const inbox = lead.email_summary?.display_status;
   // The chips are read after the name, so they follow it in the page too. They
   // sit in the head after a message's own title, or else under the row's title.
@@ -130,9 +137,9 @@ export function Triage({
       {emailNamesRow(lead) && (
         <div className="brief-triage-title">
           <Heading size="small" as="h3">
-            {taskName(lead, viewer, t, locale)}
+            {name}
           </Heading>
-          {nextLink}
+          {!leadOnly && nextLink}
         </div>
       )}
       <TaskMeta
@@ -140,12 +147,9 @@ export function Triage({
         link={listed}
         taskType={task && taskTypeOf(task)}
         calm={leadOnly}
+        headline={name}
+        visibility={inbox && t(`visibility.${inbox}`)}
       />
-      {inbox && (
-        <p className="t-caption brief-triage-facts">
-          {t(`visibility.${inbox}`)}
-        </p>
-      )}
     </div>
   );
   // Every row of the day is a card in the server's order, and the one in hand
@@ -177,11 +181,13 @@ export function Triage({
                           new Map([["filter", lead.category]]),
                         )
                       }
-                      context={details}
+                      context={placed.context}
                       verbs={cardVerbs}
                       reason={reason}
-                      menu={step.others}
-                      titleEnd={emailNamesRow(lead) ? undefined : nextLink}
+                      menu={placed.menu}
+                      titleEnd={
+                        emailNamesRow(lead) || leadOnly ? undefined : nextLink
+                      }
                       titleMarks={!leadOnly}
                       underTitle={emailNamesRow(lead) ? undefined : head}
                       quiet={step.fills}
@@ -190,6 +196,7 @@ export function Triage({
                       // here and where it stands in the day, each once.
                       framed
                     />
+                    {leadOnly && nextLink}
                   </div>
                 </Card>
               </OneRowWrite>
@@ -208,6 +215,21 @@ export function Triage({
       )}
     </ol>
   );
+}
+
+// On a phone the line keeps the answer and Done; the details wait in the menu.
+function useDetailsPlace(details: ReactNode, others: ReactNode) {
+  const folded = useFoldedViewport();
+  if (!details || !folded) return { context: details, menu: others };
+  return {
+    context: undefined,
+    menu: (
+      <>
+        {details}
+        {others}
+      </>
+    ),
+  };
 }
 
 /** A card waiting behind the one in hand, with Done on its tick where offered. */
@@ -239,31 +261,31 @@ function LeadTick({ item }: Readonly<{ item: WorklistItem }>) {
   return <TaskTick item={item} rowDone={useRowDone(item)} />;
 }
 
-/** Next past the card in hand; on Home, the title's "then …" clause. */
+// The day's panel holds the card's place, so the line names only the next task.
 function NextLink({
   next,
   leadOnly,
   onPress,
-}: Readonly<{ next: WorklistItem; leadOnly: boolean; onPress: () => void }>) {
+}: Readonly<{
+  next: WorklistItem;
+  leadOnly: boolean;
+  onPress: () => void;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const viewer = useMe(false).data?.user;
+  const task = taskName(next, viewer, t, locale);
   return (
     <Button
       variant="link"
       align={leadOnly ? "start" : undefined}
       className={
-        leadOnly ? "brief-triage-next brief-triage-then" : "brief-triage-next"
+        leadOnly ? "brief-triage-next brief-triage-upnext" : "brief-triage-next"
       }
       onClick={onPress}
     >
-      {leadOnly ? (
-        t("brief.focus.then", { task: taskName(next, viewer, t, locale) })
-      ) : (
-        <>
-          {t("brief.focus.next")} <ArrowRight aria-hidden />
-        </>
-      )}
+      {leadOnly ? t("brief.focus.upNext", { task }) : t("brief.focus.next")}{" "}
+      <ArrowRight aria-hidden />
     </Button>
   );
 }

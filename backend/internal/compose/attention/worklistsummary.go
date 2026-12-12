@@ -122,7 +122,7 @@ func semanticLevelOf(row ranked) int {
 // has waited, and counting it as urgent would put it in a sentence a rep reads
 // as their morning.
 //
-// Held by TestTheBucketsPartitionTheDay.
+// Held by TestTheBucketsPartitionTheDay; bucketcases.json holds pressureOf to it.
 func bucketOf(row ranked, level int, buckets *crmcontracts.WorklistBuckets) {
 	if destinationOf(row) != destinationToday {
 		buckets.Review++

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { taskRow } from "../../testing/brief.fixtures";
 import {
   jsonResponse,
   StoryProviders,
@@ -10,7 +11,7 @@ import {
 import { useLeadReason } from "./brief.reason";
 
 function LeadReason({ taskId }: Readonly<{ taskId: string }>) {
-  return <>{useLeadReason(taskId, true)}</>;
+  return <>{useLeadReason(taskRow(taskId, "Send the comparison"), true, [])}</>;
 }
 
 const said = (text: string, nature: string) => ({

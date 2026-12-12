@@ -207,9 +207,22 @@ describe("the schedule panel", () => {
       meetingRow("m1", false),
       meetingRow("m2", true),
     ]);
-    draw(<SchedulePanel day={day} state="ready" />);
+    draw(<SchedulePanel day={day} state="ready" now={EARLY} />);
 
     expect(screen.getAllByText(en["worklist.needsPrep"])).toHaveLength(1);
+  });
+
+  it("drops the readiness of a meeting that has started", () => {
+    const day = readingsDay({}, [meetingRow("m1", false)]);
+    draw(
+      <SchedulePanel
+        day={day}
+        state="ready"
+        now={Date.parse("2026-09-03T10:00:00Z")}
+      />,
+    );
+
+    expect(screen.queryByText(en["worklist.needsPrep"])).toBeNull();
   });
 
   // The panel is a list of TIMES. Without them it is the meetings count from

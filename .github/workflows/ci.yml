@@ -226,6 +226,7 @@ jobs:
               - 'backend/internal/compose/approvalpreviewcoverage.go'
               - 'backend/internal/compose/approvalpreviewevidence.go'
               - 'backend/internal/compose/lifecyclereview/latest.go'
+              - 'backend/internal/compose/attention/testdata/bucketcases.json'
               - 'backend/internal/compose/contact360/testdata/**'
               - 'backend/internal/modules/activities/testdata/replysubjects.txt'
               - 'backend/internal/modules/ai/callsentinels.go'

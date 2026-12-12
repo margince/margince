@@ -16,6 +16,7 @@ import {
   SquareCheck,
   TrendingDown,
   UserPlus,
+  Users,
 } from "lucide-react";
 import { Badge } from "../design-system/atoms";
 import { type AvatarKind, avatarKindOf } from "../design-system/avatarfallback";
@@ -27,7 +28,7 @@ import type { MessageKey } from "../i18n/en";
 import { changeBadge } from "../lib/calendarchange";
 import { useCompanyZone } from "../lib/companyzone";
 import { valueFor } from "../lib/labelfor";
-import { isTaskType, type TaskType } from "../lib/tasktype";
+import { isTaskType, type TaskType, taskTypeLabel } from "../lib/tasktype";
 import { useViewerZone } from "../lib/viewerzone";
 import {
   briefSubjectLabel,
@@ -53,13 +54,18 @@ export function TaskMeta({
   link,
   taskType,
   calm = false,
+  headline,
+  visibility,
 }: Readonly<{
   item: WorklistItem;
   link?: (href: string) => string;
   /** The task's type from its own read, over the one the row carries. */
   taskType?: TaskType;
-  /** Under a headline the due day is read as a fact, so it takes no alarm. */
+  /** Under a headline a due day is read as a fact; only lateness keeps its alarm. */
   calm?: boolean;
+  /** The name set as a headline over the chips, whose verb the kind need not repeat. */
+  headline?: string;
+  visibility?: string;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -77,21 +83,37 @@ export function TaskMeta({
   // The open card's title already carries the late badge.
   const status = statusOf(item, link !== undefined);
   const type = taskType ?? sentType(item);
+  const kind = type
+    ? t(taskTypeLabel(type))
+    : (conditionOf(item, t) ?? t(kindKey(item)));
+  const tone = calm && item.overdue !== true ? "default" : dueTone(item);
+  const said = headline !== undefined && opensWith(headline, kind);
   return (
     <span className="task-meta">
-      {when && (
-        <Badge tone={calm ? "default" : dueTone(item)} icon={CalendarDays}>
-          {when}
-        </Badge>
-      )}
-      {type ? (
-        <TaskTypeChip type={type} />
-      ) : (
-        <Chip dense icon={kindIcon(item)}>
-          {conditionOf(item, t) ?? t(kindKey(item))}
+      {when &&
+        (tone === "default" ? (
+          <Chip dense icon={CalendarDays}>
+            {when}
+          </Chip>
+        ) : (
+          <Badge tone={tone} icon={CalendarDays}>
+            {when}
+          </Badge>
+        ))}
+      {!said &&
+        (type ? (
+          <TaskTypeChip type={type} />
+        ) : (
+          <Chip dense icon={kindIcon(item)}>
+            {kind}
+          </Chip>
+        ))}
+      <TaskRecords item={item} link={link} />
+      {visibility && (
+        <Chip dense icon={Users}>
+          {visibility}
         </Chip>
       )}
-      <TaskRecords item={item} link={link} />
       {status && (
         <span className="task-meta-status">
           <Badge tone={status.tone} dot>
@@ -101,6 +123,19 @@ export function TaskMeta({
       )}
     </span>
   );
+}
+
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+function opensWith(name: string, kind: string): boolean {
+  const lead = words(kind);
+  const named = words(name);
+  return lead.length > 0 && lead.every((word, index) => named[index] === word);
 }
 
 // The row's own type, where it carries one this build knows.
@@ -169,17 +204,32 @@ export function cardWhen(
   // A waiting message is dated by its arrival, as the row in the queue is.
   const arrived = emailNamesRow(item) ? item.email_summary : null;
   if (arrived) {
-    const { occurred_at: at, occurred_precision: precision } = arrived;
-    return [
-      activityDay(at, precision, locale, zone, (day, lang, read) =>
-        formatDayMonthNearYear(day, lang, read, now),
-      ),
-      activityTimeOfDay(at, precision, locale, zone),
-    ]
-      .filter(Boolean)
-      .join(", ");
+    return shortWhen(arrived, locale, zone, now);
   }
   return whenText(item, t, locale, zone, recordZone, now);
+}
+
+/** An instant as a card's chips date it, so every date on one card agrees. */
+export function shortWhen(
+  {
+    occurred_at: at,
+    occurred_precision: precision,
+  }: Pick<
+    NonNullable<WorklistItem["email_summary"]>,
+    "occurred_at" | "occurred_precision"
+  >,
+  locale: Words["locale"],
+  zone: string,
+  now: Date,
+): string {
+  return [
+    activityDay(at, precision, locale, zone, (day, lang, read) =>
+      formatDayMonthNearYear(day, lang, read, now),
+    ),
+    activityTimeOfDay(at, precision, locale, zone),
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 /** Late is danger, the day's first band a warning, anything else plain. */
@@ -207,7 +257,8 @@ function TaskRecords({
   item,
   link,
 }: Readonly<{ item: WorklistItem; link?: (href: string) => string }>) {
-  // A brief item's card is named by its record (taskName), so no chip repeats it.
+  // A brief item's card is named by its record (taskName), so no chip repeats
+  // it. A title that only mentions a record is no link to it: the chip stays.
   const headed = briefSubjectLabel(item) !== undefined;
   const named = namedOn(item).filter(
     (who, index, all) =>
