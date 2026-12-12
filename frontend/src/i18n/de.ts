@@ -27595,6 +27595,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.note.mailPartial": "Mails werden nur teilweise erfasst",
   "home.held.noChannel": "Kein erlaubter Kanal für {name}",
   "home.held.noChannelAnon": "Kein erlaubter Kanal",
+  "home.held.consentUnread": "Die Erlaubnis konnte nicht geprüft werden",
   "home.held.noConsent": "Keine Einwilligung hinterlegt",
   "home.action.call": "{name} anrufen",
   "home.action.callNobody": "Anrufen",

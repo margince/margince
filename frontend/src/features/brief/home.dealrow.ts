@@ -154,6 +154,13 @@ export function colleagueNotes(
   return notes;
 }
 
+// The row's `missing` list is read loosely: `consent_unread` arrives with the
+// contract's next revision and the list is absent on older answers.
+export function consentUnread(row: HomeDealRow): boolean {
+  const { missing } = row as { missing?: readonly string[] };
+  return missing?.includes("consent_unread") ?? false;
+}
+
 /**
  * Why the action is held, in the words that sit beside the button. A colleague
  * who is answering holds it; so does a contact with no permitted channel. A
@@ -165,6 +172,7 @@ export function heldText(
 ): string | undefined {
   const answering = row.colleague?.answering;
   if (answering) return t("home.colleague.answering", { name: answering.name });
+  if (consentUnread(row)) return t("home.held.consentUnread");
   if (!row.action) {
     const contact = row.contact;
     if (!contact || (!contact.call.permitted && !contact.email.permitted)) {
@@ -200,6 +208,12 @@ export function actionText(
 ): string | undefined {
   const { action } = row;
   if (!action) return undefined;
+  if (
+    consentUnread(row) &&
+    (action.kind === "call" || action.kind === "email")
+  ) {
+    return undefined;
+  }
   const key = ACTION_WORD[action.kind];
   if (!key) return action.label.verb;
   const name = firstName(action.label.object ?? row.contact?.name);

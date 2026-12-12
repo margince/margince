@@ -26851,6 +26851,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.note.mailPartial": "Thư chỉ được ghi nhận một phần",
   "home.held.noChannel": "Không có kênh liên lạc được phép cho {name}",
   "home.held.noChannelAnon": "Không có kênh liên lạc được phép",
+  "home.held.consentUnread": "Không kiểm tra được quyền liên hệ",
   "home.held.noConsent": "Chưa có sự đồng ý được ghi nhận",
   "home.action.call": "Gọi {name}",
   "home.action.callNobody": "Gọi",

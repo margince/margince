@@ -27089,6 +27089,7 @@ export const en = {
   "home.note.mailPartial": "Mail is captured in part",
   "home.held.noChannel": "No permitted channel for {name}",
   "home.held.noChannelAnon": "No permitted channel",
+  "home.held.consentUnread": "The permission could not be checked",
   "home.held.noConsent": "No consent on record",
   "home.action.call": "Call {name}",
   "home.action.callNobody": "Call",
