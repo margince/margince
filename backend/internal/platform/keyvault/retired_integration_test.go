@@ -193,3 +193,16 @@ func TestARefTheVaultKeepsRefusingDoesNotHoldBackTheQueue(t *testing.T) {
 		t.Error("the refused ref left the queue")
 	}
 }
+
+func TestASweepThatCannotReadTheQueueSaysSo(t *testing.T) {
+	t.Parallel()
+	pool, vault, _, _ := sealed(t)
+	closed, err := pgxpool.NewWithConfig(t.Context(), pool.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed.Close()
+	if destroyed, err := keyvault.SweepRetired(t.Context(), closed, vault, 10); err == nil || destroyed != 0 {
+		t.Fatalf("a sweep on a closed pool answered %d, %v; want the failed read", destroyed, err)
+	}
+}
