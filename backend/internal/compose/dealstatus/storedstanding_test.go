@@ -200,3 +200,30 @@ func TestTheBoundaryIsTheNextClockRuleToFire(t *testing.T) {
 		t.Errorf("boundary %v with nothing on the clock, want none", got)
 	}
 }
+
+func TestAReaderReceivesNoIdOfWhatTheyCannotOpen(t *testing.T) {
+	source, hiddenRequest, hiddenMail, hiddenCited := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
+	hiddenContact, openContact := ids.NewV7(), ids.NewV7()
+	doc := Stored{
+		State: StateActNow, Source: storedRef{Kind: SourceRequest, ActivityID: &source},
+		RequestIDs: []ids.UUID{source, hiddenRequest},
+		Readiness:  []storedReadiness{{ActivityID: source}, {ActivityID: hiddenMail, ContactID: &hiddenContact}},
+		Contacts:   []ids.UUID{openContact, hiddenContact},
+		Evidence:   []ids.UUID{source, hiddenRequest, hiddenMail, hiddenCited},
+		Move: &storedMove{Action: ActionCreateTask, EvidenceIDs: []ids.UUID{hiddenCited},
+			Contacts: []ids.UUID{hiddenContact}},
+	}
+	got := admitStored(doc, map[ids.UUID]bool{source: true}, map[ids.UUID]bool{openContact: true}, map[ids.UUID]bool{})
+	raw, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, hidden := range []ids.UUID{hiddenRequest, hiddenMail, hiddenCited, hiddenContact} {
+		if strings.Contains(string(raw), hidden.String()) {
+			t.Errorf("the reader's document carries the hidden id %s: %s", hidden, raw)
+		}
+	}
+	if !strings.Contains(string(raw), source.String()) || !strings.Contains(string(raw), openContact.String()) {
+		t.Errorf("the reader lost an id they may open: %s", raw)
+	}
+}

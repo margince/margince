@@ -77,6 +77,9 @@ type storedMove struct {
 	Basis       *crmcontracts.WorkEvidenceBasis `json:"basis,omitempty"`
 	Fingerprint *string                         `json:"fingerprint,omitempty"`
 	Contacts    []ids.UUID                      `json:"contact_ids,omitempty"`
+	// EvidenceIDs are the activities the move cites, so a reader who cannot
+	// open one of them does not get the move.
+	EvidenceIDs []ids.UUID `json:"evidence_ids,omitempty"`
 }
 
 // Pending is the earliest dated item a state ahead of it hides. Suggested and
@@ -325,8 +328,20 @@ func storedOf(f facts, x standingExtras, standing Standing) Stored {
 func storedMoveOf(move crmcontracts.DealStatusCardMove) *storedMove {
 	return &storedMove{
 		Action: move.Action, Arguments: IDArguments(move), Basis: move.Basis,
-		Fingerprint: move.Fingerprint, Contacts: NamedContacts(move),
+		Fingerprint: move.Fingerprint, Contacts: NamedContacts(move), EvidenceIDs: moveEvidenceIDs(move),
 	}
+}
+
+// moveEvidenceIDs lists the activities a move cites, each once, in id order.
+func moveEvidenceIDs(move crmcontracts.DealStatusCardMove) []ids.UUID {
+	var out []ids.UUID
+	for _, cited := range move.Evidence {
+		if cited.ActivityId != nil {
+			out = append(out, ids.UUID(*cited.ActivityId))
+		}
+	}
+	slices.SortFunc(out, func(a, b ids.UUID) int { return slices.Compare(a[:], b[:]) })
+	return slices.Compact(out)
 }
 
 // IDArguments keeps the arguments of a move that name a record by id: the

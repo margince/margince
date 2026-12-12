@@ -99,6 +99,9 @@ func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stor
 	if doc.Move != nil && !moveAdmitted(*doc.Move, activity, fileable) {
 		doc.Move, doc.MoveWithheld = nil, true
 	}
+	doc.RequestIDs = keepOpenable(doc.RequestIDs, activity)
+	doc.Evidence = keepOpenable(doc.Evidence, activity)
+	doc.Contacts = keepOpenable(doc.Contacts, contact)
 	return doc
 }
 
@@ -114,10 +117,26 @@ func moveAdmitted(move storedMove, activity, fileable map[ids.UUID]bool) bool {
 			return false
 		}
 	}
+	for _, id := range move.EvidenceIDs {
+		if !activity[id] {
+			return false
+		}
+	}
 	if move.Basis != nil && !activity[ids.UUID(move.Basis.SourceActivityId)] {
 		return false
 	}
 	return true
+}
+
+// keepOpenable returns a copy of list holding only the ids the reader may open.
+func keepOpenable(list []ids.UUID, openable map[ids.UUID]bool) []ids.UUID {
+	out := make([]ids.UUID, 0, len(list))
+	for _, id := range list {
+		if openable[id] {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func uniqueIDs(list []ids.UUID) []ids.UUID {
