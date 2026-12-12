@@ -23259,8 +23259,15 @@
             "invalid": 4,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23296,8 +23303,15 @@
             "invalid": 1,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23333,8 +23347,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23504,8 +23525,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23541,8 +23569,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23578,8 +23613,15 @@
             "invalid": 4,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23615,8 +23657,15 @@
             "invalid": 1,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23652,8 +23701,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23689,8 +23745,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",
@@ -23726,8 +23789,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_a_current_request_is_the_blocker, deal_status_an_old_request_under_review_is_no_blocker, deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_status_a_current_request_is_the_blocker",
+              "deal_status_an_old_request_under_review_is_no_blocker",
+              "deal_status_an_overdue_task_is_not_done_work",
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "grader_changed": [
               "deal_status_a_current_request_is_the_blocker",
               "deal_status_an_old_request_under_review_is_no_blocker",

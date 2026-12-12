@@ -64,6 +64,21 @@ func moveTask(f facts) *moveTaskStamp {
 	return &moveTaskStamp{ID: t.ID, Subject: t.Subject, DueAt: t.DueAt, AssigneeID: t.AssigneeID}
 }
 
+func moveReview(f facts) *moveTaskStamp {
+	review, ok := openReview(f)
+	if !ok {
+		return nil
+	}
+	return &moveTaskStamp{ID: review.ID, Subject: review.Subject, DueAt: review.DueAt, AssigneeID: review.AssigneeID}
+}
+
+func heldStamp(f facts) *moveActivityStamp {
+	if f.lastHeld == nil {
+		return nil
+	}
+	return activityStamp([]crmcontracts.Activity{*f.lastHeld})
+}
+
 func moveFollowUp(f facts) *moveFollowUpStamp {
 	met, ok := followUpOwed(f)
 	if !ok {
@@ -98,7 +113,9 @@ func moveBasisFingerprint(f facts) (string, error) {
 		Seats           []moveSeatStamp
 		Day, Zone, Lang string
 		Policy          string
-		Focus           *focus `json:"focus,omitempty"`
+		Focus           *focus             `json:"focus,omitempty"`
+		SystemReview    *moveTaskStamp     `json:"system_review,omitempty"`
+		Held            *moveActivityStamp `json:"held,omitempty"`
 	}{
 		DealID: f.deal.Id, DealVersion: f.deal.Version, DealName: f.deal.Name, DealStatus: f.deal.Status,
 		LastContact: activityStamp(last), Current: requestStamp(f.currentRequests), Review: requestStamp(f.requests),
@@ -106,6 +123,7 @@ func moveBasisFingerprint(f facts) (string, error) {
 		FollowUp: moveFollowUp(f), Seats: moveSeats(f),
 		Day: elapsed.CalendarDay(f.now, f.loc).Format(time.DateOnly), Zone: f.loc.String(), Lang: f.lang,
 		Policy: ProjectionVersion, Focus: f.focus,
+		SystemReview: moveReview(f), Held: heldStamp(f),
 	})
 	if err != nil {
 		return "", fmt.Errorf("fingerprint the current recommendation basis: %w", err)

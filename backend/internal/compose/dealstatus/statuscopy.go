@@ -64,6 +64,12 @@ var statusWords = struct {
 	NoStepNoContact                  langcopy.Phrase
 	MeetingAgreed                    langcopy.Phrase
 	TaskAgreed                       langcopy.Phrase
+	ReviewDue                        langcopy.Phrase
+	ReviewUndated                    langcopy.Phrase
+	ReviewTask                       langcopy.Phrase
+	BookHeld                         langcopy.Phrase
+	QuietNextHeld                    langcopy.Phrase
+	NoStepReview                     langcopy.Phrase
 }{
 	Call:             langcopy.Phrase{En: "call", De: "Anruf", Vi: "cuộc gọi"},
 	Email:            langcopy.Phrase{En: "email", De: "E-Mail", Vi: "email"},
@@ -121,6 +127,12 @@ var statusWords = struct {
 	NoStepAgreed:     langcopy.Phrase{En: "Nothing is agreed: no meeting is booked and no task is open. The last recorded exchange was %s.", De: "Nichts ist vereinbart: Es ist keine Besprechung geplant und keine Aufgabe offen. Der letzte erfasste Austausch war %s.", Vi: "Chưa thống nhất bước nào: chưa có lịch họp và không có nhiệm vụ đang mở. Trao đổi gần nhất được ghi nhận là %s."},
 	NoStepNoContact:  langcopy.Phrase{En: "Nothing is agreed: no meeting is booked, no task is open and no exchange is recorded.", De: "Nichts ist vereinbart: Es ist keine Besprechung geplant, keine Aufgabe offen und kein Austausch erfasst.", Vi: "Chưa thống nhất bước nào: chưa có lịch họp, không có nhiệm vụ đang mở và chưa ghi nhận trao đổi nào."},
 	MeetingAgreed:    langcopy.Phrase{En: "A meeting is booked %s.", De: "Eine Besprechung ist %s geplant.", Vi: "Cuộc họp đã được lên lịch %s."},
+	ReviewDue:        langcopy.Phrase{En: "Margince set a review of this deal. It is due %s. Open it to move the date or finish it. No new follow-up is needed.", De: "Margince hat eine Prüfung dieses Deals angesetzt. Fällig: %s. Öffnen Sie sie, um das Datum zu verschieben oder sie abzuschließen. Eine neue Nachfassaufgabe ist nicht nötig.", Vi: "Margince đã đặt một lần xem lại deal này. Hạn: %s. Mở nó để dời ngày hoặc hoàn thành. Không cần tạo thêm việc theo dõi."},
+	ReviewUndated:    langcopy.Phrase{En: "Margince set a review of this deal. Open it to set a date or finish it. No new follow-up is needed.", De: "Margince hat eine Prüfung dieses Deals angesetzt. Öffnen Sie sie, um ein Datum zu setzen oder sie abzuschließen. Eine neue Nachfassaufgabe ist nicht nötig.", Vi: "Margince đã đặt một lần xem lại deal này. Mở nó để đặt ngày hoặc hoàn thành. Không cần tạo thêm việc theo dõi."},
+	ReviewTask:       langcopy.Phrase{En: "Margince review: %s", De: "Prüfung durch Margince: %s", Vi: "Margince xem lại: %s"},
+	BookHeld:         langcopy.Phrase{En: "A meeting was held %s. No next meeting is booked. Book one with %s.", De: "Eine Besprechung hat %s stattgefunden. Es ist keine nächste Besprechung geplant. Vereinbaren Sie eine mit %s.", Vi: "Một cuộc họp đã diễn ra %s. Chưa có cuộc họp tiếp theo. Đặt lịch họp với %s."},
+	QuietNextHeld:    langcopy.Phrase{En: "A meeting was held %s. No next meeting is booked. Agree the next step.", De: "Eine Besprechung hat %s stattgefunden. Es ist keine nächste Besprechung geplant. Nächsten Schritt vereinbaren.", Vi: "Một cuộc họp đã diễn ra %s. Chưa có cuộc họp tiếp theo. Thống nhất bước tiếp theo."},
+	NoStepReview:     langcopy.Phrase{En: "No meeting is booked and no next step is agreed with the buyer. A Margince review is due %s. The last recorded exchange was %s.", De: "Es ist keine Besprechung geplant und mit der Käuferseite ist kein nächster Schritt vereinbart. Eine Prüfung durch Margince ist fällig: %s. Der letzte erfasste Austausch war %s.", Vi: "Chưa có lịch họp và chưa thống nhất bước tiếp theo với bên mua. Margince có một lần xem lại đến hạn: %s. Trao đổi gần nhất được ghi nhận là %s."},
 	TaskAgreed:       langcopy.Phrase{En: "The agreed next step is open: %s.", De: "Der vereinbarte nächste Schritt ist offen: %s.", Vi: "Bước tiếp theo đã thống nhất đang mở: %s."},
 }
 

@@ -123,7 +123,7 @@ func NextBookedMeetingsByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 
 // InboundMailOnDealsTx says which of the activities are inbound email filed on
 // each deal, as a set of activity ids per deal. A reader may only ask about
-// mail and deals it may read.
+// mail it may read.
 func InboundMailOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs, activityIDs []ids.UUID) (map[ids.UUID]map[ids.UUID]bool, error) {
 	out := map[ids.UUID]map[ids.UUID]bool{}
 	if len(dealIDs) == 0 || len(activityIDs) == 0 {
@@ -137,13 +137,10 @@ func InboundMailOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs, activityIDs [
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	deals, err := readableDealBatchSQL(ctx, dealIDs, arg)
-	if err != nil {
-		return nil, err
-	}
 	where := []string{
 		fmt.Sprintf("a.id = ANY($%d)", arg(activityIDs)),
-		deals, "a.kind = 'email'", "a.direction = 'inbound'", activityLive,
+		fmt.Sprintf("l.deal_id = ANY($%d)", arg(dealIDs)),
+		"a.kind = 'email'", "a.direction = 'inbound'", activityLive,
 	}
 	scope, err := auth.ActivityContentClause(ctx, "a", arg)
 	if err != nil {
@@ -152,8 +149,16 @@ func InboundMailOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs, activityIDs [
 	if scope != "" {
 		where = append(where, scope)
 	}
-	rows, err := tx.Query(ctx, `SELECT d.id, a.id FROM activity a
-		JOIN activity_link l ON l.activity_id = a.id JOIN deal d ON d.id = l.deal_id WHERE `+joinAnd(where), args...)
+	dealScope, err := auth.ScopeClauseFor(ctx, "deal", "d", arg)
+	if err != nil {
+		return nil, err
+	}
+	if dealScope != "" {
+		where = append(where, "("+dealScope+")")
+	}
+	rows, err := tx.Query(ctx, `SELECT l.deal_id, a.id FROM activity a
+		JOIN activity_link l ON l.activity_id = a.id
+		JOIN deal d ON d.id = l.deal_id WHERE `+joinAnd(where), args...)
 	if err != nil {
 		return nil, err
 	}

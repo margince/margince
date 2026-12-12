@@ -127,35 +127,6 @@ func nextMove(f facts) crmcontracts.DealStatusCardMove {
 	return quietDealMove(f)
 }
 
-// requestMove answers a buyer's request: a reply already sent with its
-// reminder, the reminder itself, or a task to accept the request.
-func requestMove(said statusCopy, f facts, request crmcontracts.Activity, current bool) crmcontracts.DealStatusCardMove {
-	if reply := ourReplyOn(request); current && reply != nil && reply.ReminderId != nil {
-		return repliedMove(said, f, request, *reply)
-	}
-	if request.EmailSummary != nil && request.EmailSummary.RequestHasReminder != nil && *request.EmailSummary.RequestHasReminder {
-		reason := said.Say(statusWords.Reminder)
-		if reply := ourReplyOn(request); current && reply != nil {
-			reason = said.repliedReason(f, *reply)
-		}
-		if !current {
-			reason = fmt.Sprintf(said.Say(statusWords.ReviewReply), said.subjectOf(request))
-		}
-		return ruleMove(ruleRequestReminder, reason, map[string]any{argActivityID: request.Id},
-			evidenceOf(request, fmt.Sprintf(said.Say(statusWords.Request), said.subjectOf(request))))
-	}
-	reason := fmt.Sprintf(said.Say(statusWords.OwnReply), said.subjectOf(request))
-	if !current {
-		reason = fmt.Sprintf(said.Say(statusWords.ReviewReply), said.subjectOf(request))
-	}
-	//nolint:goconst // "source" is the record's provenance KEY, and the Go census
-	// (backend/gates/recordsourcespelling_test.go) reads that key as a string literal
-	// at each site. A shared constant here would be a key the census cannot see.
-	return ruleMove(ruleAcceptRequest, reason,
-		map[string]any{"subject": said.subjectOf(request), "request_activity_id": request.Id, "source": provenance.RecordSourceManual},
-		evidenceOf(request, fmt.Sprintf(said.Say(statusWords.Request), said.subjectOf(request))))
-}
-
 // farMeetingMove is what to say about a meeting nobody needs to prepare for
 // yet: it exists, it is the next step, and there is nothing owed before it.
 func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
@@ -183,6 +154,10 @@ func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
 // this work here: kernel/nextstep is now the one predicate both ask.
 func quietDealMove(f facts) crmcontracts.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
+	// A review the product already filed is opened, never doubled.
+	if review, ok := openReview(f); ok {
+		return reviewMove(f, review)
+	}
 	missing := nextstep.Missing(nextstep.Facts{
 		DealOpen:       true,
 		MeetingBooked:  f.nextMeeting != nil,
@@ -233,9 +208,12 @@ func meetingRequest(f facts, seat Seat) crmcontracts.DealStatusCardMove {
 	if !seat.Attachable || seat.ContactID == (ids.UUID{}) {
 		seat.Name = ""
 	}
+	reason := fmt.Sprintf(said.Say(statusWords.Book), sinceLastContact(f), said.seatWords(seat))
+	if f.lastHeld != nil {
+		reason = fmt.Sprintf(said.Say(statusWords.BookHeld), heldSince(f), said.seatWords(seat))
+	}
 	return ruleMove(ruleMeetingRequest,
-		fmt.Sprintf(said.Say(statusWords.Book),
-			sinceLastContact(f), said.seatWords(seat)),
+		reason,
 		map[string]any{
 			"subject": said.meetingSubject(seat, f.deal),
 			argLinks:  links,
@@ -407,6 +385,9 @@ func nextStepReason(f facts) string {
 	last, ok := lastContact(f)
 	if !ok {
 		return said.Say(statusWords.NoContactNext)
+	}
+	if f.lastHeld != nil {
+		return fmt.Sprintf(said.Say(statusWords.QuietNextHeld), heldSince(f))
 	}
 	return fmt.Sprintf(said.Say(statusWords.QuietNext),
 		said.since(f.now, activitywhen.MomentOf(last), f.loc))

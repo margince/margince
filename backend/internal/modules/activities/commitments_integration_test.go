@@ -283,3 +283,46 @@ func namesIn(m map[string]string) []string {
 	}
 	return out
 }
+
+// A per-deal read of open tasks keeps one family of system work and the deal
+// owner's seat, both applied before the limit.
+func TestOpenTasksOnADealKeepTheNamedSourceAndTheOwnersSeat(t *testing.T) {
+	t.Parallel()
+	e := setupPromises(t)
+	pipeline, stage, deal := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	e.exec(t, `INSERT INTO pipeline (id, name) VALUES ($1, $2)`, pipeline, "Pipeline "+pipeline.String())
+	e.exec(t, `INSERT INTO stage (id, pipeline_id, name, "position") VALUES ($1, $2, 'Qualified', 1)`, stage, pipeline)
+	e.exec(t, `INSERT INTO deal (id, name, status, owner_id, pipeline_id, stage_id, source, captured_by)
+		VALUES ($1, 'Source deal', 'open', $2, $3, $4, 'manual', 'system')`, deal, e.rep, pipeline, stage)
+	task := func(source string, assignee *ids.UUID, dueDays int) ids.UUID {
+		id := ids.NewV7()
+		e.exec(t, `INSERT INTO activity (id, kind, subject, occurred_at, due_at, assignee_id, is_done, source, source_system, captured_by)
+			VALUES ($1, 'task', 'Task', now(), now() + make_interval(days => $2), $3, false, 'seed', NULLIF($4, ''), 'system')`,
+			id, dueDays, assignee, source)
+		e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, deal_id) VALUES ($1, $2, 'deal', $3)`, ids.NewV7(), id, deal)
+		return id
+	}
+	mine, theirs := e.rep, e.other
+	other := task("assurance", &mine, 1)
+	task("no_activity_reminder", &theirs, 2)
+	review := task("no_activity_reminder", &mine, 9)
+	unassigned := task("check_in_cadence", nil, 10)
+
+	dealType := "deal"
+	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
+	got, _, err := store.ListOpenTasks(e.as(), ListOpenTasksInput{
+		EntityType: &dealType, EntityID: &deal, Limit: 2,
+		OnlySourceSystems:  []string{"no_activity_reminder", "check_in_cadence"},
+		AssignedToOrNobody: &mine,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []ids.UUID
+	for _, row := range got {
+		found = append(found, row.ID)
+	}
+	if len(found) != 2 || found[0] != review || found[1] != unassigned {
+		t.Fatalf("read %v, want the owner's review %v then the unassigned reminder %v (not %v or a colleague's)", found, review, unassigned, other)
+	}
+}
