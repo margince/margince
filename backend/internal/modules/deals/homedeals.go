@@ -89,7 +89,7 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 		where = "(" + scope + ")"
 	}
 	rows, err := tx.Query(ctx, `SELECT d.id, d.name, d.owner_id,
-			CASE WHEN `+visibleCompany+` THEN c.id END, CASE WHEN `+visibleCompany+` THEN c.name END,
+			CASE WHEN `+visibleCompany+` THEN c.id END, CASE WHEN `+visibleCompany+` THEN c.display_name END,
 			CASE WHEN `+visibleCompany+` THEN c.owner_id END,
 			st.name, `+amount+`, `+currency+`, d.amount_minor IS NOT NULL AND `+amount+` IS NULL, `+value+`
 		FROM deal d

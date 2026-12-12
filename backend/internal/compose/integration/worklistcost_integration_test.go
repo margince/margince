@@ -383,11 +383,12 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 }
 
 // GET /home/deals reads the whole day for its Other work, so its ceilings sit
-// above the worklist read's own. Lower them in the diff that removes statements
+// above the worklist read's own: measured 118 statements and 97 round trips,
+// two above each. Lower them in the diff that removes statements
 // or exchanges.
 const (
-	homeDealsStatementCeiling = 1000
-	homeDealsRoundTripCeiling = 1000
+	homeDealsStatementCeiling = 120
+	homeDealsRoundTripCeiling = 99
 )
 
 // The statements of GET /home/deals grow by at most one per 200 deals, however
@@ -424,7 +425,7 @@ func TestHomeDealsStatementsDoNotGrowWithTheDeals(t *testing.T) {
 	if large > homeDealsStatementCeiling {
 		t.Errorf("the read sent %d statements, ceiling %d", large, homeDealsStatementCeiling)
 	}
-	if largeTrips > homeDealsRoundTripCeiling {
-		t.Errorf("the read used %d round trips, ceiling %d", largeTrips, homeDealsRoundTripCeiling)
+	if max(smallTrips, largeTrips) > homeDealsRoundTripCeiling {
+		t.Errorf("the read used %d round trips, ceiling %d", max(smallTrips, largeTrips), homeDealsRoundTripCeiling)
 	}
 }

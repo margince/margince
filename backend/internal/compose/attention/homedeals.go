@@ -10,6 +10,7 @@ package attention
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -74,6 +75,9 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		return crmcontracts.HomeDeals{}, err
 	}
 	dealsRead, dealsErr := s.readHomeDeals(ctx)
+	if dealsErr != nil {
+		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
+	}
 	owned := map[ids.UUID]bool{}
 	for _, row := range dealsRead.Rows {
 		owned[ids.UUID(row.Id)] = true

@@ -130,19 +130,20 @@ func TestHomeDealsLeavesAMaskedAmountOutOfTheSum(t *testing.T) {
 	pipeline, open, _ := integration.DealFixture(t, e)
 	company := e.SeedCompany(t, "Account", &e.Rep1)
 	mine := e.SeedDeal(t, "Mine", pipeline, open, &e.Rep1)
-	theirs := e.SeedDeal(t, "Theirs", pipeline, open, &e.Rep3)
+	theirs := e.SeedDeal(t, "Theirs", pipeline, open, &e.Rep2)
 	for _, id := range []ids.UUID{mine, theirs} {
 		e.WsExec(t, `UPDATE deal SET amount_minor = 250000, currency = 'EUR', company_id = $2 WHERE id = $1`, id, company)
 	}
-	perms := allRowsPerms()
-	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
+	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways}}
 
 	out := homeDealsFor(t, e, perms)
 	if !out.Header.MaskedAmountsLeftOut {
 		t.Error("the header does not say a masked amount was left out")
 	}
-	if out.Header.AmountTotalMinor >= 500000 {
-		t.Errorf("the sum %d includes the masked amount", out.Header.AmountTotalMinor)
+	if out.Header.AmountTotalMinor != 0 {
+		t.Errorf("the sum %d includes a masked amount", out.Header.AmountTotalMinor)
 	}
 	row := homeRowsOf(out)[theirs]
 	if row.Amount != nil && row.Amount.AmountMinor != nil {
