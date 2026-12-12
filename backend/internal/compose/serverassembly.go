@@ -235,7 +235,7 @@ func (s *Server) wireSurfaces(pool *pgxpool.Pool, log *slog.Logger) {
 func (s *Server) wireStagedSurfaces(pool *pgxpool.Pool) {
 	staged := approvalsServiceTelling(pool, &siteLeadNoticeLane{}, s.queues)
 	s.homeCache = homecache.New(pool)
-	s.attentionHandlers = newAttentionHandlers(pool, staged).WithHomeCache(s.homeCache)
+	s.attentionHandlers = newAttentionHandlers(pool, staged, s.capturing()).WithHomeCache(s.homeCache)
 	s.magicService = newMagicService(pool, staged, time.Now)
 	s.magicHandlers = magic.NewHandlers(s.magicService).WithHomeCache(s.homeCache)
 }
@@ -260,7 +260,7 @@ func newForecastHandlers(pool *pgxpool.Pool, now func() time.Time) forecasting.H
 		ForecastConversionHistory, ForecastForwardMeasure, ForecastScopeHoldsDeals, now,
 	).WithCallBaseline(ForecastCallBaseline).WithStageChances(chances.StageChances).
 		WithReaderRows(ForecastReaderContributions).WithGoalReadable(newReportingService(pool, now).GoalReadable).
-		WithManagerRequests(managermove.Requests(deals.NewStore(InstallationDB(pool), DealsInstallation())))
+		WithManagerRequests(managermove.Requests(deals.NewStore(InstallationDB(pool), DealsInstallation()))).WithRevenueReader(monthlyRevenueReader(pool))
 }
 
 func (s *Server) wireAnalyticsSurface(pool *pgxpool.Pool) {

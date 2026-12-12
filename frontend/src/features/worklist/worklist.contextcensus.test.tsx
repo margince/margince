@@ -119,6 +119,21 @@ const CONTEXT = {
     via: "activity",
   },
   introduction_request: record("introduction_request", "contact"),
+  recipient_suggestion: {
+    item: row({
+      source: "recipient_suggestion",
+      actions: ["decide"],
+      source_record: { type: "activity", id: "mail-one" },
+      conversation_suggestions: [
+        {
+          address: "new@buyer.test",
+          display_name: "New Buyer",
+          activity_id: "mail-one",
+        },
+      ],
+    }),
+    via: "inline",
+  },
   meeting_outcome: activity("meeting_outcome"),
   weekly_commitment: {
     item: row({ source: "weekly_commitment" }),

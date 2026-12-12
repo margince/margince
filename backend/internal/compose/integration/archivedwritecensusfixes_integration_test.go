@@ -56,6 +56,8 @@ var censusRequestFixes = map[string]func(b *requestBuilder, req *censusRequest){
 	"advanceDeal":               dealBesideStage,
 	"progressDeal":              dealBesideStage,
 	"createDeal":                dealStageOfPipeline,
+	"retryHandSentDelivery":     stoppedDeliveryOfCensusState,
+	"updatePipeline":            billingStageOfPipeline,
 }
 
 // withFields sets fields to the values a valid request holds.

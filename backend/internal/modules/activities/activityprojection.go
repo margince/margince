@@ -62,7 +62,7 @@ type activityScan struct {
 	// occurredPrecision is scanned as text and typed in record().
 	occurredPrecision string
 	// The nullable strings that become typed contract enums.
-	channelProvider, direction, meetingStatus, invitationStatus, threadKey, captureLabel *string
+	channelProvider, direction, meetingStatus, meetingCanceledBy, invitationStatus, threadKey, captureLabel *string
 	// callOutcome is a marker like the meeting status: how a call ended is a
 	// fact about it, not something anyone said, so a withheld row keeps it.
 	callOutcome *string
@@ -140,6 +140,7 @@ var activityProjection = []activityColumn{
 	{"a.done_at", func(s *activityScan) any { return &s.a.DoneAt }},
 	{"a.duration_seconds", func(s *activityScan) any { return &s.a.DurationSeconds }},
 	{"a.meeting_status", func(s *activityScan) any { return &s.meetingStatus }},
+	{"a.meeting_canceled_by", func(s *activityScan) any { return &s.meetingCanceledBy }},
 	{"a.call_outcome", func(s *activityScan) any { return &s.callOutcome }},
 	{"(SELECT status FROM meeting_invitation WHERE activity_id=a.id AND status<>'erased')", func(s *activityScan) any { return &s.invitationStatus }},
 	{storekit.KnownMeetingHostSQL("a"), func(s *activityScan) any { return &s.hostUserID }},
@@ -405,6 +406,9 @@ func (s *activityScan) projectStatuses(a *crmcontracts.Activity) {
 	if s.invitationStatus != nil {
 		status := crmcontracts.ActivityInvitationStatus(*s.invitationStatus)
 		a.InvitationStatus = &status
+	}
+	if s.meetingCanceledBy != nil {
+		a.MeetingCanceledBy = new(crmcontracts.ActivityMeetingCanceledBy(*s.meetingCanceledBy))
 	}
 	if s.meetingStatus != nil {
 		m := crmcontracts.ActivityMeetingStatus(*s.meetingStatus)

@@ -12,6 +12,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+const previewFieldBillingModel = "billing_model"
+
 func commercialChanges(approval crmcontracts.Approval) (map[string]json.RawMessage, bool, error) {
 	switch approval.Kind {
 	case operationMergeTags, operationSetUpPartner, toolArchiveRecord, operationEmitFlowEvent, toolCreateRecord, singleRelinkTool, operationRelinkActivities, operationRelinkThread, operationPromoteLead, operationDemoteLead, operationSendMessage, operationInviteMeeting, operationBookMeeting, enrichProposalKind, operationDisqualifyLead, previewSendEmail, previewSendCompanyEmail, previewAdvanceDeal, previewProgressDeal, operationAdvanceProjectPhase, toolUpdateRecord, "assign_owner", lifecycleProposalKind:
@@ -32,7 +34,7 @@ func commercialChanges(approval crmcontracts.Approval) (map[string]json.RawMessa
 		return map[string]json.RawMessage{}, true, nil
 	case previewAdvanceDeal, previewProgressDeal:
 		changes := map[string]json.RawMessage{fieldStageID: args["to_stage_id"]}
-		keys := []string{"won_without_contract_reason", "won_without_contract_detail", previewFieldLostReason, "lost_reason_code", bulkParamNote}
+		keys := []string{"work_starts_on", "billing_months", previewFieldBillingModel, "confirmed_billing_total_minor", "won_without_contract_reason", "won_without_contract_detail", previewFieldLostReason, "lost_reason_code", bulkParamNote}
 		for _, key := range keys {
 			if value, ok := args[key]; ok {
 				changes[key] = value

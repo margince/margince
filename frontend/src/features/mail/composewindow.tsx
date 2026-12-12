@@ -450,10 +450,9 @@ function MomentDialog({
 }: Readonly<{
   picker: ReturnType<typeof useMomentPicker>;
   fields: ComposeFields;
-  /** The edit of a scheduled message sends once a moment is chosen. */
   send: ReturnType<typeof useComposeSend>;
 }>) {
-  const onChosen = useSendAfterPick(send.confirm, send.editing);
+  const onChosen = useSendAfterPick(send.confirm);
   const now = new Date();
   return (
     <ScheduleDialogOnDemand
@@ -462,7 +461,7 @@ function MomentDialog({
       {...fields.scheduleControl}
       onChoose={(next) => {
         fields.setSendAt(next);
-        onChosen?.();
+        onChosen();
       }}
       now={now}
       sampledAt={now.getTime()}

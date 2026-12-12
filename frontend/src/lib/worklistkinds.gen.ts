@@ -82,6 +82,9 @@ export const WORKLIST_KINDS = {
   notice_case: {
     titleKey: "worklist.untitled.notice_case",
   },
+  recipient_suggestion: {
+    titleKey: "worklist.untitled.recipient_suggestion",
+  },
   relationship_decay: {
     titleKey: "worklist.untitled.relationship_decay",
   },

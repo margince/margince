@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../../src/api/schema";
 import {
   briefManager,
   briefReady,
@@ -450,4 +451,31 @@ export const getDealWinEvidence: Handler = ({ json }) =>
 export const getDeal: Handler = ({ path, json }, { dealPatches }) => {
   const base = deals.find((deal) => path.endsWith(deal.id)) ?? deals[0];
   return json({ ...base, ...dealPatches[base.id] });
+};
+
+export const getDealCommercial: Handler = ({ params, json }) =>
+  json({
+    deal_id: params[0],
+    mode: "estimate",
+    commercial_revision: 0,
+    currency: "EUR",
+    lines: [],
+    complete: false,
+    missing: ["lines"],
+    money_withheld: false,
+    writable: true,
+  } satisfies components["schemas"]["DealCommercial"]);
+
+export const getDealWinBillingPreview: Handler = (
+  { params, json },
+  { dealPatches },
+) => {
+  const base = deals.find((deal) => deal.id === params[0]) ?? deals[0];
+  const deal = { ...base, ...dealPatches[base.id] };
+  return json({
+    currency: deal.currency,
+    unit_price_minor: deal.amount_minor,
+    contract_total_minor: deal.amount_minor,
+    difference_minor: 0,
+  } satisfies components["schemas"]["WinBillingPreview"]);
 };

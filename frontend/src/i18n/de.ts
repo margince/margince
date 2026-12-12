@@ -1174,7 +1174,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.preview.promotionRestrictionPurpose":
     "Geltungsbereich der Einschränkung",
   "approval.preview.promotionDealName": "Name des neuen Deals",
-  "approval.preview.promotionDealAmount": "Betrag des neuen Deals",
+  "approval.preview.promotionDealAmount":
+    "Unser Umsatz über die gesamte Vertragslaufzeit",
   "approval.preview.promotionDealOwner": "Verantwortlicher des neuen Deals",
   "approval.preview.promotionArchive":
     "Qualifiziert und archiviert diesen Lead und verknüpft ihn mit dem Kontakt. Die ursprünglichen Einwilligungsbelege bleiben am Lead.",
@@ -1308,7 +1309,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.meetingOn": "Termindatum",
   "reporting.acceptedOn": "Angenommen am",
   "reporting.memberRecord": "Eintrag",
-  "reporting.dealValue": "Deal-Wert",
+  "reporting.dealValue": "Unser Umsatz über die gesamte Vertragslaufzeit",
   "reporting.createdOn": "Erstellt am",
   "reporting.movedOn": "Status geändert am",
   "reporting.arrivedOn": "Eingegangen am",
@@ -1364,9 +1365,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "forecast.deals.afterRisk": "{percent} nach Risiko",
   "forecast.deals.colDeal": "Deal",
   "forecast.deals.colSignals": "Risikosignale",
-  "forecast.deals.colAmount": "Betrag",
+  "forecast.deals.colAmount": "Unser Umsatz über die gesamte Vertragslaufzeit",
   "forecast.deals.colWeighted": "Gewichtet",
-  "forecast.deals.foldedAmount": "Betrag {amount}",
+  "forecast.deals.foldedAmount":
+    "Unser Umsatz über die gesamte Vertragslaufzeit {amount}",
   "forecast.deals.foldedWeighted": "{amount} gewichtet",
   "forecast.signal.close_pushed": "Abschlussdatum verschiebt sich",
   "forecast.signal.no_next_step": "Kein nächster Schritt geplant",
@@ -2544,7 +2546,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "dealSuggestion.evidence.attachment": "Gesendet: {title}",
   "dealSuggestion.acceptTitle": "Deal mit {company} erstellen",
   "dealSuggestion.field.name": "Name des Deals",
-  "dealSuggestion.field.amount": "Betrag",
+  "dealSuggestion.field.amount":
+    "Unser Umsatz über die gesamte Vertragslaufzeit",
   "dealSuggestion.field.currency": "Währung",
   "dealSuggestion.field.stage": "Phase",
   "dealSuggestion.accountOwner": "Für das Unternehmen zuständig",
@@ -3804,7 +3807,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "partnerDeals.column.deal": "Deal",
   "partnerDeals.column.customer": "Kunde",
   "partnerDeals.column.attribution": "Attribution",
-  "partnerDeals.column.amount": "Deal-Wert",
+  "partnerDeals.column.amount":
+    "Unser Umsatz über die gesamte Vertragslaufzeit",
   "partnerDeals.column.status": "Status",
   "commission.panelTitle": "Provision",
   "commission.none": "Noch keine Provision",
@@ -4556,6 +4560,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "timeline.thread.you": "Von dir",
   "timeline.thread.we": "Von deinem Team",
   "timeline.thread.them": "Die Gegenseite",
+  "timeline.thread.sentByHandTo": "von Hand gesendet an {who}",
+  "timeline.thread.sentByHand": "von Hand gesendet",
   "timeline.thread.sentTo": "an {who} gesendet",
   "timeline.thread.sent": "gesendet",
   "timeline.thread.sendingTo": "an {who} geschrieben · wartet auf Versand",
@@ -5186,6 +5192,61 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.lines.missing.term": "die Anzahl der Zeiträume",
   "deal.lines.missing.taxRate": "ein Steuersatz",
   "deal.lines.description": "Beschreibung",
+  "deal.lines.billsMonth": "Abrechnung im Monat nach Beginn",
+  "deal.lines.billsMonthHint":
+    "1 ist der Startmonat. Leer bedeutet Abrechnung im ersten Monat.",
+  "deal.lines.billsMonthInvalid": "Wähle Monat 1 oder später.",
+  "deals.winCommercialFailed":
+    "Die Abrechnung konnte nicht geladen werden. Erneut versuchen.",
+  "deals.winCommercialLoading": "Abrechnung wird geladen…",
+  "deals.winStartRequired": "Wähle den Beginn der Arbeit.",
+  "deals.winBillingRequired":
+    "Wähle Vertragsdauer und Abrechnung und warte auf die Summe.",
+  "deals.winBillingMonths": "Vertragsdauer (Monate)",
+  "deals.winBillingModel": "Abrechnung",
+  "deals.winBillingOneTime": "Einmalig",
+  "deals.winBillingMonthly": "Monatlich",
+  "deals.winBillingTotal":
+    "Unser Umsatz über die gesamte Vertragslaufzeit: {total}.",
+  "deals.winBillingRounding":
+    "Die monatliche Rundung ändert die Summe um {difference}. Bestätigen speichert diese Summe.",
+  "revenue.title": "Umsatz nach Monat",
+  "revenue.basis":
+    "Gewonnene Deals zählen voll. Offene Deals werden nach ihrer Phasenwahrscheinlichkeit gewichtet. Zahlungen folgen den Produktpositionen, in der Basiswährung.",
+  "revenue.from": "Erster Monat",
+  "revenue.to": "Letzter Monat",
+  "revenue.csv": "CSV herunterladen",
+  "revenue.total": "Summe",
+  "revenue.deal": "Deal",
+  "revenue.closeUsed": "Beginn fehlt, Abschlussdatum verwendet",
+  "revenue.limited":
+    "{shown} von {total} Deals, die nicht verteilt werden können.",
+  "revenue.cannotSpread": "Nicht verteilbar",
+  "revenue.reason.billing_withheld":
+    "Die Abrechnungsdaten sind für dich nicht sichtbar",
+  "revenue.reason": "Grund",
+  "revenue.reason.no_lines": "Keine Produktpositionen",
+  "revenue.reason.missing_start": "Arbeitsbeginn fehlt",
+  "revenue.reason.incomplete_lines":
+    "Preis oder Abrechnung der Positionen ist unvollständig",
+  "revenue.reason.money_withheld": "Betrag ist für dich nicht verfügbar",
+  "revenue.reason.fx_missing": "Wechselkurs fehlt",
+  "email.sentByHandTo": "Von Hand an {who} gesendet",
+  "email.sentByHand": "Von Hand gesendet",
+  "email.sentByHandFrom": "Von Hand über {provider} am {when} gesendet",
+  "email.openHandSentCopy": "Gesendete Kopie anzeigen",
+  "email.sendItAnyway": "Trotzdem senden",
+  "deliveryReason.sentByHand":
+    "Von Hand gesendet. Margince hat seine eigene Kopie gestoppt.",
+  "brief.coverage.source.recipient_suggestion": "Personen in Gesprächen",
+  "worklist.untitled.recipient_suggestion": "Personen in einem Gespräch",
+  "worklist.ask.recipient_suggestion":
+    "Diese E-Mail enthält Personen aus einem bekannten Unternehmen. Füge sie bei Bedarf als Kontakte hinzu.",
+  "deals.workStarts": "Arbeitsbeginn",
+  "deals.winBillingMissingTotal":
+    "Trage zuerst die Vertragssumme und Währung am Deal ein.",
+  "deals.amountHint":
+    "Der eigene Umsatz deines Unternehmens aus dem gesamten Vertrag. Bei einer Vermittlung nur deinen Anteil eintragen, nicht die gesamten Ausgaben des Kunden. Der Gesamtwert kann in die Beschreibung.",
   "deal.lines.quantity": "Menge",
   "deal.lines.price": "Verkaufspreis",
   "deal.lines.priceInOtherCurrency":
@@ -5565,7 +5626,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.deals.noStage": "Keine Phase",
   "co.deals.col.deal": "Deal",
   "co.deals.col.stage": "Phase",
-  "co.deals.col.value": "Wert",
+  "co.deals.col.value": "Unser Umsatz über die gesamte Vertragslaufzeit",
   "co.deals.col.close": "Abschluss",
   "co.deals.col.status": "Status",
   "co.rail.contacts.empty": "Noch keine Kontakte.",
@@ -6882,7 +6943,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "deals.viewBoard": "Board",
   "deals.viewTable": "Tabelle",
-  "deals.amount": "Wert",
+  "deals.billingSkip": "Vorerst überspringen",
+  "pipeline.billingStage": "Ab dieser Phase nach Beginn und Abrechnung fragen",
+  "pipeline.billingAtWin": "Erst beim Gewinn",
+  "pipeline.billingHint":
+    "In dieser und späteren offenen Phasen nach fehlendem Beginn und Abrechnung fragen. Die Angaben lassen sich vorerst überspringen.",
+  "deals.billingOptional":
+    "Beide Felder leer lassen, um die Abrechnung später zu ergänzen.",
+  "deals.billingConfirm": "Gerundeten Vertragsumsatz bestätigen",
+  "deals.billingTotalNeeded":
+    "Zuerst den Gesamtumsatz und die Währung eintragen.",
+  "deals.amount": "Unser Umsatz über die gesamte Vertragslaufzeit",
   "deals.lastSignal": "Letztes Signal",
   "deals.lastSignalNone": "noch kein Signal",
   "deals.lastMailNone": "noch keine E-Mail",
@@ -7424,7 +7495,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nur geladene Deals. Es wird keine Summe angezeigt, da sich die Phasensummen nicht nach Abschlussdatum, Wert, Währung, Land oder einer Abschlusschance außerhalb der festen Stufen eingrenzen lassen.",
   "deals.filterCloseDate": "Abschlussdatum",
   "deals.filterCloseDateAll": "Jedes Abschlussdatum",
-  "deals.filterValue": "Wert",
+  "deals.filterValue": "Unser Umsatz über die gesamte Vertragslaufzeit",
   "deals.filterValueAll": "Jeder Wert",
   "deals.filterCurrencyAll": "Jede Währung",
   "deals.filterCountry": "Land",
@@ -9212,7 +9283,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.schedulePast": "Wähle einen Zeitpunkt in der Zukunft.",
   "compose.scheduleHoursPast":
     "Vergangene Uhrzeiten können nicht gewählt werden.",
-  "compose.willGoOut": "Versand: {when}",
+  "compose.notScheduled": "Nicht geplant. Gewählte Zeit: {when}",
   "compose.scheduleAfternoon": "Morgen Nachmittag",
   "compose.draftLanguage": "Sprache des Entwurfs",
   "compose.rewrite": "Umschreiben",
@@ -23787,7 +23858,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Melde dich jetzt, ein neuer Lead kühlt schnell ab.",
   "worklist.todo.meeting": "Öffne den Termin, um dich vorzubereiten.",
   "worklist.todo.meeting_outcome":
-    "Halte fest, was dabei herauskam. Fand er nicht statt, wähle „Hat nicht stattgefunden“ oder sage ihn über die Kalendereinladung ab.",
+    "Wie lief es? Wähle Hat stattgefunden, Nicht erschienen, Abgesagt oder Verschoben.",
   "worklist.todo.meeting_follow_up": "Sende den Teilnehmenden ein Follow-up.",
   "worklist.todo.relationship_decay":
     "Melde dich, oder lege es für einen Monat beiseite.",
@@ -24358,6 +24429,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.because.no_champion": "kein Champion",
   "worklist.because.champion_unknown": "Champion unbekannt",
   "worklist.because.promised": "von dir zugesagt",
+  "worklist.because.could_not_send":
+    "Margince konnte die Nachricht nicht senden",
   "worklist.because.approved_and_failed": "freigegeben, aber nicht ausgeführt",
   "worklist.because.account_termination":
     "Das Ende der Kundenbeziehung braucht eine Entscheidung",
@@ -24489,6 +24562,26 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.meetingNotes": "Notizen",
   "worklist.verb.meetingEditNotes": "Notizen bearbeiten",
   "worklist.verb.meetingNotesSaved": "Notizen gespeichert",
+  "worklist.verb.meetingRescheduled": "Verschoben",
+  "history.value.meeting_status.rescheduled": "Verschoben",
+  "analytics.meetingsRescheduled": "Verschoben",
+  "meeting.calledOffBy": "Abgesagt von",
+  "meeting.calledOffBy.them": "Die andere Seite",
+  "meeting.calledOffBy.us": "Uns",
+  "meeting.calledOffBy.other": "Anderen",
+  "meeting.sendBookingLink": "Neuen Buchungslink senden",
+  "meeting.remindTomorrow": "Morgen erinnern",
+  "meeting.newTimeSubject": "Ein neuer Termin",
+  "meeting.newTimeBody": "Neuen Termin wählen: {link}",
+  "meeting.reminderSubject": "Nachfassen zu {subject}",
+  "meeting.nextStepSaved": "Nächster Schritt gespeichert",
+  "approval.preview.billingLine": "Zeile für die Abrechnung erstellen",
+  "meeting.noGuestToWriteTo":
+    "Verknüpfe einen Gast mit einem Kontakt, bevor du ihm schreibst.",
+  "meeting.nextStepFailed":
+    "Das Ergebnis ist gespeichert. Der nächste Schritt konnte nicht geöffnet werden. Prüfe deine Buchungsseite und versuche es erneut.",
+  "brief.weekly.scorecard.meetingsCanceled": "Abgesagte Termine",
+  "brief.weekly.scorecard.meetingsRescheduled": "Verschobene Termine",
   "worklist.verb.meetingHowDidItGo": "Wie lief es?",
   "worklist.verb.meetingAddNotes": "Notizen hinzufügen",
   "worklist.verb.meetingUpdateTitle": "Termin",
@@ -24498,10 +24591,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Besprochenes und nächste Schritte. Notizen bleiben in Margince.",
   "worklist.verb.meetingHeld": "Hat stattgefunden",
   "worklist.verb.meetingNoShow": "Nicht erschienen",
-  "worklist.verb.meetingCanceled": "Hat nicht stattgefunden",
+  "worklist.verb.meetingCanceled": "Abgesagt",
   "worklist.verb.meetingOutcomeRecorded": "Terminergebnis erfasst",
-  "worklist.verb.meetingCanceledRecorded":
-    "Als nicht stattgefunden markiert (abgesagt).",
   "worklist.verb.meetingOutcomeFailed":
     "Das Ergebnis konnte nicht erfasst werden. Bitte versuche es erneut.",
   "worklist.verb.meetingDayMissing":
@@ -24509,9 +24600,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.meetingAddNotesFor": "Notizen hinzufügen: {subject}",
   "worklist.verb.meetingEditNotesFor": "Notizen bearbeiten: {subject}",
   "worklist.verb.meetingHeldFor": "Hat stattgefunden: {subject}",
-  "worklist.verb.meetingCanceledFor": "Hat nicht stattgefunden: {subject}",
-  "worklist.verb.meetingCancelInCalendar":
-    "Die Kalendereinladung führt diesen Termin. Sage ihn über die Einladung ab.",
   "meeting.transcripts": "Notizen und Transkripte",
   "meeting.readOnly":
     "Du kannst diesen Termin lesen, aber mit deinen Zugriffsrechten nicht bearbeiten.",

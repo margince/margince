@@ -104,6 +104,7 @@ function directionLine(
 export type OutboundState =
   | NonNullable<EmailSummary["delivery"]>["state"]
   | "unconfirmed"
+  | "sent_by_hand"
   | "withheld";
 
 // The outbound verb per state, named and bare.
@@ -116,6 +117,7 @@ const OUTBOUND_PHRASE: Record<
   OutboundState,
   readonly [MessageKey, MessageKey]
 > = {
+  sent_by_hand: ["email.sentByHandTo", "email.sentByHand"],
   pending: ["email.sendingTo", "email.sending"],
   sent: ["email.sentTo", "email.sent"],
   parked: ["email.notSentTo", "email.notSent"],
@@ -128,6 +130,7 @@ const OUTBOUND_PHRASE: Record<
 export function outboundState(
   delivery: EmailSummary["delivery"],
 ): OutboundState {
+  if (delivery?.reason_code === "sent_by_hand") return "sent_by_hand";
   if (
     delivery?.state === "parked" &&
     deliveryUnconfirmed(delivery.reason_code)
@@ -148,6 +151,7 @@ export function troubleReason(
   t: ReturnType<typeof useT>,
   channelProvider?: string,
 ): string | null {
+  if (delivery?.reason_code === "sent_by_hand") return null;
   if (delivery?.state !== "parked" && delivery?.state !== "bounced") {
     return null;
   }

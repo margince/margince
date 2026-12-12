@@ -221,7 +221,7 @@ func dropDone(rows []ranked, done doneState, asOf time.Time) []ranked {
 	kept := rows[:0:0]
 	for _, row := range rows {
 		at, marked := done.at[refOf(row)]
-		if marked && !cameBack(row, at, asOf, done.zone) {
+		if marked && row.item.Source != crmcontracts.WorklistItemSourceMeetingOutcome && !cameBack(row, at, asOf, done.zone) {
 			continue
 		}
 		kept = append(kept, row)

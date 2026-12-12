@@ -279,7 +279,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
             // version its card was drawn from. The write names the deal as
             // the reader saw it, so a change made elsewhere fails loud.
             const input = { dealId: deal.id, version: deal.version, toStage };
-            if (toStage.semantic === "open") {
+            if (toStage.semantic === "open" && !toStage.asks_for_billing) {
               advance.mutate({
                 ...input,
                 fromStage: stages.find((stage) => stage.id === deal.stage_id),

@@ -48,6 +48,8 @@ func insertScorecard(ctx context.Context, tx pgx.Tx, reviewID ids.UUID, card Sco
 		add("meetings_booked", l.Booked)
 		add("meetings_held", l.Held)
 		add("meetings_no_show", l.NoShow)
+		add("meetings_canceled", l.Canceled)
+		add("meetings_rescheduled", l.Rescheduled)
 		add("meetings_partial_history", l.PartialHistory)
 	}
 
@@ -102,11 +104,11 @@ func readScorecard(ctx context.Context, tx pgx.Tx, reviewID ids.UUID) (*Scorecar
 		       deal_median_days_in_stage, deal_with_next_step, deal_open,
 		       deal_multi_threaded, deal_close_date_sound,
 		       deal_forecast_up, deal_forecast_down, deal_unreconstructible,
-		       deal_close_date_provisional, lead_arrived
+		       deal_close_date_provisional, lead_arrived, meetings_canceled, meetings_rescheduled
 		  FROM weekly_review_scorecard WHERE weekly_review_id = $1`, reviewID).
 		Scan(&hasLead, &la, &ld, &lp, &lat, &lb, &mb, &mh, &mn, &mp,
 			&hasDeal, &da, &dr, &d.MedianDaysInStage, &dns, &do, &dmt, &dcd, &dfu, &dfd,
-			&dun, &dcp, &arrived)
+			&dun, &dcp, &arrived, &l.Canceled, &l.Rescheduled)
 	if errors.Is(err, pgx.ErrNoRows) {
 		//nolint:nilnil // a review written before scorecards existed HAS none; the panel draws nothing rather than the read failing.
 		return nil, nil

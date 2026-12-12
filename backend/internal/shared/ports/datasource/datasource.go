@@ -237,6 +237,11 @@ type UpdateInput struct {
 // AdvanceDealInput moves a deal to a stage; the provider appends
 // deal_stage_history and emits deal.stage_changed.
 type AdvanceDealInput struct {
+	WorkStartsOn               *time.Time
+	BillingMonths              *int
+	BillingModel               *string
+	ConfirmedBillingTotalMinor *int64
+
 	DealID    ids.UUID
 	ToStageID ids.UUID
 	// LostReason is the note on a loss. A move to a lost stage needs it or

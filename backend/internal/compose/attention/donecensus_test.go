@@ -24,6 +24,7 @@ import (
 // that take its row off the list. Each verb must be one the client performs
 // for that source (performedBySource), or the way off is a button nobody can press.
 var leavesByItsOwnVerb = map[crmcontracts.WorklistItemSource][]crmcontracts.AttentionItemActions{
+	crmcontracts.WorklistItemSourceMeetingOutcome:    {"decide"},
 	crmcontracts.WorklistItemSourceApproval:          {"decide"},
 	crmcontracts.WorklistItemSourceBriefItem:         {"act", "set_aside", "dismiss"},
 	crmcontracts.WorklistItemSourceConversationClaim: {"complete"},
