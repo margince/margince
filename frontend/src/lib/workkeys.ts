@@ -36,6 +36,11 @@ export function isLiveWorkRead(key: QueryKey): boolean {
   );
 }
 
+/** "Done for you": the handled changes, read on mount and on change only. */
+export function isHandledRead(key: QueryKey): boolean {
+  return key[0] === worklistKey[0] && key[1] === "handled";
+}
+
 // Home's day is read when it opens, again once its answer is this old, and at
 // once after the reader acts on it (invalidateHandledChange). Each read
 // assembles the reader's whole day on the server; Home is not a live board.
