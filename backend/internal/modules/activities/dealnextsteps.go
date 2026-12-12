@@ -132,6 +132,9 @@ func InboundMailOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs, activityIDs [
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+		return nil, err
+	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	where := []string{
@@ -146,8 +149,16 @@ func InboundMailOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs, activityIDs [
 	if scope != "" {
 		where = append(where, scope)
 	}
+	dealScope, err := auth.ScopeClauseFor(ctx, "deal", "d", arg)
+	if err != nil {
+		return nil, err
+	}
+	if dealScope != "" {
+		where = append(where, "("+dealScope+")")
+	}
 	rows, err := tx.Query(ctx, `SELECT l.deal_id, a.id FROM activity a
-		JOIN activity_link l ON l.activity_id = a.id WHERE `+joinAnd(where), args...)
+		JOIN activity_link l ON l.activity_id = a.id
+		JOIN deal d ON d.id = l.deal_id WHERE `+joinAnd(where), args...)
 	if err != nil {
 		return nil, err
 	}
