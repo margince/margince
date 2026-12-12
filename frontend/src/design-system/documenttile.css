@@ -203,12 +203,6 @@
   display: none;
 }
 
-.board-doc-row > .board-doc-mark {
-  flex-basis: auto;
-  align-self: center;
-  padding-inline-end: var(--padCard);
-}
-
 .board-doc-row .board-doc-body {
   flex: 1 1 0;
   min-width: 0;
@@ -220,4 +214,11 @@
 /* What the caller adds under the body takes the row's whole width. */
 .board-doc-row > :not(.board-doc-stage, .board-doc-body) {
   flex-basis: 100%;
+}
+
+/* After the rule above, which it overrides: the badge ends the row. */
+.board-doc-row > .board-doc-mark {
+  flex-basis: auto;
+  align-self: center;
+  padding-inline-end: var(--padCard);
 }
