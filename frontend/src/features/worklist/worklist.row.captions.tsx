@@ -10,7 +10,7 @@ import {
   employerOf,
   subjectHref,
 } from "../../lib/worklistcopy";
-import type { HeldTouch } from "./worklist.pane";
+import type { HeldTouch } from "./worklist.lasttouch";
 import type { WorklistItem } from "./worklist.queries";
 import type { RowReadings } from "./worklist.row.compact";
 

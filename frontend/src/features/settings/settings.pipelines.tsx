@@ -30,6 +30,7 @@ import { useMe } from "../../lib/session";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { useUrlParams } from "../../lib/urlstate";
 import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
+import { PipelineBillingSetting } from "./settings.pipelinebilling";
 import { SETTINGS_PIPELINES, usePipelineOrder } from "./settings.pipelineorder";
 import { MakeDefault, PipelineRetirement } from "./settings.pipelineverbs";
 import { StageLadderEditor } from "./settings.stages";
@@ -398,6 +399,13 @@ function PipelineDetail({
           <PanelIntro>{t("pipeline.retiredNote")}</PanelIntro>
         </PanelBody>
       )}
+      <PanelBody>
+        <PipelineBillingSetting
+          key={pipeline.id}
+          pipeline={pipeline}
+          canEdit={canEdit}
+        />
+      </PanelBody>
       <StageLadderEditor pipeline={pipeline} canEdit={canEdit} />
       {(retired ? canEdit : canRetire) && (
         <SettingList bleed="settings">

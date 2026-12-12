@@ -153,8 +153,8 @@ describe("the query client defaults", () => {
     expect(staleFor({ queryKey: ["worklist", "mine", "all", "u-2"] })).toBe(
       30_000,
     );
-    // The reader's own handled list stays live: it is one cheap read.
-    expect(liveInterval({ queryKey: ["worklist", "handled"] })).toBe(60_000);
+    // "Done for you" is read on change, never on a cadence.
+    expect(liveInterval({ queryKey: ["worklist", "handled"] })).toBe(false);
   });
 
   // FE-PARAM-3 and FE-PARAM-5 are one predicate each rather than a flag, and

@@ -2,6 +2,11 @@
 // catalog is judged against the retired noun.
 export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
   en: [
+    // Mail recipients and colleagues name human roles, not record types.
+    "brief.coverage.source.recipient_suggestion",
+    "worklist.untitled.recipient_suggestion",
+    "worklist.ask.recipient_suggestion",
+
     // Messaging recipients are provider account holders, not CRM record types.
     "channelInstall.separate",
     "oauthApp.drawer.slack.value",
@@ -107,6 +112,11 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "record.details.team",
   ],
   de: [
+    // Mail recipients and colleagues name human roles, not record types.
+    "brief.coverage.source.recipient_suggestion",
+    "worklist.untitled.recipient_suggestion",
+    "worklist.ask.recipient_suggestion",
+
     "webForms.field.notifyOwnerHint",
     // Messaging recipients are provider account holders, not CRM record types.
     "oauthApp.drawer.slack.value",
@@ -292,6 +302,12 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "privacy.answerRemoved",
   ],
   vi: [
+    // Mail recipients and colleagues name human roles, not record types.
+    "brief.coverage.source.recipient_suggestion",
+    "worklist.untitled.recipient_suggestion",
+    "worklist.ask.recipient_suggestion",
+    "meeting.calledOffBy",
+
     // A provider's account holder or sender is distinct from the contact record.
     "connectors.business.metaTestHelp",
     "deliveryReason.bounced",

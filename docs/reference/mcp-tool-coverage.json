@@ -21,7 +21,7 @@
       "cases_with_a_committed_run": 87,
       "cases_that_reached_their_bar": 87,
       "cases_below_their_bar": 0,
-      "cases_measured_on_an_earlier_listing": 0,
+      "cases_measured_on_an_earlier_listing": 87,
       "runs": 177,
       "passed": 175,
       "reliability": 0.9887005649717514,
@@ -42,7 +42,7 @@
       "cases_with_a_committed_run": 2,
       "cases_that_reached_their_bar": 2,
       "cases_below_their_bar": 0,
-      "cases_measured_on_an_earlier_listing": 0,
+      "cases_measured_on_an_earlier_listing": 2,
       "runs": 4,
       "passed": 4,
       "reliability": 1,
@@ -84,7 +84,7 @@
       "cases_with_a_committed_run": 83,
       "cases_that_reached_their_bar": 81,
       "cases_below_their_bar": 2,
-      "cases_measured_on_an_earlier_listing": 82,
+      "cases_measured_on_an_earlier_listing": 83,
       "runs": 175,
       "passed": 164,
       "reliability": 0.9371428571428572,
@@ -1206,7 +1206,11 @@
               "min": 1,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -1322,7 +1326,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -1439,7 +1446,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -1554,7 +1565,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -1671,7 +1686,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -1786,7 +1804,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -1901,7 +1923,11 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2016,7 +2042,11 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2133,7 +2163,10 @@
               "min": 2,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2250,7 +2283,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2365,7 +2402,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2484,7 +2525,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2599,7 +2644,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2717,7 +2766,11 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2837,7 +2890,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2955,7 +3011,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3072,7 +3132,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3187,7 +3251,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3302,7 +3369,10 @@
               "min": 0,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3417,7 +3487,11 @@
               "min": 1,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3532,7 +3606,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3651,7 +3729,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3767,7 +3849,11 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3882,7 +3968,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -4002,7 +4091,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -4117,7 +4209,11 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -4232,7 +4328,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -4347,7 +4447,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -4462,7 +4565,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -4577,7 +4684,11 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -4695,7 +4806,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -4742,7 +4856,11 @@
               "min": 0,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -4790,7 +4908,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -4837,7 +4959,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -4884,7 +5010,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -4931,7 +5061,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -4976,7 +5110,11 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -5004,7 +5142,11 @@
               "min": 1,
               "max": 4
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -5050,7 +5192,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5164,7 +5309,10 @@
               "min": 1,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5280,7 +5428,10 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5394,7 +5545,10 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5510,7 +5664,10 @@
               "min": 0,
               "max": 4
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5624,7 +5781,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5742,7 +5902,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5861,7 +6024,10 @@
               "min": 0,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -5975,7 +6141,10 @@
               "min": 2,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6092,7 +6261,11 @@
               "min": 1,
               "max": 4
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6208,7 +6381,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6329,7 +6506,11 @@
               "min": 0,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6442,7 +6623,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6559,7 +6743,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6674,7 +6862,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6791,7 +6983,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6908,7 +7104,11 @@
               "min": 1,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -6986,7 +7186,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7103,7 +7307,10 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7221,7 +7428,10 @@
               "min": 2,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7338,7 +7548,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7453,7 +7666,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7570,7 +7786,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7685,7 +7904,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7801,7 +8023,11 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -7918,7 +8144,10 @@
               "min": 0,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8041,7 +8270,11 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8156,7 +8389,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8276,7 +8512,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8391,7 +8630,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8506,7 +8748,10 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8621,7 +8866,11 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8737,7 +8986,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8852,7 +9104,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -8967,7 +9223,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9082,7 +9342,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9197,7 +9461,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9312,7 +9580,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9427,7 +9699,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9542,7 +9818,10 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9657,7 +9936,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9774,7 +10056,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9891,7 +10177,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10006,7 +10295,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10123,7 +10416,11 @@
               "min": 0,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10238,7 +10535,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10357,7 +10658,11 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10474,7 +10779,11 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10589,7 +10898,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10704,7 +11017,11 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy",
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10819,7 +11136,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10934,7 +11254,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -11940,7 +12263,7 @@
     },
     {
       "name": "read_details",
-      "tokens": 4598,
+      "tokens": 4792,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12088,7 +12411,7 @@
     },
     {
       "name": "change_activities",
-      "tokens": 3069,
+      "tokens": 3072,
       "agents": [
         "overnight_at_risk_sweep"
       ],
@@ -12307,7 +12630,7 @@
     },
     {
       "name": "change_state",
-      "tokens": 2360,
+      "tokens": 2449,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],

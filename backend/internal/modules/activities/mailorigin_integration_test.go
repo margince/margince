@@ -136,3 +136,25 @@ func (e *promiseEnv) mailOrigins(ctx context.Context, t *testing.T, mails ...ids
 	}
 	return origins
 }
+
+// A shared chat account names no member, so a team-sent message records no
+// sender. Its origin says it went out, and a client names the team.
+func TestAChatOriginSaysWhichWayTheMessageWent(t *testing.T) {
+	t.Parallel()
+	e := setupPromises(t)
+	sent, received := ids.NewV7(), ids.NewV7()
+	e.exec(t, `INSERT INTO activity (id, kind, direction, channel_provider, occurred_at, source, captured_by)
+		VALUES ($1, 'message', 'outbound', 'zalo_oa', now(), 'seed', 'system'),
+		       ($2, 'message', 'inbound', 'zalo_oa', now(), 'seed', 'system')`, sent, received)
+
+	origins := e.mailOrigins(e.reading("activity"), t, sent, received)
+	for mail, want := range map[ids.UUID]crmcontracts.AttachmentOriginDirection{
+		sent:     crmcontracts.AttachmentOriginDirectionOutbound,
+		received: crmcontracts.AttachmentOriginDirectionInbound,
+	} {
+		got := origins[mail]
+		if got == nil || got.Direction == nil || *got.Direction != want || got.Sender != nil {
+			t.Errorf("message %s: origin is %+v, want %s with no sender", mail, got, want)
+		}
+	}
+}

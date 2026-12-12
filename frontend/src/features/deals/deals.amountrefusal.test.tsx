@@ -70,10 +70,14 @@ describe("a deal amount the currency cannot hold", () => {
       "1200.999",
       "This amount has more decimals than EUR allows.",
     ],
-    ["Value", "1.999", "This amount has more decimals than EUR allows."],
-    ["Value", "-3", "Enter an amount of zero or more."],
     [
-      "Value",
+      englishCopy["deals.amount"],
+      "1.999",
+      "This amount has more decimals than EUR allows.",
+    ],
+    [englishCopy["deals.amount"], "-3", "Enter an amount of zero or more."],
+    [
+      englishCopy["deals.amount"],
       "900000000000000",
       "Enter an amount of at most 90071992547409.91.",
     ],
@@ -123,9 +127,14 @@ describe("a deal amount the currency cannot hold", () => {
   it("lets an amount the currency holds through", () => {
     const save = vi.fn();
     render(<Form currency="EUR" keys={MONEY} seeded={PRICED} save={save} />);
-    fireEvent.change(screen.getByRole("textbox", { name: "Value" }), {
-      target: { value: "1.99" },
-    });
+    fireEvent.change(
+      screen.getByRole("textbox", {
+        name: englishCopy["deals.amount"],
+      }),
+      {
+        target: { value: "1.99" },
+      },
+    );
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(save.mock.calls[0]?.[0]).toMatchObject({ amount: "1.99" });

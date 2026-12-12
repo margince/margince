@@ -1,21 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, Suspense, useRef, useState } from "react";
+import { ConversationSuggestionRows } from "../../components/conversationsuggestions";
+import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { MeetingOutcome } from "../../components/meetingoutcome";
-import {
-  useAutomationRetry,
-  useClaimSettle,
-  useTaskDone,
-} from "../../components/taskactions";
+import { useClaimSettle, useTaskDone } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
-import {
-  ApprovalDecision,
-  ApprovalDecisionDrawer,
-  ApprovalProposalPreview,
-} from "../automations/approvaldrawer";
+import { lazy } from "../../i18n/lazy";
 import { hasMoveControl, MoveButton } from "../records/movebutton";
 import {
   BounceSendAgain,
@@ -40,6 +34,7 @@ import {
 import { MeetingReadyVerb, needsReadiness } from "./worklist.ready";
 import { RowTaskReminder } from "./worklist.reminder";
 import { repliedMessage, replyTarget, WaitingReply } from "./worklist.reply";
+import { AutomationRetry } from "./worklist.row.retry";
 import { answerBelow } from "./worklist.suggestion";
 
 /**
@@ -115,6 +110,16 @@ const ANSWER_BY_SOURCE: Partial<
   },
   // Any answering verb draws the answer: a redirected site offers discard and
   // reopen but never keep. The control asks the row again for each button.
+  recipient_suggestion: {
+    verbs: ["decide"],
+    draw: (item) => ({
+      equals: (
+        <ConversationSuggestionRows
+          suggestions={item.conversation_suggestions ?? []}
+        />
+      ),
+    }),
+  },
   domain_question: {
     verbs: ["keep", "keep_as_vendor", "discard", "reopen"],
     draw: (item) => ({
@@ -126,7 +131,7 @@ const ANSWER_BY_SOURCE: Partial<
   // about a meeting the product knows nothing about. A filled verb would claim
   // an expectation it has not got.
   meeting_outcome: {
-    verbs: ["decide"],
+    verbs: ["decide", "cancel"],
     draw: (item) => ({
       equals: (
         <MeetingOutcome
@@ -138,7 +143,6 @@ const ANSWER_BY_SOURCE: Partial<
           // it. The dialog falls back to its own heading when a row has none.
           title={item.title}
           invalidateKeys={[worklistKey]}
-          cancellable={item.actions.includes("cancel")}
         />
       ),
     }),
@@ -298,6 +302,19 @@ function NudgeDismiss({
   );
 }
 
+// The decision's card loads when a surface draws it or the reader opens it.
+const loadApproval = () => import("../automations/approvaldrawer");
+const ApprovalDecision = lazy(async () => ({
+  default: (await loadApproval()).ApprovalDecision,
+}));
+const ApprovalDecisionDrawer = lazyWhenAsked(
+  async () => ({ default: (await loadApproval()).ApprovalDecisionDrawer }),
+  (props) => props.open,
+);
+const ApprovalProposalPreview = lazy(async () => ({
+  default: (await loadApproval()).ApprovalProposalPreview,
+}));
+
 // Whether this row is a decision a reader answers here.
 //
 // The queue holds no authority of its own: the card is the one the record page
@@ -310,10 +327,12 @@ function decidable(item: WorklistItem): boolean {
 /** What a decision row's proposal would do, for a card read on its own. */
 export function RowProposal({ item }: Readonly<{ item: WorklistItem }>) {
   return decidable(item) ? (
-    <ApprovalProposalPreview
-      approvalId={item.id}
-      className="worklist-row-proposal"
-    />
+    <Suspense fallback={null}>
+      <ApprovalProposalPreview
+        approvalId={item.id}
+        className="worklist-row-proposal"
+      />
+    </Suspense>
   ) : null;
 }
 
@@ -323,7 +342,9 @@ export function RowProposal({ item }: Readonly<{ item: WorklistItem }>) {
  */
 export function inlineDecision(item: WorklistItem): ReactNode {
   return decidable(item) ? (
-    <ApprovalDecision approvalId={item.id} />
+    <Suspense fallback={null}>
+      <ApprovalDecision approvalId={item.id} />
+    </Suspense>
   ) : undefined;
 }
 
@@ -389,62 +410,6 @@ function TaskComplete({
       {t(inquiry ? "inquiry.markHandled" : "tasks.complete")}
     </Button>
   );
-}
-
-// Running a failed rule again, from the row that reported it.
-//
-// The answer is more than success or failure. The server may refuse with a
-// reason: the firing was stopped, the rule is not cleared to repeat, or the
-// event behind it is gone. The reader needs each said in words. A refusal is a
-// normal response, read from the resolved value, not guessed at on an error path.
-function AutomationRetry({ id }: Readonly<{ id: string }>) {
-  const t = useT();
-  const toast = useToast();
-  const retry = useAutomationRetry([worklistKey]);
-  return (
-    <Button
-      pending={retry.isPending}
-      onClick={() =>
-        retry.mutate(id, {
-          onSuccess: (result) =>
-            toast.show(
-              result?.retried === true
-                ? t("worklist.verb.retryStarted")
-                : t(refusalMessage(result?.refusal)),
-              // `info` and not `success`: an accepted retry has started, not
-              // finished, and the work is still in flight.
-              { tone: result?.retried === true ? "info" : "danger" },
-            ),
-          // A rejected retry leaves the button idle with nothing on screen to
-          // say so, which looks like a click that did nothing.
-          onError: () =>
-            toast.show(t("worklist.verb.retryFailed"), { tone: "danger" }),
-        })
-      }
-    >
-      {t("worklist.verb.retry")}
-    </Button>
-  );
-}
-
-// The reason a retry was declined, in the reader's words. An unknown refusal
-// falls back to the generic failure, not a raw enum. A value this build cannot
-// word is still a thing that did not happen.
-function refusalMessage(
-  refusal: string | undefined,
-): Parameters<ReturnType<typeof useT>>[0] {
-  switch (refusal) {
-    case "not_failed":
-      return "worklist.verb.retryRefusedNotFailed";
-    case "repeats_its_effect":
-      return "worklist.verb.retryRefusedRepeats";
-    case "trigger_event_unavailable":
-      return "worklist.verb.retryRefusedEventGone";
-    case "passport_revoked":
-      return "worklist.verb.retryRefusedPassportRevoked";
-    default:
-      return "worklist.verb.retryFailed";
-  }
 }
 
 // How a meeting went is recorded by `MeetingOutcome` in

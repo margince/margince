@@ -905,7 +905,7 @@ describe("SearchScreen — a company and the contacts who work there", () => {
     const { container } = render(<SearchScreen q="acme" />);
 
     const open = await screen.findByRole("link", {
-      name: /^(AG\s*)?Acme GmbH$/,
+      name: /^(A\s*)?Acme GmbH$/,
     });
     expect(open.getAttribute("href")).toBe("/#/companies/o1");
     expect(open.closest(".search-row")).toBeTruthy();
@@ -922,9 +922,9 @@ describe("SearchScreen — a company and the contacts who work there", () => {
       ]),
     );
     const { container } = render(<SearchScreen q="acme" />);
-    await screen.findByRole("link", { name: /^AG\s*Acme GmbH$/ });
+    await screen.findByRole("link", { name: /^A\s*Acme GmbH$/ });
     expect(hitRow(container).querySelector(".avatar-img")).toBeNull();
-    expect(hitRow(container).querySelector(".avatar")?.textContent).toBe("AG");
+    expect(hitRow(container).querySelector(".avatar")?.textContent).toBe("A");
   });
 
   it("says which matched company a contact works at", async () => {

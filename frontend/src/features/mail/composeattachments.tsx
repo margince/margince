@@ -38,14 +38,14 @@ import {
   useT,
 } from "../../i18n";
 import { fileListKeys } from "../../lib/attachmentkeys";
+import { attachmentHref } from "../../lib/attachmentlink";
 import {
   ACCEPTED_ATTACHMENT_ATTR,
   type AttachmentParent,
   uploadAttachment,
 } from "../../lib/attachmentupload";
-import { useProviderCarriage } from "../../lib/channelproviders";
 import { problemMessageOf, unwrap } from "../../lib/problem";
-import { type CarriageViolation, carriageViolations } from "./carriage";
+import type { CarriageViolation } from "./carriage";
 import type { RelinkKind } from "./compose";
 import "./composeattachments.css";
 
@@ -194,7 +194,7 @@ export const AttachedFiles = memo(function AttachedFiles({
       {chosen.map((file) => (
         <span key={file.id} className="compose-file">
           <FileChip
-            href={`/v1/attachments/${file.id}`}
+            href={attachmentHref(file.id)}
             filename={file.filename}
             size={
               file.byteSize == null
@@ -377,26 +377,6 @@ function AttachPicker({
       {failed && <ErrorLine>{failed}</ErrorLine>}
     </div>
   );
-}
-
-/**
- * Where this message breaks the resolved channel's carriage bounds, read from
- * the directory the transport publishes.
- *
- * Empty when the transport is unknown — mail, or a provider the directory does
- * not name — so the mail path keeps its own limits and only a channel reply is
- * held here. The dispatcher's `carriageRefusal` is the authority (backend
- * `comms/gates.go`); this pre-check moves the same answer in front of the send.
- */
-export function useCarriageBlocks(
-  provider: string | undefined,
-  files: readonly ChosenFile[],
-  body: string,
-  enabled = true,
-): CarriageViolation[] {
-  const carriageFor = useProviderCarriage(enabled);
-  const carriage = provider ? carriageFor(provider) : undefined;
-  return carriage ? carriageViolations(carriage, files, body) : [];
 }
 
 // carriageReason is one broken bound in the reader's own language. The wording

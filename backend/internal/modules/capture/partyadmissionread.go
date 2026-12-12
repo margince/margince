@@ -104,7 +104,7 @@ func eligibleAdmissionPartiesTx(ctx context.Context, tx pgx.Tx, activity ids.Act
  OR (` + governedArg + `::boolean AND EXISTS (SELECT 1 FROM comms_outbound delivery
  WHERE delivery.activity_id=a.id AND delivery.user_id=` + userArg + ` AND ` + sentUserMailSQL("delivery") + ` AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(delivery.recipients || delivery.cc) recipient(address) WHERE lower(recipient.address)=lower(p.address))))))
  OR (a.kind='meeting'
- AND coalesce(a.meeting_status,'') NOT IN ('no_show','canceled') AND ` + meetingPartyListedBySQL("a", "p", userArg) + `))
+ AND coalesce(a.meeting_status,'') NOT IN ('no_show','canceled','rescheduled') AND ` + meetingPartyListedBySQL("a", "p", userArg) + `))
  ORDER BY 1,2`
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {

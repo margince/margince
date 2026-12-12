@@ -15,21 +15,21 @@ AI works with Margince in two ways. **Margince AI** is the AI inside the product
 | How we test it | Each feature, on the product's real prompts, many tries | Everyday jobs, done from start to end, several tries |
 
 ### Which AI model should I choose for Margince?
-For Margince AI, choose a model setup with the most features ready. Today that is **Google Gemini**, **Google Gemini in the EU, through Vertex AI**, **Anthropic Claude** or **DeepSeek V4.1 Flash, through OpenRouter**, with 31 of 38 features ready. Not every setup was graded by the same AI judge, so a small gap between two setups says little. A model setup says which model does which kind of work, and the table below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.
+For Margince AI, choose a model setup with the most features ready. Today that is **Google Gemini** or **Google Gemini in the EU, through Vertex AI**, with 32 of 38 features ready. Not every setup was graded by the same AI judge, so a small gap between two setups says little. A model setup says which model does which kind of work, and the table below shows each one we tested. Your administrator sets it up under **Settings**, then **AI models**.
 Also called: which model should I use, best model, recommended model, which LLM, which provider, model tiers.
 
 | Model setup | Where your data goes | Ready | Usable with care | Not reliable yet | Not measured |
 |---|---|---:|---:|---:|---:|
-| Google Gemini | global cloud | 31 | 6 | 1 | 0 |
-| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 31 | 6 | 1 | 0 |
+| Google Gemini | global cloud | 32 | 6 | 0 | 0 |
+| Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 32 | 6 | 0 | 0 |
 | Anthropic Claude | global cloud | 31 | 4 | 3 | 0 |
 | OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 0 |
-| Gemma 4 you could run yourself, through OpenRouter | global cloud | 28 | 8 | 2 | 0 |
+| Gemma 4 you could run yourself, through OpenRouter | global cloud | 21 | 9 | 8 | 0 |
 | DeepSeek V4.1 Flash, through OpenRouter | global cloud | 31 | 5 | 2 | 0 |
 | Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 21 | 0 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 38 |
 
-[105 of these 266 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
+[59 of these 266 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 
 ### What does a grade of a Margince AI feature mean?
 A grade of a Margince AI feature says how often it was right. **Ready** means right in at least 90 of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody has tested that feature on that model yet.
@@ -40,11 +40,11 @@ Also called: grade, rating, certified, how reliable is the AI.
 
 | Model setup | Not reliable yet |
 |---|---|
-| Google Gemini | Deal status card |
-| Google Gemini in the EU, through Vertex AI | Deal status card |
+| Google Gemini | none |
+| Google Gemini in the EU, through Vertex AI | none |
 | Anthropic Claude | Agent reasoning loop<br>Record summary<br>Meeting follow-up extraction |
 | OpenAI models, through OpenRouter | Agent reasoning loop<br>Message classification<br>Thread confidentiality check<br>Signal extraction<br>Meeting follow-up extraction |
-| Gemma 4 you could run yourself, through OpenRouter | Agent reasoning loop<br>Voice DNA build |
+| Gemma 4 you could run yourself, through OpenRouter | Agent reasoning loop<br>Deal status card<br>Document extraction<br>Company fit assessment<br>Natural-language search<br>Signal extraction<br>Record summary<br>Voice DNA build |
 | DeepSeek V4.1 Flash, through OpenRouter | Agent reasoning loop<br>Meeting follow-up extraction |
 | Mistral models in the EU, through OpenRouter | Agent reasoning loop<br>Thread confidentiality check<br>First-time sender check<br>Chat channel summary<br>Chat and open tasks<br>Onboarding read<br>Deal status card<br>Checking the dates, amount and chances of a deal<br>Reply drafting<br>Signature enrichment<br>Company fit assessment<br>Natural-language search<br>Offer drafting<br>Showing a message in your language<br>Proposing a report setup or sales goals<br>Checking whether the reply answered the request<br>Signal extraction<br>Website fact extraction<br>Stage evidence extraction<br>Record summary<br>Voice DNA build |
 | Gemma 4 on your own server, through Ollama | none |

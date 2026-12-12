@@ -29,6 +29,12 @@
   overflow-x: auto;
   padding-bottom: var(--space-2);
 }
+/* The rate day under the whole board, once: every band's converted total is
+   read on that one day, so saying it in each band repeated one fact. */
+.board-rates {
+  margin: 0;
+  padding-block-start: var(--space-1);
+}
 .board-col {
   /* The containing block for anything absolutely positioned inside a column.
      `.sr-only` takes itself out of flow at its static position, and an absolute
@@ -307,9 +313,6 @@
 .board-band > :nth-child(n + 3) {
   grid-column: 1 / -1;
 }
-.board-band .meterbar {
-  margin: 0;
-}
 .board-band-label,
 .board-band-foot {
   font: var(--fontBodySmall);
@@ -494,10 +497,9 @@
   border-style: dashed;
 }
 /* The card answers a rep's questions in the order they ask them, from across
-   the board: who it is with and what it is — the company's mark and name with
-   the deal's name under it; what it is worth and when it closes — the one
-   comparison made card to card; what is wrong with it, only when something
-   is; and who to reach. Each line keeps its place on every card, so a column
+   the board: which deal it is, with the company under its name; what it is
+   worth, with the one thing wrong with it or else when it closes — the one
+   comparison made card to card; and who to reach. Each line keeps its place on every card, so a column
    is read straight down. */
 .deal-card .deal-flags {
   display: flex;
@@ -507,15 +509,11 @@
 }
 .deal-card .deal-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   min-width: 0;
 }
-.deal-card .deal-head > .avatar {
-  flex: none;
-}
-/* The company over the deal's name. Both elide on one line each rather than
-   wrap, so every card's head is the same height. */
+/* The deal's name over its company. */
 .deal-card .deal-title {
   display: flex;
   flex: 1;
@@ -528,8 +526,8 @@
 .deal-card .deal-company {
   display: flex;
   min-width: 0;
-  color: var(--textPrimary);
-  font-weight: var(--fontWeightMedium);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
 }
 .deal-card .deal-company-name {
   min-width: 0;
@@ -555,8 +553,8 @@
 .deal-card .deal-name {
   color: var(--textPrimary);
 }
-/* The title, when the deal names no company. The clamp is visual only: the
-   whole name is still the link's text, which a screen reader reads.
+/* The title, cut to two lines. The clamp is visual only: the whole name is
+   still the link's text, which a screen reader reads.
    `overflow: hidden` does not clip the stretched `::after`, whose containing
    block is the card rather than this anchor. */
 .deal-card .deal-open {
@@ -568,14 +566,6 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-/* Under a company the deal's name is the second line: one line, quieter. */
-.deal-card .deal-open.deal-sub {
-  display: block;
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 /* Above the stretched link, like the owner, or the pointer never reaches the
    name and the tip with the whole of a clamped one never opens. */
 .deal-card .deal-name-text {
@@ -584,7 +574,7 @@
 }
 .deal-card .deal-figure {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
@@ -609,14 +599,17 @@
   color: var(--textSecondary);
   white-space: nowrap;
 }
-/* A warning about the DATE, not about the deal: one nobody has confirmed, or
-   one already behind us. The tone marks the figure and leaves the card alone,
-   which is the deal strip's rule for the same fact. */
-.deal-card .deal-closes-warning {
-  color: var(--warningText);
+/* A day nobody confirmed: the dotted underline of a figure with a reason,
+   raised over the stretched link so its tip can open. */
+.deal-card .deal-closes-provisional {
+  position: relative;
+  z-index: 1;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
 }
-/* What is wrong, and when mail last moved. Only the mail flyout answers a
-   press, so only it rides above the stretched link. */
+/* Who else is on the deal, and when mail last moved. Only the mail flyout
+   answers a press, so only it rides above the stretched link. */
 .deal-card .deal-flags-line {
   display: flex;
   flex-wrap: wrap;
@@ -624,17 +617,6 @@
   gap: var(--space-1) var(--space-3);
   min-width: 0;
   font: var(--fontBodySmall);
-}
-.deal-card .deal-stall {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-/* The size of the stall, in the stall's own tone: it sits beside the word, and
-   only ever beside it. */
-.deal-card .deal-age {
-  color: var(--warningText);
-  font-variant-numeric: tabular-nums;
 }
 .deal-card .deal-flags-line .deal-mail {
   position: relative;

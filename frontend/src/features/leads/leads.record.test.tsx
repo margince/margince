@@ -19,7 +19,7 @@ import { leadKey } from "../../lib/leadkeys";
 import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
 import { replaceDial } from "../../lib/urlstate";
 import { meFixture } from "../../testing/mefixture";
-import { LeadScreen, promoteEligible, scoreTone } from "./leads";
+import { LeadScreen, promoteEligible } from "./leads";
 import {
   detailValue,
   editSection,
@@ -45,16 +45,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   globalThis.localStorage.clear();
   window.location.hash = "";
-});
-
-describe("score thresholds (AC-leads colour bands)", () => {
-  it("maps ≥60 accent-strong, 40–59 medium, <40 low", () => {
-    expect(scoreTone(60)).toBe("success");
-    expect(scoreTone(95)).toBe("success");
-    expect(scoreTone(59)).toBe("warning");
-    expect(scoreTone(40)).toBe("warning");
-    expect(scoreTone(39)).toBeUndefined();
-  });
 });
 
 describe("promote eligibility gate", () => {

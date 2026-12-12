@@ -185,6 +185,7 @@ func (s *Store) dealUpdatePatch(ctx context.Context, tx pgx.Tx, current crmcontr
 		}
 		p.Set(filterAcquisitionSource, held, *in.AcquisitionSource)
 	}
+	setDealWorkStart(p, current, in.WorkStartsOn)
 	if in.ExpectedClose != nil {
 		// INV-CLOSE-PAST (formulas §11): an open deal never claims a past
 		// close date. Closed deals keep their historical dates editable.

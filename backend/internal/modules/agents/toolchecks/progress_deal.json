@@ -5,7 +5,6 @@
     "contact.read",
     "deal.read",
     "deal.update",
-    "installation_settings.read",
     "project.read",
     "relationship.read"
   ],

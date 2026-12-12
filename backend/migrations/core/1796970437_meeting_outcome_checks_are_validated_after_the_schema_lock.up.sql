@@ -1,0 +1,6 @@
+SET LOCAL lock_timeout = '3s';
+ALTER TABLE activity VALIDATE CONSTRAINT activity_meeting_status_check;
+ALTER TABLE activity VALIDATE CONSTRAINT activity_meeting_canceled_by_check;
+ALTER TABLE activity VALIDATE CONSTRAINT activity_meeting_canceled_by_status_check;
+ALTER TABLE activity_meeting_history VALIDATE CONSTRAINT activity_meeting_history_status_check;
+ALTER TABLE meeting_invitation VALIDATE CONSTRAINT meeting_invitation_command_check;

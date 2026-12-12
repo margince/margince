@@ -41,7 +41,7 @@ Also called: upload a file to a contact, add an attachment to a contact, store a
 ### Which email did a file come from?
 To see which email a file came from in Margince, open the contact's or the company's **Documents** tab. A file that arrived with a captured email shows that email under its name: "From {who} · {subject}". Click the line to open the email.
 - The line shows only when you may read the email. A file from an email kept to a smaller audience is not listed for anyone outside that audience.
-- A calendar invitation's file, such as `invite.ics`, is not listed on any **Documents** tab or in a deal room. Small images in a signature are not listed either. Both stay on the email in **History**.
+- A calendar invitation's file, such as `invite.ics`, is not listed on any **Documents** tab or in a deal room. Small images in a signature are not listed either. Both stay on the email in **History**. A photo kept from a chat message is listed, even a small one. Its line reads "From {who}", because a chat message has no subject. A file your team sent from a company chat account reads "From your team".
 - An uploaded file has no such line.
 Also called: email attachment sender, where a document came from.
 
@@ -207,9 +207,10 @@ documents. It lists what you uploaded on the deal, and what arrived with its
 emails and messages: "No files on this deal yet. Upload a file, or link an email
 with an attachment."
 
-So an attachment on a captured email shows up here on its own. Its label says
-where it came from: "Attachment of a message from {who}, {when}". When the
-sender is unknown, it says "an unknown sender".
+So an attachment on a captured email shows up here on its own. Its line says
+where it came from: "From {who} · {subject}". When the sender is unknown, it
+says "an unknown sender". A file your team sent from a company chat account
+says "your team", as the thread in **History** does.
 
 ### How do I remove a file from a deal?
 To remove a file from a deal in Margince, open the deal's **Documents** tab. Open the file's **⋯** menu on its tile or row in the **Files** panel, and choose **Hide from this deal** or **Delete**. The panel's **Grid** and **List** switch shows files as tiles or as rows, and your device keeps the choice.

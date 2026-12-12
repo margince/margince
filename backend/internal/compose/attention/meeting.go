@@ -206,12 +206,6 @@ func hostOf(item crmcontracts.AttentionItem) ids.UUID {
 // one would put an overdue mark on a row whose whole point is that the meeting
 // is over.
 //
-// It offers `decide`, the same verb an approval carries and for the same
-// reason: the answer is given ON the row rather than somewhere else. What the
-// row asks is how the meeting went: held or no-show through `decide`, and
-// `cancel` only where no live calendar invitation holds the meeting.
-// PATCH /activities/{id} refuses that cancel, so the row does not offer it.
-//
 // Not `open`: this row's subject is the ACTIVITY, a timeline entry with no page
 // of its own, so a verb promising to open it would advertise a destination that
 // does not exist — the same reason meetingItem above offers none.
@@ -250,11 +244,7 @@ func meetingOutcomeActions(meeting MeetingAwaitingOutcome) []crmcontracts.Attent
 	if meeting.ReadOnly {
 		return []crmcontracts.AttentionItemActions{}
 	}
-	actions := []crmcontracts.AttentionItemActions{crmcontracts.AttentionItemActionsDecide}
-	if !meeting.CalendarManaged {
-		actions = append(actions, crmcontracts.AttentionItemActionsCancel)
-	}
-	return actions
+	return []crmcontracts.AttentionItemActions{crmcontracts.AttentionItemActionsDecide, crmcontracts.AttentionItemActionsCancel}
 }
 
 // classifyUnansweredMeeting places a meeting that happened and owes an answer.

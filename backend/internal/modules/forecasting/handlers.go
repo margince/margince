@@ -66,6 +66,7 @@ type BaselineFunc func(ctx context.Context, tx pgx.Tx, scope Scope, period Perio
 
 // Handlers is the forecast's HTTP surface.
 type Handlers struct {
+	revenue  RevenueReader
 	store    *Store
 	assemble AssembleFunc
 	period   PeriodFunc

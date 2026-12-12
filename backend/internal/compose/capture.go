@@ -10,9 +10,11 @@ package compose
 // imports identity or approvals (ADR-0054 §9).
 
 import (
+	"context"
 	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/businessreplyecho"
@@ -294,6 +296,9 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// A seat's own sent echo re-keys the send it copies when the send's
 		// read-back failed, through the module that owns the deliveries.
 		WithSentEchoAdoption(comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool))).AdoptEchoIdentityTx).
+		WithHandSentReconcile(func(ctx context.Context, tx pgx.Tx, sentCopy capture.HandSentCopy) error {
+			return comms.NewStore(InstallationDB(pool), time.Now, sentIdentity(InstallationDB(pool))).AdoptHandSentTx(ctx, tx, comms.HandSentCopy(sentCopy))
+		}).
 		WithBusinessReplyEcho(businessreplyecho.New(cfg.clock())).
 		WithPartyReceiptSettlement(sentPartySettlement(pool)).
 		WithMessagePurger(purgeRemoved).

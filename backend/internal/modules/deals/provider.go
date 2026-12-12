@@ -202,6 +202,7 @@ func (p *Provider) ArchiveAt(ctx context.Context, in datasource.ArchiveInput) (d
 
 func (p *Provider) AdvanceDeal(ctx context.Context, in datasource.AdvanceDealInput) (datasource.AdvanceDealResult, error) {
 	v, err := p.store.AdvanceDeal(ctx, ids.From[ids.DealKind](in.DealID), AdvanceDealInput{
+		WorkStartsOn: in.WorkStartsOn, BillingMonths: in.BillingMonths, BillingModel: in.BillingModel, ConfirmedBillingTotalMinor: in.ConfirmedBillingTotalMinor,
 		WonWithoutContractReason: in.WonWithoutContractReason,
 		WonWithoutContractDetail: in.WonWithoutContractDetail,
 		ToStageID:                ids.From[ids.StageKind](in.ToStageID),

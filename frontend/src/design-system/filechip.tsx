@@ -114,14 +114,16 @@ function StoredFileChip({
 /**
  * The press on a link to a stored file: the preview where the browser can
  * draw the kind, the download otherwise. Every card that links a stored file
- * opens it this one way.
+ * opens it this one way. `knownType` is the server's reading of the bytes,
+ * for a card that has it; otherwise the filename's kind decides.
  */
 export function useStoredFileClick(
   href: string,
   filename: string,
+  knownType?: string,
 ): (event: React.MouseEvent<HTMLAnchorElement>) => void {
   const preview = useFilePreview();
-  const mediaType = factsFor(fileKind(filename)).preview;
+  const mediaType = knownType ?? factsFor(fileKind(filename)).preview;
   return (event) => {
     // Three cases stay a plain download. Nothing here can draw the file, or no
     // preview is mounted (a story, a unit test). Or a modifier asks for a new tab.

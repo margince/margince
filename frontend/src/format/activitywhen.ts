@@ -11,7 +11,7 @@ import type { components } from "../api/schema";
 import type { Locale, Translator } from "../i18n";
 import { calendarDay } from "./calendarday";
 import { calendarDaysUntil } from "./daysuntil";
-import { formatAge } from "./format";
+import { formatAge, formatDaysShort } from "./format";
 import {
   calendarDaysBetween,
   formatDate,
@@ -19,7 +19,6 @@ import {
   formatDayMonthNearYear,
   formatTimeOfDay,
 } from "./format.dates";
-import { numberFormat } from "./formatters";
 import { daysPast } from "./lateness";
 import { formatTimeRange } from "./meetingtime";
 import { formatElapsed } from "./now";
@@ -175,20 +174,32 @@ export function activityAgo(
  * dates from its own date to today in `zone`; an instant keeps its hours today.
  */
 export function activityAge(
-  { at, precision }: ActivityMoment,
+  moment: ActivityMoment,
   now: number,
   locale: Locale,
   zone: string,
 ): string {
-  if (precision !== "day") {
-    return formatAge(at, now, locale, zone);
+  if (moment.precision !== "day") {
+    return formatAge(moment.at, now, locale, zone);
   }
-  const days = Math.max(0, -activityDaysAway(at, precision, now, zone, zone));
-  return numberFormat(locale, {
-    style: "unit",
-    unit: "day",
-    unitDisplay: "narrow",
-  }).format(days);
+  return formatDaysShort(activityCalendarDays(moment, now, zone), locale);
+}
+
+/**
+ * The days `activityAge` shows: dates crossed on `zone`'s calendar from the
+ * activity to `now`, the count the server's own ages use.
+ */
+export function activityCalendarDays(
+  { at, precision }: ActivityMoment,
+  now: number,
+  zone: string,
+): number {
+  return Math.max(
+    0,
+    precision === "day"
+      ? -activityDaysAway(at, precision, now, zone, zone)
+      : calendarDaysBetween(new Date(at), new Date(now), zone),
+  );
 }
 
 /**

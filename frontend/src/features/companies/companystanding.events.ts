@@ -56,7 +56,7 @@ const KIND_WORD: Record<Activity["kind"], MessageKey> = {
 };
 
 // A meeting that never took place is not something that happened here.
-const DID_NOT_HAPPEN = new Set(["canceled", "no_show"]);
+const DID_NOT_HAPPEN = new Set(["canceled", "no_show", "rescheduled"]);
 
 /**
  * The account's time on a dated line: what happened, the last contact,

@@ -78,6 +78,7 @@ func TestThePerUserSourcesAreTheOnesTheirPortsDeclare(t *testing.T) {
 		"booking_health":       "BookingHealth: the reader's own booking page, refused for a principal with no human",
 		"bounce":               "Bounces: the reader's own sends, per-user like the health lanes",
 		"undelivered":          "Undelivered: per-user like the health lanes beside it",
+		"recipient_suggestion": "RecipientSuggestions: only the acting human’s captured mailbox sources",
 		"domain_question":      "DomainQuestions: the reader's OWN undecided domains, the seam takes no owner argument",
 		"weekly_commitment":    "Commitments: one promise this rep made",
 		"failed_approval":      "FailedEffects: the decisions the acting rep approved",

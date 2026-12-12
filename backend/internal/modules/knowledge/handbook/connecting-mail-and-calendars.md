@@ -105,9 +105,7 @@ A meeting from your calendar names every guest on the invitation under **Attende
 
 If you say no to an invitation, the meeting stays on for colleagues who are still going. It is called off for everyone only when the colleague who set it up calls it off.
 
-Each guest's answer shows next to their name: **Declined**, **Maybe** or **No answer**. A guest who accepted shows no label. The next calendar sync updates an answer that changed.
-
-A colleague's own calendar decides their answer while it is connected. Once they disconnect their calendar, the next sync of a colleague's calendar that lists them updates their answer instead. When they connect again, their own calendar decides it again.
+Each guest's answer shows next to their name: **Declined**, **Maybe** or **No answer**. A guest who accepted shows no label. The next calendar sync updates an answer that changed. A colleague's own calendar decides their answer while it is connected. Once they disconnect their calendar, the next sync of a colleague's calendar that lists them updates their answer instead. When they connect again, their own calendar decides it again.
 
 A colleague on the invitation can read the meeting. A colleague who declined is shown under **Attendees** and cannot read it.
 
@@ -228,7 +226,7 @@ Use the company bot when customers write to the bot. Link a Telegram Business ac
 | The customer writes to | the company bot | a colleague's own Telegram account |
 | You set up | a BotFather token, through **Set up** on the **Telegram bot** row | the company bot first, then the owner links it in Telegram, then an administrator approves |
 | Who reads the messages | everyone who can see the contact | the team you choose (**Held**), or as the contact is shared (**Shared**) |
-| Replying | from Margince, once the contact wrote first | in the Telegram app only |
+| Replying | from Margince, once the contact wrote first | from Margince by the reader team, within 24 hours of the customer's last message, if the owner lets the bot reply |
 
 **Add customer channel** takes you through either setup step by step and ends with a test message: see [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
 Also called: Telegram bot or Telegram Business, which Telegram, two Telegram setups.
@@ -281,9 +279,11 @@ To capture a company's Telegram Business account, connect the company's bot in M
 4. The owner enters the bot's name from those steps and chooses which chats the bot may see. **Copy** beside the name copies it.
 5. In Margince, the account appears as a row under **Telegram Business accounts**, marked **Waiting for approval**. Press **Approve** on the row, choose the team that reads the account's messages, and confirm. An account approved before starts with its earlier team and its **Held** or **Shared** setting.
 6. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
-Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. Staff keep replying in Telegram, because Margince has no reply box for these chats.
+Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**.
 
-A waiting account is saved and audited but keeps no messages; a first approval makes it **Held**, read only by the team you chose. Check with the owner which chats they selected before you approve. A new choice under **Chat Automation** returns the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
+If the owner allows it, the reader team can reply from Margince up to 24 hours after the customer writes. The customer sees such a reply as an ordinary message from the owner's account, with no bot name. Only the owner's own Telegram shows the bot's name next to it. A company account is a shared inbox, so a message stays in **History** when the customer deletes it on both sides. It also stays when Telegram removes it on its own after a set time. If the owner stops the bot in one chat, that chat is no longer captured, and the account may go back to **Waiting for approval**.
+
+A waiting account is saved and audited but keeps no messages; a first approval makes it **Held**, read only by the team you chose. Check with the owner which chats they selected before you approve. Any change under **Chat Automation**, even to its chats or reply right, means **Waiting for approval**; turning the bot off means **Disconnected**. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
 Also called: Telegram Business bot, approve a Telegram account, connect a business account.
 
 ### Who reads a Telegram Business account's messages?

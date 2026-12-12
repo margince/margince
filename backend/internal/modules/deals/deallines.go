@@ -44,6 +44,7 @@ type AddDealLineInput struct {
 	BillingModel     *string
 	IntervalMonths   *int
 	IntervalCount    *int
+	BillsInMonth     *int
 }
 
 // UpdateDealLineInput is a sparse line edit. A ...Set flag says the caller
@@ -63,7 +64,9 @@ type UpdateDealLineInput struct {
 	BillingModel     *string
 	IntervalMonths   *int
 	IntervalCountSet bool
+	BillsInMonthSet  bool
 	IntervalCount    *int
+	BillsInMonth     *int
 }
 
 // LineOwnedValueError refuses a typed amount, recurring value, currency or
@@ -284,6 +287,14 @@ func (o openedDealLines) line(id ids.UUID) (dealLineRow, bool) {
 // compares the revision the caller read. The lock comes first so a
 // reassignment or a second editor cannot slip between the check and the write.
 func openDealLines(ctx context.Context, tx pgx.Tx, dealID ids.DealID, expectedRevision int64) (openedDealLines, error) {
+	return writableDealLines(ctx, tx, dealID, expectedRevision, false)
+}
+
+func openWinDealLines(ctx context.Context, tx pgx.Tx, dealID ids.DealID, expectedRevision int64) (openedDealLines, error) {
+	return writableDealLines(ctx, tx, dealID, expectedRevision, true)
+}
+
+func writableDealLines(ctx context.Context, tx pgx.Tx, dealID ids.DealID, expectedRevision int64, winning bool) (openedDealLines, error) {
 	lock, err := storekit.LockRow(ctx, tx, dealTable, dealID.UUID, storekit.LiveOnly)
 	if err != nil {
 		return openedDealLines{}, err
@@ -302,7 +313,7 @@ func openDealLines(ctx context.Context, tx pgx.Tx, dealID ids.DealID, expectedRe
 	if err != nil {
 		return openedDealLines{}, err
 	}
-	if head.Status != string(DealOpen) {
+	if head.Status != string(DealOpen) && !winning {
 		return openedDealLines{}, &DealLinesClosedError{Status: head.Status}
 	}
 	if head.Revision != expectedRevision {
@@ -311,6 +322,10 @@ func openDealLines(ctx context.Context, tx pgx.Tx, dealID ids.DealID, expectedRe
 	lines, err := readDealLineRows(ctx, tx, dealID)
 	if err != nil {
 		return openedDealLines{}, err
+	}
+	// A first billing line can fill a skipped deal; existing closed lines stay immutable.
+	if head.Status != string(DealOpen) && len(lines) > 0 {
+		return openedDealLines{}, &DealLinesClosedError{Status: head.Status}
 	}
 	return openedDealLines{DealID: dealID, Lock: lock, Head: head, Lines: lines}, nil
 }

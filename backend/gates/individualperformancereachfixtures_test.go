@@ -37,6 +37,8 @@ func fixtureConfig(name string) walkConfig {
 		sentinelPackages:    []string{fixturePath + "apperrors"},
 	}
 	switch name {
+	case "csvtransform":
+		config.transforms = []switchTransform{{fixturePath + "csvtransform", "csvBody", 0}}
 	case "toolroute":
 		config.dispatchers = []switchReader{{fixturePath + "toolroute", "Registry.Invoke", 0}}
 		config.synchronous = []string{fixturePath + "runner.Run"}
@@ -295,5 +297,13 @@ func TestAFigureFreeCallCoversOnlyItsOwnAnswer(t *testing.T) {
 	ops := []string{"getAFigureThenTheCatalog", "getTheCatalogThenALiteral", "getTheCatalogThenArithmetic", "getTheCatalogCounted"}
 	if got, want := walkFixture(t, "polarity", ops...), ops[:3]; !slices.Equal(got, want) {
 		t.Errorf("flagged %v, want %v", got, want)
+	}
+}
+
+func TestACSVTransformPreservesOnlyTheCoverageOfItsInput(t *testing.T) {
+	t.Parallel()
+	got := walkFixture(t, "csvtransform", "getChecked", "getUnchecked")
+	if !slices.Equal(got, []string{"getUnchecked"}) {
+		t.Fatalf("CSV coverage: %v", got)
 	}
 }

@@ -56,6 +56,7 @@ import type { ListTableProps } from "./listtable.props";
 
 export type { ListColumn, ListSelection } from "./listcolumn";
 export { CellStrip } from "./listgrid";
+export { AbsentCell } from "./listgrid.phone";
 
 const EMPTY_FILTERS: Readonly<Record<string, string>> = {};
 

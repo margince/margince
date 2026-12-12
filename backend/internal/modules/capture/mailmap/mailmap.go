@@ -105,6 +105,8 @@ type Message struct {
 	// linkHosts where the body's links lead: the evidence capture.MailEnvelope carries.
 	openRecipients   []string
 	directRecipients []string
+	copyRecipients   []string
+	blindRecipients  []string
 	recipientsUnread bool
 	links            []capture.MailLink
 	linksCut         bool
@@ -145,7 +147,6 @@ func Parse(raw []byte, owner string) (Message, error) {
 	header := mail.Header{Header: root.Header}
 
 	messageID, _ := header.MessageID()
-	subject := headerText(header, "Subject")
 	occurredAt, _ := header.Date()
 
 	fromList, _ := addressList(header, "From")
@@ -164,14 +165,13 @@ func Parse(raw []byte, owner string) (Message, error) {
 	// copied a customer wrote to a customer. Where it does not survive, the
 	// message reads as one address short, which is the accepted loss named in
 	// ADR-0082 §3 and not something this parser can recover.
-	bccList, _ := addressList(header, "Bcc")
+	bccList, bccErr := addressList(header, "Bcc")
 	deliveredTo := TopDeliveredTo(header)
 	senderAuth := groupRelayed(TopSenderAuthentication(header), viaGroup)
 	from, to := firstAddress(fromList), firstAddress(toList)
 
 	walked := extractText(root)
 	body, parts, drops, calendar := walked.text, walked.parts, walked.drops, walked.calendar
-	hasCalendarPart := calendar.present
 
 	ownerLower := correspondence.Fold(owner)
 	direction := connector.DirectionInbound
@@ -199,12 +199,12 @@ func Parse(raw []byte, owner string) (Message, error) {
 	// is the opposite of this rule's purpose. The wrong contacts came from the
 	// outbound direction: the owner invites, and every attendee reads as
 	// somebody the workspace writes to.
-	calendarNotice := direction == connector.DirectionOutbound && calendarNotification(header, hasCalendarPart)
+	calendarNotice := direction == connector.DirectionOutbound && calendarNotification(header, calendar.present)
 	machineTouched = machineTouched || calendarNotice
 
 	return Message{
 		messageID:        strings.TrimSpace(messageID),
-		subject:          strings.TrimSpace(subject),
+		subject:          strings.TrimSpace(headerText(header, "Subject")),
 		body:             body,
 		occurredAt:       occurredAt,
 		direction:        direction,
@@ -219,7 +219,7 @@ func Parse(raw []byte, owner string) (Message, error) {
 		autoReply:        autoReply,
 		machineTouched:   machineTouched,
 		calendarNotice:   calendarNotice,
-		hasCalendarPart:  hasCalendarPart,
+		hasCalendarPart:  calendar.present,
 		calendarMethod:   calendar.method(),
 		calendarUID:      calendar.uid(),
 		calendarEvent:    calendar.event(),
@@ -230,7 +230,9 @@ func Parse(raw []byte, owner string) (Message, error) {
 		addresses:        allAddresses(fromList, toList, ccList, bccList),
 		openRecipients:   allAddresses(toList, ccList),
 		directRecipients: allAddresses(toList),
-		recipientsUnread: toErr != nil || ccErr != nil,
+		copyRecipients:   allAddresses(ccList),
+		blindRecipients:  allAddresses(bccList),
+		recipientsUnread: toErr != nil || ccErr != nil || bccErr != nil,
 		links:            walked.links,
 		linksCut:         walked.linksCut,
 		listMail:         viaGroup || header.Get("List-Id") != "" || header.Get("List-Unsubscribe") != "",
@@ -462,7 +464,7 @@ func (m Message) envelope() *capture.MailEnvelope {
 	}
 	hosts, hostsOver := hostsOf(m.links)
 	return &capture.MailEnvelope{
-		OpenRecipients: m.openRecipients, DirectRecipients: m.directRecipients, RecipientsUnreadable: m.recipientsUnread,
+		OpenRecipients: m.openRecipients, DirectRecipients: m.directRecipients, CopyRecipients: m.copyRecipients, BlindRecipients: m.blindRecipients, RecipientsUnreadable: m.recipientsUnread,
 		LinkHosts: hosts, Links: m.links, LinksTruncated: m.linksCut || hostsOver,
 	}
 }

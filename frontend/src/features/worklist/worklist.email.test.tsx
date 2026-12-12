@@ -15,7 +15,7 @@
 // down through the body, to the row. A row rendered on its own would prove the
 // component and nothing about whether the page reaches it.
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -260,6 +260,7 @@ describe("a promise read out of a message nobody answered", () => {
   it("is named by the promise and keeps the message under it", async () => {
     stubWithDrawer(day({ queue: [waitingChat, promise] }));
     const promised = await promiseRow();
+    await promised.findAllByRole("button", { name: /draft follow-up/i });
 
     expect(promised.getByText(/Follow up with Mira and Ben/)).toBeTruthy();
     expect(
@@ -268,7 +269,9 @@ describe("a promise read out of a message nobody answered", () => {
       }),
     ).toBeTruthy();
     expect(
-      promised.getAllByRole("button", { name: /draft follow-up/i }),
+      promised.getAllByRole("button", {
+        name: en["worklist.verb.draft_follow_up_now"],
+      }),
     ).toHaveLength(1);
     expect(
       promised.getByRole("button", { name: en["tasks.complete"] }),
@@ -279,6 +282,10 @@ describe("a promise read out of a message nobody answered", () => {
     const { move: _drafted, ...unanchored } = promise;
     stubWithDrawer(day({ queue: [waitingChat, unanchored as WorklistItem] }));
     const promised = await promiseRow();
+    // The Reply control loads lazily, so give it time to appear if it would.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
 
     for (const name of [
       /draft follow-up/i,
@@ -306,7 +313,9 @@ describe("a promise read out of a message nobody answered", () => {
     const promised = await promiseRow();
 
     await userEvent.click(
-      promised.getByRole("button", { name: /draft follow-up/i }),
+      await promised.findByRole("button", {
+        name: en["worklist.verb.draft_follow_up_now"],
+      }),
     );
     await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
     await waitFor(() =>

@@ -800,7 +800,9 @@ export const RefusedChatReplyInAThread: Story = {
             partial: false,
             entries: [
               chat("refused-reply-out", "2026-08-14T15:21:00Z", {
-                // A chat has no subject, so its newest words title the thread.
+                channel: "WhatsApp",
+                // A chat has no subject: the thread is titled by channel and
+                // contact, and this row keeps its own words.
                 title: "Yes, we hold the price until Friday.",
                 direction: "outbound",
                 body: "Yes, we hold the price until Friday.",
@@ -820,5 +822,83 @@ export const RefusedChatReplyInAThread: Story = {
         />
       </ul>
     );
+  },
+};
+
+// A chat message's files sit under its words: a photo is shown, a voice note
+// plays, and any other file is a chip. composed.thread.files.test.tsx checks it.
+export const ChatThreadWithFiles: Story = {
+  render: () => {
+    const chat = (
+      id: string,
+      atIso: string,
+      overrides: Partial<TimelineEntry>,
+    ): TimelineEntry =>
+      entry(id, atIso, {
+        kind: "message",
+        counterparts: "Lan Nguyen",
+        channelProvider: "zalo_oa",
+        provenance: { kind: "connector", connector: "zalo_oa" },
+        direction: "inbound",
+        ...overrides,
+      });
+    return (
+      <ul className="timeline">
+        <ThreadRow
+          zone={ZONE}
+          group={{
+            id: "chat-files",
+            kind: "thread",
+            partial: false,
+            entries: [
+              chat("chat-files-pdf", "2026-08-14T08:50:00Z", {
+                title: "Báo giá tháng 8",
+                body: "[file]",
+                messageFiles: [
+                  {
+                    id: "chat-offer",
+                    filename: "bao-gia-thang-8.pdf",
+                    content_type: "application/pdf",
+                    byte_size: 4_281_034,
+                  },
+                ],
+              }),
+              chat("chat-files-voice", "2026-08-14T08:48:00Z", {
+                title: "Message",
+                body: "[audio]",
+                messageFiles: [
+                  {
+                    id: "chat-voice",
+                    filename: "voice.aac",
+                    content_type: "audio/aac",
+                    byte_size: 19_712,
+                  },
+                ],
+              }),
+              chat("chat-files-photo", "2026-08-14T08:45:00Z", {
+                title: "Mẫu này còn hàng không?",
+                body: "Mẫu này còn hàng không?",
+                messageFiles: [
+                  {
+                    id: "photo.png",
+                    filename: "photo.jpg",
+                    content_type: "image/jpeg",
+                    byte_size: 48_211,
+                  },
+                ],
+              }),
+            ],
+          }}
+        />
+      </ul>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // state: a thread's files show only once its folded messages are opened
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { expanded: false }));
+    await expect(canvas.getByRole("img", { name: "photo.jpg" })).toBeTruthy();
+    await expect(canvasElement.querySelector("audio")).not.toBeNull();
+    await expect(canvas.queryByText("[audio]")).toBeNull();
   },
 };

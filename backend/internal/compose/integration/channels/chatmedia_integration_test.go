@@ -59,7 +59,10 @@ type fakeFile struct {
 	status int
 	// failFirst answers this many downloads with 503 before the real one.
 	failFirst int
-	redirect  string
+	// emptyFirst answers this many downloads with 200 and no bytes, as a CDN
+	// does before an upload has finished.
+	emptyFirst int
+	redirect   string
 }
 
 // mediaFake is the Graph API, the file hosts of both networks, and a Zalo user
@@ -142,6 +145,8 @@ func (f *mediaFake) serve(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, file.redirect, http.StatusFound)
 	case f.hits[name] <= file.failFirst:
 		http.Error(w, "try later", http.StatusServiceUnavailable)
+	case f.hits[name] <= file.emptyFirst:
+		w.WriteHeader(http.StatusOK)
 	case file.status != 0:
 		http.Error(w, "refused", file.status)
 	default:
@@ -604,6 +609,8 @@ func TestAZaloImageAndFileReachHistoryAsFiles(t *testing.T) {
 	img := c.filesOf(t, "zalo_oa", "zm-img")
 	if len(img) != 1 || img[0].contentType != "image/png" || img[0].withheld {
 		t.Errorf("the image kept as %+v, want one png with its bytes", img)
+	} else if name := img[0].filename; !strings.HasPrefix(name, "Photo 2025-11-2") || !strings.HasSuffix(name, ".png") {
+		t.Errorf("the unnamed image kept as %q, want a photo named by its send minute", name)
 	}
 	file := c.filesOf(t, "zalo_oa", "zm-file")
 	if len(file) != 1 || file[0].filename != "bao-gia.pdf" || file[0].contentType != "application/pdf" {
@@ -663,21 +670,33 @@ func TestAZaloFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testing.T)
 
 func TestAZaloFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T) {
 	t.Parallel()
-	c := setupZalo(t)
-	f := startMediaFake(t)
-	url := f.add("slow.pdf", fakeFile{body: pdfBytes, failFirst: 1})
-	_, sub := mediaWorker(t, c, f)
-	oa := c.connectOA(t, "9401")
-	c.shareConnection(t, "zalo-oa", oa.id)
-
-	c.deliverZalo(t, oa, zaloMedia(oa.oaID, "zm-retry", "user_send_file", "", zaloAttachment("file", url, "a.pdf", 0, "")))
-	awaitZalo(t, sub())
-
-	if got := f.hitsOf("slow.pdf"); got != 2 {
-		t.Errorf("the file was fetched %d times, want the failed attempt and its retry", got)
+	cases := []struct {
+		name, oa string
+		file     fakeFile
+	}{
+		{"refused for now", "9401", fakeFile{body: pdfBytes, failFirst: 1}},
+		{"served empty before its upload finished", "9402", fakeFile{body: pdfBytes, emptyFirst: 1}},
 	}
-	if files := c.filesOf(t, "zalo_oa", "zm-retry"); len(files) != 1 {
-		t.Errorf("kept %d files, want 1", len(files))
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			c := setupZalo(t)
+			f := startMediaFake(t)
+			url := f.add("slow.pdf", tc.file)
+			_, sub := mediaWorker(t, c, f)
+			oa := c.connectOA(t, tc.oa)
+			c.shareConnection(t, "zalo-oa", oa.id)
+
+			c.deliverZalo(t, oa, zaloMedia(oa.oaID, "zm-retry", "user_send_file", "", zaloAttachment("file", url, "a.pdf", 0, "")))
+			awaitZalo(t, sub())
+
+			if got := f.hitsOf("slow.pdf"); got != 2 {
+				t.Errorf("the file was fetched %d times, want the failed attempt and its retry", got)
+			}
+			if files := c.filesOf(t, "zalo_oa", "zm-retry"); len(files) != 1 {
+				t.Errorf("kept %d files, want 1", len(files))
+			}
+		})
 	}
 }
 

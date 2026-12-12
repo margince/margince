@@ -433,6 +433,27 @@ func (e ActivityLanguage) Valid() bool {
 	}
 }
 
+// Defines values for ActivityMeetingCanceledBy.
+const (
+	ActivityMeetingCanceledByOther ActivityMeetingCanceledBy = "other"
+	ActivityMeetingCanceledByThem  ActivityMeetingCanceledBy = "them"
+	ActivityMeetingCanceledByUs    ActivityMeetingCanceledBy = "us"
+)
+
+// Valid indicates whether the value is a known member of the ActivityMeetingCanceledBy enum.
+func (e ActivityMeetingCanceledBy) Valid() bool {
+	switch e {
+	case ActivityMeetingCanceledByOther:
+		return true
+	case ActivityMeetingCanceledByThem:
+		return true
+	case ActivityMeetingCanceledByUs:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityMeetingNotesConnection.
 const (
 	ActivityMeetingNotesConnectionConnect              ActivityMeetingNotesConnection = "connect"
@@ -456,10 +477,11 @@ func (e ActivityMeetingNotesConnection) Valid() bool {
 
 // Defines values for ActivityMeetingStatus.
 const (
-	ActivityMeetingStatusBooked   ActivityMeetingStatus = "booked"
-	ActivityMeetingStatusCanceled ActivityMeetingStatus = "canceled"
-	ActivityMeetingStatusHeld     ActivityMeetingStatus = "held"
-	ActivityMeetingStatusNoShow   ActivityMeetingStatus = "no_show"
+	ActivityMeetingStatusBooked      ActivityMeetingStatus = "booked"
+	ActivityMeetingStatusCanceled    ActivityMeetingStatus = "canceled"
+	ActivityMeetingStatusHeld        ActivityMeetingStatus = "held"
+	ActivityMeetingStatusNoShow      ActivityMeetingStatus = "no_show"
+	ActivityMeetingStatusRescheduled ActivityMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the ActivityMeetingStatus enum.
@@ -472,6 +494,8 @@ func (e ActivityMeetingStatus) Valid() bool {
 	case ActivityMeetingStatusHeld:
 		return true
 	case ActivityMeetingStatusNoShow:
+		return true
+	case ActivityMeetingStatusRescheduled:
 		return true
 	default:
 		return false
@@ -1108,6 +1132,24 @@ func (e AddDealLineRequestTaxCategory) Valid() bool {
 	case AddDealLineRequestTaxCategoryReduced:
 		return true
 	case AddDealLineRequestTaxCategoryStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdvanceDealRequestBillingModel.
+const (
+	AdvanceDealRequestBillingModelOneTime   AdvanceDealRequestBillingModel = "one_time"
+	AdvanceDealRequestBillingModelRecurring AdvanceDealRequestBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the AdvanceDealRequestBillingModel enum.
+func (e AdvanceDealRequestBillingModel) Valid() bool {
+	switch e {
+	case AdvanceDealRequestBillingModelOneTime:
+		return true
+	case AdvanceDealRequestBillingModelRecurring:
 		return true
 	default:
 		return false
@@ -3079,6 +3121,24 @@ func (e AttachmentExtractionStatus) Valid() bool {
 	}
 }
 
+// Defines values for AttachmentOriginDirection.
+const (
+	AttachmentOriginDirectionInbound  AttachmentOriginDirection = "inbound"
+	AttachmentOriginDirectionOutbound AttachmentOriginDirection = "outbound"
+)
+
+// Valid indicates whether the value is a known member of the AttachmentOriginDirection enum.
+func (e AttachmentOriginDirection) Valid() bool {
+	switch e {
+	case AttachmentOriginDirectionInbound:
+		return true
+	case AttachmentOriginDirectionOutbound:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AttachmentReadRequestQuestion.
 const (
 	AttachmentReadRequestQuestionChatCapture AttachmentReadRequestQuestion = "chat_capture"
@@ -3117,27 +3177,28 @@ func (e AttachmentReadStartedStatus) Valid() bool {
 
 // Defines values for AttentionLanesFailed.
 const (
-	AttentionLanesFailedAiWorkHealth       AttentionLanesFailed = "ai_work_health"
-	AttentionLanesFailedAtRisk             AttentionLanesFailed = "at_risk"
-	AttentionLanesFailedAutomationHealth   AttentionLanesFailed = "automation_health"
-	AttentionLanesFailedBookingHealth      AttentionLanesFailed = "booking_health"
-	AttentionLanesFailedBounces            AttentionLanesFailed = "bounces"
-	AttentionLanesFailedCaptureHealth      AttentionLanesFailed = "capture_health"
-	AttentionLanesFailedCommitments        AttentionLanesFailed = "commitments"
-	AttentionLanesFailedDidNotRun          AttentionLanesFailed = "did_not_run"
-	AttentionLanesFailedDomainQuestions    AttentionLanesFailed = "domain_questions"
-	AttentionLanesFailedDoneForYou         AttentionLanesFailed = "done_for_you"
-	AttentionLanesFailedDsr                AttentionLanesFailed = "dsr"
-	AttentionLanesFailedIntroductions      AttentionLanesFailed = "introductions"
-	AttentionLanesFailedMeetings           AttentionLanesFailed = "meetings"
-	AttentionLanesFailedMeetingsUnreported AttentionLanesFailed = "meetings_unreported"
-	AttentionLanesFailedNeedsYou           AttentionLanesFailed = "needs_you"
-	AttentionLanesFailedNoticeCase         AttentionLanesFailed = "notice_case"
-	AttentionLanesFailedNotices            AttentionLanesFailed = "notices"
-	AttentionLanesFailedPlanned            AttentionLanesFailed = "planned"
-	AttentionLanesFailedRelationshipDecay  AttentionLanesFailed = "relationship_decay"
-	AttentionLanesFailedThisMorning        AttentionLanesFailed = "this_morning"
-	AttentionLanesFailedUndelivered        AttentionLanesFailed = "undelivered"
+	AttentionLanesFailedAiWorkHealth         AttentionLanesFailed = "ai_work_health"
+	AttentionLanesFailedAtRisk               AttentionLanesFailed = "at_risk"
+	AttentionLanesFailedAutomationHealth     AttentionLanesFailed = "automation_health"
+	AttentionLanesFailedBookingHealth        AttentionLanesFailed = "booking_health"
+	AttentionLanesFailedBounces              AttentionLanesFailed = "bounces"
+	AttentionLanesFailedCaptureHealth        AttentionLanesFailed = "capture_health"
+	AttentionLanesFailedCommitments          AttentionLanesFailed = "commitments"
+	AttentionLanesFailedDidNotRun            AttentionLanesFailed = "did_not_run"
+	AttentionLanesFailedDomainQuestions      AttentionLanesFailed = "domain_questions"
+	AttentionLanesFailedDoneForYou           AttentionLanesFailed = "done_for_you"
+	AttentionLanesFailedDsr                  AttentionLanesFailed = "dsr"
+	AttentionLanesFailedIntroductions        AttentionLanesFailed = "introductions"
+	AttentionLanesFailedMeetings             AttentionLanesFailed = "meetings"
+	AttentionLanesFailedMeetingsUnreported   AttentionLanesFailed = "meetings_unreported"
+	AttentionLanesFailedNeedsYou             AttentionLanesFailed = "needs_you"
+	AttentionLanesFailedNoticeCase           AttentionLanesFailed = "notice_case"
+	AttentionLanesFailedNotices              AttentionLanesFailed = "notices"
+	AttentionLanesFailedPlanned              AttentionLanesFailed = "planned"
+	AttentionLanesFailedRecipientSuggestions AttentionLanesFailed = "recipient_suggestions"
+	AttentionLanesFailedRelationshipDecay    AttentionLanesFailed = "relationship_decay"
+	AttentionLanesFailedThisMorning          AttentionLanesFailed = "this_morning"
+	AttentionLanesFailedUndelivered          AttentionLanesFailed = "undelivered"
 )
 
 // Valid indicates whether the value is a known member of the AttentionLanesFailed enum.
@@ -3179,6 +3240,8 @@ func (e AttentionLanesFailed) Valid() bool {
 		return true
 	case AttentionLanesFailedPlanned:
 		return true
+	case AttentionLanesFailedRecipientSuggestions:
+		return true
 	case AttentionLanesFailedRelationshipDecay:
 		return true
 	case AttentionLanesFailedThisMorning:
@@ -3192,27 +3255,28 @@ func (e AttentionLanesFailed) Valid() bool {
 
 // Defines values for AttentionLanesOmitted.
 const (
-	AttentionLanesOmittedAiWorkHealth       AttentionLanesOmitted = "ai_work_health"
-	AttentionLanesOmittedAtRisk             AttentionLanesOmitted = "at_risk"
-	AttentionLanesOmittedAutomationHealth   AttentionLanesOmitted = "automation_health"
-	AttentionLanesOmittedBookingHealth      AttentionLanesOmitted = "booking_health"
-	AttentionLanesOmittedBounces            AttentionLanesOmitted = "bounces"
-	AttentionLanesOmittedCaptureHealth      AttentionLanesOmitted = "capture_health"
-	AttentionLanesOmittedCommitments        AttentionLanesOmitted = "commitments"
-	AttentionLanesOmittedDidNotRun          AttentionLanesOmitted = "did_not_run"
-	AttentionLanesOmittedDomainQuestions    AttentionLanesOmitted = "domain_questions"
-	AttentionLanesOmittedDoneForYou         AttentionLanesOmitted = "done_for_you"
-	AttentionLanesOmittedDsr                AttentionLanesOmitted = "dsr"
-	AttentionLanesOmittedIntroductions      AttentionLanesOmitted = "introductions"
-	AttentionLanesOmittedMeetings           AttentionLanesOmitted = "meetings"
-	AttentionLanesOmittedMeetingsUnreported AttentionLanesOmitted = "meetings_unreported"
-	AttentionLanesOmittedNeedsYou           AttentionLanesOmitted = "needs_you"
-	AttentionLanesOmittedNoticeCase         AttentionLanesOmitted = "notice_case"
-	AttentionLanesOmittedNotices            AttentionLanesOmitted = "notices"
-	AttentionLanesOmittedPlanned            AttentionLanesOmitted = "planned"
-	AttentionLanesOmittedRelationshipDecay  AttentionLanesOmitted = "relationship_decay"
-	AttentionLanesOmittedThisMorning        AttentionLanesOmitted = "this_morning"
-	AttentionLanesOmittedUndelivered        AttentionLanesOmitted = "undelivered"
+	AttentionLanesOmittedAiWorkHealth         AttentionLanesOmitted = "ai_work_health"
+	AttentionLanesOmittedAtRisk               AttentionLanesOmitted = "at_risk"
+	AttentionLanesOmittedAutomationHealth     AttentionLanesOmitted = "automation_health"
+	AttentionLanesOmittedBookingHealth        AttentionLanesOmitted = "booking_health"
+	AttentionLanesOmittedBounces              AttentionLanesOmitted = "bounces"
+	AttentionLanesOmittedCaptureHealth        AttentionLanesOmitted = "capture_health"
+	AttentionLanesOmittedCommitments          AttentionLanesOmitted = "commitments"
+	AttentionLanesOmittedDidNotRun            AttentionLanesOmitted = "did_not_run"
+	AttentionLanesOmittedDomainQuestions      AttentionLanesOmitted = "domain_questions"
+	AttentionLanesOmittedDoneForYou           AttentionLanesOmitted = "done_for_you"
+	AttentionLanesOmittedDsr                  AttentionLanesOmitted = "dsr"
+	AttentionLanesOmittedIntroductions        AttentionLanesOmitted = "introductions"
+	AttentionLanesOmittedMeetings             AttentionLanesOmitted = "meetings"
+	AttentionLanesOmittedMeetingsUnreported   AttentionLanesOmitted = "meetings_unreported"
+	AttentionLanesOmittedNeedsYou             AttentionLanesOmitted = "needs_you"
+	AttentionLanesOmittedNoticeCase           AttentionLanesOmitted = "notice_case"
+	AttentionLanesOmittedNotices              AttentionLanesOmitted = "notices"
+	AttentionLanesOmittedPlanned              AttentionLanesOmitted = "planned"
+	AttentionLanesOmittedRecipientSuggestions AttentionLanesOmitted = "recipient_suggestions"
+	AttentionLanesOmittedRelationshipDecay    AttentionLanesOmitted = "relationship_decay"
+	AttentionLanesOmittedThisMorning          AttentionLanesOmitted = "this_morning"
+	AttentionLanesOmittedUndelivered          AttentionLanesOmitted = "undelivered"
 )
 
 // Valid indicates whether the value is a known member of the AttentionLanesOmitted enum.
@@ -3253,6 +3317,8 @@ func (e AttentionLanesOmitted) Valid() bool {
 	case AttentionLanesOmittedNotices:
 		return true
 	case AttentionLanesOmittedPlanned:
+		return true
+	case AttentionLanesOmittedRecipientSuggestions:
 		return true
 	case AttentionLanesOmittedRelationshipDecay:
 		return true
@@ -3451,6 +3517,7 @@ const (
 	AttentionItemSourceMeetingOutcome      AttentionItemSource = "meeting_outcome"
 	AttentionItemSourceNotice              AttentionItemSource = "notice"
 	AttentionItemSourceNoticeCase          AttentionItemSource = "notice_case"
+	AttentionItemSourceRecipientSuggestion AttentionItemSource = "recipient_suggestion"
 	AttentionItemSourceRelationshipDecay   AttentionItemSource = "relationship_decay"
 	AttentionItemSourceTagSuggestion       AttentionItemSource = "tag_suggestion"
 	AttentionItemSourceTask                AttentionItemSource = "task"
@@ -3503,6 +3570,8 @@ func (e AttentionItemSource) Valid() bool {
 	case AttentionItemSourceNotice:
 		return true
 	case AttentionItemSourceNoticeCase:
+		return true
+	case AttentionItemSourceRecipientSuggestion:
 		return true
 	case AttentionItemSourceRelationshipDecay:
 		return true
@@ -10413,10 +10482,11 @@ func (e CreateActivityRequestLinksEntityType) Valid() bool {
 
 // Defines values for CreateActivityRequestMeetingStatus.
 const (
-	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusBooked   CreateActivityRequestMeetingStatus = "booked"
-	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusCanceled CreateActivityRequestMeetingStatus = "canceled"
-	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld     CreateActivityRequestMeetingStatus = "held"
-	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusNoShow   CreateActivityRequestMeetingStatus = "no_show"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusBooked      CreateActivityRequestMeetingStatus = "booked"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusCanceled    CreateActivityRequestMeetingStatus = "canceled"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld        CreateActivityRequestMeetingStatus = "held"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusNoShow      CreateActivityRequestMeetingStatus = "no_show"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusRescheduled CreateActivityRequestMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the CreateActivityRequestMeetingStatus enum.
@@ -10429,6 +10499,8 @@ func (e CreateActivityRequestMeetingStatus) Valid() bool {
 	case CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld:
 		return true
 	case CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusNoShow:
+		return true
+	case CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusRescheduled:
 		return true
 	default:
 		return false
@@ -19501,6 +19573,54 @@ func (e MessengerTeamMemberState) Valid() bool {
 	}
 }
 
+// Defines values for MonthlyRevenueDealReason.
+const (
+	MonthlyRevenueDealReasonBillingWithheld MonthlyRevenueDealReason = "billing_withheld"
+	MonthlyRevenueDealReasonFxMissing       MonthlyRevenueDealReason = "fx_missing"
+	MonthlyRevenueDealReasonIncompleteLines MonthlyRevenueDealReason = "incomplete_lines"
+	MonthlyRevenueDealReasonMissingStart    MonthlyRevenueDealReason = "missing_start"
+	MonthlyRevenueDealReasonMoneyWithheld   MonthlyRevenueDealReason = "money_withheld"
+	MonthlyRevenueDealReasonNoLines         MonthlyRevenueDealReason = "no_lines"
+)
+
+// Valid indicates whether the value is a known member of the MonthlyRevenueDealReason enum.
+func (e MonthlyRevenueDealReason) Valid() bool {
+	switch e {
+	case MonthlyRevenueDealReasonBillingWithheld:
+		return true
+	case MonthlyRevenueDealReasonFxMissing:
+		return true
+	case MonthlyRevenueDealReasonIncompleteLines:
+		return true
+	case MonthlyRevenueDealReasonMissingStart:
+		return true
+	case MonthlyRevenueDealReasonMoneyWithheld:
+		return true
+	case MonthlyRevenueDealReasonNoLines:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonthlyRevenueDealStatus.
+const (
+	MonthlyRevenueDealStatusOpen MonthlyRevenueDealStatus = "open"
+	MonthlyRevenueDealStatusWon  MonthlyRevenueDealStatus = "won"
+)
+
+// Valid indicates whether the value is a known member of the MonthlyRevenueDealStatus enum.
+func (e MonthlyRevenueDealStatus) Valid() bool {
+	switch e {
+	case MonthlyRevenueDealStatusOpen:
+		return true
+	case MonthlyRevenueDealStatusWon:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MorningBriefFactorsOmitted.
 const (
 	MorningBriefFactorsOmittedWarmth MorningBriefFactorsOmitted = "warmth"
@@ -21022,6 +21142,24 @@ func (e ProductTaxCategory) Valid() bool {
 	case ProductTaxCategoryReduced:
 		return true
 	case ProductTaxCategoryStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProgressDealRequestBillingModel.
+const (
+	ProgressDealRequestBillingModelOneTime   ProgressDealRequestBillingModel = "one_time"
+	ProgressDealRequestBillingModelRecurring ProgressDealRequestBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the ProgressDealRequestBillingModel enum.
+func (e ProgressDealRequestBillingModel) Valid() bool {
+	switch e {
+	case ProgressDealRequestBillingModelOneTime:
+		return true
+	case ProgressDealRequestBillingModelRecurring:
 		return true
 	default:
 		return false
@@ -27193,12 +27331,34 @@ func (e UpdateActivityRequestCallOutcome) Valid() bool {
 	}
 }
 
+// Defines values for UpdateActivityRequestMeetingCanceledBy.
+const (
+	UpdateActivityRequestMeetingCanceledByOther UpdateActivityRequestMeetingCanceledBy = "other"
+	UpdateActivityRequestMeetingCanceledByThem  UpdateActivityRequestMeetingCanceledBy = "them"
+	UpdateActivityRequestMeetingCanceledByUs    UpdateActivityRequestMeetingCanceledBy = "us"
+)
+
+// Valid indicates whether the value is a known member of the UpdateActivityRequestMeetingCanceledBy enum.
+func (e UpdateActivityRequestMeetingCanceledBy) Valid() bool {
+	switch e {
+	case UpdateActivityRequestMeetingCanceledByOther:
+		return true
+	case UpdateActivityRequestMeetingCanceledByThem:
+		return true
+	case UpdateActivityRequestMeetingCanceledByUs:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateActivityRequestMeetingStatus.
 const (
-	UpdateActivityRequestMeetingStatusBooked   UpdateActivityRequestMeetingStatus = "booked"
-	UpdateActivityRequestMeetingStatusCanceled UpdateActivityRequestMeetingStatus = "canceled"
-	UpdateActivityRequestMeetingStatusHeld     UpdateActivityRequestMeetingStatus = "held"
-	UpdateActivityRequestMeetingStatusNoShow   UpdateActivityRequestMeetingStatus = "no_show"
+	UpdateActivityRequestMeetingStatusBooked      UpdateActivityRequestMeetingStatus = "booked"
+	UpdateActivityRequestMeetingStatusCanceled    UpdateActivityRequestMeetingStatus = "canceled"
+	UpdateActivityRequestMeetingStatusHeld        UpdateActivityRequestMeetingStatus = "held"
+	UpdateActivityRequestMeetingStatusNoShow      UpdateActivityRequestMeetingStatus = "no_show"
+	UpdateActivityRequestMeetingStatusRescheduled UpdateActivityRequestMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the UpdateActivityRequestMeetingStatus enum.
@@ -27211,6 +27371,8 @@ func (e UpdateActivityRequestMeetingStatus) Valid() bool {
 	case UpdateActivityRequestMeetingStatusHeld:
 		return true
 	case UpdateActivityRequestMeetingStatusNoShow:
+		return true
+	case UpdateActivityRequestMeetingStatusRescheduled:
 		return true
 	default:
 		return false
@@ -27589,6 +27751,24 @@ func (e UpdateDealLineRequestTaxCategory) Valid() bool {
 	case UpdateDealLineRequestTaxCategoryReduced:
 		return true
 	case UpdateDealLineRequestTaxCategoryStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateDealRequestBillingModel.
+const (
+	UpdateDealRequestBillingModelOneTime   UpdateDealRequestBillingModel = "one_time"
+	UpdateDealRequestBillingModelRecurring UpdateDealRequestBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the UpdateDealRequestBillingModel enum.
+func (e UpdateDealRequestBillingModel) Valid() bool {
+	switch e {
+	case UpdateDealRequestBillingModelOneTime:
+		return true
+	case UpdateDealRequestBillingModelRecurring:
 		return true
 	default:
 		return false
@@ -30433,6 +30613,7 @@ const (
 	WorklistItemSourceMeetingOutcome      WorklistItemSource = "meeting_outcome"
 	WorklistItemSourceNotice              WorklistItemSource = "notice"
 	WorklistItemSourceNoticeCase          WorklistItemSource = "notice_case"
+	WorklistItemSourceRecipientSuggestion WorklistItemSource = "recipient_suggestion"
 	WorklistItemSourceRelationshipDecay   WorklistItemSource = "relationship_decay"
 	WorklistItemSourceTagSuggestion       WorklistItemSource = "tag_suggestion"
 	WorklistItemSourceTask                WorklistItemSource = "task"
@@ -30492,6 +30673,8 @@ func (e WorklistItemSource) Valid() bool {
 	case WorklistItemSourceNotice:
 		return true
 	case WorklistItemSourceNoticeCase:
+		return true
+	case WorklistItemSourceRecipientSuggestion:
 		return true
 	case WorklistItemSourceRelationshipDecay:
 		return true
@@ -30613,6 +30796,7 @@ const (
 	WorklistReachSourceMeetingOutcome      WorklistReachSource = "meeting_outcome"
 	WorklistReachSourceNotice              WorklistReachSource = "notice"
 	WorklistReachSourceNoticeCase          WorklistReachSource = "notice_case"
+	WorklistReachSourceRecipientSuggestion WorklistReachSource = "recipient_suggestion"
 	WorklistReachSourceRelationshipDecay   WorklistReachSource = "relationship_decay"
 	WorklistReachSourceTagSuggestion       WorklistReachSource = "tag_suggestion"
 	WorklistReachSourceTask                WorklistReachSource = "task"
@@ -30673,6 +30857,8 @@ func (e WorklistReachSource) Valid() bool {
 		return true
 	case WorklistReachSourceNoticeCase:
 		return true
+	case WorklistReachSourceRecipientSuggestion:
+		return true
 	case WorklistReachSourceRelationshipDecay:
 		return true
 	case WorklistReachSourceTagSuggestion:
@@ -30700,6 +30886,7 @@ const (
 	WorklistReasonKindBuyerWroteLast     WorklistReasonKind = "buyer_wrote_last"
 	WorklistReasonKindChampionUnknown    WorklistReasonKind = "champion_unknown"
 	WorklistReasonKindClosingSoon        WorklistReasonKind = "closing_soon"
+	WorklistReasonKindCouldNotSend       WorklistReasonKind = "could_not_send"
 	WorklistReasonKindDueToday           WorklistReasonKind = "due_today"
 	WorklistReasonKindEarlierRequests    WorklistReasonKind = "earlier_requests"
 	WorklistReasonKindExpectedRevenue    WorklistReasonKind = "expected_revenue"
@@ -30758,6 +30945,8 @@ func (e WorklistReasonKind) Valid() bool {
 	case WorklistReasonKindChampionUnknown:
 		return true
 	case WorklistReasonKindClosingSoon:
+		return true
+	case WorklistReasonKindCouldNotSend:
 		return true
 	case WorklistReasonKindDueToday:
 		return true
@@ -33277,6 +33466,24 @@ func (e ListDealOffersParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for PreviewWinBillingParamsBillingModel.
+const (
+	PreviewWinBillingParamsBillingModelOneTime   PreviewWinBillingParamsBillingModel = "one_time"
+	PreviewWinBillingParamsBillingModelRecurring PreviewWinBillingParamsBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the PreviewWinBillingParamsBillingModel enum.
+func (e PreviewWinBillingParamsBillingModel) Valid() bool {
+	switch e {
+	case PreviewWinBillingParamsBillingModelOneTime:
+		return true
+	case PreviewWinBillingParamsBillingModelRecurring:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListDedupeCandidatesParamsStatus.
 const (
 	ListDedupeCandidatesParamsStatusMerged        ListDedupeCandidatesParamsStatus = "merged"
@@ -33544,6 +33751,45 @@ func (e GetForecastMovementParamsReading) Valid() bool {
 	case GetForecastMovementParamsReadingQualifiedWeighted:
 		return true
 	case GetForecastMovementParamsReadingWeighted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRevenueByMonthParamsScopeKind.
+const (
+	GetRevenueByMonthParamsScopeKindOwner     GetRevenueByMonthParamsScopeKind = "owner"
+	GetRevenueByMonthParamsScopeKindTeam      GetRevenueByMonthParamsScopeKind = "team"
+	GetRevenueByMonthParamsScopeKindWorkspace GetRevenueByMonthParamsScopeKind = "workspace"
+)
+
+// Valid indicates whether the value is a known member of the GetRevenueByMonthParamsScopeKind enum.
+func (e GetRevenueByMonthParamsScopeKind) Valid() bool {
+	switch e {
+	case GetRevenueByMonthParamsScopeKindOwner:
+		return true
+	case GetRevenueByMonthParamsScopeKindTeam:
+		return true
+	case GetRevenueByMonthParamsScopeKindWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRevenueByMonthParamsFormat.
+const (
+	GetRevenueByMonthParamsFormatCsv  GetRevenueByMonthParamsFormat = "csv"
+	GetRevenueByMonthParamsFormatJson GetRevenueByMonthParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetRevenueByMonthParamsFormat enum.
+func (e GetRevenueByMonthParamsFormat) Valid() bool {
+	switch e {
+	case GetRevenueByMonthParamsFormatCsv:
+		return true
+	case GetRevenueByMonthParamsFormatJson:
 		return true
 	default:
 		return false
@@ -35231,6 +35477,9 @@ type Activity struct {
 	// MailboxImported Whether an import brought this in; the per-message audience write refuses it.
 	MailboxImported *bool `json:"mailbox_imported,omitempty"`
 
+	// MeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+	MeetingCanceledBy *ActivityMeetingCanceledBy `json:"meeting_canceled_by,omitempty"`
+
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
@@ -35248,6 +35497,11 @@ type Activity struct {
 	// `email_summary.delivery`, so a chat reply the provider refused reads as not sent.
 	// Absent on a message captured from the chat, because Margince did not send it.
 	MessageDelivery *EmailDelivery `json:"message_delivery,omitempty"`
+
+	// MessageFiles Present when `kind=message`, the reader may read it, and files came with it. Each file
+	// the chat message carried, in the order they were stored. Metadata only; the bytes come
+	// from `GET /attachments/{id}`.
+	MessageFiles *[]EmailAttachmentSummary `json:"message_files,omitempty"`
 
 	// MessageMove Present exactly when `kind=message` and the reader may read it. Whose move the chat
 	// message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
@@ -35342,6 +35596,9 @@ type ActivityKind string
 // A detector's observation, not a declaration by its author, and it describes the message rather than the contact: the same contact writes in two languages and each message says which it is. A drafted reply follows it, so that a reply to an English thread is written in English whatever language its sender's own writing samples happen to be in.
 // Withheld with the rest of the content: it is derived from the body, so a caller who may discover the row without reading it is not told this either.
 type ActivityLanguage string
+
+// ActivityMeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+type ActivityMeetingCanceledBy string
 
 // ActivityMeetingNotesConnection A notes document is waiting within its reading window and this reader needs to connect meeting notes or repair the connection. Absent after the document becomes a transcript.
 type ActivityMeetingNotesConnection string
@@ -35740,6 +35997,9 @@ type AddDealLineRequest struct {
 	BillingIntervalMonths *AddDealLineRequestBillingIntervalMonths `json:"billing_interval_months,omitempty"`
 	BillingModel          *AddDealLineRequestBillingModel          `json:"billing_model,omitempty"`
 
+	// BillsInMonth One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.
+	BillsInMonth *int `json:"bills_in_month,omitempty" minimum:"1"`
+
 	// Currency The currency of the lines. Defaults to the deal's; required on a deal with none. Every line of a deal shares one.
 	Currency         *string             `json:"currency,omitempty"`
 	Description      *string             `json:"description,omitempty"`
@@ -35811,6 +36071,15 @@ type AddressCountryMismatch struct {
 
 // AdvanceDealRequest defines model for AdvanceDealRequest.
 type AdvanceDealRequest struct {
+	// BillingModel One payment or monthly payments when creating the first billing line.
+	BillingModel *AdvanceDealRequestBillingModel `json:"billing_model,omitempty"`
+
+	// BillingMonths Contract length when creating the first billing line; omit billing answers to skip for now.
+	BillingMonths *int `json:"billing_months,omitempty" maximum:"1200" minimum:"1"`
+
+	// ConfirmedBillingTotalMinor Confirms the previewed total when monthly rounding changes the typed amount.
+	ConfirmedBillingTotalMinor *int64 `json:"confirmed_billing_total_minor,omitempty" minimum:"0"`
+
 	// LostReason A free note on a loss. A move to a lost stage needs `lost_reason_code`, this note, or both.
 	LostReason *string `json:"lost_reason,omitempty"`
 
@@ -35833,7 +36102,13 @@ type AdvanceDealRequest struct {
 
 	// WonWithoutContractReason Why this win has no agreement behind it (ADR-0109 §6). Omit when the deal has a signed contract with its paper attached; the server looks for one, and refuses a win that offers neither. Both answers are legitimate; recording which is what makes the gap countable.
 	WonWithoutContractReason *AdvanceDealRequestWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
+
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn *openapi_types.Date `json:"work_starts_on,omitempty"`
 }
+
+// AdvanceDealRequestBillingModel One payment or monthly payments when creating the first billing line.
+type AdvanceDealRequestBillingModel string
 
 // AdvanceDealRequestStatus Set when advancing into a terminal stage.
 type AdvanceDealRequestStatus string
@@ -39132,6 +39407,9 @@ type AttachmentOrigin struct {
 	// ActivityId The mail to open.
 	ActivityId openapi_types.UUID `json:"activity_id"`
 
+	// Direction Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
+	Direction *AttachmentOriginDirection `json:"direction,omitempty"`
+
 	// Kind The activity kind the file arrived with: email, message.
 	Kind string `json:"kind"`
 
@@ -39145,6 +39423,9 @@ type AttachmentOrigin struct {
 	Sender  *EmailParty `json:"sender,omitempty"`
 	Subject *string     `json:"subject,omitempty"`
 }
+
+// AttachmentOriginDirection Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
+type AttachmentOriginDirection string
 
 // AttachmentReadRequest defines model for AttachmentReadRequest.
 type AttachmentReadRequest struct {
@@ -39441,7 +39722,9 @@ type Attention struct {
 	NoticesMoreAvailable *bool `json:"notices_more_available,omitempty"`
 
 	// Planned Work already agreed: overdue first, then due today.
-	Planned []AttentionItem `json:"planned"`
+	Planned                           []AttentionItem  `json:"planned"`
+	RecipientSuggestions              *[]AttentionItem `json:"recipient_suggestions,omitempty"`
+	RecipientSuggestionsMoreAvailable *bool            `json:"recipient_suggestions_more_available,omitempty"`
 
 	// RelationshipDecay The reader's OWN relationships that have gone silent, longest silence first:
 	// contacts they were in contact with and are not any more.
@@ -39630,7 +39913,8 @@ type AttentionCounts struct {
 	Notices *int `json:"notices,omitempty" minimum:"0"`
 
 	// Planned How many pieces of agreed work are due by the end of the installation's day: EVERY one this caller may see, not the bounded page below it. The lane shows the soonest-due dozen; the number says how many there are, which is the reading `needs_you` has always had.
-	Planned int `json:"planned" minimum:"0"`
+	Planned              int  `json:"planned" minimum:"0"`
+	RecipientSuggestions *int `json:"recipient_suggestions,omitempty" minimum:"0"`
 
 	// RelationshipDecay How many lapsed relationships this lane is CARRYING: the bounded page, as the other lanes report. A rep past the bound sees the longest silences, which is the order the lane is in.
 	RelationshipDecay *int `json:"relationship_decay,omitempty" minimum:"0"`
@@ -39789,7 +40073,8 @@ type AttentionItem struct {
 	// ContactCase A group of contacts that may be duplicates of one another, as a `contact_case` row shows it. Sent
 	// only for `source: contact_case`. The row's id is the case's `anchor_id`; the full case,
 	// with evidence, is `GET /dedupe/contact-cases/{anchor_id}`.
-	ContactCase *AttentionContactCase `json:"contact_case,omitempty"`
+	ContactCase             *AttentionContactCase     `json:"contact_case,omitempty"`
+	ConversationSuggestions *[]ConversationSuggestion `json:"conversation_suggestions,omitempty"`
 
 	// Deal The deal behind a `deal_at_risk` item: the facts its card states, so a client
 	// draws value and ownership without a second read per row. Sent only for
@@ -49432,7 +49717,7 @@ type CreateActivityRequest struct {
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
-	// MeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+	// MeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
 	MeetingStatus *CreateActivityRequestMeetingStatus `json:"meeting_status,omitempty"`
 	OccurredAt    *time.Time                          `json:"occurred_at,omitempty"`
 
@@ -49505,7 +49790,7 @@ type CreateActivityRequestKind string
 // CreateActivityRequestLinksEntityType defines model for CreateActivityRequest.Links.EntityType.
 type CreateActivityRequestLinksEntityType string
 
-// CreateActivityRequestMeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+// CreateActivityRequestMeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
 type CreateActivityRequestMeetingStatus string
 
 // CreateActivityReviewTemplateRequest defines model for CreateActivityReviewTemplateRequest.
@@ -49806,7 +50091,7 @@ type CreateDealRequest struct {
 	// AcquisitionSource An active key from `/acquisition-sources`. A retired key is refused for a NEW assignment (422 `acquisition_source_retired`) but a deal already holding one keeps it through unrelated edits. Null clears it.
 	AcquisitionSource *string `json:"acquisition_source,omitempty"`
 
-	// AmountMinor The deal's one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.
+	// AmountMinor What the company bills over the whole contract, in minor units of `currency`. A referral records only the company's share. Below zero is refused with 422 `amount_negative`.
 	AmountMinor *int64 `json:"amount_minor,omitempty" minimum:"0"`
 
 	// CommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
@@ -49851,8 +50136,11 @@ type CreateDealRequest struct {
 	SourceId *string `json:"source_id,omitempty"`
 
 	// SourceSystem Which external system this record came from, when a caller imported it. The reserved mirror: namespace is refused on this wire except for a declared importer: a signed-in human holding import_run:create (an agent carrying those grants is still refused).
-	SourceSystem         *string                `json:"source_system,omitempty"`
-	StageId              openapi_types.UUID     `json:"stage_id"`
+	SourceSystem *string            `json:"source_system,omitempty"`
+	StageId      openapi_types.UUID `json:"stage_id"`
+
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn         *openapi_types.Date    `json:"work_starts_on,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -51327,6 +51615,9 @@ type Deal struct {
 	// WonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 	WonWithoutContractReason *DealWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
 
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn *openapi_types.Date `json:"work_starts_on,omitempty"`
+
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
 	Writable             *bool                  `json:"writable,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
@@ -51512,6 +51803,9 @@ type DealAdvanced struct {
 
 	// WonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 	WonWithoutContractReason *DealAdvancedWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
+
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn *openapi_types.Date `json:"work_starts_on,omitempty"`
 
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
 	Writable             *bool                  `json:"writable,omitempty"`
@@ -51834,6 +52128,9 @@ type DealLine struct {
 
 	// BillingModel Null means nobody has classified the line yet, which leaves the deal's value incomplete.
 	BillingModel *DealLineBillingModel `json:"billing_model,omitempty"`
+
+	// BillsInMonth One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.
+	BillsInMonth *int `json:"bills_in_month,omitempty" minimum:"1"`
 
 	// CatalogName The product's name when the line was added.
 	CatalogName *string `json:"catalog_name,omitempty"`
@@ -53672,6 +53969,9 @@ type EmailCalendarInvitationResponse string
 // the bot, or because the credential was rejected rendered exactly like one the provider
 // confirmed. The rep was told their message went.
 type EmailDelivery struct {
+	// CanRetryDelivery The human author may explicitly send this stopped copy anyway.
+	CanRetryDelivery *bool `json:"can_retry_delivery,omitempty"`
+
 	// CanSendAgain True when the reader may send this bounced message again to a corrected address,
 	// by the same rule as the Worklist bounce row's `send_again`. Only the sender's own
 	// message that bounced hard qualifies, once, and not one an agent wrote.
@@ -53705,6 +54005,15 @@ type EmailDelivery struct {
 	// `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
 	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
 	ReasonCode *string `json:"reason_code,omitempty"`
+
+	// SentByHandActivityId Captured copy, only when its content is readable.
+	SentByHandActivityId *openapi_types.UUID `json:"sent_by_hand_activity_id,omitempty"`
+
+	// SentByHandAt Sent time of the readable captured copy.
+	SentByHandAt *time.Time `json:"sent_by_hand_at,omitempty"`
+
+	// SentByHandProvider Mail provider of the readable captured copy.
+	SentByHandProvider *string `json:"sent_by_hand_provider,omitempty"`
 
 	// State What became of the message. `pending` is staged and not yet attempted: a real
 	// state a reader may see, and not the same as parked.
@@ -62417,6 +62726,24 @@ type Money struct {
 	Currency *string `json:"currency,omitempty"`
 }
 
+// MonthlyRevenueDeal defines model for MonthlyRevenueDeal.
+type MonthlyRevenueDeal struct {
+	// AmountMinor Contract total in base currency; absent when masked or no FX rate exists.
+	AmountMinor   *int64                    `json:"amount_minor,omitempty"`
+	Amounts       []int64                   `json:"amounts"`
+	CloseDateUsed bool                      `json:"close_date_used"`
+	DealId        openapi_types.UUID        `json:"deal_id"`
+	Name          string                    `json:"name"`
+	Reason        *MonthlyRevenueDealReason `json:"reason,omitempty"`
+	Status        MonthlyRevenueDealStatus  `json:"status"`
+}
+
+// MonthlyRevenueDealReason defines model for MonthlyRevenueDeal.Reason.
+type MonthlyRevenueDealReason string
+
+// MonthlyRevenueDealStatus defines model for MonthlyRevenueDeal.Status.
+type MonthlyRevenueDealStatus string
+
 // MorningBrief One persisted Morning-Brief run for the acting rep (data-model §12.5 `brief_run` +
 // `brief_item`): the ranked, honest-short queue of winnable deals plus the metadata that
 // reproduces it. `candidate_count` is how many deals cleared the §10 honest-short bar;
@@ -64221,9 +64548,12 @@ type PassportSummary struct {
 
 // Pipeline A pipeline. Mirrors the `pipeline` table (with embedded stages on GET).
 type Pipeline struct {
-	ArchivedAt *time.Time         `json:"archived_at,omitempty"`
-	CreatedAt  *time.Time         `json:"created_at,omitempty"`
-	Id         openapi_types.UUID `json:"id"`
+	ArchivedAt *time.Time `json:"archived_at,omitempty"`
+
+	// BillingAskedFromStageId Ask for work start and billing at this open stage and later stages. Null asks only at win.
+	BillingAskedFromStageId *openapi_types.UUID `json:"billing_asked_from_stage_id,omitempty"`
+	CreatedAt               *time.Time          `json:"created_at,omitempty"`
+	Id                      openapi_types.UUID  `json:"id"`
 
 	// IsDefault At most one default per company.
 	IsDefault bool       `json:"is_default"`
@@ -64809,7 +65139,10 @@ type ProductTranslationListResponse struct {
 // ProgressDealRequest What `progress_deal` takes besides the deal, which the path names.
 type ProgressDealRequest struct {
 	// ApprovalId The approval a human gave this exact call, on its retry.
-	ApprovalId *openapi_types.UUID `json:"approval_id,omitempty"`
+	ApprovalId                 *openapi_types.UUID              `json:"approval_id,omitempty"`
+	BillingModel               *ProgressDealRequestBillingModel `json:"billing_model,omitempty"`
+	BillingMonths              *int                             `json:"billing_months,omitempty" maximum:"1200" minimum:"1"`
+	ConfirmedBillingTotalMinor *int64                           `json:"confirmed_billing_total_minor,omitempty" minimum:"0"`
 
 	// IdempotencyKey Same key, same result. A key reused with other arguments is refused.
 	IdempotencyKey *string `json:"idempotency_key,omitempty"`
@@ -64837,7 +65170,11 @@ type ProgressDealRequest struct {
 
 	// WonWithoutContractReason Why a win has no contract behind it. Omit it when the deal has a signed contract with its paper attached.
 	WonWithoutContractReason *ProgressDealRequestWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
+	WorkStartsOn             *openapi_types.Date                          `json:"work_starts_on,omitempty"`
 }
+
+// ProgressDealRequestBillingModel defines model for ProgressDealRequest.BillingModel.
+type ProgressDealRequestBillingModel string
 
 // ProgressDealRequestSettle What becomes of the deal's open tasks when this move closes it. Omitted keeps them.
 type ProgressDealRequestSettle string
@@ -68976,6 +69313,18 @@ type RetentionSettings struct {
 // `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
 type RetryAfterSeconds = int
 
+// RevenueByMonth defines model for RevenueByMonth.
+type RevenueByMonth struct {
+	BaseCurrency string               `json:"base_currency"`
+	CannotSpread []MonthlyRevenueDeal `json:"cannot_spread"`
+
+	// CannotSpreadCount Total matching deals that cannot be spread; the detail list contains at most 100.
+	CannotSpreadCount *int                 `json:"cannot_spread_count,omitempty" minimum:"0"`
+	Months            []openapi_types.Date `json:"months"`
+	Rows              []MonthlyRevenueDeal `json:"rows"`
+	Totals            []int64              `json:"totals"`
+}
+
 // ReviewChannelDeliveryRequest defines model for ReviewChannelDeliveryRequest.
 type ReviewChannelDeliveryRequest struct {
 	Acknowledged bool                               `json:"acknowledged"`
@@ -72648,7 +72997,10 @@ type SourceQuoteProof struct {
 // Stage A pipeline stage. Mirrors the `stage` table.
 type Stage struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
-	CreatedAt  *time.Time `json:"created_at,omitempty"`
+
+	// AsksForBilling This stage asks for any missing work start or billing answers. The answers may be skipped.
+	AsksForBilling *bool      `json:"asks_for_billing,omitempty"`
+	CreatedAt      *time.Time `json:"created_at,omitempty"`
 
 	// DealCount Live deals on this stage that the caller may see. Absent when the caller may not read deals, because a zero would claim the stage is empty. `archiveStage` refuses with `stage_occupied` on every live deal, counted whether or not the caller may see it, so a zero here does not guarantee the removal succeeds.
 	DealCount *int `json:"deal_count,omitempty" minimum:"0"`
@@ -74347,6 +74699,9 @@ type UpdateActivityRequest struct {
 	// IsDone Completing a task writes one audit row + an `activity.updated` event carrying the `is_done` delta (there is no separate `task.*` family).
 	IsDone *bool `json:"is_done,omitempty"`
 
+	// MeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+	MeetingCanceledBy *UpdateActivityRequestMeetingCanceledBy `json:"meeting_canceled_by,omitempty"`
+
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
@@ -74386,6 +74741,9 @@ type UpdateActivityRequest struct {
 
 // UpdateActivityRequestCallOutcome How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact. Sets or changes the outcome; a null removes it, and the call counts as contact again.
 type UpdateActivityRequestCallOutcome string
+
+// UpdateActivityRequestMeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+type UpdateActivityRequestMeetingCanceledBy string
 
 // UpdateActivityRequestMeetingStatus How the meeting went, set AFTER it happened. Meeting only, and 422 with a
 // `field_not_valid_for_kind` fault on the field otherwise: the same refusal create
@@ -74822,11 +75180,14 @@ type UpdateDataSubjectRequestStatus string
 type UpdateDealLineRequest struct {
 	BillingIntervalMonths *UpdateDealLineRequestBillingIntervalMonths `json:"billing_interval_months,omitempty"`
 	BillingModel          *UpdateDealLineRequestBillingModel          `json:"billing_model,omitempty"`
-	Description           *string                                     `json:"description,omitempty"`
-	DiscountPct           *float64                                    `json:"discount_pct,omitempty" maximum:"100" minimum:"0"`
-	ExpectedRevision      int64                                       `json:"expected_revision" minimum:"0"`
-	IntervalCount         *int                                        `json:"interval_count,omitempty" minimum:"1"`
-	Quantity              *float64                                    `json:"quantity,omitempty"`
+
+	// BillsInMonth One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.
+	BillsInMonth     *int     `json:"bills_in_month,omitempty" minimum:"1"`
+	Description      *string  `json:"description,omitempty"`
+	DiscountPct      *float64 `json:"discount_pct,omitempty" maximum:"100" minimum:"0"`
+	ExpectedRevision int64    `json:"expected_revision" minimum:"0"`
+	IntervalCount    *int     `json:"interval_count,omitempty" minimum:"1"`
+	Quantity         *float64 `json:"quantity,omitempty"`
 
 	// TaxCategory Take the rate from the tax rate sheet. It drops a typed rate.
 	TaxCategory *UpdateDealLineRequestTaxCategory `json:"tax_category,omitempty"`
@@ -74851,15 +75212,24 @@ type UpdateDealRequest struct {
 	// AcquisitionSource An active key from `/acquisition-sources`. A retired key is refused for a NEW assignment (422 `acquisition_source_retired`) but a deal already holding one keeps it through unrelated edits. Null clears it.
 	AcquisitionSource *string `json:"acquisition_source,omitempty"`
 
-	// AmountMinor The deal's one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.
+	// AmountMinor What the company bills over the whole contract, in minor units of `currency`. A referral records only the company's share. Below zero is refused with 422 `amount_negative`.
 	AmountMinor *int64 `json:"amount_minor,omitempty" minimum:"0"`
+
+	// BillingModel One payment or monthly payments when creating the first billing line.
+	BillingModel *UpdateDealRequestBillingModel `json:"billing_model,omitempty"`
+
+	// BillingMonths Contract length when creating the first billing line.
+	BillingMonths *int `json:"billing_months,omitempty" maximum:"1200" minimum:"1"`
 
 	// CommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
 	CommercialMotion *UpdateDealRequestCommercialMotion `json:"commercial_motion,omitempty"`
 
 	// CompanyId The company this deal is for. Changing it is refused 422 (`deal_contracts_cross_company`) while contracts filed against the deal name another company, because a contract on a deal is visible through that deal alone. Archived contracts also count. Ask an administrator to correct the contract links before changing the company. An edit never changes a contract's company; only a company merge does. Null clears the company and is not refused.
 	CompanyId *openapi_types.UUID `json:"company_id,omitempty"`
-	Currency  *string             `json:"currency,omitempty"`
+
+	// ConfirmedBillingTotalMinor Confirms the previewed rounded contract total.
+	ConfirmedBillingTotalMinor *int64  `json:"confirmed_billing_total_minor,omitempty" minimum:"0"`
+	Currency                   *string `json:"currency,omitempty"`
 
 	// Description The human-authored statement of what the customer needs, what is in scope and what outcome is intended. Distinct from the GENERATED deal briefing: this is what a colleague wrote, and no assembler may overwrite it. It is supplied to the status/advice assembler as evidence, never as an instruction to follow.
 	Description *string `json:"description,omitempty"`
@@ -74896,9 +75266,15 @@ type UpdateDealRequest struct {
 	WaitUntil *openapi_types.Date      `json:"wait_until,omitempty"`
 
 	// WinProbability The deal's own win probability in percent. Null sets it back to the stage's probability. Refused 422 `probability_fixed_when_closed` on a won or lost deal, whose probability its stage fixes.
-	WinProbability       *int                   `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
+	WinProbability *int `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
+
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn         *openapi_types.Date    `json:"work_starts_on,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
+
+// UpdateDealRequestBillingModel One payment or monthly payments when creating the first billing line.
+type UpdateDealRequestBillingModel string
 
 // UpdateDealRequestCommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
 type UpdateDealRequestCommercialMotion string
@@ -75559,9 +75935,11 @@ type UpdatePartnerStageRequest struct {
 
 // UpdatePipelineRequest defines model for UpdatePipelineRequest.
 type UpdatePipelineRequest struct {
-	IsDefault *bool   `json:"is_default,omitempty"`
-	Name      *string `json:"name,omitempty" singleline:"true"`
-	Position  *int    `json:"position,omitempty"`
+	// BillingAskedFromStageId Ask for work start and billing at this open stage and later stages. Null asks only at win.
+	BillingAskedFromStageId *openapi_types.UUID `json:"billing_asked_from_stage_id,omitempty"`
+	IsDefault               *bool               `json:"is_default,omitempty"`
+	Name                    *string             `json:"name,omitempty" singleline:"true"`
+	Position                *int                `json:"position,omitempty"`
 }
 
 // UpdateProductRequest Any subset; omit a field to leave it unchanged. A price change never re-prices existing offer lines (they hold snapshots).
@@ -77788,15 +78166,21 @@ type WeeklyScorecardLeadBlock struct {
 	// this and `meetings_held`, which is what a funnel means; counting the current column
 	// would report no bookings at all for the week it was booked in.
 	MeetingsBooked int `json:"meetings_booked" minimum:"0"`
-	MeetingsHeld   int `json:"meetings_held" minimum:"0"`
-	MeetingsNoShow int `json:"meetings_no_show" minimum:"0"`
+
+	// MeetingsCanceled Absent on weeks frozen before this count was recorded.
+	MeetingsCanceled *int `json:"meetings_canceled,omitempty" minimum:"0"`
+	MeetingsHeld     int  `json:"meetings_held" minimum:"0"`
+	MeetingsNoShow   int  `json:"meetings_no_show" minimum:"0"`
 
 	// MeetingsPartialHistory Meetings whose only history row was invented from their current state when the history
 	// table was introduced. They cannot say when they were booked, so they are reported as
 	// partial coverage rather than counted. A non-zero value means the three counts above
 	// are a floor, and a reader should say so.
 	MeetingsPartialHistory int `json:"meetings_partial_history" minimum:"0"`
-	Promoted               int `json:"promoted" minimum:"0"`
+
+	// MeetingsRescheduled Absent on weeks frozen before this count was recorded.
+	MeetingsRescheduled *int `json:"meetings_rescheduled,omitempty" minimum:"0"`
+	Promoted            int  `json:"promoted" minimum:"0"`
 }
 
 // WhatsAppConnection One WhatsApp Business phone number connected to your company. No secret is part of it.
@@ -77958,6 +78342,14 @@ type WhatsAppWebhookReceipt struct {
 
 	// Stored Items kept and queued for filing. A redelivered item counts again and is stored once.
 	Stored int `json:"stored" minimum:"0"`
+}
+
+// WinBillingPreview defines model for WinBillingPreview.
+type WinBillingPreview struct {
+	ContractTotalMinor int64  `json:"contract_total_minor"`
+	Currency           string `json:"currency"`
+	DifferenceMinor    int64  `json:"difference_minor"`
+	UnitPriceMinor     int64  `json:"unit_price_minor"`
 }
 
 // WordingCorrectionContext The current approved wording, visible only to its original human approver while the
@@ -78924,7 +79316,8 @@ type WorklistItem struct {
 	Contact *WorklistContactFacts `json:"contact,omitempty"`
 
 	// ContactCase The contacts a `contact_case` row groups, forwarded from the lane feed. Sent only for that source.
-	ContactCase *AttentionContactCase `json:"contact_case,omitempty"`
+	ContactCase             *AttentionContactCase     `json:"contact_case,omitempty"`
+	ConversationSuggestions *[]ConversationSuggestion `json:"conversation_suggestions,omitempty"`
 
 	// Deal The deal behind an item, with the facts its card states. `expected_minor_base` is
 	// `amount_minor` converted to the installation's base currency: the only figure by
@@ -85344,6 +85737,20 @@ type GetDealStatusParams struct {
 	Refresh *bool `form:"refresh,omitempty" json:"refresh,omitempty"`
 }
 
+// PreviewWinBillingParams defines parameters for PreviewWinBilling.
+type PreviewWinBillingParams struct {
+	// AmountMinor A typed contract total to preview before saving the edit.
+	AmountMinor *int64 `form:"amount_minor,omitempty" json:"amount_minor,omitempty" minimum:"0"`
+
+	// Currency The typed total's currency.
+	Currency     *string                             `form:"currency,omitempty" json:"currency,omitempty"`
+	Months       int                                 `form:"months" json:"months" maximum:"1200" minimum:"1"`
+	BillingModel PreviewWinBillingParamsBillingModel `form:"billing_model" json:"billing_model"`
+}
+
+// PreviewWinBillingParamsBillingModel defines parameters for PreviewWinBilling.
+type PreviewWinBillingParamsBillingModel string
+
 // ListDedupeCandidatesParams defines parameters for ListDedupeCandidates.
 type ListDedupeCandidatesParams struct {
 	Status     *ListDedupeCandidatesParamsStatus     `form:"status,omitempty" json:"status,omitempty"`
@@ -85676,6 +86083,25 @@ type GetForecastMovementParams struct {
 
 // GetForecastMovementParamsReading defines parameters for GetForecastMovement.
 type GetForecastMovementParamsReading string
+
+// GetRevenueByMonthParams defines parameters for GetRevenueByMonth.
+type GetRevenueByMonthParams struct {
+	ScopeKind *GetRevenueByMonthParamsScopeKind `form:"scope_kind,omitempty" json:"scope_kind,omitempty"`
+	ScopeId   *openapi_types.UUID               `form:"scope_id,omitempty" json:"scope_id,omitempty"`
+
+	// From First month; defaults to this month in the installation timezone.
+	From *openapi_types.Date `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Last month inclusive; defaults to eleven months after from. At most 60 months.
+	To     *openapi_types.Date            `form:"to,omitempty" json:"to,omitempty"`
+	Format *GetRevenueByMonthParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetRevenueByMonthParamsScopeKind defines parameters for GetRevenueByMonth.
+type GetRevenueByMonthParamsScopeKind string
+
+// GetRevenueByMonthParamsFormat defines parameters for GetRevenueByMonth.
+type GetRevenueByMonthParamsFormat string
 
 // ListFxRatesParams defines parameters for ListFxRates.
 type ListFxRatesParams struct {
@@ -92225,6 +92651,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "mailbox_imported")
 	}
 
+	if raw, found := object["meeting_canceled_by"]; found {
+		err = json.Unmarshal(raw, &a.MeetingCanceledBy)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_canceled_by': %w", err)
+		}
+		delete(object, "meeting_canceled_by")
+	}
+
 	if raw, found := object["meeting_intent"]; found {
 		err = json.Unmarshal(raw, &a.MeetingIntent)
 		if err != nil {
@@ -92263,6 +92697,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'message_delivery': %w", err)
 		}
 		delete(object, "message_delivery")
+	}
+
+	if raw, found := object["message_files"]; found {
+		err = json.Unmarshal(raw, &a.MessageFiles)
+		if err != nil {
+			return fmt.Errorf("error reading 'message_files': %w", err)
+		}
+		delete(object, "message_files")
 	}
 
 	if raw, found := object["message_move"]; found {
@@ -92803,6 +93245,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.MeetingCanceledBy != nil {
+		object["meeting_canceled_by"], err = json.Marshal(a.MeetingCanceledBy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_canceled_by': %w", err)
+		}
+	}
+
 	if a.MeetingIntent != nil {
 		object["meeting_intent"], err = json.Marshal(a.MeetingIntent)
 		if err != nil {
@@ -92835,6 +93284,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["message_delivery"], err = json.Marshal(a.MessageDelivery)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'message_delivery': %w", err)
+		}
+	}
+
+	if a.MessageFiles != nil {
+		object["message_files"], err = json.Marshal(a.MessageFiles)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'message_files': %w", err)
 		}
 	}
 
@@ -96958,6 +97414,14 @@ func (a *CreateDealRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "stage_id")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]interface{})
 		for fieldName, fieldBuf := range object {
@@ -97114,6 +97578,13 @@ func (a CreateDealRequest) MarshalJSON() ([]byte, error) {
 	object["stage_id"], err = json.Marshal(a.StageId)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'stage_id': %w", err)
+	}
+
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -98254,6 +98725,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "won_without_contract_reason")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if raw, found := object["writable"]; found {
 		err = json.Unmarshal(raw, &a.Writable)
 		if err != nil {
@@ -98666,6 +99145,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["won_without_contract_reason"], err = json.Marshal(a.WonWithoutContractReason)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'won_without_contract_reason': %w", err)
+		}
+	}
+
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
 		}
 	}
 
@@ -99182,6 +99668,14 @@ func (a *DealAdvanced) UnmarshalJSON(b []byte) error {
 		delete(object, "won_without_contract_reason")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if raw, found := object["writable"]; found {
 		err = json.Unmarshal(raw, &a.Writable)
 		if err != nil {
@@ -99601,6 +100095,13 @@ func (a DealAdvanced) MarshalJSON() ([]byte, error) {
 		object["won_without_contract_reason"], err = json.Marshal(a.WonWithoutContractReason)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'won_without_contract_reason': %w", err)
+		}
+	}
+
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
 		}
 	}
 
@@ -103272,6 +103773,14 @@ func (a *UpdateActivityRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "is_done")
 	}
 
+	if raw, found := object["meeting_canceled_by"]; found {
+		err = json.Unmarshal(raw, &a.MeetingCanceledBy)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_canceled_by': %w", err)
+		}
+		delete(object, "meeting_canceled_by")
+	}
+
 	if raw, found := object["meeting_intent"]; found {
 		err = json.Unmarshal(raw, &a.MeetingIntent)
 		if err != nil {
@@ -103430,6 +103939,13 @@ func (a UpdateActivityRequest) MarshalJSON() ([]byte, error) {
 		object["is_done"], err = json.Marshal(a.IsDone)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'is_done': %w", err)
+		}
+	}
+
+	if a.MeetingCanceledBy != nil {
+		object["meeting_canceled_by"], err = json.Marshal(a.MeetingCanceledBy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_canceled_by': %w", err)
 		}
 	}
 
@@ -104410,6 +104926,22 @@ func (a *UpdateDealRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "amount_minor")
 	}
 
+	if raw, found := object["billing_model"]; found {
+		err = json.Unmarshal(raw, &a.BillingModel)
+		if err != nil {
+			return fmt.Errorf("error reading 'billing_model': %w", err)
+		}
+		delete(object, "billing_model")
+	}
+
+	if raw, found := object["billing_months"]; found {
+		err = json.Unmarshal(raw, &a.BillingMonths)
+		if err != nil {
+			return fmt.Errorf("error reading 'billing_months': %w", err)
+		}
+		delete(object, "billing_months")
+	}
+
 	if raw, found := object["commercial_motion"]; found {
 		err = json.Unmarshal(raw, &a.CommercialMotion)
 		if err != nil {
@@ -104424,6 +104956,14 @@ func (a *UpdateDealRequest) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'company_id': %w", err)
 		}
 		delete(object, "company_id")
+	}
+
+	if raw, found := object["confirmed_billing_total_minor"]; found {
+		err = json.Unmarshal(raw, &a.ConfirmedBillingTotalMinor)
+		if err != nil {
+			return fmt.Errorf("error reading 'confirmed_billing_total_minor': %w", err)
+		}
+		delete(object, "confirmed_billing_total_minor")
 	}
 
 	if raw, found := object["currency"]; found {
@@ -104554,6 +105094,14 @@ func (a *UpdateDealRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "win_probability")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]interface{})
 		for fieldName, fieldBuf := range object {
@@ -104587,6 +105135,20 @@ func (a UpdateDealRequest) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.BillingModel != nil {
+		object["billing_model"], err = json.Marshal(a.BillingModel)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'billing_model': %w", err)
+		}
+	}
+
+	if a.BillingMonths != nil {
+		object["billing_months"], err = json.Marshal(a.BillingMonths)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'billing_months': %w", err)
+		}
+	}
+
 	if a.CommercialMotion != nil {
 		object["commercial_motion"], err = json.Marshal(a.CommercialMotion)
 		if err != nil {
@@ -104598,6 +105160,13 @@ func (a UpdateDealRequest) MarshalJSON() ([]byte, error) {
 		object["company_id"], err = json.Marshal(a.CompanyId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'company_id': %w", err)
+		}
+	}
+
+	if a.ConfirmedBillingTotalMinor != nil {
+		object["confirmed_billing_total_minor"], err = json.Marshal(a.ConfirmedBillingTotalMinor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'confirmed_billing_total_minor': %w", err)
 		}
 	}
 
@@ -104710,6 +105279,13 @@ func (a UpdateDealRequest) MarshalJSON() ([]byte, error) {
 		object["win_probability"], err = json.Marshal(a.WinProbability)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'win_probability': %w", err)
+		}
+	}
+
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
 		}
 	}
 
@@ -105925,6 +106501,9 @@ type ServerInterface interface {
 	// Who a reply to this message would be addressed to.
 	// (GET /activities/{id}/reply-recipient)
 	GetReplyRecipient(w http.ResponseWriter, r *http.Request, id Id)
+	// Send the author's stopped copy anyway after a matching hand-sent mail.
+	// (POST /activities/{id}/retry-hand-sent-delivery)
+	RetryHandSentDelivery(w http.ResponseWriter, r *http.Request, id Id)
 	// Send a (possibly edited) email draft: runs directly, consent-gated.
 	// (POST /activities/{id}/send-email)
 	SendEmail(w http.ResponseWriter, r *http.Request, id Id, params SendEmailParams)
@@ -107644,6 +108223,9 @@ type ServerInterface interface {
 	// Whether the customer still supports this deal, and the review behind the answer.
 	// (GET /deals/{id}/viability)
 	GetDealViability(w http.ResponseWriter, r *http.Request, id Id)
+	// Preview the line and rounded contract total before recording billing.
+	// (GET /deals/{id}/win-billing-preview)
+	PreviewWinBilling(w http.ResponseWriter, r *http.Request, id Id, params PreviewWinBillingParams)
 	// Whether the deal has the signed agreement a win rests on.
 	// (GET /deals/{id}/win-evidence)
 	GetDealWinEvidence(w http.ResponseWriter, r *http.Request, id Id)
@@ -107836,6 +108418,9 @@ type ServerInterface interface {
 	// What moved the forecast between two snapshots, and which deals moved it.
 	// (GET /forecast/movement)
 	GetForecastMovement(w http.ResponseWriter, r *http.Request, params GetForecastMovementParams)
+	// Won and weighted open deals spread over their billing months.
+	// (GET /forecast/revenue-by-month)
+	GetRevenueByMonth(w http.ResponseWriter, r *http.Request, params GetRevenueByMonthParams)
 	// Open a shared forecast view.
 	// (GET /forecast/shared/{token})
 	OpenForecastShare(w http.ResponseWriter, r *http.Request, token string)
@@ -109744,6 +110329,12 @@ func (_ Unimplemented) ClaimTaskReminderDelivery(w http.ResponseWriter, r *http.
 // Who a reply to this message would be addressed to.
 // (GET /activities/{id}/reply-recipient)
 func (_ Unimplemented) GetReplyRecipient(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Send the author's stopped copy anyway after a matching hand-sent mail.
+// (POST /activities/{id}/retry-hand-sent-delivery)
+func (_ Unimplemented) RetryHandSentDelivery(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -113185,6 +113776,12 @@ func (_ Unimplemented) GetDealViability(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Preview the line and rounded contract total before recording billing.
+// (GET /deals/{id}/win-billing-preview)
+func (_ Unimplemented) PreviewWinBilling(w http.ResponseWriter, r *http.Request, id Id, params PreviewWinBillingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Whether the deal has the signed agreement a win rests on.
 // (GET /deals/{id}/win-evidence)
 func (_ Unimplemented) GetDealWinEvidence(w http.ResponseWriter, r *http.Request, id Id) {
@@ -113566,6 +114163,12 @@ func (_ Unimplemented) GetForecastFocus(w http.ResponseWriter, r *http.Request, 
 // What moved the forecast between two snapshots, and which deals moved it.
 // (GET /forecast/movement)
 func (_ Unimplemented) GetForecastMovement(w http.ResponseWriter, r *http.Request, params GetForecastMovementParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Won and weighted open deals spread over their billing months.
+// (GET /forecast/revenue-by-month)
+func (_ Unimplemented) GetRevenueByMonth(w http.ResponseWriter, r *http.Request, params GetRevenueByMonthParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -118712,6 +119315,38 @@ func (siw *ServerInterfaceWrapper) GetReplyRecipient(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReplyRecipient(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryHandSentDelivery operation middleware
+func (siw *ServerInterfaceWrapper) RetryHandSentDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryHandSentDelivery(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -145081,6 +145716,95 @@ func (siw *ServerInterfaceWrapper) GetDealViability(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewWinBilling operation middleware
+func (siw *ServerInterfaceWrapper) PreviewWinBilling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewWinBillingParams
+
+	// ------------- Optional query parameter "amount_minor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "amount_minor", r.URL.Query(), &params.AmountMinor, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "amount_minor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "amount_minor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "currency" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "currency", r.URL.Query(), &params.Currency, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "currency"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "currency", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "months" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "months", r.URL.Query(), &params.Months, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "months"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "months", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "billing_model" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "billing_model", r.URL.Query(), &params.BillingModel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "billing_model"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "billing_model", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewWinBilling(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDealWinEvidence operation middleware
 func (siw *ServerInterfaceWrapper) GetDealWinEvidence(w http.ResponseWriter, r *http.Request) {
 
@@ -147433,6 +148157,99 @@ func (siw *ServerInterfaceWrapper) GetForecastMovement(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetForecastMovement(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRevenueByMonth operation middleware
+func (siw *ServerInterfaceWrapper) GetRevenueByMonth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetRevenueByMonthParams
+
+	// ------------- Optional query parameter "scope_kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope_kind", r.URL.Query(), &params.ScopeKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "scope_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope_id", r.URL.Query(), &params.ScopeId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRevenueByMonth(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171403,6 +172220,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/activities/{id}/reply-recipient", wrapper.GetReplyRecipient)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/{id}/retry-hand-sent-delivery", wrapper.RetryHandSentDelivery)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/send-email", wrapper.SendEmail)
 	})
 	r.Group(func(r chi.Router) {
@@ -173122,6 +173942,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/deals/{id}/viability", wrapper.GetDealViability)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/deals/{id}/win-billing-preview", wrapper.PreviewWinBilling)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/deals/{id}/win-evidence", wrapper.GetDealWinEvidence)
 	})
 	r.Group(func(r chi.Router) {
@@ -173312,6 +174135,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/forecast/movement", wrapper.GetForecastMovement)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/forecast/revenue-by-month", wrapper.GetRevenueByMonth)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/forecast/shared/{token}", wrapper.OpenForecastShare)

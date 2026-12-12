@@ -17,7 +17,12 @@ import { authorName, correspondenceSide } from "./messagevoice";
 type Activity = components["schemas"]["Activity"];
 
 // A meeting that never took place, or has not yet, is no logged item.
-export const NOT_HELD = new Set(["booked", "canceled", "no_show"]);
+export const NOT_HELD = new Set([
+  "booked",
+  "canceled",
+  "no_show",
+  "rescheduled",
+]);
 
 /** Whether this reader may open the row. A record's standing counts only these:
  *  a row withheld from them exists, yet moves no mark, stop, tile or silence. */

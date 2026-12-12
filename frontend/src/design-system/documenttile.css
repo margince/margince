@@ -48,6 +48,15 @@
   box-shadow: var(--shadow-rest);
 }
 
+/* A picture fills the stage edge to edge; the kind stamp stays over it. */
+.board-doc-picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .board-doc-page-line {
   display: block;
   height: 4px;
@@ -152,8 +161,9 @@
   margin-top: var(--space-1);
 }
 
-/* A row in a list: the stage narrows to a lead holding the kind and the mark,
-   and the page shape gives way, so a long library reads at a glance. */
+/* A row in a list: the stage narrows to a lead holding the kind, the mark
+   ends the row, and the page shape gives way, so a long library reads at a
+   glance. */
 .board-doc-row {
   flex-direction: row;
   flex-wrap: wrap;
@@ -176,9 +186,21 @@
   display: none;
 }
 
+/* In flow: the kind stands in the lead, the mark at the row's end. */
 .board-doc-row .board-doc-kind,
 .board-doc-row .board-doc-mark {
-  position: static;
+  position: relative;
+  inset: auto;
+  z-index: 1;
+}
+/* The stamp only marks the kind, so a press on it still opens the file. */
+.board-doc-row .board-doc-kind {
+  pointer-events: none;
+}
+
+/* A picture says its own kind, and the narrow lead has no corner to spare. */
+.board-doc-row .board-doc-picture ~ .board-doc-kind {
+  display: none;
 }
 
 .board-doc-row .board-doc-body {
@@ -192,4 +214,11 @@
 /* What the caller adds under the body takes the row's whole width. */
 .board-doc-row > :not(.board-doc-stage, .board-doc-body) {
   flex-basis: 100%;
+}
+
+/* After the rule above, which it overrides: the badge ends the row. */
+.board-doc-row > .board-doc-mark {
+  flex-basis: auto;
+  align-self: center;
+  padding-inline-end: var(--padCard);
 }

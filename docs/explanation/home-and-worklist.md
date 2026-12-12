@@ -482,10 +482,12 @@ offers a write the server would refuse. A task row (`taskActions` in `taskaction
 when nobody holds the task. `take` shows on every scope, because nobody holding a task is a fact about the
 task and not about the view.
 
-A meeting owed an outcome (`meetingOutcomeActions` in `meeting.go`) offers `decide`, and `cancel` only when
-no live calendar invite holds it. `PATCH /activities/{id}` refuses that cancel with `calendar_managed`,
-because the invite owns the meeting's time and words. Record pages ask the same question through
-`Activity.awaiting_outcome`, which uses the lane's rule without its look-back window.
+A meeting owed an outcome (`meetingOutcomeActions` in `meeting.go`) offers `decide` and `cancel`.
+The four answers record held, no-show, canceled or moved. A past booking invite may end
+canceled without a calendar command or guest mail. A future invite still owns the meeting's time
+and words: `PATCH /activities/{id}` refuses that cancel with `calendar_managed`.
+Record pages ask the same question through `Activity.awaiting_outcome`, which uses the lane's rule
+without its look-back window.
 
 A reader who may see a task or meeting and not change it gets no verbs. The reason `read_only` says why,
 so an empty row does not look broken.

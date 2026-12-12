@@ -78,6 +78,6 @@ func OpenNextStepSQL(dealExpr, asOf, currentTask string) string {
 // exclude nearly every meeting there is.
 func meetingStillStandingSQL(alias string) string {
 	return fmt.Sprintf(
-		`(%[1]s.meeting_status IS NULL OR %[1]s.meeting_status NOT IN ('canceled', 'no_show', 'held'))`,
+		`(%[1]s.meeting_status IS NULL OR %[1]s.meeting_status NOT IN ('canceled', 'no_show', 'held', 'rescheduled'))`,
 		alias)
 }

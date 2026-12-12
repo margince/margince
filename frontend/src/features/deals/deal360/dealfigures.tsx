@@ -257,6 +257,7 @@ function isConversation(row: Activity): boolean {
     row.meeting_status !== "booked" &&
     row.meeting_status !== "canceled" &&
     row.meeting_status !== "no_show" &&
+    row.meeting_status !== "rescheduled" &&
     !recordsAnotherMeeting(row)
   );
 }

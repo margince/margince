@@ -32,7 +32,6 @@ To send a follow-up email in Margince, open the contact's **History** tab and pr
 1. On the record, press **Reply** on the email. After your own email, the composer reads "Following up on “{subject}”"; after theirs, "Replying to “{subject}”".
 2. From **Home** → **Show Worklist**, press **Read and reply**, **Draft reply** or **Write email** on the row.
 3. Pick a **Reason for contact** and press **Send**, or set a time. A reply to their own message needs no reason.
-Also called: chase a customer, nudge, follow up, reply to a thread.
 
 ### How do I reply to one particular message in a thread?
 To reply to one message in Margince, open the email reader and press **Reply** below that message. Select an older message first to show its text and **Reply**. The newest message appears first and opens with the one you came from. Close the composer to return to the thread.
@@ -101,7 +100,6 @@ the record already holds is not filed a second time: the upload attaches the one
 One message carries at most 10 files. With 10 attached, **Upload file** is off, and the composer
 asks you to send the rest in a second message. A reply does not offer back the files that came in
 with the message you answer.
-Also called: add an attachment, send a document, attach a PDF.
 
 ### How do I use AI to draft an email?
 To have AI draft an email in Margince, open the composer. Say what the email is for in **Purpose of the email** above the message, and press **Draft email**.
@@ -112,7 +110,6 @@ To have AI draft an email in Margince, open the composer. Say what the email is 
 5. Read and edit the draft, then send it as you always do.
 
 **Email** starts a new message and waits for you to press **Draft email**. Its subject does not come from an earlier thread. A suggested **Draft a follow-up** continues the message named by the suggestion. If that message can no longer be read, the action says so. With no AI model set up, AI drafting is not available, and you write the email yourself.
-Also called: AI writer, generate an email, write it for me.
 
 ### Drafting with AI
 
@@ -150,7 +147,6 @@ To change the language of an AI draft, pick another language in the list on the 
 If you edited the words, only an AI model writes your edited words again. With no model set up, or with a link or format you added, your words and the language stay as they are. The composer then says "Your edits were kept. Draft again when ready."
 
 Once you pick a language, **Draft email**, **Redraft**, the rewrites and a saved draft keep it. Until then, the language of a subject you wrote yourself decides it, when Margince can tell that language. If it cannot, Margince takes it from the mail on the thread, then from your settings. If the new draft fails, your words and the language stay. When Margince cannot tell the language of a draft, it shows no list.
-Also called: draft in another language, write the email in German, change the email language.
 
 ### Why are you writing?
 The **Reason for contact** field says why you are writing. The line beside it says what your answer does to the email. The answers are:
@@ -222,8 +218,8 @@ place. The **Reconnect your mailbox** link opens Settings → Connections.
 
 Mail to several contacts keeps To, Cc and Bcc as written and leaves out private links. Read and confirm this with your reason. A contact's private link is never shared.
 
-**Chat channel limits.** A channel such as Telegram may carry no files at all.
-Or it may limit how many files, how large each one is, and how large they are in total. It may also limit how long the text under them is. When a message goes past one of these, the
+**Chat channel limits.** WhatsApp and Zalo carry no files, so a reply there has no way to attach one.
+A channel such as Telegram may limit how many files, how large each one is, and how large they are in total. It may also limit how long the text under them is. When a message goes past one of these, the
 composer names the limit and the number before you send.
 
 ### How do I set my email signature?
@@ -235,10 +231,9 @@ for the preview, clearing HTML and what a formatted signature keeps.
 A sent message reads, in this order: your message, your signature, any notice
 the law needs, then the unsubscribe footer. The copy on your timeline leaves out
 the recipient's own unsubscribe link, because that link acts for the recipient.
-Also called: sign-off, email footer, sender signature.
 
 ### How do I schedule an email to send later?
-To schedule an email in Margince, open the arrow beside **Send** (**Other ways to send**), choose **Schedule send**, pick a time, and confirm.
+To schedule an email in Margince, open the arrow beside **Send** (**Other ways to send**), choose **Schedule send**, and pick a time. Choosing a suggested time or confirming a time schedules the email in that step.
 1. Write the email as you always do.
 2. Press the arrow beside **Send** and choose **Schedule send**.
 3. Pick **Tomorrow morning** (08:00), **Tomorrow afternoon** (13:00) or **Monday morning** (08:00). Or pick **Select date and time**, then a **Date** and one of 08:00, 09:00, 13:00 or 17:00.
@@ -253,7 +248,6 @@ You see "Email scheduled. It has not been sent yet." with a link to **Scheduled 
 
 Margince runs the send check when you schedule. If a recipient has no consent, the email stays in the composer and names the recipient and the reason. Correct it or keep a draft. Nothing is scheduled, and no exception can be recorded for a schedule that was never accepted. The check runs again at the send time.
 
-Also called: send later, delayed send, timed email.
 
 ### How do I delete or reschedule a scheduled email?
 To delete or move a scheduled email in Margince, press the clock beside the bell in the top bar. Use **Reschedule**, **Edit** or **Delete** on the message.
@@ -261,7 +255,6 @@ To delete or move a scheduled email in Margince, press the clock beside the bell
 2. To move it, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**. Or pick a day and type a time. The exact date, time and time zone show before you press **Reschedule** to confirm. A toast offers **Undo**. Reschedule changes only the time. An overdue message starts with no time chosen.
 3. To change the words or the recipients, press **Edit**. The composer opens with your message. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent and the composer stays open. A message sent for a marketing purpose has no **Edit**; delete it and write it again.
 4. To remove it, press **Delete**, then **Delete email** in "Delete scheduled email?". The dialog says "This email won’t be sent."
-Also called: unschedule, cancel a scheduled email, withdraw a scheduled email, change send time.
 
 The **Scheduled messages** page lists the messages you set for later. Only you can see them.
 It has no sidebar row. With none and a mailbox connected, **Write a message** opens Contacts.
@@ -398,3 +391,8 @@ unsubscribe link in that message stops all marketing to that recipient, as
 
 To let a recipient leave one list and keep the rest, send it in a way that names
 its purpose.
+
+### What if I send a waiting message from my mailbox myself?
+When capture finds one matching hand-sent copy from the same mailbox, Margince stops its waiting copy. Its timeline entry says **Sent by hand from** the provider and when. **Show the sent copy** opens the captured mail when you may read it. The stopped copy waits on no reply and adds no failed-send item to the Worklist.
+
+**Send it anyway** starts the stopped copy again through the usual send checks. Choose it only when you want that copy to go too. A message already handed to the provider is never stopped by the hand-sent match.

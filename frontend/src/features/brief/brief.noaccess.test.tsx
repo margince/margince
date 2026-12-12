@@ -7,6 +7,13 @@ import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 
+// The idle preload imports several chunks after the last case ends. A worker
+// that closes mid-import fails the shard, and no case here depends on it.
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

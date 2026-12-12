@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
@@ -93,5 +93,77 @@ describe("a reply into a linked business chat", () => {
     expect(requested().some((url) => url.includes("/activities/a-task"))).toBe(
       false,
     );
+  });
+});
+
+// The directory publishes which channels carry files: Telegram does, while
+// WhatsApp and Zalo take text only.
+function carriage(provider: string, carries: boolean) {
+  return {
+    provider,
+    label: { telegram: "Telegram", whatsapp: "WhatsApp", zalo_oa: "Zalo" }[
+      provider
+    ],
+    credential_model: "workspace_bot",
+    supplies_transport: true,
+    attachments: {
+      carries,
+      max_files: carries ? 10 : 0,
+      max_bytes_per_file: 0,
+      max_total_bytes: 0,
+      max_body_with_files: 0,
+    },
+  };
+}
+
+describe("files on a reply into a business chat", () => {
+  async function openReply(provider: string) {
+    const chat = { ...CHAT, channel_provider: provider };
+    stubRoutes({
+      "GET /activities/a-chat": () => jsonResponse(chat),
+      "GET /channel-providers": () =>
+        jsonResponse({
+          data: [
+            carriage("telegram", true),
+            carriage("whatsapp", false),
+            carriage("zalo_oa", false),
+          ],
+        }),
+    });
+    render(
+      <ChannelReplyAction
+        activityId={chat.id}
+        kind="message"
+        channelProvider={provider}
+        entityType="contact"
+        entityId="p-1"
+        contactId="p-1"
+        businessReply={{ anchor_id: chat.id }}
+      />,
+    );
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Reply" }));
+    await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(
+        requested().some((url) => url.includes("/channel-providers")),
+      ).toBe(true),
+    );
+  }
+
+  it.each(["whatsapp", "zalo_oa"])(
+    "offers no paperclip where the channel carries no files: %s",
+    async (provider) => {
+      await openReply(provider);
+      await waitFor(() =>
+        expect(screen.queryByRole("button", { name: /Attach/ })).toBeNull(),
+      );
+    },
+  );
+
+  it("offers the paperclip where the channel carries files", async () => {
+    await openReply("telegram");
+    expect(await screen.findByRole("button", { name: /Attach/ })).toBeTruthy();
   });
 });

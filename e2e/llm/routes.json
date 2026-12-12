@@ -540,6 +540,7 @@
         "mail_draft": "get_mail_draft",
         "meeting_availability": "get_meeting_availability",
         "meeting_proposals": "list_meeting_proposals",
+        "monthly_revenue": "revenue_by_month",
         "my_linkedin_reach": "get_my_linked_in_reach",
         "notice_case": "get_notice_case",
         "notice_case_review": "get_notice_case_review",
@@ -570,6 +571,7 @@
         "website_inquiry_preview": "preview_website_inquiries",
         "weekly_plan": "get_current_weekly_plan",
         "weekly_reviews": "list_weekly_reviews",
+        "win_billing": "preview_win_billing",
         "win_evidence": "get_deal_win_evidence"
       }
     },

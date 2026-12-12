@@ -6,6 +6,7 @@ import type { MessageKey } from "../i18n/en";
 // Each says what stopped the message and who can fix it. Consent codes are
 // the consent engine's own; the rest come from backend deliveryreason.
 const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
+  sent_by_hand: "deliveryReason.sentByHand",
   footer_incomplete: "deliveryReason.footer",
   legal_requirements: "deliveryReason.legal",
   marketing_objection: "deliveryReason.objected",

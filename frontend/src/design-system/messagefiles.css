@@ -1,0 +1,39 @@
+/* A chat message's files sit under its words, wrapping on a narrow screen. */
+.message-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+/* A row stack's gap spaces the files; the thread's tighter one needs more. */
+.tl-msg-body > .message-files {
+  margin-top: var(--space-1);
+}
+/* A photo is shown, not named, at a size the thread can hold. */
+.message-file-picture {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--borderSubtle);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+/* The ring a FileChip draws, so a keyboard reader sees which photo is next. */
+.message-file-picture:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.message-file-picture img {
+  display: block;
+  max-width: min(240px, 100%);
+  max-height: 180px;
+  object-fit: cover;
+}
+.message-file-audio {
+  width: min(320px, 100%);
+}
+
+/* The browser's own time readout, where it draws one, while the length is unknown. */
+.message-file-audio-lengthless::-webkit-media-controls-current-time-display,
+.message-file-audio-lengthless::-webkit-media-controls-time-remaining-display {
+  display: none;
+}

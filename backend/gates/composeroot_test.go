@@ -65,7 +65,8 @@ const (
 	// Reader greeting selection binds the scoped activity store to the installation database.
 	// Raised by 1 for the seam that gives "Try again now" and "Cancel sending" the
 	// delivery job insert path the staging seam already binds.
-	composeRootProductionFiles = 1_408
+	// Mailbox suggestions and monthly revenue bind module readers and privacy in compose.
+	composeRootProductionFiles = 1_410
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -101,7 +102,9 @@ const (
 	// Raised by 1 for the job registry cases of the read-only period, which read
 	// the unexported registry.
 	// Raised by 1 for the meeting reminder pass's own test file.
-	composeRootTestFiles = 1_949
+	// Raised by 1 for the history file sweep cases, which drive the unexported reaper.
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	composeRootTestFiles = 1_951
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -266,7 +269,8 @@ const (
 	// fault, beside the reminder loop it serves.
 	// Raised by 2 for the history file upload declaring its keys in the ledger.
 	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
-	composeRootProductionLines = 234_792
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	composeRootProductionLines = 234_960
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -356,7 +360,9 @@ const (
 	// Raised by 52 test lines for the reminder fault cases, which drive the
 	// unexported reminder pass helper.
 	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
-	composeRootTestLines = 370_417
+	// Raised by 69 for the history file sweep cases, which drive the unexported reaper.
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	composeRootTestLines = 370_717
 )
 
 // A read under these floors stopped early or read the wrong place, and would

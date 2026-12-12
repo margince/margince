@@ -143,6 +143,11 @@ func (w *pathWalk) call(call *ast.CallExpr, s pathState) pathState {
 		s.checked = s.checked || guards
 	}
 	w.answerCalls[call] = answer
+	if callee != nil {
+		if input, known := w.sw.g.transformSet[callee.Origin()]; known && input < len(call.Args) {
+			covers = w.isCovered(call.Args[input], s)
+		}
+	}
 	w.covers[call] = covers
 	if external || !resolved {
 		kept = nil

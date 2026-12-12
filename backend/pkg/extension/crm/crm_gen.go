@@ -198,6 +198,27 @@ func (e ActivityLanguage) Valid() bool {
 	}
 }
 
+// Defines values for ActivityMeetingCanceledBy.
+const (
+	ActivityMeetingCanceledByOther ActivityMeetingCanceledBy = "other"
+	ActivityMeetingCanceledByThem  ActivityMeetingCanceledBy = "them"
+	ActivityMeetingCanceledByUs    ActivityMeetingCanceledBy = "us"
+)
+
+// Valid indicates whether the value is a known member of the ActivityMeetingCanceledBy enum.
+func (e ActivityMeetingCanceledBy) Valid() bool {
+	switch e {
+	case ActivityMeetingCanceledByOther:
+		return true
+	case ActivityMeetingCanceledByThem:
+		return true
+	case ActivityMeetingCanceledByUs:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityMeetingNotesConnection.
 const (
 	Connect              ActivityMeetingNotesConnection = "connect"
@@ -221,10 +242,11 @@ func (e ActivityMeetingNotesConnection) Valid() bool {
 
 // Defines values for ActivityMeetingStatus.
 const (
-	ActivityMeetingStatusBooked   ActivityMeetingStatus = "booked"
-	ActivityMeetingStatusCanceled ActivityMeetingStatus = "canceled"
-	ActivityMeetingStatusHeld     ActivityMeetingStatus = "held"
-	ActivityMeetingStatusNoShow   ActivityMeetingStatus = "no_show"
+	ActivityMeetingStatusBooked      ActivityMeetingStatus = "booked"
+	ActivityMeetingStatusCanceled    ActivityMeetingStatus = "canceled"
+	ActivityMeetingStatusHeld        ActivityMeetingStatus = "held"
+	ActivityMeetingStatusNoShow      ActivityMeetingStatus = "no_show"
+	ActivityMeetingStatusRescheduled ActivityMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the ActivityMeetingStatus enum.
@@ -237,6 +259,8 @@ func (e ActivityMeetingStatus) Valid() bool {
 	case ActivityMeetingStatusHeld:
 		return true
 	case ActivityMeetingStatusNoShow:
+		return true
+	case ActivityMeetingStatusRescheduled:
 		return true
 	default:
 		return false
@@ -932,10 +956,11 @@ func (e CreateActivityRequestLinksEntityType) Valid() bool {
 
 // Defines values for CreateActivityRequestMeetingStatus.
 const (
-	CreateActivityRequestMeetingStatusBooked   CreateActivityRequestMeetingStatus = "booked"
-	CreateActivityRequestMeetingStatusCanceled CreateActivityRequestMeetingStatus = "canceled"
-	CreateActivityRequestMeetingStatusHeld     CreateActivityRequestMeetingStatus = "held"
-	CreateActivityRequestMeetingStatusNoShow   CreateActivityRequestMeetingStatus = "no_show"
+	CreateActivityRequestMeetingStatusBooked      CreateActivityRequestMeetingStatus = "booked"
+	CreateActivityRequestMeetingStatusCanceled    CreateActivityRequestMeetingStatus = "canceled"
+	CreateActivityRequestMeetingStatusHeld        CreateActivityRequestMeetingStatus = "held"
+	CreateActivityRequestMeetingStatusNoShow      CreateActivityRequestMeetingStatus = "no_show"
+	CreateActivityRequestMeetingStatusRescheduled CreateActivityRequestMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the CreateActivityRequestMeetingStatus enum.
@@ -948,6 +973,8 @@ func (e CreateActivityRequestMeetingStatus) Valid() bool {
 	case CreateActivityRequestMeetingStatusHeld:
 		return true
 	case CreateActivityRequestMeetingStatusNoShow:
+		return true
+	case CreateActivityRequestMeetingStatusRescheduled:
 		return true
 	default:
 		return false
@@ -1173,6 +1200,24 @@ func (e EmailAccessStatus) Valid() bool {
 	case Withheld:
 		return true
 	case Workspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmailAttachmentSummaryWithheldReason.
+const (
+	NotAddressed EmailAttachmentSummaryWithheldReason = "not_addressed"
+	Private      EmailAttachmentSummaryWithheldReason = "private"
+)
+
+// Valid indicates whether the value is a known member of the EmailAttachmentSummaryWithheldReason enum.
+func (e EmailAttachmentSummaryWithheldReason) Valid() bool {
+	switch e {
+	case NotAddressed:
+		return true
+	case Private:
 		return true
 	default:
 		return false
@@ -2082,6 +2127,9 @@ type Activity struct {
 	// MailboxImported Whether an import brought this in; the per-message audience write refuses it.
 	MailboxImported *bool `json:"mailbox_imported,omitempty"`
 
+	// MeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+	MeetingCanceledBy *ActivityMeetingCanceledBy `json:"meeting_canceled_by,omitempty"`
+
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
@@ -2099,6 +2147,11 @@ type Activity struct {
 	// `email_summary.delivery`, so a chat reply the provider refused reads as not sent.
 	// Absent on a message captured from the chat, because Margince did not send it.
 	MessageDelivery *EmailDelivery `json:"message_delivery,omitempty"`
+
+	// MessageFiles Present when `kind=message`, the reader may read it, and files came with it. Each file
+	// the chat message carried, in the order they were stored. Metadata only; the bytes come
+	// from `GET /attachments/{id}`.
+	MessageFiles *[]EmailAttachmentSummary `json:"message_files,omitempty"`
 
 	// MessageMove Present exactly when `kind=message` and the reader may read it. Whose move the chat
 	// message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
@@ -2193,6 +2246,9 @@ type ActivityKind string
 // A detector's observation, not a declaration by its author, and it describes the message rather than the contact: the same contact writes in two languages and each message says which it is. A drafted reply follows it, so that a reply to an English thread is written in English whatever language its sender's own writing samples happen to be in.
 // Withheld with the rest of the content: it is derived from the body, so a caller who may discover the row without reading it is not told this either.
 type ActivityLanguage string
+
+// ActivityMeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+type ActivityMeetingCanceledBy string
 
 // ActivityMeetingNotesConnection A notes document is waiting within its reading window and this reader needs to connect meeting notes or repair the connection. Absent after the document becomes a transcript.
 type ActivityMeetingNotesConnection string
@@ -2731,7 +2787,7 @@ type CreateActivityRequest struct {
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
-	// MeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+	// MeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
 	MeetingStatus *CreateActivityRequestMeetingStatus `json:"meeting_status,omitempty"`
 	OccurredAt    *time.Time                          `json:"occurred_at,omitempty"`
 
@@ -2804,7 +2860,7 @@ type CreateActivityRequestKind string
 // CreateActivityRequestLinksEntityType defines model for CreateActivityRequest.Links.EntityType.
 type CreateActivityRequestLinksEntityType string
 
-// CreateActivityRequestMeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+// CreateActivityRequestMeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
 type CreateActivityRequestMeetingStatus string
 
 // Deal A deal. Mirrors the `deal` table.
@@ -2966,6 +3022,9 @@ type Deal struct {
 	// WonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 	WonWithoutContractReason *DealWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
 
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn *string `json:"work_starts_on,omitempty"`
+
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
 	Writable             *bool                  `json:"writable,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
@@ -3073,6 +3132,23 @@ type DealWinChanceEffectSignal string
 // would branch on and never reach.
 type EmailAccessStatus string
 
+// EmailAttachmentSummary One file that came with the message. Metadata only; bytes are fetched separately.
+type EmailAttachmentSummary struct {
+	ByteSize *int `json:"byte_size,omitempty"`
+
+	// BytesWithheld True when the file was recorded by name, size and type only. There are no bytes to fetch; `withheld_reason` says why.
+	BytesWithheld *bool   `json:"bytes_withheld,omitempty"`
+	ContentType   *string `json:"content_type,omitempty"`
+	Filename      string  `json:"filename"`
+	Id            string  `json:"id"`
+
+	// WithheldReason Present when `bytes_withheld` is true. `private`: the message is private to its owner. `not_addressed`: no colleague here sent the message or was in its To line, so the bytes wait for a copy that was addressed to one.
+	WithheldReason *EmailAttachmentSummaryWithheldReason `json:"withheld_reason,omitempty"`
+}
+
+// EmailAttachmentSummaryWithheldReason Present when `bytes_withheld` is true. `private`: the message is private to its owner. `not_addressed`: no colleague here sent the message or was in its To line, so the bytes wait for a copy that was addressed to one.
+type EmailAttachmentSummaryWithheldReason string
+
 // EmailCalendarBefore defines model for EmailCalendarBefore.
 type EmailCalendarBefore struct {
 	EndsAt          *time.Time         `json:"ends_at,omitempty"`
@@ -3160,6 +3236,9 @@ type EmailCalendarInvitationResponse string
 // the bot, or because the credential was rejected rendered exactly like one the provider
 // confirmed. The rep was told their message went.
 type EmailDelivery struct {
+	// CanRetryDelivery The human author may explicitly send this stopped copy anyway.
+	CanRetryDelivery *bool `json:"can_retry_delivery,omitempty"`
+
 	// CanSendAgain True when the reader may send this bounced message again to a corrected address,
 	// by the same rule as the Worklist bounce row's `send_again`. Only the sender's own
 	// message that bounced hard qualifies, once, and not one an agent wrote.
@@ -3193,6 +3272,15 @@ type EmailDelivery struct {
 	// `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
 	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
 	ReasonCode *string `json:"reason_code,omitempty"`
+
+	// SentByHandActivityId Captured copy, only when its content is readable.
+	SentByHandActivityId *string `json:"sent_by_hand_activity_id,omitempty"`
+
+	// SentByHandAt Sent time of the readable captured copy.
+	SentByHandAt *time.Time `json:"sent_by_hand_at,omitempty"`
+
+	// SentByHandProvider Mail provider of the readable captured copy.
+	SentByHandProvider *string `json:"sent_by_hand_provider,omitempty"`
 
 	// State What became of the message. `pending` is staged and not yet attempted: a real
 	// state a reader may see, and not the same as parked.
@@ -4383,6 +4471,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "mailbox_imported")
 	}
 
+	if raw, found := object["meeting_canceled_by"]; found {
+		err = json.Unmarshal(raw, &a.MeetingCanceledBy)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_canceled_by': %w", err)
+		}
+		delete(object, "meeting_canceled_by")
+	}
+
 	if raw, found := object["meeting_intent"]; found {
 		err = json.Unmarshal(raw, &a.MeetingIntent)
 		if err != nil {
@@ -4421,6 +4517,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'message_delivery': %w", err)
 		}
 		delete(object, "message_delivery")
+	}
+
+	if raw, found := object["message_files"]; found {
+		err = json.Unmarshal(raw, &a.MessageFiles)
+		if err != nil {
+			return fmt.Errorf("error reading 'message_files': %w", err)
+		}
+		delete(object, "message_files")
 	}
 
 	if raw, found := object["message_move"]; found {
@@ -4961,6 +5065,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.MeetingCanceledBy != nil {
+		object["meeting_canceled_by"], err = json.Marshal(a.MeetingCanceledBy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_canceled_by': %w", err)
+		}
+	}
+
 	if a.MeetingIntent != nil {
 		object["meeting_intent"], err = json.Marshal(a.MeetingIntent)
 		if err != nil {
@@ -4993,6 +5104,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["message_delivery"], err = json.Marshal(a.MessageDelivery)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'message_delivery': %w", err)
+		}
+	}
+
+	if a.MessageFiles != nil {
+		object["message_files"], err = json.Marshal(a.MessageFiles)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'message_files': %w", err)
 		}
 	}
 
@@ -7213,6 +7331,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "won_without_contract_reason")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if raw, found := object["writable"]; found {
 		err = json.Unmarshal(raw, &a.Writable)
 		if err != nil {
@@ -7625,6 +7751,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["won_without_contract_reason"], err = json.Marshal(a.WonWithoutContractReason)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'won_without_contract_reason': %w", err)
+		}
+	}
+
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
 		}
 	}
 

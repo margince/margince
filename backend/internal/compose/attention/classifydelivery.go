@@ -53,7 +53,7 @@ func classifyBounce(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 // this one, so the reader's move is to send it, not to fix an address.
 func classifyUndelivered(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	row := base(item, levelPromise, "system", "you_believe_it_happened")
-	row.Because = []crmcontracts.WorklistReason{reason("approved_and_failed", nil)}
+	row.Because = []crmcontracts.WorklistReason{reason("could_not_send", nil)}
 	return ranked{
 		item:       row,
 		occurredAt: occurredOf(item, asOf),
