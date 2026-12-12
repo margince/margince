@@ -109,10 +109,11 @@ func (x *storedEnv) read(t *testing.T, dealIDs []ids.UUID) map[ids.UUID]deals.St
 	return rows
 }
 
-// agree checks the whole stored document of each deal against what the owner
-// reads from CurrentStandings at the same moment: the state, due time, source,
-// counts, readiness identities, the move with its operands, fingerprint and
-// named contacts, and the citations. StateAt must give the same state.
+// agree checks the whole stored document of each deal against CurrentStandings.
+// It reads the owner's standings at the same moment.
+// It compares state, due time, source, counts and readiness identities.
+// It compares the move with its operands, fingerprint and named contacts, and the citations.
+// StateAt must give the same state.
 func (x *storedEnv) agree(t *testing.T, label string, dealIDs []ids.UUID) {
 	t.Helper()
 	want, err := x.svc.CurrentStandings(x.reader, dealIDs)

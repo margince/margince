@@ -111,9 +111,10 @@ func (t *Trigger) dealsOf(ctx context.Context, tx pgx.Tx, env events.Envelope) (
 	return t.namedDeal(ctx, env), nil
 }
 
-// dealsOfActivity is the open deals the activity is filed on now. A relink also
-// names the deals it took the activity off, which only its audit row holds as
-// the links it removed, and the event carries that row's id.
+// dealsOfActivity is the open deals the activity is filed on now.
+// A relink also names the deals it took the activity off.
+// Only its audit row holds them, as the links it removed.
+// The event carries that row's id.
 func (t *Trigger) dealsOfActivity(ctx context.Context, tx pgx.Tx, env events.Envelope) ([]ids.UUID, error) {
 	out, err := t.lookups.OpenDealsOfActivityTx(ctx, tx, env.Entity.ID)
 	if err != nil || env.Type != "activity.updated" || env.Trace.AuditLogID == ids.Nil {

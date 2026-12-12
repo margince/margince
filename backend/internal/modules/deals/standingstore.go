@@ -4,14 +4,11 @@
 package deals
 
 // The stored standing columns on deal, computed in compose as the owner's seat.
-// They are a derived reading of the deal, like owed_verdict on an activity: one
-// audit row records a change of the stored document, and no event follows. The
-// closed catalog has no verb for a derived reading, and deal.updated would be
-// false because the deal did not change. Each fact the standing rests on is
-// announced at its own writer, and cg:deal-standing reads those events, so a
-// standing write that sent one would feed the consumer that queues it. The
-// trg_deal_updated function keeps version and updated_at off these writes.
-// TestEveryAuditedMutationEmitsAnEvent lists SetStandingTx and ClearStandingTx.
+// They are a derived reading, like owed_verdict on an activity.
+// One audit row records a change of the stored document, and no event follows.
+// The closed catalog has no verb for a derived reading.
+// An event would feed cg:deal-standing, the consumer that queues the recompute.
+// The trg_deal_updated function keeps version and updated_at off these writes.
 
 import (
 	"context"
@@ -93,9 +90,8 @@ func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredSta
 	if !changed {
 		return false, nil
 	}
-	// The row names the change in its evidence and carries no image, so the
-	// History tab, which prints images, does not list a derived reading as an
-	// edit of the deal.
+	// The row names the change in its evidence and carries no image.
+	// The History tab prints images, so it does not list this as an edit.
 	if _, err := storekit.AuditEventWithEvidence(ctx, tx, "update", "deal", standing.DealID, nil, map[string]any{
 		"standing_state_before": priorState, "standing_state": standing.State,
 		"standing_version": standing.Version, "standing_due_at": standing.DueAt,

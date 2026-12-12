@@ -282,8 +282,8 @@ const (
 	// Raised by 16 for the proposer that files a buyer's ask from a call.
 	// Raised by 19 for the settlement pass reading a call's ask as the lead of its evidence.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
-	// Raised by 164 for the deal standing jobs, whose args types and workers the job contract places here.
-	composeRootProductionLines = 235_365
+	// Raised by 167 for the deal standing jobs, whose args types and workers the job contract places here.
+	composeRootProductionLines = 235_368
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

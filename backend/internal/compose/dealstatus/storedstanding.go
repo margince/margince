@@ -149,10 +149,10 @@ func (w *StoredStandings) RecomputeTx(ctx context.Context, tx pgx.Tx, dealIDs []
 	return changed, nil
 }
 
-// recomputeOwned stores the standing of one owner's deals. An owner whose seat
-// cannot be resolved, and a deal that owner's seat reads no standing for, lose
-// the stored standing: it would otherwise keep showing what an owner who has
-// gone or may not sign in last saw.
+// recomputeOwned stores the standing of one owner's deals.
+// An owner whose seat cannot be resolved loses the stored standing of those deals.
+// So does a deal that owner's seat reads no standing for.
+// Otherwise it would keep showing what an owner who has gone last saw.
 func (w *StoredStandings) recomputeOwned(ctx context.Context, tx pgx.Tx, owner ids.UUID, owned []ids.UUID) (int, error) {
 	seatCtx, ok, err := w.seat(ctx, tx, owner)
 	if err != nil {
@@ -253,50 +253,6 @@ func storedRow(f facts, x standingExtras, standing Standing, computed time.Time,
 		DueAt: doc.DueAt, DueHasTime: &hasTime, EventAt: doc.EventAt,
 		Version: StandingVersion, ComputedAt: computed, BoundaryAt: boundaryOf(f, x, standing, doc, horizonDays),
 	}, nil
-}
-
-// boundaryOf is the earliest later instant at which a rule that reads the
-// clock would change this standing, or nil. StateAt shows the state of the
-// stored times, but the move, the pending item and the suggested time were
-// chosen at f.now, so each of these instants asks for a new recompute:
-//   - a booked meeting starts, or its day ends, and so is no longer next;
-//   - a meeting comes within meetingHorizon and so starts to count;
-//   - a counted request ages past the waiting horizon;
-//   - a suggested time passes, and the next working moment takes its place;
-//   - the day an item is due begins, and a later item turns Act now.
-func boundaryOf(f facts, x standingExtras, standing Standing, doc Stored, horizonDays int) *time.Time {
-	var next *time.Time
-	consider := func(at time.Time) {
-		if at.After(f.now) && (next == nil || at.Before(*next)) {
-			next = &at
-		}
-	}
-	if m := f.nextMeeting; m != nil {
-		if m.Precision == activities.PrecisionDay {
-			consider(dayEnd(meetingDay(*m, f.loc), f.loc))
-		} else {
-			consider(m.StartsAt)
-		}
-		consider(m.StartsAt.Add(-meetingHorizon))
-	}
-	if standing.State == StateSuggested && standing.DueAt != nil {
-		consider(*standing.DueAt)
-	}
-	for _, request := range x.requests {
-		consider(request.OccurredAt.AddDate(0, 0, horizonDays))
-	}
-	if standing.State == StateScheduled && standing.DueAt != nil {
-		consider(dayStart(*standing.DueAt, f.loc))
-	}
-	if doc.Pending != nil && doc.Pending.DueAt != nil {
-		consider(dayStart(*doc.Pending.DueAt, f.loc))
-	}
-	return utc(next)
-}
-
-// dayStart is the first instant of the day t falls on in loc.
-func dayStart(t time.Time, loc *time.Location) time.Time {
-	return dayEnd(t, loc).AddDate(0, 0, -1)
 }
 
 // storedOf builds the document. Times are in UTC, so one instant has one text.

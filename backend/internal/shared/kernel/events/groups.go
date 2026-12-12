@@ -107,11 +107,12 @@ func Groups() []Group {
 		// it writes stakeholders and assignments, and a backlog elsewhere must
 		// not leave a deal looking single-threaded.
 		{Name: "cg:deal-seats", Streams: forEntities(dealStreamEntity, activityStreamEntity), Types: DealSeatsTypes},
-		// Keeping each open deal's stored standing current. Its own group: a
-		// recompute reads many tables, and a backlog behind it must not hold up
-		// the seats or the evidence ledger. Five streams, because the deal one
-		// carries offers, contracts and rooms, signals ride the capture one, and
-		// retention and time zone events ride the contact one.
+		// Keeping each open deal's stored standing current.
+		// Its own group: a recompute reads many tables, and a backlog behind it
+		// must not hold up the seats or the evidence ledger.
+		// Five streams. The deal one carries offers, contracts and rooms.
+		// Signals ride the capture one.
+		// Retention and time zone events ride the contact one.
 		{Name: "cg:deal-standing", Streams: forEntities(dealStreamEntity, activityStreamEntity, companyStreamEntity, captureStreamEntity, contactStreamEntity), Types: DealStandingTypes},
 		// How each proposed stage move was received, counted on the ledger the
 		// launch gate reads. The APPROVAL stream, because a verdict rides

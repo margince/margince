@@ -105,9 +105,10 @@ func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stor
 	return doc
 }
 
-// moveAdmitted is the live read's test of a move: the activity it names is
-// readable, every contact it names may still be filed against, and every
-// activity it cites is readable.
+// moveAdmitted is the live read's test of a move.
+// The activity it names must be readable.
+// Every contact it names must still be fileable.
+// Every activity it cites must be readable.
 func moveAdmitted(move storedMove, activity, fileable map[ids.UUID]bool) bool {
 	if named, ok := namedActivityOf(move); ok && !activity[named] {
 		return false

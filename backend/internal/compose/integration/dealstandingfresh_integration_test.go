@@ -5,10 +5,11 @@
 
 package integration_test
 
-// What keeps a deal's stored standing true: the reader who may not open what the
-// owner could, an owner who is gone, the old side of a relink, a set-aside, a
-// change of working hours, the clock boundary, the shared trigger function, and
-// the events the consumer reads.
+// What keeps a deal's stored standing true.
+// A reader may not open what the owner could.
+// An owner may be gone, or an activity relinked away.
+// A move may be set aside, working hours changed, or a clock boundary crossed.
+// The shared trigger function and the events the consumer reads are held too.
 
 import (
 	"context"
@@ -315,8 +316,8 @@ func TestOnlyAStandingOnlyUpdateLeavesTheVersionAlone(t *testing.T) {
 }
 
 // TestEveryEventTheStandingRestsOnReachesItsDeals runs the consumer on one event
-// of each type in events.DealStandingTypes, so a type added to the set with no
-// mapping to its deals fails here.
+// of each type in events.DealStandingTypes.
+// A type added to the set with no mapping to its deals fails here.
 func TestEveryEventTheStandingRestsOnReachesItsDeals(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)

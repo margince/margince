@@ -60,9 +60,9 @@ func (s *Store) OpenDealsOfOwnerTx(ctx context.Context, tx pgx.Tx, owner ids.UUI
 	return s.standingDeals(ctx, tx, `SELECT d.id FROM deal d WHERE d.owner_id = $1 AND `+liveDeal, owner)
 }
 
-// OpenDealsOfContactTx lists the open deals a contact can move the standing of:
-// those whose stored standing names the contact, and those holding an activity
-// the contact is filed on.
+// OpenDealsOfContactTx lists the open deals a contact can move the standing of.
+// They are the deals whose stored standing names the contact.
+// They are also the deals holding an activity the contact is filed on.
 func (s *Store) OpenDealsOfContactTx(ctx context.Context, tx pgx.Tx, contact ids.UUID) ([]ids.UUID, error) {
 	return s.standingDeals(ctx, tx, `SELECT d.id FROM deal d
 		WHERE `+liveDeal+` AND (jsonb_exists(d.standing->'contact_ids', $1::text) OR EXISTS (
@@ -71,8 +71,8 @@ func (s *Store) OpenDealsOfContactTx(ctx context.Context, tx pgx.Tx, contact ids
 }
 
 // OpenDealsRelinkedAwayTx lists the open deals a relink took an activity off.
-// The relink's audit row holds them as the links it removed, and the event
-// carries the audit row's id, so the old side of a relink is found from there.
+// The relink's audit row holds them as the links it removed.
+// The event carries the audit row's id, so the old side is found from there.
 func (s *Store) OpenDealsRelinkedAwayTx(ctx context.Context, tx pgx.Tx, audit ids.UUID) ([]ids.UUID, error) {
 	return s.standingDeals(ctx, tx, `SELECT DISTINCT d.id FROM audit_log a
 		CROSS JOIN LATERAL jsonb_array_elements_text(a.before->'entity_ids') removed(id)

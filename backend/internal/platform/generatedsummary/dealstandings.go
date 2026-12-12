@@ -19,10 +19,11 @@ type StandingScope struct {
 	Deals, Activities, Contacts []ids.UUID
 }
 
-// ForgetStandings clears the stored standing of every deal the scope reaches,
-// and returns the ids of the deals that held one. It is the one statement that
-// empties the standing columns of deal: the deals store calls it for a closed
-// or ownerless deal, and an erasure calls it for the records it destroys.
+// ForgetStandings clears the stored standing of every deal the scope reaches.
+// It returns the ids of the deals that held one.
+// It is the one statement that empties the standing columns of deal.
+// The deals store calls it for a closed or ownerless deal.
+// An erasure calls it for the records it destroys.
 //
 // A standing quotes ids, and the next recompute writes it again from what the
 // owner may still read, so clearing is always safe.

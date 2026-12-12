@@ -3,9 +3,12 @@
 
 package compose
 
-// The stored standing of an open deal. The cg:deal-standing consumer queues one
-// recompute per deal when something the standing rests on changes. A five-minute sweep follows the stored clock boundaries and a daily
-// one is the safety net behind it, and a backfill fills rows that have none.
+// The stored standing of an open deal.
+// The cg:deal-standing consumer queues one recompute per deal when something
+// the standing rests on changes.
+// A five-minute sweep follows the stored clock boundaries.
+// A daily sweep is the safety net behind it.
+// A backfill fills rows that have none.
 
 import (
 	"context"

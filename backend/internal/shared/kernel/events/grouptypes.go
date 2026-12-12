@@ -78,9 +78,9 @@ var (
 	StageEvidenceTypes         = NewTypeSet("contract.status_changed", "activity.captured", "activity.updated", "offer.sent", "deal.stage_changed")
 	DealSeatsTypes             = NewTypeSet("activity.captured", "activity.updated", "deal.created", "deal.updated", "deal.stage_changed")
 	// DealStandingTypes are the events that can change where an open deal stands.
-	// They cover its activities, the deal, its company's owner, offers, contracts,
-	// room traffic and signals, and the retention and time zone events that
-	// ride the contact stream.
+	// They cover its activities, the deal, its company's owner, offers,
+	// contracts, room traffic and signals.
+	// They also cover the retention and time zone events on the contact stream.
 	DealStandingTypes = NewTypeSet(
 		"activity.captured", "activity.updated", "activity.archived",
 		"deal.created", "deal.updated", "deal.stage_changed", "deal.owner_changed", "deal.archived", "deal.restored", "deal.merged",

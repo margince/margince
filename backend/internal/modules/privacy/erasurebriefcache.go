@@ -64,10 +64,9 @@ func purgeSummariesWrittenFrom(ctx context.Context, tx pgx.Tx, subject ids.Conta
 	return forgetStandings(ctx, tx, generatedsummary.StandingScope{Deals: deals, Activities: activities, Contacts: []ids.UUID{subject.UUID}})
 }
 
-// forgetStandings clears the stored standing of the deals that quote what an
-// erasure has destroyed. A standing keeps the ids of the records it cites and
-// of the contacts it names, so the next recompute writes it again from what
-// the deal's owner may still read.
+// forgetStandings clears the stored standing of the deals that quote what an erasure destroyed.
+// A standing keeps the ids of the records it cites and the contacts it names.
+// The next recompute writes it again from what the deal's owner may still read.
 func forgetStandings(ctx context.Context, tx pgx.Tx, scope generatedsummary.StandingScope) error {
 	if _, err := generatedsummary.ForgetStandings(ctx, tx, scope); err != nil {
 		return fmt.Errorf("privacy: clearing the stored deal standings of an erasure: %w", err)
