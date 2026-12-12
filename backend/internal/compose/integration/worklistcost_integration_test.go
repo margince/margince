@@ -7,6 +7,7 @@ package integration
 
 import (
 	"context"
+	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -378,5 +379,52 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 	if twoStatements != oneStatements || twoExchanges != oneExchanges {
 		t.Errorf("two deals waited on cost %d statements and %d exchanges, one cost %d and %d",
 			twoStatements, twoExchanges, oneStatements, oneExchanges)
+	}
+}
+
+// GET /home/deals reads the whole day for its Other work, so its ceilings sit
+// above the worklist read's own. Lower them in the diff that removes statements
+// or exchanges.
+const (
+	homeDealsStatementCeiling = 1000
+	homeDealsRoundTripCeiling = 1000
+)
+
+// The statements of GET /home/deals grow by at most one per 200 deals, however
+// many deals the reader owns.
+func TestHomeDealsStatementsDoNotGrowWithTheDeals(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	pipeline, stage, _ := DealFixture(t, e)
+	service, trips := meteredAttention(t, e, clocktest.Now(t).UTC())
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, AccountRepPerms)
+	read := func(ctx context.Context) error {
+		_, err := service.HomeDeals(ctx)
+		return err
+	}
+	if err := read(reader); err != nil {
+		t.Fatal(err)
+	}
+	seeded := 0
+	measure := func(total int) (int64, int64) {
+		for ; seeded < total; seeded++ {
+			e.SeedDeal(t, fmt.Sprintf("Deal %d", seeded), pipeline, stage, &e.Rep1)
+		}
+		beforeTrips := trips.Load()
+		_, seen := meterRead(reader, t, read)
+		return seen.Statements, trips.Load() - beforeTrips
+	}
+	small, smallTrips := measure(2)
+	mid, _ := measure(30)
+	large, largeTrips := measure(300)
+	t.Logf("home deals statements: 2 deals %d, 30 deals %d, 300 deals %d; round trips %d, %d", small, mid, large, smallTrips, largeTrips)
+	if large-small > 2 {
+		t.Errorf("statements grew from %d to %d between 2 and 300 deals, want at most one per 200 deals", small, large)
+	}
+	if large > homeDealsStatementCeiling {
+		t.Errorf("the read sent %d statements, ceiling %d", large, homeDealsStatementCeiling)
+	}
+	if largeTrips > homeDealsRoundTripCeiling {
+		t.Errorf("the read used %d round trips, ceiling %d", largeTrips, homeDealsRoundTripCeiling)
 	}
 }

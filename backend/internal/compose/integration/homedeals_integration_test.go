@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package integration_test
+
+// GET /home/deals, read through the attention service from a real database.
+
+import (
+	"maps"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+func homeDealsFor(t *testing.T, e *integration.Env, perms principal.Permissions) crmcontracts.HomeDeals {
+	t.Helper()
+	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t) })
+	out, err := svc.HomeDeals(e.As(e.Rep1, []ids.UUID{e.Team1}, perms))
+	if err != nil {
+		t.Fatalf("reading Home's deals: %v", err)
+	}
+	return out
+}
+
+func homeRowsOf(out crmcontracts.HomeDeals) map[ids.UUID]crmcontracts.HomeDealRow {
+	rows := map[ids.UUID]crmcontracts.HomeDealRow{}
+	for _, r := range out.Deals {
+		rows[ids.UUID(r.Id)] = r
+	}
+	return rows
+}
+
+func allRowsPerms() principal.Permissions {
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
+	perms.RowScope = principal.RowScopeAll
+	return perms
+}
+
+func TestHomeDealsListsEveryOwnedDealWithNothingInFocus(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	a := e.SeedDeal(t, "First", pipeline, open, &e.Rep1)
+	b := e.SeedDeal(t, "Second", pipeline, open, &e.Rep1)
+	e.SeedDeal(t, "Someone else's", pipeline, open, &e.Rep3)
+
+	out := homeDealsFor(t, e, integration.AccountRepPerms)
+	rows := homeRowsOf(out)
+	if len(out.Deals) != 2 || len(rows) != 2 {
+		t.Fatalf("%d rows, want the 2 owned deals", len(out.Deals))
+	}
+	for _, id := range []ids.UUID{a, b} {
+		if _, ok := rows[id]; !ok {
+			t.Errorf("deal %s is not in the read", id)
+		}
+	}
+	if out.Header.OpenDeals != 2 {
+		t.Errorf("header counts %d open deals, want 2", out.Header.OpenDeals)
+	}
+}
+
+func TestHomeDealsGivesTheAccountOwnerADealOnceAndNoButton(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	company := e.SeedCompany(t, "Account", &e.Rep1)
+	colleaguesDeal := e.SeedDeal(t, "Colleague's deal", pipeline, open, &e.Rep3)
+	both := e.SeedDeal(t, "Both roles", pipeline, open, &e.Rep1)
+	for _, id := range []ids.UUID{colleaguesDeal, both} {
+		e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, company, id)
+	}
+
+	out := homeDealsFor(t, e, allRowsPerms())
+	if len(out.Deals) != 2 {
+		t.Fatalf("%d rows, want 2: the colleague's deal on the reader's account and the deal in both roles", len(out.Deals))
+	}
+	rows := homeRowsOf(out)
+	theirs, ok := rows[colleaguesDeal]
+	if !ok {
+		t.Fatal("the account owner does not get the colleague's deal")
+	}
+	if theirs.Action != nil {
+		t.Errorf("the account owner got an action on a colleague's deal: %+v", theirs.Action)
+	}
+	if theirs.Colleague == nil || theirs.Colleague.Answering == nil || ids.UUID(theirs.Colleague.Answering.Id) != e.Rep3 {
+		t.Errorf("the row does not name the deal owner as answering: %+v", theirs.Colleague)
+	}
+}
+
+func TestHomeDealsNamesNoCompanyToARoleWithoutCompanyRead(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	company := e.SeedCompany(t, "Secret Account", &e.Rep1)
+	mine := e.SeedDeal(t, "Mine", pipeline, open, &e.Rep1)
+	onMyAccount := e.SeedDeal(t, "On my account", pipeline, open, &e.Rep3)
+	for _, id := range []ids.UUID{mine, onMyAccount} {
+		e.WsExec(t, `UPDATE deal SET company_id = $1 WHERE id = $2`, company, id)
+	}
+	perms := allRowsPerms()
+	delete(perms.Objects, "company")
+
+	out := homeDealsFor(t, e, perms)
+	rows := homeRowsOf(out)
+	row, ok := rows[mine]
+	if !ok {
+		t.Fatal("the reader's own deal is missing")
+	}
+	if row.Company != nil {
+		t.Errorf("a role without company read got the company: %+v", row.Company)
+	}
+	if _, listed := rows[onMyAccount]; listed {
+		t.Error("the account-owner arm lists a deal for a role that may not read the company")
+	}
+}
+
+func TestHomeDealsLeavesAMaskedAmountOutOfTheSum(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	company := e.SeedCompany(t, "Account", &e.Rep1)
+	mine := e.SeedDeal(t, "Mine", pipeline, open, &e.Rep1)
+	theirs := e.SeedDeal(t, "Theirs", pipeline, open, &e.Rep3)
+	for _, id := range []ids.UUID{mine, theirs} {
+		e.WsExec(t, `UPDATE deal SET amount_minor = 250000, currency = 'EUR', company_id = $2 WHERE id = $1`, id, company)
+	}
+	perms := allRowsPerms()
+	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
+
+	out := homeDealsFor(t, e, perms)
+	if !out.Header.MaskedAmountsLeftOut {
+		t.Error("the header does not say a masked amount was left out")
+	}
+	if out.Header.AmountTotalMinor >= 500000 {
+		t.Errorf("the sum %d includes the masked amount", out.Header.AmountTotalMinor)
+	}
+	row := homeRowsOf(out)[theirs]
+	if row.Amount != nil && row.Amount.AmountMinor != nil {
+		t.Errorf("the masked deal shows its amount: %+v", row.Amount)
+	}
+}
