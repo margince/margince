@@ -65,6 +65,8 @@ var messageStateReaders = gatekit.Waive(map[string]string{
 		"to its contact in either direction; it never counts which side of a relationship wrote",
 	"internal/compose/invitationsenders/invitationsenders.go": "selects stored invitations that arrived inbound, " +
 		"to name the sender of each one message; it never counts which side of a relationship wrote",
+	"internal/modules/activities/dealnextsteps.go": "asks of each message a readiness signal cites whether it is inbound mail " +
+		"filed on that deal; it never counts which side of a relationship wrote",
 })
 
 func TestEveryExchangeReaderAsksTheDirectionRule(t *testing.T) {

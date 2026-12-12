@@ -249,13 +249,7 @@ func TestHomeStandingsOfThirtyDealsInTwoRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	perms := integration.AccountRepPerms
-	perms.Objects = map[string]principal.ObjectGrant{}
-	for object, grant := range integration.AccountRepPerms.Objects {
-		perms.Objects[object] = grant
-	}
-	perms.Objects["signal"] = principal.ObjectGrant{Read: true}
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, signalReadingRep())
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })
 	dealIDs := make([]ids.UUID, 0, len(fixture))
 	for _, d := range fixture {

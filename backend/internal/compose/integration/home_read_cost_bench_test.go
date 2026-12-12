@@ -197,7 +197,7 @@ func sellerCtx(t *testing.T, e *apptest.AppEnv, s Seat) context.Context {
 // warmup runs let every prepared statement leave its custom-plan trials, as
 // the connections of a running server have. Statements and round trips come
 // from the counters of the last timed run.
-func (m *costMeter) measure(t *testing.T, name string, ctx context.Context, fn func(context.Context) error) costResult {
+func (m *costMeter) measure(ctx context.Context, t *testing.T, name string, fn func(context.Context) error) costResult {
 	t.Helper()
 	res := costResult{Name: name, StatementsAreStable: true}
 	for i := range homeReadCostWarmup + homeReadCostRuns {
@@ -250,7 +250,7 @@ func measureSeller(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) 
 	uid := ids.MustParse(s.Seat.UserID)
 	results := map[string]costResult{}
 
-	results["reader"] = m.measure(t, "reader", ctx, func(ctx context.Context) error {
+	results["reader"] = m.measure(ctx, t, "reader", func(ctx context.Context) error {
 		if _, _, err := identity.NewServiceFor(compose.InstallationDB(m.pool)).EffectiveAuthority(ctx, uid); err != nil {
 			return err
 		}
@@ -264,20 +264,20 @@ func measureSeller(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) 
 		})
 	})
 
-	dealIDs := ownedOpenDealIDs(t, ctx, m, uid)
+	dealIDs := ownedOpenDealIDs(ctx, t, m, uid)
 	if len(dealIDs) != s.Deals {
 		t.Fatalf("seller %s owns %d open deals by the UNION read, seeded %d", s.Seat.Name, len(dealIDs), s.Deals)
 	}
 	status := compose.DealStatusForHomeReadCost(m.pool, time.Now)
-	results["current moves"] = m.measure(t, "current moves", ctx, func(ctx context.Context) error {
+	results["current moves"] = m.measure(ctx, t, "current moves", func(ctx context.Context) error {
 		_, err := status.CurrentMoves(ctx, dealIDs)
 		return err
 	})
-	results["owner query"] = m.measure(t, "owner query", ctx, func(ctx context.Context) error {
+	results["owner query"] = m.measure(ctx, t, "owner query", func(ctx context.Context) error {
 		_, err := ownedDealsUnion(ctx, m.pool, uid)
 		return err
 	})
-	results["deals"] = m.measure(t, "deals", ctx, func(ctx context.Context) error {
+	results["deals"] = m.measure(ctx, t, "deals", func(ctx context.Context) error {
 		got, err := ownedDealsUnion(ctx, m.pool, uid)
 		if err != nil {
 			return err
@@ -287,19 +287,19 @@ func measureSeller(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) 
 	})
 
 	leadStore := contacts.NewStore(compose.InstallationDB(m.pool))
-	results["leads"] = m.measure(t, "leads", ctx, func(ctx context.Context) error {
+	results["leads"] = m.measure(ctx, t, "leads", func(ctx context.Context) error {
 		return readOwnedLeads(ctx, leadStore, uid, s.Leads)
 	})
 
 	at := clocktest.Now(t).UTC()
 	home := compose.NewAttentionService(m.pool, approvals.NewService(compose.InstallationDB(m.pool)), func() time.Time { return at }).
 		OmittingRelationships().ShapedForHome()
-	lanes, right, whole := measureHomeLanes(t, ctx, m, home)
+	lanes, right, whole := measureHomeLanes(ctx, t, m, home)
 	results["seller lanes"], results["right column"], results["whole read today"] = lanes, right, whole
 	return results
 }
 
-func ownedOpenDealIDs(t *testing.T, ctx context.Context, m *costMeter, uid ids.UUID) []ids.UUID {
+func ownedOpenDealIDs(ctx context.Context, t *testing.T, m *costMeter, uid ids.UUID) []ids.UUID {
 	t.Helper()
 	got, err := ownedDealsUnion(ctx, m.pool, uid)
 	if err != nil {
@@ -364,7 +364,7 @@ func readOwnedLeads(ctx context.Context, store *contacts.Store, uid ids.UUID, wa
 // measureHomeLanes runs Home's whole read and takes the seller lanes and the
 // right column out of its stage log. The time of a stage is its pgx time, its
 // pool wait and the rest of its own work.
-func measureHomeLanes(t *testing.T, ctx context.Context, m *costMeter, home *attention.Service) (lanes, right, whole costResult) {
+func measureHomeLanes(ctx context.Context, t *testing.T, m *costMeter, home *attention.Service) (lanes, right, whole costResult) {
 	t.Helper()
 	lanes, right = costResult{Name: "seller lanes", StatementsAreStable: true}, costResult{Name: "right column", StatementsAreStable: true}
 	whole = costResult{Name: "whole read today", StatementsAreStable: true}
