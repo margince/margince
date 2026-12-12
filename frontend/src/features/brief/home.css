@@ -1,0 +1,389 @@
+/* Home: the three sections, the top and the right column. One row grid serves
+   Deals and Other work, so every column lines up down the page. */
+
+.home {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.home-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.home-meta {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+
+h1.home-hello {
+  margin: 0;
+  font: var(--fontVoiceGreeting);
+  letter-spacing: -0.01em;
+}
+
+.home-count {
+  margin: var(--space-1) 0 0;
+  font: var(--fontVoiceLead);
+  color: var(--textPrimary);
+}
+
+.home-count-jump {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  background:
+    linear-gradient(var(--accentFade), var(--accentFade)) 0 100% / 100% 36%
+    no-repeat;
+  cursor: pointer;
+}
+
+.home-count-jump:hover {
+  background-size: 100% 100%;
+}
+
+.home-tools {
+  display: flex;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.home-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.home-main,
+.home-rail {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.home-section:focus {
+  outline: none;
+}
+
+/* The deal bar: one segment per deal, sized by amount, coloured by state. */
+.home-port {
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--borderSubtle);
+}
+
+.home-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.home-bar > i {
+  display: block;
+  min-width: 6px;
+  border-radius: 2px;
+  transition: opacity var(--dur-enter, 0.15s);
+}
+
+.home-bar > i[data-dim] {
+  opacity: 0.25;
+}
+
+.home-row-mark[data-mark="act_now"],
+.home-bar > i[data-state="act_now"] {
+  background: var(--accent);
+}
+
+.home-row-mark[data-mark="suggested"],
+.home-bar > i[data-state="suggested"] {
+  background: var(--ai);
+}
+
+.home-row-mark[data-mark="review"],
+.home-bar > i[data-state="review"] {
+  background: var(--accentMed);
+}
+
+.home-row-mark[data-mark="waiting"],
+.home-bar > i[data-state="waiting"] {
+  background: var(--borderStrong);
+}
+
+.home-row-mark[data-mark="scheduled"],
+.home-bar > i[data-state="scheduled"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--borderStrong);
+}
+
+.home-row-mark[data-mark="other"] {
+  background: transparent;
+}
+
+/* The row. */
+.home-row.panel-row {
+  display: grid;
+  grid-template-columns: var(--space-1) minmax(0, 1fr) 7rem 6.5rem 9rem;
+  column-gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-3) var(--space-4);
+}
+
+.home-row-quiet.panel-row {
+  align-items: center;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.home-row-mark {
+  align-self: stretch;
+  border-radius: 2px;
+}
+
+.home-row-body {
+  min-width: 0;
+}
+
+.home-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  padding-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.home-row-quiet .home-row-line {
+  padding-top: 0;
+}
+
+.home-row-title {
+  font: inherit;
+  font-weight: var(--fontWeightBold);
+  color: var(--textPrimary);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-row-title:hover {
+  text-decoration: underline;
+}
+
+.home-row-context {
+  color: var(--textSecondary);
+}
+
+.home-row-state {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+
+.home-row-new {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--accentText);
+  animation: home-row-new-in var(--dur-move, 0.3s) ease-out 1;
+}
+
+.home-row-new::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@keyframes home-row-new-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-row-new {
+    animation: none;
+  }
+}
+
+.home-row-say {
+  margin: 0;
+  font: var(--fontVoice);
+  overflow-wrap: anywhere;
+}
+
+.home-row-source,
+.home-row-note {
+  margin: var(--space-1) 0 0;
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+
+.home-row-note[data-tone="warning"] {
+  color: var(--warningText);
+}
+
+.home-row-due {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+  line-height: var(--controlHeight);
+}
+
+.home-row-quiet .home-row-due {
+  line-height: inherit;
+}
+
+.home-row-due[data-urgent] {
+  color: var(--dangerText);
+}
+
+.home-row-amount {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--controlHeight);
+  font-weight: var(--fontWeightBold);
+  white-space: nowrap;
+}
+
+.home-row-quiet .home-row-amount {
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+}
+
+.home-row-masked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+
+.home-row-action {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: stretch;
+}
+
+.home-row-action .btn {
+  width: 100%;
+}
+
+.home-row-held {
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--warningText);
+}
+
+.home-row-held svg {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+/* A line that closes a section: folded work, system issues, the receipt. */
+.home-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  color: var(--textSecondary);
+  font: var(--fontBody);
+  text-align: left;
+}
+
+.home-foot .link-button {
+  margin-left: auto;
+}
+
+/* The detail of a waiting or scheduled deal. It has no action. */
+.home-detail {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.home-detail-say {
+  margin: 0;
+  font: var(--fontVoiceLead);
+}
+
+.home-detail-facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--textSecondary);
+  font: var(--fontBody);
+}
+
+.home-detail-facts dt {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+
+.home-detail-facts dd {
+  margin: 0 0 var(--space-2);
+  color: var(--textPrimary);
+}
+
+/* The right column. */
+.home-rail-done {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 860px) {
+  .home-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  .home-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-filters {
+    flex-wrap: wrap;
+  }
+
+  .home-row.panel-row {
+    grid-template-columns: var(--space-1) minmax(0, 1fr) auto;
+    row-gap: var(--space-2);
+  }
+
+  .home-row-amount {
+    display: none;
+  }
+
+  .home-row-due {
+    line-height: inherit;
+    text-align: right;
+  }
+
+  .home-row-action {
+    grid-column: 2 / -1;
+  }
+
+  .home-row-action:empty {
+    display: none;
+  }
+}

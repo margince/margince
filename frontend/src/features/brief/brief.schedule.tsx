@@ -157,7 +157,7 @@ export function byStart(meetings: WorklistItem[]): WorklistItem[] {
  * One meeting on the line. The next one also says how soon it starts and,
  * where the row names whose page the brief is read on, opens that brief.
  */
-function MeetingRow({
+export function MeetingRow({
   item,
   onOpenMeeting,
   onPrepare,

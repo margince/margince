@@ -200,6 +200,10 @@ export type SectionDetail = {
   // withheld section and tells a reader nothing about what is missing from
   // the one in front of them; a payload that names the source spends it here.
   withheldReason?: string;
+  // The sources that did not answer, already named in the reader's words. A
+  // stale or partial section then says which part is missing and not only that
+  // something is, so the reader can tell a mailbox from a calendar.
+  sources?: string;
 };
 
 // The withheld sentence: the payload's own where it has one, the generic where
@@ -245,6 +249,25 @@ function Nothing({
       <p className="surfacestate-empty-detail">{detail}</p>
     </div>
   );
+}
+
+// The caveat over a stale section: the source and the last good check where
+// the caller knows them, the general sentence where it does not.
+function staleSentence(
+  t: ReturnType<typeof useT>,
+  detail: SectionDetail | undefined,
+): string {
+  if (detail?.sources) {
+    return detail.staleAsOf
+      ? t("state.staleFrom", {
+          sources: detail.sources,
+          when: detail.staleAsOf,
+        })
+      : t("state.staleFromUnknown", { sources: detail.sources });
+  }
+  return detail?.staleAsOf
+    ? t("state.staleAsOf", { when: detail.staleAsOf })
+    : t("state.stale");
 }
 
 export function SurfaceState({
@@ -313,11 +336,7 @@ export function SurfaceState({
           late; apart from it, a host stack's gap falls between the two. */}
       {state === "stale" && (
         <div className="surfacestate-stale-frame">
-          <p className="surfacestate-stale">
-            {detail?.staleAsOf
-              ? t("state.staleAsOf", { when: detail.staleAsOf })
-              : t("state.stale")}
-          </p>
+          <p className="surfacestate-stale">{staleSentence(t, detail)}</p>
           {children}
         </div>
       )}
@@ -326,11 +345,13 @@ export function SurfaceState({
           {children}
           <div className="surfacestate-partial-foot">
             <p className="surfacestate-empty surfacestate-info">
-              {detail?.remaining
-                ? t("state.partialCount", {
-                    count: formatNumber(detail.remaining, locale),
-                  })
-                : t("state.partial")}
+              {detail?.sources
+                ? t("state.partialFrom", { sources: detail.sources })
+                : detail?.remaining
+                  ? t("state.partialCount", {
+                      count: formatNumber(detail.remaining, locale),
+                    })
+                  : t("state.partial")}
             </p>
           </div>
         </>
