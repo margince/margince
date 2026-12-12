@@ -418,3 +418,4 @@
 1796953712_a_waiting_send_can_be_matched_to_a_hand_sent_copy.down.sql | * | Read-only rollback guard uses SELECT EXISTS and refuses loss of a retained delivery decision; no row changes.
 1796954708_past_meetings_record_all_four_outcomes.down.sql | * | Read-only rollback guard refuses outcomes an older schema cannot retain; only schema changes follow and no row is rewritten.
 1796988271_deal_work_start_can_be_withheld.down.sql | maskable_field | Deletes one fixed catalog key, protected by the mask configuration foreign key; never rewrites deal or policy rows.
+1797091503_a_retired_credential_waits_in_a_queue.up.sql | * | creates one new empty table and its two text-limit triggers; no existing row is read or changed

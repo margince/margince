@@ -331,3 +331,35 @@ func statusOf(t *testing.T, e *revocationEnv) MFAStatus {
 	}
 	return status
 }
+
+// Starting enrolment again replaces the pending secret, and the one the row no
+// longer names is destroyed in the vault.
+func TestARestartedTOTPEnrolmentDestroysThePendingSecret(t *testing.T) {
+	t.Parallel()
+	e := setupRevocationEnv(t, "mfa-restart")
+	e.withVault()
+	ctx := e.asMember()
+	pendingRef := func() string {
+		var ref string
+		if err := e.owner.QueryRow(context.Background(),
+			`SELECT secret_ref FROM user_mfa WHERE user_id = $1`, e.member.UserID).Scan(&ref); err != nil {
+			t.Fatalf("reading the pending ref: %v", err)
+		}
+		return ref
+	}
+
+	if _, err := e.svc.StartTOTPEnrolment(ctx); err != nil {
+		t.Fatalf("first StartTOTPEnrolment: %v", err)
+	}
+	first := pendingRef()
+	if _, err := e.svc.StartTOTPEnrolment(ctx); err != nil {
+		t.Fatalf("second StartTOTPEnrolment: %v", err)
+	}
+	if second := pendingRef(); second == first {
+		t.Fatal("a restarted enrolment kept the first secret")
+	}
+	ws := ids.From[ids.WorkspaceKind](e.member.WorkspaceID.UUID)
+	if _, err := e.svc.vault.Get(context.Background(), ws, keyvault.Ref(first)); !errors.Is(err, keyvault.ErrNotFound) {
+		t.Errorf("the replaced pending secret outlived the restart: %v", err)
+	}
+}

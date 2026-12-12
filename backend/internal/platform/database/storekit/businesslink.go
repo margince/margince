@@ -20,11 +20,19 @@ func BusinessLinkMayReplySQL(link string) string {
 	return link + ".business_can_reply IS DISTINCT FROM false"
 }
 
-// BusinessThreadLastInboundSQL is when the customer last wrote into the thread
-// that the text expression thread names. The reply window runs from it.
-func BusinessThreadLastInboundSQL(thread string) string {
-	return "(SELECT max(i.occurred_at) FROM activity i WHERE i.thread_key = " + thread +
-		" AND i.kind = 'message' AND i.direction = 'inbound')"
+// BusinessCustomerLastInboundSQL is when the customer last wrote to link's
+// account, in thread or a chat sharing a key with it. By BSUID and by phone are
+// two threads. Keys are read from thread, so the offer and the send agree. Only
+// this account's chats count, and a held message still opened the window.
+func BusinessCustomerLastInboundSQL(thread, link string) string {
+	return "GREATEST((SELECT max(i.occurred_at) FROM activity i WHERE i.thread_key = " + thread +
+		" AND i.kind = 'message' AND i.direction = 'inbound'), (SELECT max(i.occurred_at) FROM activity i" +
+		" JOIN channel_connection i_link ON i_link.id = i.business_chat_link_id" +
+		" WHERE i.thread_key IN (SELECT kin.thread_key FROM activity kin WHERE kin.business_chat_customer_keys &&" +
+		" (SELECT array_agg(DISTINCT own.key) FROM activity t CROSS JOIN LATERAL unnest(t.business_chat_customer_keys) AS own(key)" +
+		" WHERE t.thread_key = " + thread + "))" +
+		" AND i.kind = 'message' AND i.direction = 'inbound'" +
+		" AND i_link.provider = " + link + ".provider AND i_link.account_id = " + link + ".account_id))"
 }
 
 // BusinessChatCustomerKey names one identity of a business chat's customer in

@@ -370,18 +370,17 @@ func TestReconnectDeletesThePriorSecret(t *testing.T) {
 
 // A withdrawal that committed is reported as a withdrawal. The vault delete
 // runs after that commit, so a vault failure cannot un-disconnect the
-// connection and there is nothing for the caller to retry — the row ends fully
-// withdrawn either way and the undeleted blob is announced at ERROR for
-// operational cleanup (keyvault.DeleteDetached owns that contract). Reporting
-// an error here instead would tell a user their disconnect failed when it did
-// not, and invite a retry that finds nothing left to do.
+// connection and there is nothing for the caller to retry. The withdrawal
+// queued the ref in its own transaction. So the row may stop naming it, and
+// the credential sweep destroys it once the vault answers.
 func TestDisconnectCompletesEvenWhenTheVaultDeleteFails(t *testing.T) {
 	t.Parallel()
 	ctx, reg, vault, ws := newCaptureRegistryFixture(t)
-	connectFixtureConnection(ctx, t, reg)
+	ref := connectFixtureConnection(ctx, t, reg)
 
 	failing := &deleteFailsVault{Vault: vault}
-	reg2 := capture.NewRegistry(database.BindTo(poolFromFixture(t), ws), nil, fixtureAuthority{}, failing)
+	pool := poolFromFixture(t)
+	reg2 := capture.NewRegistry(database.BindTo(pool, ws), nil, fixtureAuthority{}, failing)
 	reg2.Register(fixtureConnector{})
 
 	if err := reg2.Disconnect(ctx, capture.ProviderMailbox("gmail")); err != nil {
@@ -402,6 +401,22 @@ func TestDisconnectCompletesEvenWhenTheVaultDeleteFails(t *testing.T) {
 	}
 	if authBytes != nil {
 		t.Error("legacy auth column should already be cleared regardless of the vault outcome")
+	}
+	var queued bool
+	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM vault_secret_retired WHERE ref = $1)`, string(ref)).Scan(&queued); err != nil {
+		t.Fatalf("reading the credential queue: %v", err)
+	}
+	if !queued {
+		t.Fatal("the row no longer names the credential and nothing queued it, so no sweep can find it")
+	}
+	if _, err := vault.Get(ctx, ws, ref); err != nil {
+		t.Fatalf("precondition: the refused delete left the credential sealed: %v", err)
+	}
+	if _, err := keyvault.SweepRetired(ctx, pool, vault, 100); err != nil {
+		t.Fatalf("the credential sweep: %v", err)
+	}
+	if _, err := vault.Get(ctx, ws, ref); !errors.Is(err, keyvault.ErrNotFound) {
+		t.Errorf("the credential outlived the sweep: %v", err)
 	}
 }
 

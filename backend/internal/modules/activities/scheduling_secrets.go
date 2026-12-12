@@ -5,12 +5,16 @@ package activities
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
+
+// meetingLinkAbandoned names, in the vault's queue, a link sealed for a booking write that did not commit.
+const meetingLinkAbandoned = "abandoned meeting link"
 
 // WithMeetingVault binds encrypted management-link storage to the booking engine.
 func (s *Store) WithMeetingVault(vault keyvault.Vault) *Store {
@@ -49,6 +53,17 @@ func (s *Store) openMeetingLink(ctx context.Context, ref string) (string, error)
 	}
 	secret, err := s.meetingVault.Get(ctx, workspace, keyvault.Ref(ref))
 	return string(secret), err
+}
+
+// discardMeetingLink destroys a link sealed for a write that failed with cause.
+// Nothing names it, so it is queued first and a failed delete is left to the
+// vault sweep.
+func (s *Store) discardMeetingLink(ctx context.Context, cause error, ref string) {
+	workspace, err := s.db.Workspace(ctx)
+	if err != nil || s.meetingVault == nil {
+		return
+	}
+	keyvault.Discard(ctx, cause, s.db.Tx, s.meetingVault, slog.Default(), workspace.UUID, meetingLinkAbandoned, keyvault.Ref(ref))
 }
 
 func (s *Store) deleteMeetingLink(ctx context.Context, ref string) error {

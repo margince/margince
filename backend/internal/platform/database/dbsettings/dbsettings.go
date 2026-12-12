@@ -21,7 +21,7 @@ import (
 var DSN = config.Define(config.Spec[string]{
 	Key: "dsn", Env: "MARGINCE_DSN", Flag: "dsn", Type: config.String, Secret: true,
 	Roles: []config.Role{config.RoleAPI, config.RoleWorker, config.RoleMigrate},
-	Doc:   "Postgres DSN of the runtime app role; migrate falls back to it when MARGINCE_OWNER_DSN is unset.",
+	Doc:   "Postgres DSN of the runtime app role; migrate falls back to it when MARGINCE_OWNER_DSN is unset. The api refuses a pool_max_conns below 2.",
 })
 
 // OwnerDSN is the role that runs DDL. The app role in DSN holds no DDL

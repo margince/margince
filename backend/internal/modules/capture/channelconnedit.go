@@ -87,21 +87,19 @@ func (s *ChannelStore) ReplaceToken(ctx context.Context, id ids.UUID, token, eve
 		// ambiguous, and destroying then could strand a live connection's
 		// credential.
 		if constraint, unique := storekit.UniqueViolation(err); unique {
-			s.destroyDetached(ctx, ws, "channel-replace-lost-race", refs.token, refs.events)
+			s.discardUnnamed(ctx, err, ws, "channel-replace-lost-race", refs.token, refs.events)
 			return channelUniquenessRefusal(constraint)
 		}
 		if errors.Is(err, apperrors.ErrVersionSkew) || errors.Is(err, apperrors.ErrNotFound) || channelAuthorityRefused(err) {
-			s.destroyDetached(ctx, ws, "channel-replace-lost-race", refs.token, refs.events)
+			s.discardUnnamed(ctx, err, ws, "channel-replace-lost-race", refs.token, refs.events)
 		}
 		return err
 	}
-	// The row now names the new refs, so no row names the superseded ones.
-	// Nothing else will ever collect them, so they are destroyed here.
-	superseded := []keyvault.Ref{current.refs.token}
-	if refs.events != "" {
-		superseded = append(superseded, current.refs.events)
+	// The row now names the new refs, so no row names the superseded ones,
+	// which repoint queued for deletion.
+	for _, ref := range supersededRefs(current.refs, refs) {
+		keyvault.DeleteDetached(ctx, s.vault, s.log, ws, ref, tokenReplaced)
 	}
-	s.destroyDetached(ctx, ws, "channel-token-replaced", superseded...)
 	return nil
 }
 
@@ -129,6 +127,18 @@ func (s *ChannelStore) confirmReplacement(ctx context.Context, current channelRo
 	return bot, nil
 }
 
+// tokenReplaced names a token replacement in the credential queue and its log lines.
+const tokenReplaced = "channel-token-replaced"
+
+// supersededRefs are the refs a replacement stops naming: the bot token, and
+// the events secret when a new one replaces it.
+func supersededRefs(current, next connectionRefs) []keyvault.Ref {
+	if next.events == "" {
+		return []keyvault.Ref{current.token}
+	}
+	return []keyvault.Ref{current.token, current.events}
+}
+
 // Provider checks happen outside the lock. The version predicate refuses a
 // stale snapshot so a concurrent replacement never loses its credential.
 // Only the same bot identity can retain its business links.
@@ -153,6 +163,11 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
  RETURNING `+channelConnectionColumns, pgx.NamedArgs{"id": current.ID, sqlArgChannel: bot.ID, sqlArgLabel: bot.Label, "token": string(refs.token), sqlArgVersion: current.Version, sqlArgEvents: string(refs.events), columnStatus: channelStatusConnected}))
 		if err != nil {
 			return err
+		}
+		for _, ref := range supersededRefs(current.refs, refs) {
+			if err := keyvault.Retire(ctx, tx, ref, tokenReplaced); err != nil {
+				return err
+			}
 		}
 		if bot.ID != current.ChannelID {
 			if err := archiveBusinessConnectionsOfTx(ctx, tx, current.ID, s.replyWork); err != nil {

@@ -93,7 +93,7 @@ func (r *Registry) Grant(ctx context.Context, name string, auth connector.Auth, 
 	// first, then commit the row that names it. The row stores the opaque ref;
 	// the bytes never touch it. A refusal inside the transaction deletes the
 	// blob. A transaction that fails for any other reason strands it, inert and
-	// encrypted, with no vault sweep to collect it.
+	// encrypted, since the row may name it after all.
 	ref, err := r.vault.Put(ctx, ids.From[ids.WorkspaceKind](ws), []byte(auth))
 	if err != nil {
 		return ids.Nil, fmt.Errorf("capture: sealing connector credential: %w", err)
@@ -111,10 +111,13 @@ func (r *Registry) Grant(ctx context.Context, name string, auth connector.Auth, 
 	if err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		id, priorRef, refused, err = r.grantTx(ctx, tx, row, target)
-		return err
+		if err != nil || priorRef == nil {
+			return err
+		}
+		return keyvault.Retire(ctx, tx, keyvault.Ref(*priorRef), "reconnect")
 	}); err != nil {
 		if refused {
-			keyvault.DeleteDetached(ctx, r.vault, slog.Default(), ws, ref, "refused connect")
+			keyvault.Discard(ctx, err, r.db.Tx, r.vault, slog.Default(), ws, "refused connect", ref)
 		}
 		if errors.Is(err, ErrNoConnection) {
 			return ids.Nil, err

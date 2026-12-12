@@ -12691,6 +12691,15 @@ public.vault_secret.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INS
 public.vault_secret.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.vault_secret FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"ref":20000}')
 public.vault_secret.vault_secret_pkey PRIMARY KEY (ref)
 public.vault_secret_pkey CREATE UNIQUE INDEX vault_secret_pkey ON public.vault_secret USING btree (ref)
+public.vault_secret_retired acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.vault_secret_retired.lifecycle text NOT NULL gen=- def=-
+public.vault_secret_retired.ref text NOT NULL gen=- def=-
+public.vault_secret_retired.retired_at timestamp with time zone NOT NULL gen=- def=now()
+public.vault_secret_retired.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.vault_secret_retired FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"ref": 20000, "lifecycle": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"lifecycle":20000,"ref":20000}')
+public.vault_secret_retired.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.vault_secret_retired FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"ref": 20000, "lifecycle": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"lifecycle":20000,"ref":20000}')
+public.vault_secret_retired.vault_secret_retired_pkey PRIMARY KEY (ref)
+public.vault_secret_retired_oldest CREATE INDEX vault_secret_retired_oldest ON public.vault_secret_retired USING btree (retired_at, ref)
+public.vault_secret_retired_pkey CREATE UNIQUE INDEX vault_secret_retired_pkey ON public.vault_secret_retired USING btree (ref)
 public.voice_build acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.voice_build.archived_at timestamp with time zone gen=- def=-
 public.voice_build.attempt integer NOT NULL gen=- def=1

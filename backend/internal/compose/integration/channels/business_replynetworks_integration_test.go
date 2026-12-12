@@ -316,3 +316,91 @@ func TestAReadersReplyGoesOutFromTheZaloOAWithinTwoDays(t *testing.T) {
 		t.Errorf("Zalo's copy is filed as %+v (%v), want the sent reply %s", echo, ok, sent.Id)
 	}
 }
+
+// A customer who wrote by BSUID, then by phone, has two threads. The later
+// message opens the window on both, so the older thread takes a reply too.
+func TestABSUIDThreadTakesAReplyWhileTheCustomerWritesByPhone(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	api := newNetworkSendAPI(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.replyRegistry(api)})
+	startTelegramWorker(t, runner)
+	n := c.connectNumber(t, "7106")
+	c.deliverWA(t, n, waChange("messages", n.phoneID, `{"profile":{"name":"Cy"},"user_id":"US.88"}`, "messages",
+		fmt.Sprintf(`{"from_user_id":"US.88","id":"wamid.Y1","timestamp":"%d","type":"text","text":{"body":"first"}}`, clocktest.Now(t).Add(-30*time.Hour).Unix())))
+	awaitWA(t, sub)
+	c.deliverWA(t, n, waChange("messages", n.phoneID, `{"profile":{"name":"Cy"},"wa_id":"491709990003","user_id":"US.88"}`, "messages",
+		fmt.Sprintf(`{"from":"491709990003","from_user_id":"US.88","id":"wamid.Y2","timestamp":"%d","type":"text","text":{"body":"again"}}`, clocktest.Now(t).Add(-time.Hour).Unix())))
+	awaitWA(t, sub)
+	older, _ := c.waFiled(t, "wamid.Y1")
+	newer, _ := c.waFiled(t, "wamid.Y2")
+	if older.thread == newer.thread {
+		t.Fatalf("both messages filed on thread %s, want a BSUID thread and a phone thread", older.thread)
+	}
+	c.grantConsent(t, older.contact, "transactional")
+
+	if offer := c.businessReplyOffer(t, older.id); offer == nil || offer.Refusal != nil {
+		t.Fatalf("the BSUID thread offers %+v, want a reply while the phone thread's window is open", offer)
+	}
+	sent := c.sendReply(t, older.id, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
+	if wire := api.messages(); len(wire) != 1 || wire[0].path != "/v23.0/7106/messages" {
+		t.Fatalf("transmitted %+v, want one message from number 7106", wire)
+	}
+	// The customer's one reply task follows their latest message; the reply settles it.
+	c.assertReplySent(t, sent, newer.id, "out-1")
+}
+
+// The phone thread is linked to the BSUID thread by its one message that
+// carried both keys; its later phone-only message still opens the window.
+func TestALaterPhoneOnlyMessageOpensTheWindowOnTheLinkedBSUIDThread(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	n := c.connectNumber(t, "7109")
+	at := func(ago time.Duration) int64 { return clocktest.Now(t).Add(-ago).Unix() }
+	c.deliverWA(t, n, waChange("messages", n.phoneID, `{"profile":{"name":"Ev"},"user_id":"US.89"}`, "messages",
+		fmt.Sprintf(`{"from_user_id":"US.89","id":"wamid.L1","timestamp":"%d","type":"text","text":{"body":"first"}}`, at(40*time.Hour))))
+	awaitWA(t, sub)
+	c.deliverWA(t, n, waChange("messages", n.phoneID, `{"profile":{"name":"Ev"},"wa_id":"491709990005","user_id":"US.89"}`, "messages",
+		fmt.Sprintf(`{"from":"491709990005","from_user_id":"US.89","id":"wamid.L2","timestamp":"%d","type":"text","text":{"body":"both"}}`, at(30*time.Hour))))
+	awaitWA(t, sub)
+	c.deliverWA(t, n, waChange("messages", n.phoneID, `{"profile":{"name":"Ev"},"wa_id":"491709990005"}`, "messages",
+		fmt.Sprintf(`{"from":"491709990005","id":"wamid.L3","timestamp":"%d","type":"text","text":{"body":"phone"}}`, at(time.Hour))))
+	awaitWA(t, sub)
+	bsuid, _ := c.waFiled(t, "wamid.L1")
+	phoneOnly, _ := c.waFiled(t, "wamid.L3")
+	if bsuid.thread == phoneOnly.thread {
+		t.Fatalf("both messages filed on thread %s, want a BSUID thread and a phone thread", bsuid.thread)
+	}
+	c.grantConsent(t, bsuid.contact, "transactional")
+
+	if offer := c.businessReplyOffer(t, bsuid.id); offer == nil || offer.Refusal != nil {
+		t.Errorf("the BSUID thread offers %+v, want a reply: the phone thread's latest message is an hour old", offer)
+	}
+}
+
+// A phone key is the same under every number, but a message to another number
+// opens no window here.
+func TestAPhoneMessageToAnotherNumberLeavesTheWindowClosed(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	here, there := c.connectNumber(t, "7107"), c.connectNumber(t, "7108")
+	phone := func(n waNumber, wamid string, at time.Time) string {
+		return waChange("messages", n.phoneID, `{"profile":{"name":"Di"},"wa_id":"491709990004"}`, "messages",
+			fmt.Sprintf(`{"from":"491709990004","id":%q,"timestamp":"%d","type":"text","text":{"body":"hello"}}`, wamid, at.Unix()))
+	}
+	c.deliverWA(t, here, phone(here, "wamid.Z1", clocktest.Now(t).Add(-30*time.Hour)))
+	awaitWA(t, sub)
+	c.deliverWA(t, there, phone(there, "wamid.Z2", clocktest.Now(t).Add(-time.Hour)))
+	awaitWA(t, sub)
+	filed, _ := c.waFiled(t, "wamid.Z1")
+	c.grantConsent(t, filed.contact, "transactional")
+
+	closed := crmcontracts.ActivityBusinessReplyRefusalWindowClosed
+	if offer := c.businessReplyOffer(t, filed.id); offer == nil || offer.Refusal == nil || *offer.Refusal != closed {
+		t.Errorf("number 7107 offers %+v, want Reply disabled: the customer wrote to 7108 only", offer)
+	}
+}

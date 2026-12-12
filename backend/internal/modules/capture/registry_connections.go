@@ -256,6 +256,9 @@ func (r *Registry) Disconnect(ctx context.Context, mb Mailbox) error {
 	return r.withdrawAndDestroy(ctx, mb.Provider, match)
 }
 
+// mailboxDisconnected names a mailbox disconnect in the credential queue and its log lines.
+const mailboxDisconnected = "disconnect"
+
 // withdrawAndDestroy runs the three phases on the connection match names. Disconnect
 // is it for the caller's own mailbox, DisconnectShared for a shared one.
 func (r *Registry) withdrawAndDestroy(ctx context.Context, name string, match connectionMatch) error {
@@ -287,12 +290,13 @@ func (r *Registry) withdrawAndDestroy(ctx context.Context, name string, match co
 	if r.vault == nil {
 		return errors.New("capture: connection carries a credential ref but no keyvault is configured to delete it")
 	}
-	// The delete runs after phase 1 committed, so it must outlive the request:
-	// a client that hangs up the moment it has its 204 must not be the reason a
-	// revoked credential stays decryptable. It cannot fail the caller either —
-	// the disconnect already happened, and reporting an error for a committed
-	// withdrawal would invite a retry that finds nothing left to do.
-	keyvault.DeleteDetached(ctx, r.vault, slog.Default(), ws, keyvault.Ref(*ref), "disconnect")
+	// The delete runs after phase 1 committed, so it must outlive the request.
+	// A client that hangs up at its 204 must not keep a revoked credential
+	// decryptable. It cannot fail the caller either.
+	// The disconnect already happened, and an error would invite a retry that
+	// finds nothing left to do. A failed delete stays queued from phase 1, so
+	// phase 3 may clear the row's name.
+	keyvault.DeleteDetached(ctx, r.vault, slog.Default(), ws, keyvault.Ref(*ref), mailboxDisconnected)
 	// Phase 3: clear only the ref THIS call resolved and deleted
 	// (credential_ref = $3). Without that guard, a reconnect landing between
 	// phase 1 and here — Connect writes a NEW ref onto the same row — would
@@ -318,8 +322,9 @@ func (r *Registry) withdrawAndDestroy(ctx context.Context, name string, match co
 // provider name to 'disconnected', clear the legacy auth bytea (a row whose
 // vault migration never ran holds its credential there — it must not escape
 // erasure through the older column), and audit the withdrawal. It returns the
-// credential_ref the row still names, which the caller destroys next; nil means
-// there is no vaulted secret to destroy. pgx.ErrNoRows means nothing matched.
+// credential_ref the row still names, which the caller destroys next. The same
+// transaction queues it for deletion. nil means there is no vaulted secret to
+// destroy. pgx.ErrNoRows means nothing matched.
 //
 // The audit row and the generation bump belong to the row that was still LIVE:
 // they record the human's act of withdrawing, which happens exactly once no
@@ -381,6 +386,11 @@ func (r *Registry) withdrawConnection(ctx context.Context, match connectionMatch
 			 WHERE id = $1
 			RETURNING credential_ref`, connID, !alreadyWithdrawn).Scan(&ref); err != nil {
 			return err
+		}
+		if ref != nil {
+			if err := keyvault.Retire(ctx, tx, keyvault.Ref(*ref), mailboxDisconnected); err != nil {
+				return err
+			}
 		}
 		if alreadyWithdrawn {
 			// Auditing here would record a fresh deliberate withdrawal whose

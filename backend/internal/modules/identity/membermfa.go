@@ -28,6 +28,9 @@ import (
 // an auditor must find every weakened sign-in by it.
 const auditVerbMFARemoved = "mfa_removed"
 
+// mfaRemovedByAdmin names an admin's removal in the credential queue and its log lines.
+const mfaRemovedByAdmin = "mfa-removed-by-admin"
+
 // errOwnFactor sends an admin to DisableMFA for their own factor, which asks
 // for a current code: a borrowed admin session must not strip it here.
 var errOwnFactor = fmt.Errorf("%w: remove your own second factor in your own settings", apperrors.ErrPermissionDenied)
@@ -66,7 +69,10 @@ func (s *Service) RemoveMemberMFA(ctx context.Context, actor Identity, target id
 			return err
 		}
 		ref, err = removeEnrolment(ctx, tx, actor.UserID, target)
-		return err
+		if err != nil {
+			return err
+		}
+		return keyvault.Retire(ctx, tx, keyvault.Ref(ref), mfaRemovedByAdmin)
 	})
 	if err != nil {
 		return fmt.Errorf("identity: remove member mfa: %w", err)
@@ -74,7 +80,7 @@ func (s *Service) RemoveMemberMFA(ctx context.Context, actor Identity, target id
 	if ref != "" && s.vault != nil {
 		// Detached for DisableMFA's reason: the removal committed, and a failed
 		// erase of a blob nothing references can only be logged.
-		keyvault.DeleteDetached(ctx, s.vault, slog.Default(), wsID.UUID, keyvault.Ref(ref), "mfa-removed-by-admin")
+		keyvault.DeleteDetached(ctx, s.vault, slog.Default(), wsID.UUID, keyvault.Ref(ref), mfaRemovedByAdmin)
 	}
 	return nil
 }

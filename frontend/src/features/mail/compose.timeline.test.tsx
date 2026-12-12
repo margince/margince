@@ -261,7 +261,8 @@ describe("TimelineActions", () => {
       <TimelineActions activity={email} entityType="deal" entityId="d1" />,
     );
     await openRowMenu(user);
-    expect(screen.getByRole("button", { name: "Reply" })).toBeTruthy();
+    // Reply is a lazy verb, so it can draw after the menu's own items.
+    expect(await screen.findByRole("button", { name: "Reply" })).toBeTruthy();
     expect(
       screen.getByRole("button", { name: englishCopy["email.fileUnder"] }),
     ).toBeTruthy();
@@ -336,7 +337,7 @@ describe("TimelineActions", () => {
     render(
       <TimelineActions activity={email} entityType="deal" entityId="d1" />,
     );
-    await user.click(screen.getByRole("button", { name: "Reply" }));
+    await user.click(await screen.findByRole("button", { name: "Reply" }));
     // The composer mounts only once Reply opens it, headed as a reply.
     expect(await screen.findByRole("dialog", { name: /^Re: / })).toBeTruthy();
   });

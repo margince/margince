@@ -111,7 +111,8 @@ func (s *Store) CreateProposal(ctx context.Context, in crmcontracts.MeetingPropo
 		return auditProposal(ctx, tx, id, "created")
 	})
 	if err != nil {
-		return proposalLink{}, errors.Join(err, s.deleteMeetingLink(ctx, ref))
+		s.discardMeetingLink(ctx, err, ref)
+		return proposalLink{}, err
 	}
 	return proposalLink{ID: id, URL: strings.TrimRight(s.publicBaseURL, "/") + "/#/book/proposal-" + token, Expires: expires}, err
 }

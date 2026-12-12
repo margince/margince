@@ -2,14 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
-import { LocaleProvider, translate } from "../../../i18n";
+import { translate } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
+import { render } from "../../../testing/compose.testkit";
 import { jsonResponse, stubWithSession } from "../../../testing/story-utils";
 import { DealHistoryTab } from "./dealhistorytab";
 
@@ -23,17 +22,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-
-function withProviders(node: ReactNode) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{node}</LocaleProvider>
-    </QueryClientProvider>,
-  );
-}
 
 const DEAL: Deal = {
   id: "d-1",
@@ -81,7 +69,7 @@ describe("DealHistoryTab", () => {
       },
       {},
     );
-    withProviders(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
+    render(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
 
     expect(await screen.findByText("Renewal check-in")).toBeTruthy();
     expect(
@@ -93,6 +81,7 @@ describe("DealHistoryTab", () => {
   // for the record-change audit — the one surface that can put a change back
   // — rather than drawing the same edits a second time beside it.
   it("swaps in the record-change audit on the Changes cut, and hides the rows", async () => {
+    const user = userEvent.setup();
     stubWithSession(
       {
         "GET /activities": () =>
@@ -102,10 +91,10 @@ describe("DealHistoryTab", () => {
       },
       {},
     );
-    withProviders(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
+    render(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
 
     await screen.findByText("Renewal check-in");
-    await userEvent.click(screen.getByRole("button", { name: "Changes" }));
+    await user.click(screen.getByRole("button", { name: "Changes" }));
 
     await waitFor(() => expect(screen.getByText(CHANGE_LINE)).toBeTruthy());
     expect(screen.queryByText("Renewal check-in")).toBeNull();
@@ -164,7 +153,7 @@ describe("DealHistoryTab", () => {
       },
       { activity: ["read", "create"] },
     );
-    withProviders(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
+    render(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
 
     await screen.findByText("Send the revised quote");
     expect(screen.getAllByRole("button", { name: "Write email" })).toHaveLength(
@@ -226,7 +215,7 @@ describe("DealHistoryTab", () => {
       },
       { deal: ["read", "update"], activity: ["read"] },
     );
-    withProviders(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
+    render(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
 
     await screen.findByText("An older note");
     await waitFor(() =>
@@ -241,7 +230,7 @@ describe("DealHistoryTab", () => {
 
   it("says there is nothing yet rather than drawing an empty list silently", async () => {
     stubWithSession({}, {});
-    withProviders(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
+    render(<DealHistoryTab deal={DEAL} onOpenEmail={() => {}} />);
 
     expect(
       await screen.findByText(englishCopy["deal.timeline.empty"]),

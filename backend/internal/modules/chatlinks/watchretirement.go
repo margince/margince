@@ -19,6 +19,9 @@ import (
 
 const watchUsedSQL = `EXISTS(SELECT 1 FROM chat_link l WHERE l.connection_id=chat_channel_watch.connection_id AND l.channel_slug=chat_channel_watch.channel_id AND l.archived_at IS NULL AND l.status='active' AND NOT l.read_disabled AND EXISTS(SELECT 1 FROM channel_connection c WHERE c.id=l.connection_id AND c.status='connected' AND c.archived_at IS NULL))`
 
+// watchRetired names a watch retirement in the credential queue and its log lines.
+const watchRetired = "retired channel notification credential"
+
 // UnusedChannelWatches finds leases no live incoming link still requires.
 func (s *Store) UnusedChannelWatches(ctx context.Context, connection ids.UUID) ([]ChannelWatch, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
@@ -76,11 +79,14 @@ func (s *Store) RetireChannelWatch(ctx context.Context, before ChannelWatch, at 
 		if _, err := tx.Exec(ctx, `UPDATE chat_channel_watch SET credential_ref=NULL,retired_at=@at,removal_verified=@verified,version=@version,updated_at=now() WHERE id=@id`, pgx.StrictNamedArgs{"id": after.ID, "at": at, "verified": verified, versionKey: after.Version}); err != nil {
 			return err
 		}
+		if err := keyvault.Retire(ctx, tx, keyvault.Ref(before.credential), watchRetired); err != nil {
+			return err
+		}
 		_, err = storekit.Audit(ctx, tx, "update", "chat_channel_watch", after.ID, channelWatchImage(current), channelWatchImage(after))
 		return err
 	})
 	if err == nil && retired {
-		keyvault.DeleteDetached(ctx, s.vault(), slog.Default(), workspace.UUID, keyvault.Ref(before.credential), "retired channel notification credential")
+		keyvault.DeleteDetached(ctx, s.vault(), slog.Default(), workspace.UUID, keyvault.Ref(before.credential), watchRetired)
 	}
 	return err
 }

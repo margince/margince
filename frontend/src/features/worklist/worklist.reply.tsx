@@ -15,25 +15,14 @@
 // the tree allows and this is one idea that reads whole on its own.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Suspense, useState } from "react";
+import { Fragment, useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
-import { lazy } from "../../i18n/lazy";
+import { useChannelReply, useHostedCompose } from "../../lib/channelreply";
 import { intentAbout } from "../../lib/compose.intent";
 import { RELINK_KINDS, type RelinkKind } from "../../lib/recordtargets";
 import { useViewerZone } from "../../lib/viewerzone";
 import { partyName, phrasedReasons, reasonText } from "../../lib/worklistcopy";
-
-// The composer loads when the reader asks for the follow-up, not with the row.
-// The Reply control loads on its own, a small module that holds the composer
-// back until the reader presses it.
-const ChannelReplyAction = lazy(async () => ({
-  default: (await import("../mail/compose")).ChannelReplyAction,
-}));
-const ComposeModal = lazy(async () => ({
-  default: (await import("../mail/compose")).ComposeModal,
-}));
-
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 
 /**
@@ -111,11 +100,12 @@ export function WaitingReply({
   const t = useT();
   const { locale } = useLocale();
   const queryClient = useQueryClient();
+  const channelReply = useChannelReply();
   if (item.source === "meeting_follow_up") {
     return <MeetingFollowUp item={item} />;
   }
   const message = repliedMessage(item);
-  if (!message) {
+  if (!message || !channelReply) {
     return null;
   }
   const prepared = replyIsTheMove(item)
@@ -139,26 +129,20 @@ export function WaitingReply({
       </Button>
     );
   }
-  return (
-    <Suspense fallback={null}>
-      <ChannelReplyAction
-        activityId={message}
-        kind="email"
-        entityType={to.type}
-        entityId={to.id}
-        invitation={item.email_summary?.calendar_invitation}
-        prepared={prepared}
-        // `worklistKey`, not `[worklistKey]`. The key is the segment array.
-        // Wrapping it once more asks for a query whose first segment is an
-        // array, which nothing in the cache is. The invalidation then matched
-        // nothing, and the answered row stayed in the waiting lane until a
-        // reload.
-        onSent={() =>
-          void queryClient.invalidateQueries({ queryKey: worklistKey })
-        }
-      />
-    </Suspense>
-  );
+  return channelReply({
+    activityId: message,
+    kind: "email",
+    entityType: to.type,
+    entityId: to.id,
+    invitation: item.email_summary?.calendar_invitation,
+    prepared,
+    // `worklistKey`, not `[worklistKey]`. The key is the segment array.
+    // Wrapping it once more asks for a query whose first segment is an
+    // array, which nothing in the cache is. The invalidation then matched
+    // nothing, and the answered row stayed in the waiting lane until a
+    // reload.
+    onSent: () => void queryClient.invalidateQueries({ queryKey: worklistKey }),
+  });
 }
 
 /**
@@ -207,9 +191,10 @@ function replyIntent(
 function MeetingFollowUp({ item }: Readonly<{ item: WorklistItem }>) {
   const t = useT();
   const queryClient = useQueryClient();
+  const compose = useHostedCompose();
   const [open, setOpen] = useState<number | null>(null);
   const [contact, ...alsoTo] = followUpRecipients(item);
-  if (!contact) {
+  if (!contact || !compose) {
     return null;
   }
   return (
@@ -218,26 +203,23 @@ function MeetingFollowUp({ item }: Readonly<{ item: WorklistItem }>) {
         {t("worklist.verb.draft_follow_up_now")}
       </Button>
       {open !== null && (
-        <Suspense fallback={null}>
-          <ComposeModal
-            key={open}
-            entityType="contact"
-            entityId={contact}
-            contactId={contact}
-            followUp={{ alsoTo, aboutActivityId: item.id }}
-            kind="email"
-            intent={intentAbout(
+        <Fragment key={open}>
+          {compose({
+            entityType: "contact",
+            entityId: contact,
+            contactId: contact,
+            followUp: { alsoTo, aboutActivityId: item.id },
+            intent: intentAbout(
               t("contact.composer.intentFollowUp"),
               item.title ?? undefined,
-            )}
-            draftOnOpen
-            open
-            onClose={() => setOpen(null)}
-            onSent={() =>
-              void queryClient.invalidateQueries({ queryKey: worklistKey })
-            }
-          />
-        </Suspense>
+            ),
+            draftOnOpen: true,
+            open: true,
+            onClose: () => setOpen(null),
+            onSent: () =>
+              void queryClient.invalidateQueries({ queryKey: worklistKey }),
+          })}
+        </Fragment>
       )}
     </>
   );

@@ -142,6 +142,9 @@ may. Margince sends a reply only for a set time after the customer's last messag
 (`connector.BusinessReplyWindow`). On Telegram and WhatsApp that is the network's own window. Zalo would take a
 later reply at a charge, so Margince sets the 48 hours there.
 
+A WhatsApp customer who writes once by phone number and once without it has two chats on one number. Their latest message in either chat starts the window
+for both (`storekit.BusinessCustomerLastInboundSQL`).
+
 The reply takes the conversation's audience: a held seat's reply is read by its reader team, and by the
 member who sent it. Telegram and Zalo then report the sent message back, like any message the account
 sends. Capture finds the delivery by its provider message id and files the copy onto the sent reply
