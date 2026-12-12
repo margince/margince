@@ -14,6 +14,7 @@ package integration_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -185,8 +186,8 @@ type homeFixture struct {
 
 // homeSmall is what the small deal's buyer wrote, so a run can cite it.
 type homeSmall struct {
-	mail, call, reply ids.UUID
-	mailMessage       string
+	mail, call  ids.UUID
+	mailMessage string
 }
 
 // buildHomeFixture seeds the 30 deals. Nothing is read from them yet.
@@ -488,7 +489,7 @@ func (h *homeFixture) callRequest(ask string, at time.Time) ids.UUID {
 			Source: ids.From[ids.ActivityKind](call), Buyer: ids.From[ids.ContactKind](h.buyers[shapeSmall]), Party: buyer.name, Ask: ask, AsOf: at.Add(time.Hour),
 		})
 		if err == nil && !filed {
-			err = fmt.Errorf("the request in the call was not filed")
+			err = errors.New("the request in the call was not filed")
 		}
 		return err
 	})

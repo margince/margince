@@ -17,6 +17,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -250,10 +251,7 @@ func TestHomeStandingsOfThirtyDealsInTwoRuns(t *testing.T) {
 	}
 
 	perms := integration.AccountRepPerms
-	perms.Objects = map[string]principal.ObjectGrant{}
-	for object, grant := range integration.AccountRepPerms.Objects {
-		perms.Objects[object] = grant
-	}
+	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true}
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })

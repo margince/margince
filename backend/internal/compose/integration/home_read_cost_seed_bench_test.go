@@ -70,7 +70,7 @@ func seedCostSeller(t *testing.T, e *apptest.AppEnv, seat Seat, stages apptest.S
 		return out.ID
 	}
 	shared := deals / 10
-	for i := 0; i < deals; i++ {
+	for i := range deals {
 		company := create(env, "/v1/companies", AnyMap{"display_name": fmt.Sprintf("Cost %d Account %d", deals, i), "source": "manual"})
 		contact := create(env, "/v1/contacts", AnyMap{
 			"full_name": fmt.Sprintf("Buyer %d-%d", deals, i), "linkedin_url": apptest.ContactProfile(), "source": "manual",
@@ -127,7 +127,7 @@ func seedCostSeller(t *testing.T, e *apptest.AppEnv, seat Seat, stages apptest.S
 			})
 		}
 	}
-	for i := 0; i < leads; i++ {
+	for i := range leads {
 		body := AnyMap{
 			"full_name": fmt.Sprintf("Lead %d-%d", deals, i), "email": fmt.Sprintf("lead-%d-%d@cost-bench.example", deals, i),
 			"company_name": fmt.Sprintf("Lead Account %d-%d", deals, i), "source": "manual", "owner_id": seat.UserID,

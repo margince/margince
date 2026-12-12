@@ -20,11 +20,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
-// spokenBuyerContactSQL is a scalar subquery: the one contact the request
-// reminder of the call under alias is filed on, which is the buyer who asked
-// (requestLinks). It is NULL when there is no reminder or it names more than
-// one contact, so a call whose buyer is unclear matches nobody. The call keeps
-// no counterparty_email: that column marks a message (erasure reads it so).
+// spokenBuyerContactSQL is a scalar subquery. It yields the one contact the
+// call's request reminder is filed on, which is the buyer who asked
+// (requestLinks). The call is the row under alias. The result is NULL when
+// there is no reminder or it names more than one contact. A call whose buyer
+// is unclear therefore matches nobody. The call keeps no counterparty_email:
+// that column marks a message (erasure reads it so).
 func spokenBuyerContactSQL(alias string) string {
 	return `SELECT (array_agg(l.contact_id))[1] FROM activity task JOIN activity_link l ON l.activity_id = task.id
 	   WHERE task.source_system = '` + EmailRequestTaskSource + `' AND task.source_activity_id = ` + alias + `.id
@@ -44,9 +45,10 @@ func spokenBuyerPrimaryAddressSQL(alias string) string {
 }
 
 // spokenAnswersSQL is, for a request the buyer made aloud, the buyer's later
-// mail on the same deal. A call has no thread. So mail from one of the asking
-// buyer's own live addresses, authenticated and filed on a deal the call is
-// filed on, may answer or withdraw the ask. Mail from another contact never does.
+// mail on the same deal. A call has no thread. So the answer is mail from one
+// of the asking buyer's own live addresses, authenticated and filed on a deal
+// the call is filed on. Such mail may answer or withdraw the ask. Mail from
+// another contact never does.
 func spokenAnswersSQL(private bool) string {
 	return `SELECT reply.id, reply.occurred_at FROM activity reply
    WHERE a.kind IN ('call', 'meeting') AND a.source_system = '` + meetingoutcome.TranscriptSourceSystem + `'

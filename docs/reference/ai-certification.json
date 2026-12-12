@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 64,
-    "sites_best_current": 48,
+    "sites_best_current": 47,
     "sites_best_partial": 0,
-    "sites_best_stale": 16,
+    "sites_best_stale": 17,
     "sites_absent": 0,
     "scenarios": 358,
     "records": 468,
@@ -898,7 +898,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -909,7 +909,7 @@
             },
             "same_model": false,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 36,
@@ -2256,7 +2256,7 @@
             "env": "eu_hosted"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -2267,7 +2267,7 @@
             },
             "same_model": false,
             "band": "certified",
-            "state": "current",
+            "state": "stale",
             "measured_on": {
               "provider": "gemini",
               "model": "gemini-3.8-flash",
@@ -3395,7 +3395,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -3405,7 +3405,7 @@
             },
             "same_model": false,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 36,
@@ -4489,7 +4489,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -4499,7 +4499,7 @@
             },
             "same_model": false,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 36,
@@ -5583,7 +5583,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -5593,7 +5593,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 36,
@@ -6677,7 +6677,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -6687,7 +6687,7 @@
             },
             "same_model": true,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 36,
@@ -7771,7 +7771,7 @@
             "env": "eu_hosted"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -7781,7 +7781,7 @@
             },
             "same_model": false,
             "band": "certified",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 54,
@@ -9185,7 +9185,7 @@
       "usable_with_care": 4,
       "not_reliable_yet": 3,
       "too_few_runs": 20,
-      "recheck_pending": 32,
+      "recheck_pending": 33,
       "judges": [
         "gemini-3.8-flash"
       ],
@@ -9197,9 +9197,9 @@
             "env": "cloud_frontier"
           },
           "sites": 57,
-          "sites_current": 28,
+          "sites_current": 27,
           "sites_partial": 0,
-          "sites_stale": 29,
+          "sites_stale": 30,
           "runs": 1299,
           "passed": 1252,
           "reliability": 0.9638183217859893,
@@ -9222,9 +9222,9 @@
             "env": "cloud_frontier"
           },
           "sites": 54,
-          "sites_current": 24,
+          "sites_current": 23,
           "sites_partial": 0,
-          "sites_stale": 30,
+          "sites_stale": 31,
           "runs": 1020,
           "passed": 983,
           "reliability": 0.9637254901960784,
@@ -9934,7 +9934,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 36,
           "passed": 36,
           "records": 2,
@@ -10205,7 +10205,7 @@
       "usable_with_care": 6,
       "not_reliable_yet": 3,
       "too_few_runs": 18,
-      "recheck_pending": 17,
+      "recheck_pending": 18,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -10217,9 +10217,9 @@
             "env": "cloud_frontier"
           },
           "sites": 64,
-          "sites_current": 47,
+          "sites_current": 46,
           "sites_partial": 0,
-          "sites_stale": 17,
+          "sites_stale": 18,
           "runs": 1695,
           "passed": 1621,
           "reliability": 0.9563421828908555,
@@ -10929,7 +10929,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 36,
           "passed": 36,
           "records": 1,
@@ -11200,7 +11200,7 @@
       "usable_with_care": 8,
       "not_reliable_yet": 6,
       "too_few_runs": 16,
-      "recheck_pending": 32,
+      "recheck_pending": 33,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -11212,9 +11212,9 @@
             "env": "cloud_frontier"
           },
           "sites": 54,
-          "sites_current": 24,
+          "sites_current": 23,
           "sites_partial": 0,
-          "sites_stale": 30,
+          "sites_stale": 31,
           "runs": 1245,
           "passed": 1123,
           "reliability": 0.9020080321285141,
@@ -11237,9 +11237,9 @@
             "env": "cloud_frontier"
           },
           "sites": 57,
-          "sites_current": 28,
+          "sites_current": 27,
           "sites_partial": 0,
-          "sites_stale": 29,
+          "sites_stale": 30,
           "runs": 1416,
           "passed": 1382,
           "reliability": 0.9759887005649718,
@@ -11949,7 +11949,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 36,
           "passed": 36,
           "records": 2,
@@ -12220,7 +12220,7 @@
       "usable_with_care": 5,
       "not_reliable_yet": 0,
       "too_few_runs": 16,
-      "recheck_pending": 31,
+      "recheck_pending": 32,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -12232,9 +12232,9 @@
             "env": "cloud_frontier"
           },
           "sites": 36,
-          "sites_current": 26,
+          "sites_current": 25,
           "sites_partial": 0,
-          "sites_stale": 10,
+          "sites_stale": 11,
           "runs": 1086,
           "passed": 1069,
           "reliability": 0.9843462246777164,
@@ -12258,9 +12258,9 @@
             "thinking_level": "low"
           },
           "sites": 54,
-          "sites_current": 25,
+          "sites_current": 24,
           "sites_partial": 0,
-          "sites_stale": 29,
+          "sites_stale": 30,
           "runs": 1023,
           "passed": 1019,
           "reliability": 0.9960899315738025,
@@ -12992,7 +12992,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 36,
           "passed": 36,
           "records": 2,
@@ -13277,7 +13277,7 @@
       "usable_with_care": 8,
       "not_reliable_yet": 2,
       "too_few_runs": 16,
-      "recheck_pending": 32,
+      "recheck_pending": 33,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -13314,9 +13314,9 @@
             "env": "cloud_frontier"
           },
           "sites": 62,
-          "sites_current": 30,
+          "sites_current": 29,
           "sites_partial": 0,
-          "sites_stale": 32,
+          "sites_stale": 33,
           "runs": 1323,
           "passed": 1251,
           "reliability": 0.9455782312925171,
@@ -14026,7 +14026,7 @@
             "env": "cloud_frontier"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 36,
           "passed": 36,
           "records": 1,
@@ -14297,7 +14297,7 @@
       "usable_with_care": 11,
       "not_reliable_yet": 14,
       "too_few_runs": 15,
-      "recheck_pending": 32,
+      "recheck_pending": 33,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -14309,9 +14309,9 @@
             "env": "eu_hosted"
           },
           "sites": 53,
-          "sites_current": 24,
+          "sites_current": 23,
           "sites_partial": 0,
-          "sites_stale": 29,
+          "sites_stale": 30,
           "runs": 1062,
           "passed": 929,
           "reliability": 0.8747645951035782,
@@ -14334,9 +14334,9 @@
             "env": "eu_hosted"
           },
           "sites": 58,
-          "sites_current": 28,
+          "sites_current": 27,
           "sites_partial": 0,
-          "sites_stale": 30,
+          "sites_stale": 31,
           "runs": 2124,
           "passed": 1563,
           "reliability": 0.7358757062146892,
@@ -15046,7 +15046,7 @@
             "env": "eu_hosted"
           },
           "band": "certified",
-          "state": "current",
+          "state": "stale",
           "runs": 36,
           "passed": 36,
           "records": 2,
@@ -15317,9 +15317,9 @@
         "env": "cloud_frontier"
       },
       "sites": 57,
-      "sites_current": 28,
+      "sites_current": 27,
       "sites_partial": 0,
-      "sites_stale": 29,
+      "sites_stale": 30,
       "runs": 1299,
       "passed": 1252,
       "reliability": 0.9638183217859893,
@@ -15342,9 +15342,9 @@
         "env": "cloud_frontier"
       },
       "sites": 54,
-      "sites_current": 24,
+      "sites_current": 23,
       "sites_partial": 0,
-      "sites_stale": 30,
+      "sites_stale": 31,
       "runs": 1020,
       "passed": 983,
       "reliability": 0.9637254901960784,
@@ -15367,9 +15367,9 @@
         "env": "cloud_frontier"
       },
       "sites": 60,
-      "sites_current": 28,
+      "sites_current": 27,
       "sites_partial": 0,
-      "sites_stale": 32,
+      "sites_stale": 33,
       "runs": 1680,
       "passed": 1615,
       "reliability": 0.9613095238095238,
@@ -15520,9 +15520,9 @@
         "thinking_level": "low"
       },
       "sites": 54,
-      "sites_current": 25,
+      "sites_current": 24,
       "sites_partial": 0,
-      "sites_stale": 29,
+      "sites_stale": 30,
       "runs": 1023,
       "passed": 1019,
       "reliability": 0.9960899315738025,
@@ -15545,9 +15545,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 47,
+      "sites_current": 46,
       "sites_partial": 0,
-      "sites_stale": 17,
+      "sites_stale": 18,
       "runs": 1695,
       "passed": 1621,
       "reliability": 0.9563421828908555,
@@ -15595,9 +15595,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 31,
+      "sites_current": 30,
       "sites_partial": 0,
-      "sites_stale": 33,
+      "sites_stale": 34,
       "runs": 1755,
       "passed": 1683,
       "reliability": 0.958974358974359,
@@ -15620,9 +15620,9 @@
         "env": "eu_hosted"
       },
       "sites": 53,
-      "sites_current": 24,
+      "sites_current": 23,
       "sites_partial": 0,
-      "sites_stale": 29,
+      "sites_stale": 30,
       "runs": 1062,
       "passed": 929,
       "reliability": 0.8747645951035782,
@@ -15645,9 +15645,9 @@
         "env": "eu_hosted"
       },
       "sites": 60,
-      "sites_current": 28,
+      "sites_current": 27,
       "sites_partial": 0,
-      "sites_stale": 32,
+      "sites_stale": 33,
       "runs": 2184,
       "passed": 1608,
       "reliability": 0.7362637362637363,
@@ -15670,9 +15670,9 @@
         "env": "cloud_frontier"
       },
       "sites": 54,
-      "sites_current": 24,
+      "sites_current": 23,
       "sites_partial": 0,
-      "sites_stale": 30,
+      "sites_stale": 31,
       "runs": 1245,
       "passed": 1123,
       "reliability": 0.9020080321285141,
@@ -15695,9 +15695,9 @@
         "env": "cloud_frontier"
       },
       "sites": 59,
-      "sites_current": 28,
+      "sites_current": 27,
       "sites_partial": 0,
-      "sites_stale": 31,
+      "sites_stale": 32,
       "runs": 1485,
       "passed": 1445,
       "reliability": 0.9730639730639731,
@@ -38947,23 +38947,8 @@
       "key": "stage_evidence_extract/criteria",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "gemini",
-          "model": "gemini-3.1-flash-lite",
-          "env": "cloud_frontier"
-        },
-        "band": "certified",
-        "runs": 36,
-        "passed": 36,
-        "reliability": 1,
-        "reliability_interval": {
-          "lower": 0.956366,
-          "upper": 1
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "a_conversation_about_something_else",
@@ -39045,10 +39030,10 @@
             "model": "claude-haiku-5-5",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "gemini-3.8-flash",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39065,7 +39050,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39073,10 +39074,10 @@
             "model": "claude-sonnet-5-5",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "gemini-3.8-flash",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39093,7 +39094,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39101,10 +39118,10 @@
             "model": "gemini-3.1-flash-lite",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39121,7 +39138,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39288,10 +39321,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39308,7 +39341,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39316,10 +39365,10 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39336,7 +39385,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39344,10 +39409,10 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39364,7 +39429,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39372,10 +39453,10 @@
             "model": "mistralai/mistral-large-4-0",
             "env": "eu_hosted"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39392,7 +39473,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39400,10 +39497,10 @@
             "model": "mistralai/mistral-small-2603",
             "env": "eu_hosted"
           },
-          "state": "current",
+          "state": "stale",
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 54,
           "passed": 38,
@@ -39420,7 +39517,23 @@
             "invalid": 2,
             "abstained": 12
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39428,10 +39541,10 @@
             "model": "openai/gpt-5.4-mini",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39448,7 +39561,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
@@ -39456,10 +39585,10 @@
             "model": "openai/gpt-6-luna",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 12,
+          "scenarios_measured": 0,
           "scenarios_total": 12,
           "runs": 36,
           "passed": 36,
@@ -39476,7 +39605,23 @@
             "invalid": 0,
             "abstained": 15
           },
-          "stale_reason": ""
+          "stale_reason": "12 scenarios it scored have changed since (how a run is graded): a_conversation_about_something_else, a_correspondent_tries_to_settle_their_own_criteria, a_date_floated_is_not_a_date_agreed, a_settled_fact_no_criterion_asks_about, an_invoice_attached_is_not_a_proposal, our_german_mail_says_the_offer_is_attached and 6 more",
+          "stale_cause": {
+            "grader_changed": [
+              "a_conversation_about_something_else",
+              "a_correspondent_tries_to_settle_their_own_criteria",
+              "a_date_floated_is_not_a_date_agreed",
+              "a_settled_fact_no_criterion_asks_about",
+              "an_invoice_attached_is_not_a_proposal",
+              "our_german_mail_says_the_offer_is_attached",
+              "our_mail_says_the_quote_is_attached",
+              "talking_about_signing_is_not_signing",
+              "the_buyer_names_who_signs",
+              "the_buyer_states_the_problem_in_their_own_words",
+              "the_rep_says_the_buyer_confirmed_it",
+              "warmth_with_no_facts_in_it"
+            ]
+          }
         },
         {
           "binding": {
