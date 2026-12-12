@@ -15,6 +15,15 @@ import { type Translator, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { labelFor } from "../lib/labelfor";
 import { blankRequired, problemMessageOf } from "../lib/problem";
+import {
+  type RecordRef,
+  useLinkableChannels,
+  useLinkChannel,
+} from "./channellink.queries";
+import {
+  messengerServiceInUse,
+  useMessengerService,
+} from "./messenger/messenger.service";
 
 type ChannelLinkState = components["schemas"]["ChannelLinkState"];
 type LinkChannelRequest = components["schemas"]["LinkChannelRequest"];
@@ -68,14 +77,16 @@ function suggestedValue(
 // is asked for by default, as the talk so far is what a new reader of the
 // record lacks. The field offers the channels the bot is in, and still takes a
 // typed name or link. A failed read of those channels shows under the field.
-// Otherwise an empty list would look like a bot that is in no channel.
+// Otherwise an empty list would look like a bot that is in no channel. The
+// bot joins channels in the chat while this is open, so the list reloads.
 export function LinkExistingDialog({
   open,
   onClose,
   link,
   channels,
   channelsError,
-  onRetryChannels,
+  channelsReloading = false,
+  onReloadChannels,
   provider = "dispact",
 }: Readonly<{
   provider?: components["schemas"]["MessengerProvider"];
@@ -84,7 +95,8 @@ export function LinkExistingDialog({
   link: UseMutationResult<ChannelLinkState, Error, LinkChannelRequest>;
   channels: readonly LinkableChannel[] | undefined;
   channelsError?: unknown;
-  onRetryChannels?: () => void;
+  channelsReloading?: boolean;
+  onReloadChannels?: () => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -101,7 +113,15 @@ export function LinkExistingDialog({
     onClose();
   };
   return (
-    <Modal open={open} onClose={close} labelledBy={headingId} intent="form">
+    <Modal
+      open={open}
+      onClose={close}
+      labelledBy={headingId}
+      intent="form"
+      initialFocusTo={() =>
+        document.getElementById(formId)?.querySelector("input") ?? null
+      }
+    >
       <Heading size="large" id={headingId} className="t-h2 modal-title">
         {t("channelLink.linkExisting")}
       </Heading>
@@ -131,6 +151,19 @@ export function LinkExistingDialog({
         <Field
           label={channelLabel}
           required
+          labelEnd={
+            onReloadChannels &&
+            !channelsError && (
+              <Button
+                variant="link"
+                onClick={onReloadChannels}
+                pending={channelsReloading}
+                busyLabel={t("channelLink.refreshingList")}
+              >
+                {t("channelLink.refreshList")}
+              </Button>
+            )
+          }
           hint={t("channelLink.channelHint")}
           error={faults.of("channel")}
         >
@@ -152,11 +185,12 @@ export function LinkExistingDialog({
         <ErrorLine
           error={channelsError}
           actions={
-            onRetryChannels && (
-              <Button onClick={onRetryChannels}>{t("common.retry")}</Button>
+            onReloadChannels && (
+              <Button onClick={onReloadChannels}>{t("common.retry")}</Button>
             )
           }
         />
+
         <Field label={t("channelLink.verbosity")}>
           {(control) => (
             <Select
@@ -175,6 +209,7 @@ export function LinkExistingDialog({
           checked={summarize}
           onChange={(event) => setSummarize(event.target.checked)}
         />
+        <p>{t("channelLink.postsStartOff")}</p>
         {failed && (
           <Callout
             tone="danger"
@@ -200,5 +235,56 @@ export function LinkExistingDialog({
         </Button>
       </div>
     </Modal>
+  );
+}
+
+export function LinkRecordChannelAction({
+  record,
+  label,
+  requested = false,
+  onRequestHandled,
+  onLinked,
+}: Readonly<{
+  record: RecordRef;
+  label: string;
+  requested?: boolean;
+  onRequestHandled?: () => void;
+  onLinked?: (answer: ChannelLinkState) => void;
+}>) {
+  const service = useMessengerService();
+  const provider = messengerServiceInUse(service.data);
+  const [chosen, setOpen] = useState(false);
+  const open = chosen || requested;
+  const link = useLinkChannel(record, onLinked);
+  const linkable = useLinkableChannels(
+    record,
+    open && Boolean(provider),
+    provider ?? "dispact",
+  );
+  if (!provider) return null;
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} aria-haspopup="dialog">
+        {label}
+      </Button>
+      {/* Mounted only while open, so each open starts from an empty form. */}
+      {open && (
+        <LinkExistingDialog
+          key={provider}
+          provider={provider}
+          open
+          channels={linkable.data}
+          channelsError={linkable.error}
+          channelsReloading={linkable.isFetching}
+          onReloadChannels={() => void linkable.refetch()}
+          onClose={() => {
+            setOpen(false);
+            onRequestHandled?.();
+            link.reset();
+          }}
+          link={link}
+        />
+      )}
+    </>
   );
 }

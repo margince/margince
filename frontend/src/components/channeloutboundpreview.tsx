@@ -33,6 +33,8 @@ export function ChannelOutboundPreview({
   recordId,
   busy,
   error,
+  cancelLabel,
+  returnFocusTo,
   onClose,
   onConfirm,
 }: Readonly<{
@@ -41,6 +43,8 @@ export function ChannelOutboundPreview({
   recordId: string;
   busy: boolean;
   error: string | null;
+  cancelLabel?: string;
+  returnFocusTo?: () => HTMLElement | null;
   onClose: () => void;
   onConfirm: (preview: Preview) => void;
 }>) {
@@ -75,6 +79,8 @@ export function ChannelOutboundPreview({
       error={error}
       title={t("channelPreview.title")}
       confirmLabel={t("channelPreview.enable")}
+      cancelLabel={cancelLabel}
+      returnFocusTo={returnFocusTo}
       onClose={onClose}
       pending={busy}
       confirmDisabled={!current || query.isFetching || query.isError || busy}

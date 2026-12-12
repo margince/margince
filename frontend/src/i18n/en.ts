@@ -14845,7 +14845,11 @@ export const en = {
   "channelLink.linkFailed": "Channel not linked",
   "channelLink.channelField": "Channel name or link",
   "channelLink.channelHint":
-    "Pick a private channel the bot is in. To link another one, add the bot to it in the chat first.",
+    "Pick a private channel the bot is in. To link another one, add the bot to it in the chat, then refresh the list.",
+  "channelLink.refreshList": "Refresh list",
+  "channelLink.refreshingList": "Refreshing the channel list…",
+  "channelLink.postsStartOff":
+    "Margince posts nothing in this channel until CRM updates are turned on.",
   "channelLink.summarize": "Summarize the talk so far (up to 5 summaries)",
   "channelLink.manage": "Manage",
   "channelLink.readDirection": "Save channel updates to History",
@@ -26990,6 +26994,7 @@ export const en = {
   "channelPreview.dispactSettings": "Open Dispact integration settings",
   "channelPreview.title": "Preview and enable posts",
   "channelPreview.enable": "Enable CRM updates",
+  "channelPreview.notNow": "Not now",
   "channelPreview.loading": "Checking audience and outgoing content…",
   "channelPreview.thread": "Updates will go into the selected thread.",
   "channelPreview.channel": "Updates will go into this channel.",
