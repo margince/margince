@@ -4964,6 +4964,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deals/{id}/win-billing-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Preview the line and rounded contract total before recording billing. */
+        get: operations["previewWinBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deals/{id}/lines": {
         parameters: {
             query?: never;
@@ -6557,6 +6577,26 @@ export interface paths {
         get: operations["listLatestInbound"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/activities/{id}/retry-hand-sent-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the author's stopped copy anyway after a matching hand-sent mail. */
+        post: operations["retryHandSentDelivery"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25308,6 +25348,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/forecast/revenue-by-month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Won and weighted open deals spread over their billing months. */
+        get: operations["getRevenueByMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/forecast": {
         parameters: {
             query?: never;
@@ -33520,6 +33577,20 @@ export interface components {
          */
         EmailDelivery: {
             /**
+             * Format: uuid
+             * @description Captured copy, only when its content is readable.
+             */
+            sent_by_hand_activity_id?: string;
+            /** @description Mail provider of the readable captured copy. */
+            sent_by_hand_provider?: string;
+            /**
+             * Format: date-time
+             * @description Sent time of the readable captured copy.
+             */
+            sent_by_hand_at?: string;
+            /** @description The human author may explicitly send this stopped copy anyway. */
+            can_retry_delivery?: boolean;
+            /**
              * @description What became of the message. `pending` is staged and not yet attempted: a real
              *     state a reader may see, and not the same as parked.
              *
@@ -33538,12 +33609,15 @@ export interface components {
             reason?: string | null;
             /**
              * @description What stopped it, as a code a client turns into a sentence in the reader's language.
-             *     `bounced` for a bounce. For a parked message a consent refusal carries the consent
+             *     `bounced` for a mail bounce. A chat message the provider took and later could not deliver
+             *     carries `undelivered`, or the refusal code a send refused for that cause parks with. For a
+             *     parked message a consent refusal carries the consent
              *     engine's reason code, such as `footer_incomplete`. Otherwise one of
              *     `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
              *     `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
              *     `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed` or `unknown`. More codes may come; a client shows a neutral
+             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed`,
+             *     `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
              *     sentence for one it does not know. Null unless the state is `parked` or `bounced`.
              */
             reason_code?: string | null;
@@ -43261,7 +43335,7 @@ export interface components {
         /** @description One contact or company named in a payload, by every key it carries. */
         EntityResolutionCandidate: {
             /**
-             * @description Which record type this candidate is. Leads are not resolved.
+             * @description Which record type this candidate is. A contact also matches the live lead that holds one of its addresses, when the caller may read that lead.
              * @enum {string}
              */
             kind: "contact" | "company";
@@ -43724,6 +43798,13 @@ export interface components {
         };
         /** @description What `progress_deal` takes besides the deal, which the path names. */
         ProgressDealRequest: {
+            /** Format: date */
+            work_starts_on?: string | null;
+            billing_months?: number;
+            /** @enum {string} */
+            billing_model?: "one_time" | "recurring";
+            /** Format: int64 */
+            confirmed_billing_total_minor?: number;
             /**
              * Format: uuid
              * @description The stage to move to. Its semantic decides whether the move is confirm-first.
@@ -45045,6 +45126,8 @@ export interface components {
          *     number at all: no quantity, price, discount, tax rate, billing period, term or figure.
          */
         DealLine: {
+            /** @description One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1. */
+            bills_in_month?: number | null;
             /** Format: uuid */
             id: string;
             position: number;
@@ -45163,6 +45246,8 @@ export interface components {
          *     `unit_price_minor` (422 `product_currency_mismatch`). Without `product_id`, `description` is required.
          */
         AddDealLineRequest: {
+            /** @description One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1. */
+            bills_in_month?: number | null;
             /** Format: int64 */
             expected_revision: number;
             /** @description Replace the value a human typed with the lines. Required while the deal holds one. */
@@ -45196,6 +45281,8 @@ export interface components {
             interval_count?: number | null;
         };
         UpdateDealLineRequest: {
+            /** @description One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1. */
+            bills_in_month?: number | null;
             /** Format: int64 */
             expected_revision: number;
             description?: string;
@@ -45421,6 +45508,11 @@ export interface components {
         };
         /** @description A deal. Mirrors the `deal` table. */
         Deal: {
+            /**
+             * Format: date
+             * @description The day work and billing start.
+             */
+            work_starts_on?: string | null;
             /** @description True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit. */
             readonly legal_hold?: boolean;
             tags?: components["schemas"]["RowTag"][];
@@ -45613,10 +45705,15 @@ export interface components {
             [key: string]: unknown;
         };
         CreateDealRequest: {
+            /**
+             * Format: date
+             * @description The day work and billing start.
+             */
+            work_starts_on?: string | null;
             name: string;
             /**
              * Format: int64
-             * @description The deal's one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.
+             * @description What the company bills over the whole contract, in minor units of `currency`. A referral records only the company's share. Below zero is refused with 422 `amount_negative`.
              */
             amount_minor?: number | null;
             currency?: string | null;
@@ -45687,10 +45784,27 @@ export interface components {
             [key: string]: unknown;
         };
         UpdateDealRequest: {
+            /** @description Contract length when creating the first billing line. */
+            billing_months?: number;
+            /**
+             * Format: int64
+             * @description Confirms the previewed rounded contract total.
+             */
+            confirmed_billing_total_minor?: number;
+            /**
+             * @description One payment or monthly payments when creating the first billing line.
+             * @enum {string}
+             */
+            billing_model?: "one_time" | "recurring";
+            /**
+             * Format: date
+             * @description The day work and billing start.
+             */
+            work_starts_on?: string | null;
             name?: string;
             /**
              * Format: int64
-             * @description The deal's one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.
+             * @description What the company bills over the whole contract, in minor units of `currency`. A referral records only the company's share. Below zero is refused with 422 `amount_negative`.
              */
             amount_minor?: number | null;
             currency?: string | null;
@@ -45782,7 +45896,58 @@ export interface components {
              */
             pipeline_id: string;
         };
+        RevenueByMonth: {
+            months: string[];
+            base_currency: string;
+            rows: components["schemas"]["MonthlyRevenueDeal"][];
+            totals: number[];
+            cannot_spread: components["schemas"]["MonthlyRevenueDeal"][];
+            /** @description Total matching deals that cannot be spread; the detail list contains at most 100. */
+            cannot_spread_count?: number;
+        };
+        MonthlyRevenueDeal: {
+            /** Format: uuid */
+            deal_id: string;
+            name: string;
+            /** @enum {string} */
+            status: "open" | "won";
+            close_date_used: boolean;
+            amounts: number[];
+            /**
+             * Format: int64
+             * @description Contract total in base currency; absent when masked or no FX rate exists.
+             */
+            amount_minor?: number | null;
+            /** @enum {string} */
+            reason?: "no_lines" | "missing_start" | "incomplete_lines" | "money_withheld" | "billing_withheld" | "fx_missing";
+        };
+        WinBillingPreview: {
+            /** Format: int64 */
+            unit_price_minor: number;
+            /** Format: int64 */
+            contract_total_minor: number;
+            /** Format: int64 */
+            difference_minor: number;
+            currency: string;
+        };
         AdvanceDealRequest: {
+            /** @description Contract length when creating the first billing line; omit billing answers to skip for now. */
+            billing_months?: number;
+            /**
+             * Format: int64
+             * @description Confirms the previewed total when monthly rounding changes the typed amount.
+             */
+            confirmed_billing_total_minor?: number;
+            /**
+             * @description One payment or monthly payments when creating the first billing line.
+             * @enum {string}
+             */
+            billing_model?: "one_time" | "recurring";
+            /**
+             * Format: date
+             * @description The day work and billing start.
+             */
+            work_starts_on?: string | null;
             /**
              * Format: uuid
              * @description Target stage (must belong to the deal's pipeline).
@@ -46973,6 +47138,8 @@ export interface components {
         };
         /** @description A pipeline stage. Mirrors the `stage` table. */
         Stage: {
+            /** @description This stage asks for any missing work start or billing answers. The answers may be skipped. */
+            readonly asks_for_billing?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -47238,6 +47405,11 @@ export interface components {
         };
         /** @description A pipeline. Mirrors the `pipeline` table (with embedded stages on GET). */
         Pipeline: {
+            /**
+             * Format: uuid
+             * @description Ask for work start and billing at this open stage and later stages. Null asks only at win.
+             */
+            billing_asked_from_stage_id?: string | null;
             /** Format: uuid */
             id: string;
             name: string;
@@ -47290,6 +47462,11 @@ export interface components {
             win_probability?: number;
         };
         UpdatePipelineRequest: {
+            /**
+             * Format: uuid
+             * @description Ask for work start and billing at this open stage and later stages. Null asks only at win.
+             */
+            billing_asked_from_stage_id?: string | null;
             name?: string;
             is_default?: boolean;
             position?: number;
@@ -47888,6 +48065,11 @@ export interface components {
          *     `withheld`.
          */
         Activity: {
+            /**
+             * @description Who called the meeting off. Accepted with meeting_status canceled only.
+             * @enum {string|null}
+             */
+            meeting_canceled_by?: "them" | "us" | "other" | null;
             meeting_intent?: components["schemas"]["IntentTime"];
             due_intent?: components["schemas"]["IntentTime"];
             remind_intent?: components["schemas"]["IntentTime"];
@@ -47986,6 +48168,13 @@ export interface components {
             /** @description Present only on a mail sent through the installation's own relay. Absent on every other row. */
             readonly controller_send?: components["schemas"]["ControllerSend"] | null;
             /**
+             * @description Present when `kind=message`, the reader may read it, and Margince staged a send for
+             *     it. What became of that send, with the same states and reason codes as
+             *     `email_summary.delivery`, so a chat reply the provider refused reads as not sent.
+             *     Absent on a message captured from the chat, because Margince did not send it.
+             */
+            readonly message_delivery?: components["schemas"]["EmailDelivery"];
+            /**
              * @description Present exactly when `kind=message` and the reader may read it. Whose move the chat
              *     message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
              *     still owed a reply, `waiting_for_them` on one a seat sent that is still the last
@@ -47994,6 +48183,12 @@ export interface components {
              * @enum {string}
              */
             readonly message_move?: "needs_reply" | "waiting_for_them" | "none";
+            /**
+             * @description Present when `kind=message`, the reader may read it, and files came with it. Each file
+             *     the chat message carried, in the order they were stored. Metadata only; the bytes come
+             *     from `GET /attachments/{id}`.
+             */
+            readonly message_files?: components["schemas"]["EmailAttachmentSummary"][];
             /** @description The provider's own conversation id (Gmail threadId, Graph conversationId, the RFC822 References root), stamped by capture. It is what makes a thread a thread: grouping by subject would merge two unrelated "Re: Update" exchanges and split one that was renamed mid-conversation. Null on anything capture did not thread: a note, a task, a message whose provider offered none. */
             readonly thread_key?: string | null;
             /**
@@ -48030,7 +48225,7 @@ export interface components {
              * @description Set only when kind=meeting.
              * @enum {string|null}
              */
-            meeting_status?: null | "booked" | "held" | "no_show" | "canceled";
+            meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
             /**
              * @description A notes document is waiting within its reading window and this reader needs to connect meeting notes or repair the connection. Absent after the document becomes a transcript.
              * @enum {string}
@@ -48503,10 +48698,10 @@ export interface components {
              */
             call_outcome?: null | "reached" | "not_reached" | "voicemail" | "call_back_later" | "put_through";
             /**
-             * @description Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+             * @description Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
              * @enum {string|null}
              */
-            meeting_status?: null | "booked" | "held" | "no_show" | "canceled";
+            meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
             source_system?: string | null;
             /**
              * Format: uuid
@@ -48846,6 +49041,11 @@ export interface components {
         };
         /** @description A sparse patch. The company's active activity custom fields travel as extra top-level `cf_` keys, and an explicit `null` clears one. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the stored kind returns `422 field_not_valid_for_kind`; a `null` clears it all the same. */
         UpdateActivityRequest: {
+            /**
+             * @description Who called the meeting off. Accepted with meeting_status canceled only.
+             * @enum {string|null}
+             */
+            meeting_canceled_by?: "them" | "us" | "other" | null;
             /** @description True marks the activity's words as AI-assisted, when a model rewrote the subject or body this patch writes. The mark stays once set, so false and absent change nothing. Only a human sets it: an agent or a connector is refused with 422 on `ai_assisted`. */
             ai_assisted?: boolean;
             /** @description Task only: the kind of work, which decides its one button. */
@@ -48899,7 +49099,7 @@ export interface components {
              *     refuses it like any status other than `held` or `no_show`.
              * @enum {string|null}
              */
-            meeting_status?: null | "booked" | "held" | "no_show" | "canceled";
+            meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
         } & {
             [key: string]: unknown;
         };
@@ -65032,6 +65232,10 @@ export interface components {
             meetings_booked: number;
             meetings_held: number;
             meetings_no_show: number;
+            /** @description Absent on weeks frozen before this count was recorded. */
+            meetings_canceled?: number | null;
+            /** @description Absent on weeks frozen before this count was recorded. */
+            meetings_rescheduled?: number | null;
             /**
              * @description Meetings whose only history row was invented from their current state when the history
              *     table was introduced. They cannot say when they were booked, so they are reported as
@@ -65790,6 +65994,8 @@ export interface components {
              *     (not empty) on an installation whose feed does not read booking pages.
              */
             booking_health?: components["schemas"]["AttentionItem"][];
+            recipient_suggestions?: components["schemas"]["AttentionItem"][];
+            recipient_suggestions_more_available?: boolean;
             /**
              * @description Up to 100 undecided domains whose captured mail belongs to this reader.
              *     Each item names the domain, its typed reason, and the permitted answer
@@ -65944,12 +66150,12 @@ export interface components {
              */
             introductions?: components["schemas"]["AttentionItem"][];
             /** @description Lanes withheld because the caller may not read what they contain. Never returned empty instead. */
-            lanes_omitted?: ("this_morning" | "needs_you" | "planned" | "done_for_you" | "commitments" | "at_risk" | "meetings" | "relationship_decay" | "did_not_run" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_questions" | "ai_work_health" | "bounces" | "undelivered" | "automation_health" | "notices" | "introductions" | "meetings_unreported")[];
+            lanes_omitted?: ("this_morning" | "needs_you" | "planned" | "done_for_you" | "commitments" | "at_risk" | "meetings" | "relationship_decay" | "did_not_run" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_questions" | "recipient_suggestions" | "ai_work_health" | "bounces" | "undelivered" | "automation_health" | "notices" | "introductions" | "meetings_unreported")[];
             /**
              * @description Lanes that could not be read. Separate from `lanes_omitted` because withheld and broken are different answers: one is this caller's access, the other is this installation's health, and only the second is worth an operator's attention.
              *     A lane named here is ABSENT from the answer rather than empty, and carries no count, so nothing about it reads as "there is none". A client MUST surface the day as partial when this is present. Rendering it as a quiet day is the one reading the field exists to prevent, and the reason the feed used to fail the whole request instead.
              */
-            lanes_failed?: ("this_morning" | "needs_you" | "planned" | "done_for_you" | "commitments" | "at_risk" | "meetings" | "relationship_decay" | "did_not_run" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_questions" | "ai_work_health" | "bounces" | "undelivered" | "automation_health" | "notices" | "introductions" | "meetings_unreported")[];
+            lanes_failed?: ("this_morning" | "needs_you" | "planned" | "done_for_you" | "commitments" | "at_risk" | "meetings" | "relationship_decay" | "did_not_run" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_questions" | "recipient_suggestions" | "ai_work_health" | "bounces" | "undelivered" | "automation_health" | "notices" | "introductions" | "meetings_unreported")[];
             counts: components["schemas"]["AttentionCounts"];
         };
         /**
@@ -65996,6 +66202,7 @@ export interface components {
             capture_health?: number;
             /** @description How many paused booking pages need the reader's hand: zero or one. */
             booking_health?: number;
+            recipient_suggestions?: number;
             /** @description How many open domain questions the bounded reader returned. This is a lower bound when `domain_questions_more_available` is true. The paged domain review provides the remaining questions. */
             domain_questions?: number;
             /** @description How many troubled AI runs the lane is CARRYING: the bounded page, as the other lanes report. A reader past the bound sees the newest failures. */
@@ -66130,6 +66337,7 @@ export interface components {
              *     language. `detail` keeps the English sentence.
              */
             effect_failure_code?: string;
+            conversation_suggestions?: components["schemas"]["ConversationSuggestion"][];
             domain_context?: components["schemas"]["DomainQuestionContext"];
             notice_origin?: components["schemas"]["NoticeOrigin"];
             /** @description The owning record's id, as its own endpoint spells it. */
@@ -66138,7 +66346,7 @@ export interface components {
              * @description Which producer raised it, and therefore which endpoint its verbs go to.
              * @enum {string}
              */
-            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome";
+            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "recipient_suggestion" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome";
             /** @description The producer's own sub-type (an approval kind, a dedupe entity type), for the icon and the label, never for authority. */
             kind?: string;
             /** @description On a meeting the reader attends, their own preparation for it. Absent otherwise. */
@@ -66853,7 +67061,7 @@ export interface components {
              * @description Which producer these numbers are about. The same vocabulary as an item source.
              * @enum {string}
              */
-            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome" | "weekly_commitment" | "awaiting_reply" | "meeting_follow_up" | "batch";
+            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "recipient_suggestion" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome" | "weekly_commitment" | "awaiting_reply" | "meeting_follow_up" | "batch";
             /** @description How many candidates from this source were read and ranked. */
             considered: number;
             /** @description How many of them the queue is carrying after folding, filtering and the page cut. A folded group counts as its members, so this is in items, not cards. */
@@ -67881,6 +68089,7 @@ export interface components {
              *     language. `detail` keeps the English sentence.
              */
             effect_failure_code?: string;
+            conversation_suggestions?: components["schemas"]["ConversationSuggestion"][];
             domain_context?: components["schemas"]["DomainQuestionContext"];
             notice_origin?: components["schemas"]["NoticeOrigin"];
             /** @description The owning record's id, as its own endpoint spells it. */
@@ -67893,7 +68102,7 @@ export interface components {
              *     row rather than a hundred. Its own facts ride in `batch`.
              * @enum {string}
              */
-            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome" | "weekly_commitment" | "awaiting_reply" | "meeting_follow_up" | "batch";
+            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "recipient_suggestion" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome" | "weekly_commitment" | "awaiting_reply" | "meeting_follow_up" | "batch";
             /**
              * @description The badge, and the filter it answers to. A reader groups by this; the ORDER never does.
              * @enum {string}
@@ -68778,7 +68987,7 @@ export interface components {
              * @description Which fact this is. The client writes the phrase. `reminder_due` says the reader is the task's assignee and its reminder came due. `read_only` says why a row offers no way off the list: the reader may read its record and not change it. `bcc_from_stranger` and `link_off_sender` say why a first-time sender's request is routine: it reached the reader only by Bcc, or a link in it leads to a site unrelated to the sender.
              * @enum {string}
              */
-            kind: "pinned" | "reminder_due" | "buyer_wrote_last" | "non_buyer_request" | "waiting_days" | "overdue" | "due_today" | "closing_soon" | "expected_revenue" | "material" | "below_material" | "quiet_days" | "no_champion" | "champion_unknown" | "promised" | "approved_and_failed" | "blocks_customer_work" | "account_termination" | "routine" | "repeated_failure" | "legal_deadline" | "opened_overdue" | "earlier_requests" | "first_asked" | "no_next_step" | "meeting_soon" | "meeting_booked" | "meeting_unprepared" | "response_overdue" | "response_due_soon" | "unassigned" | "stale" | "no_reply_history" | "asks_nothing" | "addressed_elsewhere" | "bcc_from_stranger" | "link_off_sender" | "outcome_unrecorded" | "you_wrote_last" | "no_reply_days" | "met_days_ago" | "nothing_sent_since" | "no_attendee_on_file" | "read_only";
+            kind: "pinned" | "reminder_due" | "buyer_wrote_last" | "non_buyer_request" | "waiting_days" | "overdue" | "due_today" | "closing_soon" | "expected_revenue" | "material" | "below_material" | "quiet_days" | "no_champion" | "champion_unknown" | "promised" | "approved_and_failed" | "could_not_send" | "blocks_customer_work" | "account_termination" | "routine" | "repeated_failure" | "legal_deadline" | "opened_overdue" | "earlier_requests" | "first_asked" | "no_next_step" | "meeting_soon" | "meeting_booked" | "meeting_unprepared" | "response_overdue" | "response_due_soon" | "unassigned" | "stale" | "no_reply_history" | "asks_nothing" | "addressed_elsewhere" | "bcc_from_stranger" | "link_off_sender" | "outcome_unrecorded" | "you_wrote_last" | "no_reply_days" | "met_days_ago" | "nothing_sent_since" | "no_attendee_on_file" | "read_only";
             value?: components["schemas"]["WorklistValue"];
         };
         /**
@@ -77605,6 +77814,39 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    previewWinBilling: {
+        parameters: {
+            query: {
+                /** @description A typed contract total to preview before saving the edit. */
+                amount_minor?: number;
+                /** @description The typed total's currency. */
+                currency?: string;
+                months: number;
+                billing_model: "one_time" | "recurring";
+            };
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The same pricing the win will write, with any rounding difference. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinBillingPreview"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getDealLines: {
         parameters: {
             query?: never;
@@ -80632,6 +80874,31 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    retryHandSentDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The existing delivery attempt is queued to run now. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -110644,6 +110911,37 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getRevenueByMonth: {
+        parameters: {
+            query?: {
+                scope_kind?: "workspace" | "team" | "owner";
+                scope_id?: string;
+                /** @description First month; defaults to this month in the installation timezone. */
+                from?: string;
+                /** @description Last month inclusive; defaults to eleven months after from. At most 60 months. */
+                to?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report in the installation base currency, or its CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueByMonth"];
+                    "text/csv": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
         };
     };

@@ -78,13 +78,8 @@ it("offers a meeting the server says awaits an outcome the same choice as the la
   const patched = show(MEETING);
   const user = userEvent.setup();
 
-  await user.click(
-    await screen.findByRole("button", { name: "Add notes to Site visit" }),
-  );
-  const dialog = await screen.findByRole("dialog");
-  await user.click(within(dialog).getByRole("combobox"));
-  await user.click(await screen.findByRole("option", { name: "No-show" }));
-  await user.click(within(dialog).getByRole("button", { name: "Log" }));
+  await user.click(await screen.findByRole("button", { name: "No-show" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
 
   expect(
     await screen.findByText(
@@ -97,9 +92,7 @@ it("offers a meeting the server says awaits an outcome the same choice as the la
 
 it("offers a past booked meeting the server stamps as awaiting one", async () => {
   show({ ...MEETING, meeting_status: "booked" });
-  expect(
-    await screen.findByRole("button", { name: "Did not happen: Site visit" }),
-  ).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Canceled" })).toBeTruthy();
 });
 
 it.each([
@@ -121,20 +114,27 @@ it.each([
   expect(screen.queryByRole("button", { name: /canceled/ })).toBeNull();
 });
 
-it("offers no cancel on a meeting the server marks calendar-managed", async () => {
+it("offers cancellation on a past calendar-managed meeting", async () => {
   show({ ...MEETING, invitation_status: "confirmed", calendar_managed: true });
-  expect(
-    await screen.findByRole("button", { name: "Add notes to Site visit" }),
-  ).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Canceled" })).toBeTruthy();
   expect(
     screen.getByRole("button", { name: "It happened: Site visit" }),
   ).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /canceled/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Add notes/ })).toBeNull();
 });
 
 it("offers a cancel on a meeting the server does not mark calendar-managed", async () => {
   show({ ...MEETING, invitation_status: "canceled", calendar_managed: false });
-  expect(
-    await screen.findByRole("button", { name: "Did not happen: Site visit" }),
-  ).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Canceled" })).toBeTruthy();
+});
+
+it("opens the existing editor from a held meeting’s timeline menu", async () => {
+  show({ ...MEETING, meeting_status: "held", awaiting_outcome: false });
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: "More actions for Site visit" }),
+  );
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByDisplayValue("Site visit")).toBeTruthy();
 });

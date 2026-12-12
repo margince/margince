@@ -54,12 +54,79 @@ describe("DealCard close date", () => {
     expect(closes("2027-03-04")).toBe("closes 4 Mar 2027");
   });
 
-  it("names the year of a close date already behind us in a past year", () => {
-    expect(closes("2025-12-30")).toBe("closes 30 Dec 2025");
+  it("says an open deal past its close day is overdue, in place of the day", () => {
+    const deal: BoardDeal = {
+      id: "d1",
+      name: "ERP connector",
+      company: "",
+      companyId: "",
+      valueMinor: 100_000,
+      currency: "EUR",
+      idleSince: "2026-09-15T12:00:00Z",
+      measuredAt: Date.parse("2026-09-15T12:00:00Z"),
+      closeDate: "2026-09-10",
+    };
+    render(
+      <LocaleProvider initial="en">
+        <DealCard deal={deal} href="#/deals/d1" zone="UTC" />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText("Overdue 5d")).toBeInTheDocument();
+    expect(screen.queryByText(/^closes /)).not.toBeInTheDocument();
   });
 
   it("leaves the year off a close date in this year", () => {
     expect(closes("2026-11-03")).toBe("closes 3 Nov");
+  });
+
+  it("says nothing in the signal slot of an open deal with no close day", () => {
+    render(
+      <LocaleProvider initial="en">
+        <DealCard
+          deal={{
+            id: "d1",
+            name: "ERP connector",
+            company: "",
+            companyId: "",
+            valueMinor: 100_000,
+            currency: "EUR",
+            idleSince: "2026-09-15T12:00:00Z",
+            measuredAt: Date.parse("2026-09-15T12:00:00Z"),
+          }}
+          href="#/deals/d1"
+          zone="UTC"
+        />
+      </LocaleProvider>,
+    );
+    expect(document.querySelector(".deal-closes")).toBeNull();
+    expect(screen.queryByText(englishCopy["deal.undated"])).toBeNull();
+  });
+});
+
+describe("DealCard amount", () => {
+  it("masks an amount the reader may not read, rather than drawing the dash", () => {
+    render(
+      <LocaleProvider initial="en">
+        <DealCard
+          deal={{
+            id: "d1",
+            name: "ERP connector",
+            company: "",
+            companyId: "",
+            valueMinor: null,
+            currency: null,
+            valueWithheld: true,
+            idleSince: "2026-06-01T12:00:00Z",
+            measuredAt: Date.parse("2026-06-10T12:00:00Z"),
+          }}
+          href="#/deals/d1"
+          zone="UTC"
+        />
+      </LocaleProvider>,
+    );
+    const value = document.querySelector(".deal-value");
+    expect(value).toHaveTextContent("••••");
+    expect(value).not.toHaveTextContent("—");
   });
 });
 
@@ -115,20 +182,15 @@ describe("deal ages agree with the server calendar", () => {
       stalled: true,
       lastEmail: { at, measuredAt, precision: "instant", direction: "inbound" },
     };
-    const { container } = render(
+    render(
       <LocaleProvider initial="en">
         <DealCard deal={deal} href="#/deals/d1" zone={zone} />
       </LocaleProvider>,
     );
+    expect(screen.getByText(`Stalled · ${days}d idle`)).toBeInTheDocument();
     if (days > 0) {
-      expect(container.querySelector(".deal-age")).toHaveTextContent(
-        `${days}d`,
-      );
       expect(screen.getByText(`${days} d ago`)).toBeInTheDocument();
     } else {
-      expect(container.querySelector(".deal-age")).toHaveTextContent(
-        at === "2026-10-24T22:00:00Z" ? "24h" : "0h",
-      );
       expect(screen.queryByText(/d ago$/)).not.toBeInTheDocument();
     }
   });

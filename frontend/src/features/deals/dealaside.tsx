@@ -158,6 +158,7 @@ function useSectionEdits(
       "priority",
       "commercial_motion",
       "wait_until",
+      "work_starts_on",
     ],
     readOnly: locks,
   });
@@ -303,6 +304,14 @@ function keyFactRows(facts: Facts, stages: readonly Stage[]): DetailRow[] {
   );
   return [
     row("stage", "deals.stage", stageName),
+    row(
+      "work-start",
+      "deals.workStarts",
+      deal.work_starts_on
+        ? formatDateAbbrev(deal.work_starts_on, facts.locale, facts.zone)
+        : null,
+      "work_starts_on",
+    ),
     row(
       "value",
       "deals.amount",

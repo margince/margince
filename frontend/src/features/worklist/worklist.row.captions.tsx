@@ -14,7 +14,7 @@ import {
   subjectHref,
 } from "../../lib/worklistcopy";
 import { cardLine, useHappenedClock } from "../../lib/worklisthappened";
-import type { HeldTouch } from "./worklist.pane";
+import type { HeldTouch } from "./worklist.lasttouch";
 import type { WorklistItem } from "./worklist.queries";
 import { RowProposal } from "./worklist.row.answer";
 import type { RowReadings } from "./worklist.row.compact";

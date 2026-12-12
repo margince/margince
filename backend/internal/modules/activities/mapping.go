@@ -208,11 +208,12 @@ func activityUpdateInput(req crmcontracts.UpdateActivityRequest, ifVersion *int6
 		IsDone:            req.IsDone,
 		// Carried, not checked: the kind it pairs with is on the stored row. The
 		// store refuses a mismatch with create's MeetingStatusKindError.
-		MeetingStatus:    meetingStatusArg(req.MeetingStatus),
-		CallOutcome:      callOutcomeArg(req.CallOutcome),
-		IfVersion:        ifVersion,
-		CustomFields:     req.AdditionalProperties,
-		doneAtAnyVersion: true,
+		MeetingStatus:     meetingStatusArg(req.MeetingStatus),
+		MeetingCanceledBy: canceledByArg(req.MeetingCanceledBy),
+		CallOutcome:       callOutcomeArg(req.CallOutcome),
+		IfVersion:         ifVersion,
+		CustomFields:      req.AdditionalProperties,
+		doneAtAnyVersion:  true,
 	}
 }
 
@@ -455,4 +456,11 @@ func linkInputOf(link *crmcontracts.ActivityLink) *ActivityLinkInput {
 		return nil
 	}
 	return &ActivityLinkInput{EntityType: string(link.EntityType), EntityID: ids.UUID(link.EntityId)}
+}
+
+func canceledByArg(value *crmcontracts.UpdateActivityRequestMeetingCanceledBy) *string {
+	if value == nil {
+		return nil
+	}
+	return new(string(*value))
 }

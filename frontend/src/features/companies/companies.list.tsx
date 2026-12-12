@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { usePageName } from "../../app/pagemeta";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import { useBulkSelection } from "../../components/bulkverbs";
 import {
   companyCreateFields,
@@ -29,6 +30,7 @@ import {
 import { useOwnerChips } from "../../components/ownerdials";
 import {
   createdColumn,
+  EmptyCreateLink,
   lastActivityColumn,
   mineEmptyLine,
   ownerColumn,
@@ -37,7 +39,11 @@ import {
 } from "../../components/recordlist";
 import { Avatar, Badge, Button } from "../../design-system/atoms";
 import type { ListChip } from "../../design-system/listsurface";
-import { CellStrip, useListRefusal } from "../../design-system/listtable";
+import {
+  AbsentCell,
+  CellStrip,
+  useListRefusal,
+} from "../../design-system/listtable";
 import { useToast } from "../../design-system/toast";
 import { industryOptions, industryWords } from "../../format/industry";
 import { useLocale, useT } from "../../i18n";
@@ -224,6 +230,13 @@ export function CompaniesScreen({
           viewerId,
           unit: "unit.companies",
         })}
+        emptyAction={
+          <EmptyCreateLink
+            screen="companies"
+            requires={{ object: "company", action: "create" }}
+            label={t("create.company")}
+          />
+        }
         refusal={refusal}
         action={
           <>
@@ -272,9 +285,7 @@ export function CompaniesScreen({
                 <strong title={company.display_name}>
                   {company.display_name}
                 </strong>
-                {company.archived_at && (
-                  <Badge tone="warning">{t("record.archived")}</Badge>
-                )}
+                {company.archived_at && <ArchivedBadge />}
               </span>
             ),
             sort: "display_name",
@@ -371,7 +382,9 @@ export function CompaniesScreen({
             cell: (company: Company) =>
               company.status && company.status !== "unknown" ? (
                 <Badge>{t(labelFor(LIFECYCLE_LABELS, company.status))}</Badge>
-              ) : null,
+              ) : (
+                <AbsentCell />
+              ),
           },
           {
             key: "relationship",
@@ -400,7 +413,9 @@ export function CompaniesScreen({
                     </Badge>
                   ))}
                 </CellStrip>
-              ) : null,
+              ) : (
+                <AbsentCell />
+              ),
           },
           ownerColumn<Company>(t),
           lastActivityColumn<Company>(t, locale, readerZone),

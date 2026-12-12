@@ -45,6 +45,7 @@ export function mapDealCreate(
     // A named partner with no claim defaults to sourced on the server.
     partner_attribution: partnerAttribution(str(values.partner_attribution)),
     expected_close_date: str(values.expected_close_date) || null,
+    work_starts_on: str(values.work_starts_on) || null,
     project_id: str(values.project_id) || null,
     description: str(values.description) || null,
     commercial_motion: commercialMotion(str(values.commercial_motion)),

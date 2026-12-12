@@ -5,7 +5,8 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ListTable } from "../../design-system/listtable";
 import { LocaleProvider, type Translator, useT } from "../../i18n";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
@@ -13,18 +14,47 @@ import { phoneRowOf, stubWindowWidth } from "../../testing/phonerow.testkit";
 import type { Deal } from "./deals";
 import { dealColumns } from "./deals.columns";
 
-function closeColumn() {
-  const t: Translator = (key: string) => key;
-  const column = dealColumns(t, "en", "UTC", new Map()).find(
-    (candidate) => candidate.key === "close",
-  );
+function columnOf(key: string) {
+  const t: Translator = (each: string) => each;
+  const column = dealColumns(
+    t,
+    "en",
+    "UTC",
+    new Map([["s1", "Proposal"]]),
+  ).find((candidate) => candidate.key === key);
   if (!column) {
-    throw new Error("the deals table has no close column");
+    throw new Error(`the deals table has no ${key} column`);
   }
   return column;
 }
 
+const closeColumn = () => columnOf("close");
+
+// Before every forecast day these tests name, so no close day is missed unless
+// a test moves the clock past it.
+const BEFORE_CLOSE = new Date("2026-02-20T12:00:00Z");
+
+function useFixedClock(at: Date) {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(at);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
+
+function cellText(cell: ReactNode): string {
+  const { container } = render(
+    <LocaleProvider initial="en">{cell}</LocaleProvider>,
+  );
+  const text = container.textContent ?? "";
+  cleanup();
+  return text;
+}
+
 describe("the deals table close column", () => {
+  useFixedClock(BEFORE_CLOSE);
   const dates = {
     closed_at: "2026-08-20T12:00:00Z",
     expected_close_date: "2026-03-02",
@@ -48,16 +78,17 @@ describe("the deals table close column", () => {
 
   it("shows a closed deal's closed day, not its forecast", () => {
     const cell = closeColumn().cell(deal("won"));
-    expect(cell).toBe("20/08/2026");
+    expect(cell).toBe("20 Aug 2026");
   });
 
   it("shows an open deal's forecast", () => {
     const cell = closeColumn().cell(deal("open"));
-    expect(cell).toBe("02/03/2026");
+    expect(cell).toBe("2 Mar 2026");
   });
 });
 
 describe("a deal's row on a phone", () => {
+  useFixedClock(BEFORE_CLOSE);
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -119,8 +150,8 @@ describe("a deal's row on a phone", () => {
     renderTable([deal]);
     await screen.findByText("Acme GmbH");
     const row = await phoneRowOf("Fleet retrofit");
-    expect(row.end).toEqual(["€48,000.00"]);
-    expect(row.caption).toEqual(["Acme GmbH", "Proposal", "02/03/2026"]);
+    expect(row.end).toEqual(["€48,000"]);
+    expect(row.caption).toEqual(["Acme GmbH", "Proposal", "2 Mar 2026"]);
   });
 
   it("leaves out an amount, a company and a stage name it does not have", async () => {
@@ -135,7 +166,7 @@ describe("a deal's row on a phone", () => {
     ]);
     const row = await phoneRowOf("Fleet retrofit");
     expect(row.end).toEqual([]);
-    expect(row.caption).toEqual(["02/03/2026"]);
+    expect(row.caption).toEqual(["2 Mar 2026"]);
   });
 
   it("keeps a withheld amount and company as withheld, not as missing", async () => {
@@ -150,6 +181,54 @@ describe("a deal's row on a phone", () => {
     ]);
     const row = await phoneRowOf("Fleet retrofit");
     expect(row.end).toEqual(["••••"]);
-    expect(row.caption).toEqual(["••••", "Proposal", "02/03/2026"]);
+    expect(row.caption).toEqual(["••••", "Proposal", "2 Mar 2026"]);
+  });
+
+  it("keeps an amount whose currency alone is withheld as withheld", async () => {
+    stubWindowWidth(390);
+    renderTable([{ ...deal, currency: null, masked_fields: ["currency"] }]);
+    const row = await phoneRowOf("Fleet retrofit");
+    expect(row.end).toEqual(["••••"]);
+  });
+});
+
+describe("the deals table's warnings", () => {
+  const open: Deal = {
+    id: "d1",
+    name: "Renewal",
+    pipeline_id: "p1",
+    stage_id: "s1",
+    source: "manual",
+    captured_by: "user:u1",
+    status: "open",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    last_activity_at: "2026-11-17T09:00:00Z",
+    expected_close_date: "2026-12-06",
+  };
+  useFixedClock(new Date("2026-12-11T12:00:00Z"));
+  afterEach(cleanup);
+
+  it("leads a missed close day with the warning, and puts no warning under Last signal", () => {
+    expect(cellText(closeColumn().cell(open))).toBe("Overdue 5d6 Dec 2026");
+    expect(cellText(columnOf("last_signal").cell(open))).toBe("24d");
+  });
+
+  it("states a stall under Last signal as idle time, and the missed day beside the close date", () => {
+    const stalled = { ...open, stalled: true };
+    expect(cellText(columnOf("last_signal").cell(stalled))).toBe(
+      "Stalled · 24d idle",
+    );
+    expect(cellText(closeColumn().cell(stalled))).toBe("Overdue 5d6 Dec 2026");
+  });
+
+  it("says no signal yet for a deal nothing has happened on", () => {
+    expect(
+      columnOf("last_signal").cell({ ...open, last_activity_at: null }),
+    ).toBe("deals.lastSignalNone");
+  });
+
+  it("draws no dash for a stage whose name has not loaded, since every deal has one", () => {
+    expect(columnOf("stage").cell({ ...open, stage_id: "s-later" })).toBe("");
   });
 });

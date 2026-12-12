@@ -54,6 +54,9 @@ type MediaRef struct {
 	Ordinal int
 	// Name and DeclaredType are the sender's claims. Neither is trusted.
 	Name, DeclaredType string
+	// Kind is the network's word for the file, such as image, audio or
+	// sticker. It only names a file the sender left unnamed.
+	Kind string
 	// Download fetches up to limit bytes for the connection. It returns a
 	// Refusal for a failure repeating cannot cure and any other error for one
 	// that may pass.
@@ -81,8 +84,9 @@ func downloadContext(ctx context.Context) (context.Context, context.CancelFunc) 
 
 // attach downloads each file of the message into its Parts and tallies what was
 // not kept into its PartDrops. A failure that may pass is returned, except on the
-// job's last attempt, where the file is dropped so the message still files.
-func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttempt bool, msg *connector.ChatMessage) error {
+// job's last attempt, where the file is dropped so the message still files. An
+// unnamed file is named by its send time in zone.
+func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttempt bool, zone *time.Location, msg *connector.ChatMessage) error {
 	if len(refs) == 0 {
 		return nil
 	}
@@ -113,7 +117,7 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 			sniffed := extension.SniffContentType(body)
 			msg.Parts = append(msg.Parts, connector.Part{
 				Ordinal:      ref.Ordinal,
-				Filename:     extension.SafeFilename(ref.Name, ref.Ordinal),
+				Filename:     partName(ref, sniffed, msg.OccurredAt, zone, i+1),
 				ContentType:  sniffed,
 				DeclaredType: extension.DeclaredTypeDisagreement(ref.DeclaredType, sniffed),
 				Body:         body,

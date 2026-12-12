@@ -309,6 +309,7 @@ function NotDelivered({
   delivery,
 }: Readonly<{ delivery: EmailPresentation["summary"]["delivery"] }>) {
   const t = useT();
+  if (delivery?.reason_code === "sent_by_hand") return null;
   if (delivery?.state !== "parked" && delivery?.state !== "bounced") {
     return null;
   }

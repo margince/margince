@@ -325,6 +325,7 @@ var sharedEventTypes = gatekit.Waive(map[string]string{
 	"ai_task.state_changed <- internal/compose/companyscan": "an account scan announces its own transitions from the row that carries the read; source=account_scan keys its occurrences on the row id, so one reader's read of one account is one line that moves from queued to settled",
 
 	"deal.updated <- internal/modules/deals":          "the record's own module",
+	"activity.updated <- internal/modules/comms":      "delivery transitions change the mail presentation; comms owns the delivery row and emits only the delivery_changed bit so activity readers refresh it",
 	"activity.updated <- internal/modules/activities": "the record's own module",
 
 	// Structure 2 — a relationship emits its ANCHOR's event.

@@ -321,7 +321,7 @@ describe("a board card's company", () => {
     expect(columns[0].deals[0].company).toBe("");
   });
 
-  it("names a company it has a mark for, and carries the mark", () => {
+  it("names a company it has a mark for", () => {
     const columns = buildColumns(
       stages,
       [deal({ company_id: "o1" })],
@@ -329,8 +329,21 @@ describe("a board card's company", () => {
       named,
     );
     expect(columns[0].deals[0].company).toBe("Acme Corp");
-    expect(columns[0].deals[0].companyLogoUrl).toBe("/acme.png");
     expect(columns[0].deals[0].companyWithheld).toBeFalsy();
+  });
+
+  it("carries a withheld amount as withheld, so the card masks it", () => {
+    const columns = buildColumns(
+      stages,
+      [deal({ amount_minor: null, masked_fields: ["amount_minor"] })],
+      new Map(),
+      named,
+    );
+    expect(columns[0].deals[0].valueWithheld).toBe(true);
+    expect(
+      buildColumns(stages, [deal({})], new Map(), named)[0].deals[0]
+        .valueWithheld,
+    ).toBe(false);
   });
 
   // The one reading a blank company row is allowed to have.
@@ -606,7 +619,7 @@ describe("the deals table's company columns", () => {
     );
   });
 
-  it("leaves the cell empty only when the deal names no company", async () => {
+  it("draws a dash only when the deal names no company", async () => {
     vi.stubGlobal("fetch", stubBackend({ deals: [deal({})] }));
     await toTable();
 
@@ -614,7 +627,7 @@ describe("the deals table's company columns", () => {
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
     );
     const cell = cellUnder("Company", "Fleet retrofit");
-    expect(cell.textContent).toBe("");
+    expect(cell.textContent).toBe("—");
     expect(within(cell).queryByRole("img", { name: MASK })).toBeNull();
   });
 

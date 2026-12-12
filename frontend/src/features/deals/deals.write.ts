@@ -49,11 +49,12 @@ export function dealEditRecord(
     partner_attribution: deal.partner_attribution ?? "",
     // Empty while the deal follows its stage: the field holds only a
     // probability somebody set on the deal.
-    win_probability:
-      deal.win_probability_source && deal.win_probability_source !== "stage"
-        ? String(deal.win_probability ?? "")
-        : "",
+    win_probability: editedWinProbability(deal),
     expected_close_date: deal.expected_close_date ?? "",
+    work_starts_on: deal.work_starts_on ?? "",
+    billing_months: "",
+    billing_model: "",
+    confirmed_billing_total_minor: "",
     wait_until: deal.wait_until ?? "",
     project_id: deal.project_id ?? "",
     description: deal.description ?? "",
@@ -61,6 +62,12 @@ export function dealEditRecord(
     priority: deal.priority ?? "",
     acquisition_source: deal.acquisition_source ?? "",
   };
+}
+
+function editedWinProbability(deal: Deal): string {
+  return deal.win_probability_source && deal.win_probability_source !== "stage"
+    ? String(deal.win_probability ?? "")
+    : "";
 }
 
 // The edit form's values are typed `unknown` per key; the project resolver
@@ -218,6 +225,30 @@ export function mapDealUpdate(
     "expected_close_date",
     () => str(values.expected_close_date) || null,
   );
+  onMove(
+    "work_starts_on",
+    "work_starts_on",
+    () => str(values.work_starts_on) || null,
+  );
+  const billingModel = str(values.billing_model);
+  const billingMonths = Number(str(values.billing_months));
+  if (
+    (moved("billing_months") || moved("billing_model")) &&
+    (billingModel === "one_time" || billingModel === "recurring") &&
+    Number.isInteger(billingMonths) &&
+    billingMonths >= 1 &&
+    billingMonths <= 1200
+  ) {
+    patch.billing_months = billingMonths;
+    patch.billing_model = billingModel;
+    const confirmed = str(values.confirmed_billing_total_minor);
+    if (
+      confirmed !== "" &&
+      Number.isSafeInteger(Number(confirmed)) &&
+      Number(confirmed) >= 0
+    )
+      patch.confirmed_billing_total_minor = Number(confirmed);
+  }
   onMove("wait_until", "wait_until", () => str(values.wait_until) || null);
   // Resolved by the screen before mapping: the "new project" answer has
   // already become an id by the time the patch is built.

@@ -3,20 +3,13 @@
 
 import { Mail, Send } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
-import {
-  type ActivityMoment,
-  activityAge,
-  activityAgo,
-} from "../format/activitywhen";
-import {
-  formatDayMonthNearYear,
-  formatMoneyWhole,
-  MONEY_ABSENT,
-} from "../format/format";
-import { formatMoneyOrWord } from "../format/moneyword";
+import { type ActivityMoment, activityAgo } from "../format/activitywhen";
+import { formatDaysShort } from "../format/format";
+import { listDayNear, listMoney } from "../format/listformat";
 import { type Locale, useLocale, useT } from "../i18n";
+import { type DealSignal, dealSignal } from "../lib/dealsignal";
 import { AppLink } from "./applink";
-import { Avatar, Badge } from "./atoms";
+import { Badge } from "./atoms";
 import { DealCardClose } from "./dealcardclose";
 import { DealCardContact } from "./dealcardcontact";
 import { DealOwner, handOnTo } from "./dealowner";
@@ -66,8 +59,8 @@ export type DealCardHooks = Readonly<{
  * Withheld is the MASK — the same `FieldGuard` control the deals table's
  * company cell draws, so one refusal has one spelling wherever it is read. A
  * name that could not be read says so, in the same words the shared reference
- * resolver uses for its own failed read. A named company shows its name, and
- * its mark leads the head. A deal with no company draws nothing.
+ * resolver uses for its own failed read. A named company shows its name, as a
+ * caption under the deal's. A deal with no company draws nothing.
  */
 function DealCardCompany({
   deal,
@@ -156,7 +149,7 @@ export function DealMailChip({
   const t = useT();
   const { locale } = useLocale();
   const shortDay = (at: string, dayLocale: Locale, zone: string) =>
-    formatDayMonthNearYear(at, dayLocale, zone, new Date(mail.measuredAt));
+    listDayNear(at, dayLocale, zone, new Date(mail.measuredAt));
   // A Chip: one fact about the record, its glyph naming the kind. It is dense
   // to sit at the badges' geometry, like the pill a company's domain is.
   const Glyph = mail.direction === "outbound" ? Send : Mail;
@@ -187,9 +180,25 @@ export function DealMailChip({
 }
 
 /**
- * What is wrong with the deal, and when mail last moved: one line under the
- * figure, drawn only when there is something to say. A healthy deal nobody
- * has mailed about draws no line at all.
+ * What the deal warns about, as one warning Badge in words. The deals table's
+ * Last signal cell draws the same one, so a row and its card cannot disagree.
+ */
+export function DealSignalBadge({ signal }: Readonly<{ signal: DealSignal }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const age = formatDaysShort(signal.days, locale);
+  return (
+    <Badge job="status" tone="warning">
+      {t(signal.kind === "stalled" ? "deal.stalledIdle" : "deal.overdueBy", {
+        age,
+      })}
+    </Badge>
+  );
+}
+
+/**
+ * Who else is on the deal and when mail last moved: one line under the
+ * figure, drawn only when there is something to say.
  */
 function DealCardFlags({
   zone,
@@ -201,30 +210,11 @@ function DealCardFlags({
   mailAside?: (deal: BoardDeal) => ReactNode;
 }>) {
   const t = useT();
-  const { locale } = useLocale();
-  if (!deal.stalled && !deal.lastEmail && !deal.singleThreaded) {
+  if (!deal.lastEmail && !deal.singleThreaded) {
     return null;
   }
   return (
     <span className="deal-flags-line">
-      {deal.stalled && (
-        <span className="deal-stall">
-          <Badge tone="warning">{t("deal.stalledBadge")}</Badge>
-          {/* How long it has sat is the size of the stall, and only then: on
-              a healthy card the number is a fact nobody acts on. */}
-          <span className="deal-age">
-            {activityAge(
-              {
-                at: deal.idleSince,
-                precision: deal.idleSincePrecision ?? "instant",
-              },
-              deal.measuredAt,
-              locale,
-              zone,
-            )}
-          </span>
-        </span>
-      )}
       {deal.singleThreaded && (
         <Badge tone="danger">{t("deal.singleThreaded")}</Badge>
       )}
@@ -241,10 +231,9 @@ function DealCardFlags({
 }
 
 /**
- * Who the deal is with, as the card's title: the company's mark and name, and
- * the deal's own name under it. The deal's name is the stretched link, so the
- * whole card still opens the deal. Without a company the deal's name is the
- * title alone.
+ * The deal's name as the card's title, cut to two lines, and the company it is
+ * with as a caption under it. The name is the stretched link, so the whole
+ * card opens the deal.
  */
 function DealCardTitle({
   deal,
@@ -262,28 +251,14 @@ function DealCardTitle({
   onOpen?: (deal: BoardDeal, event: React.MouseEvent) => void;
   nameTip: ReturnType<typeof useTruncationTooltipAround<HTMLAnchorElement>>;
 }>) {
-  const named = Boolean(
-    deal.company || deal.companyWithheld || deal.companyUnreadable,
-  );
   return (
     <>
-      {deal.company && (
-        <Avatar
-          name={deal.company}
-          identity={deal.companyId}
-          kind="company"
-          src={deal.companyLogoUrl}
-        />
-      )}
       <span className="deal-title">
-        {named && <DealCardCompany deal={deal} onOpen={onOpen} />}
         {/* The deal's own door, stretched over the card by CSS. It carries the
             NAME, so the link's accessible name is the deal a reader opens. */}
         <AppLink
           ref={dealLink}
-          className={
-            named ? "deal-name deal-open deal-sub" : "deal-name deal-open"
-          }
+          className="deal-name deal-open"
           href={href}
           // The press handler rides the ANCHOR: the card would also catch the
           // company link's bubbled click and refuse a navigation asked for.
@@ -311,6 +286,7 @@ function DealCardTitle({
             {deal.name}
           </span>
         </AppLink>
+        <DealCardCompany deal={deal} onOpen={onOpen} />
       </span>
       {nameTip}
     </>
@@ -361,6 +337,7 @@ export function DealCard({
   actions,
   standing,
   closed,
+  showOwner = true,
 }: Readonly<{
   deal: BoardDeal;
   /** The record calendar for close dates and ages, shared with the timeline. */
@@ -384,12 +361,15 @@ export function DealCard({
   standing?: ReactNode;
   /** A closed deal's day, worded; null when no day was recorded. */
   closed?: string | null;
+  /** False where every card around this one has the same owner. */
+  showOwner?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const nameTip = useTruncationTooltipAround<HTMLAnchorElement>(deal.name);
   const dealLink = nameTip.ref;
   const menu = deal.staged ? undefined : actions?.menu;
+  const signal = dealSignal(deal, deal.measuredAt, zone);
   // No `stalled` class: the warning Badge says it in words, and an edge stripe
   // saying the same thing is one statement drawn twice.
   const classes = [
@@ -419,7 +399,9 @@ export function DealCard({
           onOpen={onOpen}
           nameTip={nameTip}
         />
-        {deal.owner && <DealOwner owner={deal.owner} dealLink={dealLink} />}
+        {showOwner && deal.owner && (
+          <DealOwner owner={deal.owner} dealLink={dealLink} />
+        )}
         {menu !== undefined && (
           <span className="deal-actions">
             <OverflowMenu
@@ -437,12 +419,10 @@ export function DealCard({
             band sums the stage in the same form. */}
         <span className="deal-worth">
           <span className="deal-value">
-            {formatMoneyOrWord(
-              deal.valueMinor,
-              deal.currency,
-              locale,
-              MONEY_ABSENT,
-              formatMoneyWhole,
+            {deal.valueWithheld ? (
+              <FieldGuard mode="masked" />
+            ) : (
+              listMoney(deal.valueMinor, deal.currency, locale)
             )}
           </span>
           {deal.probabilityPct != null && (
@@ -453,7 +433,16 @@ export function DealCard({
             />
           )}
         </span>
-        <DealCardClose deal={deal} closed={closed} zone={zone} />
+        {signal ? (
+          <DealSignalBadge signal={signal} />
+        ) : (
+          <DealCardClose
+            deal={deal}
+            closed={closed}
+            zone={zone}
+            dealLink={dealLink}
+          />
+        )}
       </span>
       {standing != null && <span className="deal-standing">{standing}</span>}
       <DealCardFlags zone={zone} deal={deal} mailAside={mailAside} />

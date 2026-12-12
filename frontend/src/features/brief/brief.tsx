@@ -13,7 +13,6 @@ import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { greetingNameOf } from "../../format/greetingname";
-import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
@@ -76,7 +75,6 @@ import "./brief.css";
 
 export function BriefScreen() {
   const t = useT();
-  const nowMs = useNow(60_000);
   const me = useMe();
   const [params, setParams] = useUrlParams();
   const query = useHomeDay(Boolean(params.get(FOCUS_PARAM)));
@@ -113,7 +111,6 @@ export function BriefScreen() {
       }
       week={address.team ? undefined : review.data}
       firstName={firstName}
-      now={new Date(nowMs)}
       briefedAt={morning ? brief.data?.generated_at : undefined}
       controls={morning ? undefined : dials}
       titleAside={morning || address.team ? undefined : <WeekStepper />}
@@ -131,7 +128,6 @@ export function BriefScreen() {
           <div className="hz-head">
             <GlanceFactsLine
               view={address.view}
-              now={new Date(nowMs)}
               week={undefined}
               day={day}
               briefedAt={brief.data?.generated_at}

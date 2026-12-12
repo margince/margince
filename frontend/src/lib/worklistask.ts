@@ -14,6 +14,7 @@ import type { WorklistItem } from "./worklisttypes";
 // A Record over the contract's source union, so a source the server adds fails
 // the build here until it has a sentence.
 const ASK_BY_SOURCE: Readonly<Record<WorklistItem["source"], MessageKey>> = {
+  recipient_suggestion: "worklist.ask.recipient_suggestion",
   approval: "worklist.ask.approval",
   dedupe_candidate: "worklist.ask.dedupe_candidate",
   contact_case: "worklist.ask.contact_case",

@@ -32,12 +32,13 @@ func NewWorker[T IngestJob](pool *pgxpool.Pool, sink connector.Sink, actor princ
 	if client == nil {
 		client = zalo.NewClient(nil, "", "")
 	}
-	d := decoder{client: client, token: capture.ChatCredentials{Pool: pool, Vault: vault}.ZaloAccessToken}
+	d := decoder{client: client, log: log, token: capture.ChatCredentials{Pool: pool, Vault: vault}.ZaloAccessToken}
 	return &chatedge.Worker[T]{Name: "zalo_oa_ingest", Pool: pool, Sink: sink, Actor: actor, Log: log, Decode: d.decode}
 }
 
 type decoder struct {
 	client *zalo.Client
+	log    *slog.Logger
 	token  func(ctx context.Context, connection ids.UUID) (string, error)
 }
 
@@ -90,10 +91,16 @@ func (d decoder) refs(msg *zalo.Message) []chatedge.MediaRef {
 			continue
 		}
 		refs = append(refs, chatedge.MediaRef{
-			Ordinal: i + 1, Name: a.Name,
+			Ordinal: i + 1, Name: a.Name, Kind: a.Type,
 			Download: func(ctx context.Context, _ ids.UUID, limit int64) ([]byte, error) {
 				data, err := d.client.Download(ctx, a, limit)
-				return data, refusal(err)
+				err = refusal(err)
+				// The worker counts a dropped file by reason only; the cause names
+				// the refused host, so a host missing from the list shows here.
+				if dropped := new(*chatedge.Refusal); errors.As(err, dropped) {
+					d.log.WarnContext(ctx, "zalo_oa_ingest: a message's file was not kept", "error", err)
+				}
+				return data, err
 			},
 		})
 	}

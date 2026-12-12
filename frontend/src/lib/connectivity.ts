@@ -67,7 +67,7 @@ const subscribers = new Set<() => void>();
 // is, to the reader, a page that never loads.
 let watchers = 0;
 
-function deviceOnline(): boolean {
+export function deviceOnline(): boolean {
   return typeof navigator === "undefined" || navigator.onLine !== false;
 }
 

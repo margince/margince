@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { userEvent, waitFor, within } from "storybook/test";
 import type { Locale } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { listsMe } from "../../testing/lists.fixtures";
@@ -61,7 +61,16 @@ function Column({
         })
       : () => jsonResponse(meFixture({ allow: { deal: ["read"] } })),
     "GET /records/deal/d1/lists": () =>
-      jsonResponse({ data: [{ id: "s-1", name: "Launch references" }] }),
+      jsonResponse({
+        data: [
+          {
+            id: "s-1",
+            name: "Launch references",
+            entity_type: "deal",
+            list_type: "static",
+          },
+        ],
+      }),
   });
   return (
     <StoryProviders locale={locale}>
@@ -86,13 +95,8 @@ export const Lists: Story = {
   name: "Lists, with Add to Shortlist",
   render: () => <Column locale="en" listsOn />,
   play: async ({ canvasElement }) => {
-    // state: the lists arrive from the stubbed read
-    const lists = within(
-      await within(canvasElement).findByRole("region", { name: "Lists" }),
-    );
-    await lists.findByRole("button", {
-      name: englishCopy["lists.addToShortlist"],
-    });
+    // state: the lists arrive from the caller's record read
+    await within(canvasElement).findByText("Launch references");
   },
 };
 
@@ -179,9 +183,9 @@ export const EditValue: Story = {
   play: async ({ canvasElement }) => {
     // state: the dialog opens on a press once the reader's grants arrive
     await userEvent.click(
-      await within(canvasElement).findByRole("button", { name: "Edit Value" }),
+      await within(canvasElement).findByRole("button", { name: "Edit About" }),
     );
-    await within(document.body).findByRole("dialog", { name: "Value" });
+    await within(document.body).findByRole("dialog", { name: "About" });
   },
 };
 
@@ -192,9 +196,18 @@ export const TagsFlow: Story = {
   play: async ({ canvasElement }) => {
     // state: each dialog opens on a press
     const body = within(document.body);
+    const details = await waitFor(() => {
+      const summary = canvasElement.querySelector<HTMLElement>(
+        ".recorddetails-disclosure > summary",
+      );
+      if (!summary) throw new Error("The details toggle has not arrived.");
+      return summary;
+    });
+    if (details?.getAttribute("aria-expanded") === "false")
+      await userEvent.click(details);
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit Registration",
+        name: "Edit More details",
       }),
     );
     await userEvent.click(
@@ -218,30 +231,19 @@ export const ProbabilityReasonDark: Story = {
   globals: { theme: "dark" },
 };
 
-/** An open deal on an archived account: the account card says the account is gone. */
-export const ArchivedAccount: Story = {
+export const ArchivedDeal: Story = {
   render: () => {
     installFetchStub({
       "GET /me": () =>
-        jsonResponse(
-          meFixture({ allow: { deal: ["read"], company: ["read"] } }),
-        ),
-      "GET /companies/c1": () =>
-        jsonResponse({
-          id: "c1",
-          display_name: "Brandt Automotive GmbH",
-          status: "customer",
-          archived_at: "2026-06-10T00:00:00Z",
-        }),
+        jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
     });
     return (
-      <StoryProviders locale="en">
-        <DealAside deal={{ ...deal, company_id: "c1" }} stages={stages} />
+      <StoryProviders>
+        <DealAside
+          deal={{ ...deal, archived_at: "2026-06-10T00:00:00Z" }}
+          stages={stages}
+        />
       </StoryProviders>
     );
-  },
-  play: async ({ canvasElement }) => {
-    // state: the account's archived state arrives from its own async read
-    await within(canvasElement).findByText("Archived");
   },
 };

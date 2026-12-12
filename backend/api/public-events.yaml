@@ -2363,6 +2363,10 @@ components:
         The bounded delta of activity.updated. Each field is carried only when this update touched
         it. The key set is fixed, so it is typed rather than an open map.
       properties:
+        delivery_changed:
+          type: boolean
+          description: Delivery state changed; fetch the activity through its normal content access gate.
+
         meeting_recap_became_ready:
           type: boolean
           description: The stored meeting changed from lacking Held status or usable notes to having both. Consumers recheck current content and access before drafting.
@@ -2450,7 +2454,7 @@ components:
           description: The activity's new completion state (absent when this update did not touch it).
         meeting_status:
           type: string
-          enum: [booked, held, no_show, canceled]
+          enum: [booked, held, no_show, canceled, rescheduled]
           # Named explicitly: `held` generates a constant `Held`, which already
           # exists for another schema's state — and a collision there silently
           # renames THAT enum's constants and breaks modules with no connection
@@ -2460,6 +2464,7 @@ components:
             - MeetingWasHeld
             - MeetingWasNoShow
             - MeetingWasCanceled
+            - MeetingWasRescheduled
           description: >-
             How the meeting went, once somebody recorded it (absent when this
             update did not touch it). Meeting rows only; the update refuses the
@@ -3307,12 +3312,17 @@ components:
       x-version: 1
       description: >-
         Payload for comms.delivery_bounced. The receiving mail system returned
-        a sent message (comms/store.go's RecordBounce). The entity is the sent
+        a sent message (comms/bounce.go's RecordBounce). Or a messaging
+        provider took a chat message and later reported it undelivered
+        (RecordChatUndelivered). The entity is the sent
         message's timeline activity. The kind separates the two facts a
         consumer can act on. A `hard` bounce means the address does not accept
         mail, and retrying sends to nobody. A `soft` bounce is a temporary
         refusal, such as a full mailbox or greylisting, and says nothing
-        lasting about the address.
+        lasting about the address. For a chat message, `hard` means the
+        provider will not deliver to that recipient, such as a number with no
+        account. `soft` is every other failure, one with no stated cause
+        included, so it does not say the failure is temporary.
       required:
         - message_id
         - kind
@@ -3320,13 +3330,15 @@ components:
         message_id:
           type: string
           description: >-
-            The bounced message's own RFC 5322 Message-ID — the identity
-            the delivery report named, and the key the outbound record
-            was matched on.
+            The identity the delivery report named, which the outbound record
+            was matched on. A mail carries its RFC 5322 Message-ID, and a chat
+            message the provider's message id.
         kind:
           type: string
           enum: [hard, soft]
-          description: Whether the refusal is durable (`hard`) or temporary (`soft`).
+          description: >-
+            Whether the refusal is durable (`hard`) or not known to be
+            (`soft`): temporary for mail, any other cause for chat.
         reason:
           type: string
           description: >-

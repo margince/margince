@@ -4,7 +4,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
-import { emptyListAnswer, StoryProviders } from "../../testing/story-utils";
+import {
+  emptyListAnswer,
+  StoryProviders,
+  stubWithSession,
+} from "../../testing/story-utils";
 import { WorklistRow } from "./worklist.row";
 import "./worklist.css";
 
@@ -202,4 +206,35 @@ export const SharedDeliverable: Story = {
 export const CompactSharedDeliverable: Story = {
   ...SharedDeliverable,
   args: { item: SharedDeliverable.args?.item, owner: "", density: "compact" },
+};
+
+export const RecipientsAtAKnownCompany: Story = {
+  render: (args) => {
+    stubWithSession({}, { contact: ["create", "read"], lead: ["create"] });
+    return <WorklistRow {...args} />;
+  },
+  args: {
+    position: 1,
+    owner: "",
+    item: {
+      id: "new-recipients",
+      source: "recipient_suggestion",
+      category: "decisions",
+      level: 3,
+      consequence: "none",
+      occurred_precision: "instant",
+      title: "Turbinenbau recipients",
+      actions: ["decide"],
+      dispositions: ["handled", "snooze"],
+      because: [],
+      source_record: { type: "activity", id: "mail-one" },
+      conversation_suggestions: [
+        {
+          address: "greta@turbinenbau.example",
+          display_name: "Greta Weber",
+          activity_id: "mail-one",
+        },
+      ],
+    },
+  },
 };

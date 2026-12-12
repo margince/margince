@@ -46,7 +46,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	delivered, unfiled := prepared.delivered()
 	postID := prepared.postID()
 	text := chatPostText(record, prepared.text, w.Origin)
-	delivery, err := w.Store.DeliverBot(ctx, chatlinks.BotDeliveryRequest{Link: pending.Link, Key: postID.String(), ContentHash: chatFingerprint(text), AudienceHash: prepared.audience.key, Carried: delivered}, func(sendCtx context.Context) (string, error) {
+	delivery, err := w.Store.DeliverBot(ctx, chatlinks.BotDeliveryRequest{Link: pending.Link, Key: postID.String(), ContentHash: chatFingerprint(text.Markdown()), AudienceHash: prepared.audience.key, Carried: delivered}, func(sendCtx context.Context) (string, error) {
 		// The sources and audience are read once more at the send itself. A
 		// refusal here is known, so the delivery stays free to try again.
 		if err := w.recheckNativeSources(sendCtx, chat, pending.Link, prepared); err != nil {
@@ -76,9 +76,9 @@ func (w *Flusher) rewriteNative(ctx context.Context, chat chatlinks.Chat, link c
 	return w.Store.MarkRewritten(ctx, link.ID, message, prepared.unfiled)
 }
 
-func (w *Flusher) postReviewed(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, text, key, root string) (chatwire.Posted, error) {
+func (w *Flusher) postReviewed(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, text messaging.ChannelText, key, root string) (chatwire.Posted, error) {
 	if _, native := chat.(chatwire.RootReader); !native {
-		return chat.Post(ctx, link.ChannelSlug, text, key, root)
+		return chat.Post(ctx, link.ChannelSlug, text.Markdown(), key, root)
 	}
 	prior, err := w.Store.BotDeliveryFor(ctx, link.ID, key)
 	if err == nil && prior.State == "sent" {
@@ -98,16 +98,16 @@ func (w *Flusher) postReviewed(ctx context.Context, chat chatlinks.Chat, link ch
 	if err != nil {
 		return chatwire.Posted{}, err
 	}
-	delivery, err := w.Store.DeliverBot(ctx, chatlinks.BotDeliveryRequest{Link: link, Key: key, ContentHash: chatFingerprint(text), AudienceHash: audience.key}, func(sendCtx context.Context) (string, error) {
+	delivery, err := w.Store.DeliverBot(ctx, chatlinks.BotDeliveryRequest{Link: link, Key: key, ContentHash: chatFingerprint(text.Markdown()), AudienceHash: audience.key}, func(sendCtx context.Context) (string, error) {
 		posted, err := writer.PostReviewed(sendCtx, link.ChannelSlug, text, key, root, audience.key)
 		return posted.ID, err
 	})
 	return chatwire.Posted{ID: delivery.Message}, err
 }
 
-func (w *Flusher) updateReviewed(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, message, text string) error {
+func (w *Flusher) updateReviewed(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, message string, text messaging.ChannelText) error {
 	if _, native := chat.(chatwire.RootReader); !native {
-		return chat.Update(ctx, link.ChannelSlug, message, text)
+		return chat.Update(ctx, link.ChannelSlug, message, text.Markdown())
 	}
 	writer, ok := chat.(chatwire.ReviewedWriter)
 	if !ok {

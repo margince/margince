@@ -235,7 +235,7 @@ it("opens a meeting on what it asks, with the row's verbs", async () => {
   ).toBeTruthy();
   expect(
     within(details).getByRole("button", {
-      name: en["worklist.verb.meetingAddNotesFor"].replace(
+      name: en["worklist.verb.meetingHeldFor"].replace(
         "{subject}",
         "Discovery call with Turbinenbau",
       ),
@@ -243,10 +243,7 @@ it("opens a meeting on what it asks, with the row's verbs", async () => {
   ).toBeTruthy();
   expect(
     within(details).getByRole("button", {
-      name: en["worklist.verb.meetingCanceledFor"].replace(
-        "{subject}",
-        "Discovery call with Turbinenbau",
-      ),
+      name: en["worklist.verb.meetingCanceled"],
     }),
   ).toBeTruthy();
   // The row's own verbs answer a meeting; the read offers no "Done".

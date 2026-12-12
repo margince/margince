@@ -2,8 +2,7 @@
 <!-- describes: frontend/src/features/deals backend/internal/modules/deals/deal_advance.go backend/internal/modules/deals/lossreason.go backend/internal/modules/deals/pipeline.go backend/internal/modules/deals/stages.go backend/internal/modules/deals/stagemoveverdict.go backend/internal/modules/deals/closedatesweep.go backend/internal/modules/deals/health.go -->
 # The pipeline: how a deal moves
 
-The pipeline in Margince is the ladder of stages every deal moves through. Deals live under **Deals** in the sidebar.
-That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at.
+The pipeline in Margince is the ladder of stages every deal moves through. Deals live under **Deals** in the sidebar. That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at. See [Deal billing](deal-billing.md) for start dates and payment months.
 
 ## Deal tasks
 
@@ -317,11 +316,13 @@ A date Margince set is a guess, marked "provisional close date, not confirmed by
 
 The deals board is one panel, with a line between stages. Each stage column loads 25 deals at a time. Click **Load more** under a column's cards to see more in that column only. Each column header carries the stage name, how many deals are in it and the stage's usual win probability, such as **40% chance**. That is the stage's **Win probability**; each deal can have its own. A Won or Lost stage shows none.
 
-Under the header, a band shows **Open value**: the stage total in full. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). The bar's dark part is the expected share of the open value. On the **Needs attention** tab the band reads **Needs attention** and counts only the stalled deals. A Won stage's band reads **Won**, with a full bar and how many deals it holds. A Lost stage's reads **Lost**, with an empty bar.
+Under the header, a band shows **Open value**: the stage total in whole units. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). On the **Needs attention** tab the band reads **Needs attention** and counts only the stalled deals. A Won or Lost stage's band reads **Won** or **Lost**, with how many deals it holds.
 
-The bar is empty when the stage has no total or the expected amount is unknown. When a deal in the stage is in another currency, a last line gives the date of the exchange rates used. It also says how many deals have no price, when some have none. Point at the stage total, or move to it with Tab, to see what expected means and the rate date. An expected amount that is unknown shows as a line, not an amount.
+When some deals in a stage have no price or no exchange rate, a last line in the band says how many. Every band then has that line, so all the bands line up. When a deal is in another currency, a line under the board gives the rate date, unless a filter holds the totals back. Point at a stage total, or move to it with Tab, to see the rate date. On an open stage it also shows the exact amounts and what expected means. An expected amount that is unknown shows as a line, not an amount.
 
 The totals at the top of each column count every matching deal, the ones not loaded yet too. While the totals are still loading, or if they fail to load, a column shows the count of its loaded cards instead. A column that is still loading shows no count. If a column fails to load, it shows its own error and **Retry**, and the other columns stay as they are. If a later page fails, the cards already loaded stay, an error shows, and **Load more** tries that page again. The **Table** view loads one list.
+
+If every column fails to load, the board says so once, with the reference and **Retry**, and hides the deal count. A link to a stage the pipeline no longer has shows no deals, and the board says that filter cannot be used.
 
 The totals count every deal you may see, which are the deals the board shows as cards. They are held back when the board includes archived deals. They are also held back when you narrow the board by stage, tag, search, team or unassigned deals. A range such as close date or value holds them back too. A tag filter, for example, shows "Loaded deals only. No total while a tag filter is on."
 
@@ -350,31 +351,31 @@ Both show on **Home** and on the deal page with **Undo**. Undo of a reopen close
 
 ## Badges on a deal card
 
-A deal card on the board can carry four badges:
+A deal card on the board can carry five badges:
 
 - **stalled**: nothing for 60 days
+- **overdue**: past its close date and not stalled
 - **archived**
 - **single-threaded**: you know one contact at this company
 - **staged**: the AI suggested something on this deal that nobody has accepted
 
-Today the board shows only **stalled** and **archived**.
+Today the board shows only **stalled**, **overdue** and **archived**.
 
-A deal is single-threaded when you have exchanged messages with only one
-contact at the company. Contacts listed on the deal do not count: a deal can list many of them
-and still be single-threaded.
+A deal is single-threaded when you have exchanged messages with only one contact at the company. Contacts listed on the deal do not count: a deal can list many of them and still be single-threaded.
 
 ## What a deal card shows
 
-A deal card leads with the company's mark and name, with the deal's name under it, then the owner's picture and the **…** menu. Next come the deal's value, its win probability and the close date. A line of flags follows only when something needs you: **stalled** with how long, or **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email.
+A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. A value you may not see shows as dots.
 
-The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
+At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled · 64d idle". Else a deal past its close date shows the days since that date, such as "Overdue 5d". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
+
+A line of flags follows only when something needs you: **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email. The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
 
 The mail on a card says when mail last moved on the deal, and which way. An envelope means a message they sent, and an arrow one you sent. Rest the mouse on it to see the last few subjects without opening the deal. **View all activity** opens the deal's own timeline. It counts the mail everybody in the company can read, the same way the stalled badge does. A message shared only with the humans on it does not move it, so two colleagues always read the same date off the same card.
 
 ## Archiving a deal
 
-Archiving a deal is different from closing it. A closed deal is a finished
-part of your business; an archived deal has left your lists.
+Archiving a deal is different from closing it. A closed deal is a finished part of your business; an archived deal has left your lists.
 
 To archive a deal, open it and choose **More actions** → **Archive deal**, or
 tick several on the list and use **Archive**. A Team lead, Management, Ops or

@@ -78,6 +78,14 @@ describe("a stale build", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it("does not reload while the device is offline, and keeps its one reload", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    expect(reloadForNewBuild(1_000_000)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    online.mockReturnValue(true);
+    expect(reloadForNewBuild(1_010_000)).toBe(true);
+  });
+
   it("reloads when Vite reports a chunk it could not load", () => {
     reloadOnStaleBuild();
     const event = new Event("vite:preloadError", { cancelable: true });

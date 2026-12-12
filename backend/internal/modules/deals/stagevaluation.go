@@ -22,7 +22,7 @@ func (s *Store) stageValuation(ctx context.Context, tx pgx.Tx, in stageHistoryIn
 	if in.Amount == nil || in.Currency == nil {
 		return out, nil
 	}
-	base, err := s.installation.BaseCurrency(ctx, tx)
+	base, err := s.installation.BaseCurrencyApplied(ctx, tx)
 	if err != nil {
 		return out, err
 	}

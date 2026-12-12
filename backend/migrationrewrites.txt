@@ -414,3 +414,7 @@
 1796878053_a_message_sent_anyway_is_not_a_scheduled_message.up.sql | scheduled_send | marks only rows a refusal review points at, so the set is the held refusals, one row per refused message
 1796904867_a_channel_delivery_keeps_its_recipients_account_scope.up.sql | * | adds one column with a constant default and replaces the comms_outbound text-limit triggers; Postgres stores the default in the catalog and rewrites no row
 1796904867_a_channel_delivery_keeps_its_recipients_account_scope.down.sql | * | restores the comms_outbound text-limit triggers and drops one column; it changes no row
+
+1796953712_a_waiting_send_can_be_matched_to_a_hand_sent_copy.down.sql | * | Read-only rollback guard uses SELECT EXISTS and refuses loss of a retained delivery decision; no row changes.
+1796954708_past_meetings_record_all_four_outcomes.down.sql | * | Read-only rollback guard refuses outcomes an older schema cannot retain; only schema changes follow and no row is rewritten.
+1796988271_deal_work_start_can_be_withheld.down.sql | maskable_field | Deletes one fixed catalog key, protected by the mask configuration foreign key; never rewrites deal or policy rows.

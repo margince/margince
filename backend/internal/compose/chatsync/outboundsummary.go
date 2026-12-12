@@ -167,7 +167,7 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 			out.carried = append(out.carried, item.ID)
 			continue
 		}
-		lineBytes := len(line.render(record, w.Origin))
+		lineBytes := len(line.render(record, w.Origin).Markdown())
 		if len(out.text) > 0 {
 			lineBytes++ // newline between items
 		}

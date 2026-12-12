@@ -134,7 +134,7 @@ describe("the schedule panel", () => {
     // Colleagues are on every meeting here, so the row leaves them out.
     const links = within(panel).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "WGWeber GmbH",
+      "WWeber GmbH",
       "AWAnna Weber",
       "BOBen Ortiz",
     ]);

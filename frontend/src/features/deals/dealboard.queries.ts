@@ -21,6 +21,7 @@ import {
   useCloseDay,
 } from "../../lib/deals.queries";
 import { useHealthScope } from "../../lib/healthscope";
+import { LIST_READ_RETRY } from "../../lib/readretry";
 
 type Deal = components["schemas"]["Deal"];
 
@@ -156,6 +157,7 @@ export function stageColumnOptions(
   stageId: string,
 ) {
   return queryOptions({
+    ...LIST_READ_RETRY,
     queryKey: stageColumnKey(readerScope, f, closeDay, stageId),
     queryFn: ({ client, queryKey, signal }) =>
       readStageColumn(

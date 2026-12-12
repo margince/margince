@@ -39,13 +39,9 @@ func setupClosedDealEnv(t *testing.T) closeDayEnv {
 	now := clocktest.Now(t).UTC()
 	// Winning stamps correspondence and starts delivery through seams the
 	// composition injects; neither is under test here.
-	e.store = NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)), Installation{
-		TimezoneApplied:         func(context.Context, pgx.Tx) (string, error) { return "UTC", nil },
-		BaseCurrency:            func(context.Context, pgx.Tx) (string, error) { return "EUR", nil },
-		StampCorrespondence:     func(context.Context, pgx.Tx, ids.DealID, string) error { return nil },
-		StartDeliveryForWonDeal: func(context.Context, pgx.Tx, ids.DealID, string) error { return nil },
-		ContractVisible:         func(context.Context, string, func(any) int) (string, error) { return "FALSE", nil },
-	}).SetClock(func() time.Time { return now })
+	installation := eurInstallation()
+	installation.StartDeliveryForWonDeal = func(context.Context, pgx.Tx, ids.DealID, string) error { return nil }
+	e.store = NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)), installation).SetClock(func() time.Time { return now })
 
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	env := closeDayEnv{configEnv: e, today: today, oldDay: today.AddDate(0, 0, -10), oldTotal: 5000}
@@ -73,7 +69,7 @@ func setupClosedDealEnv(t *testing.T) closeDayEnv {
 	env.deal = ids.From[ids.DealKind](ids.UUID(deal.Id))
 	reason := "imported"
 	if _, err := e.store.AdvanceDeal(e.asDealWriter(), env.deal,
-		AdvanceDealInput{ToStageID: won, WonWithoutContractReason: &reason}); err != nil {
+		AdvanceDealInput{ToStageID: won, WonWithoutContractReason: &reason, closedAt: &now}); err != nil {
 		t.Fatalf("closing the deal: %v", err)
 	}
 	return env

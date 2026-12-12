@@ -3,6 +3,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useId, useLayoutEffect, useState } from "react";
+import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { Button, Card, PendingBody, Skeleton } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -12,7 +13,6 @@ import {
 } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import {
   type Worklist,
   type WorklistItem,
@@ -30,6 +30,14 @@ import "../worklist/worklist.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import { briefMeetingOf } from "../../lib/worklistcopy";
 import "./brief.feed.css";
+
+// The email drawer's code loads the first time a mail is opened.
+const OpenEmailDrawer = lazyWhenAsked(
+  async () => ({
+    default: (await import("../mail/openemaildrawer")).OpenEmailDrawer,
+  }),
+  (props) => Boolean(props.activityId),
+);
 
 export function BriefFeed({
   day,

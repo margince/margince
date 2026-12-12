@@ -33,6 +33,7 @@ type DealLineInput struct {
 	BillingModel   *string
 	IntervalMonths *int
 	IntervalCount  *int
+	BillsInMonth   *int
 }
 
 // DealLineFigures are one line's figures. NetMinor is per billing period for

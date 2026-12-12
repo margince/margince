@@ -6,6 +6,7 @@ import type { Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 
 export const reachNames = {
+  recipient_suggestion: "brief.coverage.source.recipient_suggestion",
   domain_question: "brief.coverage.source.domain_question",
   approval: "brief.coverage.source.approval",
   dedupe_candidate: "brief.coverage.source.dedupe_candidate",

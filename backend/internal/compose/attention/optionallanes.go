@@ -248,6 +248,7 @@ func (s *Service) operationalLanes(
 			into: &out.CaptureHealth, count: &out.Counts.CaptureHealth,
 		},
 		s.bookingLane(ctx, out),
+		s.recipientLane(ctx, out),
 		{
 			name: "domain_questions", bound: s.domainQuestions != nil,
 			read: func() ([]crmcontracts.AttentionItem, error) {

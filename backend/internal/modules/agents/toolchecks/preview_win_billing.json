@@ -1,0 +1,9 @@
+{
+  "verb": "preview_win_billing",
+  "checks": [
+    "deal.read"
+  ],
+  "takes": [
+    "deal"
+  ]
+}

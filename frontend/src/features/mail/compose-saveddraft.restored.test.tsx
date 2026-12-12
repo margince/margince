@@ -160,3 +160,19 @@ it("puts back the deal a draft was about, and leaves the engine to answer at Sen
     ),
   ).toBeTruthy();
 });
+
+it("restores a chosen time as an unscheduled draft", async () => {
+  const sent = stubRoutes({
+    "GET /mail-drafts": () =>
+      jsonResponse({
+        ...SAVED,
+        scheduled_at: "2026-11-20T09:00:00Z",
+        scheduled_tz: "Europe/Berlin",
+      }),
+  });
+  render(composer(vi.fn()));
+  await screen.findByText(englishCopy["compose.savedDraftRestored"]);
+  expect(await screen.findByText(/^Not scheduled\. Chosen time:/)).toBeTruthy();
+  expect(screen.queryByText(/^Sends /)).toBeNull();
+  expect(sent.filter((call) => call.key === "POST /emails")).toHaveLength(0);
+});

@@ -246,7 +246,7 @@ describe("the New deal currency", () => {
     const user = userEvent.setup();
     const dialog = within(await screen.findByRole("dialog"));
     await user.type(dialog.getByLabelText("Deal name *"), "Fjord rollout");
-    await user.type(dialog.getByLabelText("Value"), "480");
+    await user.type(dialog.getByLabelText(englishCopy["deals.amount"]), "480");
     await user.click(dialog.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({ currency: "NOK", amount_minor: 48_000 });
@@ -263,7 +263,12 @@ describe("a New deal amount typed in German", () => {
     const user = userEvent.setup();
     const dialog = within(await screen.findByRole("dialog"));
     await user.type(await dialog.findByLabelText(/^Deal-Name/), "Fjord");
-    await user.type(dialog.getByRole("textbox", { name: /^Wert/ }), amount);
+    await user.type(
+      dialog.getByRole("textbox", {
+        name: /^Unser Umsatz über die gesamte Vertragslaufzeit/,
+      }),
+      amount,
+    );
     await user.click(dialog.getByRole("button", { name: "Erstellen" }));
     return { posted, dialog };
   }

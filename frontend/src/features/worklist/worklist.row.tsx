@@ -41,9 +41,9 @@ import {
   useRowPutDown,
 } from "./worklist.dispositions";
 import { PromiseEmailLine, WaitingEmailLine } from "./worklist.emailtitle";
+import { lastTouch } from "./worklist.lasttouch";
 import { hostText } from "./worklist.meetingparties";
 import { useRowSource } from "./worklist.noticesource";
-import { lastTouch } from "./worklist.pane";
 import { isPinned } from "./worklist.pinmark";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 import { noticeDetail, sharedResponsibility } from "./worklist.reader";

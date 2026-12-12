@@ -159,6 +159,10 @@ func (stubs) GetReplyRecipient(w nethttp.ResponseWriter, r *nethttp.Request, id 
 	httperr.NotImplemented(w, r, "GetReplyRecipient")
 }
 
+func (stubs) RetryHandSentDelivery(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RetryHandSentDelivery")
+}
+
 func (stubs) SendEmail(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.SendEmailParams) {
 	httperr.NotImplemented(w, r, "SendEmail")
 }
@@ -2451,6 +2455,10 @@ func (stubs) GetDealViability(w nethttp.ResponseWriter, r *nethttp.Request, id c
 	httperr.NotImplemented(w, r, "GetDealViability")
 }
 
+func (stubs) PreviewWinBilling(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.PreviewWinBillingParams) {
+	httperr.NotImplemented(w, r, "PreviewWinBilling")
+}
+
 func (stubs) GetDealWinEvidence(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "GetDealWinEvidence")
 }
@@ -2705,6 +2713,10 @@ func (stubs) GetForecastFocus(w nethttp.ResponseWriter, r *nethttp.Request, para
 
 func (stubs) GetForecastMovement(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetForecastMovementParams) {
 	httperr.NotImplemented(w, r, "GetForecastMovement")
+}
+
+func (stubs) GetRevenueByMonth(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetRevenueByMonthParams) {
+	httperr.NotImplemented(w, r, "GetRevenueByMonth")
 }
 
 func (stubs) OpenForecastShare(w nethttp.ResponseWriter, r *nethttp.Request, token string) {

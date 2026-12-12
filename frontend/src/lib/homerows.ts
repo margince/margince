@@ -16,14 +16,21 @@ type WorklistFocus = components["schemas"]["WorklistFocus"];
 /** A row by its identity: the lanes mint ids independently, so both parts count. */
 export type HomeRow = Readonly<{ source: string; id: string }>;
 
-function without(rows: readonly HomeRow[]) {
+/**
+ * A Worklist page without the rows. Focus loses their counts too. A cached
+ * page of another shape under the same prefix ("Done for you") passes as is.
+ */
+export function withoutRows(rows: readonly HomeRow[]) {
   const leaves = (item: WorklistItem) =>
     rows.some((row) => row.id === item.id && row.source === item.source);
-  return (page: Worklist): Worklist => ({
-    ...page,
-    queue: page.queue.filter((item) => !leaves(item)),
-    ...(page.focus ? { focus: focusWithout(page.focus, leaves) } : {}),
-  });
+  return (page: Worklist): Worklist =>
+    !Array.isArray(page.queue)
+      ? page
+      : {
+          ...page,
+          queue: page.queue.filter((item) => !leaves(item)),
+          ...(page.focus ? { focus: focusWithout(page.focus, leaves) } : {}),
+        };
 }
 
 /**
@@ -69,7 +76,7 @@ export async function hideHomeRows(
   await client.cancelQueries({ queryKey, exact: true });
   const data = found?.state.data;
   if (found && data && cache.get(found.queryHash) === found) {
-    const drop = without(rows);
+    const drop = withoutRows(rows);
     client.setQueryData<InfiniteData<Worklist>>(queryKey, {
       ...data,
       pages: data.pages.map((page, at) =>

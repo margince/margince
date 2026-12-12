@@ -11,6 +11,7 @@ import {
 } from "../../testing/customerpayments.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { CustomerPaymentsCard } from "./brief.payments";
+import { PAYMENTS_AWAY_MS } from "./brief.payments.queries";
 
 const allowed = meFixture({ allow: { company: ["read"], finance: ["read"] } });
 
@@ -351,7 +352,7 @@ it("discards earlier invoice pages when the readable account set changes", async
   expect(screen.getByText(/500.00.*overdue/)).toBeTruthy();
 });
 
-it("starts with one fresh page on focus instead of replaying the whole ledger", async () => {
+it("starts with one fresh page after a long absence instead of replaying the whole ledger", async () => {
   let requests = 0;
   stubApi({
     "GET /me": () => jsonResponse(allowed),
@@ -372,8 +373,17 @@ it("starts with one fresh page on focus instead of replaying the whole ledger", 
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(requests).toBe(2);
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
   focusManager.setFocused(false);
+  clock.mockReturnValue(now + 60_000);
   focusManager.setFocused(true);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(requests).toBe(2);
+  focusManager.setFocused(false);
+  clock.mockReturnValue(now + 60_000 + PAYMENTS_AWAY_MS + 1);
+  focusManager.setFocused(true);
+  clock.mockRestore();
   await waitFor(() => expect(requests).toBe(3));
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(requests).toBe(3);

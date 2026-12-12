@@ -22,7 +22,7 @@ func body(b []byte, err error) MediaRef {
 func TestRejectedCredentialsKeepMediaForRecoveryEvenOnTheLastAttempt(t *testing.T) {
 	for _, lastAttempt := range []bool{false, true} {
 		var message connector.ChatMessage
-		err := attach(context.Background(), ids.NewV7(), []MediaRef{body(nil, connector.ErrAuthRejected)}, lastAttempt, &message)
+		err := attach(context.Background(), ids.NewV7(), []MediaRef{body(nil, connector.ErrAuthRejected)}, lastAttempt, time.UTC, &message)
 		if !errors.Is(err, connector.ErrAuthRejected) || len(message.Parts) != 0 || len(message.PartDrops) != 0 {
 			t.Fatalf("last attempt %v: error=%v parts=%v drops=%v", lastAttempt, err, message.Parts, message.PartDrops)
 		}
@@ -54,7 +54,7 @@ func TestAttachTurnsDownloadsIntoPartsAndDropsByReason(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			var msg connector.ChatMessage
-			err := attach(context.Background(), ids.NewV7(), []MediaRef{tc.ref}, tc.last, &msg)
+			err := attach(context.Background(), ids.NewV7(), []MediaRef{tc.ref}, tc.last, time.UTC, &msg)
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("err = %v, want error %v", err, tc.wantErr)
 			}
@@ -77,7 +77,7 @@ func TestAttachTurnsDownloadsIntoPartsAndDropsByReason(t *testing.T) {
 func TestAMessageWithNoFilesReportsNoDownloads(t *testing.T) {
 	t.Parallel()
 	var msg connector.ChatMessage
-	if err := attach(context.Background(), ids.NewV7(), nil, false, &msg); err != nil || msg.Downloads != nil {
+	if err := attach(context.Background(), ids.NewV7(), nil, false, time.UTC, &msg); err != nil || msg.Downloads != nil {
 		t.Errorf("attach of no files = %v with downloads %+v, want nothing to count", err, msg.Downloads)
 	}
 }
@@ -87,7 +87,7 @@ func TestAttachSniffsTheTypeAndKeepsTheClaimOnlyWhereItDiffers(t *testing.T) {
 	ref.DeclaredType = "image/png"
 	ref.Name = "../../evil.png"
 	var msg connector.ChatMessage
-	if err := attach(context.Background(), ids.NewV7(), []MediaRef{ref}, false, &msg); err != nil {
+	if err := attach(context.Background(), ids.NewV7(), []MediaRef{ref}, false, time.UTC, &msg); err != nil {
 		t.Fatal(err)
 	}
 	got := msg.Parts[0]
@@ -103,7 +103,7 @@ func TestAttachKeepsTheFirstFilesAndCountsTheRest(t *testing.T) {
 		refs[i].Ordinal = i + 1
 	}
 	var msg connector.ChatMessage
-	if err := attach(context.Background(), ids.NewV7(), refs, false, &msg); err != nil {
+	if err := attach(context.Background(), ids.NewV7(), refs, false, time.UTC, &msg); err != nil {
 		t.Fatal(err)
 	}
 	if len(msg.Parts) != extension.MaxInboundFiles || len(msg.PartDrops) != 1 || msg.PartDrops[0] != (connector.PartDrop{Reason: DropTooMany, Count: 3}) {
@@ -119,7 +119,7 @@ func TestADownloadThatStallsPastItsBudgetDropsAndLeavesTimeToFile(t *testing.T) 
 		return nil, ctx.Err()
 	}}
 	var msg connector.ChatMessage
-	if err := attach(ctx, ids.NewV7(), []MediaRef{stall}, true, &msg); err != nil {
+	if err := attach(ctx, ids.NewV7(), []MediaRef{stall}, true, time.UTC, &msg); err != nil {
 		t.Fatalf("attach on the last attempt: %v, want the file dropped", err)
 	}
 	if ctx.Err() != nil {
@@ -135,7 +135,7 @@ func TestAChatFilenameCannotNameAPathOrCarryControlCharacters(t *testing.T) {
 		ref := body([]byte("%PDF-1.4 x"), nil)
 		ref.Name = name
 		var msg connector.ChatMessage
-		if err := attach(context.Background(), ids.NewV7(), []MediaRef{ref}, false, &msg); err != nil {
+		if err := attach(context.Background(), ids.NewV7(), []MediaRef{ref}, false, time.UTC, &msg); err != nil {
 			t.Fatal(err)
 		}
 		got := msg.Parts[0].Filename

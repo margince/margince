@@ -290,6 +290,14 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
     }
     expect(within(row).getByText("3")).toBeTruthy();
     expect(within(row).queryByText("0")).toBeNull();
+    // Blank, not the dash: the dash says a count is known to be empty.
+    const column = screen
+      .getAllByRole("columnheader")
+      .findIndex((header) =>
+        header.textContent?.startsWith(englishCopy["company.openDealCount"]),
+      );
+    expect(column).toBeGreaterThan(0);
+    expect(row.querySelectorAll("td")[column]).toHaveTextContent(/^$/);
   });
 });
 
@@ -422,7 +430,12 @@ describe("CompaniesScreen — list dials reach the server (P-14)", () => {
 
   it("reads whole rendered pages at whatever size the reader picked", async () => {
     const user = userEvent.setup();
-    const { urls } = stubFetch(async () => emptyPage());
+    const { urls } = stubFetch(async () =>
+      jsonResponse({
+        data: [company],
+        page: { next_cursor: null, has_more: false },
+      }),
+    );
     render(<CompaniesScreen />);
     // One read carries two rendered pages, so the limit is a multiple of
     // the footer's size. That lets the pager offer page 2 with no wait.
@@ -434,7 +447,9 @@ describe("CompaniesScreen — list dials reach the server (P-14)", () => {
 
     await pickOption(
       user,
-      screen.getByRole("combobox", { name: englishCopy["table.rowsPerPage"] }),
+      await screen.findByRole("combobox", {
+        name: englishCopy["table.rowsPerPage"],
+      }),
       "50 per page",
     );
 
