@@ -115,9 +115,9 @@ const (
 	// Raised by 2 for the Home deals row cases that drive the unexported rows builder.
 	// Raised by 1 for the System health messaging cases, which call the
 	// unexported capture summary.
+	// Raised by 2 for the morning email Home deals cases, which drive the unexported selection and the mail worker.
 	// Raised by 1 for the Home System issues case of a messaging account, which
 	// drives the unexported workspace health wiring.
-	// Raised by 2 for the morning email Home deals cases, which drive the unexported selection and the mail worker.
 	composeRootTestFiles = 1_961
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
@@ -401,9 +401,9 @@ const (
 	// Raised by 51 for the System issues case: a seller keeps their own mailbox issue, only job health sees the rest.
 	// Raised by 60 for the workspace cases: a colleague's and a shared mailbox, and a colleague's booking page.
 	// Raised by 21 for the colleague AI run that reaches job health without its subject.
-	// Raised by 68 for the Home System issues case of a messaging account.
 	// Raised by 64 for the System health messaging cases.
 	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
+	// Raised by 68 for the Home System issues case of a messaging account.
 	composeRootTestLines = 371_892
 )
 
