@@ -25,7 +25,7 @@ func TestWebFormFencesOverOnePoolShareOneSessionBudget(t *testing.T) {
 		t.Fatal("two web form fences draw on two budget registries")
 	}
 
-	budgets := &webFormBudgets{}
+	budgets := &database.PoolSlots{}
 	fence := func(p *pgxpool.Pool) *WebFormFence {
 		return &WebFormFence{db: over(p), budgets: budgets, capacity: func() int { return 1 }}
 	}

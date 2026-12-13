@@ -31,36 +31,65 @@ func WithSessionBudget(ctx context.Context, acquire func(context.Context) (func(
 	return context.WithValue(ctx, sessionBudgetKey{}, sessionBudget(acquire))
 }
 
-// leaseSlots holds one slot channel per pool, sized one below the pool's
-// connections. A lease holder then always finds a connection for the
-// transaction its work opens, however many leases run at once.
-type leaseSlots struct {
+// PoolSlots keeps one slot channel per pool. A channel is sized on first use,
+// because a composition built over an unconnected pool has no configuration to
+// read until a request arrives. A process opens few pools, so none is dropped.
+type PoolSlots struct {
 	mu     sync.Mutex
 	byPool map[*pgxpool.Pool]chan struct{}
 }
 
-var poolLeaseSlots leaseSlots
-
-func (s *leaseSlots) take(ctx context.Context, pool *pgxpool.Pool) (func(), error) {
+// For returns pool's slots, made with size() slots on the first call.
+func (s *PoolSlots) For(pool *pgxpool.Pool, size func() int) chan struct{} {
 	s.mu.Lock()
-	slots, ok := s.byPool[pool]
-	if !ok {
-		if s.byPool == nil {
-			s.byPool = map[*pgxpool.Pool]chan struct{}{}
-		}
-		slots = make(chan struct{}, LeaseSlots(pool.Config().MaxConns))
-		s.byPool[pool] = slots
+	defer s.mu.Unlock()
+	if slots, ok := s.byPool[pool]; ok {
+		return slots
 	}
-	s.mu.Unlock()
+	if s.byPool == nil {
+		s.byPool = map[*pgxpool.Pool]chan struct{}{}
+	}
+	slots := make(chan struct{}, size())
+	s.byPool[pool] = slots
+	return slots
+}
+
+// poolLeaseSlots caps the session leases of each pool at LeaseSlots, so a lease
+// holder always finds a connection for the transaction its work opens. A
+// goroutine that holds a lease must not take a second one from the same pool:
+// with every slot taken it would wait on itself.
+var poolLeaseSlots PoolSlots
+
+type leaseSlotNoWaitKey struct{}
+
+// WithoutLeaseSlotWait makes a lease refuse with ErrSessionBudgetBusy where it
+// would wait for a slot, for a caller that answers busy within its own patience.
+func WithoutLeaseSlotWait(ctx context.Context) context.Context {
+	return context.WithValue(ctx, leaseSlotNoWaitKey{}, true)
+}
+
+func takeLeaseSlot(ctx context.Context, pool *pgxpool.Pool) (func(), error) {
+	slots := poolLeaseSlots.For(pool, func() int { return LeaseSlots(pool.Config().MaxConns) })
+	release := func() { <-slots }
+	if noWait, _ := ctx.Value(leaseSlotNoWaitKey{}).(bool); noWait {
+		select {
+		case slots <- struct{}{}:
+			return release, nil
+		default:
+			return nil, ErrSessionBudgetBusy
+		}
+	}
 	select {
 	case slots <- struct{}{}:
-		return func() { <-slots }, nil
+		return release, nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
 }
 
-// LeaseSlots is how many session leases a pool of connections holds at once.
+// LeaseSlots is how many session leases a pool of connections holds at once:
+// one below its connections, and never none. A one-connection pool, which
+// CheckAPIPoolSize refuses for the api, still serves one lease.
 func LeaseSlots(connections int32) int {
 	return max(1, int(connections)-1)
 }
@@ -90,7 +119,7 @@ func TrySessionLease(ctx context.Context, pool *pgxpool.Pool, key string, log *s
 			return nil, false, err
 		}
 	}
-	slotRelease, err := poolLeaseSlots.take(ctx, pool)
+	slotRelease, err := takeLeaseSlot(ctx, pool)
 	if err != nil {
 		budgetRelease()
 		return nil, false, err

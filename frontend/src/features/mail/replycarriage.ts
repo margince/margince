@@ -41,8 +41,10 @@ export function useReplyCarriage(
   body: string,
   enabled = true,
 ): ReplyCarriage {
-  const carriageFor = useProviderCarriage(enabled);
-  const labelFor = useProviderLabel(enabled);
+  // Mail names no provider, so it reads no directory.
+  const reads = enabled && provider !== undefined;
+  const carriageFor = useProviderCarriage(reads);
+  const labelFor = useProviderLabel(reads);
   const carriage = provider ? carriageFor(provider) : undefined;
   return {
     blocks: carriage ? carriageViolations(carriage, files, body) : [],

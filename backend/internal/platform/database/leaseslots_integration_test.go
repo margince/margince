@@ -53,35 +53,31 @@ func TestASecondLeaseLeavesTheLastConnectionToTheFirstLeasesWork(t *testing.T) {
 	if err != nil || !held {
 		t.Fatalf("first lease: held=%v err=%v", held, err)
 	}
+	// The first lease gave its slot back, so the next one is not kept waiting.
+	next, got, err := database.TrySessionLease(ctx, pool, "next-lease", slog.Default())
+	if err != nil || !got {
+		t.Fatalf("a lease after the first one ended: held=%v err=%v", got, err)
+	}
+	next.Close(ctx)
 }
 
-// Two lease holders that each open a transaction both finish on two
-// connections: the second waits for the first lease's slot.
-func TestTwoConcurrentLeaseHoldersBothFinishOnTwoConnections(t *testing.T) {
+// A caller with its own patience, such as a web form intake, hears busy at once
+// instead of waiting out its request for a slot.
+func TestALeaseWithoutSlotWaitAnswersBusyWhileTheSlotIsTaken(t *testing.T) {
 	t.Parallel()
-	_, db := twoConnectionDB(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	first := make(chan struct{})
-	results := make(chan error, 2)
-	run := func(signal chan struct{}) {
-		held, err := db.WithWorkLease(ctx, "test", ids.NewV7(), slog.Default(), func(owned context.Context) error {
-			if signal != nil {
-				close(signal)
-			}
-			return db.Tx(owned, func(pgx.Tx) error { return nil })
-		})
-		if err == nil && !held {
-			err = errors.New("lease not held")
+	pool, db := twoConnectionDB(t)
+	ctx := context.Background()
+	held, err := db.WithWorkLease(ctx, "test", ids.NewV7(), slog.Default(), func(context.Context) error {
+		second, got, err := database.TrySessionLease(database.WithoutLeaseSlotWait(ctx), pool, "second-lease", slog.Default())
+		if second != nil {
+			second.Close(ctx)
 		}
-		results <- err
-	}
-	go run(first)
-	<-first
-	go run(nil)
-	for range 2 {
-		if err := <-results; err != nil {
-			t.Fatalf("a lease holder did not finish: %v", err)
+		if got || !errors.Is(err, database.ErrSessionBudgetBusy) {
+			t.Fatalf("a lease without slot wait: held=%v err=%v, want busy", got, err)
 		}
+		return nil
+	})
+	if err != nil || !held {
+		t.Fatalf("first lease: held=%v err=%v", held, err)
 	}
 }

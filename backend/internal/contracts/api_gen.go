@@ -57454,8 +57454,9 @@ type HomeDeals struct {
 
 	// System What stopped working, for the System tab of the Worklist drawer. Every reader gets the
 	// capture and booking issues of their own connections and pages. A reader who holds
-	// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes,
-	// colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
+	// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes, the
+	// workspace's messaging accounts that wait for an admin, colleagues' booking pages and AI
+	// runs, and automation failures. `counts.system_issues`
 	// is the length of `issues`.
 	System HomeSystemIssues `json:"system"`
 }
@@ -57690,8 +57691,9 @@ type HomeSystemIssueKind string
 
 // HomeSystemIssues What stopped working, for the System tab of the Worklist drawer. Every reader gets the
 // capture and booking issues of their own connections and pages. A reader who holds
-// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes,
-// colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
+// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes, the
+// workspace's messaging accounts that wait for an admin, colleagues' booking pages and AI
+// runs, and automation failures. `counts.system_issues`
 // is the length of `issues`.
 type HomeSystemIssues struct {
 	// Issues One entry per issue. The reader's own come in the day's order, then colleagues' workspace issues.

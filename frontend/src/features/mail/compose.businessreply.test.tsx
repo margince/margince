@@ -259,4 +259,41 @@ describe("the reason a reply is written", () => {
     );
     expect(screen.queryByText(englishCopy["compose.whyMissing"])).toBeNull();
   });
+  it("lets Send go while the answered message is still being read, so the server decides", async () => {
+    const anchor = heldRead();
+    const posted: string[] = [];
+    stubRoutes({
+      "GET /activities/a-chat": anchor.response,
+      "GET /channel-providers": () => jsonResponse(DIRECTORY),
+      "POST /activities/a-chat/send-message": () => {
+        posted.push("send-message");
+        return jsonResponse({}, 202);
+      },
+    });
+    render(
+      <ChannelReplyAction
+        activityId={CHAT.id}
+        kind="message"
+        channelProvider="whatsapp"
+        entityType="contact"
+        entityId="p-1"
+        contactId="p-1"
+        businessReply={{ anchor_id: CHAT.id }}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Reply" }));
+    await user.type(
+      await screen.findByRole("textbox", {
+        name: englishCopy["compose.body"],
+      }),
+      "Yes, until noon.",
+    );
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["compose.send"] }),
+    );
+
+    await waitFor(() => expect(posted).toEqual(["send-message"]));
+    expect(screen.queryByText(englishCopy["compose.missingWhy"])).toBeNull();
+  });
 });

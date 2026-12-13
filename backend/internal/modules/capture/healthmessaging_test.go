@@ -6,6 +6,10 @@ package capture
 import (
 	"testing"
 	"time"
+
+	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 )
 
 // Each error class an account's seat records counts under the concern whose
@@ -17,17 +21,17 @@ func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 		retained        bool
 		want            string
 	}{
-		{class: string(classAuth), provider: "zalo", want: MessagingTokenRefused},
-		{class: string(classAuth), provider: "telegram_business", want: MessagingTokenRefused},
-		{class: string(classForbidden), provider: "whatsapp", want: MessagingPermissionMissing},
-		{class: string(classForbidden), provider: "whatsapp", retained: true, want: MessagingPermissionMissing},
-		{class: string(classInternal), provider: "whatsapp", want: MessagingFilingFailed},
-		{class: string(classHistoryGone), provider: "zalo", want: MessagingFilingFailed},
-		{class: string(classRateLimited), provider: "whatsapp", want: ""},
-		{class: string(classUnreachable), provider: "zalo", want: ""},
-		{class: string(classRateLimited), provider: "whatsapp", retained: true, want: MessagingFilingFailed},
-		{provider: "whatsapp", retained: true, want: MessagingFilingFailed},
-		{provider: "whatsapp", want: ""},
+		{class: string(classAuth), provider: zalo.Provider, want: MessagingTokenRefused},
+		{class: string(classAuth), provider: telegram.BusinessProvider, want: MessagingTokenRefused},
+		{class: string(classForbidden), provider: whatsapp.Provider, want: MessagingPermissionMissing},
+		{class: string(classForbidden), provider: whatsapp.Provider, retained: true, want: MessagingPermissionMissing},
+		{class: string(classInternal), provider: whatsapp.Provider, want: MessagingFilingFailed},
+		{class: string(classHistoryGone), provider: zalo.Provider, want: MessagingFilingFailed},
+		{class: string(classRateLimited), provider: whatsapp.Provider, want: ""},
+		{class: string(classUnreachable), provider: zalo.Provider, want: ""},
+		{class: string(classRateLimited), provider: whatsapp.Provider, retained: true, want: MessagingFilingFailed},
+		{provider: whatsapp.Provider, retained: true, want: MessagingFilingFailed},
+		{provider: whatsapp.Provider, want: ""},
 	} {
 		account := messagingAccount{Provider: tc.provider, Status: channelStatusConnected, CaptureEnabled: true,
 			RetainedWork: tc.retained, LastPolledAt: staleBefore.Add(time.Minute)}
@@ -45,11 +49,11 @@ func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 func TestAPausedAccountCountsItsRefusedCredentialAndNotItsFailedWork(t *testing.T) {
 	staleBefore := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	auth := string(classAuth)
-	refused := messagingAccount{Provider: "zalo", Status: channelStatusConnected, ErrorClass: &auth, RetainedWork: true}
+	refused := messagingAccount{Provider: zalo.Provider, Status: channelStatusConnected, ErrorClass: &auth, RetainedWork: true}
 	if got := messagingConcernOf(refused, staleBefore); got != MessagingTokenRefused {
 		t.Errorf("paused account with a refused credential: %q, want %q", got, MessagingTokenRefused)
 	}
-	failed := messagingAccount{Provider: "zalo", Status: channelStatusConnected, RetainedWork: true}
+	failed := messagingAccount{Provider: zalo.Provider, Status: channelStatusConnected, RetainedWork: true}
 	if got := messagingConcernOf(failed, staleBefore); got != "" {
 		t.Errorf("paused account with failed work: %q, want none", got)
 	}
@@ -64,7 +68,7 @@ func TestAnAccountsStatusComesBeforeItsSeatsErrorClass(t *testing.T) {
 		channelStatusReauthRequired:  MessagingTokenRefused,
 		channelStatusError:           MessagingStopped,
 	} {
-		account := messagingAccount{Provider: "whatsapp", Status: status, CaptureEnabled: true, ErrorClass: &internal}
+		account := messagingAccount{Provider: whatsapp.Provider, Status: status, CaptureEnabled: true, ErrorClass: &internal}
 		if got := messagingConcernOf(account, staleBefore); got != want {
 			t.Errorf("status %s: %q, want %q", status, got, want)
 		}
@@ -80,7 +84,7 @@ func TestABotsSilenceAndRefusedDeliveriesTakeTheirPlace(t *testing.T) {
 	if got := messagingConcernOf(silent, staleBefore); got != MessagingPollingStopped {
 		t.Errorf("silent bot with failed work: %q, want %q", got, MessagingPollingStopped)
 	}
-	refusing := messagingAccount{Provider: "zalo", Status: channelStatusConnected, CaptureEnabled: true, RefusedDeliveries: 2}
+	refusing := messagingAccount{Provider: zalo.Provider, Status: channelStatusConnected, CaptureEnabled: true, RefusedDeliveries: 2}
 	if got := messagingConcernOf(refusing, staleBefore); got != MessagingDeliveriesRefused {
 		t.Errorf("account refusing deliveries: %q, want %q", got, MessagingDeliveriesRefused)
 	}

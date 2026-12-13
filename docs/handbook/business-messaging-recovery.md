@@ -60,7 +60,7 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 **System health** lists each kind of messaging account problem an admin must fix, with how many accounts have it. An account counts once, under the cause its row shows:
 - **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials. Choose **Replace credentials** on the account's row; **Retry failed events** cannot fix this.
 - **Messaging accounts that stopped receiving messages**: the account stopped, for example because another program reads the Telegram bot.
-- **Messaging accounts missing a permission from the provider**: the provider refused a permission the account needs, such as `whatsapp_business_messaging` for questions to colleagues. Grant it in the provider's app settings.
+- **Messaging accounts missing a permission they need**: the provider, or a role in Margince, refused a permission the account needs. For WhatsApp that is often `whatsapp_business_messaging` for questions to colleagues; grant it in the provider's app settings.
 - **Messaging accounts whose deliveries fail the signature check**: see **Deliveries refused** above.
 - **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries, or a question to a colleague could not be sent. Choose **Retry failed events** on the account's row. A paused account is not counted here, because it offers no retry.
 - **Messaging accounts waiting for an admin’s approval**.

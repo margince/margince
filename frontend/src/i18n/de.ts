@@ -14228,7 +14228,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaWebhookGuide": "Webhook-Anleitung von Meta",
   "connectors.business.metaNavigate":
     "Wähle die App für diese WhatsApp-Nummer. Öffne Use cases, Customize, dann Step 2. Production setup und suche Configure Webhooks. In der älteren Ansicht öffne WhatsApp, dann Configuration, dann Webhook.",
-  "connectors.business.metaPublish": "Die App veröffentlichen",
+  "connectors.business.metaTestNumber": "Wen die Testnummer von Meta erreicht",
   "connectors.business.metaTestNumberHelp":
     "Mit der Testnummer von Meta erreicht eine Nachricht von jedem Handy Margince, eine Antwort nur die Handys auf ihrer Empfängerliste.",
   "connectors.business.metaStepsLabel": "Schritte in Meta",
@@ -14286,7 +14286,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.disconnected": "Getrennt",
   "connectors.business.attention": "Handlung erforderlich",
   "connectors.business.permissionHelp":
-    "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
+    "Eine Berechtigung, die dieses Konto braucht, wurde verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
   "connectors.business.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“. Ersetze widerrufene Zugangsdaten.",
   "connectors.business.processingErrorPaused":
@@ -14598,7 +14598,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.code.messaging_stopped":
     "Nachrichtenkonten, die keine Nachrichten mehr empfangen",
   "health.code.messaging_permission_missing":
-    "Nachrichtenkonten, denen eine Berechtigung des Anbieters fehlt",
+    "Nachrichtenkonten, denen eine nötige Berechtigung fehlt",
   "health.code.messaging_deliveries_refused":
     "Nachrichtenkonten, deren Zustellungen die Signaturprüfung nicht bestehen",
   "health.code.messaging_filing_failed":
@@ -14677,6 +14677,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Telegram hat das Token des Bots abgelehnt, daher kommt von diesem Konto nichts an. Hole es in BotFather mit /token erneut oder erstelle mit /revoke ein neues. Wähle dann beim Bot oben „Token ersetzen“.",
   "connectors.tgbiz.botRival":
     "Ein anderes Programm liest die Nachrichten des Bots, daher kommt von diesem Konto nichts an. Beende es und wähle dann beim Bot oben „Token ersetzen“.",
+  "connectors.tgbiz.permissionRefused":
+    "Eine Aktion für dieses Konto wurde mangels Berechtigung abgelehnt. Der Kontoinhaber prüft die Rechte des Bots in der Chat-Automatisierung von Telegram, danach gibst du die geänderte Verbindung erneut frei.",
   "connectors.tgbiz.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
   "connectors.whatsapp.tokenRefused":

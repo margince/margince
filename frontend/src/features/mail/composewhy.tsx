@@ -42,9 +42,7 @@ export const ComposeWhy = memo(function ComposeWhy({
 }>) {
   const t = useT();
   const asked = needsReason || meeting.on;
-  // Until the answered message is read, nobody knows whether it gives a reason.
-  if (anchorPending && !asked) return null;
-  if (!asksWhy(anchorActivity, asked)) {
+  if (!asksWhy(anchorActivity, asked, anchorPending)) {
     return null;
   }
   const reason = reasonOf(context, meeting.on);

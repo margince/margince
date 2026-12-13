@@ -245,6 +245,34 @@ describe("a business account whose bot stopped", () => {
     expect(progress).not.toContain(en["connectors.business.authError"]);
   });
 
+  it("sends a Telegram Business row's refused permission to Telegram, not to a Retry it hides", () => {
+    const account = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "forbidden",
+    };
+    const progress = businessAccountProgress(account, say, () => "at", {
+      credentialsOnBot: true,
+    });
+    expect(retainsFailedWork(account)).toBe(false);
+    expect(progress).toContain(en["connectors.tgbiz.permissionRefused"]);
+    expect(progress).not.toContain(en["connectors.tgbiz.processingError"]);
+  });
+
+  it("keeps Retry for a Telegram Business row whose refused permission left failed work", () => {
+    const account = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "forbidden",
+      failedEvents: true,
+    };
+    const progress = businessAccountProgress(account, say, () => "at", {
+      credentialsOnBot: true,
+    });
+    expect(retainsFailedWork(account)).toBe(true);
+    expect(progress).toContain(en["connectors.tgbiz.processingError"]);
+  });
+
   it("sends a paused row to Retry only after Resume capture", () => {
     const account = {
       status: "connected",

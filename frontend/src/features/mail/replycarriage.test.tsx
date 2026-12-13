@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useReplyCarriage } from "./replycarriage";
@@ -56,9 +56,11 @@ function carriageOf(
 }
 
 describe("whether a reply offers files", () => {
-  it("offers files on mail without asking the channel directory", () => {
-    const { hook } = carriageOf(false, undefined);
+  it("offers files on mail without asking the channel directory", async () => {
+    const { hook, fetchStub } = carriageOf(false, undefined);
+    await act(async () => undefined);
     expect(hook.result.current.takesFiles).toBe(true);
+    expect(fetchStub).not.toHaveBeenCalled();
   });
 
   it("offers none on a channel reply until the directory names its channel", async () => {

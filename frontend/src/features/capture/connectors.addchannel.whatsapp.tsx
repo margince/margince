@@ -28,7 +28,7 @@ import {
   StepLinks,
   useVerifyTokenReveal,
   WhatsAppFieldsStep,
-  WhatsAppPublishStep,
+  WhatsAppTestNumberStep,
   WhatsAppWebhookSteps,
 } from "./connectors.businesssetup";
 import {
@@ -303,7 +303,7 @@ function WhatsAppWebhook({
           <Checklist>
             {check}
             <WhatsAppFieldsStep />
-            <WhatsAppPublishStep />
+            <WhatsAppTestNumberStep />
           </Checklist>
           <Disclosure summary={t("addChannel.whatsapp.webhookAgain")}>
             {steps}

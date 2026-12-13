@@ -235,7 +235,7 @@ export function ComposeWindow({
     files: attached.files,
     carriageBlocked: carriage.blocks.length > 0,
     sourceBlocked,
-    anchorActivity: thread.anchorActivity,
+    anchor: thread,
     grounding,
     projectId,
     needsDeal: dealChoice.needsChoice,

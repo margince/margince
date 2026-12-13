@@ -14100,7 +14100,7 @@ export const en = {
   "connectors.business.metaWebhookGuide": "Meta’s webhook guide",
   "connectors.business.metaNavigate":
     "Select the app for this WhatsApp number. Open Use cases, Customize, then Step 2. Production setup, and find Configure Webhooks. In the older layout, open WhatsApp, then Configuration, then Webhook.",
-  "connectors.business.metaPublish": "Publish the app",
+  "connectors.business.metaTestNumber": "Who Meta’s test number reaches",
   "connectors.business.metaTestNumberHelp":
     "With Meta’s test number, a message from any phone reaches Margince, and a reply reaches only the phones on its recipient list.",
   "connectors.business.metaStepsLabel": "Steps in Meta",
@@ -14156,7 +14156,7 @@ export const en = {
   "connectors.business.disconnected": "Disconnected",
   "connectors.business.attention": "Needs attention",
   "connectors.business.permissionHelp":
-    "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
+    "A permission this account needs was refused. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
   "connectors.business.processingError":
     "Some chat work failed. Check System health, correct the cause, then choose Retry failed events. Replace credentials if access was revoked.",
   "connectors.business.processingErrorPaused":
@@ -14467,7 +14467,7 @@ export const en = {
   "health.code.messaging_stopped":
     "Messaging accounts that stopped receiving messages",
   "health.code.messaging_permission_missing":
-    "Messaging accounts missing a permission from the provider",
+    "Messaging accounts missing a permission they need",
   "health.code.messaging_deliveries_refused":
     "Messaging accounts whose deliveries fail the signature check",
   "health.code.messaging_filing_failed":
@@ -14541,6 +14541,8 @@ export const en = {
     "Telegram refused the bot’s token, so nothing arrives from this account. In BotFather, get it again with /token or make a new one with /revoke, then choose Replace token on the bot above.",
   "connectors.tgbiz.botRival":
     "Another program reads the bot’s messages, so nothing arrives from this account. Stop it, then choose Replace token on the bot above.",
+  "connectors.tgbiz.permissionRefused":
+    "An action for this account was refused for lack of permission. The account owner checks the bot’s rights in Telegram’s Chat Automation, then you approve the changed link again.",
   "connectors.tgbiz.processingError":
     "Some chat work failed. Check System health, correct the cause, then choose Retry failed events.",
   "connectors.whatsapp.tokenRefused":

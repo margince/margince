@@ -253,6 +253,12 @@ function errorExplanation(
 ): MessageKey {
   if (context.credentialsOnBot && account.lastErrorClass === "auth")
     return "connectors.tgbiz.botTokenRefused";
+  if (
+    context.credentialsOnBot &&
+    account.lastErrorClass === "forbidden" &&
+    account.failedEvents !== true
+  )
+    return "connectors.tgbiz.permissionRefused";
   if (!context.credentialsOnBot && account.lastErrorClass === "forbidden")
     return "connectors.business.permissionHelp";
   if (!context.credentialsOnBot && account.lastErrorClass === "auth") {

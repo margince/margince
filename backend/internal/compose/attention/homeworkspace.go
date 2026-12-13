@@ -5,8 +5,8 @@ package attention
 
 // The workspace part of Home's System issues. A reader with job_health read also
 // sees the connections, booking pages and AI runs of colleagues and shared
-// mailboxes. The reader's own come from the Worklist, so each side names only
-// what the other does not.
+// mailboxes, and the workspace's messaging accounts. The reader's own come from
+// the Worklist, so each side names only what the other does not.
 
 import (
 	"context"
