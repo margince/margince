@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { LocaleProvider } from "../i18n";
+import { LocaleProvider } from "../../i18n";
 import { LeadScoreMark } from "./leadscoremark";
 
 // The three-bar mark for each band of the lead list: Hot, Warm, Cool, and a

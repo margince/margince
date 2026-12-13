@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { LeadAction } from "../../components/homeleadaction";
-import { LeadScoreMark } from "../../components/leadscoremark";
 import { AppLink } from "../../design-system/applink";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -24,6 +22,8 @@ import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useSectionView } from "./home.currency";
 import { HomeRow } from "./home.row";
+import { LeadAction } from "./homeleadaction";
+import { LeadScoreMark } from "./leadscoremark";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 

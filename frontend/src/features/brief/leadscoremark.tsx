@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useT } from "../i18n";
-import { leadBandOf } from "../lib/leadscorebands";
+import { useT } from "../../i18n";
+import { leadBandOf } from "../../lib/leadscorebands";
 import "./leadscoremark.css";
 
 /**

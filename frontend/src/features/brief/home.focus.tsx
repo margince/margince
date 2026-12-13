@@ -4,8 +4,6 @@
 import { ChevronLeft } from "lucide-react";
 import type { components } from "../../api/schema";
 import { DealAction } from "../../components/homedealaction";
-import { LeadAction } from "../../components/homeleadaction";
-import { LeadScoreMark } from "../../components/leadscoremark";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
@@ -33,6 +31,8 @@ import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import type { Commitment, QueueEntry } from "./home.queue";
+import { LeadAction } from "./homeleadaction";
+import { LeadScoreMark } from "./leadscoremark";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 

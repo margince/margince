@@ -4,20 +4,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
-import { api } from "../api/client";
-import { Button } from "../design-system/atoms";
-import { ErrorLine } from "../design-system/errorline";
-import { useT } from "../i18n";
-import { useClaimRecord } from "../lib/claimrecord";
-import { homeDealsKey } from "../lib/homedeals";
-import type { HomeLeadRow } from "../lib/homeleadrow";
-import { labelFor } from "../lib/labelfor";
-import { leadKey } from "../lib/leadkeys";
-import { ACTION_PARAM, CALL_ACTION } from "../lib/leads.address";
-import { problemCodeOf, unwrap } from "../lib/problem";
-import { navigate } from "../lib/router";
-import { useWriteTo } from "../lib/writeto";
-import { useRecordOwnerOptions } from "./assigneepicker";
+import { api } from "../../api/client";
+import { useRecordOwnerOptions } from "../../components/assigneepicker";
+import { Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
+import { useT } from "../../i18n";
+import { useClaimRecord } from "../../lib/claimrecord";
+import { homeDealsKey } from "../../lib/homedeals";
+import type { HomeLeadRow } from "../../lib/homeleadrow";
+import { labelFor } from "../../lib/labelfor";
+import { leadKey } from "../../lib/leadkeys";
+import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
+import { problemCodeOf, unwrap } from "../../lib/problem";
+import { navigate } from "../../lib/router";
+import { useWriteTo } from "../../lib/writeto";
 
 /** Opens the composer filed under the lead, or the lead when nothing hosts one. */
 function useReply(id: string): () => void {

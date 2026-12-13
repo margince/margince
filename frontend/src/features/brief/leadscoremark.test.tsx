@@ -5,7 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { LocaleProvider } from "../i18n";
+import { LocaleProvider } from "../../i18n";
 import { LeadScoreMark } from "./leadscoremark";
 
 function mark(score: number) {
