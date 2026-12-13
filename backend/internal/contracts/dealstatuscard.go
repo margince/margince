@@ -19,7 +19,7 @@ import (
 type DealStatusCard struct {
 	Blocker      *DealStatusCardSection `json:"blocker,omitempty"`
 	Buyer        *DealStatusCardSection `json:"buyer,omitempty"`
-	DealId       openapi_types.UUID     `json:"deal_id"`
+	DealId       openapi_types.UUID     `json:"deal_id"` //nolint:staticcheck // mirrors the generated DealStatusReading, whose field is spelled DealId
 	Evidence     *DealAdviceEvidence    `json:"evidence,omitempty"`
 	GeneratedAt  time.Time              `json:"generated_at"`
 	GeneratedBy  WrittenBy              `json:"generated_by"`

@@ -83,16 +83,7 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			return nil, err
 		}
 	}
-	amount, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "amount_minor", "d", "amount_minor", arg)
-	if err != nil {
-		return nil, err
-	}
-	currency, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "currency", "d", "currency", arg)
-	if err != nil {
-		return nil, err
-	}
-	value, err := auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
-		BaseValueSQL("now()", fmt.Sprintf("$%d", arg(base)), "d"), arg)
+	amount, currency, value, err := homeDealMoneySQL(ctx, tx, base, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -139,4 +130,18 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		out = append(out, d)
 	}
 	return out, rows.Err()
+}
+
+// homeDealMoneySQL gives the amount, currency and base value columns, each
+// masked for a reader whose field grants hide them.
+func homeDealMoneySQL(ctx context.Context, tx pgx.Tx, base string, arg func(any) int) (amount, currency, value string, err error) {
+	if amount, err = auth.MaskedColumnSQL(ctx, tx, maskObject, "amount_minor", "d", "amount_minor", arg); err != nil {
+		return "", "", "", err
+	}
+	if currency, err = auth.MaskedColumnSQL(ctx, tx, maskObject, "currency", "d", "currency", arg); err != nil {
+		return "", "", "", err
+	}
+	value, err = auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
+		BaseValueSQL("now()", fmt.Sprintf("$%d", arg(base)), "d"), arg)
+	return amount, currency, value, err
 }
