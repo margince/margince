@@ -4933,6 +4933,78 @@ func (e BulkVerb) Valid() bool {
 	}
 }
 
+// Defines values for CallOutcomeItemKind.
+const (
+	CallOutcomeItemKindDeal CallOutcomeItemKind = "deal"
+	CallOutcomeItemKindLead CallOutcomeItemKind = "lead"
+)
+
+// Valid indicates whether the value is a known member of the CallOutcomeItemKind enum.
+func (e CallOutcomeItemKind) Valid() bool {
+	switch e {
+	case CallOutcomeItemKindDeal:
+		return true
+	case CallOutcomeItemKindLead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CallOutcomeReceiptOutcome.
+const (
+	CallOutcomeReceiptOutcomeCallBackLater CallOutcomeReceiptOutcome = "call_back_later"
+	CallOutcomeReceiptOutcomeFollowUpSet   CallOutcomeReceiptOutcome = "follow_up_set"
+	CallOutcomeReceiptOutcomeMeetingBooked CallOutcomeReceiptOutcome = "meeting_booked"
+	CallOutcomeReceiptOutcomeNoAnswer      CallOutcomeReceiptOutcome = "no_answer"
+	CallOutcomeReceiptOutcomeNotInterested CallOutcomeReceiptOutcome = "not_interested"
+	CallOutcomeReceiptOutcomeVoicemail     CallOutcomeReceiptOutcome = "voicemail"
+	CallOutcomeReceiptOutcomeWrongPerson   CallOutcomeReceiptOutcome = "wrong_person"
+)
+
+// Valid indicates whether the value is a known member of the CallOutcomeReceiptOutcome enum.
+func (e CallOutcomeReceiptOutcome) Valid() bool {
+	switch e {
+	case CallOutcomeReceiptOutcomeCallBackLater:
+		return true
+	case CallOutcomeReceiptOutcomeFollowUpSet:
+		return true
+	case CallOutcomeReceiptOutcomeMeetingBooked:
+		return true
+	case CallOutcomeReceiptOutcomeNoAnswer:
+		return true
+	case CallOutcomeReceiptOutcomeNotInterested:
+		return true
+	case CallOutcomeReceiptOutcomeVoicemail:
+		return true
+	case CallOutcomeReceiptOutcomeWrongPerson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CallOutcomeResultStatus.
+const (
+	CallOutcomeResultStatusConfirmationNeeded CallOutcomeResultStatus = "confirmation_needed"
+	CallOutcomeResultStatusRecorded           CallOutcomeResultStatus = "recorded"
+	CallOutcomeResultStatusUndone             CallOutcomeResultStatus = "undone"
+)
+
+// Valid indicates whether the value is a known member of the CallOutcomeResultStatus enum.
+func (e CallOutcomeResultStatus) Valid() bool {
+	switch e {
+	case CallOutcomeResultStatusConfirmationNeeded:
+		return true
+	case CallOutcomeResultStatusRecorded:
+		return true
+	case CallOutcomeResultStatusUndone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CaptureAwaitingAddressState.
 const (
 	CaptureAwaitingAddressStateClassifying CaptureAwaitingAddressState = "classifying"
@@ -22276,6 +22348,39 @@ func (e RecordAccessReasonCode) Valid() bool {
 	case RecordAccessReasonCodeWorkspaceVisible:
 		return true
 	case RecordAccessReasonCodeWriteShare:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RecordCallOutcomeRequestOutcome.
+const (
+	RecordCallOutcomeRequestOutcomeCallBackLater RecordCallOutcomeRequestOutcome = "call_back_later"
+	RecordCallOutcomeRequestOutcomeFollowUpSet   RecordCallOutcomeRequestOutcome = "follow_up_set"
+	RecordCallOutcomeRequestOutcomeMeetingBooked RecordCallOutcomeRequestOutcome = "meeting_booked"
+	RecordCallOutcomeRequestOutcomeNoAnswer      RecordCallOutcomeRequestOutcome = "no_answer"
+	RecordCallOutcomeRequestOutcomeNotInterested RecordCallOutcomeRequestOutcome = "not_interested"
+	RecordCallOutcomeRequestOutcomeVoicemail     RecordCallOutcomeRequestOutcome = "voicemail"
+	RecordCallOutcomeRequestOutcomeWrongPerson   RecordCallOutcomeRequestOutcome = "wrong_person"
+)
+
+// Valid indicates whether the value is a known member of the RecordCallOutcomeRequestOutcome enum.
+func (e RecordCallOutcomeRequestOutcome) Valid() bool {
+	switch e {
+	case RecordCallOutcomeRequestOutcomeCallBackLater:
+		return true
+	case RecordCallOutcomeRequestOutcomeFollowUpSet:
+		return true
+	case RecordCallOutcomeRequestOutcomeMeetingBooked:
+		return true
+	case RecordCallOutcomeRequestOutcomeNoAnswer:
+		return true
+	case RecordCallOutcomeRequestOutcomeNotInterested:
+		return true
+	case RecordCallOutcomeRequestOutcomeVoicemail:
+		return true
+	case RecordCallOutcomeRequestOutcomeWrongPerson:
 		return true
 	default:
 		return false
@@ -42457,6 +42562,76 @@ type BuyerRoomView struct {
 
 	// StewardName Whom to contact. Present in every access state, because a paused buyer needs it most.
 	StewardName *string `json:"steward_name,omitempty"`
+}
+
+// CallOutcomeItem The deal or lead a call outcome is about.
+type CallOutcomeItem struct {
+	Id   openapi_types.UUID  `json:"id"`
+	Kind CallOutcomeItemKind `json:"kind"`
+}
+
+// CallOutcomeItemKind defines model for CallOutcomeItem.Kind.
+type CallOutcomeItemKind string
+
+// CallOutcomeReceipt What the outcome changed, kept by the screen so the outcome can be taken back.
+type CallOutcomeReceipt struct {
+	CallId openapi_types.UUID `json:"call_id"`
+
+	// Closed True when the outcome closed the deal or lead.
+	Closed          *bool               `json:"closed,omitempty"`
+	ContactAfterId  *openapi_types.UUID `json:"contact_after_id,omitempty"`
+	ContactBeforeId *openapi_types.UUID `json:"contact_before_id,omitempty"`
+	CreatedTaskId   *openapi_types.UUID `json:"created_task_id,omitempty"`
+
+	// Item The deal or lead a call outcome is about.
+	Item    CallOutcomeItem           `json:"item"`
+	Outcome CallOutcomeReceiptOutcome `json:"outcome"`
+
+	// StageBeforeId The stage a deal left when the outcome closed it.
+	StageBeforeId *openapi_types.UUID   `json:"stage_before_id,omitempty"`
+	TaskAfter     *CallOutcomeTaskState `json:"task_after,omitempty"`
+	TaskBefore    *CallOutcomeTaskState `json:"task_before,omitempty"`
+	TaskId        *openapi_types.UUID   `json:"task_id,omitempty"`
+}
+
+// CallOutcomeReceiptOutcome defines model for CallOutcomeReceipt.Outcome.
+type CallOutcomeReceiptOutcome string
+
+// CallOutcomeResult defines model for CallOutcomeResult.
+type CallOutcomeResult struct {
+	// Attempts Unreached calls counted on the task after this write.
+	Attempts      int `json:"attempts" minimum:"0"`
+	CloseProposal *struct {
+		Reason string `json:"reason"`
+	} `json:"close_proposal,omitempty"`
+
+	// Deal The changed deal as GET /home/deals shows it. Its `rank` is 0, because the place in the day's order is the screen's to keep. Null for a lead.
+	Deal *HomeDealRow `json:"deal,omitempty"`
+
+	// Item The deal or lead a call outcome is about.
+	Item CallOutcomeItem `json:"item"`
+
+	// Lead The lead after the outcome. Null for a deal.
+	Lead               *Lead      `json:"lead,omitempty"`
+	NextAttemptAt      *time.Time `json:"next_attempt_at,omitempty"`
+	NextAttemptHasTime *bool      `json:"next_attempt_has_time,omitempty"`
+
+	// ProposeEmail True from the third unreached attempt.
+	ProposeEmail      bool                    `json:"propose_email"`
+	Receipt           *CallOutcomeReceipt     `json:"receipt,omitempty"`
+	Status            CallOutcomeResultStatus `json:"status"`
+	WindowCannotBeMet bool                    `json:"window_cannot_be_met"`
+}
+
+// CallOutcomeResultStatus defines model for CallOutcomeResult.Status.
+type CallOutcomeResultStatus string
+
+// CallOutcomeTaskState defines model for CallOutcomeTaskState.
+type CallOutcomeTaskState struct {
+	DueAt      *time.Time `json:"due_at,omitempty"`
+	DueHasTime bool       `json:"due_has_time"`
+	IsDone     bool       `json:"is_done"`
+	Subject    string     `json:"subject"`
 }
 
 // CancelContractRequest defines model for CancelContractRequest.
@@ -67515,6 +67690,37 @@ type RecordAssignmentListResponse struct {
 	Data []RecordAssignment `json:"data"`
 }
 
+// RecordCallOutcomeRequest defines model for RecordCallOutcomeRequest.
+type RecordCallOutcomeRequest struct {
+	// At The agreed time or day. Needed by `call_back_later`, `meeting_booked` and `follow_up_set`.
+	At *time.Time `json:"at,omitempty"`
+
+	// AtHasTime True when `at` names a time of day. False when it names a day, read in the reader's zone.
+	AtHasTime *bool `json:"at_has_time,omitempty"`
+
+	// BuyerWindowEndsAt When the window the buyer named ends. Only `no_answer` and `voicemail` read it.
+	BuyerWindowEndsAt *time.Time `json:"buyer_window_ends_at,omitempty"`
+
+	// Confirmed True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it.
+	Confirmed *bool `json:"confirmed,omitempty"`
+
+	// ContactId The right contact for `wrong_person`. On the other outcomes the contact the call was with.
+	ContactId *openapi_types.UUID `json:"contact_id,omitempty"`
+
+	// Item The deal or lead a call outcome is about.
+	Item    CallOutcomeItem                 `json:"item"`
+	Outcome RecordCallOutcomeRequestOutcome `json:"outcome"`
+
+	// TaskId The open task of the row that the call answers. The write moves this task and creates none.
+	TaskId *openapi_types.UUID `json:"task_id,omitempty"`
+
+	// Text What was agreed (`follow_up_set`), or the reason (`not_interested`), or a note on any other outcome.
+	Text *string `json:"text,omitempty"`
+}
+
+// RecordCallOutcomeRequestOutcome defines model for RecordCallOutcomeRequest.Outcome.
+type RecordCallOutcomeRequestOutcome string
+
 // RecordClaim defines model for RecordClaim.
 type RecordClaim struct {
 	// OwnerId The caller, the record's owner now.
@@ -75413,6 +75619,12 @@ type TransitionPolicyList struct {
 type TransitionRef struct {
 	FromStageId openapi_types.UUID `json:"from_stage_id"`
 	ToStageId   openapi_types.UUID `json:"to_stage_id"`
+}
+
+// UndoCallOutcomeRequest defines model for UndoCallOutcomeRequest.
+type UndoCallOutcomeRequest struct {
+	// Receipt What the outcome changed, kept by the screen so the outcome can be taken back.
+	Receipt CallOutcomeReceipt `json:"receipt"`
 }
 
 // UndoMarginceChangeItem defines model for UndoMarginceChangeItem.
@@ -86960,6 +87172,64 @@ type ListFxRatesParams struct {
 	From *string `form:"from,omitempty" json:"from,omitempty"`
 }
 
+// RecordCallOutcomeParams defines parameters for RecordCallOutcome.
+type RecordCallOutcomeParams struct {
+	// IdempotencyKey Client-supplied key making a mutation safe to retry: an update exactly as much as a
+	// create (API-CC-6). **Scope:** the key is unique within
+	// `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+	// returns the original status + body. A connected agent's principal is its connection, so a
+	// retry on a refreshed token replays too. An agent tool that runs this route takes the same
+	// key as its `idempotency_key`. Reusing the same key with a *different* request body
+	// returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+	// do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+	// means the first request under the key is still running and carries `Retry-After`;
+	// resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+	// request under the key failed after it had started, so check whether it took effect before
+	// retrying under a new key.
+	// A request the server stopped for time answers `503 code: request_timed_out` with
+	// `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+	// If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+	// **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+	// answer lost": without it the blind retry answers `409 version_skew`, because the first
+	// attempt already bumped the version.
+	// **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+	// retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+	// (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+	// what makes an operation replay-safe**: an operation that omits it ignores the header rather
+	// than half-honoring it, so read this contract, not the client, to know which calls are safe
+	// to retry blind.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// UndoCallOutcomeParams defines parameters for UndoCallOutcome.
+type UndoCallOutcomeParams struct {
+	// IdempotencyKey Client-supplied key making a mutation safe to retry: an update exactly as much as a
+	// create (API-CC-6). **Scope:** the key is unique within
+	// `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+	// returns the original status + body. A connected agent's principal is its connection, so a
+	// retry on a refreshed token replays too. An agent tool that runs this route takes the same
+	// key as its `idempotency_key`. Reusing the same key with a *different* request body
+	// returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+	// do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+	// means the first request under the key is still running and carries `Retry-After`;
+	// resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+	// request under the key failed after it had started, so check whether it took effect before
+	// retrying under a new key.
+	// A request the server stopped for time answers `503 code: request_timed_out` with
+	// `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+	// If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+	// **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+	// answer lost": without it the blind retry answers `409 version_skew`, because the first
+	// attempt already bumped the version.
+	// **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+	// retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+	// (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+	// what makes an operation replay-safe**: an operation that omits it ignores the header rather
+	// than half-honoring it, so read this contract, not the client, to know which calls are safe
+	// to retry blind.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // ListImportRunsParams defines parameters for ListImportRuns.
 type ListImportRunsParams struct {
 	Limit *int                      `form:"limit,omitempty" json:"limit,omitempty" maximum:"50" minimum:"1"`
@@ -92397,6 +92667,12 @@ type CreateForecastShareJSONRequestBody = NewForecastShare
 
 // SetFxRateJSONRequestBody defines body for SetFxRate for application/json ContentType.
 type SetFxRateJSONRequestBody = SetFxRateRequest
+
+// RecordCallOutcomeJSONRequestBody defines body for RecordCallOutcome for application/json ContentType.
+type RecordCallOutcomeJSONRequestBody = RecordCallOutcomeRequest
+
+// UndoCallOutcomeJSONRequestBody defines body for UndoCallOutcome for application/json ContentType.
+type UndoCallOutcomeJSONRequestBody = UndoCallOutcomeRequest
 
 // CreateImportRunJSONRequestBody defines body for CreateImportRun for application/json ContentType.
 type CreateImportRunJSONRequestBody = CreateImportRunRequest
@@ -109305,6 +109581,12 @@ type ServerInterface interface {
 	// Remove a currency from the FX rate sheet.
 	// (DELETE /fx-rates/{from})
 	RemoveFxRate(w http.ResponseWriter, r *http.Request, from string)
+	// Record how a call on a Home row ended, in one write.
+	// (POST /home/call-outcomes)
+	RecordCallOutcome(w http.ResponseWriter, r *http.Request, params RecordCallOutcomeParams)
+	// Take a recorded call outcome back and recompute the row from today's facts.
+	// (POST /home/call-outcomes/undo)
+	UndoCallOutcome(w http.ResponseWriter, r *http.Request, params UndoCallOutcomeParams)
 	// What Home shows on first paint, in one read, with no model call.
 	// (GET /home/deals)
 	GetHomeDeals(w http.ResponseWriter, r *http.Request)
@@ -115092,6 +115374,18 @@ func (_ Unimplemented) ProposeFxRateRefresh(w http.ResponseWriter, r *http.Reque
 // Remove a currency from the FX rate sheet.
 // (DELETE /fx-rates/{from})
 func (_ Unimplemented) RemoveFxRate(w http.ResponseWriter, r *http.Request, from string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Record how a call on a Home row ended, in one write.
+// (POST /home/call-outcomes)
+func (_ Unimplemented) RecordCallOutcome(w http.ResponseWriter, r *http.Request, params RecordCallOutcomeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take a recorded call outcome back and recompute the row from today's facts.
+// (POST /home/call-outcomes/undo)
+func (_ Unimplemented) UndoCallOutcome(w http.ResponseWriter, r *http.Request, params UndoCallOutcomeParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -149435,6 +149729,100 @@ func (siw *ServerInterfaceWrapper) RemoveFxRate(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// RecordCallOutcome operation middleware
+func (siw *ServerInterfaceWrapper) RecordCallOutcome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RecordCallOutcomeParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordCallOutcome(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoCallOutcome operation middleware
+func (siw *ServerInterfaceWrapper) UndoCallOutcome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UndoCallOutcomeParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoCallOutcome(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHomeDeals operation middleware
 func (siw *ServerInterfaceWrapper) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 
@@ -175080,6 +175468,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/fx-rates/{from}", wrapper.RemoveFxRate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/home/call-outcomes", wrapper.RecordCallOutcome)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/home/call-outcomes/undo", wrapper.UndoCallOutcome)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/home/deals", wrapper.GetHomeDeals)

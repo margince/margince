@@ -26310,6 +26310,98 @@ paths:
               schema: { $ref: '#/components/schemas/HomeDone' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /home/call-outcomes:
+    post:
+      tags: [Brief]
+      operationId: recordCallOutcome
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent logs the call with log_activity, moves the task with update_record and closes with advance_deal
+      summary: Record how a call on a Home row ended, in one write.
+      description: |
+        One press on Home's outcome list. The write logs one call, moves the one open task of the
+        row and changes the deal or lead, all in one transaction, and answers the changed row so
+        the screen needs no second read. It builds no Home. Send the same `Idempotency-Key` on a
+        retry and it makes one call.
+
+        `no_answer` and `voicemail` count an unreached attempt. The next attempt is four working
+        hours after the first, and on the next working day after the second and every later
+        one, on the reader's own working hours. The third unreached attempt sets
+        `propose_email`. When the buyer named a window and the next attempt would fall after it,
+        the next attempt is 20 minutes before the window ends, and never sooner than 15 minutes
+        from now. When that is not possible `window_cannot_be_met` is true and the task keeps the
+        ordinary time for the seller to change.
+
+        `call_back_later`, `meeting_booked` and `follow_up_set` need `at`. With
+        `at_has_time` true the moment is the agreed time and may not lie in the past. With it
+        false `at` names a day, read in the reader's zone, and the task is due at the end of that
+        day. A moment that is missing or in the past answers 422 `invalid_time`. `follow_up_set`
+        needs `text`, the action agreed, and puts it on the existing task. It creates a task only
+        when the row has none.
+
+        `wrong_person` needs `contact_id`. The chosen contact replaces the contact link of the task,
+        and the call is logged on that contact.
+
+        `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
+        without `confirmed` it writes nothing and answers `status: confirmation_needed` with
+        `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
+        `text` as the reason and completes the task.
+
+        The answer holds `receipt`. Send it to `POST /home/call-outcomes/undo` to take the
+        outcome back.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecordCallOutcomeRequest' }
+      responses:
+        '200':
+          description: The outcome, or the proposal that needs a confirmation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CallOutcomeResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/RetryLater' }
+  /home/call-outcomes/undo:
+    post:
+      tags: [Brief]
+      operationId: undoCallOutcome
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent archives the call with archive_record and restores the rest with update_record and advance_deal
+      summary: Take a recorded call outcome back and recompute the row from today's facts.
+      description: |
+        Removes the logged call and puts back what the outcome changed, as far as nobody changed it
+        since. The task keeps a newer time when a later call or a colleague moved it. The deal
+        reopens only when it is still closed as lost, the lead only when it is still closed, the
+        former contact returns only when the task still holds the contact the outcome chose. The
+        answer is the row as the facts stand now, never a stored copy. A call that is already
+        removed answers the current row and writes nothing.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UndoCallOutcomeRequest' }
+      responses:
+        '200':
+          description: The row after the undo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CallOutcomeResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/RetryLater' }
   /worklist/pins:
     put:
       tags: [Brief]
@@ -91235,6 +91327,106 @@ components:
           enum: [nothing_due, work_outside_today, source_unreadable]
           x-extensible-enum: true
           description: Why an empty section is empty. Null when the section holds rows.
+    CallOutcomeItem:
+      type: object
+      description: The deal or lead a call outcome is about.
+      required: [kind, id]
+      properties:
+        kind: { type: string, enum: [deal, lead], x-extensible-enum: true }
+        id: { type: string, format: uuid, x-names-record: [archiveDeal, disqualifyLead] }
+    RecordCallOutcomeRequest:
+      type: object
+      additionalProperties: false
+      required: [item, outcome]
+      properties:
+        item: { $ref: '#/components/schemas/CallOutcomeItem' }
+        task_id:
+          type: [string, 'null']
+          format: uuid
+          x-names-record: archiveActivity
+          description: The open task of the row that the call answers. The write moves this task and creates none.
+        outcome:
+          type: string
+          enum: [no_answer, voicemail, call_back_later, wrong_person, meeting_booked, follow_up_set, not_interested]
+        at:
+          type: [string, 'null']
+          format: date-time
+          description: The agreed time or day. Needed by `call_back_later`, `meeting_booked` and `follow_up_set`.
+        at_has_time:
+          type: boolean
+          description: True when `at` names a time of day. False when it names a day, read in the reader's zone.
+        text:
+          type: [string, 'null']
+          maxLength: 2000
+          description: What was agreed (`follow_up_set`), or the reason (`not_interested`), or a note on any other outcome.
+        contact_id:
+          type: [string, 'null']
+          format: uuid
+          x-names-record: archiveContact
+          description: The right contact for `wrong_person`. On the other outcomes the contact the call was with.
+        buyer_window_ends_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the window the buyer named ends. Only `no_answer` and `voicemail` read it.
+        confirmed:
+          type: boolean
+          description: True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it.
+    CallOutcomeReceipt:
+      type: object
+      description: What the outcome changed, kept by the screen so the outcome can be taken back.
+      required: [call_id, item, outcome]
+      properties:
+        call_id: { type: string, format: uuid, x-names-record: archiveActivity }
+        item: { $ref: '#/components/schemas/CallOutcomeItem' }
+        outcome: { type: string, enum: [no_answer, voicemail, call_back_later, wrong_person, meeting_booked, follow_up_set, not_interested], x-extensible-enum: true }
+        task_id: { type: [string, 'null'], format: uuid, x-names-record: archiveActivity }
+        task_before:
+          allOf: [{ $ref: '#/components/schemas/CallOutcomeTaskState' }]
+        task_after:
+          allOf: [{ $ref: '#/components/schemas/CallOutcomeTaskState' }]
+        created_task_id: { type: [string, 'null'], format: uuid, x-names-record: archiveActivity }
+        contact_before_id: { type: [string, 'null'], format: uuid, x-names-record: archiveContact }
+        contact_after_id: { type: [string, 'null'], format: uuid, x-names-record: archiveContact }
+        stage_before_id: { type: [string, 'null'], format: uuid, x-names-record: false, description: The stage a deal left when the outcome closed it. }
+        closed: { type: boolean, description: True when the outcome closed the deal or lead. }
+    CallOutcomeTaskState:
+      type: object
+      required: [subject, due_has_time, is_done]
+      properties:
+        subject: { type: string }
+        due_at: { type: [string, 'null'], format: date-time }
+        due_has_time: { type: boolean }
+        is_done: { type: boolean }
+    UndoCallOutcomeRequest:
+      type: object
+      additionalProperties: false
+      required: [receipt]
+      properties:
+        receipt: { $ref: '#/components/schemas/CallOutcomeReceipt' }
+    CallOutcomeResult:
+      type: object
+      required: [status, item, attempts, propose_email, window_cannot_be_met]
+      properties:
+        status: { type: string, enum: [recorded, confirmation_needed, undone], x-extensible-enum: true }
+        item: { $ref: '#/components/schemas/CallOutcomeItem' }
+        deal:
+          description: The changed deal as GET /home/deals shows it. Its `rank` is 0, because the place in the day's order is the screen's to keep. Null for a lead.
+          allOf: [{ $ref: '#/components/schemas/HomeDealRow' }]
+        lead:
+          description: The lead after the outcome. Null for a deal.
+          allOf: [{ $ref: '#/components/schemas/Lead' }]
+        attempts: { type: integer, minimum: 0, description: 'Unreached calls counted on the task after this write.' }
+        next_attempt_at: { type: [string, 'null'], format: date-time }
+        next_attempt_has_time: { type: boolean }
+        propose_email: { type: boolean, description: True from the third unreached attempt. }
+        window_cannot_be_met: { type: boolean }
+        close_proposal:
+          type: [object, 'null']
+          required: [reason]
+          properties:
+            reason: { type: string }
+        receipt:
+          allOf: [{ $ref: '#/components/schemas/CallOutcomeReceipt' }]
     HomeDealRow:
       type: object
       description: One open deal as a finished row. Nothing in it needs a second request.

@@ -111,6 +111,11 @@ func WithConsentClockForTest(now func() time.Time) Option {
 	return func(s *Server, _ *pgxpool.Pool) { s.consentHandlers = s.WithClock(now) }
 }
 
+// WithCallOutcomeClockForTest pins the clock the call outcome write reads.
+func WithCallOutcomeClockForTest(now func() time.Time) Option {
+	return func(s *Server, pool *pgxpool.Pool) { s.homeOutcomeHandlers = newHomeOutcomeHandlers(pool, now) }
+}
+
 // WithRunnerReadFailureForTest refuses selected reads inside the real registry.
 func WithRunnerReadFailureForTest(fail loopfault.Failure) RunnerOption {
 	return func(s *RunnerService) { s.features.readFailure = fail }

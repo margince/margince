@@ -127,6 +127,7 @@ type Server struct {
 	recordReferenceHandlers
 	marginceChangeHandlers
 	ownershipRequestHandlers
+	homeOutcomeHandlers
 	dealCommitmentHandlers
 	promiseTakeOverHandlers
 	importHandlers

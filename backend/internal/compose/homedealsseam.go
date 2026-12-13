@@ -120,17 +120,43 @@ func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontr
 
 // read builds the rows of the reader's deals, or of the one deal named in only.
 func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID) (attention.HomeDealsRead, error) {
-	f := homeFacts{reader: reader, now: h.now().UTC()}
-	base, err := identity.BaseCurrencyOf(ctx, tx)
+	f, base, failed, err := h.facts(ctx, tx, reader, only)
 	if err != nil {
 		return attention.HomeDealsRead{}, err
 	}
+	rows, total, masked, unpriced := buildHomeRows(f)
+	return attention.HomeDealsRead{
+		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
+		BriefGeneratedAt: f.brief, Failed: failed,
+	}, nil
+}
+
+// RowTx reads the one deal's row as the list shows it, in the caller's
+// transaction. It answers nil for a deal the reader does not list. The row's
+// rank is 0, because the place in the whole list is the reader's screen's to keep.
+func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
+	f, _, _, err := h.facts(ctx, tx, reader, &deal)
+	if err != nil || len(f.deals) == 0 {
+		return nil, err
+	}
+	row := homeRowOf(f, f.deals[0])
+	return &row, nil
+}
+
+// facts reads everything the rows are built from: every deal the reader lists,
+// or only the one named.
+func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID) (homeFacts, string, []string, error) {
+	f := homeFacts{reader: reader, now: h.now().UTC()}
+	base, err := identity.BaseCurrencyOf(ctx, tx)
+	if err != nil {
+		return f, "", nil, err
+	}
 	if f.loc, err = dayrule.Zone(ctx, tx, occurredday.Personal, reader); err != nil {
-		return attention.HomeDealsRead{}, err
+		return f, "", nil, err
 	}
 	f.language = string(identity.ReaderLanguageForRecord(ctx, tx))
 	if f.deals, err = h.listHomeDeals(ctx, tx, reader, base, only); err != nil {
-		return attention.HomeDealsRead{}, err
+		return f, "", nil, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
 	for _, d := range f.deals {
@@ -138,16 +164,12 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 	}
 	if len(dealIDs) > 0 {
 		if f.stored, err = h.stored.ReadWithTimesAsTx(ctx, tx, dealIDs); err != nil {
-			return attention.HomeDealsRead{}, err
+			return f, "", nil, err
 		}
 	}
 	var failed []string
 	h.readOptional(ctx, tx, dealIDs, &f, &failed)
-	rows, total, masked, unpriced := buildHomeRows(f)
-	return attention.HomeDealsRead{
-		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
-		BriefGeneratedAt: f.brief, Failed: failed,
-	}, nil
+	return f, base, failed, nil
 }
 
 func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]deals.HomeDeal, error) {

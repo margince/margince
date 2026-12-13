@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package homeoutcome
+
+// POST /home/call-outcomes: the one write behind Home's outcome list.
+//
+// The modules own the writes. The activities store logs the call and moves the
+// task, the deals store closes a deal, the contacts store closes a lead. This
+// file only orders them inside one transaction (database.WithWriteTx), so one
+// press makes one call and one change of the task, and the answer is the row as
+// the same transaction left it. The attempt count is not stored. It is the
+// number of unreached calls that name the task as their source, so taking a
+// call back lowers it by itself. The next attempt time is the task's due time.
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/margince/margince/backend/internal/compose/calloutcome"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// The activity outcome values a call carries. The generated names for these
+// are not stable across a reorder of the contract's enum, so the strings are named here.
+const (
+	callReached    = "reached"
+	callNotReached = "not_reached"
+	callVoicemail  = "voicemail"
+	callBackLater  = "call_back_later"
+	callPutThrough = "put_through"
+)
+
+// unreachedCallCap is how many calls of one task are read to count the unreached ones.
+const unreachedCallCap = 100
+
+// RowReader reads one deal's row as GET /home/deals draws it, or nil for a
+// deal that is not on Home.
+type RowReader interface {
+	RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error)
+}
+
+// Deps is what the outcome write is built from. The stores are the modules'
+// own, wired the way their own handlers are.
+type Deps struct {
+	Pool       *pgxpool.Pool
+	Activities *activities.Store
+	Deals      *deals.Store
+	Contacts   *contacts.Store
+	Rows       RowReader
+	// Restand stores the deal's new standing in the open transaction.
+	Restand func(ctx context.Context, deal ids.UUID) error
+	Now     func() time.Time
+}
+
+// Service writes and takes back a call outcome.
+type Service struct {
+	pool       *pgxpool.Pool
+	activities *activities.Store
+	deals      *deals.Store
+	contacts   *contacts.Store
+	rows       RowReader
+	restandFn  func(ctx context.Context, deal ids.UUID) error
+	now        func() time.Time
+}
+
+// New builds the service.
+func New(d Deps) Service {
+	return Service{
+		pool: d.Pool, activities: d.Activities, deals: d.Deals, contacts: d.Contacts,
+		rows: d.Rows, restandFn: d.Restand, now: d.Now,
+	}
+}
+
+// callOutcomeInput is a request after its shape was checked.
+type callOutcomeInput struct {
+	outcome   crmcontracts.RecordCallOutcomeRequestOutcome
+	item      crmcontracts.CallOutcomeItem
+	taskID    *ids.UUID
+	at        *time.Time
+	hasTime   bool
+	text      string
+	contactID *ids.UUID
+	windowEnd *time.Time
+	confirmed bool
+}
+
+func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeInput {
+	in := callOutcomeInput{
+		outcome: body.Outcome, item: body.Item, at: body.At, windowEnd: body.BuyerWindowEndsAt,
+		hasTime:   body.AtHasTime != nil && *body.AtHasTime,
+		confirmed: body.Confirmed != nil && *body.Confirmed,
+	}
+	if body.Text != nil {
+		in.text = *body.Text
+	}
+	if body.TaskId != nil {
+		in.taskID = new(ids.UUID(*body.TaskId))
+	}
+	if body.ContactId != nil {
+		in.contactID = new(ids.UUID(*body.ContactId))
+	}
+	return in
+}
+
+// Record runs one outcome in one transaction and answers the changed row.
+func (o Service) Record(ctx context.Context, in callOutcomeInput) (crmcontracts.CallOutcomeResult, error) {
+	var out crmcontracts.CallOutcomeResult
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() {
+		return out, auth.RequireMember(ctx)
+	}
+	if err := admitOutcomeShape(in); err != nil {
+		return out, err
+	}
+	err := database.WithWriteTx(ctx, o.pool, func(ctx context.Context) error {
+		run := &outcomeRun{o: o, in: in, user: actor.UserID, now: o.now().UTC()}
+		var err error
+		out, err = run.record(ctx)
+		return err
+	})
+	return out, err
+}
+
+// admitOutcomeShape refuses a request that lacks what its outcome needs.
+func admitOutcomeShape(in callOutcomeInput) error {
+	switch in.outcome {
+	case crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer, crmcontracts.RecordCallOutcomeRequestOutcomeVoicemail,
+		crmcontracts.RecordCallOutcomeRequestOutcomeNotInterested:
+	case crmcontracts.RecordCallOutcomeRequestOutcomeCallBackLater, crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked:
+		if in.at == nil {
+			return httperr.Validation("at", "invalid_time", "enter the time that was agreed")
+		}
+	case crmcontracts.RecordCallOutcomeRequestOutcomeFollowUpSet:
+		if in.text == "" {
+			return httperr.Validation("text", "required", "say what was agreed")
+		}
+		if in.at == nil {
+			return httperr.Validation("at", "invalid_time", "enter when it is due")
+		}
+	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongPerson:
+		if in.contactID == nil {
+			return httperr.Validation("contact_id", "required", "choose the right contact")
+		}
+	default:
+		return httperr.Validation("outcome", "invalid", "this outcome is not known")
+	}
+	if in.item.Kind != crmcontracts.CallOutcomeItemKindDeal && in.item.Kind != crmcontracts.CallOutcomeItemKindLead {
+		return httperr.Validation("item.kind", "invalid", "the item is a deal or a lead")
+	}
+	return nil
+}
+
+// workingHoursOf reads the seller's hours on the seller's own clock.
+func (o Service) workingHoursOf(ctx context.Context, user ids.UUID) (calloutcome.Hours, error) {
+	var out calloutcome.Hours
+	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
+		hours, _, err := identity.WorkingHoursOf(ctx, tx, ids.From[ids.UserKind](user))
+		if err != nil {
+			return err
+		}
+		loc, err := hours.Location()
+		if err != nil {
+			return err
+		}
+		out = calloutcome.Hours{StartMinute: hours.StartMinute, EndMinute: hours.EndMinute, Days: hours.Days, Loc: loc}
+		return nil
+	})
+	return out, err
+}
+
+// restand stores the deal's new standing in the open transaction, so the row
+// this write answers is the row the next read of Home shows.
+func (o Service) restand(ctx context.Context, deal ids.UUID) error {
+	return o.restandFn(ctx, deal)
+}
+
+// rowOfDeal reads the deal's row as Home draws it, or nil for a deal that left Home.
+func (o Service) rowOfDeal(ctx context.Context, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
+	var row *crmcontracts.HomeDealRow
+	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
+		var err error
+		row, err = o.rows.RowTx(ctx, tx, reader, deal)
+		return err
+	})
+	return row, err
+}
