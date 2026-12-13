@@ -12,7 +12,7 @@ import type { WorklistItem } from "../../lib/worklisttypes";
 // why it ranks where it does, and none of them says what to do about it.
 // A null source has nothing to add to its title, controls and reasons.
 //
-// A Record over the contract's source union, so a source the server adds fails
+// A Record over the contract's source union. A source the server adds fails
 // the build here until it has a sentence or an explicit null.
 const ASK_BY_SOURCE: Readonly<
   Record<WorklistItem["source"], MessageKey | null>

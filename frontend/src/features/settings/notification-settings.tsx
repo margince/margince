@@ -83,8 +83,9 @@ function choicesFor(
 }
 
 /**
- * The label and, where the label is not enough, the sentence under it, per class, in reading order: what waits
- * on the reader first, the product's housekeeping last. Keyed by the contract's
+ * The label and, where the label is not enough, the sentence under it, per
+ * class. Reading order puts what waits on the reader first and the product's
+ * housekeeping last. Keyed by the contract's
  * enum, so a new class fails this map rather than rendering a row with no words.
  */
 const CLASS_COPY: Readonly<

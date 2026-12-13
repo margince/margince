@@ -216,8 +216,8 @@ const WHOLE_ASKS: ReadonlySet<MessageKey> = new Set<MessageKey>([
 /**
  * What a row asks, by name where it knows one, or null when its event already
  * says it. A bounce, a provider failure and a failed history import keep their
- * recovery step; an RSVP ask, a changed meeting and a reminder Margince cannot
- * check stay whole.
+ * recovery step. An RSVP ask, a changed meeting and an unchecked reminder stay
+ * whole.
  */
 export function todoLine(
   item: WorklistItem,
