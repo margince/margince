@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { AppLink } from "../../design-system/applink";
+import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
 import { dealHref } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
@@ -19,9 +20,9 @@ export function HomeWorkNext({
   if (!items || items.length === 0) return null;
   return (
     <>
-      <h3 className="home-worknext-title t-caption">
+      <Heading size="medium" className="home-worknext-title t-caption">
         {t("home.workNext.title")}
-      </h3>
+      </Heading>
       <ul className="home-worknext">
         {items.map((deal) => (
           <li key={deal.id} className="home-worknext-row">

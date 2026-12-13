@@ -5,7 +5,6 @@ package compose
 
 import (
 	"fmt"
-	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +12,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"

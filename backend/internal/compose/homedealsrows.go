@@ -6,10 +6,9 @@ package compose
 // Building one Home deal row from the facts read for all of them.
 
 import (
-	"time"
-
 	"slices"
 	"strings"
+	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 

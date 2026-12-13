@@ -11,6 +11,7 @@ package compose
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -92,10 +93,8 @@ func (h homeDealSource) workNext(ctx context.Context, tx pgx.Tx, f homeFacts, ro
 	if len(rows) == 0 {
 		return nil
 	}
-	for _, row := range rows {
-		if needsReaderNow(row) {
-			return nil
-		}
+	if slices.ContainsFunc(rows, needsReaderNow) {
+		return nil
 	}
 	if f.lastExchange == nil {
 		// Without the real last exchange a quiet deal looks like one written to

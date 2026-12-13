@@ -27105,7 +27105,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.clocks.unknown": "Die Zeitzone der Käuferseite ist nicht bekannt.",
   "home.notRight.open": "Stimmt nicht",
   "home.notRight.label": "Sagen, warum dieser Rat nicht stimmt",
-  "home.notRight.reason.wrong_contact": "Falsche Person",
+  "home.notRight.reason.wrong_contact": "Falscher Kontakt",
   "home.notRight.reason.already_done": "Schon erledigt",
   "home.notRight.reason.too_early": "Zu früh",
   "home.notRight.reason.not_a_request": "Keine Anfrage",

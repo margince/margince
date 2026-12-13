@@ -4,7 +4,6 @@
 import { ChevronLeft } from "lucide-react";
 import type { components } from "../../api/schema";
 import { DealAction } from "../../components/homedealaction";
-import { DealClocks } from "../../components/homedealclocks";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
@@ -30,6 +29,7 @@ import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
 import { dealTarget, leadTarget } from "./home.outcome.write";
 import type { Commitment, QueueEntry } from "./home.queue";
+import { DealClocks } from "./homedealclocks";
 import { LeadAction } from "./homeleadaction";
 import {
   leadDueText,
@@ -273,12 +273,16 @@ export function commitmentWords(
 ): Readonly<{ title: string; when: string }> {
   const { deal, item, lead } = next;
   if (lead) {
-    return { title: lead.name, when: whenText(next.at, true, words) };
+    const attempt = lead.next_attempt;
+    return {
+      title: lead.name,
+      when: attempt?.at ? whenText(attempt.at, attempt.has_time, words) : "",
+    };
   }
   if (next.folded) {
     return {
       title: words.t("home.leads.title"),
-      when: whenText(next.at, true, words),
+      when: whenText(next.folded, true, words),
     };
   }
   if (deal) {

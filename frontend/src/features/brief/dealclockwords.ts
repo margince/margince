@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { calendarDay } from "../format/calendarday";
-import { formatDayMonth, formatTimeOfDay } from "../format/format";
-import { isRenderableZone } from "../format/timezone";
-import type { Locale } from "../i18n";
-import type { HomeDealRow } from "./homedeals";
+import { calendarDay } from "../../format/calendarday";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format";
+import { isRenderableZone } from "../../format/timezone";
+import type { Locale } from "../../i18n";
+import type { HomeDealRow } from "../../lib/homedeals";
 
 /**
  * What stands beside the call button about the clock.

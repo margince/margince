@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, OverflowMenu } from "../../design-system/atoms";
+import { WriteRefused } from "../../design-system/querystates";
 import { type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
@@ -127,11 +128,15 @@ export function NotRight({ row }: Readonly<{ row: HomeDealRow }>) {
         ))}
       </OverflowMenu>
       {away.failure && (
-        <span className="home-notright-failed t-caption" role="alert">
-          {away.failure instanceof AdviceChanged
-            ? t("home.notRight.changed")
-            : t("home.notRight.failed")}
-        </span>
+        <WriteRefused
+          titleKey="home.notRight.failed"
+          message={
+            away.failure instanceof AdviceChanged
+              ? t("home.notRight.changed")
+              : undefined
+          }
+          error={away.failure}
+        />
       )}
     </span>
   );

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useLocale, useT } from "../i18n";
-import { dealClocks } from "../lib/homedealclocks";
-import type { HomeDealRow } from "../lib/homedeals";
-import { useViewerZone } from "../lib/viewerzone";
+import { useLocale, useT } from "../../i18n";
+import type { HomeDealRow } from "../../lib/homedeals";
+import { useViewerZone } from "../../lib/viewerzone";
+import { dealClocks } from "./dealclockwords";
 import "./homedealclocks.css";
 
 /**

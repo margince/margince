@@ -2,15 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { dealClocks } from "./homedealclocks";
-import type { HomeDealRow } from "./homedeals";
+import type { HomeDealRow } from "../../lib/homedeals";
+import { dealRow } from "../../testing/home.fixtures";
+import { dealClocks } from "./dealclockwords";
 
 function row(
   due: string | null,
   timeZone: string | null,
   action: "call" | "email" = "call",
 ): HomeDealRow {
-  return {
+  return dealRow("d1", "act_now", {
     action: { kind: action, label: { verb: action } },
     due: due ? { at: due, has_time: true, owner: "buyer" } : undefined,
     contact: {
@@ -20,7 +21,7 @@ function row(
       has_phone: true,
       has_email: true,
     },
-  } as unknown as HomeDealRow;
+  });
 }
 
 const words = { locale: "en" as const };

@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from "react";
 import { DealAction } from "../../components/homedealaction";
-import { DealClocks } from "../../components/homedealclocks";
 import { AppLink } from "../../design-system/applink";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel } from "../../design-system/panel";
@@ -41,6 +40,7 @@ import {
 } from "./home.model";
 import { HomeRow } from "./home.row";
 import { HomeWorkNext } from "./home.worknext";
+import { DealClocks } from "./homedealclocks";
 
 type SectionRead = Readonly<{
   pending: boolean;

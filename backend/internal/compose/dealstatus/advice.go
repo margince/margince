@@ -55,6 +55,9 @@ func GivesAdvice(state crmcontracts.HomeDealRowState) bool {
 	return false
 }
 
+// markSource is the mark kind for where the standing came from.
+const markSource = "source"
+
 // AdviceID names the recommendation a row gives. It covers the state and the
 // activity the standing cites, whoever may open it. It covers the kind of
 // action and the task it rests on, and whose turn the due time is. It covers
@@ -64,7 +67,7 @@ func GivesAdvice(state crmcontracts.HomeDealRowState) bool {
 func AdviceID(row crmcontracts.HomeDealRow, ev Evidence) string {
 	marks := []owedwork.Mark{
 		{Kind: "state", ID: string(row.State)},
-		{Kind: "source", ID: string(row.Source.Kind)},
+		{Kind: markSource, ID: string(row.Source.Kind)},
 	}
 	if ev.SourceID != (ids.UUID{}) {
 		marks = append(marks, owedwork.Mark{Kind: "source_ref", ID: ev.SourceID.String()})

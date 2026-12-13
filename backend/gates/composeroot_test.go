@@ -120,8 +120,8 @@ const (
 	// Raised by 1 for the System health messaging cases, which call the
 	// unexported capture summary.
 	// Raised by 2 for the morning email Home deals cases, which drive the unexported selection and the mail worker.
-	// Raised by 1 for the Home signal row cases, which drive the unexported row builder.
-	composeRootTestFiles = 1_961
+	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
+	composeRootTestFiles = 1_962
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -411,8 +411,8 @@ const (
 	// Raised by 21 for the colleague AI run that reaches job health without its subject.
 	// Raised by 64 for the System health messaging cases.
 	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
-	// Raised by 237 for the Home signal row cases.
-	composeRootTestLines = 372_063
+	// Raised by 310 for the Home signal row cases and the advice identity cases.
+	composeRootTestLines = 372_134
 )
 
 // A read under these floors stopped early or read the wrong place, and would
