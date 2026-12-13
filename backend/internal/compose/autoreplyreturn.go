@@ -14,10 +14,10 @@ import (
 	"context"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -27,17 +27,23 @@ var _ connector.AutoReplySink = commsBounceSink{}
 // movedNote is what a moved attempt's title says, so the row shows why.
 const movedNote = " · Out of office until "
 
-// RecordAutoReply moves the mailbox owner's planned attempts about the sender
+func (b commsBounceSink) now() time.Time {
+	if b.clock == nil {
+		return time.Now()
+	}
+	return b.clock()
+}
+
+// RecordAutoReply moves the next planned attempt of the seller who sent the answered mail
 // to the return day. It never returns an error: a failure is logged.
 func (b commsBounceSink) RecordAutoReply(ctx context.Context, report connector.AutoReplyReport) error {
-	actor, err := storekit.Actor(ctx)
-	if err != nil || actor.UserID.IsZero() {
-		return nil //nolint:nilerr // best effort: capture must finish
-	}
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return nil //nolint:nilerr // a seat that cannot write moves nothing
 	}
-	ours, err := b.tasks.SentMailTo(ctx, report.Answers, report.From)
+	if !report.ReturnsOn.After(b.now()) {
+		return nil
+	}
+	sent, ours, err := b.tasks.SentMailTo(ctx, report.Answers, report.From)
 	if err != nil {
 		slog.WarnContext(ctx, "an out-of-office reply could not be checked against our sent mail", "error", err)
 		return nil
@@ -45,7 +51,7 @@ func (b commsBounceSink) RecordAutoReply(ctx context.Context, report connector.A
 	if !ours {
 		return nil
 	}
-	attempts, err := b.tasks.PlannedAttemptsWith(ctx, actor.UserID, report.From, report.ReturnsOn)
+	attempts, err := b.tasks.PlannedAttemptsWith(ctx, sent, report.From, report.ReturnsOn, report.SentAt)
 	if err != nil {
 		slog.WarnContext(ctx, "the planned attempts of an out-of-office sender could not be read", "error", err)
 		return nil

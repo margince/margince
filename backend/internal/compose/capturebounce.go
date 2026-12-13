@@ -28,6 +28,7 @@ import (
 type commsBounceSink struct {
 	store *comms.Store
 	tasks *activities.Store
+	clock func() time.Time
 }
 
 // consentBounceObserver binds comms' BounceObserver seam to the consent
@@ -79,7 +80,7 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 // receive delivery reports, so only they ever reach RecordBounce.
 func newBounceSink(pool *pgxpool.Pool, blob blobstore.Store) commsBounceSink {
 	tasks := activities.NewStore(InstallationDB(pool))
-	return commsBounceSink{tasks: tasks, store: comms.NewStore(
+	return commsBounceSink{tasks: tasks, clock: time.Now, store: comms.NewStore(
 		InstallationDB(pool), time.Now, tasks,
 		comms.WithBounceObserver(consentBounceObserver{store: consent.NewStore(InstallationDB(pool)), blob: blob}),
 	)}

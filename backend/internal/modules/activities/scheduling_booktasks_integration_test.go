@@ -357,25 +357,16 @@ func (f *invitationFixture) settlementOf(t *testing.T, request ids.UUID) (verdic
 	return verdict, by
 }
 
-func TestABookingThroughThePageSettlesTheRequestsMadeBeforeIt(t *testing.T) {
+func TestABookingThroughThePageSettlesNoRequest(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)
 	contact := ids.UUID(f.request.ContactId)
 	asked := f.buyerRequest(t, "Call me back", contact)
 	f.sentFrom(t, asked, string(f.request.AttendeeEmail))
-	stranger := f.buyerRequest(t, "Someone else at the company", contact)
-	f.sentFrom(t, stranger, "colleague@example.test")
 	meeting := f.bookThroughThePage(t, invitationIntent{})
-	later := f.buyerRequest(t, "One more thing", contact)
 
-	if verdict, by := f.settlementOf(t, asked); verdict != RequestSettled || by != RequestSettledByBooking {
-		t.Fatalf("the request made before the booking is %q by %q, want settled by the booking", verdict, by)
-	}
-	if verdict, _ := f.settlementOf(t, stranger); verdict != "" {
-		t.Fatalf("a request from another address of the contact was settled: %q", verdict)
-	}
-	if verdict, _ := f.settlementOf(t, later); verdict != "" {
-		t.Fatalf("a request made after the booking was settled: %q", verdict)
+	if verdict, _ := f.settlementOf(t, asked); verdict != "" {
+		t.Fatalf("a booking that proved only an address settled a request: %q", verdict)
 	}
 	if err := f.store.tx(f.ctx, func(tx pgx.Tx) error {
 		sources, err := HomeSourcesTx(f.ctx, tx, []ids.UUID{ids.UUID(meeting.Id)})
