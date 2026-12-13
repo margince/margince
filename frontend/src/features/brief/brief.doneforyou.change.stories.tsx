@@ -25,12 +25,7 @@ function rows(receipts: readonly Receipt[]) {
     <StoryProviders>
       <ul className="brief-done-changes">
         {receipts.map((receipt) => (
-          <ChangeRow
-            key={receipt.id}
-            receipt={receipt}
-            asOf={AS_OF}
-            onSettled={() => undefined}
-          />
+          <ChangeRow key={receipt.id} receipt={receipt} asOf={AS_OF} />
         ))}
       </ul>
     </StoryProviders>

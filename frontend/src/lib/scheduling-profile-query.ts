@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { useCan } from "./capability";
+import { invalidateHealthAffecting } from "./healthwrites";
 import { ProblemError, unwrap } from "./problem";
 import { useMe } from "./session";
 
@@ -77,6 +78,7 @@ export function usePatchSchedulingProfile() {
     mutationFn: putSchedulingChanges,
     onSuccess: async (profile) => {
       client.setQueryData(["scheduling-profile"], profile);
+      void invalidateHealthAffecting(client);
       await client.invalidateQueries({ queryKey: ["reliable-availability"] });
     },
   });

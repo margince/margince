@@ -15792,6 +15792,7 @@ const (
 	HomeDealRowReaderRoleAccountOwner HomeDealRowReaderRole = "account_owner"
 	HomeDealRowReaderRoleBoth         HomeDealRowReaderRole = "both"
 	HomeDealRowReaderRoleDealOwner    HomeDealRowReaderRole = "deal_owner"
+	HomeDealRowReaderRoleViewer       HomeDealRowReaderRole = "viewer"
 )
 
 // Valid indicates whether the value is a known member of the HomeDealRowReaderRole enum.
@@ -15802,6 +15803,8 @@ func (e HomeDealRowReaderRole) Valid() bool {
 	case HomeDealRowReaderRoleBoth:
 		return true
 	case HomeDealRowReaderRoleDealOwner:
+		return true
+	case HomeDealRowReaderRoleViewer:
 		return true
 	default:
 		return false
@@ -53270,78 +53273,6 @@ type DealRoomThreadListResponse struct {
 	Data []DealRoomThread `json:"data"`
 }
 
-// DealStatusCard Deal360: the deal page's written briefing, the thing a rep reads in a
-// minute before a call.
-//
-// It is a reading of the deal, not a restatement of it. The page already
-// shows the stage, the value and the timeline; this says what they MEAN:
-// why the deal is where it is, what the buyer is actually after, whether
-// it is still alive, and what to say next.
-//
-// Every section is optional except `story`, and an absent one means the
-// records do not support saying anything, never that the section was
-// forgotten. A section invented to fill the layout is the failure this
-// shape exists to prevent.
-type DealStatusCard struct {
-	// Blocker What is actually holding the deal up, named as a thing somebody can
-	// act on: an unsent mail, an unanswered objection, a decision-maker
-	// who has never replied. Absent when nothing is holding it up. "Time
-	// has passed" is not a blocker.
-	Blocker *DealStatusCardSection `json:"blocker,omitempty"`
-
-	// Buyer What the buyer wants, read from what they have said. What they are
-	// optimizing for, what they have not objected to, what they asked for
-	// and never got. Absent when the buyer has said too little to read.
-	Buyer  *DealStatusCardSection `json:"buyer,omitempty"`
-	DealId openapi_types.UUID     `json:"deal_id"`
-
-	// Evidence The facts the advice and the deal overview state side by side: the follow-up that
-	// exists, the last held meeting, the next booked meeting and the proposals sent by mail.
-	// Read fresh with every read of the card, so it is never older than the records.
-	Evidence    *DealAdviceEvidence `json:"evidence,omitempty"`
-	GeneratedAt time.Time           `json:"generated_at"`
-
-	// GeneratedBy Which writer produced a piece of generated prose. `model`: the configured model
-	// lane. `deterministic`: the structured fallback, used when no lane is configured,
-	// your company's AI budget is exhausted, the model call fails, or the checks the
-	// surface runs refuse the model's answer. Never silently interchangeable: a reader
-	// deciding how much to trust a sentence needs to know which wrote it.
-	GeneratedBy WrittenBy `json:"generated_by"`
-
-	// MailCoverage The calling reader's mail capture for the requested interval. This does
-	// not assert that no reply exists. Partial means capture has succeeded but
-	// does not attest a complete Inbox and Sent interval. Current providers do
-	// not record such an attestation; a cursor or completed import cannot supply it.
-	// No mailbox identity, credential, cursor or colleague account travels.
-	MailCoverage *MailCaptureCoverage `json:"mail_coverage,omitempty"`
-
-	// Next The one move to make, with the verb to perform it.
-	Next *DealStatusCardMove `json:"next,omitempty"`
-
-	// OurReply The current request on this deal that your company replied to, while that reply is the newest
-	// message on its thread. The card then says your company replied instead of saying the buyer
-	// waits, and offers to mark the reminder done.
-	OurReply *RequestReply `json:"our_reply,omitempty"`
-
-	// ReplyTo A confirmed current inbound request on this deal, admitted by the
-	// request owner's responsibility, settlement and currency rules, that
-	// is still owed your company's reply. Absent for historical or unconfirmed
-	// review, and while `our_reply` is present. Its absence makes no
-	// claim about whether an unrecorded reply exists.
-	ReplyTo *openapi_types.UUID `json:"reply_to,omitempty"`
-
-	// RequestBasis Current request evidence supporting reply_to; absent for historical review.
-	RequestBasis *WorkEvidenceBasis `json:"request_basis,omitempty"`
-
-	// Story What has happened and where that leaves things, in the order it
-	// happened. The section a reader with no memory of the deal starts at.
-	Story DealStatusCardSection `json:"story"`
-
-	// Verdict Whether this deal is real, and what that judgment rests on.
-	// Includes being willing to say it looks dead.
-	Verdict *DealStatusCardVerdict `json:"verdict,omitempty"`
-}
-
 // DealStatusCardMove The one thing to do next, and what performing it means. `action` is one of
 // `draft_email`, `create_task`, `open_task`, `open_meeting_brief`, `none`.
 // `open_task` opens existing work without creating another task. `arguments` is the body or operand the verb takes, ready
@@ -53415,6 +53346,77 @@ type DealStatusCardVerdict struct {
 	// A plain string, not an inline enum, for the reason
 	// `DealRoomParticipantCapability` gives.
 	Standing string `json:"standing"`
+}
+
+// DealStatusReading What `GET /deals/{id}/status` answers: every field of the stored card (see
+// `DealStatusCard`), and beside them `home_row`, the row Home shows for the same
+// deal. The row is not part of the stored card, so it has no place on that schema.
+// The card's fields are spelled out here, not pulled in with allOf, so a client
+// and the contract diff see the response as a strict superset of the card.
+type DealStatusReading struct {
+	// Blocker What is actually holding the deal up, named as a thing somebody can
+	// act on: an unsent mail, an unanswered objection, a decision-maker
+	// who has never replied. Absent when nothing is holding it up. "Time
+	// has passed" is not a blocker.
+	Blocker *DealStatusCardSection `json:"blocker,omitempty"`
+
+	// Buyer What the buyer wants, read from what they have said. What they are
+	// optimizing for, what they have not objected to, what they asked for
+	// and never got. Absent when the buyer has said too little to read.
+	Buyer  *DealStatusCardSection `json:"buyer,omitempty"`
+	DealId openapi_types.UUID     `json:"deal_id"`
+
+	// Evidence The facts the advice and the deal overview state side by side: the follow-up that
+	// exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+	// Read fresh with every read of the card, so it is never older than the records.
+	Evidence    *DealAdviceEvidence `json:"evidence,omitempty"`
+	GeneratedAt time.Time           `json:"generated_at"`
+
+	// GeneratedBy Which writer produced a piece of generated prose. `model`: the configured model
+	// lane. `deterministic`: the structured fallback, used when no lane is configured,
+	// your company's AI budget is exhausted, the model call fails, or the checks the
+	// surface runs refuse the model's answer. Never silently interchangeable: a reader
+	// deciding how much to trust a sentence needs to know which wrote it.
+	GeneratedBy WrittenBy `json:"generated_by"`
+
+	// HomeRow The row Home shows for this deal, built by the same code: the same state,
+	// sentence, source, due time, action and task id. Absent for a deal that is not
+	// open or that the reader may not read. The overview heads with it in place of the
+	// card's own verdict line.
+	HomeRow *HomeDealRow `json:"home_row,omitempty"`
+
+	// MailCoverage The calling reader's mail capture for the requested interval. This does
+	// not assert that no reply exists. Partial means capture has succeeded but
+	// does not attest a complete Inbox and Sent interval. Current providers do
+	// not record such an attestation; a cursor or completed import cannot supply it.
+	// No mailbox identity, credential, cursor or colleague account travels.
+	MailCoverage *MailCaptureCoverage `json:"mail_coverage,omitempty"`
+
+	// Next The one move to make, with the verb to perform it.
+	Next *DealStatusCardMove `json:"next,omitempty"`
+
+	// OurReply The current request on this deal that your company replied to, while that reply is the newest
+	// message on its thread. The card then says your company replied instead of saying the buyer
+	// waits, and offers to mark the reminder done.
+	OurReply *RequestReply `json:"our_reply,omitempty"`
+
+	// ReplyTo A confirmed current inbound request on this deal, admitted by the
+	// request owner's responsibility, settlement and currency rules, that
+	// is still owed your company's reply. Absent for historical or unconfirmed
+	// review, and while `our_reply` is present. Its absence makes no
+	// claim about whether an unrecorded reply exists.
+	ReplyTo *openapi_types.UUID `json:"reply_to,omitempty"`
+
+	// RequestBasis Current request evidence supporting reply_to; absent for historical review.
+	RequestBasis *WorkEvidenceBasis `json:"request_basis,omitempty"`
+
+	// Story What has happened and where that leaves things, in the order it
+	// happened. The section a reader with no memory of the deal starts at.
+	Story DealStatusCardSection `json:"story"`
+
+	// Verdict Whether this deal is real, and what that judgment rests on.
+	// Includes being willing to say it looks dead.
+	Verdict *DealStatusCardVerdict `json:"verdict,omitempty"`
 }
 
 // DealSuggestion One Deal Scout suggestion: a deal the evidence says should exist on a company with no open deal.
@@ -57386,7 +57388,9 @@ type HomeDealRow struct {
 	NewSinceBrief       bool   `json:"new_since_brief"`
 
 	// Rank The place of this row in the order of the whole list, from 0.
-	Rank       int                   `json:"rank" minimum:"0"`
+	Rank int `json:"rank" minimum:"0"`
+
+	// ReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
 	ReaderRole HomeDealRowReaderRole `json:"reader_role"`
 
 	// ScoreBand Null until the overnight score is stored for deals.
@@ -57397,7 +57401,7 @@ type HomeDealRow struct {
 	State      HomeDealRowState      `json:"state"`
 }
 
-// HomeDealRowReaderRole defines model for HomeDealRow.ReaderRole.
+// HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
 type HomeDealRowReaderRole string
 
 // HomeDealRowScoreBand Null until the overnight score is stored for deals.

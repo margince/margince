@@ -16,7 +16,8 @@ async function openHome(page: Page, height: number) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockApi(page);
   await page.goto("/#/home");
-  await expect(page.locator(".home-rail .panel")).toBeVisible();
+  // Done for you answers from a read of its own; the rail is whole once it shows.
+  await expect(page.locator(".home-rail .panel.brief-done")).toBeVisible();
 }
 
 // A card is cut when its own box is shorter than what it holds.

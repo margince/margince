@@ -51,6 +51,7 @@ import {
 } from "./connection-stop";
 import { HistoryBaselineRow } from "./connectors.historybaseline";
 import "./connectors.css";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 
 // One account on Connections: Google, Microsoft 365, an IMAP mailbox or the
 // test mailbox. Its row says how the account is doing as a whole. When a service
@@ -489,6 +490,6 @@ function useSetDefaultSender() {
         throwProblem(error);
       }
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["connectors"] }),
+    onSettled: () => invalidateHealthAffecting(qc, ["connectors"]),
   });
 }

@@ -1,21 +1,36 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { calendarDay } from "../../format/calendarday";
-import { calendarDaysUntil } from "../../format/daysuntil";
+import { calendarDay } from "../format/calendarday";
+import { calendarDaysUntil } from "../format/daysuntil";
 import {
   formatDueCompact,
   formatMoneyWhole,
   formatTimeOfDay,
-} from "../../format/format";
-import { relativeTimeFormat } from "../../format/formatters";
-import { formatRelativeTime } from "../../format/relativetime";
-import type { Locale, Translator } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import { recordRoute } from "../../lib/entity";
-import type { HomeDealRow } from "../../lib/homedeals";
-import { routeHash } from "../../lib/router";
-import type { HomeMark, HomeRowAmount, HomeRowNote } from "./home.row";
+} from "../format/format";
+import { relativeTimeFormat } from "../format/formatters";
+import { formatRelativeTime } from "../format/relativetime";
+import type { Locale, Translator } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { recordRoute } from "./entity";
+import type { HomeDealRow } from "./homedeals";
+import { routeHash } from "./router";
+
+/** What colours the row's mark: a deal's state, or Other work. */
+export type HomeMark =
+  | "act_now"
+  | "suggested"
+  | "review"
+  | "scheduled"
+  | "waiting"
+  | "other";
+
+export type HomeRowAmount =
+  | Readonly<{ kind: "amount"; text: string }>
+  | Readonly<{ kind: "masked" }>;
+
+/** A line under the sentence: a colleague's part, or why the action is held. */
+export type HomeRowNote = Readonly<{ tone: "info" | "warning"; text: string }>;
 
 /** The reader's words, clock and zone: what a row's text is made from. */
 export type RowWords = Readonly<{

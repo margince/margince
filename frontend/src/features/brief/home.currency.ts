@@ -37,6 +37,18 @@ const SOURCE_WORD: Record<string, MessageKey> = {
   meetings: "home.sources.calendar",
 };
 
+/** The unavailable sources as one phrase, in the words every section uses. */
+export function useSourceNames(codes: readonly string[]): string {
+  const t = useT();
+  const { locale } = useLocale();
+  const names = codes.map((code) =>
+    SOURCE_WORD[code] ? t(SOURCE_WORD[code]) : code.replaceAll("_", " "),
+  );
+  return names.length
+    ? listFormat(locale, { type: "conjunction" }).format(names)
+    : t("home.sources.generic");
+}
+
 /** What a section says about itself: its display, and the words that go with it. */
 export function useSectionView(
   section: HomeSectionState | undefined,
@@ -60,12 +72,7 @@ export function useSectionView(
   const { locale } = useLocale();
   const zone = useViewerZone();
   const currency = currencyOf(section, rows, read);
-  const names = (section?.failed_sources ?? []).map((code) =>
-    SOURCE_WORD[code] ? t(SOURCE_WORD[code]) : code.replaceAll("_", " "),
-  );
-  const sources = names.length
-    ? listFormat(locale, { type: "conjunction" }).format(names)
-    : t("home.sources.generic");
+  const sources = useSourceNames(section?.failed_sources ?? []);
   const checked =
     section?.last_good_check_at ??
     (read.refreshFailed && read.answeredAt

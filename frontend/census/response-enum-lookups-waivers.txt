@@ -40,8 +40,6 @@ src/features/settings/recoveryhealth.tsx 1
 src/features/settings/settings-audit.tsx 3
 src/features/settings/systemhealthfinding.tsx 1
 src/features/settings/webformsetup.tsx 1
-src/features/sign-in/magic.lines.tsx 1
-src/features/sign-in/magic.records.tsx 1
 src/features/voice-knowledge/documentextraction.fields.tsx 1
 src/features/voice-knowledge/knowledge.documents.tsx 1
 src/features/voice-knowledge/knowledge.tsx 3

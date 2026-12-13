@@ -38,7 +38,10 @@ export function isLiveWorkRead(key: QueryKey): boolean {
 
 /** "Done for you": the handled changes, read on mount and on change only. */
 export function isHandledRead(key: QueryKey): boolean {
-  return key[0] === worklistKey[0] && key[1] === "handled";
+  return (
+    key[0] === worklistKey[0] &&
+    (key[1] === "handled" || (key[1] === "home" && key[2] === "done"))
+  );
 }
 
 // Home's day is read when it opens, again once its answer is this old, and at

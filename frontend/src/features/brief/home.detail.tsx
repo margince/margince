@@ -9,10 +9,15 @@ import { Heading } from "../../design-system/heading";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
+import {
+  colleagueNotes,
+  dueText,
+  sourceText,
+  stateWord,
+} from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
-import { colleagueNotes, dueText, sourceText, stateWord } from "./home.dealrow";
 
 /**
  * A waiting or scheduled deal, read only. It shows why the deal waits and the

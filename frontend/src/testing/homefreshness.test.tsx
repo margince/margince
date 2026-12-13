@@ -7,7 +7,8 @@ import { createQueryClient } from "../app/queryclient";
 import { useHandledForYou } from "../features/worklist/worklist.reads";
 import { usePendingApprovalCount } from "../lib/approvals.queries";
 import { useMagic } from "../lib/magic.queries";
-import { jsonResponse, line, receipt } from "./magic.testkit";
+import { jsonResponse } from "./brief.testkit";
+import { line, receipt } from "./magic.fixtures";
 import { automaticDateReceipt } from "./worklist.receiptreview.fixtures";
 
 let client: ReturnType<typeof createQueryClient>;

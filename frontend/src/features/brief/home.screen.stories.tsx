@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { DealAction } from "../../components/homedealaction";
 import { useLocale, useT } from "../../i18n";
 import { taskRow as listTask, meetingRow } from "../../testing/brief.fixtures";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
@@ -14,7 +15,6 @@ import {
 import { MeetingRow } from "./brief.schedule";
 import { taskName } from "./brief.taskcard";
 import { HomeScreen } from "./home";
-import { DealAction } from "./home.dealaction";
 import { HomeDealDetail } from "./home.detail";
 import { HomeMeetings } from "./home.meetings";
 import { useOtherVerbs } from "./home.otherverbs";

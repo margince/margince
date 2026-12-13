@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 368 |
-| Columns | 4537 |
+| Columns | 4539 |
 | Foreign keys | 654 |
 | Owning areas | 40 |
 
@@ -199,7 +199,7 @@ erDiagram
 | [`booking_alias`](activities.md#booking_alias) | activities | 5 | 0 |
 | [`booking_page`](activities.md#booking_page) | activities | 8 | 2 |
 | [`brief_item`](compose.md#brief_item) | compose | 17 | 0 |
-| [`brief_run`](compose.md#brief_run) | compose | 13 | 1 |
+| [`brief_run`](compose.md#brief_run) | compose | 15 | 1 |
 | [`bulk_confirmation`](compose.md#bulk_confirmation) | compose | 7 | 0 |
 | [`bulk_operation`](compose.md#bulk_operation) | compose | 12 | 0 |
 | [`capture_alias_refused`](capture.md#capture_alias_refused) | capture | 2 | 0 |
