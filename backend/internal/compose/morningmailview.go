@@ -5,6 +5,7 @@ package compose
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -47,7 +49,7 @@ func (w *briefGenerateWorker) morningMessage(ctx context.Context, now time.Time,
 // Items whose ids are in excluded no longer qualify to be mailed and are left out.
 func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.Time, words mailcopy.Copy, embedded bool, excluded map[ids.UUID]bool) (emailview.Message, bool, []morningItem, error) {
 	service := newAttentionService(w.pool, NewApprovalsService(InstallationDB(w.pool)), func() time.Time { return now })
-	day, err := service.Worklist(ctx, "mine", "", ids.Nil, 50, "")
+	home, err := service.HomeDeals(ctx)
 	if err != nil {
 		return emailview.Message{}, false, nil, err
 	}
@@ -59,7 +61,7 @@ func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.
 	if err != nil {
 		return emailview.Message{}, false, nil, err
 	}
-	chosen := morningSelection{excluded: excluded, sectioned: !embedded, zone: window.Day.Location(), day: now.In(window.Day.Location()), seen: map[string]bool{}, partial: len(day.SourcesUnavailable) > 0}
+	chosen := morningSelection{excluded: excluded, sectioned: !embedded, zone: window.Day.Location(), day: now.In(window.Day.Location()), seen: map[string]bool{}, partial: !homeSectionsLoaded(home.Sections)}
 	chosen.title = briefs.MailSubject(briefs.BriefRun{LocalDay: chosen.day}, words)
 	chosen.target = mailcopy.Destination(w.mail.PublicBaseURL, mailcopy.BriefMorningFragment)
 	chosen.action = words.MorningOpenDay
@@ -68,11 +70,11 @@ func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.
 		if scope == identity.RoutineCombined && chosen.sectioned {
 			chosen.body.Heading(words.MailPersonal)
 		}
-		chosen.append(morningItems(day), 3, settings, w.mail.PublicBaseURL, words)
 		previous, err := w.engine.LastMailedBefore(ctx, now)
 		if err != nil {
 			return emailview.Message{}, false, nil, err
 		}
+		chosen.appendHome(home, previous, settings, w.mail.PublicBaseURL, words)
 		changes := deals.NewStore(InstallationDB(w.pool), DealsInstallation())
 		if err := chosen.appendMorningChanges(ctx, changes, morningChangesSince(previous, now), w.mail.PublicBaseURL, words); err != nil {
 			return emailview.Message{}, false, nil, err
@@ -83,7 +85,7 @@ func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.
 			chosen.partial = true
 			if scope == identity.RoutineTeam {
 				chosen.body.Heading(words.MailPersonal)
-				chosen.append(day.Queue, 3, settings, w.mail.PublicBaseURL, words)
+				chosen.append(morningWork(home, now, chosen.zone), 3, settings, w.mail.PublicBaseURL, words)
 			}
 			w.log.WarnContext(ctx, "team content unavailable; delivering personal content", "cause", err)
 		}
@@ -91,19 +93,19 @@ func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.
 	if scope == identity.RoutineTeam && chosen.shown == 0 && !chosen.partial {
 		return emailview.Message{}, false, nil, nil
 	}
-	message, useful, err := chosen.finish(day, words)
+	message, useful, err := chosen.finish(home, now, settings, words)
 	return message, useful, chosen.included, err
 }
 
-func (s *morningSelection) finish(day crmcontracts.Worklist, words mailcopy.Copy) (emailview.Message, bool, error) {
+func (s *morningSelection) finish(home crmcontracts.HomeDeals, now time.Time, settings identity.Delivery, words mailcopy.Copy) (emailview.Message, bool, error) {
 	if s.partial {
 		s.body.Paragraph(words.MailCoverage)
 	}
-	if s.shown == 0 && !s.partial && len(day.Queue) == 0 && day.Calendar != nil && *day.Calendar == "connected" {
+	if s.shown == 0 && !s.partial {
 		s.body.Paragraph(words.MorningQuiet)
-	}
-	if s.shown == 0 && !s.partial && (day.Calendar == nil || *day.Calendar != "connected") {
-		return emailview.Message{}, false, nil
+		if next := nextPlannedReview(home.Deals, now); next != nil && settings.QuietDay != nil && *settings.QuietDay {
+			s.body.Paragraph(fmt.Sprintf(words.MorningNextReview, words.Date(next.In(s.zone))))
+		}
 	}
 	s.body.Action(s.action, s.target)
 	return s.body.Message(s.title, string(words.Language), s.body.Preview(words.MorningPreview)), s.shown > 0, nil
@@ -208,18 +210,51 @@ func (s *morningSelection) append(items []crmcontracts.WorklistItem, limit int, 
 	return shown
 }
 
-// morningItems is what the morning email draws from: Home's Focus, then the
-// stopped sources and automations Focus leaves to System health. Those still
-// owe someone a fix, so a day holding only them is still worth a mail.
-func morningItems(day crmcontracts.Worklist) []crmcontracts.WorklistItem {
-	if day.Focus == nil {
-		return day.Queue
+// appendHome writes the deals Home lists as the email's body: the deals that
+// owe a move, the other work due today, then the one suggested call, and a
+// count of the rest.
+func (s *morningSelection) appendHome(home crmcontracts.HomeDeals, previous *time.Time, settings identity.Delivery, base string, words mailcopy.Copy) {
+	plan := planHomeMail(home.Deals)
+	s.appendHomeObligations(plan.obligations, previous, base, words)
+	s.appendWork(morningWork(home, s.day, s.zone), len(plan.obligations) > 0, settings, base, words)
+	s.appendHomeSuggestion(plan.suggestion, previous, base, words)
+	s.appendHomeRest(plan.rest, words)
+	if home.Counts.SystemIssues > 0 {
+		s.body.Paragraph(fmt.Sprintf(words.MorningSystemIssues, home.Counts.SystemIssues))
+		s.shown++
 	}
-	items := slices.Clone(day.Focus.Items)
-	for _, row := range day.Queue {
-		if row.Destination != nil && *row.Destination == crmcontracts.WorklistItemDestinationWorklistDestinationSystemHealth {
-			items = append(items, row)
+}
+
+// appendWork adds up to three work items. After a deals block they get a
+// heading of their own, and a heading that ends up over nothing is taken back.
+func (s *morningSelection) appendWork(items []crmcontracts.WorklistItem, headed bool, settings identity.Delivery, base string, words mailcopy.Copy) {
+	kept := len(s.body.Blocks)
+	if headed {
+		s.body.Heading(words.MorningTop)
+	}
+	if s.append(items, 3, settings, base, words) == 0 {
+		s.body.Blocks = s.body.Blocks[:kept]
+	}
+}
+
+// morningWork is the other work Home lists that is due today, then today's
+// meetings.
+func morningWork(home crmcontracts.HomeDeals, now time.Time, zone *time.Location) []crmcontracts.WorklistItem {
+	var items []crmcontracts.WorklistItem
+	for _, item := range home.OtherWork {
+		if item.DueAt == nil || !deadline.DayPassed(now, *item.DueAt, zone) {
+			items = append(items, item)
 		}
 	}
-	return items
+	return append(items, home.Meetings...)
+}
+
+// homeSectionsLoaded says every source of Home's read answered.
+func homeSectionsLoaded(sections crmcontracts.HomeDealsSections) bool {
+	for _, section := range []crmcontracts.HomeSectionState{sections.Deals, sections.OtherWork, sections.Meetings} {
+		if section.State != crmcontracts.HomeSectionStateStateLoaded {
+			return false
+		}
+	}
+	return true
 }

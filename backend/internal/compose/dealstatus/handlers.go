@@ -48,6 +48,7 @@ func (h Handlers) GetDealStatus(
 		modelfailure.Write(w, r, err)
 		return
 	}
+	out.HomeRow = h.svc.HomeRow(r.Context(), dealID)
 	if checking {
 		if err := checkExpectedRecommendation(out.Next, *params.IfRecommendation, *params.IfRule); err != nil {
 			httperr.Write(w, r, err)

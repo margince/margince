@@ -819,7 +819,7 @@ var contractFieldEnums = map[string]contractFieldEnum{
 	"HomeChannelPermission.verdict":                                     {Values: []string{"allowed", "blocked", "unknown"}, ResponseOnly: []string{}, Description: ""},
 	"HomeDealAction.kind":                                               {Values: []string{"call", "email", "open_task", "create_task", "open_meeting_brief", "bring_in_manager"}, ResponseOnly: []string{}, Description: ""},
 	"HomeDealDue.owner":                                                 {Values: []string{"buyer", "seller", "margince"}, ResponseOnly: []string{}, Description: "Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set."},
-	"HomeDealRow.reader_role":                                           {Values: []string{"deal_owner", "account_owner", "both"}, ResponseOnly: []string{}, Description: ""},
+	"HomeDealRow.reader_role":                                           {Values: []string{"deal_owner", "account_owner", "both", "viewer"}, ResponseOnly: []string{}, Description: "`viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row."},
 	"HomeDealRow.score_band":                                            {Values: []string{"hot", "warm", "cool"}, ResponseOnly: []string{}, Description: "Null until the overnight score is stored for deals."},
 	"HomeDealRow.state":                                                 {Values: []string{"act_now", "suggested", "review", "scheduled", "waiting"}, ResponseOnly: []string{}, Description: ""},
 	"HomeDealSentence.made_by":                                          {Values: []string{"rule", "model"}, ResponseOnly: []string{}, Description: ""},

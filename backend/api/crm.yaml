@@ -61451,6 +61451,13 @@ components:
         next:
           allOf: [{ $ref: '#/components/schemas/DealStatusCardMove' }]
           description: The one move to make, with the verb to perform it.
+        home_row:
+          allOf: [{ $ref: '#/components/schemas/HomeDealRow' }]
+          description: |
+            The row Home shows for this deal, built by the same code: the same state,
+            sentence, source, due time, action and task id. Absent for a deal that is not
+            open or that the reader may not read. The overview heads with it in place of the
+            card's own verdict line.
         request_basis:
           allOf: [{ $ref: '#/components/schemas/WorkEvidenceBasis' }]
           description: Current request evidence supporting reply_to; absent for historical review.
@@ -91187,8 +91194,9 @@ components:
         rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the whole list, from 0.' }
         reader_role:
           type: string
-          enum: [deal_owner, account_owner, both]
+          enum: [deal_owner, account_owner, both, viewer]
           x-extensible-enum: true
+          description: '`viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.'
         sentence: { $ref: '#/components/schemas/HomeDealSentence' }
         source: { $ref: '#/components/schemas/HomeDealSource' }
         due:

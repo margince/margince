@@ -408,6 +408,15 @@ type Copy struct {
 	MorningChangeMoved                                                 string
 	MorningChangeOpened                                                string
 	MorningChangeReopened                                              string
+	// The deals of Home's read. MorningDeals heads the deals that owe the
+	// reader a call today and MorningSuggested the one call Margince suggests.
+	// MorningUnchanged marks advice the last email already carried. MorningMoreDeals
+	// counts the rest ("%d"), MorningNextReview names the next planned check ("%s")
+	// and MorningBuyer labels the buyer's name on a deal line.
+	MorningDeals, MorningSuggested, MorningUnchanged  string
+	MorningMoreDeals, MorningNextReview, MorningBuyer string
+	// MorningSystemIssues counts stopped sources and automations ("%d").
+	MorningSystemIssues string
 
 	// The one notice that leaves the product: a decision waiting on a
 	// colleague, mailed because they asked for that class by mail.

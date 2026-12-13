@@ -41,12 +41,34 @@ type HomeDeal struct {
 // company, under the reader's own row scope. A company the reader may not read
 // is named by neither id nor name. base is the installation's base currency.
 func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string) ([]HomeDeal, error) {
+	return s.homeDealsTx(ctx, tx, reader, base, nil)
+}
+
+// HomeDealTx reads one open deal as Home draws it, for any reader who may read
+// the deal and not only its owners. The deal overview shows the row Home shows.
+// It returns nil when the deal is not open, is archived or merged, or is out of
+// the reader's row scope.
+func (s *Store) HomeDealTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, deal ids.UUID) (*HomeDeal, error) {
+	found, err := s.homeDealsTx(ctx, tx, reader, base, &deal)
+	if err != nil || len(found) == 0 {
+		return nil, err
+	}
+	return &found[0], nil
+}
+
+// homeDealsTx lists the reader's deals, or the one deal named in only.
+func (s *Store) homeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]HomeDeal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	me := arg(reader)
+	// The owner arms name the reader. One deal by id needs no reader argument,
+	// and an argument no statement uses fails to prepare.
+	me := 0
+	if only == nil {
+		me = arg(reader)
+	}
 	scope, err := auth.ScopeClauseFor(ctx, dealTable, "d", arg)
 	if err != nil {
 		return nil, err
@@ -88,6 +110,11 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 	if scope != "" {
 		where = "(" + scope + ")"
 	}
+	candidates := `SELECT o.id FROM deal o WHERE o.owner_id = $` + fmt.Sprint(me) + ` AND o.status = 'open' AND o.archived_at IS NULL
+` + accountArm
+	if only != nil {
+		candidates = `SELECT o.id FROM deal o WHERE o.id = $` + fmt.Sprint(arg(*only)) + ` AND o.status = 'open' AND o.archived_at IS NULL`
+	}
 	rows, err := tx.Query(ctx, `SELECT d.id, d.name, d.owner_id,
 			CASE WHEN `+visibleCompany+` THEN c.id END, CASE WHEN `+visibleCompany+` THEN c.display_name END,
 			CASE WHEN `+visibleCompany+` THEN c.owner_id END,
@@ -95,9 +122,7 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 		FROM deal d
 		JOIN stage st ON st.id = d.stage_id
 		LEFT JOIN company c ON c.id = d.company_id
-		WHERE d.id IN (
-			SELECT o.id FROM deal o WHERE o.owner_id = $`+fmt.Sprint(me)+` AND o.status = 'open' AND o.archived_at IS NULL
-`+accountArm+`)
+		WHERE d.id IN (`+candidates+`)
 		AND d.merged_into_id IS NULL AND `+where+`
 		ORDER BY d.id`, args...)
 	if err != nil {

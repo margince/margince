@@ -15792,6 +15792,7 @@ const (
 	HomeDealRowReaderRoleAccountOwner HomeDealRowReaderRole = "account_owner"
 	HomeDealRowReaderRoleBoth         HomeDealRowReaderRole = "both"
 	HomeDealRowReaderRoleDealOwner    HomeDealRowReaderRole = "deal_owner"
+	HomeDealRowReaderRoleViewer       HomeDealRowReaderRole = "viewer"
 )
 
 // Valid indicates whether the value is a known member of the HomeDealRowReaderRole enum.
@@ -15802,6 +15803,8 @@ func (e HomeDealRowReaderRole) Valid() bool {
 	case HomeDealRowReaderRoleBoth:
 		return true
 	case HomeDealRowReaderRoleDealOwner:
+		return true
+	case HomeDealRowReaderRoleViewer:
 		return true
 	default:
 		return false
@@ -53308,6 +53311,12 @@ type DealStatusCard struct {
 	// deciding how much to trust a sentence needs to know which wrote it.
 	GeneratedBy WrittenBy `json:"generated_by"`
 
+	// HomeRow The row Home shows for this deal, built by the same code: the same state,
+	// sentence, source, due time, action and task id. Absent for a deal that is not
+	// open or that the reader may not read. The overview heads with it in place of the
+	// card's own verdict line.
+	HomeRow *HomeDealRow `json:"home_row,omitempty"`
+
 	// MailCoverage The calling reader's mail capture for the requested interval. This does
 	// not assert that no reply exists. Partial means capture has succeeded but
 	// does not attest a complete Inbox and Sent interval. Current providers do
@@ -57386,7 +57395,9 @@ type HomeDealRow struct {
 	NewSinceBrief       bool   `json:"new_since_brief"`
 
 	// Rank The place of this row in the order of the whole list, from 0.
-	Rank       int                   `json:"rank" minimum:"0"`
+	Rank int `json:"rank" minimum:"0"`
+
+	// ReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
 	ReaderRole HomeDealRowReaderRole `json:"reader_role"`
 
 	// ScoreBand Null until the overnight score is stored for deals.
@@ -57397,7 +57408,7 @@ type HomeDealRow struct {
 	State      HomeDealRowState      `json:"state"`
 }
 
-// HomeDealRowReaderRole defines model for HomeDealRow.ReaderRole.
+// HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
 type HomeDealRowReaderRole string
 
 // HomeDealRowScoreBand Null until the overnight score is stored for deals.

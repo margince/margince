@@ -63,6 +63,8 @@ type Service struct {
 	// queueStanding queues the recompute of a deal's stored standing in the
 	// caller's transaction. Nil queues nothing.
 	queueStanding func(ctx context.Context, tx pgx.Tx, deal ids.UUID) error
+	// homeRow builds the Home row the card carries beside its own reading.
+	homeRow HomeRowReader
 }
 
 // NewService binds the reads. Each store carries its own gates.

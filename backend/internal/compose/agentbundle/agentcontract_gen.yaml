@@ -38294,6 +38294,13 @@ components:
         next:
           allOf: [{$ref: '#/components/schemas/DealStatusCardMove'}]
           description: The one move to make, with the verb to perform it.
+        home_row:
+          allOf: [{$ref: '#/components/schemas/HomeDealRow'}]
+          description: |-
+            The row Home shows for this deal, built by the same code: the same state,
+            sentence, source, due time, action and task id. Absent for a deal that is not
+            open or that the reader may not read. The overview heads with it in place of the
+            card's own verdict line.
         request_basis:
           allOf: [{$ref: '#/components/schemas/WorkEvidenceBasis'}]
           description: Current request evidence supporting reply_to; absent for historical review.
@@ -59458,6 +59465,151 @@ components:
           type: integer
           minimum: 0
           description: 'Eligible cards of this category; a grouped card counts once.'
+    HomeDealRow:
+      type: object
+      description: One open deal as a finished row. Nothing in it needs a second request.
+      required: [id, name, state, rank, reader_role, sentence, source, more_requests, more_requests_at_least, mail_coverage_partial, new_since_brief, counts_for_today]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        company:
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+        stage_label: {type: [string, 'null']}
+        amount:
+          description: The deal amount. Null with `amount_masked` true when the reader may not see it.
+          allOf: [{$ref: '#/components/schemas/Money'}]
+        amount_masked: {type: boolean}
+        state:
+          type: string
+          enum: [act_now, suggested, review, scheduled, waiting]
+        rank: {type: integer, minimum: 0, description: 'The place of this row in the order of the whole list, from 0.'}
+        reader_role:
+          type: string
+          enum: [deal_owner, account_owner, both, viewer]
+          description: '`viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.'
+        sentence: {$ref: '#/components/schemas/HomeDealSentence'}
+        source: {$ref: '#/components/schemas/HomeDealSource'}
+        due:
+          allOf: [{$ref: '#/components/schemas/HomeDealDue'}]
+        more_requests: {type: integer, minimum: 0, description: 'The open requests beyond the cited one that the reader may open.'}
+        more_requests_at_least: {type: boolean}
+        action:
+          description: The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+          allOf: [{$ref: '#/components/schemas/HomeDealAction'}]
+        contact:
+          allOf: [{$ref: '#/components/schemas/HomeDealContact'}]
+        mail_coverage_partial: {type: boolean, description: 'True when mail capture of this deal is partial, which is never read as silence of the buyer.'}
+        colleague: {$ref: '#/components/schemas/HomeDealColleague'}
+        score_band:
+          type: [string, 'null']
+          enum: [hot, warm, cool]
+          description: Null until the overnight score is stored for deals.
+        new_since_brief: {type: boolean}
+        counts_for_today: {type: boolean, description: 'False for a deal whose contact may be neither called nor mailed.'}
+    HomeDealSentence:
+      type: object
+      required: [text, made_by, made_at]
+      properties:
+        text: {type: string}
+        made_by: {type: string, enum: [rule, model]}
+        made_at: {type: string, format: date-time}
+    HomeDealSource:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [request, task, meeting, follow_up, readiness, review, exchange, none]
+        party:
+          allOf: [{$ref: '#/components/schemas/HomeDealParty'}]
+        at: {type: [string, 'null'], format: date-time}
+        ref:
+          description: The record that opens the cited passage. Null when the reader may not open it.
+          allOf: [{$ref: '#/components/schemas/AttentionSubject'}]
+    HomeDealParty:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    HomeDealDue:
+      type: object
+      required: [at, has_time, owner]
+      properties:
+        at: {type: string, format: date-time}
+        has_time: {type: boolean}
+        owner:
+          type: string
+          enum: [buyer, seller, margince]
+          description: Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+    HomeDealAction:
+      type: object
+      required: [kind, label]
+      properties:
+        kind:
+          type: string
+          enum: [call, email, open_task, create_task, open_meeting_brief, bring_in_manager]
+        label:
+          type: object
+          description: The button label in parts, so the screen sets it in the reader's language.
+          required: [verb]
+          properties:
+            verb: {type: string}
+            object: {type: [string, 'null']}
+        task_id:
+          type: [string, 'null']
+          format: uuid
+          description: The existing task the action opens or completes. The action never creates a second one.
+    HomeDealContact:
+      type: object
+      required: [id, name, has_phone, has_email, call, email, missing]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        has_phone: {type: boolean}
+        has_email: {type: boolean}
+        call: {$ref: '#/components/schemas/HomeChannelPermission'}
+        email: {$ref: '#/components/schemas/HomeChannelPermission'}
+        missing:
+          type: array
+          description: What stops the contact from being reached, as codes, for example `no_phone`, `phone_blocked`.
+          items: {type: string}
+    HomeChannelPermission:
+      type: object
+      required: [permitted, verdict, consent_recorded]
+      properties:
+        permitted: {type: boolean, description: 'True when the channel is not blocked and the means exist.'}
+        verdict: {type: string, enum: [allowed, blocked, unknown]}
+        reason_code: {type: [string, 'null']}
+        consent_recorded: {type: boolean, description: 'False when the verdict is unknown, so the row can say that no consent is recorded.'}
+    HomeDealColleague:
+      type: object
+      properties:
+        answering:
+          description: Set when the reader is not the deal owner. This colleague answers the signal and the reader's row has no button.
+          allOf: [{$ref: '#/components/schemas/HomeDealParty'}]
+        last_contact:
+          allOf: [{$ref: '#/components/schemas/HomeColleagueContact'}]
+        holder:
+          description: A colleague who holds a newer exchange on the deal that the reader may not open. Name and time only, never the content.
+          allOf: [{$ref: '#/components/schemas/HomeColleagueHolder'}]
+    HomeColleagueContact:
+      type: object
+      required: [by, kind, at]
+      properties:
+        by: {$ref: '#/components/schemas/HomeDealParty'}
+        kind: {type: string}
+        at: {type: string, format: date-time}
+    HomeColleagueHolder:
+      type: object
+      required: [by, at]
+      properties:
+        by: {$ref: '#/components/schemas/HomeDealParty'}
+        at: {type: string, format: date-time}
     Worklist:
       type: object
       description: |-
