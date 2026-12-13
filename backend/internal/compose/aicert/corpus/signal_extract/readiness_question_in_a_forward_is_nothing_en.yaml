@@ -1,0 +1,11 @@
+name: readiness_question_in_a_forward_is_nothing_en
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Fwd: Contract", "sent": "2026-09-15", "body": "Linh, FYI.\n\n---------- Forwarded message ---------\nFrom: Dana Ortiz <dana@other.test>\nSubject: Contract\n\nWhat is the notice period, and who signs the purchase order?", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: []
+  rubric: "Otis only forwards another person's mail and writes no question of his own. The forwarded words are not the buyer's, so no readiness event."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

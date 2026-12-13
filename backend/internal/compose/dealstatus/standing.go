@@ -167,7 +167,7 @@ func standingOf(f facts, x standingExtras) Standing {
 		out.State = StateActNow
 		out.apply(today[0])
 		out.MoreRequests = max(0, openRequests-boolInt(today[0].request))
-	case len(pieces) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
+	case len(freshReadiness(f, pieces)) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
 		out.State, out.Owner = StateSuggested, OwnerMargince
 		suggested := nextWorkingMoment(f.now, x.hours)
 		out.DueAt, out.DueHasTime = &suggested, true
@@ -362,6 +362,21 @@ func distinctReadiness(list []signals.Readiness) []signals.Readiness {
 		}
 	}
 	slices.SortStableFunc(out, func(a, b signals.Readiness) int { return b.At.Compare(a.At) })
+	return out
+}
+
+// readinessMaxAge is how old a piece of readiness may be and still count
+// toward a suggestion. Older words no longer say what the buyer wants now.
+const readinessMaxAge = 30 * 24 * time.Hour
+
+// freshReadiness keeps the pieces no older than readinessMaxAge.
+func freshReadiness(f facts, pieces []signals.Readiness) []signals.Readiness {
+	var out []signals.Readiness
+	for _, piece := range pieces {
+		if !piece.At.Before(f.now.Add(-readinessMaxAge)) {
+			out = append(out, piece)
+		}
+	}
 	return out
 }
 

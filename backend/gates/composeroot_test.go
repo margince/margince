@@ -418,7 +418,8 @@ const (
 	// Raised by 310 for the Home signal row cases and the advice identity cases.
 	// Raised by 68 for the Home System issues case of a messaging account.
 	// Raised by 283 for the same transcript reading under a project.
-	composeRootTestLines = 372_485
+	// Raised by 340 for the softer-signal cases: the contract-terms and procurement kinds and the buyer, forward, machine and two-deal checks of readiness.
+	composeRootTestLines = 372_825
 )
 
 // A read under these floors stopped early or read the wrong place, and would

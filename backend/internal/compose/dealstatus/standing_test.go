@@ -339,3 +339,18 @@ func TestEverySofterKindAloneIsWaitingWithNoDateAndTwoSeparateOnesSuggest(t *tes
 		})
 	}
 }
+
+func TestTwoPiecesOfReadinessOlderThanTheLimitDoNotSuggest(t *testing.T) {
+	old := standingNow.Add(-readinessMaxAge - time.Hour)
+	x := standingExtras{readiness: []signals.Readiness{
+		readinessFrom(ids.NewV7(), buyerreadiness.ContractTermsAsked, old),
+		readinessFrom(ids.NewV7(), buyerreadiness.ProcurementAsked, old.Add(-time.Hour)),
+	}}
+	if got := standingOfFacts(standingFacts(), x); got.State == StateSuggested {
+		t.Fatalf("two signals older than %v = %s, want not Suggested", readinessMaxAge, got.State)
+	}
+	x.readiness[0].At = standingNow.Add(-24 * time.Hour)
+	if got := standingOfFacts(standingFacts(), x); got.State == StateSuggested {
+		t.Fatalf("one fresh and one old signal = %s, want not Suggested", got.State)
+	}
+}
