@@ -380,7 +380,7 @@ describe("BotConnectForm", () => {
   // A 409 has two causes and they call for different things — disconnect the
   // bot this workspace already has, or pick a different bot. Flattened into one
   // generic "could not connect", an admin is left hunting for a binding of a bot
-  // they have never used, so the code's own reason shows in the reader's language.
+  // they have never used. So the code's own reason shows in the reader's language.
   it("surfaces the workspace-already-bound refusal with its reason", async () => {
     installFetchStub({
       "POST /channel-connections": () =>
