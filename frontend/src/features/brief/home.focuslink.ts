@@ -3,8 +3,9 @@
 
 import { useEffect } from "react";
 import type { components } from "../../api/schema";
-import { useHomeDeals } from "../../lib/homedeals";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import { recordRoute } from "../../lib/entity";
+import { type HomeDealRow, useHomeDeals } from "../../lib/homedeals";
+import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -19,13 +20,24 @@ export const FOCUS_PARAM = "focus";
 export const focusKey = (item: Pick<WorklistItem, "source" | "id">): string =>
   `${item.source}-${item.id}`;
 
+/** Whether a deal row refers to the item: its source record or its task action. */
+function dealRefersTo(deal: HomeDealRow, key: string): boolean {
+  return [deal.source.ref?.id, deal.action?.task_id].some(
+    (id) => !!id && key.endsWith(`-${id}`),
+  );
+}
+
 /**
- * Opens the item a mailed link names, once Home's read has answered, then
- * clears the dial so a later refresh does not open it again. A key the day no
- * longer lists is cleared and opens nothing.
+ * Opens what a mailed link names, once Home's read has answered. The mail links
+ * any row of the day, so the item is found in three places, in this order.
+ * Other work or a meeting opens as a click on its row does. A deal row that
+ * cites the item, as its source or as its task, opens that deal. Anything else
+ * opens the reader's full Worklist with that row selected, which is where every
+ * row of the day lives. The dial is cleared only after one of these happened.
  */
 export function useLinkedFocus(open: (item: WorklistItem) => void): void {
   const [params] = useUrlParams();
+  const { navigateReplacing, replaceDial } = useAddressWriters();
   const key = params.get(FOCUS_PARAM) ?? undefined;
   const data = useHomeDeals().data;
   useEffect(() => {
@@ -33,7 +45,24 @@ export function useLinkedFocus(open: (item: WorklistItem) => void): void {
     const found = [...data.other_work, ...data.meetings].find(
       (item) => focusKey(item) === key,
     );
-    if (found) open(found);
-    replaceDial(FOCUS_PARAM, undefined);
-  }, [key, data, open]);
+    if (found) {
+      open(found);
+      replaceDial(FOCUS_PARAM, undefined);
+      return;
+    }
+    const deal = data.deals.find((row) => dealRefersTo(row, key));
+    const route = deal && recordRoute("deal", deal.id);
+    if (route) {
+      navigateReplacing(route);
+      return;
+    }
+    navigateReplacing(
+      { screen: "home" },
+      new Map([
+        ["queue", "1"],
+        ["queue_scope", "mine"],
+        ["selected", key],
+      ]),
+    );
+  }, [key, data, open, navigateReplacing, replaceDial]);
 }
