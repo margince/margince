@@ -172,6 +172,16 @@ func shownFrom(lane []crmcontracts.AttentionItem, source string) int {
 // have filled it never answered, which is the one lie a worklist must not tell.
 func unavailable(ctx context.Context, day crmcontracts.Attention) []crmcontracts.WorklistSourceUnavailable {
 	out := []crmcontracts.WorklistSourceUnavailable{}
+	// A lane that failed names its source too, so no reader of the queue takes
+	// the day for complete.
+	if day.LanesFailed != nil {
+		for _, lane := range *day.LanesFailed {
+			out = append(out, crmcontracts.WorklistSourceUnavailable{
+				Source: sourceOfLane(crmcontracts.AttentionLanesOmitted(lane)),
+				Reason: reasonFailed,
+			})
+		}
+	}
 	if day.LanesOmitted == nil {
 		return out
 	}

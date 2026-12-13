@@ -87,8 +87,18 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		owned[ids.UUID(row.Id)] = true
 	}
 	day, dayErr := s.readHomeDay(ctx)
-	other, meetings, systemIssues := sortHomeDay(day.Queue, owned, asOf, loc)
-	counts := homeCounts(dealsRead.Rows, other, systemIssues, asOf, loc)
+	other, meetings, systemRows := sortHomeDay(day.Queue, owned)
+	entitled := mayReadSystemIssues(ctx)
+	system := systemIssuesOf(systemRows, entitled)
+	var workspaceFailed []string
+	if entitled {
+		var more []crmcontracts.HomeSystemIssue
+		more, workspaceFailed = s.workspaceIssues(ctx, asOf)
+		system.Issues = append(system.Issues, more...)
+	}
+	systemFailed := failedSystemSources(day, workspaceFailed)
+	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
+	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), asOf, loc)
 	out := crmcontracts.HomeDeals{
 		AsOf:             asOf,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
@@ -100,6 +110,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		Deals:     nonNil(dealsRead.Rows),
 		OtherWork: nonNil(other),
 		Meetings:  nonNil(meetings),
+		System:    system,
 	}
 	out.Sections = crmcontracts.HomeDealsSections{
 		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, false),
@@ -155,7 +166,7 @@ func (noBriefing) Queue(context.Context, time.Time) ([]BriefEntry, bool, time.Ti
 // GET /worklist are untouched.
 func (s *Service) forOtherWork() Service {
 	whole := *s
-	whole.homeAllRows = true
+	whole.homeAllRows, whole.homeSystemRows = true, true
 	whole.briefing = noBriefing{}
 	whole.atRisk = nil
 	whole.decay = nil

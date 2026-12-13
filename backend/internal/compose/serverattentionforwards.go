@@ -41,6 +41,11 @@ func (s Server) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 	s.attentionHandlers.GetHomeDeals(w, r)
 }
 
+// GetHomeDone forwards Home's "Done for you" read to the same assembled surface.
+func (s Server) GetHomeDone(w http.ResponseWriter, r *http.Request) {
+	s.attentionHandlers.GetHomeDone(w, r)
+}
+
 // GetResponseMetrics forwards the reading of how fast the workspace replies.
 func (s Server) GetResponseMetrics(
 	w http.ResponseWriter, r *http.Request, params crmcontracts.GetResponseMetricsParams,

@@ -390,6 +390,7 @@ var Declared = map[string][]string{
 	"GET /v1/fx-rates":                                                         {"from"},
 	"GET /v1/fx-rates/currencies":                                              {},
 	"GET /v1/home/deals":                                                       {},
+	"GET /v1/home/done":                                                        {},
 	"GET /v1/imports":                                                          {"cursor", "limit", "view"},
 	"GET /v1/imports/format":                                                   {"lang"},
 	"GET /v1/imports/template":                                                 {},
