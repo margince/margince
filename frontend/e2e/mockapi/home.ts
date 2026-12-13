@@ -55,6 +55,41 @@ const contact: NonNullable<HomeDealRow["contact"]> = {
   missing: [],
 };
 
+type HomeLeadRow = components["schemas"]["HomeLeadRow"];
+
+const leads: HomeLeadRow[] = [
+  {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    version: 3,
+    name: "Jonas Keller",
+    company: "Keller Logistik",
+    state: "reply_due",
+    rank: 0,
+    unassigned: true,
+    new_since_brief: true,
+    score: 84,
+    source: { channel: "webform", origin: null },
+    reply: { sla_deadline_at: "2026-07-05T05:30:00Z", state: "breached" },
+    channels: { email: true, call: true },
+    action: { kind: "email" },
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000a2",
+    version: 1,
+    name: "Priya Nair",
+    company: null,
+    state: "reply_due",
+    rank: 1,
+    unassigned: false,
+    new_since_brief: false,
+    score: 52,
+    source: { channel: "capture", origin: null },
+    reply: { sla_deadline_at: "2026-07-05T06:40:00Z", state: "within_target" },
+    channels: { email: true, call: false },
+    action: { kind: "email" },
+  },
+];
+
 const deals: HomeDealRow[] = [
   deal("d1", "Pilot rollout", "Northwind Energy", "act_now", 1, {
     sentence: {
@@ -141,17 +176,20 @@ export const homeDeals: HomeDeals = {
     deals_need_you: 2,
     suggested: 1,
     open_deals: deals.length,
+    leads_need_you: leads.length,
     other_things: worklist.queue.length,
     system_issues: 0,
-    work_through: 2 + 1 + worklist.queue.length,
+    work_through: 2 + 1 + leads.length + worklist.queue.length,
     new_since_brief: 1,
     by_state: { act_now: 2, suggested: 1, review: 1, scheduled: 1, waiting: 1 },
   },
   deals,
+  leads: { rows: leads },
   other_work: worklist.queue,
   meetings: [meeting],
   sections: {
     deals: { state: "loaded" },
+    leads: { state: "loaded" },
     other_work: { state: "loaded" },
     meetings: { state: "loaded" },
   },

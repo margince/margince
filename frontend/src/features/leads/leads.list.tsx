@@ -55,6 +55,7 @@ import {
 } from "./leads.companydials";
 import { LEAD_IDENTITY_CREATE_FIELDS } from "./leads.form";
 import "./leads.css";
+import { LEAD_HOT_MIN_SCORE, LEAD_SCORE_BANDS } from "../../lib/leadscorebands";
 import { useViewerZone } from "../../lib/viewerzone";
 import { leadPartnerCreateFields, useLeadPartnerOptions } from "./leadpartner";
 import {
@@ -62,7 +63,6 @@ import {
   fetchLeadsPage,
   UNASSIGNED_OWNER,
 } from "./leads.list.queries";
-import { LEAD_HOT_MIN_SCORE, LEAD_SCORE_BANDS } from "./leadscorebands";
 
 export { mapLeadBody, UNASSIGNED_OWNER } from "./leads.list.queries";
 

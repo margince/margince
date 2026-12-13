@@ -27,6 +27,8 @@ type homeParts struct {
 	homeSystemRows bool
 	// homeDeals reads the deal rows of GET /home/deals. Nil answers that section as failed.
 	homeDeals HomeDealSource
+	// homeLeads reads the lead rows of GET /home/deals. Nil answers that section as failed.
+	homeLeads HomeLeadSource
 	// homeChanges reads the deal changes of GET /home/done. Nil is an unbound read.
 	homeChanges PendingChanges
 	// workspaceHealth reads the System issues of colleagues for a reader with job_health read.
@@ -115,9 +117,9 @@ func hasLaterWork(queue []crmcontracts.WorklistItem, asOf time.Time, loc *time.L
 
 // homeCounts names every count once, from the rows of the answer.
 func homeCounts(
-	rows []crmcontracts.HomeDealRow, other []crmcontracts.WorklistItem, systemIssues int, asOf time.Time, loc *time.Location,
+	rows []crmcontracts.HomeDealRow, other []crmcontracts.WorklistItem, systemIssues, leads int, asOf time.Time, loc *time.Location,
 ) crmcontracts.HomeDealsCounts {
-	c := crmcontracts.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues}
+	c := crmcontracts.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues, LeadsNeedYou: leads}
 	needs, suggested := 0, 0
 	for _, row := range rows {
 		switch row.State {
@@ -151,7 +153,7 @@ func homeCounts(
 		}
 	}
 	c.DealsNeedYou, c.Suggested = needs, suggested
-	c.WorkThrough = needs + suggested + c.OtherThings
+	c.WorkThrough = needs + suggested + c.OtherThings + leads
 	return c
 }
 

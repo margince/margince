@@ -24,6 +24,15 @@ import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import type { Commitment, QueueEntry } from "./home.queue";
+import { LeadAction } from "./homeleadaction";
+import {
+  leadDueText,
+  leadHref,
+  leadSentence,
+  leadSourceText,
+  replyOverdue,
+} from "./homeleadrow";
+import { LeadScoreMark } from "./leadscoremark";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -47,9 +56,11 @@ export function HomeFocus({ entry, onBack, onOpenTask, onOpenItem }: Props) {
         <ChevronLeft aria-hidden="true" />
         {t("home.drawer.queue")}
       </button>
-      {entry.kind === "deal" ? (
+      {entry.kind === "deal" && (
         <DealFocus entry={entry} onOpenTask={onOpenTask} />
-      ) : (
+      )}
+      {entry.kind === "lead" && <LeadFocus entry={entry} />}
+      {entry.kind === "other" && (
         <OtherFocus entry={entry} onOpenItem={onOpenItem} />
       )}
     </div>
@@ -119,6 +130,50 @@ function DealFocus({
           onOpenTask={onOpenTask}
         />
         {held && <p className="home-row-held">{held}</p>}
+      </div>
+    </>
+  );
+}
+
+function LeadFocus({
+  entry,
+}: Readonly<{ entry: Extract<QueueEntry, { kind: "lead" }> }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const { lead } = entry;
+  const due = leadDueText(lead, { t, locale, zone, now });
+  return (
+    <>
+      <div className="home-focus-meta">
+        <span className="home-focus-who">
+          {lead.company}
+          {lead.unassigned && (
+            <span className="home-row-new">{t("home.lead.unassigned")}</span>
+          )}
+          {lead.new_since_brief && (
+            <span className="home-row-new">{t("home.row.new")}</span>
+          )}
+        </span>
+        {due && (
+          <span data-urgent={replyOverdue(lead, now) ? "" : undefined}>
+            {due}
+          </span>
+        )}
+      </div>
+      <div className="home-focus-title">
+        <Heading size="large" as="h2">
+          {lead.name}
+        </Heading>
+        <LeadScoreMark score={lead.score} />
+      </div>
+      <p className="home-focus-say">{leadSentence(lead, t)}</p>
+      <p className="home-focus-source t-caption">
+        <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
+      </p>
+      <div className="home-focus-go">
+        <LeadAction row={lead} className="home-main" />
       </div>
     </>
   );

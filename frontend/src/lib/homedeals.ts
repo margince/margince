@@ -35,6 +35,9 @@ export function isHomeDealsKey(key: readonly unknown[]): boolean {
 
 // The longest a timer may wait; a browser fires one past 2^31 ms at once.
 const LONGEST_WAIT_MS = 60 * 60_000;
+// A colleague can take an unassigned lead on screen. Home reads again within
+// this long to drop it from the seats that did not take it.
+const UNASSIGNED_RECHECK_MS = 60_000;
 // A row that comes due moves to Act now once the server reads it again. The
 // next read waits for the next due time, plus a little for the clock.
 const DUE_SLACK_MS = 2_000;
@@ -45,18 +48,24 @@ export function untilNextHomeDue(
   now: number,
 ): number {
   let next = Number.POSITIVE_INFINITY;
-  const due: (string | undefined)[] = [
+  const due: (string | null | undefined)[] = [
     ...(data?.deals ?? []).map((row) => row.due?.at),
     ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
+    ...(data?.leads.rows ?? []).flatMap((lead) => [
+      lead.reply?.sla_deadline_at,
+      lead.next_attempt?.at,
+    ]),
   ];
   for (const at of due) {
     const time = at ? Date.parse(at) : Number.NaN;
     if (time > now && time < next) next = time;
   }
+  const pool = data?.leads.rows.some((lead) => lead.unassigned);
   return Math.min(
     Number.isFinite(next) ? next - now + DUE_SLACK_MS : HOME_DAY_FRESH_MS,
     HOME_DAY_FRESH_MS,
     LONGEST_WAIT_MS,
+    pool ? UNASSIGNED_RECHECK_MS : LONGEST_WAIT_MS,
   );
 }
 
