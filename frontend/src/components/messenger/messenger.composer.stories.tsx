@@ -91,3 +91,31 @@ export const SendRefused: Story = {
     await canvas.findByText(en["messenger.failureAccess"]);
   },
 };
+
+// The send request itself failed, so the composer cannot say whether the
+// message went out: the problem callout says so.
+export const SendRequestFailed: Story = {
+  ...ChannelReply,
+  args: { ...ChannelReply.args, draftKey: "story-send-request-failed" },
+  decorators: [
+    (Story) => (
+      <MessengerStory
+        routes={{
+          [`POST /messenger/slack/deal/${messengerScope.id}/messages`]: () =>
+            jsonResponse({ title: "Unavailable", status: 503 }, 503),
+        }}
+      >
+        <Story />
+      </MessengerStory>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    // state: the request error exists only after a send, which no arg holds
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole("textbox"), "Checking in");
+    await userEvent.click(
+      canvas.getByRole("button", { name: en["messenger.send"] }),
+    );
+    await canvas.findByText(en["messenger.sendProblem"]);
+  },
+};

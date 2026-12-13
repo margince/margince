@@ -4,6 +4,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import {
+  holdClipboard,
+  stubClipboard,
+} from "../../design-system/clipboard-testing";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
   ToastProvider,
@@ -78,18 +82,43 @@ export const WaitingForCode: Story = {
   ]),
 };
 
+async function askForCode(canvasElement: HTMLElement) {
+  const page = within(canvasElement.ownerDocument.body);
+  const [confirm] = await page.findAllByRole("button", {
+    name: en["account.chatConfirm"],
+  });
+  if (!confirm) throw new Error("no row offers Confirm with a code");
+  await userEvent.click(confirm);
+  await page.findByText("K7M2QX9A");
+  return page;
+}
+
 // The one-time code with its copy control, after Confirm asks for one.
 export const CodeShown: Story = {
   render: identitiesStory([]),
   play: async ({ canvasElement }) => {
     // state: the code exists only in the answer to Confirm, so no arg seeds it
-    const page = within(canvasElement.ownerDocument.body);
-    const [confirm] = await page.findAllByRole("button", {
-      name: en["account.chatConfirm"],
-    });
-    if (!confirm) throw new Error("no row offers Confirm with a code");
-    await userEvent.click(confirm);
-    await page.findByText("K7M2QX9A");
+    await askForCode(canvasElement);
+  },
+};
+
+// The browser has no clipboard, so Copy code says how to copy it by hand.
+export const CodeCopyRefused: Story = {
+  render: identitiesStory([]),
+  play: async ({ canvasElement }) => {
+    // state: the refusal shows only after a press the missing clipboard refuses
+    const page = await askForCode(canvasElement);
+    const browserClipboard = holdClipboard();
+    const clipboard = stubClipboard("absent");
+    try {
+      await userEvent.click(
+        page.getByRole("button", { name: en["account.chatCodeCopy"] }),
+      );
+      await page.findByText(en["account.chatCodeCopyFailed"]);
+    } finally {
+      clipboard.restore();
+      browserClipboard();
+    }
   },
 };
 
