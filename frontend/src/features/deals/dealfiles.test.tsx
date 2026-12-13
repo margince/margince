@@ -300,10 +300,12 @@ it("hands focus to the list the hidden row left, not to the page", async () => {
 
   await hideFromMenu(user);
 
-  const empty = await screen.findByText(en["files.empty"]);
   await waitFor(() => {
     expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement).toContainElement(empty);
+    expect(document.activeElement).toBeInstanceOf(HTMLDivElement);
+    expect(
+      screen.getByRole("region", { name: en["files.title"] }),
+    ).toContainElement(document.activeElement as HTMLElement);
   });
 });
 
@@ -391,10 +393,12 @@ it("hands focus to the list a deleted row left, not to the page", async () => {
     }),
   );
 
-  const empty = await screen.findByText(en["files.empty"]);
   await waitFor(() => {
     expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement).toContainElement(empty);
+    expect(document.activeElement).toBeInstanceOf(HTMLDivElement);
+    expect(
+      screen.getByRole("region", { name: en["files.title"] }),
+    ).toContainElement(document.activeElement as HTMLElement);
   });
 });
 
@@ -566,7 +570,11 @@ it("takes a deleted upload out of every list that showed it, and no other", asyn
   );
 
   // The area's own default read refetches at once; the rest are marked stale.
-  await screen.findByText(en["files.empty"]);
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: /Actions for pricing/ }),
+    ).toBeNull(),
+  );
   const stale = (keys: readonly (readonly unknown[])[]) =>
     keys.map((queryKey) => client.getQueryState(queryKey)?.isInvalidated);
   expect(stale(showing)).toEqual([true, true, true]);

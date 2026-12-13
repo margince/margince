@@ -139,7 +139,7 @@ A line with no price is marked "unpriced, excluded from total". It is not counte
 
 Where AI drafting is set up, it may also add lines to the new draft from what the deal has on record. When it adds none, or the AI cannot answer, the draft is still made, and Margince says "Copied without AI changes."
 
-You can make an offer **PDF** at any point, draft included. Where your Margince has no file storage set up, it says "PDF rendering is not available on this installation."
+You can make an offer **PDF** at any point, draft included. Where your Margince has no file storage set up, it says "PDF export is not set up".
 
 The PDF prints the offer's own **Intro text** above the lines and its **Terms text** under the totals. It leaves either part out when it is empty. The terms always come from the offer, never from the template.
 
@@ -195,7 +195,7 @@ An agent **may not send, accept, reject, regenerate or render** an offer. Only a
 
 ## The rate card
 
-The rate card in Margince is the **Products** list at **Settings → Products and offers**: "Price list entries that offer lines copy from." If you search for "rate card" in the command palette, it opens the same page; there is no rate-card screen of its own.
+The rate card in Margince is the **Products** list at **Settings → Products and offers**. Offer lines copy their prices from it. If you search for "rate card" in the command palette, it opens the same page; there is no rate-card screen of its own.
 
 ### How do I add a product or change the rate card?
 To add a product to the rate card in Margince, open **Settings → Products and offers** and click **New product**.

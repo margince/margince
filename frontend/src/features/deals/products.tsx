@@ -324,22 +324,21 @@ export function ProductsAdmin() {
         />
       }
     >
-      <PanelBody className="listsection-intro">
-        <PanelIntro>{t("product.settingsSub")}</PanelIntro>
-        {/* A reader who holds no write verb here sees a list with no editor, and
-            silence about why is a claim that the list has none. The posture is
-            stated ONCE for the whole section (design-system README, "Absent,
-            disabled, or withheld"); a reader who can edit but not archive needs no
-            page-level notice, because the affordances they do hold say what they
-            may do. */}
-        {/* me.isSuccess first: every capability hook fails CLOSED while the
-            probe is in flight, so branching on the grants alone flashes a
-            read-only notice at the admin who holds all three. Gate on the
-            probe, not on its absence. */}
-        {me.isSuccess && !canCreate && !canUpdate && !canArchive && (
+      {/* A reader who holds no write verb here sees a list with no editor, and
+          silence about why is a claim that the list has none. The posture is
+          stated ONCE for the whole section (design-system README, "Absent,
+          disabled, or withheld"); a reader who can edit but not archive needs no
+          page-level notice, because the affordances they do hold say what they
+          may do. */}
+      {/* me.isSuccess first: every capability hook fails CLOSED while the
+          probe is in flight, so branching on the grants alone flashes a
+          read-only notice at the admin who holds all three. Gate on the
+          probe, not on its absence. */}
+      {me.isSuccess && !canCreate && !canUpdate && !canArchive && (
+        <PanelBody className="listsection-intro">
           <PanelIntro>{t("product.readOnly")}</PanelIntro>
-        )}
-      </PanelBody>
+        </PanelBody>
+      )}
       <ListTable
         state={list}
         hideShortChrome

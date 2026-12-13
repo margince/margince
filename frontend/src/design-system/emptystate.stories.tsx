@@ -31,7 +31,7 @@ export const Line: Story = {
         glyph={Handshake}
         action={<Button variant="link">Qualify</Button>}
       >
-        No deal yet. Qualifying this lead can open one.
+        No deal yet.
       </EmptyState>
     </div>
   ),

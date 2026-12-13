@@ -3528,8 +3528,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.mail.receivedOn": "Erhalten am {date}",
   "deal.mail.none": "Noch keine E-Mail zu diesem Deal",
   "deal.mail.viewAll": "Alle Aktivitäten anzeigen",
-  "deal.closesProvisional":
-    "vorläufiges Abschlussdatum, von keinem Menschen bestätigt",
+  "deal.closesProvisional": "Abschlussdatum noch nicht bestätigt",
   "record.notShown": "Nicht angezeigt",
   "reading.restricted": "Eingeschränkt",
   "format.notForecast": "Nicht prognostiziert",
@@ -3723,8 +3722,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "rollup.accounts": "Einbezogene Unternehmen",
   "rollup.excluded_one": "{count} verborgenes Unternehmen ausgeschlossen",
   "rollup.excluded_other": "{count} verborgene Unternehmen ausgeschlossen",
-  "rollup.fxUnavailable":
-    "Die Summe kann nicht berechnet werden, da ein Wechselkurs fehlt.",
+  "rollup.fxUnavailable": "Für die Summe fehlt der Wechselkurs.",
   "rollup.computedAt": "Berechnet am {when}",
   "rollup.wonIn": "Gewonnen in {period}",
   "rollup.quarterOf": "Q{quarter} {year}",
@@ -4712,13 +4710,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.card.title": "Deal Room",
   "room.card.contacts": "{invited} eingeladen · {active} angemeldet",
   "room.card.lastSeen": "Zuletzt von der Käuferseite gesehen: {when}",
-  "room.create.sub":
-    "Eine Seite, auf der die Käuferseite geteilte Dokumente per Link öffnet und bespricht.",
   "room.create.open": "Deal Room eröffnen",
   "room.create.confirm": "Eröffnen",
   "room.create.titleLabel": "Titel des Raums",
-  "room.create.titleHint":
-    "Die Überschrift, die die Käuferseite sieht. Du kannst die Überschrift später ändern.",
+  "room.create.titleHint": "Diesen Titel sieht der Kunde.",
   "room.create.defaultTitle": "{deal}",
   "room.create.copyLabel": "Von Raum kopieren",
   "room.create.copySearch": "Räume nach Titel suchen",
@@ -4806,10 +4801,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "access.emailLabel": "E-Mail",
   "access.capabilityLegend": "Berechtigungen",
   "access.inviteNote":
-    "Der Link wird dir zum Kopieren angezeigt. Ist ein Mail-Relay eingerichtet, wird der Link zusätzlich per E-Mail gesendet. Die Zustellung ist aber nicht garantiert.",
+    "Kopiere den Link zum Weitergeben. Die Einladung per E-Mail kommt möglicherweise nicht an.",
   "access.issued.title": "Link für {name}",
-  "access.issued.mailed":
-    "An {email} gesendet. Du kannst den Link unten auch kopieren.",
+  "access.issued.mailed": "An {email} gesendet",
   "access.issued.notMailed":
     "Der Link wurde nicht per E-Mail gesendet. Kopiere den Link und sende ihn selbst.",
   "access.issued.mailedTitle": "Einladungs-E-Mail zum Versand vorgemerkt",
@@ -4821,8 +4815,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "access.issued.oneTime":
     "Persönlicher Einmallink. Der Link funktioniert einmal, auf einem Gerät. Jede Person braucht eine eigene Einladung.",
   "access.issueLinkTitle": "Neuen Link für {name} ausstellen",
-  "access.issueLinkBody":
-    "Der bisherige Link funktioniert dann nicht mehr. Der neue Link wird dir zum Kopieren angezeigt.",
+  "access.issueLinkBody": "Der bisherige Link wird sofort ungültig.",
   "access.revokeTitle": "Zugang für {name} entziehen?",
   "access.neverSignedIn": "nie angemeldet",
   "access.revokeBody":
@@ -4849,16 +4842,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.pulse.strengthTail_one": ", die einzige Kontaktperson",
   "co.pulse.strengthTail_other": ", eine von {count} Kontaktpersonen",
   "co.pulse.unowned": "Nicht zugewiesen",
-  "co.partial":
-    "Diese Seite ist möglicherweise unvollständig, da einige Bereiche nicht geladen werden konnten.",
+  "co.partial": "Einige Bereiche konnten nicht geladen werden.",
   "evidence.explain": "Herkunft von „{value}“",
   "evidence.explainBeside": "{label}: Herkunft von „{value}“",
   "evidence.fromMeeting": "Aus einem Termin am {date}",
   "evidence.fullHistory": "Vollständiger Verlauf",
   "billing.title": "Rechnungskontakte",
   "billing.contactTitle": "Rechnungsrollen",
-  "billing.none":
-    "Noch keine Rechnungskontakte. Füge den Kontakt hinzu, an den Rechnungen adressiert werden.",
   "billing.noEmail": "Keine E-Mail hinterlegt",
   "billing.role.recipient": "Rechnungsempfang",
   "billing.role.approver": "Rechnungsfreigabe",
@@ -5098,8 +5088,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.products.edit": "Produkte festlegen",
   "deal.products.editTitle": "Produkte dieses Deals festlegen",
   "deal.products.save": "Produkte speichern",
-  "deal.products.intro":
-    "Produktberichte zählen diesen Deal unter den hier aufgeführten Produkten.",
   "deal.products.replacesOffer":
     "Diese Produkte stammen aus dem angenommenen Angebot. Speichern ersetzt sie, und ein später angenommenes Angebot lässt deine Liste unverändert.",
   "deal.products.amount": "Betrag für {name}",
@@ -5110,8 +5098,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Jemand hat die Produkte dieses Deals gespeichert, während du sie bearbeitet hast. Die Liste zeigt jetzt diese Fassung; nimm deine Änderung erneut vor und speichere.",
   "deal.products.fromOffer": "Aus dem Angebot",
   "deal.products.setByHand": "Selbst festgelegt",
-  "deal.lines.empty":
-    "Noch keine Produkte. Füge ein Produkt oder eine eigene Position hinzu, um den Deal zu bepreisen.",
   "deal.lines.edit": "Produkte bearbeiten",
   "deal.lines.start": "Aus Produkten bepreisen",
   "deal.lines.notWritable": "Du kannst die Produkte dieses Deals nicht ändern.",
@@ -5204,7 +5190,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "offer.fromDeal.title": "Aus den Produkten des Deals erstellt",
   "offer.fromDeal.stale": "Der Deal hat sich seit diesem Angebot geändert",
   "offer.fromDeal.body":
-    "Ändere die Produkte im Deal. Die Positionen des Angebots folgen erst, wenn du den Entwurf aktualisierst.",
+    "Aktualisiere den Angebotsentwurf, um die Änderungen zu übernehmen.",
   "offer.fromDeal.revise":
     "Ein gesendetes Angebot bleibt, wie es war. Erstelle eine neue Fassung, um die neuen Bedingungen anzubieten.",
   "offer.fromDeal.editDeal": "Produkte des Deals bearbeiten",
@@ -5334,8 +5320,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.dossier.title": "Unternehmensüberblick",
   "co.dossier.unavailable":
     "Der Überblick konnte nicht geladen werden. Der Unternehmensdatensatz ist unverändert.",
-  "co.dossier.empty":
-    "Zu diesem Unternehmen ist noch nichts erfasst. Analysiere die Website des Unternehmens oder vervollständige das Profil unten.",
   "co.dossier.stale": "Zuletzt vor über einem Monat gelesen",
   "co.dossier.rewrite": "Neu erzeugen",
   "co.dossier.rewriting": "Wird neu erzeugt…",
@@ -5522,8 +5506,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.ask.q.whats_changed": "Was hat sich zuletzt geändert?",
   "co.ask.nothing":
     "Keiner der Datensätze, auf die du Zugriff hast, beantwortet diese Frage.",
-  "co.ask.failed":
-    "Die Frage konnte nicht beantwortet werden. Bitte versuche es erneut.",
+  "co.ask.failed": "Frage konnte nicht beantwortet werden.",
   "co.suggest.kind.no_reply": "Keine Antwort erfasst",
   "co.suggest.kind.stalled_deal": "Stockender Deal",
   "co.suggest.kind.no_next_step": "Kein nächster Schritt",
@@ -5544,10 +5527,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.setAside.forMe": "Nur für dich ausblenden",
   "record.setAside.forMeHint": "Nur für dich ausgeblendet",
   "co.suggest.byline": "Margince schlägt vor",
-  "co.suggest.dismissFailed":
-    "Der Vorschlag konnte nicht ausgeblendet werden. Bitte versuche es erneut.",
-  "co.suggest.addTaskFailed":
-    "Der nächste Schritt konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  "co.suggest.dismissFailed": "Vorschlag ließ sich nicht ausblenden.",
+  "co.suggest.addTaskFailed": "Nächster Schritt nicht gespeichert.",
   "co.suggest.commitment.overdueCount": "{count} überfällig",
   "co.suggest.commitment.openCount": "{count} offen",
   "co.suggest.commitment.overdueAtLeast": "{count}+ überfällig",
@@ -6164,8 +6145,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.intro.functionAny": "Jeder Bereich",
   "co.intro.write": "Nachricht entwerfen",
   "co.intro.writing": "Wird geschrieben…",
-  "co.intro.fromTemplate":
-    "Aus einer Vorlage geschrieben. In dieser Installation ist kein Modell eingerichtet.",
   "co.intro.agent": "Antwortentwurf",
   "co.intro.subject": "Betreff",
   "co.intro.body": "Nachricht",
@@ -6185,7 +6164,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.contacts.board.suggestWrote_other":
     "{count} Rollen aus Nachrichten zugewiesen",
   "co.contacts.board.suggestUnavailable":
-    "Rollenvorschläge brauchen ein Modell, und in dieser Installation ist keines eingerichtet.",
+    "Für Rollenvorschläge fehlt ein KI-Modell.",
   "co.contacts.board.suggestNothing":
     "Aus den Nachrichten geht nicht hervor, wer kauft.",
   "co.contacts.board.suggestRefused_one":
@@ -6257,34 +6236,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.vat.askNow": "Beim Register prüfen",
   "co.vat.askAgain": "Erneut prüfen",
   "co.vat.askingBusy": "Wird beim Register geprüft…",
-  "co.vat.asking":
-    "Die USt-ID wird beim Register geprüft. Das Ergebnis erscheint hier, sobald das Register antwortet.",
+  "co.vat.asking": "USt-ID wird geprüft …",
   "co.tech.title": "Technologie",
-  "co.tech.sub":
-    "Was dieses Unternehmen öffentlich einsetzt, gelesen aus DNS-Einträgen, Zertifikaten und Startseite.",
   "co.tech.mail": "E-Mail",
   "co.tech.web": "Website-Technologie",
   "co.tech.services": "Dienste",
   "co.tech.hosting": "Hosting",
-  "co.tech.empty":
-    "Noch keine technischen Daten. Die Daten werden automatisch ergänzt und aktualisiert, sobald die Website des Unternehmens analysiert wird.",
   "co.tech.laneFailed":
     "{lane} hat nicht geantwortet. Das vorherige Ergebnis ist unverändert.",
   "co.tech.laneRefused": "Die Website hat die Analyse blockiert.",
   "co.tech.laneFailedFirst":
     "{lane} hat nicht geantwortet, daher liegt noch kein Ergebnis vor.",
-  "co.tech.notSetUp":
-    "Hier wird nichts gelesen, da technische Abfragen in dieser Installation nicht eingerichtet sind.",
-  "co.tech.laneNotSetUp":
-    "Für {lane} ist in dieser Installation keine Abfrage eingerichtet.",
+  "co.tech.notSetUp": "Technische Abfrage nicht eingerichtet",
+  "co.tech.laneNotSetUp": "{lane} ist nicht eingerichtet.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Zertifikate",
   "co.tech.lane.homepage": "Startseite",
   "signal.kind.technical_change": "Technologiewechsel",
   "co.factField.quantified_outcome": "Ergebnis",
   "co.facts.title": "Fakten zum Unternehmen",
-  "co.facts.empty":
-    "Noch keine Fakten. Analysiere die Website oder ergänze, was du weißt.",
   "co.facts.add": "Fakt hinzufügen",
   "co.facts.addField": "Typ des Fakts",
   "co.facts.addValue": "Wert",
@@ -6499,8 +6469,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "leadOrigins.builtin.website": "Website",
   "leadOrigins.builtin.cold_outreach": "Kaltakquise",
   "leadOrigins.builtin.other": "Sonstiges",
-  "leadOrigins.sub":
-    "Woher der Lead kam. Wird im Formular „Neuer Lead“, in Filtern und in der Bewertung verwendet.",
   "leadOrigins.notAdded": "Herkunft nicht hinzugefügt",
   "leadOrigins.duplicate":
     "Eine Herkunft mit diesem Namen oder Schlüssel gibt es schon. Wähle einen anderen Namen.",
@@ -6562,8 +6530,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "leadReasons.builtin.no_interest": "Kein Interesse",
   "leadReasons.builtin.not_reachable": "Nicht erreichbar",
   "leadReasons.builtin.duplicate_or_spam": "Dublette oder Spam",
-  "leadReasons.sub":
-    "Was Vertriebsmitarbeitende beim Disqualifizieren eines Leads wählen. Der Grund steht am Lead und lässt sich filtern.",
   "leadReasons.inUse_one":
     "{count} Lead hat diesen Grund. Deaktiviere den Grund stattdessen.",
   "leadReasons.inUse_other":
@@ -6652,8 +6618,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.band.hot": "Heiß",
   "lead.band.warm": "Warm",
   "lead.band.cool": "Kühl",
-  "lead.rail.deal.empty":
-    "Noch kein Deal. Beim Qualifizieren dieses Leads kann einer entstehen.",
+  "lead.rail.deal.empty": "Noch kein Deal.",
   "lead.rail.project.title": "Projekt",
   "lead.rail.project.empty": "Noch kein Projekt.",
   "lead.product": "Produkt",
@@ -6775,8 +6740,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.signalSuperseded": "Zuvor {value}, ersetzt durch {source}",
   "lead.signalAutomaticSource": "eine automatisierte Quelle",
   "lead.signalReason": "Beleg",
-  "lead.signalReasonHint":
-    "Pflichtfeld. Sage, woher du das weißt. Wird mit dem Score gespeichert.",
   "lead.signalNoEvidence": "Kein Beleg erfasst",
   "lead.signalSave": "Zum Score hinzufügen",
   "lead.signal.web_traffic": "Website-Traffic",
@@ -6980,7 +6943,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.strip.close.inDays_other": "in {days} Tagen",
   "deal.strip.close.overdue_one": "{days} Tag überfällig",
   "deal.strip.close.overdue_other": "{days} Tage überfällig",
-  "deal.strip.close.provisional": "vorläufig, von keinem Menschen bestätigt",
+  "deal.strip.close.provisional": "Unbestätigt",
   "deal.strip.close.waiting": "die Käuferseite bat, bis {date} zu warten",
   "deal.standing.dims": "Einschätzungen zum Deal",
   "deal.standing.momentum.activeSub": "letzte Aktivität {date}",
@@ -7300,8 +7263,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "outcomeReview.add": "Rückblick hinzufügen",
   "outcomeReview.save": "Rückblick speichern",
   "outcomeReview.empty": "Noch kein Rückblick geschrieben",
-  "outcomeReview.emptyDetail":
-    "Halte die Gründe für dieses Ergebnis fest, solange sie frisch sind.",
   "outcomeReview.earlier": "Aus einem früheren Abschluss",
   "outcomeReview.earlierMark": "früherer Abschluss",
   "outcomeReview.outcomeWon": "Gewonnen",
@@ -7312,8 +7273,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "deal.closedAmountKept":
     "Ein gewonnener oder verlorener Deal behält seinen Preis. Öffne ihn zuerst wieder, um ihn zu entfernen.",
-  "deal.arrFromOffer":
-    "Der erwartete ARR stammt aus dem angenommenen Angebot und wird hier nicht bearbeitet.",
+  "deal.arrFromOffer": "ARR laut angenommenem Angebot",
   "deal.brief": "Deal-Bericht",
   "deal.briefHint": "Bedarf des Kunden, Umfang und angestrebtes Ergebnis.",
   "deal.briefMore": "Mehr lesen",
@@ -7747,8 +7707,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "offer.diffChanged_other": "{count} Positionen geändert",
   "offer.renderPdf": "PDF erzeugen",
   "offer.viewPdf": "PDF anzeigen",
-  "offer.pdfUnavailable":
-    "Die PDF-Erzeugung ist auf dieser Installation nicht verfügbar.",
+  "offer.pdfUnavailable": "PDF-Export nicht eingerichtet",
 
   "decision.approveEdited": "Bearbeitet freigeben",
   "decision.reject": "Ablehnen",
@@ -8191,7 +8150,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deepread.failure.unreadable":
     "Die Website hat geantwortet, aber nichts Lesbares geliefert.",
   "deepread.failure.internal":
-    "Margince konnte das Lesen nicht abschließen. Die Ursache liegt bei dieser Installation, nicht bei der Website. Ein Admin findet sie im Serverprotokoll.",
+    "Website-Analyse fehlgeschlagen. Bitte wende dich an die Systemadministration, damit sie das Serverprotokoll prüft.",
   "deepread.failure.stale_reclaim":
     "Das Lesen hat sich nicht mehr gemeldet und wurde beendet.",
   "deepread.pagesSoFar_one": "Bisher {count} Seite analysiert",
@@ -8486,8 +8445,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.spine.today": "Heute",
   "co.spine.lastSpoke": "Letzter Kontakt",
   "co.spine.expectedClose": "Erwarteter Abschluss",
-  "today.failed":
-    "Dieser Abschnitt konnte nicht geladen werden. Der Rest der Seite ist nicht betroffen.",
+  "today.failed": "Dieser Bereich konnte nicht geladen werden.",
   "today.quiet": "Gerade besteht kein Handlungsbedarf.",
   "task.untitled": "Aufgabe ohne Titel",
   "task.assigneeYou": "Du",
@@ -8719,8 +8677,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "docs.view.grid": "Raster",
   "docs.view.list": "Liste",
   "files.title": "Dateien",
-  "files.empty":
-    "Noch keine Dateien an diesem Deal. Lade eine Datei hoch oder verknüpfe eine E-Mail mit Anhang.",
   "files.originUnknown": "unbekannter Absendeadresse",
   "files.originTeam": "deinem Team",
   "files.origin.mail": "Von {who} · {subject}",
@@ -15900,11 +15856,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.eyebrow": "Deal Room",
   "buyer.closed":
     "Dieser Raum ist geschlossen. Die Inhalte bleiben als Aufzeichnung erhalten.",
-  "room.previewBannerTitle": "Du siehst eine Vorschau dieses Raums",
-  "room.previewBanner":
-    "Das ist die Ansicht der Käuferseite. Du kannst alles lesen, aber nichts ändern.",
-  "buyer.previewReadOnly":
-    "Eine Vorschau ist schreibgeschützt. Schließe diesen Tab, um zur Seite des Deal Rooms zurückzukehren.",
+  "room.previewBannerTitle": "Vorschau aus Kundensicht · Schreibgeschützt",
   "buyer.closedNote": "Dieser Raum ist jetzt schreibgeschützt.",
   "buyer.readOnly": "Sie haben für diesen Raum nur Lesezugriff.",
   "buyer.stewardUnknown": "Ihre Ansprechperson",
@@ -15950,22 +15902,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "roomtab.noneReadOnly":
     "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
   "roomtab.documents": "Dokumente",
-  "roomtab.welcomeEmpty":
-    "Noch keine Begrüßung. Mit ihr beginnt, was die Käuferseite liest.",
   "roomtab.setup.title": "Raum vorbereiten",
   "roomtab.setup.text": "Begrüßung schreiben",
-  "roomtab.setup.textHint":
-    "Der erste Absatz, den die Käuferseite beim Öffnen des Raums liest.",
   "roomtab.setup.editText": "Begrüßung schreiben",
   "roomtab.setup.invite": "Käuferseite einladen",
   "roomtab.setup.inviteHint":
-    "Jede eingeladene Adresse bekommt einen eigenen, persönlichen Link.",
+    "Jede eingeladene Person erhält einen eigenen Link.",
   "roomtab.setup.document": "Dokument hinzufügen",
-  "roomtab.setup.documentHint":
-    "Wähle unter Dokumente eine Datei aus dem Deal.",
+  "roomtab.setup.documentHint": "Wähle unter „Dokumente“ eine Datei aus.",
   "roomtab.setup.thread": "Thread beginnen",
-  "roomtab.setup.threadHint":
-    "Stelle unter Unterhaltung eine Frage, die sich in einer Zeile beantworten lässt.",
+  "roomtab.setup.threadHint": "Stelle unter „Unterhaltung“ eine Frage.",
   "roomtab.brief.title": "Zusammenfassung des Raums",
   "roomtab.brief.pending": "Raum wird gelesen…",
   "roomtab.brief.from": "Aus: {sources}",
@@ -17463,8 +17409,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.reason.triage_near_duplicate":
     "diese Domain wird zurückgehalten statt doppelt erstellt, da sie einer bereits erfassten Domain ähnelt",
   "companyTriage.title": "Herkunft des Unternehmens",
-  "companyTriage.sub":
-    "Geprüfte E-Mail-Domains und das Ergebnis jeder Prüfung.",
   "companyTriage.empty":
     "Dieses Unternehmen wurde nicht aus E-Mails erstellt. Die Zeile Quelle sagt, woher es stammt.",
   "companyTriage.checkedAt": "geprüft {when}",
@@ -18307,8 +18251,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.brandTitle": "Marke",
   "settings.brandHint":
     "SVG oder transparentes PNG unter 5 MB. Breites Logo: etwa 800 × 240 px. Quadratisches Symbol: 256 × 256 px, für die eingeklappte Seitenleiste, die bis dahin das breite Logo zeigt.",
-  "settings.companySub":
-    "Was Entwürfe, Angebote, Suche und Agenten über dein Unternehmen wissen.",
   "settings.companyTrust":
     "Nur bestätigte Angaben. Website-Text wird nie zu Anweisungen.",
   "settings.companyMarkWide": "Breites Logo",
@@ -18381,7 +18323,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.companyManualKicker": "Manuelle Einrichtung",
   "settings.companyManualTitle": "Grundlagen des Unternehmens",
   "settings.companyManualSub":
-    "Die Website-Analyse ist für diese Installation nicht aktiviert. Diese 3 Antworten ergeben einen nutzbaren Unternehmenskontext, ohne Modellaufruf und ohne externe Anfrage.",
+    "Firmendaten von Hand eingeben. Die Angaben bleiben im System.",
   "settings.companyCreateWorkspace": "Unternehmenskontext erstellen",
   "settings.auditAnyAction": "Alle Aktionen",
   "settings.auditAnyActor": "Alle",
@@ -18395,8 +18337,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "product.title": "Produkte",
   "product.readOnly":
     "Nur Lesezugriff. Deine Rolle darf keine Produkte ändern.",
-  "product.settingsSub":
-    "Einträge der Preisliste, aus denen Angebotspositionen übernommen werden.",
   "product.new": "Neues Produkt",
   "product.edit": "Produkt bearbeiten",
   "product.skuTaken": "Ein anderes Produkt hat diese Artikelnummer bereits.",
@@ -18407,7 +18347,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "product.translations": "Übersetzungen",
   "product.translationsTitle": "{name} in anderen Sprachen",
   "product.translationsHint":
-    "Ein Angebot in einer dieser Sprachen nennt das Produkt so. Eine Position, die schon auf einem Angebot steht, behält ihren Namen.",
+    "In bestehenden Angeboten bleibt der bisherige Produktname stehen.",
   "product.translationsEmpty": "Noch keine anderen Sprachen.",
   "product.translationRemove": "{language} entfernen",
   "product.translationLanguage": "Sprache",
@@ -21700,22 +21640,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.intro.channelOther": "Auf anderem Weg",
   "contact.intro.recordSubmit": "Vorstellung erfassen",
   "contact.intro.recordFailed":
-    "Die Vorstellung wurde nicht erfasst. Du musst eines der beiden Teammitglieder sein. Bitte versuche es erneut.",
+    "Vorstellung nicht gespeichert. Nur die beiden beteiligten Teammitglieder können sie eintragen.",
   "contact.intro.recordDuplicate":
     "Diese Vorstellung ist für diese beiden Teammitglieder bereits erfasst.",
   "contact.intro.recordGone":
     "Der Kontakt oder ein Teammitglied wurde nicht gefunden. Lade neu und versuche es erneut.",
   "contact.intro.recordInvalid":
     "Prüfe das Datum: es darf nicht in der Zukunft liegen. Versuche es dann erneut.",
-  "contact.intro.recordFailedGeneric":
-    "Die Vorstellung wurde nicht erfasst. Bitte versuche es erneut.",
+  "contact.intro.recordFailedGeneric": "Vorstellung nicht gespeichert.",
   "contact.intro.recordedBadge": "Nachträglich erfasst",
   "contact.intro.recordedIntroduced": "hat vorgestellt",
   "contact.intro.cancel": "Abbrechen",
   "contact.intro.askAction": "Vorstellung anfragen",
   "contact.intro.reasonLabel": "Grund der Anfrage",
   "contact.intro.reasonHint":
-    "Das liest dein Teammitglied, nicht der Kontakt. Beschreibe, warum sich die Vorstellung lohnt.",
+    "Dein Teammitglied sieht den Grund, die Kontaktperson nicht.",
   "contact.intro.valueLabel": "Nutzen für den Kontakt",
   "contact.intro.valueHint":
     "Warum der Kontakt diese Vorstellung wollen würde.",
@@ -21751,7 +21690,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.intro.answerAcceptHelp": "Du übernimmst die Vorstellung selbst.",
   "contact.intro.answerNameDrop": "Namensnennung erlauben",
   "contact.intro.answerNameDropHelp":
-    "Dein Teammitglied meldet sich direkt bei diesem Kontakt und nennt dich. Das wird nicht als Vorstellung erfasst.",
+    "Wer anfragt, darf sich auf dich berufen. Das zählt nicht als Vorstellung.",
   "contact.intro.answerSuggest": "Jemand anderen vorschlagen",
   "contact.intro.answerSuggestHelp":
     "Nenne die Person im Team, die besser helfen kann.",
@@ -21764,11 +21703,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.intro.answerAction": "Antworten",
   "contact.intro.completeIntroducedAction": "Als vorgestellt markieren",
   "contact.intro.completeNameDroppedAction": "Namensnennung markieren",
-  "contact.intro.completeFailed":
-    "Das Ergebnis konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  "contact.intro.completeFailed": "Ergebnis nicht gespeichert.",
   "contact.intro.withdrawAction": "Zurückziehen",
-  "contact.intro.withdrawFailed":
-    "Die Anfrage konnte nicht zurückgezogen werden. Bitte versuche es erneut.",
+  "contact.intro.withdrawFailed": "Anfrage nicht zurückgezogen.",
   "contact.intro.stateRequested": "Wartet auf Antwort",
   "contact.intro.stateAccepted": "Vorstellung zugesagt",
   "contact.intro.stateNameDropApproved": "Namensnennung erlaubt",
@@ -22289,7 +22226,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "provider.profile.lookingUp": "Anbieter wird abgefragt…",
   "provider.profile.emptyTitle": "Keine Daten für diesen Kontakt gekauft",
   "provider.profile.emptyBody":
-    "Eine Abfrage holt bei {provider} die Angaben, die diese Verbindung kauft, und verbraucht {provider}-Credits. Ergebnisse erscheinen neben dem Datensatz und überschreiben nie Einträge aus dem Team.",
+    "Die Abfrage kostet Credits bei {provider}. Eigene Einträge bleiben erhalten.",
   "provider.profile.emails": "E-Mail-Adressen",
   "provider.profile.emailType.provider": "{type}, laut Anbieter",
   "provider.profile.emailType.requested": "{type}, wie angefragt",
@@ -23083,11 +23020,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "nav.projects": "Projekte",
   "unit.projects": "Projekte",
   "companyProjects.title": "Projekte",
-  "companyProjects.empty":
-    "Noch keine Projekte. Ein Unternehmen erscheint hier, sobald es als Auftraggeber, Partner oder Subunternehmen an einem Projekt beteiligt ist.",
   "projectCompanies.title": "Unternehmen",
-  "projectCompanies.empty":
-    "Noch keine Unternehmen. Ein Projekt kann den Kunden und alle Partner oder Subunternehmen umfassen, die es umsetzen.",
   "projectCompanies.attach": "Unternehmen verknüpfen",
   "projectCompanies.detachTitle": "Unternehmen aus dem Projekt entfernen?",
   "projectCompanies.detachConfirm": "Unternehmen entfernen",
@@ -23167,13 +23100,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "project.history.empty": "Noch kein Phasenwechsel erfasst.",
   "project.history.moved": "{from} → {to}",
   "project.deals.title": "Deals",
-  "project.deals.empty":
-    "Noch kein Deal ist mit diesem Projekt verknüpft. Das Projekt eines Deals wird im Formular des Deals ausgewählt.",
+  "project.deals.empty": "Projekt im Deal verknüpfen.",
   "project.deals.more":
     "Es gibt mehr Deals als angezeigt. Öffne Deals, um alle zu sehen.",
   "project.stakeholders.title": "Stakeholder",
-  "project.stakeholders.empty":
-    "Noch keine Stakeholder. Ein Stakeholder ist ein Kontakt mit einer Rolle in diesem Projekt, zum Beispiel Projektpatenschaft, Projektleitung oder Champion.",
   "project.stakeholders.add": "Stakeholder hinzufügen",
   "project.stakeholders.addConfirm": "Hinzufügen",
   "project.stakeholders.addHint":
@@ -23188,17 +23118,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "project.role.subject_matter_expert": "Fachexpertise",
   "project.contracts.title": "Verträge",
   "project.contracts.empty":
-    "Unter diesem Projekt ist kein Vertrag abgelegt. Ein Vertrag nennt sein Projekt, wenn er erfasst wird.",
+    "Wähle das Projekt beim Erstellen des Vertrags aus.",
   "project.documents.title": "Dokumente",
-  "project.documents.empty":
-    "An diesem Projekt hängt keine Datei. Dateien an den Deals des Projekts bleiben bei den Deals.",
+  "project.documents.empty": "Anhänge aus Deals findest du im jeweiligen Deal.",
   "record.commitments": "Zusagen",
   "project.openTasks": "Offene Aufgaben",
-  "project.commitments.empty":
-    "Unter diesem Projekt ist keine offene Aufgabe abgelegt. Verknüpfte Aufgaben erscheinen hier, die am frühesten fällige zuerst.",
   "project.commitments.overdue": "Überfällig",
   "project.timeline.empty":
-    "Unter diesem Projekt ist noch nichts abgelegt. E-Mails mit dem Kürzel im Betreff und verknüpfte Aktivitäten erscheinen hier.",
+    "Mit dem Projektkürzel im Betreff wird die E-Mail hier abgelegt.",
   "project.advance.title": "Wechsel zu {phase}",
   "project.advance.confirm": "Wechseln",
   "project.advance.close": "Projekt abschließen",
@@ -25976,8 +25903,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contactCase.pair.keep": "{name} behalten",
   "contactCase.pair.refused":
     "Du kannst dieses Paar nicht entscheiden. Frage die Verantwortlichen der Kontakte oder einen Admin.",
-  "contactCase.pair.failed":
-    "Das Paar wurde nicht gespeichert. Bitte versuche es erneut.",
+  "contactCase.pair.failed": "Entscheidung nicht gespeichert.",
   "contactCase.notAllowed.ownersOnly":
     "Zusammenführen kann nur, wer für einen dieser Kontakte verantwortlich ist oder alle bearbeiten kann.",
   "contactCase.notAllowed.noAuthority":

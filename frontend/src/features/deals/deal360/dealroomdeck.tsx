@@ -53,11 +53,7 @@ export function RoomBand({
         </Heading>
         {room.welcome_message ? (
           <p className="roomtab-band-welcome">{room.welcome_message}</p>
-        ) : (
-          <p className="roomtab-band-welcome t-caption">
-            {t("roomtab.welcomeEmpty")}
-          </p>
-        )}
+        ) : null}
         <div className="roomtab-band-seats">
           {seats.length > 0 ? (
             <AvatarStack
@@ -206,7 +202,6 @@ export function RoomSetup({
           <ChecklistStep
             state={stateOf(0)}
             title={t("roomtab.setup.text")}
-            caption={t("roomtab.setup.textHint")}
             action={verb(0, t("roomtab.setup.editText"), onEditText)}
           />
           <ChecklistStep

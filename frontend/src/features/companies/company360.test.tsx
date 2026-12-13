@@ -382,7 +382,7 @@ describe("company view — a failed read is not an empty account", () => {
     renderCompany();
 
     await waitFor(() =>
-      expect(screen.getByText(/this page may be incomplete/)).toBeTruthy(),
+      expect(screen.getByText(englishCopy["co.partial"])).toBeTruthy(),
     );
     // The Focus card says it could not be read. No card claims the account has
     // no contacts and no deals, which is the one thing this page does not know.

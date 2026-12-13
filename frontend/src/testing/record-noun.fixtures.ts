@@ -146,6 +146,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "inquiry.assignment.taskOnly",
     // The room names a colleague who answers buyers, not a contact record.
     "room.stewardNeeded.body",
+    "roomtab.setup.inviteHint",
     // The signature belongs to a human member, not a contact record.
     "settings.signatureReviewIntro",
     "analytics.team.eventCredit",
@@ -633,7 +634,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "buyer.contactEyebrow",
     "buyer.deadAskContact",
     "buyer.docs.downloadFailed",
-    "room.previewBanner",
     "buyer.stewardUnknown",
     "captureNotice.yourControl",
     "captureSettings.signatureEnrich.help",
@@ -684,9 +684,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "roomtab.manage.welcomeHint",
     "roomtab.setup.invite",
     "roomtab.setup.inviteHint",
-    "roomtab.setup.textHint",
-    "roomtab.setup.threadHint",
-    "roomtab.welcomeEmpty",
     "sched.held.consentWithdrawn",
     "sched.recipientsMore",
     "sched.recipientsUnknown",
@@ -775,7 +772,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "consent.askToConfirmWhat",
     "consent.doiBySubject",
     "consent.operatorWording",
-    "contact.intro.answerNameDropHelp",
     "contact.intro.noteHint",
     "contact.intro.reasonHint",
     "contact.intro.valueHint",
@@ -791,14 +787,11 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "owner.rosterFailed",
     "privacy.assignee",
     "privacy.correctionNote",
-    "project.stakeholders.empty",
     // "người chịu trách nhiệm" is the deal's owner, a colleague, as deal.ownerKeep says it.
     "role.rep",
     "room.card.lastSeen",
     // "người mua" is the BUYER who walks into the room: a human being from
     // outside the company, not a contact record.
-    "room.create.sub",
-    "room.create.titleHint",
     "senders.colSender",
     "senders.kind.contact",
     "senders.keepOutBody",
