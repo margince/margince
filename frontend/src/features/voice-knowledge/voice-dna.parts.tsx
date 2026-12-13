@@ -20,7 +20,12 @@ import type { VoiceProfile } from "./voice-dna";
 import { BuildControls, reportFailure } from "./voice-dna.build";
 import { useVoiceGo, VOICE_SECTIONS } from "./voice-dna.setup";
 import { DerivedVoice } from "./voice-dna.standing";
-import { VoiceChangeLog, VoiceHistory } from "./voice-versions";
+import {
+  loadedVersions,
+  useVoiceVersions,
+  VoiceChangeLog,
+  VoiceHistory,
+} from "./voice-versions";
 
 // The Writing voice page's Rules and Builds tabs, and the section wrapper every
 // tab lands links on.
@@ -86,8 +91,10 @@ export function VoiceBuilds({
   const go = useVoiceGo();
   const [deltasAsked, setDeltasAsked] = useState(false);
   const built = (profile.profile_version ?? 0) > 0;
-  // A comparison needs two versions to compare.
-  const compared = (profile.profile_version ?? 0) > 1;
+  // A comparison needs two versions to compare, whatever their status: an
+  // active one and a candidate count as two.
+  const compared =
+    loadedVersions(useVoiceVersions(profile.id).data?.pages).length > 1;
   return (
     <VoiceSection id={VOICE_SECTIONS.builds}>
       <Panel title={t("settings.voice.buildsTitle")}>

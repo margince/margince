@@ -215,10 +215,10 @@ describe("diffVoiceBuild", () => {
     ).toEqual([]);
   });
 
-  it("moves into the evaluation stage without a line of its own", () => {
+  it("moves into the evaluation stage as a stage event with no line of its own", () => {
     expect(
       diffVoiceBuild(snap("running", "extract"), snap("running", "evaluate")),
-    ).toEqual([]);
+    ).toEqual([{ kind: "stage", id: "b1:stage:evaluate", stage: "evaluate" }]);
     expect(
       diffVoiceBuild(snap("running", "evaluate"), snap("running", "activate")),
     ).toEqual([

@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useReducer } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -53,6 +53,7 @@ function ThreadProbe({ initial }: Readonly<{ initial: ConversationState }>) {
       <output data-testid="thread">
         {state.thread.map((entry) => entry.id).join("|")}
       </output>
+      <output data-testid="phase">{state.phase}</output>
     </>
   );
 }
@@ -163,6 +164,45 @@ describe("the conversational voice act", () => {
     expect(body.speaker_label).toBeNull();
     // No speaker question was ever asked for single-author prose.
     expect(screen.queryByText(/Which one is you/)).toBeNull();
+  });
+
+  it("leaves a deferred result when the build resumes straight into the evaluation stage", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      stubApi({
+        preview: documentPreview,
+        ingests: [{ stats: documentStats, summary: summaryOf(820) }],
+        builds: {
+          [BUILD_IDS[0]]: [
+            { id: BUILD_IDS[0], status: "deferred", stage: null },
+            { id: BUILD_IDS[0], status: "running", stage: "evaluate" },
+          ],
+        },
+      });
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<ThreadProbe initial={collectingState()} />);
+
+      await uploadFile("one.md", "Enough material.");
+      await user.click(
+        await screen.findByRole("button", {
+          name: en["ob.conv.voice.buildChip"],
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("phase").textContent).toBe("vo.result"),
+      );
+
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("phase").textContent).toBe("vo.building"),
+      );
+      expect(screen.getByTestId("thread").textContent).not.toContain(
+        ":stage:evaluate",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("adds no reaction bubble when a document is taken in", async () => {

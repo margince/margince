@@ -14904,8 +14904,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.voice.stageTitle": "Tiến độ dựng",
   "ob.conv.build.snapshot": "Đang cố định kho văn mẫu.",
   "ob.conv.build.extract": "Đang trích xuất lối viết đặc trưng.",
-  "ob.conv.build.evaluate":
-    "Đang thử bản nháp trên các văn mẫu dành riêng để kiểm tra.",
   "ob.conv.build.activate": "Đang kích hoạt hồ sơ giọng văn.",
   "ob.conv.build.succeeded": "Hồ sơ giọng văn đã sẵn sàng.",
   "ob.conv.build.deferred": "Hệ thống sẽ tự tiếp tục khi có hạn mức AI mới.",

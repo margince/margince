@@ -4,22 +4,9 @@ import { Voiceprint } from "../../../components/voiceprint";
 import { usePrefersReducedMotion } from "../../../design-system/motion";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePlural, useT } from "../../../i18n";
+import { BUILD_STEPS, buildStepLabelKeys, reachedStep } from "./build-steps";
 import type { BuildStage } from "./conversation-machine";
 import type { CorpusSummary } from "./voice-scenes";
-
-const BUILD_STAGES: readonly BuildStage[] = [
-  "snapshot",
-  "extract",
-  "evaluate",
-  "activate",
-];
-
-const stageLabelKeys = {
-  snapshot: "ob.conv.build.snapshot",
-  extract: "ob.conv.build.extract",
-  evaluate: "ob.conv.build.evaluate",
-  activate: "ob.conv.build.activate",
-} as const;
 
 // How often the ring closes a slice of the gap to the server's ceiling, and
 // how much of that gap it closes per tick. Timer-driven, not rAF: a
@@ -76,10 +63,10 @@ export function VoiceBuildScene({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const reached = stage === null ? -1 : BUILD_STAGES.indexOf(stage);
-  // A queued build (no stage yet) shows nothing claimed; each reached stage
-  // is one quarter, and the last stage completes only when the build does.
-  const ceiling = Math.max(0, reached + 1) / (BUILD_STAGES.length + 1);
+  const reached = reachedStep(stage);
+  // A queued build (no stage yet) shows nothing claimed; each reached step
+  // is one share of the ring, and the last step completes only when the build does.
+  const ceiling = Math.max(0, reached + 1) / (BUILD_STEPS.length + 1);
   const progress = useCrawlingProgress(ceiling);
   return (
     <div className="ob-scene ob-voice-building">
@@ -108,7 +95,7 @@ export function VoiceBuildScene({
             className="ob-conv-stages"
             aria-label={t("ob.conv.voice.stageTitle")}
           >
-            {BUILD_STAGES.map((name, index) => (
+            {BUILD_STEPS.map((name, index) => (
               <li
                 key={name}
                 data-state={
@@ -120,7 +107,7 @@ export function VoiceBuildScene({
                 }
               >
                 {index < reached && <Check aria-hidden />}
-                <span>{t(stageLabelKeys[name])}</span>
+                <span>{t(buildStepLabelKeys[name])}</span>
               </li>
             ))}
           </ol>

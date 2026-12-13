@@ -15168,7 +15168,6 @@ export const en = {
   "ob.conv.voice.stageTitle": "Build progress",
   "ob.conv.build.snapshot": "Locking in your corpus.",
   "ob.conv.build.extract": "Extracting your writing patterns.",
-  "ob.conv.build.evaluate": "Testing drafts against held-out samples.",
   "ob.conv.build.activate": "Activating your voice profile.",
   "ob.conv.build.succeeded": "Your voice profile is ready.",
   "ob.conv.build.deferred": "Waiting for AI allowance. Resumes automatically.",

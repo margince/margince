@@ -26,6 +26,7 @@ import {
   VOICE_EDITOR,
 } from "../../testing/voice-dna.testkit";
 import { VoiceDnaCard } from "./voice-dna";
+import { shownOutcome } from "./voice-dna.build";
 
 // The Settings Voice DNA card is the ONLY surface outside onboarding where a
 // voice can be started. Its empty state promises samples can be added "below",
@@ -277,22 +278,6 @@ describe("the Settings Voice DNA card with a profile", () => {
       }),
     );
     expect(globalThis.location.hash).toMatch(/^#\/settings\/voice(?![/\w])/);
-  });
-
-  it("offers the comparison of builds only once a second version exists", async () => {
-    stubProfile({ ...PROFILE, profile_version: 1 });
-    const first = render(<VoiceDnaCard tab="builds" />);
-    await screen.findByRole("heading", { name: "Builds" });
-    expect(
-      screen.queryByText(englishCopy["voice.history.deltasLabel"]),
-    ).toBeNull();
-    first.unmount();
-
-    stubProfile({ ...PROFILE, profile_version: 2 });
-    render(<VoiceDnaCard tab="builds" />);
-    expect(
-      await screen.findByText(englishCopy["voice.history.deltasLabel"]),
-    ).toBeTruthy();
   });
 
   it("opens no derived-voice row while the profile has no derived text", async () => {
@@ -614,6 +599,20 @@ describe("what the build button is called", () => {
     );
   }
 
+  it.each([
+    ["queued", "Queued"],
+    ["running", englishCopy["settings.voice.buildStatus.pending"]],
+    ["failed", englishCopy["settings.voice.buildStatus.failed"]],
+  ])("says what a reopened %s build is", async (status, line) => {
+    stubWith({
+      ...PROFILE,
+      profile_version: 1,
+      latest_build: { id: "vb-9", status, stage: null },
+    } as VoiceProfile);
+    render(<VoiceDnaCard tab="builds" />);
+    expect(await screen.findByText(line)).toBeTruthy();
+  });
+
   it("asks for the first build while no version exists", async () => {
     stubWith({ ...PROFILE, maturity: "provisional" });
     render(<VoiceDnaCard />);
@@ -782,6 +781,30 @@ describe("a version awaiting review", () => {
     ).toBeNull();
   });
 
+  it("offers the comparison of builds only once a second version exists", async () => {
+    const active: Version = {
+      ...candidateVersion([]),
+      id: "v-1",
+      status: "active",
+    };
+    stubWith([active]);
+    const first = render(<VoiceDnaCard tab="builds" />);
+    await screen.findByRole("heading", { name: "Builds" });
+    expect(
+      screen.queryByText(englishCopy["voice.history.deltasLabel"]),
+    ).toBeNull();
+    first.unmount();
+
+    stubWith([
+      active,
+      { ...candidateVersion([]), id: "v-2", profile_version: 2 },
+    ]);
+    render(<VoiceDnaCard tab="builds" />);
+    expect(
+      await screen.findByText(englishCopy["voice.history.deltasLabel"]),
+    ).toBeTruthy();
+  });
+
   it("opens the rules tab from the hero once a voice is learned", async () => {
     const user = userEvent.setup();
     stubWith([{ ...candidateVersion([]), id: "v-1", status: "active" }]);
@@ -828,5 +851,28 @@ describe("a version awaiting review", () => {
         name: englishCopy["voice.candidate.reject"],
       }),
     ).toBeTruthy();
+  });
+});
+
+describe("the outcome shown beside Build", () => {
+  const failed = { status: "failed", buildId: "b1" } as const;
+
+  it("gives way to a newer build that is still running", () => {
+    const running = { status: "pending", buildId: "b2" } as const;
+    expect(shownOutcome(failed, running)).toBe(running);
+    expect(shownOutcome(failed, { status: "queued", buildId: "b2" })).toEqual({
+      status: "queued",
+      buildId: "b2",
+    });
+  });
+
+  it("keeps a build's own result while the profile read still calls it running", () => {
+    expect(shownOutcome(failed, { status: "pending", buildId: "b1" })).toBe(
+      failed,
+    );
+  });
+
+  it("falls back to the recorded build with no result of its own", () => {
+    expect(shownOutcome(null, failed)).toBe(failed);
   });
 });

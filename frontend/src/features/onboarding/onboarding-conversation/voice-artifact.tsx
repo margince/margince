@@ -5,6 +5,7 @@ import { Heading } from "../../../design-system/heading";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePlural, useT } from "../../../i18n";
 import { labelFor } from "../../../lib/labelfor";
+import { BUILD_STEPS, buildStepLabelKeys, reachedStep } from "./build-steps";
 import type { BuildStage } from "./conversation-machine";
 import { bandLabelKeys } from "./narration";
 import { type CorpusManifestEntry, manifestCount } from "./voice-manifest";
@@ -17,20 +18,6 @@ import { WayOnward } from "./way-onward";
 // the classic settings voice card covers removal.
 
 type CorpusSummary = components["schemas"]["VoiceCorpusSummary"];
-
-const BUILD_STAGES: readonly BuildStage[] = [
-  "snapshot",
-  "extract",
-  "evaluate",
-  "activate",
-];
-
-const stageLabelKeys = {
-  snapshot: "ob.conv.build.snapshot",
-  extract: "ob.conv.build.extract",
-  evaluate: "ob.conv.build.evaluate",
-  activate: "ob.conv.build.activate",
-} as const;
 
 // Which outcome the reader is leaving the voice act from: picks the pinned
 // bar's status line, and only "failed" offers a retry or a status beside
@@ -157,10 +144,10 @@ function CorpusMeter({ summary }: Readonly<{ summary: CorpusSummary }>) {
 // ones before it a check. A queued build shows the full untouched ladder.
 function BuildTracker({ stage }: Readonly<{ stage: BuildStage | null }>) {
   const t = useT();
-  const reached = stage === null ? -1 : BUILD_STAGES.indexOf(stage);
+  const reached = reachedStep(stage);
   return (
     <ol className="ob-conv-stages" aria-label={t("ob.conv.voice.stageTitle")}>
-      {BUILD_STAGES.map((name, index) => (
+      {BUILD_STEPS.map((name, index) => (
         <li
           key={name}
           data-state={
@@ -172,7 +159,7 @@ function BuildTracker({ stage }: Readonly<{ stage: BuildStage | null }>) {
           ) : (
             <Loader aria-hidden className={index === reached ? "spin" : ""} />
           )}
-          <span>{t(stageLabelKeys[name])}</span>
+          <span>{t(buildStepLabelKeys[name])}</span>
         </li>
       ))}
     </ol>

@@ -11,6 +11,7 @@ import type { components } from "../../../api/schema";
 import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { VOICE_MIN_WORDS } from "../../../lib/voice-intake-core";
+import { BUILD_STEPS } from "./build-steps";
 import {
   VoiceBuildScene,
   VoiceCollectScene,
@@ -414,6 +415,9 @@ describe("the collect scene's corpus floor meter", () => {
 });
 
 describe("VoiceBuildScene", () => {
+  // The ring is shared out over the checklist steps plus the finish.
+  const STEP_PERCENT = 100 / (BUILD_STEPS.length + 1);
+
   function buildScene(stage: "snapshot" | "extract" | null) {
     return withLocale(
       <VoiceBuildScene stage={stage} summary={null} sources={1} />,
@@ -448,17 +452,17 @@ describe("VoiceBuildScene", () => {
     vi.useFakeTimers();
     buildScene("snapshot");
 
-    // snapshot's ceiling is 1/5 = 20%; the crawl starts below it and only
-    // approaches, tick by tick, rather than rendering 20 on the first frame.
+    // snapshot's ceiling is one share of the ring; the crawl starts below it and only
+    // approaches, tick by tick, rather than rendering the ceiling on the first frame.
     const first = pct();
-    expect(first).toBeLessThan(20);
+    expect(first).toBeLessThan(STEP_PERCENT);
 
     act(() => {
       vi.advanceTimersByTime(2000);
     });
     const settled = pct();
     expect(settled).toBeGreaterThan(first);
-    expect(settled).toBeLessThanOrEqual(20);
+    expect(settled).toBeLessThanOrEqual(STEP_PERCENT);
   });
 
   it("keeps easing toward a higher ceiling when the server reports the next stage, never snapping", () => {
@@ -474,11 +478,11 @@ describe("VoiceBuildScene", () => {
     rerender(
       providers(<VoiceBuildScene stage="extract" summary={null} sources={1} />),
     );
-    // extract's ceiling is 2/5 = 40%; the very next frame must not already
-    // read 40 — the display keeps closing the gap, it does not teleport.
+    // extract's ceiling is two shares; the very next frame must not already
+    // read it — the display keeps closing the gap, it does not teleport.
     const justAfter = pct();
     expect(justAfter).toBeGreaterThanOrEqual(beforeStage);
-    expect(justAfter).toBeLessThan(40);
+    expect(justAfter).toBeLessThan(2 * STEP_PERCENT);
   });
 
   it("reads the stage's ceiling directly under prefers-reduced-motion, with no crawl", () => {
@@ -486,13 +490,13 @@ describe("VoiceBuildScene", () => {
     vi.useFakeTimers();
     buildScene("snapshot");
 
-    expect(pct()).toBe(20);
+    expect(pct()).toBe(STEP_PERCENT);
     act(() => {
       vi.advanceTimersByTime(5000);
     });
     // No further motion: the ceiling did not change, so the reading must not
     // have either.
-    expect(pct()).toBe(20);
+    expect(pct()).toBe(STEP_PERCENT);
   });
 });
 

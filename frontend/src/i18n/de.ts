@@ -15316,8 +15316,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.voice.stageTitle": "Fortschritt des Aufbaus",
   "ob.conv.build.snapshot": "Dein Korpus wird fixiert.",
   "ob.conv.build.extract": "Deine Schreibmuster werden erfasst.",
-  "ob.conv.build.evaluate":
-    "Entwürfe werden mit zurückgehaltenen Proben getestet.",
   "ob.conv.build.activate": "Dein Stilprofil wird aktiviert.",
   "ob.conv.build.succeeded": "Dein Stilprofil ist fertig.",
   "ob.conv.build.deferred":

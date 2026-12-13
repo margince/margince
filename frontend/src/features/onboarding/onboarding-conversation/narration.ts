@@ -38,7 +38,18 @@ export type NarrationSayEvent = {
 
 export type NarrationFlushEvent = { kind: "flush"; id: string };
 
-export type NarrationEvent = NarrationSayEvent | NarrationFlushEvent;
+/** A build stage the machine must hear about but the thread does not word.
+ * It rides the same queue so it never overtakes an earlier stage's line. */
+export type NarrationStageEvent = {
+  kind: "stage";
+  id: string;
+  stage: BuildStage;
+};
+
+export type NarrationEvent =
+  | NarrationSayEvent
+  | NarrationFlushEvent
+  | NarrationStageEvent;
 
 const VALUE_PREVIEW_LIMIT = 80;
 
@@ -167,17 +178,16 @@ export function diffVoiceBuild(
       ? []
       : [{ kind: "flush", id: `${next.id}:flush:${next.status}` }];
   }
-  const stageKey = next.stage ? buildStageEvents[next.stage] : undefined;
-  if (next.stage && stageKey && next.stage !== prev?.stage) {
-    return [
-      {
-        kind: "say",
-        id: `${next.id}:stage:${next.stage}`,
-        i18nKey: stageKey,
-      },
-    ];
+  if (!next.stage || next.stage === prev?.stage) {
+    return [];
   }
-  return [];
+  const id = `${next.id}:stage:${next.stage}`;
+  const i18nKey = buildStageEvents[next.stage];
+  return [
+    i18nKey === undefined
+      ? { kind: "stage", id, stage: next.stage }
+      : { kind: "say", id, i18nKey },
+  ];
 }
 
 export const bandLabelKeys: Record<
@@ -194,6 +204,8 @@ export const DEFAULT_PACE_MS = 1800;
 
 type NarrationQueueOptions = {
   onEmit: (event: NarrationSayEvent) => void;
+  /** Receives stage events, which take no pacing slot of their own. */
+  onStage?: (event: NarrationStageEvent) => void;
   paceMs?: number;
 };
 
@@ -202,12 +214,25 @@ type NarrationQueueOptions = {
 // watching a paced trickle after the outcome is already known.
 export function useNarrationQueue({
   onEmit,
+  onStage,
   paceMs = DEFAULT_PACE_MS,
 }: NarrationQueueOptions) {
-  const queue = useRef<NarrationSayEvent[]>([]);
+  const queue = useRef<(NarrationSayEvent | NarrationStageEvent)[]>([]);
   const timer = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
-  const emit = useRef(onEmit);
-  emit.current = onEmit;
+  const emitSay = useRef(onEmit);
+  emitSay.current = onEmit;
+  const emitStage = useRef(onStage);
+  emitStage.current = onStage;
+  const deliver = useCallback(
+    (event: NarrationSayEvent | NarrationStageEvent) => {
+      if (event.kind === "stage") {
+        emitStage.current?.(event);
+      } else {
+        emitSay.current(event);
+      }
+    },
+    [],
+  );
 
   const flush = useCallback(() => {
     if (timer.current !== null) {
@@ -217,16 +242,20 @@ export function useNarrationQueue({
     const pending = queue.current;
     queue.current = [];
     for (const event of pending) {
-      emit.current(event);
+      deliver(event);
     }
-  }, []);
+  }, [deliver]);
 
   const pump = useCallback(() => {
     const step = () => {
       if (timer.current !== null) return;
-      const next = queue.current.shift();
+      let next = queue.current.shift();
+      while (next?.kind === "stage") {
+        deliver(next);
+        next = queue.current.shift();
+      }
       if (!next) return;
-      emit.current(next);
+      deliver(next);
       // The timer arms even when the queue is now empty: it is the pacing
       // window for whatever arrives next, not just for the current backlog.
       timer.current = globalThis.setTimeout(() => {
@@ -235,7 +264,7 @@ export function useNarrationQueue({
       }, paceMs);
     };
     step();
-  }, [paceMs]);
+  }, [paceMs, deliver]);
 
   const push = useCallback(
     (events: readonly NarrationEvent[]) => {
