@@ -137,6 +137,7 @@ func (r *outcomeRun) changeItem(ctx context.Context) error {
 	}
 	r.receipt.StageBefore = new(closed.StageBefore.String())
 	r.receipt.CloseHistoryID = new(closed.HistoryID.String())
+	r.receipt.CloseAuditID = new(closed.AuditLogID.String())
 	return nil
 }
 

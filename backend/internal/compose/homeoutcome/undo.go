@@ -140,9 +140,13 @@ func (u *undoRun) reopenItem(ctx context.Context) error {
 	if u.receipt.CloseHistoryID == nil || u.receipt.StageBefore == nil {
 		return nil
 	}
-	_, err := u.o.deals.ReopenConfirmedClose(ctx, ids.From[ids.DealKind](id), deals.ConfirmedClose{
+	closed := deals.ConfirmedClose{
 		StageBefore: ids.From[ids.StageKind](mustParse(*u.receipt.StageBefore)), HistoryID: mustParse(*u.receipt.CloseHistoryID),
-	})
+	}
+	if u.receipt.CloseAuditID != nil {
+		closed.AuditLogID = mustParse(*u.receipt.CloseAuditID)
+	}
+	_, err := u.o.deals.ReopenConfirmedClose(ctx, ids.From[ids.DealKind](id), closed)
 	return err
 }
 

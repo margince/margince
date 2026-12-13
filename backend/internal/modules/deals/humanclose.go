@@ -27,6 +27,8 @@ import (
 type ConfirmedClose struct {
 	StageBefore ids.StageID
 	HistoryID   ids.UUID
+	// AuditLogID is the audit row of the close, which holds the probability override it cleared.
+	AuditLogID ids.UUID
 }
 
 // CloseLostConfirmed closes one open deal as lost for a person who confirmed it,
@@ -53,7 +55,7 @@ func (s *Store) CloseLostConfirmed(ctx context.Context, deal ids.DealID, reason 
 			return err
 		}
 		moved, err := s.advanceOnTx(ctx, tx, deal, AdvanceDealInput{ToStageID: lost, LostReason: &reason}, active)
-		out = ConfirmedClose{StageBefore: before, HistoryID: moved.HistoryID}
+		out = ConfirmedClose{StageBefore: before, HistoryID: moved.HistoryID, AuditLogID: moved.AuditLogID}
 		return err
 	})
 	return out, err
@@ -90,6 +92,12 @@ func (s *Store) ReopenConfirmedClose(ctx context.Context, deal ids.DealID, close
 		history := closed.HistoryID
 		if _, err := s.advanceOnTx(ctx, tx, deal, AdvanceDealInput{ToStageID: from, ReversalOf: &history}, active); err != nil {
 			return err
+		}
+		if !closed.AuditLogID.IsZero() {
+			correction.AuditLogID = closed.AuditLogID
+			if err := s.restoreClosedProbability(ctx, tx, correction, map[string]any{}); err != nil {
+				return err
+			}
 		}
 		reopened = true
 		return nil

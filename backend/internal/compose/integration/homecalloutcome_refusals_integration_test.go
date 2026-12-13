@@ -236,3 +236,27 @@ func TestAnUndoRefusesAReceiptThatDoesNotMatchItsCall(t *testing.T) {
 		t.Errorf("the task is %+v after the refused undo, want it as the real outcome left it", task)
 	}
 }
+
+func TestAnUndoOfAConfirmedCloseBringsTheWinProbabilityOverrideBack(t *testing.T) {
+	t.Parallel()
+	a := newOutcomeApp(t)
+	if _, err := a.e.Owner.Exec(t.Context(), `UPDATE deal SET win_probability_override = 40, win_probability_set_by = 'human' WHERE id = $1`, a.deal); err != nil {
+		t.Fatal(err)
+	}
+	override := func() (*int, *string) {
+		var value *int
+		var by *string
+		if err := a.e.Owner.QueryRow(t.Context(), `SELECT win_probability_override, win_probability_set_by FROM deal WHERE id = $1`, a.deal).Scan(&value, &by); err != nil {
+			t.Fatal(err)
+		}
+		return value, by
+	}
+	closed := a.mustOutcome(a.onDeal("not_interested", AnyMap{"text": "Bought elsewhere", "confirmed": true}))
+	if value, _ := override(); value != nil {
+		t.Fatalf("the close left the override at %d, the test needs it cleared first", *value)
+	}
+	a.undo(closed.Receipt)
+	if value, by := override(); value == nil || *value != 40 || by == nil || *by != "human" {
+		t.Errorf("the override is %v set by %v after the undo, want 40 set by human", value, by)
+	}
+}

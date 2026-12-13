@@ -51,6 +51,8 @@ type storedReceipt struct {
 	// left and the stage history row of the move to lost.
 	StageBefore    *string `json:"stage_before,omitempty"`
 	CloseHistoryID *string `json:"close_history_id,omitempty"`
+	// CloseAuditID is the audit row of the close, which holds the override it cleared.
+	CloseAuditID *string `json:"close_audit_id,omitempty"`
 	// LeadVersionAfter is the lead's version the close left.
 	LeadVersionAfter int64 `json:"lead_version_after,omitempty"`
 }
@@ -87,7 +89,7 @@ func receiptOf(call crmcontracts.Activity) (storedReceipt, bool) {
 
 // idsParse says whether every id the receipt names is one.
 func (r storedReceipt) idsParse() bool {
-	for _, id := range []*string{r.TaskID, r.ContactBefore, r.ContactAfter, r.StageBefore, r.CloseHistoryID} {
+	for _, id := range []*string{r.TaskID, r.ContactBefore, r.ContactAfter, r.StageBefore, r.CloseHistoryID, r.CloseAuditID} {
 		if id == nil {
 			continue
 		}
