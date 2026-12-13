@@ -1,24 +1,28 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
 import { isUrgent, stateWord, whenText } from "./home.dealrow";
 import { kindWord } from "./home.kind";
-import { dueText as otherDueText } from "./home.otherdue";
+import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
+
+type WorklistItem = components["schemas"]["WorklistItem"];
 
 /** The deadline a queue row shows, or nothing for a row without one. */
 function deadline(
   entry: QueueEntry,
   words: Parameters<typeof whenText>[2],
+  whenOther: (item: WorklistItem, now: number) => string | undefined,
 ): string | undefined {
   if (entry.kind === "deal") {
     const due = entry.deal.due;
     return due ? whenText(due.at, due.has_time, words) : undefined;
   }
-  return otherDueText(entry.item, words.locale, words.zone, words.now);
+  return whenOther(entry.item, words.now);
 }
 
 /**
@@ -39,11 +43,12 @@ export function HomeQueueList({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const whenOther = useWhen();
   const words = { t, locale, zone, now };
   return (
     <ul className="home-queue" aria-label={t("brief.queue.title")}>
       {entries.map((entry) => {
-        const when = deadline(entry, words);
+        const when = deadline(entry, words, whenOther);
         const urgent =
           entry.kind === "deal"
             ? isUrgent(entry.deal, now)

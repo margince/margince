@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -16,7 +15,6 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { useSectionView } from "./home.currency";
 import { DealAction } from "./home.dealaction";
 import {
-  actionText,
   amountOf,
   colleagueNotes,
   dealHref,

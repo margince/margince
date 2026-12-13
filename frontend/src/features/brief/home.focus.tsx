@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ChevronLeft } from "lucide-react";
+import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
@@ -22,8 +23,10 @@ import {
   whenText,
 } from "./home.dealrow";
 import { kindWord } from "./home.kind";
-import { dueText as otherDueText } from "./home.otherdue";
+import { useWhen } from "./home.otherdue";
 import type { Commitment, QueueEntry } from "./home.queue";
+
+type WorklistItem = components["schemas"]["WorklistItem"];
 
 type Props = Readonly<{
   entry: QueueEntry;
@@ -130,10 +133,9 @@ function OtherFocus({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
   const now = useNow(60_000);
   const { item } = entry;
-  const due = otherDueText(item, locale, zone, now);
+  const due = useWhen()(item, now);
   const decides = item.source === "approval" && item.actions.includes("decide");
   return (
     <>
@@ -177,6 +179,7 @@ type Words = Parameters<typeof whenText>[2];
 function commitmentWords(
   next: Commitment,
   words: Words,
+  whenOther: (item: WorklistItem, now: number) => string | undefined,
 ): Readonly<{ title: string; when: string }> {
   const { deal, item } = next;
   if (deal) {
@@ -189,7 +192,7 @@ function commitmentWords(
   if (!item) return { title: "", when: "" };
   return {
     title: itemTitle(item, words.t, words.locale),
-    when: otherDueText(item, words.locale, words.zone, words.now) ?? "",
+    when: whenOther(item, words.now) ?? "",
   };
 }
 
@@ -202,7 +205,10 @@ export function HomeNothingDue({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const words = next ? commitmentWords(next, { t, locale, zone, now }) : null;
+  const whenOther = useWhen();
+  const words = next
+    ? commitmentWords(next, { t, locale, zone, now }, whenOther)
+    : null;
   return (
     <div className="home-focus-empty">
       <Heading size="large" as="h2">

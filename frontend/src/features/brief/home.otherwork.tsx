@@ -11,36 +11,20 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import { approvalHref } from "../../lib/approvalhref";
-import { useCompanyZone } from "../../lib/companyzone";
 import { navigate } from "../../lib/router";
-import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
-import { whenText } from "../../lib/worklistcopyreasons";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { usePutDown } from "../worklist/worklist.dispositions";
 import { useSectionView } from "./home.currency";
 import { kindWord } from "./home.kind";
-import { dueToday, earliest, rowKey } from "./home.otherdue";
+import { dueToday, earliest, rowKey, useWhen } from "./home.otherdue";
 import { HomeRow } from "./home.row";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
 /** Dismiss is the Worklist's "not mine": it leaves this list and no other. */
 const DISMISS = "not_mine";
-
-/**
- * When the row comes due, in the Worklist's own words for its kind of time.
- */
-function useWhen(): (item: WorklistItem, now: number) => string | undefined {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const companyZone = useCompanyZone();
-  return (item, now) =>
-    whenText(item, t, locale, zone, companyZone, new Date(now)) ?? undefined;
-}
 
 /**
  * The five things a row of Other work can do. Open and Review leave the row

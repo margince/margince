@@ -5,7 +5,7 @@ import type { components } from "../../api/schema";
 import type { Locale } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { isFullRow } from "./home.model";
-import { dueToday } from "./home.otherdue";
+import { dueToday, rowKey } from "./home.otherdue";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -38,9 +38,9 @@ export const isDecision = (entry: QueueEntry): boolean =>
  */
 export function buildQueue(
   data: HomeDeals | undefined,
-  now: number,
-  locale: Locale,
-  zone: string,
+  _now: number,
+  _locale: Locale,
+  _zone: string,
 ): QueueEntry[] {
   if (!data) return [];
   const deals: QueueEntry[] = [...data.deals]
@@ -53,9 +53,9 @@ export function buildQueue(
       at: deal.due?.at,
     }));
   const others: QueueEntry[] = data.other_work
-    .filter((item) => dueToday(item, now, locale, zone))
+    .filter((item) => dueToday(item))
     .map((item) => ({
-      key: `${item.source}:${item.id}`,
+      key: rowKey(item),
       kind: "other" as const,
       item,
       at: item.due_at ?? undefined,
@@ -88,7 +88,7 @@ export function nextCommitment(
     coming.push({ deal, at: deal.due.at });
   }
   for (const item of data.other_work) {
-    if (inQueue.has(`${item.source}:${item.id}`) || !item.due_at) continue;
+    if (inQueue.has(rowKey(item)) || !item.due_at) continue;
     coming.push({ item, at: item.due_at });
   }
   return coming

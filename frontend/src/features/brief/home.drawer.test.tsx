@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
+  act,
   cleanup,
   fireEvent,
   screen,
@@ -13,6 +14,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
+import { hideHomeRows } from "../../lib/homerows";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { BriefScreen } from "./brief";
@@ -173,7 +175,7 @@ it("says nothing is due now, and what comes next, rather than all clear", async 
   render(<BriefScreen />);
   window.location.hash = "#/home?queue=1";
   expect(await screen.findByText(en["home.drawer.nothingNow"])).toBeTruthy();
-  expect(screen.getAllByText(/Deal w/).length).toBeGreaterThan(0);
+  expect(await screen.findByText(/Next: Deal w, /)).toBeTruthy();
 });
 
 it("says all clear only when every source answered", async () => {
@@ -226,4 +228,25 @@ it("shows the System tab only when there are system issues, and Decisions as a c
   expect(screen.getByRole("button", { name: /^System\s*,\s*1$/ })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*1$/ }));
   await waitFor(() => expect(titles(queue)).toEqual(["A decision"]));
+});
+
+it("drops a piece of other work from the queue and the count when it is put down", async () => {
+  answer(
+    homeDeals(
+      [dealRow("a", "act_now", due(60))],
+      [task("t1", "Send the quote"), task("t2", "Book the room")],
+    ),
+  );
+  const { client } = render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => expect(titles(queue)).toHaveLength(3));
+  await act(async () => {
+    await hideHomeRows(client, [{ source: "task", id: "t1" }]);
+  });
+  await waitFor(() => expect(titles(queue)).toHaveLength(2));
+  expect(within(queue).queryByText("Send the quote")).toBeNull();
+  expect(screen.getByRole("button", { name: "Work through 2" })).toBeTruthy();
 });

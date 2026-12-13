@@ -85,6 +85,7 @@ export const companyZoneSites: { file: string; why: string }[] = [
     "features/deals/deal360/dealfactscard.tsx",
     "features/voice-knowledge/activitydrawer.tsx",
     "lib/companyzone.tsx",
+    "features/brief/home.otherdue.ts",
   ].map((file) => ({ file, why: DATE_ONLY_TASK })),
   { file: "features/brief/brief.plan.tsx", why: SERVER_WEEK },
   { file: "features/brief/brief.teamweekly.tsx", why: SERVER_WEEK },

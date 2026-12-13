@@ -2,6 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { useLocale, useT } from "../../i18n";
+import { useCompanyZone } from "../../lib/companyzone";
+import { useViewerZone } from "../../lib/viewerzone";
+import { whenText } from "../../lib/worklistcopyreasons";
+import type { RowWords } from "./home.dealrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -29,4 +34,27 @@ export function earliest(
     }
   }
   return first;
+}
+
+/** When the row comes due, in the Worklist's own words for its kind of time. */
+export function otherDue(
+  item: WorklistItem,
+  { t, locale, zone, now }: RowWords,
+  companyZone: string,
+): string | undefined {
+  return (
+    whenText(item, t, locale, zone, companyZone, new Date(now)) ?? undefined
+  );
+}
+
+/** `otherDue` for a component: the reader's words and zones are read here. */
+export function useWhen(): (
+  item: WorklistItem,
+  now: number,
+) => string | undefined {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const companyZone = useCompanyZone();
+  return (item, now) => otherDue(item, { t, locale, zone, now }, companyZone);
 }

@@ -43,7 +43,7 @@ function deal(
   } as HomeDealRow;
 }
 
-const person = { id: "p-ruth", name: "Ruth Keller" };
+const party = { id: "p-ruth", name: "Ruth Keller" };
 const contact: NonNullable<HomeDealRow["contact"]> = {
   id: "p-ruth",
   name: "Ruth Keller",
@@ -60,7 +60,7 @@ const deals: HomeDealRow[] = [
       text: "Asked for the revised terms before the board meets on Thursday.",
       ...made,
     },
-    source: { kind: "request", person, at: "2026-07-05T07:12:00Z" },
+    source: { kind: "request", party, at: "2026-07-05T07:12:00Z" },
     due: { at: "2026-07-05T09:00:00Z", has_time: true, owner: "buyer" },
     contact,
     action: { kind: "call", label: { verb: "Call", object: "Ruth Keller" } },
@@ -73,7 +73,7 @@ const deals: HomeDealRow[] = [
       text: "Waiting on your answer about the delivery date.",
       ...made,
     },
-    source: { kind: "exchange", person, at: "2026-07-04T15:30:00Z" },
+    source: { kind: "exchange", party, at: "2026-07-04T15:30:00Z" },
     due: { at: "2026-07-05T14:00:00Z", has_time: true, owner: "seller" },
     contact: {
       ...contact,
@@ -181,7 +181,7 @@ const walkDeals: HomeDealRow[] = [
     ),
     source: {
       kind: "request",
-      person: { id: "p-mira", name: "Mira Vogel" },
+      party: { id: "p-mira", name: "Mira Vogel" },
       at: "2026-12-11T07:40:00Z",
     },
     due: { at: "2026-12-11T10:00:00Z", has_time: true, owner: "buyer" },
@@ -195,7 +195,7 @@ const walkDeals: HomeDealRow[] = [
     ),
     source: {
       kind: "exchange",
-      person: { id: "p-paul", name: "Paul Kessler" },
+      party: { id: "p-paul", name: "Paul Kessler" },
       at: "2026-12-10T16:22:00Z",
     },
     due: { at: "2026-12-11T22:59:00Z", has_time: false, owner: "seller" },
@@ -208,7 +208,7 @@ const walkDeals: HomeDealRow[] = [
     ),
     source: {
       kind: "exchange",
-      person: { id: "p-felix", name: "Felix Peltier" },
+      party: { id: "p-felix", name: "Felix Peltier" },
       at: "2026-12-10T15:10:00Z",
     },
     contact: walkContact("p-felix", "Felix Peltier"),
