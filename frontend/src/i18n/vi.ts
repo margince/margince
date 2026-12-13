@@ -22965,7 +22965,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số danh mục có thể có nhiều việc hơn danh sách này hiển thị.",
   "worklist.completeness.unread_one": "{count} nguồn chưa tải được",
   "worklist.completeness.unread_other": "{count} nguồn chưa tải được",
-  "worklist.emptyPage": "Phần này chưa có việc nào. Cuộn để tải thêm.",
+  "worklist.emptyPage": "Cuộn xuống để xem tiếp",
   "worklist.clear": "Không có việc nào đang chờ bạn.",
   "worklist.clearFor": "Không có việc nào đang chờ {name}.",
   "worklist.clearOfUrgent": "Không có việc gấp.",
@@ -22986,7 +22986,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.pair.created": "Tạo ngày {date}",
   "worklist.pair.dismissed": "Đã đánh dấu là không trùng nhau.",
   "worklist.pair.related": "{count} hồ sơ liên kết",
-  "worklist.pair.failed": "Không thể xử lý cặp này. Thử lại.",
+  "worklist.pair.failed": "Chưa lưu được lựa chọn.",
   "worklist.pair.refused":
     "Bạn không có quyền xử lý cặp này vì cần quyền sửa cả hai hồ sơ. Quản trị viên hoặc trưởng nhóm kinh doanh có quyền này.",
   "worklist.pair.alreadySettled":
@@ -23029,7 +23029,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.why.now": "Vì sao là bây giờ",
   "worklist.why.consequence": "Nếu không làm gì",
   "worklist.why.todo": "Việc cần làm",
-  "worklist.why.writing": "Đang đọc việc cần làm và các tin nhắn…",
+  "worklist.why.writing": "Đang tải chi tiết…",
   "worklist.title.deal_at_risk": "{name} đang chững lại",
   "worklist.title.deal_at_risk.close_overdue":
     "{name} đã quá ngày dự kiến chốt",
@@ -23044,33 +23044,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.title.bounce": "Bị trả về: {name}",
   "worklist.title.lead_response": "Liên hệ lead mới {name}",
   "worklist.title.customer_waiting": "{name} đang chờ bạn trả lời",
-  "worklist.todo.deal_at_risk.named":
-    "Mở {name} và lên kế hoạch cho bước tiếp theo.",
-  "worklist.todo.customer_waiting.named": "Trả lời {name}.",
-  "worklist.todo.awaiting_reply.named": "Gửi thư nhắc lại cho {name}.",
-  "worklist.todo.lead_response.named":
-    "Liên hệ {name} ngay; lead mới nguội đi rất nhanh.",
-  "worklist.todo.meeting.named": "Mở cuộc họp để chuẩn bị gặp {name}.",
-  "worklist.todo.meeting_follow_up.named": "Gửi thư tiếp nối cho {name}.",
-  "worklist.todo.relationship_decay.named":
-    "Liên hệ {name}, hoặc tạm gác lại một tháng.",
-  "worklist.todo.conversation_claim.named":
-    "Làm việc bạn đã nói với {name}, rồi đánh dấu là xong.",
-  "worklist.todo.bounce.named": "Kiểm tra địa chỉ của {name}, rồi gửi lại.",
-  "worklist.todo.undelivered.named":
-    "Mở email gửi {name} để xem lý do, rồi gửi lại.",
-  "worklist.todo.automation_run.named":
-    "Mở {name}, xem vì sao nó dừng và khắc phục nguyên nhân.",
-  "worklist.todo.capture_health.named":
-    "Kiểm tra kết nối của {name} để thư được thu thập trở lại.",
+  "worklist.todo.bounce.named":
+    "Kiểm tra địa chỉ của {name} trước khi gửi lại.",
   "worklist.todo.capture_health.backfill":
-    "Mở hộp thư trong Cài đặt rồi tiếp tục hoặc bắt đầu lại việc nhập thư cũ.",
+    "Vào Cài đặt để tiếp tục hoặc bắt đầu lại việc nhập thư cũ.",
   "worklist.todo.capture_health.backfill.named":
-    "Mở {name} trong Cài đặt rồi tiếp tục hoặc bắt đầu lại việc nhập thư cũ.",
-  "worklist.todo.capture_health.calendar":
-    "Kiểm tra kết nối lịch để cuộc họp được thu thập trở lại.",
-  "worklist.todo.capture_health.calendar.named":
-    "Kiểm tra kết nối của {name} để cuộc họp được thu thập trở lại.",
+    "Vào Cài đặt để tiếp tục hoặc bắt đầu lại việc nhập thư cũ của {name}.",
   "worklist.happened.customer_waiting":
     "{name} đã viết vào {when} và chưa có ai trả lời.",
   "worklist.happened.customer_waiting.bare":
@@ -23161,154 +23140,64 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Liên hệ gần nhất tới {name}: không có mục nào bạn mở được.",
   "worklist.happened.neverFrom": "Liên hệ gần nhất từ {name}: chưa từng có.",
   "worklist.happened.neverTo": "Liên hệ gần nhất tới {name}: chưa từng có.",
-  "worklist.consequence.buyer_waits": "Họ tiếp tục chờ câu trả lời.",
-  "worklist.consequence.buyer_waits.named": "{name} tiếp tục chờ câu trả lời.",
-  "worklist.consequence.promise_breaks": "Một cam kết của bạn bị lỡ.",
-  "worklist.consequence.promise_breaks.named":
-    "Một cam kết của bạn với {name} bị lỡ.",
-  "worklist.consequence.deal_drifts": "Deal tiếp tục chững lại.",
-  "worklist.consequence.deal_drifts.named": "{name} tiếp tục chững lại.",
-  "worklist.consequence.deal_slips_past_close":
-    "Deal trễ qua ngày chốt dự kiến.",
-  "worklist.consequence.deal_slips_past_close.named":
-    "{name} trễ qua ngày chốt dự kiến.",
-  "worklist.consequence.meeting_unprepared":
-    "Bạn vào cuộc họp mà chưa chuẩn bị.",
-  "worklist.consequence.work_blocked":
-    "Công việc phụ thuộc vào quyết định này vẫn bị chặn.",
-  "worklist.consequence.customer_never_received":
-    "Tin nhắn không bao giờ đến được với họ.",
-  "worklist.consequence.customer_never_received.named":
-    "{name} không bao giờ nhận được tin nhắn.",
-  "worklist.consequence.you_believe_it_happened":
-    "Bước này trông như đã xong nhưng thực ra chưa diễn ra.",
-  "worklist.consequence.legal_deadline_missed":
-    "Thời hạn pháp lý trôi qua mà không có câu trả lời.",
-  "worklist.consequence.mailbox_blind":
-    "Email trong hộp thư này không vào Margince.",
-  "worklist.consequence.data_drifts": "Các bản ghi tiếp tục lệch nhau.",
-  "worklist.todo.deal_at_risk": "Mở deal và lên kế hoạch cho bước tiếp theo.",
-  "worklist.todo.customer_waiting": "Trả lời tin nhắn.",
-  "worklist.todo.awaiting_reply": "Gửi thư nhắc lại.",
-  "worklist.todo.lead_response": "Liên hệ ngay; lead mới nguội đi rất nhanh.",
-  "worklist.todo.meeting": "Mở cuộc họp để chuẩn bị.",
-  "worklist.todo.meeting_outcome":
-    "Cuộc họp thế nào? Chọn Đã diễn ra, Không đến, Đã hủy hoặc Đã dời lịch.",
-  "worklist.todo.meeting_follow_up": "Gửi thư tiếp nối cho các bên đã tham dự.",
-  "worklist.todo.relationship_decay": "Liên hệ, hoặc tạm gác lại một tháng.",
-  "worklist.todo.conversation_claim": "Làm việc đó, rồi đánh dấu là xong.",
-  "worklist.todo.bounce": "Kiểm tra địa chỉ, rồi gửi lại.",
-  "worklist.todo.undelivered": "Mở email để xem lý do, rồi gửi lại.",
-  "worklist.todo.automation_run":
-    "Mở lượt chạy, xem vì sao nó dừng và khắc phục nguyên nhân.",
-  "worklist.todo.capture_health":
-    "Kiểm tra kết nối hộp thư để thu thập email trở lại.",
+  "worklist.consequence.legal_deadline_missed": "Có nguy cơ trễ hạn luật định",
+  "worklist.todo.bounce": "Kiểm tra lại địa chỉ trước khi gửi lại.",
   "worklist.todo.ai_work_health": "Kiểm tra nhà cung cấp AI trong Cài đặt.",
-  "worklist.todo.failed_approval":
-    "Kiểm tra điều đã xảy ra, rồi bấm Đánh dấu đã xem.",
-  "worklist.todo.deal_suggestion": "Tạo deal, hoặc bỏ qua gợi ý.",
-  "worklist.todo.tag_suggestion": "Áp dụng thẻ, hoặc bỏ qua gợi ý.",
-  "worklist.todo.domain_question":
-    "Xác nhận một công ty, chọn một công ty, hoặc ngừng thu thập tên miền này.",
-  "worklist.ask.approval":
-    "Một agent đã đề xuất thay đổi và đang chờ quyết định. Duyệt hoặc từ chối đề xuất.",
-  "worklist.ask.dedupe_candidate":
-    "Hai hồ sơ này có vẻ là một. Gộp chúng, hoặc giữ cả hai.",
-  "worklist.ask.deal_suggestion":
-    "Một cuộc trao đổi có vẻ là deal mới. Tạo deal, hoặc bỏ qua gợi ý.",
-  "worklist.ask.tag_suggestion":
-    "Một thẻ được gợi ý cho hồ sơ này. Áp dụng thẻ, hoặc bỏ qua gợi ý.",
-  "worklist.ask.task":
-    "Việc này đang mở. Làm xong và đánh dấu là xong, hoặc chuyển sang ngày khác.",
+  "worklist.ask.approval": "Đề xuất của agent đang chờ duyệt",
+  "worklist.ask.dedupe_candidate": "Có thể trùng hồ sơ",
+  "worklist.ask.deal_suggestion": "Có thể là deal mới",
+  "worklist.ask.tag_suggestion": "Thẻ đề xuất",
   "worklist.ask.task_unchecked":
-    "Margince không thể kiểm tra việc này đã được trả lời chưa: nội dung thư không còn đọc được. Hãy đánh dấu là xong khi đã xong.",
+    "Không đọc được email. Kiểm tra xem bạn đã trả lời chưa.",
   "worklist.ask.task_unchecked_reply": "Trả lời đã gửi gần nhất: {date}",
-  "worklist.ask.brief_item":
-    "Margince đã chọn deal này để xem lại hôm nay. Hãy xem và lên kế hoạch cho bước tiếp theo.",
-  "worklist.ask.brief.closing_soon":
-    "Deal này dự kiến chốt trong vòng 2 tuần. Hãy xem lại và bảo đảm bước tiếp theo đã được lên kế hoạch.",
-  "worklist.ask.brief.no_next_step":
-    "Deal này chưa ghi nhận bước tiếp theo nào. Hãy xem lại và thống nhất bước tiếp theo.",
+  "worklist.ask.brief.closing_soon": "Dự kiến chốt trong hai tuần tới",
+  "worklist.ask.brief.no_next_step": "Chưa có bước tiếp theo",
   "worklist.ask.brief.no_champion":
-    "Không ai phía khách hàng đang tích cực ủng hộ deal này. Hãy xem lại và tìm ai đó sẽ ủng hộ.",
-  "worklist.ask.brief.signal.closing_soon":
-    "Ngày chốt của deal này đã gần. Hãy xem lại và bảo đảm bước tiếp theo đã được lên kế hoạch.",
-  "worklist.ask.brief.signal.stalled":
-    "Deal này đã im ắng và có thể bị trễ. Hãy xem lại và lên kế hoạch cho bước tiếp theo.",
-  "worklist.ask.brief.signal.opportunity":
-    "Deal này đáng theo đuổi ngay bây giờ. Hãy xem lại và lên kế hoạch cho bước tiếp theo.",
-  "worklist.ask.brief.signal.moved":
-    "Deal này có hoạt động mới. Hãy xem lại điều đã xảy ra.",
-  "worklist.ask.conversation_claim":
-    "Bạn đã cam kết việc này trong một cuộc trao đổi. Làm xong rồi đánh dấu là xong.",
-  "worklist.ask.invitation":
-    "Đây là lời mời lịch. Hãy chấp nhận, trả lời có thể hoặc từ chối, và bên tổ chức sẽ nhận được câu trả lời của bạn.",
+    "Chưa xác định được ai ủng hộ đề xuất bên phía khách hàng",
+  "worklist.ask.brief.signal.stalled": "Deal chưa có tiến triển",
+  "worklist.ask.invitation": "Người tổ chức sẽ nhận được phản hồi của bạn.",
   "worklist.ask.changedInvitation":
-    "Người tổ chức đã thay đổi cuộc họp này. Xem thay đổi, rồi chấp nhận, trả lời có thể hoặc từ chối.",
-  "worklist.ask.meeting.updated":
-    "Người tổ chức đã thay đổi cuộc họp này. Xem thay đổi, rồi đánh dấu là xong.",
-  "worklist.ask.meeting.canceled":
-    "Người tổ chức đã hủy cuộc họp này. Không cần trả lời; đánh dấu là xong sau khi bạn đã xem.",
+    "Cuộc họp có thay đổi. Cần phản hồi lời mời.",
+  "worklist.ask.meeting.updated": "Cuộc họp có thay đổi",
+  "worklist.ask.meeting.canceled": "Cuộc họp đã bị hủy",
   "worklist.ask.meeting.proposed":
-    "Một khách mời đề xuất giờ khác. Dời cuộc họp trong lịch của bạn nếu phù hợp, rồi đánh dấu là xong.",
-  "worklist.ask.meeting.answered":
-    "Một khách mời đã trả lời lời mời của bạn. Đánh dấu là xong sau khi bạn đã xem.",
+    "Có đề xuất đổi giờ. Nếu phù hợp, hãy dời cuộc họp trong lịch.",
+  "worklist.ask.meeting.answered": "Đã có người phản hồi lời mời họp.",
   "worklist.ask.changedInvitationNamed":
-    "{name} đã thay đổi cuộc họp này. Xem thay đổi, rồi chấp nhận, trả lời có thể hoặc từ chối.",
-  "worklist.ask.meetingNamed.updated":
-    "{name} đã thay đổi cuộc họp này. Xem thay đổi, rồi đánh dấu là xong.",
-  "worklist.ask.meetingNamed.canceled":
-    "{name} đã hủy cuộc họp này. Không cần trả lời; đánh dấu là xong sau khi bạn đã xem.",
+    "{name} đã thay đổi cuộc họp. Cần phản hồi lời mời.",
+  "worklist.ask.meetingNamed.updated": "{name} đã cập nhật cuộc họp.",
+  "worklist.ask.meetingNamed.canceled": "{name} đã hủy cuộc họp.",
   "worklist.ask.meetingNamed.proposed":
-    "{name} đề xuất giờ khác. Dời cuộc họp trong lịch của bạn nếu phù hợp, rồi đánh dấu là xong.",
-  "worklist.ask.meetingNamed.answered":
-    "{name} đã trả lời lời mời của bạn. Đánh dấu là xong sau khi bạn đã xem.",
-  "worklist.ask.customer_waiting":
-    "Khách hàng đã viết và chưa có ai trả lời. Trả lời khách hàng.",
-  "worklist.ask.lead_response":
-    "Lead này đang chờ phản hồi đầu tiên. Liên hệ ngay; lead mới nguội đi rất nhanh.",
-  "worklist.ask.deal_at_risk":
-    "Deal này có dấu hiệu chững lại. Mở deal và lên bước tiếp theo.",
-  "worklist.ask.meeting": "Cuộc họp này sắp diễn ra. Mở để chuẩn bị.",
-  "worklist.ask.relationship_decay":
-    "Đã lâu không có liên hệ nào với liên hệ này. Liên hệ lại, hoặc tạm gác trong một tháng.",
-  "worklist.ask.failed_approval":
-    "Một hành động bạn đã duyệt không chạy. Kiểm tra chuyện gì đã xảy ra, rồi xác nhận.",
-  "worklist.ask.dsr":
-    "Một yêu cầu về quyền riêng tư có thời hạn pháp lý. Mở và trả lời kịp hạn.",
+    "{name} đề xuất đổi giờ. Nếu phù hợp, hãy dời cuộc họp trong lịch.",
+  "worklist.ask.meetingNamed.answered": "{name} đã phản hồi lời mời họp.",
+  "worklist.ask.customer_waiting": "Khách đang chờ trả lời",
+  "worklist.ask.lead_response": "Lead đang chờ phản hồi đầu tiên",
+  "worklist.ask.deal_at_risk": "Deal có nguy cơ đổ vỡ",
+  "worklist.ask.relationship_decay": "Đã lâu chưa liên hệ",
+  "worklist.ask.failed_approval": "Thao tác đã duyệt nhưng không chạy được",
+  "worklist.ask.dsr": "Cần trả lời trong thời hạn luật định.",
   "worklist.ask.notice_case":
     "Liên hệ này cần nhận thông báo về quyền riêng tư. Gửi thông báo, đề nghị xác nhận thông tin, hoặc kết thúc nghĩa vụ.",
   "worklist.ask.booking_health":
-    "Trang đặt lịch của bạn đang tạm dừng nên khách không đặt được. Mở cài đặt đặt lịch và kết nối một lịch mà Margince được thêm cuộc họp vào.",
+    "Đã tạm dừng nhận lịch hẹn. Hãy kết nối lịch cho phép tạo sự kiện.",
   "worklist.ask.capture_health.calendar":
-    "Một lịch đã ngừng thu thập cuộc họp. Kết nối lại để cuộc họp được thu thập trở lại.",
+    "Kết nối lại lịch để đồng bộ cuộc họp.",
   "worklist.ask.capture_health":
-    "Một hộp thư đã ngừng thu thập thư. Kết nối lại để thư được thu thập trở lại.",
+    "Kết nối lại hộp thư để Margince tiếp tục lưu email.",
   "worklist.ask.domain_question":
     "Margince không xác định được liên hệ này làm việc cho công ty nào. Hãy xác nhận một công ty, chọn công ty, hoặc ngừng ghi nhận tên miền.",
   "worklist.ask.ai_work_health":
     "Một tác vụ AI liên tục thất bại. Kiểm tra nhà cung cấp AI của tác vụ trong Cài đặt.",
-  "worklist.ask.bounce":
-    "Một email không gửi đến được. Kiểm tra địa chỉ, rồi gửi lại.",
-  "worklist.ask.undelivered":
-    "Một email chưa được gửi. Mở email để xem lý do, rồi gửi lại.",
-  "worklist.ask.automation_run":
-    "Một quy trình tự động đã thất bại. Kiểm tra nguyên nhân, rồi chạy lại.",
-  "worklist.ask.notice": "Có thay đổi bạn nên biết. Đọc, rồi xác nhận đã xem.",
-  "worklist.ask.introduction_request":
-    "Một đồng nghiệp nhờ bạn giới thiệu với một liên hệ. Chấp nhận hoặc từ chối yêu cầu.",
+  "worklist.ask.bounce": "Thư bị trả lại",
+  "worklist.ask.undelivered": "Chưa gửi được email",
+  "worklist.ask.automation_run": "Quy trình tự động gặp lỗi",
+  "worklist.ask.introduction_request": "Đồng nghiệp nhờ giới thiệu",
   "worklist.ask.meeting_outcome":
     "Cuộc họp này đã kết thúc và chưa có ghi nhận nào về kết quả. Ghi lại kết quả. Nếu cuộc họp không diễn ra, chọn “Không diễn ra”, hoặc hủy qua lời mời trên lịch.",
   "worklist.ask.meeting_outcome.read_only":
-    "Người tổ chức cuộc họp sẽ ghi lại kết quả, và bạn không thể thay đổi cuộc họp này. Nhắc họ nếu cần, rồi đánh dấu là xong.",
-  "worklist.ask.weekly_commitment":
-    "Bạn đã lên kế hoạch việc này cho tuần. Làm xong, hoặc dời trong kế hoạch tuần.",
-  "worklist.ask.awaiting_reply":
-    "Bạn đã viết sau cùng và chưa có ai trả lời. Gửi thư nhắc lại.",
-  "worklist.ask.meeting_follow_up":
-    "Chưa có gì được gửi sau cuộc họp này. Gửi thư tiếp nối cho các bên đã tham dự.",
-  "worklist.ask.batch":
-    "Nhiều quyết định thường lệ giống nhau được gom ở đây. Xem xét chúng cùng lúc.",
+    "Chỉ người tổ chức mới có quyền ghi nhận kết quả cuộc họp.",
+  "worklist.ask.awaiting_reply": "Chưa ai trả lời tin nhắn gần nhất của bạn",
+  "worklist.ask.meeting_follow_up": "Chưa gửi thư sau cuộc họp",
   "worklist.band.now": "Ngay bây giờ",
   "worklist.dueGroup.tomorrow": "Đến hạn ngày mai",
   "worklist.dueGroup.this_week": "Đến hạn tuần này",
@@ -23343,9 +23232,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.disposition.undo": "Hoàn tác",
   "worklist.disposition.undoFailed":
     "Không thể hoàn tác. Tin nhắn vẫn nằm ngoài danh sách.",
-  "worklist.disposition.failed": "Không thể gỡ việc này. Thử lại.",
-  "worklist.disposition.gone":
-    "Việc này không còn trong danh sách của bạn. Danh sách đã được cập nhật.",
+  "worklist.disposition.failed": "Không xóa được mục này khỏi danh sách.",
+  "worklist.disposition.gone": "Mục này không còn trong danh sách của bạn.",
   "worklist.scope.label": "Người được giao",
   "worklist.scope.mine": "Của bạn",
   "worklist.sourceUnavailable":
@@ -23353,11 +23241,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.scope.unassigned": "Chưa phân công",
   "worklist.scope.team": "Nhóm",
   "worklist.scope.all": "Tất cả",
-  "worklist.scope.unassignedHint":
-    "Việc đang mở mà bạn xem được, chưa có người phụ trách.",
   "worklist.take.action": "Nhận việc",
   "worklist.take.done": "Đã nhận việc",
-  "worklist.take.failed": "Không thể nhận việc này. Thử lại.",
+  "worklist.take.failed": "Không thể nhận việc này.",
   "worklist.owner.shared": "Cùng phụ trách: {names}",
   "worklist.owner.left":
     "{name} đã nghỉ. Việc này cần người chịu trách nhiệm mới.",
@@ -23384,7 +23270,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.manager.takeOwnershipFailed":
     "Không thể tiếp nhận. Hồ sơ vẫn thuộc về họ.",
   "worklist.manager.reassigned": "Đã giao lại",
-  "worklist.manager.reassignFailed": "Không thể giao lại việc này. Thử lại.",
+  "worklist.manager.reassignFailed": "Không chuyển được việc cho người khác.",
   "worklist.manager.coach": "Thêm ghi chú",
   "worklist.manager.coachTitle": "Ghi chú cho {name}",
   "worklist.manager.coachTitleUnnamed": "Ghi chú",
@@ -23393,7 +23279,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.manager.coachAbout": "Chủ đề",
   "worklist.manager.coachConfirm": "Thêm ghi chú",
   "worklist.manager.coached": "Đã thêm ghi chú vào Danh sách công việc của họ",
-  "worklist.manager.coachFailed": "Không thể thêm ghi chú. Thử lại.",
+  "worklist.manager.coachFailed": "Chưa lưu được ghi chú.",
   "worklist.manager.coachRefused": "Bạn không thể thêm ghi chú cho {name}.",
   "worklist.manager.note": "Ghi chú (không bắt buộc)",
   "worklist.manager.kind.reply_aging": "Thư chờ trả lời lâu",
@@ -23401,8 +23287,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.manager.kind.review_backlog": "Tồn đọng cần xem lại",
   "worklist.manager.kind.general": "Khác",
   "worklist.manager.coachDeal": "Deal liên quan",
-  "worklist.manager.coachNoDeal":
-    "Không có deal nào trong ngày của họ để chọn.",
+  "worklist.manager.coachNoDeal": "Hôm nay không có deal nào",
   "worklist.board.title": "Việc của nhóm cần chú ý",
   "worklist.gap.rankedOn": "Xếp hạng ngày {date}.",
   "worklist.gap.masked_one":
@@ -23421,8 +23306,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.gap.reason.big_deal": "Giá trị cao hơn mức trung vị của nhóm",
   "worklist.gap.reason.single_contact": "Chỉ có một liên hệ tham gia",
   "worklist.gap.reason.stuck": "Đang bị kẹt ở giai đoạn hiện tại",
-  "worklist.gap.empty":
-    "Chưa nhóm nào có danh sách xếp hạng. Margince xếp hạng deal mỗi ngày một lần cho từng nhóm được ghi nhận.",
+  "worklist.gap.empty": "Chưa có bảng xếp hạng. Bảng được cập nhật hằng ngày.",
   "worklist.gap.behind":
     "Nhóm đang chậm so với mục tiêu quý. Hãy xử lý các deal này trước.",
   "worklist.gap.onTarget":
@@ -23879,7 +23763,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.promiseKept": "Xong",
   "worklist.verb.promiseSettled": "Đã đánh dấu hoàn thành",
   "worklist.verb.promiseSettleFailed":
-    "Không thể đánh dấu cam kết là đã hoàn thành. Thử lại.",
+    "Không đánh dấu được cam kết là đã thực hiện.",
   "worklist.verb.meetingSkipNextStep": "Bỏ qua bước tiếp theo",
   "worklist.verb.meetingNotes": "Ghi chú",
   "worklist.verb.meetingEditNotes": "Sửa ghi chú",
@@ -23915,7 +23799,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.meetingNoShow": "Vắng mặt",
   "worklist.verb.meetingCanceled": "Đã hủy",
   "worklist.verb.meetingOutcomeRecorded": "Đã ghi nhận kết quả cuộc họp",
-  "worklist.verb.meetingOutcomeFailed": "Không thể ghi nhận kết quả. Thử lại.",
+  "worklist.verb.meetingOutcomeFailed": "Chưa lưu được kết quả.",
   "worklist.verb.meetingDayMissing":
     "Ngày này không có trong múi giờ của công ty. Chọn ngày khác.",
   "worklist.verb.meetingAddNotesFor": "Thêm ghi chú: {subject}",
@@ -23934,11 +23818,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tiêu đề và ngày theo lời mời trên lịch. Ghi chú chỉ được lưu trong Margince.",
   "worklist.verb.retry": "Chạy lại",
   "worklist.verb.retryStarted": "Đang chạy lại quy tắc…",
-  "worklist.verb.retryFailed": "Không thể chạy lại quy tắc. Thử lại.",
+  "worklist.verb.retryFailed": "Không chạy lại được quy tắc.",
   "worklist.verb.keep": "Tạo công ty",
   "worklist.verb.discard": "Ngừng ghi nhận trong hộp thư của bạn",
   "worklist.verb.domainKept": "Đã tạo công ty từ tên miền",
-  "worklist.verb.domainKeepFailed": "Không thể tạo công ty. Thử lại.",
+  "worklist.verb.domainKeepFailed": "Chưa tạo được hồ sơ công ty.",
   "worklist.verb.keepAsVendor": "Giữ là nhà cung cấp",
   "worklist.verb.domainKeptAsVendor":
     "Đã giữ là nhà cung cấp. Không tạo công ty",
@@ -23946,16 +23830,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa lưu được câu trả lời. Thử lại.",
   "worklist.verb.domainDiscarded":
     "Đã ngừng thu thập thư từ tên miền này trong hộp thư của bạn.",
-  "worklist.verb.domainDiscardFailed": "Không thể loại trừ tên miền. Thử lại.",
+  "worklist.verb.domainDiscardFailed": "Không loại trừ được tên miền.",
   "worklist.verb.retryRefusedNotFailed":
-    "Không có gì để chạy lại. Lần chạy này đã dừng có chủ đích, không phải do lỗi.",
+    "Đã chủ động dừng nên không thể chạy lại.",
   "worklist.verb.retryRefusedRepeats":
     "Quy tắc này không được phép chạy hai lần, nên chạy lại có thể lặp lại các thao tác của quy tắc.",
   "worklist.verb.retryRefusedPassportRevoked":
     "Trợ lý AI đã thiết lập quy tắc này không còn quyền truy cập nên quy tắc đang tạm dừng. Hãy tiếp tục để quy tắc chạy không cần trợ lý AI.",
   "worklist.verb.retryRefusedEventGone":
     "Sự kiện kích hoạt không còn tồn tại, nên không thể chạy lại. Quy tắc theo lịch sẽ tự kiểm tra lại.",
-  "worklist.verb.acknowledgeFailed": "Không thể đánh dấu là đã xem. Thử lại.",
+  "worklist.verb.acknowledgeFailed": "Không đánh dấu được mục này là đã xem.",
   "worklist.verb.sendAgain": "Gửi lại",
   "worklist.verb.sendAgainAddress": "Địa chỉ đã sửa",
   "worklist.verb.sendAgainHint":
@@ -23964,7 +23848,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.approvalRetried": "Đã thực hiện thay đổi đã duyệt",
   "worklist.verb.approvalRetryFailed":
     "Thay đổi đã duyệt vẫn chưa được thực hiện. Thử lại sau, hoặc đánh dấu đã xem.",
-  "worklist.verb.completeFailed": "Không thể hoàn tất việc cần làm. Thử lại.",
+  "worklist.verb.completeFailed": "Không đánh dấu được công việc là đã xong.",
   "worklist.verb.completeStale":
     "Việc cần làm này đã thay đổi từ khi được mở, nên chưa hoàn tất ở đây. Đã làm mới danh sách.",
   "worklist.verb.pin": "Ghim",
@@ -23973,19 +23857,19 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.unpinHint":
     "Đưa việc này về vị trí xếp hạng trong Danh sách công việc.",
   "worklist.verb.unpin": "Bỏ ghim",
-  "worklist.verb.pinFailed": "Không thể ghim việc này. Thử lại.",
-  "worklist.verb.unpinFailed": "Không thể bỏ ghim việc này. Thử lại.",
+  "worklist.verb.pinFailed": "Không ghim được mục này.",
+  "worklist.verb.unpinFailed": "Không bỏ ghim được mục này.",
   "worklist.verb.completed": "Đã hoàn tất việc cần làm",
   "worklist.verb.dismiss": "Để sau",
   "worklist.verb.dismissed": "Đã gác lại một tháng",
   "worklist.verb.dismissUndo": "Hoàn tác",
-  "worklist.verb.dismissFailed": "Không thể gác lại liên hệ. Thử lại.",
-  "worklist.verb.dismissUndoFailed": "Không thể khôi phục liên hệ. Thử lại.",
+  "worklist.verb.dismissFailed": "Không thể tạm ẩn liên hệ này.",
+  "worklist.verb.dismissUndoFailed": "Không thể hiển thị lại liên hệ.",
   "worklist.verb.stopFollowing": "Ngừng theo dõi",
   "worklist.verb.stopped": "Đã ngừng theo dõi liên hệ này",
   "worklist.verb.dismissAll": "Gác lại tất cả đang hiển thị",
   "worklist.verb.dismissedAll": "Đã gác lại liên hệ một tháng",
-  "worklist.verb.dismissAllFailed": "Không thể gác lại liên hệ. Thử lại.",
+  "worklist.verb.dismissAllFailed": "Không thể tạm ẩn các liên hệ này.",
   "contact.follow.stopped": "Bạn đã ngừng theo dõi liên hệ này.",
   "contact.follow.setAside": "Bạn đã gác lại liên hệ này đến {date}.",
   "contact.follow.resume": "Theo dõi lại",
@@ -23999,7 +23883,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.impersonation.reason.unrecorded":
     "Không có ghi nhận về dấu hiệu đã phát hiện.",
   "worklist.verb.completeUndo": "Hoàn tác",
-  "worklist.verb.completeUndoFailed": "Không thể mở lại việc cần làm. Thử lại.",
+  "worklist.verb.completeUndoFailed": "Không mở lại được công việc.",
   "worklist.source.failed": "Không thể tải nguồn: {source}",
   "worklist.source.withheld": "Bạn không có quyền xem nguồn: {source}",
   "worklist.untitled.generic": "Việc cần chú ý",

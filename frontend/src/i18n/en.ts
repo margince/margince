@@ -23185,7 +23185,7 @@ export const en = {
     "Some categories may have more items than this list shows.",
   "worklist.completeness.unread_one": "{count} source did not load",
   "worklist.completeness.unread_other": "{count} sources did not load",
-  "worklist.emptyPage": "Nothing in this batch yet. More loads as you scroll.",
+  "worklist.emptyPage": "Scroll for more",
   "worklist.clear": "Nothing is waiting on you.",
   "worklist.clearFor": "Nothing is waiting on {name}.",
   "worklist.clearOfUrgent": "No urgent work.",
@@ -23206,7 +23206,7 @@ export const en = {
   "worklist.pair.created": "Created {date}",
   "worklist.pair.dismissed": "Marked as not duplicates.",
   "worklist.pair.related": "{count} linked",
-  "worklist.pair.failed": "Pair was not resolved. Retry.",
+  "worklist.pair.failed": "Could not save your decision.",
   "worklist.pair.refused":
     "You cannot resolve this pair. It needs edit access to both records, which an administrator or sales lead has.",
   "worklist.pair.alreadySettled":
@@ -23249,7 +23249,7 @@ export const en = {
   "worklist.why.now": "Why now",
   "worklist.why.consequence": "If nothing is done",
   "worklist.why.todo": "What to do",
-  "worklist.why.writing": "Reading the task and its messages…",
+  "worklist.why.writing": "Loading details…",
   "worklist.title.deal_at_risk": "{name} has gone quiet",
   "worklist.title.deal_at_risk.close_overdue": "{name} is past its close date",
   "worklist.title.relationship_decay": "No recent contact with {name}",
@@ -23263,33 +23263,12 @@ export const en = {
   "worklist.title.bounce": "Bounced: {name}",
   "worklist.title.lead_response": "Get back to new lead {name}",
   "worklist.title.customer_waiting": "{name} is waiting for your reply",
-  "worklist.todo.deal_at_risk.named": "Open {name} and plan the next step.",
-  "worklist.todo.customer_waiting.named": "Reply to {name}.",
-  "worklist.todo.awaiting_reply.named": "Send {name} a follow-up.",
-  "worklist.todo.lead_response.named":
-    "Get in touch with {name} now; a new lead cools fast.",
-  "worklist.todo.meeting.named": "Open the meeting to prepare for {name}.",
-  "worklist.todo.meeting_follow_up.named": "Send {name} a follow-up.",
-  "worklist.todo.relationship_decay.named":
-    "Get in touch with {name}, or set this aside for a month.",
-  "worklist.todo.conversation_claim.named":
-    "Do what you told {name}, then mark it done.",
   "worklist.todo.bounce.named":
-    "Check the address you have for {name}, then send it again.",
-  "worklist.todo.undelivered.named":
-    "Open the email to {name} to see why, then send it again.",
-  "worklist.todo.automation_run.named":
-    "Open {name}, see why it stopped and fix the cause.",
-  "worklist.todo.capture_health.named":
-    "Check the connection of {name} so its mail is captured again.",
+    "Check the address for {name} before resending.",
   "worklist.todo.capture_health.backfill":
-    "Open the mailbox in Settings and continue or restart its history import.",
+    "Resume or restart the mailbox history import in Settings.",
   "worklist.todo.capture_health.backfill.named":
-    "Open {name} in Settings and continue or restart its history import.",
-  "worklist.todo.capture_health.calendar":
-    "Check the calendar connection so its meetings are captured again.",
-  "worklist.todo.capture_health.calendar.named":
-    "Check the connection of {name} so its meetings are captured again.",
+    "Resume or restart the mailbox history import for {name} in Settings.",
   "worklist.happened.customer_waiting":
     "{name} wrote on {when}, and nobody has answered yet.",
   "worklist.happened.customer_waiting.bare":
@@ -23376,157 +23355,62 @@ export const en = {
   "worklist.happened.noneTo": "Last contact to {name}: none you can open.",
   "worklist.happened.neverFrom": "Last contact from {name}: never.",
   "worklist.happened.neverTo": "Last contact to {name}: never.",
-  "worklist.consequence.buyer_waits": "They keep waiting for an answer.",
-  "worklist.consequence.buyer_waits.named":
-    "{name} keeps waiting for an answer.",
-  "worklist.consequence.promise_breaks": "A commitment you made is broken.",
-  "worklist.consequence.promise_breaks.named":
-    "A commitment you made to {name} is broken.",
-  "worklist.consequence.deal_drifts": "The deal keeps drifting.",
-  "worklist.consequence.deal_drifts.named": "{name} keeps drifting.",
-  "worklist.consequence.deal_slips_past_close":
-    "The deal slips past its expected close date.",
-  "worklist.consequence.deal_slips_past_close.named":
-    "{name} slips past its expected close date.",
-  "worklist.consequence.meeting_unprepared":
-    "You go into the meeting unprepared.",
-  "worklist.consequence.work_blocked":
-    "Work that depends on this decision stays blocked.",
-  "worklist.consequence.customer_never_received":
-    "The message never reaches them.",
-  "worklist.consequence.customer_never_received.named":
-    "{name} never gets the message.",
-  "worklist.consequence.you_believe_it_happened":
-    "The step looks done, but it did not happen.",
-  "worklist.consequence.legal_deadline_missed":
-    "The legal deadline passes without an answer.",
-  "worklist.consequence.mailbox_blind":
-    "Mail on this mailbox stays out of Margince.",
-  "worklist.consequence.data_drifts": "The records drift further apart.",
-  "worklist.todo.deal_at_risk": "Open the deal and plan the next step.",
-  "worklist.todo.customer_waiting": "Reply to the message.",
-  "worklist.todo.awaiting_reply": "Send a follow-up.",
-  "worklist.todo.lead_response": "Get in touch now; a new lead cools fast.",
-  "worklist.todo.meeting": "Open the meeting to prepare.",
-  "worklist.todo.meeting_outcome":
-    "How did it go? Choose It happened, No-show, Canceled or Rescheduled.",
-  "worklist.todo.meeting_follow_up": "Send the attendees a follow-up.",
-  "worklist.todo.relationship_decay":
-    "Get in touch, or set it aside for a month.",
-  "worklist.todo.conversation_claim": "Do it, then mark it done.",
-  "worklist.todo.bounce": "Check the address, then send it again.",
-  "worklist.todo.undelivered": "Open the email to see why, then send it again.",
-  "worklist.todo.automation_run":
-    "Open the run, see why it stopped and fix the cause.",
-  "worklist.todo.capture_health":
-    "Check the mailbox connection so its mail is captured again.",
-  "worklist.todo.ai_work_health": "Check its AI provider in Settings.",
-  "worklist.todo.failed_approval": "Check what happened, then acknowledge it.",
-  "worklist.todo.deal_suggestion":
-    "Create the deal, or dismiss the suggestion.",
-  "worklist.todo.tag_suggestion": "Apply the tag, or dismiss the suggestion.",
-  "worklist.todo.domain_question":
-    "Confirm a company, choose one, or stop capturing the domain.",
-  "worklist.ask.approval":
-    "An agent proposed a change and is waiting for a decision. Approve it or turn it down.",
-  "worklist.ask.dedupe_candidate":
-    "These two records look like the same one. Merge them, or keep both.",
-  "worklist.ask.deal_suggestion":
-    "A conversation looks like a new deal. Create the deal, or dismiss the suggestion.",
-  "worklist.ask.tag_suggestion":
-    "A tag was suggested for this record. Apply it, or dismiss the suggestion.",
-  "worklist.ask.task":
-    "This task is open. Do the work and mark it done, or move it to another day.",
+  "worklist.consequence.legal_deadline_missed": "Legal deadline at risk",
+  "worklist.todo.bounce": "Check the address before resending.",
+  "worklist.todo.ai_work_health": "Check the AI provider in Settings.",
+  "worklist.ask.approval": "Agent proposal awaiting approval",
+  "worklist.ask.dedupe_candidate": "Possible duplicate",
+  "worklist.ask.deal_suggestion": "Possible new deal",
+  "worklist.ask.tag_suggestion": "Suggested tag",
   "worklist.ask.task_unchecked":
-    "Margince cannot check whether this was answered: the mail’s text can no longer be read. Mark it done once it is handled.",
+    "Email unavailable. Check whether you replied.",
   "worklist.ask.task_unchecked_reply": "Latest reply sent: {date}",
-  "worklist.ask.brief_item":
-    "Margince picked this deal for a review today. Look at it and plan the next step.",
-  "worklist.ask.brief.closing_soon":
-    "This deal is expected to close within 2 weeks. Review it and make sure the next step is planned.",
-  "worklist.ask.brief.no_next_step":
-    "No next step is recorded on this deal. Review it and agree on the next step.",
-  "worklist.ask.brief.no_champion":
-    "Nobody at the customer is actively championing this deal. Review it and find someone who will.",
-  "worklist.ask.brief.signal.closing_soon":
-    "The close date of this deal is near. Review it and make sure the next step is planned.",
-  "worklist.ask.brief.signal.stalled":
-    "This deal has gone quiet and may slip. Review it and plan the next step.",
-  "worklist.ask.brief.signal.opportunity":
-    "This deal is worth pursuing now. Review it and plan the next step.",
-  "worklist.ask.brief.signal.moved":
-    "There is new activity on this deal. Review what happened.",
-  "worklist.ask.conversation_claim":
-    "You committed to this in a conversation. Do it, then mark it done.",
-  "worklist.ask.invitation":
-    "This is a calendar invitation. Accept, say maybe or decline, and the organizer gets your answer.",
-  "worklist.ask.changedInvitation":
-    "The organizer changed this meeting. Check what changed, then accept, say maybe or decline.",
-  "worklist.ask.meeting.updated":
-    "The organizer changed this meeting. Check what changed, then mark it done.",
-  "worklist.ask.meeting.canceled":
-    "The organizer canceled this meeting. There is nothing to answer; mark it done once you have seen it.",
+  "worklist.ask.brief.closing_soon": "Expected to close within two weeks",
+  "worklist.ask.brief.no_next_step": "No next step planned",
+  "worklist.ask.brief.no_champion": "No champion identified",
+  "worklist.ask.brief.signal.stalled": "Deal has gone quiet",
+  "worklist.ask.invitation": "The organizer will receive your reply.",
+  "worklist.ask.changedInvitation": "Meeting changed. Reply requested.",
+  "worklist.ask.meeting.updated": "Meeting updated",
+  "worklist.ask.meeting.canceled": "Meeting canceled",
   "worklist.ask.meeting.proposed":
-    "A guest proposed another time. Move the meeting in your calendar if it suits you, then mark this done.",
-  "worklist.ask.meeting.answered":
-    "A guest answered your invitation. Mark it done once you have seen it.",
+    "New time proposed. If it works, update your calendar.",
+  "worklist.ask.meeting.answered": "A guest replied to your invitation.",
   "worklist.ask.changedInvitationNamed":
-    "{name} changed this meeting. Check what changed, then accept, say maybe or decline.",
-  "worklist.ask.meetingNamed.updated":
-    "{name} changed this meeting. Check what changed, then mark it done.",
-  "worklist.ask.meetingNamed.canceled":
-    "{name} canceled this meeting. There is nothing to answer; mark it done once you have seen it.",
+    "{name} changed the meeting. Reply requested.",
+  "worklist.ask.meetingNamed.updated": "{name} changed the meeting.",
+  "worklist.ask.meetingNamed.canceled": "{name} canceled the meeting.",
   "worklist.ask.meetingNamed.proposed":
-    "{name} proposed another time. Move the meeting in your calendar if it suits you, then mark this done.",
-  "worklist.ask.meetingNamed.answered":
-    "{name} answered your invitation. Mark it done once you have seen it.",
-  "worklist.ask.customer_waiting":
-    "A customer wrote and nobody has answered yet. Reply to them.",
-  "worklist.ask.lead_response":
-    "This lead is waiting for a first answer. Get in touch now; a new lead cools fast.",
-  "worklist.ask.deal_at_risk":
-    "This deal shows signs of slipping. Open it and plan the next step.",
-  "worklist.ask.meeting": "This meeting is coming up. Open it to prepare.",
-  "worklist.ask.relationship_decay":
-    "Nobody has been in touch with this contact for a while. Get in touch, or set it aside for a month.",
-  "worklist.ask.failed_approval":
-    "An action you approved did not run. Check what happened, then acknowledge it.",
-  "worklist.ask.dsr":
-    "A privacy request has a legal deadline. Open it and answer it in time.",
+    "{name} proposed another time. If it works, update your calendar.",
+  "worklist.ask.meetingNamed.answered": "{name} replied to your invitation.",
+  "worklist.ask.customer_waiting": "Customer waiting for a reply",
+  "worklist.ask.lead_response": "Lead awaiting first reply",
+  "worklist.ask.deal_at_risk": "Deal at risk",
+  "worklist.ask.relationship_decay": "No recent contact",
+  "worklist.ask.failed_approval": "Approved action did not run",
+  "worklist.ask.dsr": "Respond by the legal deadline.",
   "worklist.ask.notice_case":
     "A privacy notice is owed to this contact. Send it, ask them to confirm their details, or end the duty.",
   "worklist.ask.booking_health":
-    "Your booking page is paused, so guests cannot book. Open booking settings and connect a calendar Margince can add meetings to.",
+    "Bookings paused. Connect a calendar that allows new events.",
   "worklist.ask.capture_health.calendar":
-    "A calendar stopped capturing meetings. Reconnect it so its meetings are captured again.",
+    "Reconnect your calendar to sync meetings.",
   "worklist.ask.capture_health":
-    "A mailbox stopped capturing mail. Reconnect it so its mail is captured again.",
+    "Reconnect your mailbox to resume email capture.",
   "worklist.ask.domain_question":
     "Margince could not tell which company this contact works for. Confirm a company, choose one, or stop capturing the domain.",
   "worklist.ask.ai_work_health":
     "An AI task keeps failing. Check its AI provider in Settings.",
-  "worklist.ask.bounce":
-    "An email could not be delivered. Check the address, then send it again.",
-  "worklist.ask.undelivered":
-    "An email was not sent. Open it to see why, then send it again.",
-  "worklist.ask.automation_run":
-    "An automation failed. Check the cause, then run it again.",
-  "worklist.ask.notice":
-    "Something changed that you should know about. Read it, then acknowledge it.",
-  "worklist.ask.introduction_request":
-    "A colleague asks you to introduce them to a contact. Accept or decline the request.",
+  "worklist.ask.bounce": "Email bounced",
+  "worklist.ask.undelivered": "Email not sent",
+  "worklist.ask.automation_run": "Automation failed",
+  "worklist.ask.introduction_request": "Introduction requested",
   "worklist.ask.meeting_outcome":
     "This meeting is over and nothing records how it went. Record what came of it. If it did not take place, choose “Did not happen”, or cancel it through its calendar invitation.",
   "worklist.ask.meeting_outcome.read_only":
-    "Whoever organized this meeting records how it went, and you cannot change it. Remind them if it matters, then mark it done.",
-  "worklist.ask.weekly_commitment":
-    "You planned this for the week. Do the work, or move it in your weekly plan.",
-  "worklist.ask.awaiting_reply":
-    "You wrote last and nobody has replied. Send a follow-up.",
-  "worklist.ask.meeting_follow_up":
-    "Nothing was sent after this meeting. Send the attendees a follow-up.",
-  "worklist.ask.batch":
-    "Several routine decisions that read alike are grouped here. Review them together.",
+    "Only the organizer can log the outcome.",
+  "worklist.ask.awaiting_reply": "No reply to your last message",
+  "worklist.ask.meeting_follow_up": "No follow-up sent since the meeting",
   "worklist.band.now": "Now",
   "worklist.dueGroup.tomorrow": "Due tomorrow",
   "worklist.dueGroup.this_week": "Due this week",
@@ -23563,20 +23447,17 @@ export const en = {
   "worklist.disposition.undo": "Undo",
   "worklist.disposition.undoFailed":
     "Undo failed. The message is still off your list.",
-  "worklist.disposition.failed": "Item was not removed. Retry.",
-  "worklist.disposition.gone":
-    "This item is no longer on your list. The list is up to date now.",
+  "worklist.disposition.failed": "Could not remove item.",
+  "worklist.disposition.gone": "No longer on your list",
   "worklist.scope.label": "Whose work",
   "worklist.scope.mine": "Mine",
   "worklist.sourceUnavailable": "Source unavailable or not shared with you",
   "worklist.scope.unassigned": "Unassigned",
   "worklist.scope.team": "Team",
   "worklist.scope.all": "All",
-  "worklist.scope.unassignedHint":
-    "Open work you can see that nobody is responsible for.",
   "worklist.take.action": "Take it",
   "worklist.take.done": "Assigned to you",
-  "worklist.take.failed": "Task was not assigned to you. Retry.",
+  "worklist.take.failed": "Could not take this task.",
   "worklist.owner.shared": "Shared responsibility: {names}",
   "worklist.owner.left": "{name} left. This needs a new owner.",
   "deal.owner.choose": "Choose a new owner",
@@ -23602,7 +23483,7 @@ export const en = {
   "worklist.manager.takeOwnershipFailed":
     "Takeover failed. The record still belongs to them.",
   "worklist.manager.reassigned": "Reassigned",
-  "worklist.manager.reassignFailed": "Item was not reassigned. Retry.",
+  "worklist.manager.reassignFailed": "Could not reassign item.",
   "worklist.manager.coach": "Add note",
   "worklist.manager.coachTitle": "Note for {name}",
   "worklist.manager.coachTitleUnnamed": "Note",
@@ -23610,7 +23491,7 @@ export const en = {
   "worklist.manager.coachAbout": "About",
   "worklist.manager.coachConfirm": "Add note",
   "worklist.manager.coached": "Note added to their Worklist",
-  "worklist.manager.coachFailed": "Note was not added. Retry.",
+  "worklist.manager.coachFailed": "Note not saved.",
   "worklist.manager.coachRefused": "You cannot add a note for {name}.",
   "worklist.manager.note": "Note (optional)",
   "worklist.manager.kind.reply_aging": "Aging reply",
@@ -23618,8 +23499,7 @@ export const en = {
   "worklist.manager.kind.review_backlog": "Review backlog",
   "worklist.manager.kind.general": "Other",
   "worklist.manager.coachDeal": "Deal",
-  "worklist.manager.coachNoDeal":
-    "No deal is in their day, so there is none to name.",
+  "worklist.manager.coachNoDeal": "No deals today",
   "worklist.board.title": "Team work needing attention",
   "worklist.gap.rankedOn": "Ranked on {date}.",
   "worklist.gap.masked_one":
@@ -23638,8 +23518,7 @@ export const en = {
   "worklist.gap.reason.big_deal": "Above the team’s median value",
   "worklist.gap.reason.single_contact": "Only one contact engaged",
   "worklist.gap.reason.stuck": "Stuck in its stage",
-  "worklist.gap.empty":
-    "No team has a ranked list yet. Margince ranks deals once a day for each captured team.",
+  "worklist.gap.empty": "No ranking yet. Updates daily.",
   "worklist.gap.behind":
     "The team is behind its quarter goal. Work these deals first.",
   "worklist.gap.onTarget":
@@ -24088,7 +23967,7 @@ export const en = {
   "worklist.verb.promiseKept": "Done",
   "worklist.verb.promiseSettled": "Marked as kept",
   "worklist.verb.promiseSettleFailed":
-    "Commitment was not marked as kept. Retry.",
+    "Could not mark the commitment as fulfilled.",
   // Updating opens the composer; cancellation is recorded directly by the card.
   "worklist.verb.meetingSkipNextStep": "Skip next step",
   "worklist.verb.meetingNotes": "Notes",
@@ -24125,7 +24004,7 @@ export const en = {
   "worklist.verb.meetingNoShow": "No-show",
   "worklist.verb.meetingCanceled": "Canceled",
   "worklist.verb.meetingOutcomeRecorded": "Meeting outcome recorded",
-  "worklist.verb.meetingOutcomeFailed": "Outcome was not recorded. Retry.",
+  "worklist.verb.meetingOutcomeFailed": "Outcome not saved.",
   "worklist.verb.meetingDayMissing":
     "That date does not exist in the company’s time zone. Pick another date.",
   "worklist.verb.meetingAddNotesFor": "Add notes to {subject}",
@@ -24144,7 +24023,7 @@ export const en = {
     "The title and date follow the calendar invitation. Notes stay inside Margince.",
   "worklist.verb.retry": "Run again",
   "worklist.verb.retryStarted": "Rerunning rule…",
-  "worklist.verb.retryFailed": "Rule was not rerun. Retry.",
+  "worklist.verb.retryFailed": "Could not rerun rule.",
   // An undecided domain, answered from the row. Two verbs of equal weight,
   // because the question genuinely has two answers and neither is the
   // product's expectation: a domain one colleague works with is noise to the
@@ -24152,7 +24031,7 @@ export const en = {
   "worklist.verb.keep": "Create company",
   "worklist.verb.discard": "Stop capturing in your mailboxes",
   "worklist.verb.domainKept": "Company created from domain",
-  "worklist.verb.domainKeepFailed": "Company was not created. Retry.",
+  "worklist.verb.domainKeepFailed": "Company not created.",
   "worklist.verb.keepAsVendor": "Keep as vendor",
   "worklist.verb.domainKeptAsVendor": "Kept as a vendor. No company created",
   "worklist.verb.domainKeepAsVendorFailed":
@@ -24163,16 +24042,15 @@ export const en = {
   // workspace-wide act it is not.
   "worklist.verb.domainDiscarded":
     "Your mail from this domain is no longer captured.",
-  "worklist.verb.domainDiscardFailed": "Domain was not excluded. Retry.",
-  "worklist.verb.retryRefusedNotFailed":
-    "Nothing to rerun. This run was stopped on purpose, not by an error.",
+  "worklist.verb.domainDiscardFailed": "Could not exclude domain.",
+  "worklist.verb.retryRefusedNotFailed": "Stopped intentionally. Cannot rerun.",
   "worklist.verb.retryRefusedRepeats":
     "This rule is not allowed to run twice, so a rerun could repeat its actions.",
   "worklist.verb.retryRefusedPassportRevoked":
     "The agent that set this rule up no longer has live access, so the rule is paused. Resume it to keep it running with no agent behind it.",
   "worklist.verb.retryRefusedEventGone":
     "The triggering event no longer exists, so this cannot be rerun. Scheduled rules check again automatically.",
-  "worklist.verb.acknowledgeFailed": "Item was not marked as seen. Retry.",
+  "worklist.verb.acknowledgeFailed": "Could not mark as seen.",
   "worklist.verb.sendAgain": "Send again",
   "worklist.verb.sendAgainAddress": "Corrected address",
   "worklist.verb.sendAgainHint":
@@ -24181,7 +24059,7 @@ export const en = {
   "worklist.verb.approvalRetried": "Approved change completed",
   "worklist.verb.approvalRetryFailed":
     "The approved change still did not run. Retry later, or acknowledge it.",
-  "worklist.verb.completeFailed": "Task was not completed. Retry.",
+  "worklist.verb.completeFailed": "Could not mark task as done.",
   "worklist.verb.completeStale":
     "This task changed since you opened it, so it was not completed here. The list was refreshed.",
   "worklist.verb.pin": "Pin",
@@ -24207,19 +24085,19 @@ export const en = {
   "worklist.verb.unpinHint":
     "Returns this to its ranked place in your Worklist.",
   "worklist.verb.unpin": "Unpin",
-  "worklist.verb.pinFailed": "Item was not pinned. Retry.",
-  "worklist.verb.unpinFailed": "Item was not unpinned. Retry.",
+  "worklist.verb.pinFailed": "Could not pin item.",
+  "worklist.verb.unpinFailed": "Could not unpin item.",
   "worklist.verb.completed": "Task completed",
   "worklist.verb.dismiss": "Not now",
   "worklist.verb.dismissed": "Set aside for a month",
   "worklist.verb.dismissUndo": "Undo",
-  "worklist.verb.dismissFailed": "Contact was not set aside. Retry.",
-  "worklist.verb.dismissUndoFailed": "Contact was not restored. Retry.",
+  "worklist.verb.dismissFailed": "Could not set contact aside.",
+  "worklist.verb.dismissUndoFailed": "Could not restore contact.",
   "worklist.verb.stopFollowing": "Stop following",
   "worklist.verb.stopped": "Stopped following this contact",
   "worklist.verb.dismissAll": "Dismiss all shown",
   "worklist.verb.dismissedAll": "Contacts set aside for a month",
-  "worklist.verb.dismissAllFailed": "Contacts were not set aside. Retry.",
+  "worklist.verb.dismissAllFailed": "Could not set contacts aside.",
   // The reader's own choice, so "you": a colleague's choice never shows here.
   "contact.follow.stopped": "You stopped following this contact.",
   "contact.follow.setAside": "You set this contact aside until {date}.",
@@ -24234,7 +24112,7 @@ export const en = {
   "contact.impersonation.reason.unrecorded":
     "The check did not record which sign it found.",
   "worklist.verb.completeUndo": "Undo",
-  "worklist.verb.completeUndoFailed": "Task was not reopened. Retry.",
+  "worklist.verb.completeUndoFailed": "Could not reopen task.",
   // The frame states the fact and the source follows it, rather than the
   // source standing as the subject. `sourceName` returns a row TITLE — "A
   // mailbox connection needs attention", "Two records look like the same one"

@@ -192,10 +192,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
 
     // The meeting's organizer is a human, not the CRM contact record type.
     "meetingChange.line.details",
-    "worklist.ask.invitation",
-    "worklist.ask.changedInvitation",
-    "worklist.ask.meeting.updated",
-    "worklist.ask.meeting.canceled",
+    "worklist.ask.meeting_outcome.read_only",
     // The meeting host is a human, not the CRM contact record type.
     "scheduling.windowHorizon",
     "scheduling.windowLimits",
@@ -368,10 +365,11 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
 
     // "Người tổ chức" is the meeting's organizer, a person.
     "meetingChange.line.details",
-    "worklist.ask.changedInvitation",
-    "worklist.ask.meeting.updated",
-    "worklist.ask.meeting.canceled",
+    "worklist.ask.invitation",
+    "worklist.ask.meeting.answered",
     "worklist.ask.meeting_outcome.read_only",
+    // The one who is handed the work is a person, not the record type.
+    "worklist.manager.reassignFailed",
     // Automation authority and assignments name human account holders.
     "auto.setup.noAuthorizer",
     "auto.setup.inactive",
@@ -879,7 +877,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contact.card.committee_other",
     "contact.aside.ownerGone",
     "lead.signal.setBy",
-    "worklist.scope.unassignedHint",
     // The person who runs the server restores the backup.
     "health.setup.recovery.happened",
     "health.setup.recovery.todo",

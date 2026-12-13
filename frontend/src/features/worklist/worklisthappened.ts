@@ -178,64 +178,33 @@ function ownEvent(item: WorklistItem, t: T, clock: Clock): string | null {
   );
 }
 
-// What to do, for a row whose event is already said. It is the ask without
-// its first sentence, which repeats the event with no date or name.
-const TODO: Readonly<
-  Partial<
-    Record<
-      WorklistItem["source"],
-      Readonly<{ bare: MessageKey; named?: MessageKey }>
-    >
-  >
-> = {
-  deal_at_risk: {
-    bare: "worklist.todo.deal_at_risk",
-    named: "worklist.todo.deal_at_risk.named",
-  },
-  customer_waiting: {
-    bare: "worklist.todo.customer_waiting",
-    named: "worklist.todo.customer_waiting.named",
-  },
-  awaiting_reply: {
-    bare: "worklist.todo.awaiting_reply",
-    named: "worklist.todo.awaiting_reply.named",
-  },
-  lead_response: {
-    bare: "worklist.todo.lead_response",
-    named: "worklist.todo.lead_response.named",
-  },
-  meeting: {
-    bare: "worklist.todo.meeting",
-    named: "worklist.todo.meeting.named",
-  },
-  meeting_outcome: { bare: "worklist.todo.meeting_outcome" },
-  meeting_follow_up: {
-    bare: "worklist.todo.meeting_follow_up",
-    named: "worklist.todo.meeting_follow_up.named",
-  },
-  relationship_decay: {
-    bare: "worklist.todo.relationship_decay",
-    named: "worklist.todo.relationship_decay.named",
-  },
-  conversation_claim: {
-    bare: "worklist.todo.conversation_claim",
-    named: "worklist.todo.conversation_claim.named",
-  },
-  bounce: { bare: "worklist.todo.bounce", named: "worklist.todo.bounce.named" },
-  undelivered: {
-    bare: "worklist.todo.undelivered",
-    named: "worklist.todo.undelivered.named",
-  },
-  automation_run: {
-    bare: "worklist.todo.automation_run",
-    named: "worklist.todo.automation_run.named",
-  },
-  ai_work_health: { bare: "worklist.todo.ai_work_health" },
-  failed_approval: { bare: "worklist.todo.failed_approval" },
-  deal_suggestion: { bare: "worklist.todo.deal_suggestion" },
-  tag_suggestion: { bare: "worklist.todo.tag_suggestion" },
-  domain_question: { bare: "worklist.todo.domain_question" },
-};
+// The recovery step a row keeps beside its event: the one thing the event does
+// not say. A null source's event already tells it, and an ask that would only
+// say it again is left out.
+type Advice = Readonly<{ bare: MessageKey; named?: MessageKey }>;
+
+const ADVICE: Readonly<Partial<Record<WorklistItem["source"], Advice | null>>> =
+  {
+    bounce: {
+      bare: "worklist.todo.bounce",
+      named: "worklist.todo.bounce.named",
+    },
+    ai_work_health: { bare: "worklist.todo.ai_work_health" },
+    deal_at_risk: null,
+    customer_waiting: null,
+    awaiting_reply: null,
+    lead_response: null,
+    meeting_outcome: null,
+    meeting_follow_up: null,
+    relationship_decay: null,
+    undelivered: null,
+    automation_run: null,
+    failed_approval: null,
+    deal_suggestion: null,
+    tag_suggestion: null,
+    domain_question: null,
+    capture_health: null,
+  };
 
 // Asks whose first sentence is not the event again, so a told row keeps them.
 const WHOLE_ASKS: ReadonlySet<MessageKey> = new Set<MessageKey>([
@@ -245,30 +214,45 @@ const WHOLE_ASKS: ReadonlySet<MessageKey> = new Set<MessageKey>([
 ]);
 
 /**
- * What a row asks, by name where it knows one. A row whose event is told
- * drops the ask's first sentence; an RSVP ask, or a reminder Margince cannot
- * check, stays whole.
+ * What a row asks, by name where it knows one, or null when its event already
+ * says it. A bounce, a provider failure and a failed history import keep their
+ * recovery step; an RSVP ask, a changed meeting and a reminder Margince cannot
+ * check stay whole.
  */
-export function todoLine(item: WorklistItem, t: T, told: boolean): string {
+export function todoLine(
+  item: WorklistItem,
+  t: T,
+  told: boolean,
+): string | null {
   // A changed meeting's ask names who changed it, so it stays whole.
   const meeting = meetingAsk(item, t);
   if (meeting) return meeting;
   const ask = askKey(item);
-  const keys =
-    item.source === "capture_health"
-      ? captureTodoKeys(item)
-      : Object.hasOwn(TODO, item.source)
-        ? TODO[item.source]
-        : undefined;
-  if (!told || !keys || WHOLE_ASKS.has(ask)) return t(ask);
-  const name = todoName(item);
-  return keys.named && name ? t(keys.named, { name }) : t(keys.bare);
+  if (ask && WHOLE_ASKS.has(ask)) return t(ask);
+  const advice = adviceFor(item);
+  if (advice) {
+    const name = todoName(item);
+    return advice.named && name ? t(advice.named, { name }) : t(advice.bare);
+  }
+  if (!ask) return null;
+  return told && advice === null ? null : t(ask);
 }
 
-// Whom the ask names: the deal at risk, the stopped thing, else the contact.
+// The recovery step, null where the event tells it, undefined where the
+// source never had one.
+function adviceFor(item: WorklistItem): Advice | null | undefined {
+  if (item.source === "capture_health")
+    return item.kind === "backfill_failed" ? CAPTURE_BACKFILL : null;
+  return Object.hasOwn(ADVICE, item.source) ? ADVICE[item.source] : undefined;
+}
+
+const CAPTURE_BACKFILL = {
+  bare: "worklist.todo.capture_health.backfill",
+  named: "worklist.todo.capture_health.backfill.named",
+} as const satisfies Advice;
+
+// Whom the advice names: the stopped thing, else the contact.
 function todoName(item: WorklistItem): string | undefined {
-  if (item.source === "deal_at_risk")
-    return item.subject?.type === "deal" ? item.subject.label : undefined;
   if (NAMES_THE_CAUSE.has(item.source)) return item.cause_label || undefined;
   return partyName(item);
 }
@@ -310,13 +294,6 @@ function stateEventKeys(item: WorklistItem) {
   return silent ? STATE_EVENT.mailboxSilent : STATE_EVENT.mailbox;
 }
 
-function captureTodoKeys(item: WorklistItem) {
-  if (item.kind === "backfill_failed") return CAPTURE_TODO.backfill;
-  return item.connection?.medium === "calendar"
-    ? CAPTURE_TODO.calendar
-    : CAPTURE_TODO.mailbox;
-}
-
 const STATE_EVENT = {
   aiStalled: {
     named: "worklist.happened.ai_work_health.stalled",
@@ -343,21 +320,6 @@ const STATE_EVENT = {
     bare: "worklist.happened.capture_health.calendar_silent.bare",
   },
 } as const satisfies Record<string, { named: MessageKey; bare: MessageKey }>;
-
-const CAPTURE_TODO = {
-  backfill: {
-    bare: "worklist.todo.capture_health.backfill",
-    named: "worklist.todo.capture_health.backfill.named",
-  },
-  mailbox: {
-    bare: "worklist.todo.capture_health",
-    named: "worklist.todo.capture_health.named",
-  },
-  calendar: {
-    bare: "worklist.todo.capture_health.calendar",
-    named: "worklist.todo.capture_health.calendar.named",
-  },
-} as const satisfies Record<string, { bare: MessageKey; named: MessageKey }>;
 
 function eventName(item: WorklistItem): string | undefined {
   if (NAMES_THE_CAUSE.has(item.source)) return item.cause_label || undefined;

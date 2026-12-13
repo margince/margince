@@ -386,7 +386,7 @@ describe("deciding a duplicate pair on the row", () => {
     );
 
     expect(await screen.findByText(/cannot resolve this pair/)).toBeTruthy();
-    expect(screen.queryByText(/Retry\./)).toBeNull();
+    expect(screen.queryByText(englishCopy["worklist.pair.failed"])).toBeNull();
   });
 
   // A refusal a press cannot fix has to outlast the press. Both reasoned
@@ -453,7 +453,9 @@ describe("deciding a duplicate pair on the row", () => {
       }),
     );
 
-    expect(await screen.findByText(/Retry\./)).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["worklist.pair.failed"]),
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
   });
 
