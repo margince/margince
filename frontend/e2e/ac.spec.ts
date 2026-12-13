@@ -648,7 +648,7 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
       });
 
       // The region shows all of itself: the Core is not dropped or clipped to
-      // fit (ADR-0076 Decision 6). Presence AND rendered height, because a node
+      // fit (ADR-0076 Decision 6). Presence and rendered height, because a node
       // that is CSS-visible inside a container hiding its overflow still passes
       // `toBeVisible` while measuring nothing.
       test("shows the identity region whole", async ({ page }) => {
@@ -703,7 +703,7 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
     });
   }
 
-  // §12: one h1, and it is the form's own title. The identity region holds no
+  // One h1, and it is the form's own title. The identity region holds no
   // words, so whichever of the four outcomes the frame is carrying names the
   // page itself.
   test("has exactly one h1, and it is the form title", {

@@ -56,10 +56,8 @@ describe("AuthScreen login", () => {
         .getByText(englishCopy["auth.loginSub"])
         .classList.contains("sr-only"),
     ).toBe(false);
-    // What the region no longer says, asserted because each was removed on
-    // purpose and a silent return would be a change nobody asked for: the
-    // greeting and its purpose line, the disclosure kicker, the send promise,
-    // the handover, and the installation's own AI posture.
+    // Each of these was removed: the greeting and its purpose line,
+    // the disclosure kicker, the send promise, the handover and the AI posture.
     expect(document.querySelector(".auth-statement")).toBeNull();
     expect(document.querySelector(".auth-purpose")).toBeNull();
     expect(screen.queryByText("Margince · AI system")).toBeNull();

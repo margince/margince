@@ -3,11 +3,10 @@ import { useEffect, useState } from "react";
 /**
  * Motion primitives for the design system.
  *
- * One rule governs everything here, and it is the interesting half: under
- * `prefers-reduced-motion` an animation jumps to its **end** state, never to
- * nothing. Where the UI waits on a completion, the end state includes having
- * FIRED that completion, or the sequence stops dead for exactly the users who
- * asked for less motion (ADR-0076 Decision 5c).
+ * One rule governs everything here. Under `prefers-reduced-motion` an animation
+ * jumps to its end state, never to nothing. Where the UI waits on a completion,
+ * the end state includes having fired it. Otherwise the sequence stops dead for
+ * the users who asked for less motion (ADR-0076 Decision 5c).
  */
 
 /**
@@ -44,9 +43,8 @@ function matches(): boolean {
  * been introduced, and anything that mounts later renders in its end state.
  *
  * It is a ceiling over the longest sequence any surface runs, not a
- * per-surface number:
- * an intro that is still mid-flight when a remount lands should finish where it
- * was going rather than be cut off by a shorter budget.
+ * per-surface number. An intro still in flight when a remount lands finishes
+ * where it was going instead of being cut off by a shorter budget.
  */
 export const INTRO_MS = 2400;
 

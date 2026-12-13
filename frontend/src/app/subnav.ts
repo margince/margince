@@ -45,9 +45,8 @@ export type NavLevelEntry = {
   // tell that from the controls: a toggle that changes your signature and a
   // toggle that changes everybody's mail routing look identical.
   //
-  // On the ENTRY because a section is many pages behind one screen: the section
-  // knows which page this is, and a screen-keyed table would have to answer for
-  // all of them.
+  // On the entry because a section is many pages behind one screen. The
+  // section knows which page this is; a screen-keyed table would not.
   scopeKey?: MessageKey;
   icon: LucideIcon;
   // The level this entry opens. Grouping is possible at every depth, so the

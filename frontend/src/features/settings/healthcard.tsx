@@ -49,8 +49,7 @@ export function HealthCard<Data>({
 
   // The body stands straight in the panel so a report's table bleeds; each
   // body wraps its own prose in a `PanelBody`. The opening band exists only
-  // when it has something to hold, so a card with neither sub nor lead does
-  // not start with an empty padded strip.
+  // with a sub or a lead, so it never draws as an empty padded strip.
   return (
     <Panel title={title}>
       {(sub || opening) && (

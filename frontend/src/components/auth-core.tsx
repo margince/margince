@@ -27,7 +27,7 @@ import { LEGAL_LINKS } from "../lib/legallinks";
  * password reset, connection problem, installation unavailable — so a reviewer
  * sees the same screen shape whatever went wrong.
  *
- * **The card's title is the page's one h1** — see AuthCardTitle.
+ * The card's title is the page's one h1. See AuthCardTitle.
  */
 export type AuthPhase =
   | "idle"
@@ -121,10 +121,8 @@ export function AuthExperience({
 /**
  * The title of whichever card the frame is carrying, and the page's one h1.
  *
- * Spelled HERE rather than at each of the cards, because independent decisions
- * about a level are how a view ends up with two h1s or none and nobody notices
- * until an audit runs. The identity region holds no words, so every card
- * names its own screen.
+ * Spelled once here, not at each card, so no view ends up with two h1s or none.
+ * The identity region holds no words, so every card names its own screen.
  *
  * It takes focus when it mounts. Switching forms removes the control that was
  * pressed, so focus would otherwise fall to the document body. A form that

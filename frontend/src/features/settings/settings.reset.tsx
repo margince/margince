@@ -131,8 +131,8 @@ export function ResetDataCard() {
         confirmLabel={t("settings.resetDataConfirmButton")}
         confirmVariant="danger"
         // The typed confirmation gates whether the reset may start. The input
-        // is locked while it runs, so the name cannot change under a request in
-        // flight; the confirm button stays armed for the same reason.
+        // is locked while it runs. The confirm button stays armed so the
+        // pending state is not read as a mismatch.
         confirmDisabled={
           !reset.isPending && !phraseMatches(typed, workspaceName)
         }

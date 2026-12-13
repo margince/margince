@@ -42,8 +42,8 @@ type NotOffered = Readonly<{
   why: "empty-state" | "grant" | "record-filter";
 }>;
 
-// A page whose one control is a named action and nothing else has no heading to
-// read a section from, so search offers the action's own label. Keyed by page.
+// A page with one named action and no heading has no section to read.
+// Search offers the action's own label instead. Keyed by page.
 const ACTION_NAMED: Partial<Record<SettingsPageId, MessageKey>> = {
   reset: "settings.resetDataButton",
 };
