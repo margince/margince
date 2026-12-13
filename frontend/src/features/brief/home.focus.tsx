@@ -26,6 +26,7 @@ import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
+import { dealTarget, leadTarget } from "./home.outcome.write";
 import type { Commitment, QueueEntry } from "./home.queue";
 import { LeadAction } from "./homeleadaction";
 import {
@@ -134,7 +135,9 @@ function DealFocus({
         />
         {held && <p className="home-row-held">{held}</p>}
       </div>
-      {canRecordOutcome(deal, t) && <HomeOutcome key={deal.id} deal={deal} />}
+      {canRecordOutcome(deal, t) && (
+        <HomeOutcome key={deal.id} target={dealTarget(deal)} />
+      )}
     </>
   );
 }
@@ -179,6 +182,9 @@ function LeadFocus({
       <div className="home-focus-go">
         <LeadAction row={lead} className="home-main" />
       </div>
+      {lead.action.kind === "call" && !lead.unassigned && (
+        <HomeOutcome key={lead.id} target={leadTarget(lead)} />
+      )}
     </>
   );
 }

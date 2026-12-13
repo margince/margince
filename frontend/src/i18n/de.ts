@@ -27085,6 +27085,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein anderes Teammitglied hat diesen Lead zuerst übernommen.",
   "home.lead.takeFailed":
     "Der Lead konnte nicht übernommen werden. Versuche es noch einmal.",
+  "home.lead.replySent": "Antwort gesendet, wartet auf Rückmeldung",
   "home.queue.lead": "Lead",
   "home.deals.title": "Deals",
   "home.deals.meta_one": "{count} offener Deal · {total}",
@@ -27195,6 +27196,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.outcome.windowMissed":
     "Das Zeitfenster des Kunden lässt sich nicht einhalten.",
   "home.outcome.writeEmail": "E-Mail schreiben",
+  "home.outcome.openDeal": "Den Lead auch in einen Kontakt mit Deal umwandeln",
+  "home.outcome.openedDeal": "Deal öffnen",
   "home.outcome.logged": "Heute festgehalten",
   "home.outcome.loggedLine": "{outcome}: {name}",
   "home.outcome.undo": "Rückgängig",

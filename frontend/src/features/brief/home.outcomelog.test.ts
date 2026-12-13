@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { afterEach, describe, expect, it } from "vitest";
+import { STORAGE_KEYS } from "../../lib/storage";
 import {
   forgetOutcome,
   type LoggedOutcome,
@@ -15,8 +16,9 @@ afterEach(() => window.localStorage.clear());
 describe("the day's outcomes", () => {
   const entry = (call: string, at: string): LoggedOutcome => ({
     call_id: call,
-    deal_id: "a",
-    deal_name: "Deal a",
+    item_kind: "deal",
+    item_id: "a",
+    item_name: "Deal a",
     outcome: "no_answer",
     at,
   });
@@ -31,6 +33,29 @@ describe("the day's outcomes", () => {
       "one",
     ]);
     expect(loggedToday("s2", "UTC", noon)).toEqual([]);
+  });
+
+  it("reads an entry kept before leads had outcomes as a deal", () => {
+    window.localStorage.setItem(
+      STORAGE_KEYS.homeCallOutcomes.name,
+      JSON.stringify({
+        seat: "s1",
+        entries: [
+          {
+            call_id: "old-shape",
+            deal_id: "a",
+            deal_name: "Deal a",
+            outcome: "no_answer",
+            at: new Date().toISOString(),
+          },
+        ],
+      }),
+    );
+    expect(loggedToday("s1", "UTC", Date.now())[0]).toMatchObject({
+      item_kind: "deal",
+      item_id: "a",
+      item_name: "Deal a",
+    });
   });
 
   it("forgets an outcome once it is taken back", () => {

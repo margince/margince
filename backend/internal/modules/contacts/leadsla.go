@@ -221,6 +221,12 @@ func recordFirstResponseTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, at
 	return set, err
 }
 
+// CallMeetsFirstReply says whether a call that ended this way answers a lead.
+// A call that reached nobody, or ended in voicemail, does not. Any other call does.
+func CallMeetsFirstReply(callOutcome string) bool {
+	return callOutcome != callNotReached && callOutcome != callVoicemail
+}
+
 // isFirstResponseActivity decides whether a captured activity is a genuine
 // response (formulas §18.1) rather than a cold-outbound auto-touch: a
 // human's outbound always is; an agent's counts only when the lead had
@@ -231,6 +237,9 @@ func recordFirstResponseTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, at
 // stepper shows as Contacted must not go on to breach the first-response
 // target as if nobody had answered.
 func isFirstResponseActivity(t leadResponseTouch) bool {
+	if t.kind == touchCall && !CallMeetsFirstReply(t.callOutcome) {
+		return false
+	}
 	if humanLoggedNote(t) {
 		return true
 	}

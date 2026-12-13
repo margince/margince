@@ -42670,6 +42670,12 @@ type CallOutcomeResult struct {
 	NextAttemptAt      *time.Time `json:"next_attempt_at,omitempty"`
 	NextAttemptHasTime *bool      `json:"next_attempt_has_time,omitempty"`
 
+	// Opened The contact and the deal a lead became, when the write was asked to open one.
+	Opened *struct {
+		ContactId openapi_types.UUID `json:"contact_id"`
+		DealId    openapi_types.UUID `json:"deal_id"`
+	} `json:"opened,omitempty"`
+
 	// ProposeEmail True from the third unreached attempt.
 	ProposeEmail      bool                    `json:"propose_email"`
 	Receipt           *CallOutcomeReceipt     `json:"receipt,omitempty"`
@@ -57898,6 +57904,16 @@ type HomeLeadRow struct {
 // HomeLeadRowState `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
 type HomeLeadRowState string
 
+// HomeLeadWaiting defines model for HomeLeadWaiting.
+type HomeLeadWaiting struct {
+	Company *string            `json:"company,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+
+	// RepliedAt When the newest reply left.
+	RepliedAt time.Time `json:"replied_at"`
+}
+
 // HomeLeads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
 // which every seat that may take a lead sees. Someone who is also a contact on an open
 // deal of the reader is on that deal's row and not here. Leads that owe an action today are
@@ -57908,6 +57924,11 @@ type HomeLeads struct {
 
 	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
 	Rows []HomeLeadRow `json:"rows"`
+
+	// Waiting Leads the reader answered today that have not written back since. Their first-reply
+	// deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+	// returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+	Waiting *[]HomeLeadWaiting `json:"waiting,omitempty"`
 }
 
 // HomeLeadsFolded defines model for HomeLeadsFolded.
@@ -67868,8 +67889,11 @@ type RecordCallOutcomeRequest struct {
 	ContactId *openapi_types.UUID `json:"contact_id,omitempty"`
 
 	// Item The deal or lead a call outcome is about.
-	Item    CallOutcomeItem                 `json:"item"`
-	Outcome RecordCallOutcomeRequestOutcome `json:"outcome"`
+	Item CallOutcomeItem `json:"item"`
+
+	// OpenDeal Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same write, as the lead qualification does. Agents never reach this write.
+	OpenDeal *bool                           `json:"open_deal,omitempty"`
+	Outcome  RecordCallOutcomeRequestOutcome `json:"outcome"`
 
 	// TaskId The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
 	TaskId *openapi_types.UUID `json:"task_id,omitempty"`

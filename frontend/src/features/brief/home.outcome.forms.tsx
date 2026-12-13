@@ -12,7 +12,7 @@ import {
 } from "react";
 import { api } from "../../api/client";
 import { TaskTimeField } from "../../components/followuptaskfields";
-import { Button, Field, TextInput } from "../../design-system/atoms";
+import { Button, Checkbox, Field, TextInput } from "../../design-system/atoms";
 import {
   DateInput,
   type ISODate,
@@ -30,6 +30,7 @@ import {
   agreedMoment,
   type CallOutcome,
   type OutcomeEntry,
+  type OutcomeItem,
 } from "./home.outcome.write";
 
 /** The outcomes that ask for something before they are recorded. */
@@ -44,7 +45,7 @@ export type FormKind = Extract<
 
 export type FormProps = Readonly<{
   kind: FormKind;
-  dealId: string;
+  item: OutcomeItem;
   companyId: string | undefined;
   contactId: string | undefined;
   pending: boolean;
@@ -97,9 +98,7 @@ function readForm(
   kind: FormKind,
   { day, time, text, contact }: Fields,
   zone: string,
-):
-  | { entry: Omit<OutcomeEntry, "dealId" | "outcome"> }
-  | { problem: MessageKey } {
+): { entry: Omit<OutcomeEntry, "item" | "outcome"> } | { problem: MessageKey } {
   const moment = agreedMoment(day, time, zone);
   const said = text.trim();
   const problem =
@@ -116,7 +115,7 @@ function readForm(
 
 /** One outcome's inputs. Enter records it, Escape leaves it; nothing is sent to a buyer. */
 export function OutcomeForm(props: FormProps) {
-  const { kind, dealId, pending, error, onSend, onCancel } = props;
+  const { kind, item, pending, error, onSend, onCancel } = props;
   const t = useT();
   const zone = useViewerZone();
   const [day, setDay] = useState<ISODate | "">(() =>
@@ -125,9 +124,11 @@ export function OutcomeForm(props: FormProps) {
   const [time, setTime] = useState("");
   const [text, setText] = useState("");
   const [contact, setContact] = useState("");
+  const [openDeal, setOpenDeal] = useState(true);
   const [problem, setProblem] = useState<string | undefined>();
   const timed = kind === "call_back_later" || kind === "meeting_booked";
   const dated = timed || kind === "follow_up_set";
+  const offersDeal = kind === "meeting_booked" && item.kind === "lead";
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("input")?.focus();
@@ -143,7 +144,12 @@ export function OutcomeForm(props: FormProps) {
     const read = readForm(kind, { day, time, text, contact }, zone);
     if ("problem" in read) return setProblem(t(read.problem));
     setProblem(undefined);
-    onSend({ dealId, outcome: kind, ...read.entry });
+    onSend({
+      item,
+      outcome: kind,
+      ...read.entry,
+      ...(offersDeal ? { open_deal: openDeal } : {}),
+    });
   };
   return (
     <form
@@ -163,6 +169,13 @@ export function OutcomeForm(props: FormProps) {
       )}
       {(kind === "follow_up_set" || kind === "not_interested") && (
         <TextField kind={kind} value={text} onChange={setText} />
+      )}
+      {offersDeal && (
+        <Checkbox
+          label={t("home.outcome.openDeal")}
+          checked={openDeal}
+          onChange={(event) => setOpenDeal(event.target.checked)}
+        />
       )}
       {kind === "wrong_contact" && (
         <ContactField {...props} value={contact} onChange={setContact} />

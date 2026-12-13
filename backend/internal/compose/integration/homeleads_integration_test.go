@@ -249,3 +249,32 @@ func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	// The deal row shows no contact here, so the lead is not "under the deal".
 	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Stakeholder lead")
 }
+
+func TestHomeLeadsShowAReplySentTodayAsWaitingAndNotAsARow(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	id := w.lead("Replied to", &w.e.Rep1, 300, 50)
+	if _, err := w.owner.Exec(context.Background(),
+		`UPDATE activity SET occurred_at = $2 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id = $1)`, id, w.now.Add(-3*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	w.answer(id)
+	sent := w.now.Add(-time.Hour)
+	if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
+		Kind: "email", Subject: new("Re: Enquiry"), Direction: new("outbound"), OccurredAt: &sent,
+		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: id}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	out := w.home(w.seller(w.e.Rep1))
+	sameNames(t, leadNames(out.Leads.Rows))
+	if out.Leads.Waiting == nil || len(*out.Leads.Waiting) != 1 || (*out.Leads.Waiting)[0].Name != "Replied to" {
+		t.Fatalf("waiting = %+v, want the lead that was answered", out.Leads.Waiting)
+	}
+	if out.Leads.Folded != nil {
+		t.Errorf("folded = %+v, want nothing: a lead is waiting or folded, never both", out.Leads.Folded)
+	}
+	if got := out.Counts.LeadsNeedYou; got != 0 {
+		t.Errorf("leads_need_you = %d, want 0", got)
+	}
+}

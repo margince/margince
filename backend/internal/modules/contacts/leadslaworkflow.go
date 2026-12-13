@@ -177,6 +177,8 @@ type leadResponseTouch struct {
 	kind          string
 	meetingStatus string
 	source        string
+	// callOutcome is how a call ended, and empty for anything that is no call.
+	callOutcome string
 	// declined is leadDeclinedSQL: the lead said no to the meeting's invitation.
 	declined bool
 	// currentWhenCaptured is leadTouchCurrentSQL: an import of old engagement
@@ -188,7 +190,7 @@ type leadResponseTouch struct {
 // lead, for the activity `a` linked to the lead leadRef names.
 func leadTouchColumns(ctx context.Context, leadRef string, arg func(any) int) string {
 	return `coalesce(a.direction, ''), a.captured_by, a.occurred_at, ` + inboundBeforeSQL(leadRef, "a") + `,
-	       a.kind, coalesce(a.meeting_status, ''), a.source, ` + occurredday.ProvenSQL("a") + `,
+	       a.kind, coalesce(a.meeting_status, ''), a.source, coalesce(a.call_outcome, ''), ` + occurredday.ProvenSQL("a") + `,
 	       ` + leadDeclinedSQL(leadRef, "a") + `, ` + leadTouchCurrentSQL(ctx, arg)
 }
 
@@ -202,7 +204,7 @@ func leadTouchCurrentSQL(ctx context.Context, arg func(any) int) string {
 // scanLeadTouch reads leadTouchColumns into t.
 func scanLeadTouch(rows pgx.Rows, t *leadResponseTouch, lead ...any) error {
 	return rows.Scan(append(lead, &t.direction, &t.capturedBy, &t.occurredAt, &t.hadInbound,
-		&t.kind, &t.meetingStatus, &t.source, &t.respondedAt, &t.declined, &t.currentWhenCaptured)...)
+		&t.kind, &t.meetingStatus, &t.source, &t.callOutcome, &t.respondedAt, &t.declined, &t.currentWhenCaptured)...)
 }
 
 // activitySourceManual is the activity `source` the Log composer stamps: the
@@ -215,6 +217,13 @@ const activitySourceManual = "manual"
 const (
 	touchOutbound = "outbound"
 	touchNote     = "note"
+	touchCall     = "call"
+)
+
+// A call that reached nobody answers nothing. These are its two call_outcome values.
+const (
+	callNotReached = "not_reached"
+	callVoicemail  = "voicemail"
 )
 
 // humanCapturedPrefix is the captured_by namespace of a human author.
@@ -225,9 +234,11 @@ var humanCapturedPrefix = string(principal.PrincipalHuman) + ":"
 // or a note a rep typed. TestMayAnswerSQLAgreesWithTheGoRule holds the two together.
 func mayAnswerSQL(lead, alias string) string {
 	human := fmt.Sprintf(`%s.captured_by LIKE '%s%%'`, alias, humanCapturedPrefix)
-	return fmt.Sprintf(`((%[1]s.direction = '%[2]s' AND (%[5]s OR %[6]s))
-		OR (%[1]s.kind = '%[3]s' AND %[1]s.source = '%[4]s' AND %[5]s))`,
-		alias, touchOutbound, touchNote, activitySourceManual, human, inboundBeforeSQL(lead, alias))
+	return fmt.Sprintf(`(NOT (%[1]s.kind = '%[7]s' AND coalesce(%[1]s.call_outcome, '') IN ('%[8]s', '%[9]s'))
+		AND ((%[1]s.direction = '%[2]s' AND (%[5]s OR %[6]s))
+		OR (%[1]s.kind = '%[3]s' AND %[1]s.source = '%[4]s' AND %[5]s)))`,
+		alias, touchOutbound, touchNote, activitySourceManual, human, inboundBeforeSQL(lead, alias),
+		touchCall, callNotReached, callVoicemail)
 }
 
 // inboundBeforeSQL is a touch's hadInbound: the lead had written in before the

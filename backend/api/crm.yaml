@@ -26408,6 +26408,13 @@ paths:
         With no `task_id` the write uses that task, answers 422 `task_required` when the row has
         open tasks that Home does not cite, and makes a task only when the row has none.
 
+        `meeting_booked` on a lead with `open_deal` true also turns the lead into a contact with a deal,
+        through the lead qualification, in the same transaction. The lead leaves Leads, the contact
+        is the one the lead holds or a new one, and the deal carries the meeting task. The lead is
+        then closed to this write, so a retry of the same press, with or without the same
+        `Idempotency-Key`, answers 404 and makes no second contact or deal. That outcome has no
+        undo: its undo answers `nothing_to_undo`.
+
         `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
         without `confirmed` it writes nothing and answers `status: confirmation_needed` with
         `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
@@ -91470,6 +91477,11 @@ components:
         confirmed:
           type: boolean
           description: True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it.
+        open_deal:
+          type: boolean
+          description: >-
+            Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same
+            write, as the lead qualification does. Agents never reach this write.
     CallOutcomeReceipt:
       type: object
       description: >-
@@ -91512,6 +91524,13 @@ components:
           required: [reason]
           properties:
             reason: { type: string }
+        opened:
+          type: [object, 'null']
+          description: The contact and the deal a lead became, when the write was asked to open one.
+          required: [contact_id, deal_id]
+          properties:
+            contact_id: { type: string, format: uuid }
+            deal_id: { type: string, format: uuid }
         receipt:
           allOf: [{ $ref: '#/components/schemas/CallOutcomeReceipt' }]
     HomeDealRow:
@@ -91578,6 +91597,21 @@ components:
         folded:
           description: The leads with no action due today. Absent when there are none.
           allOf: [{ $ref: '#/components/schemas/HomeLeadsFolded' }]
+        waiting:
+          type: array
+          description: |
+            Leads the reader answered today that have not written back since. Their first-reply
+            deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+            returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+          items: { $ref: '#/components/schemas/HomeLeadWaiting' }
+    HomeLeadWaiting:
+      type: object
+      required: [id, name, replied_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        replied_at: { type: string, format: date-time, description: 'When the newest reply left.' }
     HomeLeadsFolded:
       type: object
       required: [count]

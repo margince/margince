@@ -47,6 +47,8 @@ type callPlan struct {
 	task        outcomeTaskChange
 	newContact  *ids.UUID
 	closeItem   bool
+	// openDeal turns the lead into a contact with a deal after the call is logged.
+	openDeal bool
 }
 
 // makePlan decides everything the outcome writes, before any write.
@@ -59,7 +61,7 @@ func (r *outcomeRun) makePlan(ctx context.Context) error {
 	case crmcontracts.RecordCallOutcomeRequestOutcomeCallBackLater:
 		return r.planAgreed(callBackLater, subjectCallBackLater, nil, taskCallBack)
 	case crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked:
-		return r.planAgreed(callReached, subjectMeetingBooked, r.subjectOf(r.in.text), taskMeeting)
+		return r.planMeeting()
 	case crmcontracts.RecordCallOutcomeRequestOutcomeFollowUpSet:
 		return r.planAgreed(callReached, subjectFollowUpSet, r.subjectOf(r.in.text), r.in.text)
 	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongContact:
@@ -105,6 +107,16 @@ func (r *outcomeRun) planAgreed(callOutcome, callSubject string, taskSubject *st
 		callOutcome: callOutcome, callSubject: callSubject,
 		task: outcomeTaskChange{subject: taskSubject, due: &entry, fallbackSubject: fallback},
 	}
+	return nil
+}
+
+// planMeeting plans a booked meeting. On a lead the seller may ask to turn it into a contact with a deal.
+func (r *outcomeRun) planMeeting() error {
+	if err := r.planAgreed(callReached, subjectMeetingBooked, r.subjectOf(r.in.text), taskMeeting); err != nil {
+		return err
+	}
+	r.plan.openDeal = r.in.openDeal && r.lead != nil
+	r.receipt.OpensDeal = r.plan.openDeal
 	return nil
 }
 

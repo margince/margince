@@ -94,6 +94,7 @@ type callOutcomeInput struct {
 	contactID *ids.UUID
 	windowEnd *time.Time
 	confirmed bool
+	openDeal  bool
 }
 
 func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeInput {
@@ -101,6 +102,7 @@ func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeI
 		outcome: body.Outcome, item: body.Item, at: body.At, windowEnd: body.BuyerWindowEndsAt,
 		hasTime:   body.AtHasTime != nil && *body.AtHasTime,
 		confirmed: body.Confirmed != nil && *body.Confirmed,
+		openDeal:  body.OpenDeal != nil && *body.OpenDeal,
 	}
 	if body.Text != nil {
 		in.text = *body.Text
@@ -164,6 +166,9 @@ func admitOutcomeShape(in callOutcomeInput) error {
 	}
 	if in.item.Kind != crmcontracts.CallOutcomeItemKindDeal && in.item.Kind != crmcontracts.CallOutcomeItemKindLead {
 		return httperr.Validation("item.kind", "invalid", "the item is a deal or a lead")
+	}
+	if in.openDeal && (in.outcome != crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked || in.item.Kind != crmcontracts.CallOutcomeItemKindLead) {
+		return httperr.Validation("open_deal", "invalid", "only a booked meeting on a lead can open a deal")
 	}
 	return nil
 }

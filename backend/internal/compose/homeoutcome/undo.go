@@ -56,6 +56,10 @@ func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontra
 		if !ok || receipt.Actor != actor.UserID.String() {
 			return apperrors.ErrNotFound
 		}
+		if receipt.OpensDeal {
+			out, err = o.opensDealAnswer(ctx, actor.UserID, receipt)
+			return err
+		}
 		if err := o.callMatchesReceipt(ctx, call, receipt); err != nil {
 			return err
 		}
@@ -64,6 +68,13 @@ func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontra
 		return err
 	})
 	return out, err
+}
+
+// opensDealAnswer is the answer to the undo of an outcome that opened a deal.
+// The contact and the deal stay, so nothing is taken back and nothing is written.
+func (o Service) opensDealAnswer(ctx context.Context, user ids.UUID, receipt storedReceipt) (crmcontracts.CallOutcomeResult, error) {
+	res := crmcontracts.CallOutcomeResult{Item: receipt.Item, Status: crmcontracts.CallOutcomeResultStatusNothingToUndo}
+	return res, o.readItem(ctx, user, &res, false)
 }
 
 // callMatchesReceipt checks the call against what its receipt claims. The call

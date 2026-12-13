@@ -55,6 +55,9 @@ type storedReceipt struct {
 	CloseAuditID *string `json:"close_audit_id,omitempty"`
 	// LeadVersionAfter is the lead's version the close left.
 	LeadVersionAfter int64 `json:"lead_version_after,omitempty"`
+	// OpensDeal marks an outcome that turned the lead into a contact with a deal.
+	// That cannot be taken back here, so its undo changes nothing.
+	OpensDeal bool `json:"opens_deal,omitempty"`
 }
 
 // raw is the receipt as the call's raw field holds it.
