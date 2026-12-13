@@ -74,13 +74,13 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 	if err != nil {
 		return nil, err
 	}
-	visibleCompany := "true"
+	visibleCompany := predicateAlways
 	accountArm := `
 			UNION
 			SELECT p.id FROM deal p JOIN company pc ON pc.id = p.company_id
 			WHERE pc.owner_id = $` + fmt.Sprint(me) + ` AND p.status = 'open' AND p.archived_at IS NULL`
 	if !companyRead {
-		visibleCompany, accountArm = "false", ""
+		visibleCompany, accountArm = sqlNever, ""
 	} else if companyScope != "" {
 		visibleCompany = "(" + companyScope + ")"
 	}

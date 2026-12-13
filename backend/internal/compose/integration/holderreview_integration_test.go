@@ -12,7 +12,6 @@ package integration_test
 
 import (
 	"context"
-	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"io"
 	"log/slog"
 	"strings"
@@ -30,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"

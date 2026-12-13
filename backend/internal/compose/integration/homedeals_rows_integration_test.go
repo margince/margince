@@ -10,7 +10,6 @@ package integration_test
 import (
 	"context"
 	"fmt"
-	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"log/slog"
 	"maps"
 	"strings"
@@ -24,6 +23,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"

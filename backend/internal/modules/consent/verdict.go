@@ -202,27 +202,9 @@ func verdictFor(ctx context.Context, tx pgx.Tx, contactID string, address *strin
 	// asks. An address-level hard bounce on a stale mailbox must not read as
 	// "this contact is blocked" when they have another channel on file. A stop
 	// on every address they have does block them.
-	var stop liveStop
-	var binds bool
-	if address == nil {
-		// The contact as a whole: a stop on every address the contact has holds
-		// them as surely as a stop on the contact (stopBindingContact).
-		contactStops, perAddress, err := liveStopsOfContact(ctx, tx, contactID)
-		if err != nil {
-			return Verdict{}, err
-		}
-		stop, binds, err = stopBindingContact(contactStops, perAddress, purpose)
-		if err != nil {
-			return Verdict{}, err
-		}
-	} else {
-		stops, err := liveSuppression(ctx, tx, contactID, connector.Recipient{})
-		if err != nil {
-			return Verdict{}, err
-		}
-		if stop, binds, err = stopBindingPurpose(stops, purpose); err != nil {
-			return Verdict{}, err
-		}
+	stop, binds, err := stopHolding(ctx, tx, contactID, address, purpose)
+	if err != nil {
+		return Verdict{}, err
 	}
 	if binds {
 		return said(Verdict{State: VerdictBlocked, ReasonCode: suppressionReasonCode(stop.Kind), Code: BlockSuppressed, Suppression: stop.Kind}), nil
@@ -427,4 +409,22 @@ func PurposesForGuard(ctx context.Context, tx pgx.Tx) ([]PurposeRow, error) {
 		return nil, fmt.Errorf("list the consent purposes: %w", err)
 	}
 	return out, nil
+}
+
+// stopHolding is the live stop that blocks purpose, if one does. With no
+// address the question is about the contact as a whole. Then a stop on every
+// address the contact has holds them as a stop on the contact does.
+func stopHolding(ctx context.Context, tx pgx.Tx, contactID string, address *string, purpose PurposeRow) (liveStop, bool, error) {
+	if address != nil {
+		stops, err := liveSuppression(ctx, tx, contactID, connector.Recipient{})
+		if err != nil {
+			return liveStop{}, false, err
+		}
+		return stopBindingPurpose(stops, purpose)
+	}
+	contactStops, perAddress, err := liveStopsOfContact(ctx, tx, contactID)
+	if err != nil {
+		return liveStop{}, false, err
+	}
+	return stopBindingContact(contactStops, perAddress, purpose)
 }

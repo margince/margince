@@ -102,9 +102,9 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		Meetings:  nonNil(meetings),
 	}
 	out.Sections = crmcontracts.HomeDealsSections{
-		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, nil, false),
-		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), nil, hasLaterWork(day.Queue, asOf, loc)),
-		Meetings:  sectionOf(len(meetings), dayErr, nil, nil, false),
+		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, false),
+		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc)),
+		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}
 	return out, nil
 }

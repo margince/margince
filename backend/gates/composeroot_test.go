@@ -289,8 +289,8 @@ const (
 	// Raised by 49 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 8 for the sealed settings queueing a replaced credential in the
 	// write that stops naming it.
-	// Raised by 673 for the Home deals read, whose seam and row builder bind private composition readers.
-	composeRootProductionLines = 236_114
+	// Raised by 696 for the Home deals read, whose seam and row builder bind private composition readers.
+	composeRootProductionLines = 236_137
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

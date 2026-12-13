@@ -68,35 +68,42 @@ func ContactChannelGuardsTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUI
 		return nil, err
 	}
 	for _, id := range readable {
-		guards := ChannelGuards{
-			Email: ChannelGuard{Verdict: VerdictUnknown, ReasonCode: ReasonNoConnection},
-			Phone: ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonNoCallPath},
+		if out[id], err = channelGuardsOf(id, purposes, facts); err != nil {
+			return nil, err
 		}
-		sawEmail := false
-		for _, purpose := range purposes {
-			var slot *ChannelGuard
-			switch purpose.Class {
-			case ClassBusinessCorrespondence:
-				slot = &guards.Email
-			case ClassPhoneOutreach:
-				slot = &guards.Phone
-			default:
-				continue
-			}
-			guard, err := channelGuardOf(purpose, facts.answers[answerKey{id, purpose.ID}], facts.stopsOf(id), facts.events[id])
-			if err != nil {
-				return nil, err
-			}
-			// The first email purpose answers, unless a later one blocks.
-			if slot == &guards.Email && sawEmail && guard.Verdict != VerdictBlocked {
-				continue
-			}
-			sawEmail = sawEmail || slot == &guards.Email
-			*slot = guard
-		}
-		out[id] = guards
 	}
 	return out, nil
+}
+
+// channelGuardsOf answers both channels of one contact from the facts read.
+func channelGuardsOf(id ids.UUID, purposes []PurposeRow, facts guardFacts) (ChannelGuards, error) {
+	guards := ChannelGuards{
+		Email: ChannelGuard{Verdict: VerdictUnknown, ReasonCode: ReasonNoConnection},
+		Phone: ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonNoCallPath},
+	}
+	sawEmail := false
+	for _, purpose := range purposes {
+		var slot *ChannelGuard
+		switch purpose.Class {
+		case ClassBusinessCorrespondence:
+			slot = &guards.Email
+		case ClassPhoneOutreach:
+			slot = &guards.Phone
+		default:
+			continue
+		}
+		guard, err := channelGuardOf(purpose, facts.answers[answerKey{id, purpose.ID}], facts.stopsOf(id), facts.events[id])
+		if err != nil {
+			return ChannelGuards{}, err
+		}
+		// The first email purpose answers, unless a later one blocks.
+		if slot == &guards.Email && sawEmail && guard.Verdict != VerdictBlocked {
+			continue
+		}
+		sawEmail = sawEmail || slot == &guards.Email
+		*slot = guard
+	}
+	return guards, nil
 }
 
 type answerKey struct {

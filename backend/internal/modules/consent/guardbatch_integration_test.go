@@ -6,12 +6,12 @@
 package consent
 
 import (
-	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 

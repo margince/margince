@@ -26,7 +26,7 @@ func NewestGeneratedAtTx(ctx context.Context, tx pgx.Tx, userID ids.UUID) (*time
 		ORDER BY generated_at DESC, id DESC
 		LIMIT 1`, userID).Scan(&at)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
+		return nil, nil //nolint:nilnil // no brief yet is an answer, not an error
 	}
 	if err != nil {
 		return nil, err

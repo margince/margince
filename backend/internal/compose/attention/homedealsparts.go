@@ -158,8 +158,8 @@ func unavailableNames(day crmcontracts.Worklist) []string {
 // sectionOf states how one section came out. A failed read says so and never
 // reads as an empty section. Sources that failed beside a whole answer make it
 // partial. An empty section says why.
-func sectionOf(rows int, err error, failed []string, lastGood *time.Time, laterWork bool) crmcontracts.HomeSectionState {
-	state := crmcontracts.HomeSectionState{State: crmcontracts.HomeSectionStateStateLoaded, LastGoodCheckAt: lastGood}
+func sectionOf(rows int, err error, failed []string, laterWork bool) crmcontracts.HomeSectionState {
+	state := crmcontracts.HomeSectionState{State: crmcontracts.HomeSectionStateStateLoaded}
 	if err != nil {
 		state.State = crmcontracts.HomeSectionStateStateFailed
 	} else if len(failed) > 0 {

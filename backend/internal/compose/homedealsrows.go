@@ -181,30 +181,13 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
 	shown, read, stored := homeShown(f, d.ID)
 	owner := d.OwnerID != nil && *d.OwnerID == f.reader
-	accountOwner := d.CompanyOwnerID != nil && *d.CompanyOwnerID == f.reader
 	row := crmcontracts.HomeDealRow{
 		Id: openapi_types.UUID(d.ID), Name: d.Name, State: crmcontracts.HomeDealRowState(shown.State),
-		StageLabel: &d.StageLabel, ReaderRole: crmcontracts.HomeDealRowReaderRoleDealOwner,
+		StageLabel: &d.StageLabel, ReaderRole: homeReaderRole(d, f.reader),
 		MoreRequests: read.MoreRequests, MoreRequestsAtLeast: read.MoreRequestsAtLeast,
 		MailCoveragePartial: f.partial, CountsForToday: true,
 	}
-	switch {
-	case owner && accountOwner:
-		row.ReaderRole = crmcontracts.HomeDealRowReaderRoleBoth
-	case !owner:
-		row.ReaderRole = crmcontracts.HomeDealRowReaderRoleAccountOwner
-	}
-	if d.CompanyID != nil && d.CompanyName != nil {
-		row.Company = &struct {
-			Id   openapi_types.UUID `json:"id"`
-			Name string             `json:"name"`
-		}{Id: openapi_types.UUID(*d.CompanyID), Name: *d.CompanyName}
-	}
-	if d.AmountMasked {
-		row.AmountMasked = new(true)
-	} else if d.AmountMinor != nil {
-		row.Amount = &crmcontracts.Money{AmountMinor: d.AmountMinor, Currency: d.Currency}
-	}
+	homeRowCompanyAndAmount(&row, d)
 	madeAt := read.ComputedAt
 	if !stored {
 		madeAt = f.now
@@ -231,8 +214,36 @@ func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
 	} else if d.OwnerID != nil {
 		row.Colleague = &crmcontracts.HomeDealColleague{Answering: homeParty(f, d.OwnerID)}
 	}
-	row.Colleague = homeColleagueOf(f, d, read, row.Colleague)
+	row.Colleague = homeColleagueOf(f, d, row.Colleague)
 	return row
+}
+
+func homeReaderRole(d deals.HomeDeal, reader ids.UUID) crmcontracts.HomeDealRowReaderRole {
+	owner := d.OwnerID != nil && *d.OwnerID == reader
+	accountOwner := d.CompanyOwnerID != nil && *d.CompanyOwnerID == reader
+	switch {
+	case owner && accountOwner:
+		return crmcontracts.HomeDealRowReaderRoleBoth
+	case owner:
+		return crmcontracts.HomeDealRowReaderRoleDealOwner
+	}
+	return crmcontracts.HomeDealRowReaderRoleAccountOwner
+}
+
+// homeRowCompanyAndAmount puts the company and the amount on a row, as far as the
+// reader may see them.
+func homeRowCompanyAndAmount(row *crmcontracts.HomeDealRow, d deals.HomeDeal) {
+	if d.CompanyID != nil && d.CompanyName != nil {
+		row.Company = &struct {
+			Id   openapi_types.UUID `json:"id"` //nolint:staticcheck // the generated contract type spells it Id
+			Name string             `json:"name"`
+		}{Id: openapi_types.UUID(*d.CompanyID), Name: *d.CompanyName}
+	}
+	if d.AmountMasked {
+		row.AmountMasked = new(true)
+	} else if d.AmountMinor != nil {
+		row.Amount = &crmcontracts.Money{AmountMinor: d.AmountMinor, Currency: d.Currency}
+	}
 }
 
 func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSource {
@@ -256,7 +267,7 @@ func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSour
 	return src
 }
 
-func homeColleagueOf(f homeFacts, d deals.HomeDeal, read dealstatus.StoredRead, base *crmcontracts.HomeDealColleague) *crmcontracts.HomeDealColleague {
+func homeColleagueOf(f homeFacts, d deals.HomeDeal, base *crmcontracts.HomeDealColleague) *crmcontracts.HomeDealColleague {
 	out := base
 	ensure := func() *crmcontracts.HomeDealColleague {
 		if out == nil {
@@ -300,54 +311,66 @@ func homeActionOf(f homeFacts, read dealstatus.StoredRead, shown dealstatus.Show
 	if shown.State == dealstatus.StateWaiting || shown.State == dealstatus.StateScheduled {
 		return contact, nil
 	}
-	canCall := contact == nil || contact.Call.Permitted
-	canMail := contact == nil || contact.Email.Permitted
-	named := ""
-	if contact != nil {
-		named = contact.Name
-	}
-	act := func(kind crmcontracts.HomeDealActionKind) *crmcontracts.HomeDealAction {
-		a := &crmcontracts.HomeDealAction{Kind: kind}
-		a.Label.Verb = string(kind)
-		if named != "" {
-			a.Label.Object = &named
-		}
-		return a
-	}
 	if shown.State == dealstatus.StateSuggested {
-		switch {
-		case canCall && contact != nil:
-			return contact, act(crmcontracts.HomeDealActionKindCall)
-		case canMail && contact != nil:
-			return contact, act(crmcontracts.HomeDealActionKindEmail)
+		if contact == nil {
+			return nil, nil
 		}
-		return contact, nil
+		return contact, homeReachAction(contact, crmcontracts.HomeDealActionKindCall, crmcontracts.HomeDealActionKindEmail)
 	}
 	if read.Move == nil {
 		return contact, nil
 	}
+	return contact, homeMoveAction(contact, read)
+}
+
+// homeReachAction is the first of kinds the contact may be reached by, nil
+// when none is permitted.
+func homeReachAction(contact *crmcontracts.HomeDealContact, kinds ...crmcontracts.HomeDealActionKind) *crmcontracts.HomeDealAction {
+	for _, kind := range kinds {
+		channel := contact.Email
+		if kind == crmcontracts.HomeDealActionKindCall {
+			channel = contact.Call
+		}
+		if channel.Permitted {
+			return homeActionAbout(contact, kind)
+		}
+	}
+	return nil
+}
+
+// homeMoveAction is the action of the move a standing holds.
+func homeMoveAction(contact *crmcontracts.HomeDealContact, read dealstatus.StoredRead) *crmcontracts.HomeDealAction {
 	switch read.Move.Action {
 	case dealstatus.ActionDraftEmail:
-		if canMail {
-			return contact, act(crmcontracts.HomeDealActionKindEmail)
+		if contact == nil {
+			return homeActionAbout(nil, crmcontracts.HomeDealActionKindEmail)
 		}
-		if canCall && contact != nil {
-			return contact, act(crmcontracts.HomeDealActionKindCall)
-		}
+		return homeReachAction(contact, crmcontracts.HomeDealActionKindEmail, crmcontracts.HomeDealActionKindCall)
 	case dealstatus.ActionOpenTask:
-		a := act(crmcontracts.HomeDealActionKindOpenTask)
+		a := homeActionAbout(contact, crmcontracts.HomeDealActionKindOpenTask)
 		if task, ok := dealstatus.NamedActivity(crmcontracts.DealStatusCardMove{Arguments: read.Move.Arguments}); ok {
 			a.TaskId = new(openapi_types.UUID(task))
 		}
-		return contact, a
+		return a
 	case dealstatus.ActionCreateTask:
-		return contact, act(crmcontracts.HomeDealActionKindCreateTask)
+		return homeActionAbout(contact, crmcontracts.HomeDealActionKindCreateTask)
 	case dealstatus.ActionOpenMeetingBrief:
-		return contact, act(crmcontracts.HomeDealActionKindOpenMeetingBrief)
+		return homeActionAbout(contact, crmcontracts.HomeDealActionKindOpenMeetingBrief)
 	case dealstatus.ActionBringInManager:
-		return contact, act(crmcontracts.HomeDealActionKindBringInManager)
+		return homeActionAbout(contact, crmcontracts.HomeDealActionKindBringInManager)
 	}
-	return contact, nil
+	return nil
+}
+
+// homeActionAbout names the contact on the button when the row has one.
+func homeActionAbout(contact *crmcontracts.HomeDealContact, kind crmcontracts.HomeDealActionKind) *crmcontracts.HomeDealAction {
+	a := &crmcontracts.HomeDealAction{Kind: kind}
+	a.Label.Verb = string(kind)
+	if contact != nil && contact.Name != "" {
+		named := contact.Name
+		a.Label.Object = &named
+	}
+	return a
 }
 
 // homeContactOf states how a contact may be reached. A guard that answered

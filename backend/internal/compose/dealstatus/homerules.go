@@ -46,44 +46,48 @@ func HomeSentence(language string, now time.Time, loc *time.Location, shown Show
 	if withheld {
 		return said.Say(homeWords.Held)
 	}
-	when := func() string { return said.until(daysUntil(now, loc, shown.DueAt)) }
-	overdue := shown.DueAt != nil && deadline.DayPassed(*shown.DueAt, now, loc)
-	pick := func(due, late langcopy.Phrase) string {
-		if overdue {
-			return said.Say(late)
-		}
-		if shown.DueAt == nil {
-			return said.Say(homeWords.ActNowNone)
-		}
-		return fmt.Sprintf(said.Say(due), when())
-	}
 	switch {
 	case shown.State == StateSuggested:
 		return fmt.Sprintf(said.Say(homeWords.Readiness), max(readiness, suggestionMinReadiness))
 	case shown.State == StateReview:
 		return said.Say(homeWords.Exchange)
-	case shown.State == StateScheduled && shown.DueAt != nil:
-		return fmt.Sprintf(said.Say(homeWords.Scheduled), when())
 	case shown.State == StateWaiting:
 		return said.Say(homeWords.Waiting)
+	case shown.DueAt == nil:
+		return said.Say(homeWords.ActNowNone)
 	}
+	words, dated := homeDueWords(shown, deadline.DayPassed(*shown.DueAt, now, loc))
+	if !dated {
+		return said.Say(words)
+	}
+	return fmt.Sprintf(said.Say(words), said.until(daysUntil(now, loc, shown.DueAt)))
+}
+
+// homeDueWords picks the phrase for a standing with a due day. dated says the
+// phrase takes that day.
+func homeDueWords(shown Shown, overdue bool) (words langcopy.Phrase, dated bool) {
+	if shown.State == StateScheduled {
+		return homeWords.Scheduled, true
+	}
+	var due, late langcopy.Phrase
 	switch shown.Source.Kind {
 	case SourceRequest:
-		return pick(homeWords.Request, homeWords.RequestOverdue)
+		due, late = homeWords.Request, homeWords.RequestOverdue
 	case SourceTask:
-		return pick(homeWords.Task, homeWords.TaskOverdue)
+		due, late = homeWords.Task, homeWords.TaskOverdue
 	case SourceFollowUp:
-		return pick(homeWords.FollowUp, homeWords.FollowUpOverdue)
+		due, late = homeWords.FollowUp, homeWords.FollowUpOverdue
 	case SourceMeeting:
-		if shown.DueAt != nil {
-			return fmt.Sprintf(said.Say(homeWords.Meeting), when())
-		}
+		return homeWords.Meeting, true
 	case SourceReview:
-		if shown.DueAt != nil {
-			return fmt.Sprintf(said.Say(homeWords.Check), when())
-		}
+		return homeWords.Check, true
+	default:
+		return homeWords.ActNowNone, false
 	}
-	return said.Say(homeWords.ActNowNone)
+	if overdue {
+		return late, false
+	}
+	return due, true
 }
 
 // daysUntil counts whole days in loc from now's day to the due day.

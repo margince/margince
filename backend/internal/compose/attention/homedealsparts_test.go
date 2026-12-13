@@ -78,16 +78,16 @@ func TestTheCountsAreOnePassOverTheRowsOfTheAnswer(t *testing.T) {
 
 func TestAFailedSourceIsNamedAndNeverReadsAsAnEmptySection(t *testing.T) {
 	t.Parallel()
-	failed := sectionOf(0, errors.New("down"), nil, nil, false)
+	failed := sectionOf(0, errors.New("down"), nil, false)
 	if failed.State != crmcontracts.HomeSectionStateStateFailed || failed.EmptyReason == nil ||
 		*failed.EmptyReason != crmcontracts.HomeSectionStateEmptyReasonSourceUnreadable {
 		t.Errorf("a failed section = %+v, want failed and unreadable", failed)
 	}
-	partial := sectionOf(3, nil, []string{"accounting_sync"}, nil, false)
+	partial := sectionOf(3, nil, []string{"accounting_sync"}, false)
 	if partial.State != crmcontracts.HomeSectionStateStatePartial || partial.EmptyReason != nil || partial.FailedSources == nil {
 		t.Errorf("a partial section = %+v, want partial, named, with rows", partial)
 	}
-	quiet := sectionOf(0, nil, nil, nil, true)
+	quiet := sectionOf(0, nil, nil, true)
 	if quiet.EmptyReason == nil || *quiet.EmptyReason != crmcontracts.HomeSectionStateEmptyReasonWorkOutsideToday {
 		t.Errorf("an empty section with later work = %+v, want work outside today", quiet)
 	}
