@@ -13,7 +13,7 @@ import { formatRelativeTime } from "../format/relativetime";
 import type { Locale, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { recordRoute } from "./entity";
-import type { HomeDealRow } from "./homedeals";
+import type { HomeDealRow, HomeDealState } from "./homedeals";
 import { routeHash } from "./router";
 
 /** What colours the row's mark: a deal's state, or Other work. */
@@ -39,6 +39,15 @@ export type RowWords = Readonly<{
   zone: string;
   now: number;
 }>;
+
+/** The five states, in the order Home lists and filters them. */
+export const DEAL_STATES = [
+  "act_now",
+  "suggested",
+  "review",
+  "scheduled",
+  "waiting",
+] as const satisfies readonly HomeDealState[];
 
 const STATE_WORD: Partial<Record<string, MessageKey>> = {
   act_now: "home.state.act_now",

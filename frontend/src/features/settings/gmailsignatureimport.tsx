@@ -34,14 +34,14 @@ export function GmailSignatureImport({
   onImported,
 }: Readonly<{
   disabled: boolean;
-  onImported: (html: string, text: string) => void;
+  onImported: (html: string, text: string, address: string) => void;
 }>) {
   const t = useT();
   const read = useMutation({
     mutationFn: async () => unwrap(await api.GET("/me/email-signature/gmail")),
     onSuccess: (answer) => {
       if (answer.state === "ready" && answer.html) {
-        onImported(answer.html, answer.text ?? "");
+        onImported(answer.html, answer.text ?? "", answer.address ?? "");
       }
     },
   });
@@ -57,16 +57,6 @@ export function GmailSignatureImport({
       >
         {t("settings.signatureUseGmail")}
       </Button>
-      {answer?.state === "ready" && (
-        <Callout
-          tone="success"
-          kind="outcome"
-          live="status"
-          title={t("settings.signatureGmailTaken", {
-            address: answer.address ?? "",
-          })}
-        />
-      )}
       {answer && answer.state !== "ready" && (
         <Callout
           tone="warning"

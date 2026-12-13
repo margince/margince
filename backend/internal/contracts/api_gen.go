@@ -16021,6 +16021,69 @@ func (e HomeDoneDealKinds) Valid() bool {
 	}
 }
 
+// Defines values for HomeLeadActionKind.
+const (
+	HomeLeadActionKindCall     HomeLeadActionKind = "call"
+	HomeLeadActionKindEmail    HomeLeadActionKind = "email"
+	HomeLeadActionKindOpenLead HomeLeadActionKind = "open_lead"
+)
+
+// Valid indicates whether the value is a known member of the HomeLeadActionKind enum.
+func (e HomeLeadActionKind) Valid() bool {
+	switch e {
+	case HomeLeadActionKindCall:
+		return true
+	case HomeLeadActionKindEmail:
+		return true
+	case HomeLeadActionKindOpenLead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeLeadReplyState.
+const (
+	HomeLeadReplyStateAtRisk       HomeLeadReplyState = "at_risk"
+	HomeLeadReplyStateBreached     HomeLeadReplyState = "breached"
+	HomeLeadReplyStateWithinTarget HomeLeadReplyState = "within_target"
+)
+
+// Valid indicates whether the value is a known member of the HomeLeadReplyState enum.
+func (e HomeLeadReplyState) Valid() bool {
+	switch e {
+	case HomeLeadReplyStateAtRisk:
+		return true
+	case HomeLeadReplyStateBreached:
+		return true
+	case HomeLeadReplyStateWithinTarget:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeLeadRowState.
+const (
+	HomeLeadRowStateAnswered   HomeLeadRowState = "answered"
+	HomeLeadRowStateAttemptDue HomeLeadRowState = "attempt_due"
+	HomeLeadRowStateReplyDue   HomeLeadRowState = "reply_due"
+)
+
+// Valid indicates whether the value is a known member of the HomeLeadRowState enum.
+func (e HomeLeadRowState) Valid() bool {
+	switch e {
+	case HomeLeadRowStateAnswered:
+		return true
+	case HomeLeadRowStateAttemptDue:
+		return true
+	case HomeLeadRowStateReplyDue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
@@ -57568,6 +57631,15 @@ type HomeDealRowScoreBand string
 // HomeDealRowState defines model for HomeDealRow.State.
 type HomeDealRowState string
 
+// HomeDealRows The Home rows of the deals a reader asked for.
+type HomeDealRows struct {
+	// AsOf The instant this answer was read.
+	AsOf time.Time `json:"as_of"`
+
+	// Deals One finished row per open, readable deal asked for, in the order Home would list them.
+	Deals []HomeDealRow `json:"deals"`
+}
+
 // HomeDealSentence defines model for HomeDealSentence.
 type HomeDealSentence struct {
 	MadeAt time.Time              `json:"made_at"`
@@ -57607,6 +57679,12 @@ type HomeDeals struct {
 	Deals  []HomeDealRow   `json:"deals"`
 	Header HomeDealsHeader `json:"header"`
 
+	// Leads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+	// which every seat that may take a lead sees. Someone who is also a contact on an open
+	// deal of the reader is on that deal's row and not here. Leads that owe an action today are
+	// `rows`, never cut. The rest are one `folded` line.
+	Leads HomeLeads `json:"leads"`
+
 	// Meetings The meetings of the reader's day, for the right column, as Worklist rows.
 	Meetings []WorklistItem `json:"meetings"`
 
@@ -57627,7 +57705,10 @@ type HomeDealsCounts struct {
 	ByState HomeDealsStateCounts `json:"by_state"`
 
 	// DealsNeedYou Deals in Act now plus deals in Review that count for today. A deal with no permitted channel is left out.
-	DealsNeedYou  int `json:"deals_need_you" minimum:"0"`
+	DealsNeedYou int `json:"deals_need_you" minimum:"0"`
+
+	// LeadsNeedYou Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`.
+	LeadsNeedYou  int `json:"leads_need_you" minimum:"0"`
 	NewSinceBrief int `json:"new_since_brief" minimum:"0"`
 	OpenDeals     int `json:"open_deals" minimum:"0"`
 
@@ -57663,6 +57744,7 @@ type HomeDealsHeader struct {
 // HomeDealsSections defines model for HomeDealsSections.
 type HomeDealsSections struct {
 	Deals     HomeSectionState `json:"deals"`
+	Leads     HomeSectionState `json:"leads"`
 	Meetings  HomeSectionState `json:"meetings"`
 	OtherWork HomeSectionState `json:"other_work"`
 }
@@ -57739,6 +57821,101 @@ type HomeDoneMaintenance struct {
 
 	// IsFloor True when the read stopped at its bound or a source was cut. The real number is at least `count`.
 	IsFloor bool `json:"is_floor"`
+}
+
+// HomeLeadAction defines model for HomeLeadAction.
+type HomeLeadAction struct {
+	// Kind The one main action. `open_lead` when neither means is on file.
+	Kind HomeLeadActionKind `json:"kind"`
+}
+
+// HomeLeadActionKind The one main action. `open_lead` when neither means is on file.
+type HomeLeadActionKind string
+
+// HomeLeadAttempt defines model for HomeLeadAttempt.
+type HomeLeadAttempt struct {
+	At      *time.Time `json:"at"`
+	HasTime bool       `json:"has_time"`
+	Subject *string    `json:"subject,omitempty"`
+}
+
+// HomeLeadChannels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
+type HomeLeadChannels struct {
+	Call  bool `json:"call"`
+	Email bool `json:"email"`
+}
+
+// HomeLeadReply defines model for HomeLeadReply.
+type HomeLeadReply struct {
+	// SlaDeadlineAt When the first reply falls due.
+	SlaDeadlineAt time.Time          `json:"sla_deadline_at"`
+	State         HomeLeadReplyState `json:"state"`
+}
+
+// HomeLeadReplyState defines model for HomeLeadReply.State.
+type HomeLeadReplyState string
+
+// HomeLeadRow One open lead as a finished row.
+type HomeLeadRow struct {
+	Action HomeLeadAction `json:"action"`
+
+	// Channels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
+	Channels      HomeLeadChannels   `json:"channels"`
+	Company       *string            `json:"company,omitempty"`
+	Id            openapi_types.UUID `json:"id"`
+	Name          string             `json:"name"`
+	NewSinceBrief bool               `json:"new_since_brief"`
+
+	// NextAttempt The earliest open task of the lead.
+	NextAttempt *HomeLeadAttempt `json:"next_attempt,omitempty"`
+
+	// Rank The place of this row in the order of the section, from 0.
+	Rank int `json:"rank" minimum:"0"`
+
+	// Reply The first-reply clock. Null once the lead has been answered or when no target is set.
+	Reply *HomeLeadReply `json:"reply,omitempty"`
+
+	// Score The lead score. The screen reads the band from it.
+	Score  int `json:"score" maximum:"100" minimum:"0"`
+	Source struct {
+		// Channel The channel the lead arrived by.
+		Channel string `json:"channel"`
+
+		// Origin The label of the lead origin, when one is set.
+		Origin *string `json:"origin,omitempty"`
+	} `json:"source"`
+
+	// State `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+	State HomeLeadRowState `json:"state"`
+
+	// Unassigned True for an unassigned lead whose first reply is overdue. The reader may take it.
+	Unassigned bool `json:"unassigned"`
+
+	// Version The lead version, sent as `If-Match` when the reader takes an unassigned lead.
+	Version int64 `json:"version"`
+}
+
+// HomeLeadRowState `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+type HomeLeadRowState string
+
+// HomeLeads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+// which every seat that may take a lead sees. Someone who is also a contact on an open
+// deal of the reader is on that deal's row and not here. Leads that owe an action today are
+// `rows`, never cut. The rest are one `folded` line.
+type HomeLeads struct {
+	// Folded The leads with no action due today. Absent when there are none.
+	Folded *HomeLeadsFolded `json:"folded,omitempty"`
+
+	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
+	Rows []HomeLeadRow `json:"rows"`
+}
+
+// HomeLeadsFolded defines model for HomeLeadsFolded.
+type HomeLeadsFolded struct {
+	Count int `json:"count" minimum:"1"`
+
+	// NextDueAt The earliest open task among them. Null when none has one.
+	NextDueAt *time.Time `json:"next_due_at,omitempty"`
 }
 
 // HomeRepairCounts defines model for HomeRepairCounts.
@@ -87211,6 +87388,12 @@ type UndoCallOutcomeParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// GetHomeDealRowsParams defines parameters for GetHomeDealRows.
+type GetHomeDealRowsParams struct {
+	// Id The deals to read. Repeat the parameter for several, up to 100; more is `422`.
+	Id []openapi_types.UUID `form:"id" json:"id"`
+}
+
 // ListImportRunsParams defines parameters for ListImportRuns.
 type ListImportRunsParams struct {
 	Limit *int                      `form:"limit,omitempty" json:"limit,omitempty" maximum:"50" minimum:"1"`
@@ -91714,7 +91897,9 @@ type GetWorklistParams struct {
 	// is still read and still reaches the queue. Nothing else on the page changes.
 	Relationships *GetWorklistParamsRelationships `form:"relationships,omitempty" json:"relationships,omitempty"`
 
-	// Shape How much of the ranked day the page carries. `queue` is the page of the queue
+	// Shape Deprecated. Home reads `/home/deals` and no longer sends `shape`; no announcing
+	// release is published yet, so `x-deprecation` stays absent. How much of the
+	// ranked day the page carries. `queue` is the page of the queue
 	// and its cursor. `home` is what Home draws: `focus`, every figure, and as `queue`
 	// the day's meeting rows plus every row that comes due in the next five minutes,
 	// with no cursor and no rows below the cut. Focus, the
@@ -109571,6 +109756,9 @@ type ServerInterface interface {
 	// What Home shows on first paint, in one read, with no model call.
 	// (GET /home/deals)
 	GetHomeDeals(w http.ResponseWriter, r *http.Request)
+	// Home's row for each of several deals the reader may read, in one read.
+	// (GET /home/deals/rows)
+	GetHomeDealRows(w http.ResponseWriter, r *http.Request, params GetHomeDealRowsParams)
 	// What Margince did for the reader since the last brief, in one read.
 	// (GET /home/done)
 	GetHomeDone(w http.ResponseWriter, r *http.Request)
@@ -115373,6 +115561,12 @@ func (_ Unimplemented) UndoCallOutcome(w http.ResponseWriter, r *http.Request, p
 // What Home shows on first paint, in one read, with no model call.
 // (GET /home/deals)
 func (_ Unimplemented) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Home's row for each of several deals the reader may read, in one read.
+// (GET /home/deals/rows)
+func (_ Unimplemented) GetHomeDealRows(w http.ResponseWriter, r *http.Request, params GetHomeDealRowsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -149824,6 +150018,45 @@ func (siw *ServerInterfaceWrapper) GetHomeDeals(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetHomeDealRows operation middleware
+func (siw *ServerInterfaceWrapper) GetHomeDealRows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHomeDealRowsParams
+
+	// ------------- Required query parameter "id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "id", r.URL.Query(), &params.Id, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHomeDealRows(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHomeDone operation middleware
 func (siw *ServerInterfaceWrapper) GetHomeDone(w http.ResponseWriter, r *http.Request) {
 
@@ -175458,6 +175691,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/home/deals", wrapper.GetHomeDeals)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/home/deals/rows", wrapper.GetHomeDealRows)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/home/done", wrapper.GetHomeDone)

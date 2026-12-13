@@ -7,8 +7,9 @@ import { DealAction } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { type Translator, useLocale, useT } from "../../i18n";
 import {
+  actionText,
   amountOf,
   colleagueNotes,
   dueText,
@@ -18,12 +19,23 @@ import {
   stateWord,
   whenText,
 } from "../../lib/homedealrow";
+import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
+import { HomeOutcome } from "./home.outcome";
 import type { Commitment, QueueEntry } from "./home.queue";
+import { LeadAction } from "./homeleadaction";
+import {
+  leadDueText,
+  leadHref,
+  leadSentence,
+  leadSourceText,
+  replyOverdue,
+} from "./homeleadrow";
+import { LeadScoreMark } from "./leadscoremark";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -47,9 +59,11 @@ export function HomeFocus({ entry, onBack, onOpenTask, onOpenItem }: Props) {
         <ChevronLeft aria-hidden="true" />
         {t("home.drawer.queue")}
       </button>
-      {entry.kind === "deal" ? (
+      {entry.kind === "deal" && (
         <DealFocus entry={entry} onOpenTask={onOpenTask} />
-      ) : (
+      )}
+      {entry.kind === "lead" && <LeadFocus entry={entry} />}
+      {entry.kind === "other" && (
         <OtherFocus entry={entry} onOpenItem={onOpenItem} />
       )}
     </div>
@@ -93,7 +107,7 @@ function DealFocus({
         )}
       </div>
       <div className="home-focus-title">
-        <Heading size="large" as="h2">
+        <Heading size="large" as="h2" tabIndex={-1}>
           {deal.name}
         </Heading>
         {amount?.kind === "amount" && (
@@ -120,7 +134,64 @@ function DealFocus({
         />
         {held && <p className="home-row-held">{held}</p>}
       </div>
+      {canRecordOutcome(deal, t) && <HomeOutcome key={deal.id} deal={deal} />}
     </>
+  );
+}
+
+function LeadFocus({
+  entry,
+}: Readonly<{ entry: Extract<QueueEntry, { kind: "lead" }> }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const { lead } = entry;
+  const due = leadDueText(lead, { t, locale, zone, now });
+  return (
+    <>
+      <div className="home-focus-meta">
+        <span className="home-focus-who">
+          {lead.company}
+          {lead.unassigned && (
+            <span className="home-row-new">{t("home.lead.unassigned")}</span>
+          )}
+          {lead.new_since_brief && (
+            <span className="home-row-new">{t("home.row.new")}</span>
+          )}
+        </span>
+        {due && (
+          <span data-urgent={replyOverdue(lead, now) ? "" : undefined}>
+            {due}
+          </span>
+        )}
+      </div>
+      <div className="home-focus-title">
+        <Heading size="large" as="h2">
+          {lead.name}
+        </Heading>
+        <LeadScoreMark score={lead.score} />
+      </div>
+      <p className="home-focus-say">{leadSentence(lead, t)}</p>
+      <p className="home-focus-source t-caption">
+        <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
+      </p>
+      <div className="home-focus-go">
+        <LeadAction row={lead} className="home-main" />
+      </div>
+    </>
+  );
+}
+
+/**
+ * The outcome panel is for a call the reader may make. The call action is
+ * drawn, and the deal is the reader's or its task is.
+ */
+function canRecordOutcome(deal: HomeDealRow, t: Translator): boolean {
+  return (
+    deal.action?.kind === "call" &&
+    deal.reader_role !== "viewer" &&
+    actionText(deal, t) !== undefined
   );
 }
 

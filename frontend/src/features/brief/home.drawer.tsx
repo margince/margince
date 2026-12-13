@@ -15,6 +15,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
 import { HomeFocus, HomeNothingDue } from "./home.focus";
 import { everySourceAnswered } from "./home.model";
+import { HomeOutcomeLog } from "./home.outcome.receipt";
 import {
   buildQueue,
   isDecision,
@@ -131,7 +132,15 @@ function HomeQueue({
   const [picked, setPicked] = useState<string | null>(null);
   const [step, setStep] = useState<"queue" | "detail">("queue");
   const root = useRef<HTMLDivElement>(null);
-  const selected = shown.find((entry) => entry.key === picked) ?? shown[0];
+  // A row that leaves the queue hands the selection to the row that took its
+  // place. The next call is then already in front of the seller.
+  const [place, setPlace] = useState(0);
+  const found = shown.findIndex((entry) => entry.key === picked);
+  if (found >= 0 && found !== place) setPlace(found);
+  const selected =
+    found >= 0
+      ? shown[found]
+      : shown[Math.min(picked ? place : 0, shown.length - 1)];
   // The drawer is drawn: the benchmark reads how long that took from the press.
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => markJourney("home:drawer"));
@@ -187,6 +196,7 @@ function HomeQueue({
             answered={data ? everySourceAnswered(data.sections) : false}
           />
         )}
+        <HomeOutcomeLog />
         <p className="home-drawer-foot t-caption">
           <span>
             {plural("home.drawer.left", queue.length, {

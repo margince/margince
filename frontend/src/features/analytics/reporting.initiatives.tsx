@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Badge, Button, EmptyState } from "../../design-system/atoms";
+import { Badge, Button } from "../../design-system/atoms";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { formatDate } from "../../format/format";
@@ -56,9 +56,6 @@ export function InitiativeReports() {
         >
           {(rows) => (
             <>
-              {rows.length === 0 && (
-                <EmptyState>{t("reporting.noInitiatives")}</EmptyState>
-              )}
               {rows.map((initiative) => (
                 <PanelRow key={initiative.id}>
                   <div>

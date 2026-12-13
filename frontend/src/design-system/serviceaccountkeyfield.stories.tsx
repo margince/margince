@@ -43,7 +43,7 @@ export const NotJson: Story = {
   render: () => (
     <Harness
       initial="AIzaSy-an-api-key"
-      error="This is not JSON. Paste the whole key file exactly as Google Cloud downloaded it."
+      error="Invalid JSON. Paste the entire Google Cloud key file."
     />
   ),
 };

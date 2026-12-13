@@ -128,6 +128,7 @@ export const NothingDueButWorkLater: Story = {
         ...homeDeals(),
         sections: {
           deals: { state: "loaded" },
+          leads: { state: "loaded" },
           other_work: { state: "loaded", empty_reason: "work_outside_today" },
           meetings: { state: "loaded" },
         },
@@ -147,6 +148,7 @@ export const SourceUnreadable: Story = {
             failed_sources: ["mail"],
             empty_reason: "source_unreadable",
           },
+          leads: { state: "loaded" },
           other_work: { state: "loaded" },
           meetings: { state: "loaded" },
         },

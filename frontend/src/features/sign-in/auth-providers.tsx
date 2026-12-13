@@ -250,11 +250,8 @@ export function FederatedOnlyCard({
   const t = useT();
   return (
     <div className="auth-card">
-      {/* The same two lines the password card keeps in the accessibility tree
-          and out of the composition: the greeting above is this page's visible
-          heading. */}
-      <AuthCardTitle className="sr-only">{t("auth.loginTitle")}</AuthCardTitle>
-      <p className="sr-only">{t("auth.loginSub")}</p>
+      <AuthCardTitle>{t("auth.loginTitle")}</AuthCardTitle>
+      <p>{t("auth.loginSub")}</p>
       <ProviderButtons
         providers={providers}
         passwordFormBelow={false}

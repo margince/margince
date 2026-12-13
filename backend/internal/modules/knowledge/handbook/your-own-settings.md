@@ -59,7 +59,7 @@ blocks them, the row says so and offers no **Allow**.
 The other rows under **Email summaries** decide how those emails come:
 - **Routine email time**: the hour they are sent, or **Start of my working hours**. They arrive within three hours of it, on your working days and in your time zone.
 - **Weekly review day**: the day the Weekly review is sent. On a day you do not work, it comes on your next working day.
-- **Quiet mornings**: a morning with nothing to act on sends no email, unless you choose a status summary.
+- **Mornings with nothing to act on**: choose **Skip email** to get no email that morning, or **Send a summary** to get a status summary.
 - **Combine routine emails**: one routine email per reporting day instead of several. Approvals still come on their own.
 - **Routine email scope** and **Choose a team**: whose work the emails cover, yours, a team you review, or both. These rows show only if you review a team.
 

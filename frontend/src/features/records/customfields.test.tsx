@@ -440,9 +440,6 @@ describe("CustomFieldsAdmin", () => {
     expect(
       screen.queryByRole("button", { name: menuName("Renewal date") }),
     ).toBeNull();
-    // The page says once that it is read-only; the intro about adding fields
-    // is for a reader who can add one.
-    expect(screen.queryByText(en["cf.subtitle"])).toBeNull();
   });
 
   it("tells a read-only reader the object has no fields without asking them to add one", async () => {
@@ -453,7 +450,7 @@ describe("CustomFieldsAdmin", () => {
         translate("en", "cf.emptyReadOnly", { object: "Deal" }),
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(en["cf.empty.deal"])).toBeNull();
+    expect(screen.queryByText(en["cf.empty.lead"])).toBeNull();
   });
 
   // One grant at a time: the builder needs create, rename/retire need update.
@@ -539,13 +536,19 @@ describe("CustomFieldsAdmin", () => {
     expect(screen.getByText("Existing field")).toBeInTheDocument();
   });
 
-  it("renders an honest empty state for an object with no fields", async () => {
+  it("says nothing extra to a creator on an empty object, and explains qualification on Lead", async () => {
     vi.stubGlobal("fetch", customFieldsBackend([], [], []));
     renderAdmin();
-    expect(
-      await screen.findByText(/No custom fields on Deal yet/i),
-    ).toBeInTheDocument();
+    await screen.findByRole("button", { name: en["cf.builder.open"] });
+    await waitFor(() =>
+      expect(screen.queryByText("Fields on Deal")).toBeNull(),
+    );
+    expect(screen.queryByText(/No custom fields on Deal yet/i)).toBeNull();
+    expect(screen.queryByText(en["cf.empty.lead"])).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
+    await userEvent.click(screen.getByRole("combobox", { name: "Object" }));
+    await userEvent.click(screen.getByRole("option", { name: "Lead" }));
+    expect(await screen.findByText(en["cf.empty.lead"])).toBeInTheDocument();
   });
 
   it("archives a field and shows the archived toast", async () => {

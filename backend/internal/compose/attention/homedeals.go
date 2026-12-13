@@ -42,6 +42,8 @@ type HomeDealsRead struct {
 // HomeDealSource reads the deal rows of one reader.
 type HomeDealSource interface {
 	HomeDeals(ctx context.Context) (HomeDealsRead, error)
+	// HomeRows reads the row of each named deal the reader may read.
+	HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error)
 }
 
 // GetHomeDeals answers what Home shows on first paint.
@@ -83,9 +85,18 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
 	}
 	owned := map[ids.UUID]bool{}
+	var shownContacts []ids.UUID
 	for _, row := range dealsRead.Rows {
 		owned[ids.UUID(row.Id)] = true
+		if row.Contact != nil {
+			shownContacts = append(shownContacts, ids.UUID(row.Contact.Id))
+		}
 	}
+	leadRows, leadsErr := s.readHomeLeads(ctx, shownContacts)
+	if leadsErr != nil {
+		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
+	}
+	leads := homeLeadSection(leadRows, homeLeadDay{asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt})
 	day, dayErr := s.readHomeDay(ctx)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned)
 	entitled := mayReadSystemIssues(ctx)
@@ -98,7 +109,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	}
 	systemFailed := failedSystemSources(day, workspaceFailed)
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
-	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), asOf, loc)
+	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), len(leads.Rows), asOf, loc)
 	out := crmcontracts.HomeDeals{
 		AsOf:             asOf,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
@@ -108,12 +119,14 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		},
 		Counts:    counts,
 		Deals:     nonNil(dealsRead.Rows),
+		Leads:     leads,
 		OtherWork: nonNil(other),
 		Meetings:  nonNil(meetings),
 		System:    system,
 	}
 	out.Sections = crmcontracts.HomeDealsSections{
 		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, false),
+		Leads:     sectionOf(len(leads.Rows), leadsErr, nil, false),
 		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc)),
 		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}

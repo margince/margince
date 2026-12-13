@@ -46,7 +46,7 @@ To pin a Worklist item in Margince, press **More actions** on its row and choose
 1. Open **Home** → **Work through N** → **The full Worklist**.
 2. Press **More actions** at the end of the row and choose **Pin**. Choose **Unpin** there to put it back in its ranked place.
 
-A pin changes the order of your own list only, and changes nothing for colleagues; how urgent it is stays the same. You hold at most 50 pins: a newer one takes the place of your oldest. If it fails: "Item was not pinned. Retry." Quiet contacts under **Optional reconnections** stay outside work counts, even with an open deal, until you pin them or add a task. Also called: star, flag, keep on top.
+A pin changes the order of your own list only, and changes nothing for colleagues; how urgent it is stays the same. You hold at most 50 pins: a newer one takes the place of your oldest. If it fails: "Could not pin item." Quiet contacts under **Optional reconnections** stay outside work counts, even with an open deal, until you pin them or add a task. Also called: star, flag, keep on top.
 
 ### Why is a task at the top of my worklist?
 A task leads your Worklist and **Needs you** on **Home** when you hold it and its reminder time has come. The row says "your reminder is due". With notifications allowed, Margince shows the task once across all your browsers, in the first one open. Press the notification to open the task on **Home**. Press **Done** when the work is finished, or move the task with **Snooze 1 day** or **Move to**. Moving the date ends a reminder whose time has passed.
@@ -66,9 +66,9 @@ To hand a task on in Margince, press **More actions** on its Worklist row and ch
 2. Press **More actions** at the end of the row and choose **Reassign**.
 3. Pick a colleague under **Reassign to** and press **Reassign**. **Cancel** keeps the task yours.
 
-The task leaves your list once the change is saved ("Reassigned"). Only tasks can be handed on, and only a task you may change offers **Reassign**. If it fails: "Item was not reassigned. Retry." Also called: give to someone else, assign to someone else.
+The task leaves your list once the change is saved ("Reassigned"). Only tasks can be handed on, and only a task you may change offers **Reassign**. If it fails: "Could not reassign item." Also called: give to someone else, assign to someone else.
 
-A task nobody holds shows **Take it** on its row, whether or not you could change it before. Switch **Whose work** to **Unassigned**, press **Take it**, and the task moves to **Mine** ("Assigned to you"). The owner of the record the task is filed under is told, and can give the task to someone else. If someone took it first, or it fails: "Task was not assigned to you. Retry." Also called: take a task, claim a task, assign to me.
+A task nobody holds shows **Take it** on its row, whether or not you could change it before. Switch **Whose work** to **Unassigned**, press **Take it**, and the task moves to **Mine** ("Assigned to you"). The owner of the record the task is filed under is told, and can give the task to someone else. If someone took it first, or it fails: "Could not take this task." Also called: take a task, claim a task, assign to me.
 
 ### How do I remove something from my worklist?
 To take an item off your Worklist in Margince, press **Done** on its row. For **Not mine** or **Not a customer**, press **More actions** at the end of the row.
@@ -109,7 +109,7 @@ To complete a task in Margince, press **Done** on its Worklist row, or on the ta
 2. Press **Done**. The task is marked "Task completed".
 3. Not ready yet? Press **Snooze 1 day** to move its due date a day later. Or open the task, press its due date and pick a day under **Move to**.
 
-**Snooze 1 day** moves the due date one day later, or to tomorrow if that is later, keeping its time. A task with no date does not show it. If it fails: "Task was not completed. Retry." Also called: tick off, mark done, close a task.
+**Snooze 1 day** moves the due date one day later, or to tomorrow if that is later, keeping its time. A task with no date does not show it. If it fails: "Could not mark task as done." Also called: tick off, mark done, close a task.
 
 ### How do I mark a meeting ready?
 To tell Margince you are ready for a meeting, press **I’m ready** on its Worklist row. The note says "Marked you ready for this meeting." and offers **Undo**.

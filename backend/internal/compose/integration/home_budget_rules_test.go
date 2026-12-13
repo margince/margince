@@ -15,18 +15,17 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 )
 
-// Cold reads start without kept answers or prepared plans. The three-second
+// Cold reads start without prepared plans. The three-second
 // budget includes each fresh test app's first HTTP handshake and DB planning.
 const (
 	homeColdBudget = 3 * time.Second
-	homeWarmBudget = 250 * time.Millisecond
+	// homeWarmBudget holds every read of the running app. Nothing is kept, so
+	// each read is the uncached build, which the issue holds to 300 ms.
+	homeWarmBudget = 300 * time.Millisecond
 	// homeColdRounds is how many cold reads the cold p95 is taken over. At ten
 	// the p95 is the slowest read. At thirty a single slow boot no longer moves
 	// it; a second one is needed.
 	homeColdRounds = 30
-	// homeMissBudget holds the read a running server assembles after a write
-	// forgot the reader's kept answer, its plans already chosen.
-	homeMissBudget = 500 * time.Millisecond
 )
 
 // homeBudgetModeEnv picks how the check judges speed. "absolute" (the default)
@@ -46,7 +45,6 @@ const (
 // so no DailyKnownIssues entry can ever cover one of their rows.
 var (
 	homeColdFlow = dailyFlow{Name: "home_cold", ID: "HOME-API", Budget: homeColdBudget, PerCall: true, Calls: homeCalls}
-	homeMissFlow = dailyFlow{Name: "home_miss", ID: "HOME-API", Budget: homeMissBudget, PerCall: true, Calls: homeCalls}
 	homeWarmFlow = dailyFlow{Name: "home_warm", ID: "HOME-API", Budget: homeWarmBudget, PerCall: true, Calls: homeCalls}
 )
 
@@ -62,7 +60,7 @@ func homeSQLSizeFailure(largest int64) string {
 // homePlannedSamples is how many samples each pass takes per read: one per
 // cold round, and the daily sampler's count warm.
 var homePlannedSamples = map[string]int{
-	homeColdFlow.Name: homeColdRounds, homeMissFlow.Name: homeColdRounds, homeWarmFlow.Name: dailySamples,
+	homeColdFlow.Name: homeColdRounds, homeWarmFlow.Name: dailySamples,
 }
 
 // HomeBudgetFailures names every reason the Home check fails. It judges each
@@ -101,7 +99,7 @@ func HomeBudgetFailures(results []DailyResult, mode homeBudgetMode) []string {
 // no row at all comes back with zero samples, so the judge fails it.
 func homeRequired(rows []dailyRow, calls []dailyCall) []DailyResult {
 	var required []DailyResult
-	for _, flow := range []dailyFlow{homeColdFlow, homeMissFlow, homeWarmFlow} {
+	for _, flow := range []dailyFlow{homeColdFlow, homeWarmFlow} {
 		for _, call := range calls {
 			name := dailyRowName(flow.Name, call)
 			at := slices.IndexFunc(rows, func(r dailyRow) bool { return r.Measurement.Name == name })

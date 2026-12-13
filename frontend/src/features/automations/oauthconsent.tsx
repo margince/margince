@@ -122,7 +122,7 @@ function ConsentErrorCard({
   return (
     <ConsentFrame phase="unavailable">
       <section className="auth-card">
-        <AuthCardTitle as="h1">{t(titleKey)}</AuthCardTitle>
+        <AuthCardTitle>{t(titleKey)}</AuthCardTitle>
         <p>{t(bodyKey)}</p>
         {children}
         <div className="auth-actions">
@@ -340,7 +340,7 @@ export function OAuthConsent() {
     return (
       <ConsentFrame phase="idle">
         <section className="auth-card">
-          <AuthCardTitle as="h1">{t("consent.title")}</AuthCardTitle>
+          <AuthCardTitle>{t("consent.title")}</AuthCardTitle>
           <p>{t("consent.reentering")}</p>
         </section>
       </ConsentFrame>
@@ -393,7 +393,7 @@ export function OAuthConsent() {
   return (
     <ConsentFrame phase="idle" wide>
       <section className="auth-card">
-        <AuthCardTitle as="h1">{t("consent.title")}</AuthCardTitle>
+        <AuthCardTitle>{t("consent.title")}</AuthCardTitle>
         <div className="oauthconsent-body">
           <QueryGate query={query} pendingLabel={t("consent.title")}>
             {(data) => (

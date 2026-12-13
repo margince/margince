@@ -43,6 +43,7 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
   const formId = useId();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [importedFrom, setImportedFrom] = useState("");
   const signature = useQuery({
     queryKey: ["me-email-signature"],
     queryFn: async () => {
@@ -92,6 +93,7 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
   };
   const edit = () => {
     setDraft(null);
+    setImportedFrom("");
     save.reset();
     setOpen(true);
   };
@@ -143,9 +145,10 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
           </p>
           <GmailSignatureImport
             disabled={save.isPending}
-            onImported={(html, text) =>
-              setDraft({ ...shown, html, body: text, format: "html" })
-            }
+            onImported={(html, text, address) => {
+              setImportedFrom(address);
+              setDraft({ ...shown, html, body: text, format: "html" });
+            }}
           />
           <SegmentedControl
             options={FORMATS}
@@ -171,6 +174,7 @@ export function SignatureSettingRow({ toast }: Readonly<{ toast: Toast }>) {
                 : "settings.signatureHtmlHintPlain"
             }
             disabled={save.isPending}
+            importedFrom={importedFrom}
             change={change}
           />
         </form>

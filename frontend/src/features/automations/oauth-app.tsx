@@ -52,7 +52,7 @@ export type OAuthAppIdentity =
 
 type CardCopy = Readonly<{
   title: string;
-  sub: string;
+  sub?: string;
   absent: string;
   redirectSub: string;
   clientIdPlaceholder?: string;
@@ -67,7 +67,7 @@ function cardCopy(app: OAuthAppIdentity, t: ReturnType<typeof useT>): CardCopy {
     const copy = vendorCopy[app.provider];
     return {
       title: t(copy.title),
-      sub: t(copy.sub),
+      sub: "sub" in copy ? t(copy.sub) : undefined,
       absent: t(copy.absent),
       redirectSub: t(copy.redirectSub),
       clientIdPlaceholder: t(copy.clientIdPlaceholder),
@@ -198,7 +198,7 @@ export function OAuthAppCard(app: OAuthAppIdentity) {
   return (
     <Panel title={copy.title}>
       <PanelBody>
-        <PanelIntro>{copy.sub}</PanelIntro>
+        {copy.sub && <PanelIntro>{copy.sub}</PanelIntro>}
         <QueryGate query={appQuery} pendingLabel={copy.title}>
           {(status) => (
             <>

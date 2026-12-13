@@ -152,9 +152,7 @@ export function VCardReading({ file }: Readonly<{ file: File }>) {
         kind="outcome"
         busy
         title={t("vcardImport.readingPhoto")}
-      >
-        {t("vcardImport.readingPhotoBody")}
-      </Callout>
+      />
     </PhotoBeside>
   );
 }

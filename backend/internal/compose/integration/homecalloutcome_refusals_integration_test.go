@@ -261,3 +261,19 @@ func TestAnUndoOfAConfirmedCloseBringsTheWinProbabilityOverrideBack(t *testing.T
 		t.Errorf("the override is %v set by %v after the undo, want 40 set by human", value, by)
 	}
 }
+
+// An archived task that does not belong to the row's item answers as a live
+// one that is not the row's. A 409 would tell the caller that a record
+// they may not see exists and is archived.
+func TestAnArchivedTaskOfAnotherRowAnswers422Not409(t *testing.T) {
+	t.Parallel()
+	a := newOutcomeApp(t)
+	other := createdRecord(t, a.e, "/v1/deals", AnyMap{"name": "Other", "pipeline_id": a.stages.PipelineID, "stage_id": a.stages.Open, "source": "manual"})
+	task := a.newTask(other, "Call somebody else")
+	mustCall(t, a.e, "DELETE", "/v1/activities/"+task, nil, http.StatusOK, nil)
+	body := a.onDeal("no_answer", nil)
+	body["task_id"] = task
+	if status, _ := a.outcome(body); status != http.StatusUnprocessableEntity {
+		t.Errorf("an archived task of another deal answered %d, want 422", status)
+	}
+}

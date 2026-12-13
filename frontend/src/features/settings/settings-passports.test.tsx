@@ -495,7 +495,7 @@ describe("PassportCard — using a passport", () => {
     vi.stubGlobal("fetch", mintBackend());
     render("agents");
     expect(
-      await screen.findByText(/a passport is for scripts and your own code/i),
+      await screen.findByText(englishCopy["settings.passportsSub"]),
     ).toBeTruthy();
     expect(
       screen.getByText(englishCopy["settings.passportUseAi"]),

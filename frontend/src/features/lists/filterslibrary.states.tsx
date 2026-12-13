@@ -126,13 +126,6 @@ export function FirstRun({
         </>
       }
     >
-      <p>
-        {t(
-          listsOn
-            ? "filters.library.firstRunBody"
-            : "filters.library.viewsEmptyBody",
-        )}
-      </p>
       <KeptAsLines listsOn={listsOn} />
     </EmptyState>
   );

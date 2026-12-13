@@ -254,7 +254,7 @@ describe("settingsSearch over the settings a page draws", () => {
     expect(find(false)).not.toContain("company");
   });
 
-  // Automations is a page and a phrase on two others ("Automations that ran").
+  // Automations is a page, an alias of Notifications and a phrase elsewhere.
   it("puts a page-name hit above a section hit", () => {
     const hits = settingsSearch("automations", ALL, t);
     expect(hits[0]?.page.id).toBe("automations");

@@ -7,9 +7,15 @@ import { useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { DealsSection } from "./home.deals";
+import { LeadsSection } from "./home.leads";
 import { HomeMeetings } from "./home.meetings";
 import { OtherWorkSection } from "./home.otherwork";
-import { HOME_DEALS_ID, HOME_OTHER_ID, HomeTop } from "./home.top";
+import {
+  HOME_DEALS_ID,
+  HOME_LEADS_ID,
+  HOME_OTHER_ID,
+  HomeTop,
+} from "./home.top";
 import "./home.css";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -86,6 +92,9 @@ export function HomeScreen({
         <div className="home-main">
           <div id={HOME_DEALS_ID} className="home-section">
             <DealsSection data={data} read={read} onOpenTask={onOpenTask} />
+          </div>
+          <div id={HOME_LEADS_ID} className="home-section">
+            <LeadsSection data={data} read={read} />
           </div>
           <div id={HOME_OTHER_ID} className="home-section">
             <OtherWorkSection

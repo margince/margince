@@ -361,9 +361,6 @@ function CaptureHealthBody({
         </>
       )}
       <PanelGroupHead title={t("captureHealth.sweeps")} level="h3" />
-      <PanelBody>
-        <PanelIntro>{t("captureHealth.sweepsSub")}</PanelIntro>
-      </PanelBody>
       <DataTable
         bleed
         fold
@@ -439,7 +436,6 @@ export function CaptureHealthCard() {
   return (
     <HealthCard
       title={t("settings.captureHealth")}
-      sub={t("settings.captureHealthSub")}
       withheld={t("captureHealth.adminOnly")}
       canSee={canSee}
       query={query}

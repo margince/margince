@@ -191,6 +191,7 @@ it("never says all clear when a source could not be read", async () => {
     homeDeals([], [], {
       sections: {
         deals: { state: "failed", failed_sources: ["mail"] },
+        leads: { state: "loaded" },
         other_work: { state: "loaded" },
         meetings: { state: "loaded" },
       },

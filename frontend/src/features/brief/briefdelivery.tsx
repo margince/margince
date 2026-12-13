@@ -118,7 +118,6 @@ function BriefDeliveryRows() {
       <SettingList bleed="settings">
         <SettingRow
           label={t("delivery.morningLabel")}
-          description={t("delivery.morningHelp")}
           testId="delivery-morning"
           control={(control) => (
             <Select

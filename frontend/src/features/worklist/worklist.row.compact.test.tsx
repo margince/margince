@@ -330,6 +330,33 @@ it("keeps the leading reason on a card that asks whether it may be done", () => 
   expect(screen.getByText(en["worklist.because.no_next_step"])).toBeVisible();
 });
 
+it("keeps the leading reason when the card withholds its ask", () => {
+  render(
+    <WorklistRow
+      item={item({ because: [{ kind: "no_next_step" }] })}
+      owner=""
+      position={1}
+      framed
+      reason={null}
+    />,
+  );
+  expect(screen.queryByText(en["worklist.ask.brief.no_next_step"])).toBeNull();
+  expect(screen.getByText(en["worklist.because.no_next_step"])).toBeVisible();
+});
+
+it("draws no generic caption for a brief item that names no reason", () => {
+  const { container } = render(
+    <WorklistRow
+      item={item({ kind: "moved", because: [{ kind: "quiet_days" }] })}
+      owner=""
+      position={1}
+      framed
+    />,
+  );
+  expect(container.querySelector(".worklist-row-ask")).toBeNull();
+  expect(screen.getByText(en["worklist.because.quiet_days"])).toBeVisible();
+});
+
 it("shows shared reply responsibility instead of an unassigned label", () => {
   render(
     row({

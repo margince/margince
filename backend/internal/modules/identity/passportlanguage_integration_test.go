@@ -106,3 +106,41 @@ func TestAFailedBaseLanguageReadLeavesTheCallersTransactionUsable(t *testing.T) 
 		t.Fatalf("the caller's transaction broke after a failed base-language read: %v", err)
 	}
 }
+
+// WithBaseLanguageResolved binds the language the workspace has now. A context
+// without the binding keeps reading the setting fresh.
+func TestAResolvedBaseLanguageIsTheConfiguredOneAndAnUnboundContextReadsFresh(t *testing.T) {
+	t.Parallel()
+	e := setupRevocationEnv(t, "resolved-base-language")
+	t.Cleanup(func() { setBaseLanguage(t, e, textlang.English) })
+	setBaseLanguage(t, e, textlang.German)
+	ctx := e.wsCtx(e.admin)
+	if err := e.svc.db.Tx(ctx, func(tx pgx.Tx) error {
+		bound := WithBaseLanguageResolved(ctx, tx)
+		if got := BaseLanguageForRecord(bound, tx); got != textlang.German {
+			t.Errorf("the bound context answered %q, want the configured de", got)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var bound context.Context
+	if err := e.svc.db.Tx(ctx, func(tx pgx.Tx) error {
+		bound = WithBaseLanguageResolved(ctx, tx)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	setBaseLanguage(t, e, textlang.Vietnamese)
+	if err := e.svc.db.Tx(ctx, func(tx pgx.Tx) error {
+		if got := BaseLanguageForRecord(ctx, tx); got != textlang.Vietnamese {
+			t.Errorf("a context without the binding answered %q, want the fresh vi", got)
+		}
+		if got := BaseLanguageForRecord(bound, tx); got != textlang.German {
+			t.Errorf("the bound context answered %q after the change, want the bound de", got)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -184,7 +184,9 @@ describe("RestrictedRecordsCard", () => {
   it("says when nothing is held", async () => {
     backend({ retention_policy: ["read"] }, []);
     render(<RestrictedRecordsCard />);
-    expect(await screen.findByText(/No records held/)).toBeVisible();
+    expect(
+      await screen.findByText(englishCopy["restricted.empty"]),
+    ).toBeVisible();
   });
 
   it("releases a held record only with a stated reason, and says the release erases", async () => {
@@ -285,7 +287,9 @@ describe("RestrictedRecordsCard", () => {
       /restriction list is unreachable/,
     );
     expect(screen.getByRole("button", { name: /retry/i })).toBeVisible();
-    expect(screen.queryByText(/No records held/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(englishCopy["restricted.empty"]),
+    ).not.toBeInTheDocument();
   });
 
   it("pins a record by its id, and keeps the confirm shut on a malformed one", async () => {

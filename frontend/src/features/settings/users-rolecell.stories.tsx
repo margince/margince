@@ -96,7 +96,7 @@ export const NoRole: Story = { render: cell([]) };
 // The last admin: plain words, and the reason under them on every screen.
 export const RefusedWithReason: Story = {
   render: cell(["admin"], {
-    reason: "This is the only admin. Make another member an admin first.",
+    reason: "This is the only admin. Assign another admin first.",
   }),
 };
 

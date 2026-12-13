@@ -42,9 +42,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A colleague, a user, an admin, an operator: somebody with a seat here.
     "analytics.outcomesOwnLensOnly",
     "firstRun.microsoft.tenantHint",
-    "firstRun.platform.sub",
-    "oauthApp.google.sub",
-    "oauthApp.microsoft.sub",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",
     "ob.digest.referenceNote",
@@ -57,7 +54,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "share.kindPerson",
     "share.rosterEmpty",
     "share.rosterErrorBoth",
-    "share.rosterErrorTeams",
     "share.rosterErrorUsers",
     "share.rosterLoading",
     "share.subject",
@@ -89,11 +85,9 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A human being as against a machine: who typed it, who confirmed it,
     // who decided.
     "blockedDomains.source.human",
-    "blockedDomains.sub",
     "captureActivity.reason.role_mailbox",
     "captureActivity.reason.transactional_prefix",
     "captureActivity.resolution.real",
-    "cf.refuse.body",
     "co.evidence.kind.human",
     "co.evidence.verifiedAt",
     "evidence.confirmedAt",
@@ -112,6 +106,10 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "record.details.team",
   ],
   de: [
+    // Reviewed work names its human author, never a contact record.
+    "homeRepair.reason.adopted",
+    // The one admin left is a human being who can be made another admin.
+    "users.role.lastAdmin",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -168,8 +166,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // The meeting host and a booking guest are humans, not the CRM contact
     // record type.
     "scheduling.personalLinksFoot",
-    // Reviewed work names its human author, never a contact record.
-    "homeRepair.reason.adopted",
     // These name users, recipients and participants, not contact records.
     "approval.preview.companyPrivateReadings",
     "approval.merge.handoff_sender",
@@ -192,10 +188,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
 
     // The meeting's organizer is a human, not the CRM contact record type.
     "meetingChange.line.details",
-    "worklist.ask.invitation",
-    "worklist.ask.changedInvitation",
-    "worklist.ask.meeting.updated",
-    "worklist.ask.meeting.canceled",
+    "worklist.ask.meeting_outcome.read_only",
     // The meeting host is a human, not the CRM contact record type.
     "scheduling.windowHorizon",
     "scheduling.windowLimits",
@@ -233,7 +226,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contact.intro.answerSuggestHelp",
     "contact.notYoursToChange",
     // The owner who still sees a card a reader set aside.
-    "record.setAside.forMeHint",
     "provider.profile.lookupNotYours",
     "project.notYoursToChange",
     "record.notYoursToChange",
@@ -247,7 +239,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "share.kindPerson",
     "share.rosterEmpty",
     "share.rosterErrorBoth",
-    "share.rosterErrorTeams",
     "share.rosterErrorUsers",
     "share.rosterLoading",
     "share.subject",
@@ -269,7 +260,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "captureActivity.reason.role_mailbox",
     "captureActivity.reason.transactional_prefix",
     "captureActivity.resolution.real",
-    "captureActivity.resolution.rejected",
     "co.evidence.kind.human",
     "co.evidence.verifiedAt",
     "evidence.confirmedAt",
@@ -302,6 +292,16 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "privacy.answerRemoved",
   ],
   vi: [
+    // Reviewed work names its human author, never a contact record.
+    "homeRepair.reason.adopted",
+    // Everyone stays signed in: the people of the installation, counted as humans.
+    "settings.resetDataDesc",
+    // Everyone in the installation is meant, which is a count of human beings.
+    "firstRun.platform.sub",
+    // The sender of a web form is a human being who ticks the consent box.
+    "webForms.field.consentWordingHint",
+    "share.rosterErrorUsers",
+    "projectFiling.refusal.hidden_project",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -334,7 +334,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "record.attachRefused",
     "companyReach.none",
     "analytics.overview.targetWho",
-    "senders.sub",
     "hold.holdDomain",
     "settings.boundary.deniedBody",
     "settings.voice.sentMailConsent",
@@ -368,10 +367,11 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
 
     // "Người tổ chức" is the meeting's organizer, a person.
     "meetingChange.line.details",
-    "worklist.ask.changedInvitation",
-    "worklist.ask.meeting.updated",
-    "worklist.ask.meeting.canceled",
+    "worklist.ask.invitation",
+    "worklist.ask.meeting.answered",
     "worklist.ask.meeting_outcome.read_only",
+    // The one who is handed the work is a person, not the record type.
+    "worklist.manager.reassignFailed",
     // Automation authority and assignments name human account holders.
     "auto.setup.noAuthorizer",
     "auto.setup.inactive",
@@ -454,9 +454,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A colleague's LinkedIn acquaintances (người quen) are people, counted.
     "companyReach.sub",
     "linkedinImport.reachVisibleHelp",
-    // Reviewed work names its human author, never a contact record.
-    "homeRepair.reason.classificationAdopted",
-    "homeRepair.reason.adopted",
     "homeRepair.explain",
     // These name users, recipients and participants, not contact records.
     "approval.scheduled.rearm",
@@ -553,7 +550,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "company.rejectReasonHint",
     "contact.notYoursToChange",
     // The owner who still sees a card a reader set aside.
-    "record.setAside.forMeHint",
     "provider.profile.lookupNotYours",
     "deal.notYoursToChange",
     "history.field.lifted_by",
@@ -582,7 +578,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "deepread.sub",
     "extUnits.workspace.sub",
     "firstRun.microsoft.tenantHint",
-    "firstRun.platform.sub",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",
     "ob.conv.team.title",
@@ -712,8 +707,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "captureActivity.reason.transactional_prefix",
     "captureActivity.resolution.real",
     "captureActivity.resolution.rejected",
-    "captureActivity.sub",
-    "cf.refuse.body",
+    "connectors.originSub",
     "evidence.humanSet",
     "trust.typedByPrefix",
     "pipeline.reason.awaiting_verdict",
@@ -797,7 +791,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "owner.rosterFailed",
     "privacy.assignee",
     "privacy.correctionNote",
-    "privacy.correctionsSub",
     "project.stakeholders.empty",
     // "người chịu trách nhiệm" is the deal's owner, a colleague, as deal.ownerKeep says it.
     "role.rep",
@@ -808,7 +801,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "room.create.titleHint",
     "senders.colSender",
     "senders.kind.contact",
-    "senders.emptyBody",
     "senders.keepOutBody",
     "senders.keepOutTitle",
     "senders.title",
@@ -840,7 +832,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "lead.bulkOwner",
     "lead.ownerLabel",
     "webForms.field.owner",
-    "recordRoles.intro",
     "bulk.owner",
     "whoCanSee.group.owner",
     "analytics.field.owner_id",
@@ -879,7 +870,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contact.card.committee_other",
     "contact.aside.ownerGone",
     "lead.signal.setBy",
-    "worklist.scope.unassignedHint",
     // The person who runs the server restores the backup.
     "health.setup.recovery.happened",
     "health.setup.recovery.todo",

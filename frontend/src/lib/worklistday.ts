@@ -7,7 +7,7 @@
 
 import { infiniteQueryOptions } from "@tanstack/react-query";
 import { api } from "../api/client";
-import type { components, operations } from "../api/schema";
+import type { components } from "../api/schema";
 import { unwrap } from "./problem";
 import { HOME_DAY_FRESH_MS, isLiveWorkRead, worklistKey } from "./workkeys";
 import { categoryInView, type WorklistView } from "./worklistviews";
@@ -15,10 +15,6 @@ import { categoryInView, type WorklistView } from "./worklistviews";
 type Worklist = components["schemas"]["Worklist"];
 type WorklistScope = Worklist["scope"];
 type WorklistFilter = NonNullable<Worklist["filter"]>;
-/** `home` is what Home draws: Focus, the figures and the day's meetings. */
-type WorklistShape = NonNullable<
-  NonNullable<operations["getWorklist"]["parameters"]["query"]>["shape"]
->;
 
 /** The read useWorklist makes, which Home's prefetch also starts. */
 export function worklistDayOptions(
@@ -26,17 +22,14 @@ export function worklistDayOptions(
   filter: WorklistFilter,
   owner?: string,
   view?: WorklistView,
-  shape?: WorklistShape,
 ) {
-  // A view and a shape join the key only when named, so a read without them
-  // keeps its own key.
+  // A view joins the key only when named, so a read without it keeps its own key.
   const queryKey = [
     ...worklistKey,
     scope,
     filter,
     owner ?? "",
     ...(view ? [view] : []),
-    ...(shape ? [shape] : []),
   ];
   return infiniteQueryOptions({
     queryKey,
@@ -51,7 +44,7 @@ export function worklistDayOptions(
     // React Query aborts the signal once no screen still observes this key, and
     // the server then stops assembling the day instead of answering nobody.
     queryFn: ({ pageParam, signal }) =>
-      readWorklistPage(scope, filter, owner, pageParam, signal, view, shape),
+      readWorklistPage(scope, filter, owner, pageParam, signal, view),
     // A page can empty as rows leave the snapshot; only its cursor ends the walk.
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
@@ -69,7 +62,6 @@ export async function readWorklistPage(
   cursor: string | undefined,
   signal?: AbortSignal,
   view?: WorklistView,
-  shape?: WorklistShape,
 ): Promise<Worklist> {
   // Decisions and System also send their own filter, so a server that knows
   // no `view` still answers with that view's rows.
@@ -81,7 +73,6 @@ export async function readWorklistPage(
   const dials = {
     ...whose,
     ...(view ? { view } : {}),
-    ...(shape ? { shape } : {}),
     limit: WORKLIST_PAGE_ROWS,
   };
   const page = unwrap(

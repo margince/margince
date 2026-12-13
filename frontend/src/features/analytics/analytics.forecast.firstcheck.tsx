@@ -126,9 +126,7 @@ function FirstCheckOffer({ preview }: Readonly<{ preview: Preview }>) {
       {/* Plain words and one button: a tinted box here was a second lead
           beside the tab's own figure. */}
       <p className="analytics-check-title">{t("review.firstCheck.title")}</p>
-      {running ? (
-        <p>{t("review.check.running")}</p>
-      ) : (
+      {!running && (
         <>
           <p>{t("review.firstCheck.body")}</p>
           {couldNotLook ? (
@@ -147,18 +145,18 @@ function FirstCheckOffer({ preview }: Readonly<{ preview: Preview }>) {
               })}
             </p>
           )}
-          <div className="actions">
-            <Button
-              variant="primary"
-              pending={start.isPending}
-              busyLabel={t("review.firstCheck.starting")}
-              onClick={() => start.mutate()}
-            >
-              {t("review.firstCheck.start")}
-            </Button>
-          </div>
         </>
       )}
+      <div className="actions">
+        <Button
+          variant="primary"
+          pending={start.isPending || running}
+          busyLabel={t("review.firstCheck.starting")}
+          onClick={() => start.mutate()}
+        >
+          {t("review.firstCheck.start")}
+        </Button>
+      </div>
       <StartError error={start.error} />
     </PanelBody>
   );
@@ -184,13 +182,10 @@ export function Recheck({ runId }: Readonly<{ runId: string }>) {
     }
   }, [running, pressedOn, runId, landed]);
 
-  if (running) {
-    return <p className="sub">{t("review.check.running")}</p>;
-  }
   return (
     <>
       <Button
-        pending={start.isPending}
+        pending={start.isPending || running}
         busyLabel={t("review.recheck.starting")}
         onClick={() => {
           setPressedOn(runId);

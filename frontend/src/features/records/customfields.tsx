@@ -5,7 +5,7 @@ import type { components } from "../../api/schema";
 import { Button, EmptyState, Modal } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { NameDialog, nameRefusal } from "../../design-system/namedialog";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
@@ -282,6 +282,14 @@ export function CustomFieldsAdmin() {
 
   const objectName = t(`cf.obj.${object}`);
   const listed = list.isSuccess && list.data.data.length > 0;
+  let emptyText: string | null;
+  if (!canCreate) {
+    emptyText = t("cf.emptyReadOnly", { object: objectName });
+  } else if (object === "lead") {
+    emptyText = t("cf.empty.lead");
+  } else {
+    emptyText = null;
+  }
 
   return (
     <Panel
@@ -307,11 +315,6 @@ export function CustomFieldsAdmin() {
         )
       }
     >
-      {canCreate && (
-        <PanelBody>
-          <PanelIntro>{t("cf.subtitle")}</PanelIntro>
-        </PanelBody>
-      )}
       <SettingList bleed="settings">
         <SettingRow
           label={t("cf.object")}
@@ -330,17 +333,13 @@ export function CustomFieldsAdmin() {
           )}
         />
       </SettingList>
-      {!listed && (
+      {!listed && !(list.isSuccess && emptyText === null) && (
         <PanelBody>
           <QueryStates
             query={list}
             pendingLabel={t("cf.listLabel", { object: objectName })}
           >
-            <EmptyState>
-              {canCreate
-                ? t(`cf.empty.${object}`)
-                : t("cf.emptyReadOnly", { object: objectName })}
-            </EmptyState>
+            {emptyText !== null && <EmptyState>{emptyText}</EmptyState>}
           </QueryStates>
         </PanelBody>
       )}

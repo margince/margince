@@ -17145,8 +17145,13 @@ export interface paths {
          * What Home shows on first paint, in one read, with no model call.
          * @description Every open deal the reader owns, or whose company the reader owns, as one finished row.
          *     A user who holds both roles gets the deal once. Beside the rows the answer carries the
-         *     other work, today's meetings, the header values and the counts, so the screen needs no
-         *     second request.
+         *     leads, the other work, today's meetings, the header values and the counts, so the screen
+         *     needs no second request.
+         *
+         *     `leads` holds the open leads the reader owns and the unassigned leads whose first reply
+         *     is overdue, which every seat that may take a lead sees. Someone who is also a contact on
+         *     one of the listed deals is on the deal only. Taking an unassigned lead is
+         *     `POST /records/lead/{id}/claim` with `If-Match` on the row's `version`.
          *
          *     The read writes nothing and calls no model. The sentence on each row comes from the fixed
          *     rules and says so in `sentence.made_by`. A deal's state is the stored standing read at
@@ -17162,6 +17167,39 @@ export interface paths {
          *     The answer is `private, no-cache`.
          */
         get: operations["getHomeDeals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/deals/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home's row for each of several deals the reader may read, in one read.
+         * @description The pipeline board shows every card with the row Home shows for the same deal: the same
+         *     state, sentence, source, due time and action. This is that row, for the deals the board
+         *     holds, built by the code that builds the rows of `GET /home/deals`. The read costs the same
+         *     number of statements for one deal as for a hundred.
+         *
+         *     Any reader who may read a deal gets its row, and not only its owners. A reader who owns
+         *     neither the deal nor its account gets `reader_role` `viewer` and no action, and sees who
+         *     answers. An id the reader may not read, a deal that is not open and an unknown id are left
+         *     out without a word, so the answer never says which of them it was. The amount follows the
+         *     reader's field mask: a masked amount is `amount_masked` with no figure.
+         *
+         *     `rank` is the place among the rows of this answer and not among the reader's whole list.
+         *
+         *     The read writes nothing and calls no model.
+         */
+        get: operations["getHomeDealRows"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17254,6 +17292,10 @@ export interface paths {
          *
          *     The answer holds `receipt`. Send its `call_id` to `POST /home/call-outcomes/undo` to take the
          *     outcome back.
+         *
+         *     An archived deal or lead answers `409 record_archived`. So does an archived `task_id` or
+         *     `contact_id` that belongs to that row. One that does not belong to the row answers the same
+         *     422 as a live one.
          */
         post: operations["recordCallOutcome"];
         delete?: never;
@@ -67150,12 +67192,23 @@ export interface components {
             counts: components["schemas"]["HomeDealsCounts"];
             /** @description Every open deal of the reader, in the order Home shows them. No row is cut. */
             deals: components["schemas"]["HomeDealRow"][];
+            leads: components["schemas"]["HomeLeads"];
             /** @description Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows. */
             other_work: components["schemas"]["WorklistItem"][];
             /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
             meetings: components["schemas"]["WorklistItem"][];
             system: components["schemas"]["HomeSystemIssues"];
             sections: components["schemas"]["HomeDealsSections"];
+        };
+        /** @description The Home rows of the deals a reader asked for. */
+        HomeDealRows: {
+            /**
+             * Format: date-time
+             * @description The instant this answer was read.
+             */
+            as_of: string;
+            /** @description One finished row per open, readable deal asked for, in the order Home would list them. */
+            deals: components["schemas"]["HomeDealRow"][];
         };
         /**
          * @description What Margince did for the reader: the changes to the reader's own deals first, every
@@ -67263,6 +67316,8 @@ export interface components {
             /** @description Deals in Suggested that count for today, counted on their own. */
             suggested: number;
             open_deals: number;
+            /** @description Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`. */
+            leads_need_you: number;
             /** @description Other work that is due today. Work due on a later day and system issues are not in it. */
             other_things: number;
             /** @description The length of `system.issues`. Zero for a reader who may not see System health. */
@@ -67281,6 +67336,7 @@ export interface components {
         };
         HomeDealsSections: {
             deals: components["schemas"]["HomeSectionState"];
+            leads: components["schemas"]["HomeSectionState"];
             other_work: components["schemas"]["HomeSectionState"];
             meetings: components["schemas"]["HomeSectionState"];
         };
@@ -67419,6 +67475,89 @@ export interface components {
             new_since_brief: boolean;
             /** @description False for a deal whose contact may be neither called nor mailed. */
             counts_for_today: boolean;
+        };
+        /**
+         * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+         *     which every seat that may take a lead sees. Someone who is also a contact on an open
+         *     deal of the reader is on that deal's row and not here. Leads that owe an action today are
+         *     `rows`, never cut. The rest are one `folded` line.
+         */
+        HomeLeads: {
+            /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
+            rows: components["schemas"]["HomeLeadRow"][];
+            /** @description The leads with no action due today. Absent when there are none. */
+            folded?: components["schemas"]["HomeLeadsFolded"];
+        };
+        HomeLeadsFolded: {
+            count: number;
+            /**
+             * Format: date-time
+             * @description The earliest open task among them. Null when none has one.
+             */
+            next_due_at?: string | null;
+        };
+        /** @description One open lead as a finished row. */
+        HomeLeadRow: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description The lead version, sent as `If-Match` when the reader takes an unassigned lead.
+             */
+            version: number;
+            name: string;
+            company?: string | null;
+            /**
+             * @description `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+             * @enum {string}
+             */
+            state: "reply_due" | "answered" | "attempt_due";
+            /** @description The place of this row in the order of the section, from 0. */
+            rank: number;
+            /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
+            unassigned: boolean;
+            new_since_brief: boolean;
+            /** @description The lead score. The screen reads the band from it. */
+            score: number;
+            source: {
+                /** @description The channel the lead arrived by. */
+                channel: string;
+                /** @description The label of the lead origin, when one is set. */
+                origin?: string | null;
+            };
+            /** @description The first-reply clock. Null once the lead has been answered or when no target is set. */
+            reply?: components["schemas"]["HomeLeadReply"];
+            /** @description The earliest open task of the lead. */
+            next_attempt?: components["schemas"]["HomeLeadAttempt"];
+            channels: components["schemas"]["HomeLeadChannels"];
+            action: components["schemas"]["HomeLeadAction"];
+        };
+        HomeLeadReply: {
+            /**
+             * Format: date-time
+             * @description When the first reply falls due.
+             */
+            sla_deadline_at: string;
+            /** @enum {string} */
+            state: "within_target" | "at_risk" | "breached";
+        };
+        HomeLeadAttempt: {
+            /** Format: date-time */
+            at: string | null;
+            has_time: boolean;
+            subject?: string | null;
+        };
+        /** @description Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls. */
+        HomeLeadChannels: {
+            email: boolean;
+            call: boolean;
+        };
+        HomeLeadAction: {
+            /**
+             * @description The one main action. `open_lead` when neither means is on file.
+             * @enum {string}
+             */
+            kind: "email" | "call" | "open_lead";
         };
         HomeDealSentence: {
             text: string;
@@ -99047,7 +99186,10 @@ export interface operations {
                  */
                 relationships?: "include" | "omit";
                 /**
-                 * @description How much of the ranked day the page carries. `queue` is the page of the queue
+                 * @deprecated
+                 * @description Deprecated. Home reads `/home/deals` and no longer sends `shape`; no announcing
+                 *     release is published yet, so `x-deprecation` stays absent. How much of the
+                 *     ranked day the page carries. `queue` is the page of the queue
                  *     and its cursor. `home` is what Home draws: `focus`, every figure, and as `queue`
                  *     the day's meeting rows plus every row that comes due in the next five minutes,
                  *     with no cursor and no rows below the cut. Focus, the
@@ -99128,6 +99270,34 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getHomeDealRows: {
+        parameters: {
+            query: {
+                /** @description The deals to read. Repeat the parameter for several, up to 100; more is `422`. */
+                id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rows of the deals that are open and readable. */
+            200: {
+                headers: {
+                    /** @description Always `private, no-cache`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDealRows"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getHomeDone: {
         parameters: {
             query?: never;
@@ -99203,7 +99373,24 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["IdempotencyKeyRefused"];
+            /**
+             * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+             *     the first request under the key is still running; send the same request again after
+             *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+             *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+             *     started; check whether it took effect before you retry under a new key.
+             *     `record_archived`: the deal or lead is archived, or so is the task or contact it names
+             *     on that row.
+             */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
             503: components["responses"]["RetryLater"];
         };

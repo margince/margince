@@ -44,29 +44,41 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 	return s.listHomeDealsTx(ctx, tx, reader, base, nil)
 }
 
+// HomeDealsByIDTx reads the open deals named in dealIDs as Home draws them, for
+// any reader who may read each deal. It is the batched form of HomeDealTx: the
+// number of statements does not depend on how many deals are named. A deal that
+// is not open, is archived or merged, or is out of the reader's row scope is
+// left out.
+func (s *Store) HomeDealsByIDTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, dealIDs []ids.UUID) ([]HomeDeal, error) {
+	if len(dealIDs) == 0 {
+		return nil, nil
+	}
+	return s.listHomeDealsTx(ctx, tx, reader, base, dealIDs)
+}
+
 // HomeDealTx reads one open deal as Home draws it, for any reader who may read
 // the deal and not only its owners. The deal overview shows the row Home shows.
 // It returns nil when the deal is not open, is archived or merged, or is out of
 // the reader's row scope.
 func (s *Store) HomeDealTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, deal ids.UUID) (*HomeDeal, error) {
-	found, err := s.listHomeDealsTx(ctx, tx, reader, base, &deal)
+	found, err := s.listHomeDealsTx(ctx, tx, reader, base, []ids.UUID{deal})
 	if err != nil || len(found) == 0 {
 		return nil, err
 	}
 	return &found[0], nil
 }
 
-// listHomeDealsTx lists the reader's deals, or the one deal named in only.
-func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]HomeDeal, error) {
+// listHomeDealsTx lists the reader's deals, or the deals named in only.
+func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only []ids.UUID) ([]HomeDeal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	// The owner arms name the reader. One deal by id needs no reader argument,
+	// The owner arms name the reader. Deals by id need no reader argument,
 	// and an argument no statement uses fails to prepare.
 	me := 0
-	if only == nil {
+	if len(only) == 0 {
 		me = arg(reader)
 	}
 	scope, err := auth.ScopeClauseFor(ctx, dealTable, "d", arg)
@@ -106,8 +118,8 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	}
 	candidates := `SELECT o.id FROM deal o WHERE o.owner_id = $` + fmt.Sprint(me) + ` AND o.status = 'open' AND o.archived_at IS NULL
 ` + accountArm
-	if only != nil {
-		candidates = `SELECT o.id FROM deal o WHERE o.id = $` + fmt.Sprint(arg(*only)) + ` AND o.status = 'open' AND o.archived_at IS NULL`
+	if len(only) > 0 {
+		candidates = `SELECT o.id FROM deal o WHERE o.id = ANY($` + fmt.Sprint(arg(only)) + `::uuid[]) AND o.status = 'open' AND o.archived_at IS NULL`
 	}
 	rows, err := tx.Query(ctx, `SELECT d.id, d.name, d.owner_id,
 			CASE WHEN `+visibleCompany+` THEN c.id END, CASE WHEN `+visibleCompany+` THEN c.display_name END,

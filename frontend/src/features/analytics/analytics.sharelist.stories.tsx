@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -126,9 +126,11 @@ export const OpenLinks: Story = {
 export const NoOpenLinks: Story = {
   beforeEach: () => installFetchStub(routes(() => jsonResponse({ data: [] }))),
   play: async ({ canvasElement }) => {
-    // state: the empty answer arrives after the drawer opens
     await openDrawer(canvasElement);
-    await screen.findByText(/You have no open links/);
+    // state: the empty answer takes the loading placeholder away
+    await waitFor(() =>
+      expect(screen.getByRole("dialog").querySelector(".skeleton")).toBeNull(),
+    );
   },
 };
 

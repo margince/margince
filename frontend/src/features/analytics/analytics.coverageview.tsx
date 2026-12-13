@@ -1,6 +1,6 @@
 import { Button, EmptyState } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
 import { type Locale, useT } from "../../i18n";
@@ -52,7 +52,6 @@ export function DataCoverageView({
         ) : (
           <Panel title={t("analytics.sectionCoverage")}>
             <PanelBody>
-              <PanelIntro>{t("analytics.coverageSub")}</PanelIntro>
               <DataTable
                 label={t("analytics.sectionCoverage")}
                 columns={[

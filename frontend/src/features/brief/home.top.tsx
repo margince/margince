@@ -27,6 +27,7 @@ import { everySourceAnswered, sentenceCounts } from "./home.model";
 
 /** The ids the count sentence jumps to. */
 export const HOME_DEALS_ID = "home-deals";
+export const HOME_LEADS_ID = "home-leads";
 export const HOME_OTHER_ID = "home-other";
 
 /**
@@ -89,13 +90,22 @@ export function CountSentence({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const { deals, others, suggested } = sentenceCounts(data.counts);
+  const { deals, leads, others, suggested } = sentenceCounts(data.counts);
   const parts: ReactNode[] = [];
   if (deals > 0) {
     parts.push(
       <Jump key="deals" to={HOME_DEALS_ID}>
         {plural("home.sentence.deals", deals, {
           count: formatNumber(deals, locale),
+        })}
+      </Jump>,
+    );
+  }
+  if (leads > 0) {
+    parts.push(
+      <Jump key="leads" to={HOME_LEADS_ID}>
+        {plural("home.sentence.leads", leads, {
+          count: formatNumber(leads, locale),
         })}
       </Jump>,
     );

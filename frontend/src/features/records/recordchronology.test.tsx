@@ -412,7 +412,7 @@ describe("useRecordChronology", () => {
     await waitFor(() => expect(result.current.failed).toBe(true));
 
     withProviders(<NoticeOf filter="changes" chronology={result.current} />);
-    expect(screen.getByText(/Some data did not load/)).toBeTruthy();
+    expect(screen.getByText(englishCopy["state.unavailable"])).toBeTruthy();
   });
 });
 

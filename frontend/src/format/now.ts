@@ -57,8 +57,14 @@ export function formatCountdown(
 
 // The two-largest-units rendering of a span, without the expired sentinel: a
 // "no progress for" line has a span, not a deadline. Under an hour it reads
-// minutes and seconds, so a 20-minute span never rounds down to "0 h".
-export function formatSpan(ms: number, t: Translator, locale: Locale): string {
+// minutes and seconds, so a 20-minute span never rounds down to "0 h". With
+// wholeMinutes it reads whole minutes only, for a timer that ticks by the minute.
+export function formatSpan(
+  ms: number,
+  t: Translator,
+  locale: Locale,
+  options?: { wholeMinutes?: true },
+): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
   const totalMinutes = Math.floor(totalSeconds / SECONDS_PER_MINUTE);
   const totalHours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
@@ -74,6 +80,12 @@ export function formatSpan(ms: number, t: Translator, locale: Locale): string {
     return t("countdown.hoursMinutes", {
       hours: formatNumber(totalHours, locale),
       minutes: formatNumber(totalMinutes % MINUTES_PER_HOUR, locale),
+    });
+  }
+  if (options?.wholeMinutes) {
+    // A span under a minute still reads as one minute, never zero.
+    return t("countdown.minutes", {
+      minutes: formatNumber(Math.max(1, totalMinutes), locale),
     });
   }
   return t("countdown.minutesSeconds", {

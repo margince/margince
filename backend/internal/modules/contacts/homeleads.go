@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package contacts
+
+// The open leads Home lists for one reader: the leads they own, and the
+// unassigned leads whose first reply is overdue. Every seat that may
+// take a lead sees those. One statement over the lead table, plus the one that
+// snapshots the mail seats the open-task rule reads.
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
+
+// homeLeadRows bounds the unassigned arm, which is the only one that grows with
+// the team and not with the reader. The owned arm is never cut.
+const homeLeadRows = 500
+
+// HomeLead is one open lead as Home draws it.
+type HomeLead struct {
+	ID      ids.UUID
+	Version int64
+	Name    string
+	Company *string
+	Status  string
+	Score   int
+	OwnerID *ids.UUID
+	// Source is the channel the lead arrived by, Origin the label of its origin.
+	Source    string
+	Origin    *string
+	CreatedAt time.Time
+	HasEmail  bool
+	HasPhone  bool
+	// OwesReply says the lead wrote in and nobody has answered. Deadline and
+	// SLAState are the reply clock, set only then.
+	OwesReply bool
+	Deadline  *time.Time
+	SLAState  *crmcontracts.LeadSlaState
+	// LastInboundAt and LastOutboundAt are the newest message each way.
+	LastInboundAt  *time.Time
+	LastOutboundAt *time.Time
+	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
+	NextTaskSubject *string
+	NextTaskDueAt   *time.Time
+	NextTaskHasTime bool
+	// ContactIDs are the contacts that hold this lead's address.
+	ContactIDs []ids.UUID
+	// Masked names the fields the reader's role withholds, which are blank here.
+	Masked []string
+}
+
+// HomeLeadsTx lists the leads Home shows the reader, under the reader's own
+// row scope and field masks. now is the instant the reply clock is judged at.
+// onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on
+// the SDR team. Only such a seat is offered the unassigned leads.
+func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
+	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
+		return nil, err
+	}
+	ctx = withPinnedSLANow(ctx, now)
+	policy, err := loadLeadSLAPolicy(ctx, tx, config.Bound(ctx))
+	if err != nil {
+		return nil, err
+	}
+	ctx, err = withLeadTaskIdentities(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	args := []any{reader}
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	work, err := leadTaskWorkSQL(ctx, arg)
+	if err != nil {
+		return nil, err
+	}
+	scope, err := auth.ScopeClauseFor(ctx, leadEntity, "", arg)
+	if err != nil {
+		return nil, err
+	}
+	where := "TRUE"
+	if scope != "" {
+		where = "(" + scope + ")"
+	}
+	pool := homeLeadPool{policy: policy, mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
+	query := `SELECT id, version,
+			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
+			status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
+			COALESCE(email, '') <> '', COALESCE(phone, '') <> '',
+			` + leadOwesAReplySQL + `, routed_at, first_response_at,
+			` + homeLeadMailAtSQL("inbound") + `, ` + homeLeadMailAtSQL("outbound") + `,
+			` + leadTaskSummarySQL(work) + `,
+			ARRAY(SELECT ce.contact_id FROM contact_email ce
+			       WHERE ce.email = lead.email AND ce.archived_at IS NULL)
+		FROM lead
+		WHERE ` + where + ` AND ` + pool.where(arg) + `
+		ORDER BY id`
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("read the leads Home lists: %w", err)
+	}
+	defer rows.Close()
+	var out []HomeLead
+	for rows.Next() {
+		l, err := scanHomeLead(rows, policy, now, systemtext.Locale(ctx))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, withholdHomeLeadFields(ctx, tx, out)
+}
+
+// The lead fields a mask names, as the wire spells them.
+const (
+	maskFullName    = "full_name"
+	maskCompany     = "company_name"
+	maskScore       = "score"
+	maskSource      = "source"
+	maskEmail       = "email"
+	maskPhone       = "phone"
+	maskTaskSubject = "next_task_subject"
+)
+
+// homeLeadWithheld blanks what each maskable lead field shows on a Home row.
+var homeLeadWithheld = map[string]func(*HomeLead){
+	maskFullName:    func(l *HomeLead) { l.Name = "" },
+	maskCompany:     func(l *HomeLead) { l.Company = nil },
+	maskScore:       func(l *HomeLead) { l.Score = 0 },
+	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
+	maskEmail:       func(l *HomeLead) { l.HasEmail = false },
+	maskPhone:       func(l *HomeLead) { l.HasPhone = false },
+	maskTaskSubject: func(l *HomeLead) { l.NextTaskSubject = nil },
+}
+
+// withholdHomeLeadFields applies the reader's field masks to the rows, as the
+// other record reads do, and names on each row what it withheld.
+func withholdHomeLeadFields(ctx context.Context, tx pgx.Tx, leads []HomeLead) error {
+	return auth.ApplyFieldMasks(ctx, tx, leadEntity, leads,
+		func(l HomeLead) ids.UUID { return l.ID }, homeLeadWithheld,
+		func(l *HomeLead, names []string) { l.Masked = names }, nil, nil)
+}
+
+// homeLeadPool decides which open leads a reader is offered. $1 is the reader.
+type homeLeadPool struct {
+	policy  leadSLAPolicy
+	mayTake bool
+	// onTeam holds for a reader on the SDR team, scope is the reader's row scope.
+	onTeam, scope string
+}
+
+// where is the open lead the reader owns. It is also the unassigned lead whose
+// reply is overdue, when the reader is on the SDR team and may take it. That arm
+// keeps the oldest homeLeadRows deadlines among the leads the reader may see.
+func (p homeLeadPool) where(arg func(any) int) string {
+	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged')`
+	pool := "FALSE"
+	if p.policy.enabled && p.mayTake {
+		start := "COALESCE(routed_at, created_at)"
+		pool = fmt.Sprintf(`(owner_id IS NULL AND id IN (SELECT id FROM lead WHERE `+open+` AND owner_id IS NULL AND %s
+			AND `+start+` + $%d * interval '1 minute' < $%d AND `+p.scope+` AND `+p.onTeam+` ORDER BY `+start+`, id LIMIT %d))`,
+			leadOwesAReplySQL, arg(p.policy.targetMinutes()), arg(p.policy.asOf), homeLeadRows)
+	}
+	return `(` + open + ` AND (owner_id = $1 OR ` + pool + `))`
+}
+
+// homeLeadMailAtSQL is the newest mail of one direction the reader's audience
+// may see on the lead.
+func homeLeadMailAtSQL(direction string) string {
+	return `(SELECT max(a.occurred_at) FROM activity_link l JOIN activity a ON a.id = l.activity_id
+	   WHERE l.lead_id = lead.id AND a.kind = 'email' AND a.direction = '` + direction + `'
+	     AND a.archived_at IS NULL AND a.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("a") + `)`
+}
+
+func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader textlang.Lang) (HomeLead, error) {
+	var l HomeLead
+	var routedAt, firstResponseAt *time.Time
+	var openTasks int
+	var nextTask []byte
+	var dueAt *time.Time
+	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Status, &l.Score, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
+		&l.HasEmail, &l.HasPhone, &l.OwesReply, &routedAt, &firstResponseAt, &l.LastInboundAt, &l.LastOutboundAt,
+		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs); err != nil {
+		return l, err
+	}
+	if l.OwesReply {
+		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
+	}
+	var task crmcontracts.Lead
+	task.NextTaskDueAt = dueAt
+	if err := nameNextTask(&task, nextTask, reader); err != nil {
+		return l, err
+	}
+	l.NextTaskSubject, l.NextTaskDueAt = task.NextTaskSubject, dueAt
+	l.NextTaskHasTime = task.NextTaskDueHasTime != nil && *task.NextTaskDueHasTime
+	return l, nil
+}

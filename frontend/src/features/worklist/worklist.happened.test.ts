@@ -200,36 +200,30 @@ describe("the reason a row's maker wrote down", () => {
 });
 
 describe("what waiting costs", () => {
-  it("names the contact who keeps waiting", () => {
+  it("keeps the legal deadline and nothing else", () => {
     expect(
-      consequenceLine(row({ consequence: "buyer_waits", contact: SONYA }), t),
-    ).toBe("Sonya Beck keeps waiting for an answer.");
+      consequenceLine(row({ consequence: "legal_deadline_missed" }), t),
+    ).toBe("Legal deadline at risk");
   });
 
-  it("names the deal that drifts, never the contact on it", () => {
+  it.each([
+    "buyer_waits",
+    "promise_breaks",
+    "deal_drifts",
+    "deal_slips_past_close",
+    "meeting_unprepared",
+    "task_slips",
+    "work_blocked",
+    "customer_never_received",
+    "you_believe_it_happened",
+    "mailbox_blind",
+    "data_drifts",
+    "none",
+    "a_newer_consequence",
+  ])("says nothing for %s", (consequence) => {
     expect(
       consequenceLine(
-        row({
-          consequence: "deal_drifts",
-          contact: SONYA,
-          subject: { type: "deal", id: SONYA.id, label: "Depot rollout" },
-        }),
-        t,
-      ),
-    ).toBe("Depot rollout keeps drifting.");
-  });
-
-  it("leaves a task's cost to the task's own explanation", () => {
-    expect(
-      consequenceLine(row({ consequence: "task_slips", contact: SONYA }), t),
-    ).toBeNull();
-  });
-
-  it("says nothing when nothing follows, or when this build has no words", () => {
-    expect(consequenceLine(row({ consequence: "none" }), t)).toBeNull();
-    expect(
-      consequenceLine(
-        Object.assign(row(), { consequence: "a_newer_consequence" }),
+        Object.assign(row({ contact: SONYA }), { consequence }),
         t,
       ),
     ).toBeNull();
@@ -237,51 +231,10 @@ describe("what waiting costs", () => {
 });
 
 describe("what a told row asks", () => {
-  it("names who to answer, and drops the half the event already said", () => {
+  it("drops an ask that only repeats a told event", () => {
     expect(
       todoLine(row({ source: "customer_waiting", contact: SONYA }), t, true),
-    ).toBe("Reply to Sonya Beck.");
-    expect(todoLine(row({ source: "customer_waiting" }), t, true)).toBe(
-      "Reply to the message.",
-    );
-  });
-
-  it("asks to check a calendar's connection for its meetings, not its mail", () => {
-    const calendar = row({
-      source: "capture_health",
-      kind: "sync_failing",
-      cause_label: "anna@example.com",
-      connection: { provider: "gcal", medium: "calendar" },
-    });
-    expect(todoLine(calendar, t, true)).toBe(
-      "Check the connection of anna@example.com so its meetings are captured again.",
-    );
-  });
-
-  it("asks for a calendar's meetings even when its event is untold", () => {
-    const calendar = row({
-      source: "capture_health",
-      kind: "reauth_required",
-      connection: { provider: "gcal", medium: "calendar" },
-    });
-    expect(todoLine(calendar, t, false)).toBe(
-      "A calendar stopped capturing meetings. Reconnect it so its meetings are captured again.",
-    );
-  });
-
-  it("asks to resume a failed history import, not to check the connection", () => {
-    const backfill = row({
-      source: "capture_health",
-      kind: "backfill_failed",
-      cause_label: "anna@example.com",
-      connection: { provider: "gmail", medium: "mailbox" },
-    });
-    expect(todoLine(backfill, t, true)).toBe(
-      "Open anna@example.com in Settings and continue or restart its history import.",
-    );
-  });
-
-  it("names the deal on a deal at risk, never the contact on it", () => {
+    ).toBeNull();
     expect(
       todoLine(
         row({
@@ -292,13 +245,87 @@ describe("what a told row asks", () => {
         t,
         true,
       ),
-    ).toBe("Open Depot rollout and plan the next step.");
+    ).toBeNull();
   });
 
-  it("keeps the whole ask when the event is untold or is an invitation", () => {
-    expect(todoLine(row({ source: "customer_waiting" }), t, false)).toBe(
-      translate("en", "worklist.ask.customer_waiting"),
+  it.each(["mailbox", "calendar"] as const)(
+    "leaves a %s connection's status to its event, and asks when untold",
+    (medium) => {
+      const capture = row({
+        source: "capture_health",
+        kind: "sync_failing",
+        cause_label: "anna@example.com",
+        connection: { provider: "gcal", medium },
+      });
+      expect(todoLine(capture, t, true)).toBeNull();
+      expect(todoLine(capture, t, false)).toBe(
+        translate(
+          "en",
+          medium === "calendar"
+            ? "worklist.ask.capture_health.calendar"
+            : "worklist.ask.capture_health",
+        ),
+      );
+    },
+  );
+
+  it("keeps the recovery step of a failed history import", () => {
+    const backfill = row({
+      source: "capture_health",
+      kind: "backfill_failed",
+      cause_label: "anna@example.com",
+      connection: { provider: "gmail", medium: "mailbox" },
+    });
+    expect(todoLine(backfill, t, true)).toBe(
+      "Resume or restart the mailbox history import for anna@example.com in Settings.",
     );
+    expect(todoLine({ ...backfill, cause_label: undefined }, t, true)).toBe(
+      "Resume or restart the mailbox history import in Settings.",
+    );
+    expect(todoLine(backfill, t, false)).toBe(
+      "The mail history import for anna@example.com failed. Resume or restart the mailbox history import for anna@example.com in Settings.",
+    );
+    expect(todoLine({ ...backfill, cause_label: undefined }, t, false)).toBe(
+      "A mail history import failed. Resume or restart the mailbox history import in Settings.",
+    );
+  });
+
+  it("keeps one address check per bounce, named or not, told or not", () => {
+    const bounce = row({ source: "bounce", contact: SONYA });
+    expect(todoLine(bounce, t, true)).toBe(
+      "Check the address for Sonya Beck before resending.",
+    );
+    expect(todoLine(bounce, t, false)).toBe(
+      "Email bounced. Check the address for Sonya Beck before resending.",
+    );
+    expect(todoLine(row({ source: "bounce" }), t, true)).toBe(
+      "Check the address before resending.",
+    );
+    expect(todoLine(row({ source: "bounce" }), t, false)).toBe(
+      "Email bounced. Check the address before resending.",
+    );
+  });
+
+  it("keeps the provider check of a failed AI run", () => {
+    expect(todoLine(row({ source: "ai_work_health" }), t, true)).toBe(
+      "Check the AI provider in Settings.",
+    );
+  });
+
+  it("says nothing for a failed send whose event is told, and names it when untold", () => {
+    const unsent = row({ source: "undelivered", contact: SONYA });
+    expect(todoLine(unsent, t, true)).toBeNull();
+    expect(todoLine(unsent, t, false)).toBe(
+      translate("en", "worklist.ask.undelivered"),
+    );
+  });
+
+  it("says nothing for a source with no stock ask", () => {
+    expect(todoLine(row({ source: "task" }), t, false)).toBeNull();
+    expect(todoLine(row({ source: "meeting" }), t, true)).toBeNull();
+  });
+
+  it("keeps the whole ask of an invitation, a changed meeting and an unchecked reminder", () => {
     expect(
       todoLine(
         Object.assign(row({ source: "customer_waiting" }), {
@@ -308,6 +335,22 @@ describe("what a told row asks", () => {
         true,
       ),
     ).toBe(translate("en", "worklist.ask.invitation"));
+    expect(
+      todoLine(
+        Object.assign(row({ source: "meeting" }), {
+          email_summary: { calendar_change: { kind: "canceled" } },
+        }),
+        t,
+        true,
+      ),
+    ).toBe("Meeting canceled");
+    expect(
+      todoLine(
+        row({ source: "task", request_check: { state: "text_not_checked" } }),
+        t,
+        false,
+      ),
+    ).toBe(translate("en", "worklist.ask.task_unchecked"));
   });
 
   it("keeps the whole ask for a source with no shorter one", () => {
