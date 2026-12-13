@@ -425,6 +425,9 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "connectors.channel.unavailableReason",
     "connectors.telegramNotPolled",
     "connectors.telegramNeverPolled",
+    "connectors.problem.notConfigured",
+    "connectors.problem.credentialStore",
+    "connectors.problem.retryUnavailable",
 
     // A duplicate case asks whether two contacts are the same human being; an owner is a human too.
     "contactCase.intro",

@@ -4,6 +4,7 @@
 import type { ProviderRowTone } from "../../design-system/providerrow";
 import type { PluralTranslator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { errorClassKey } from "../../lib/connector-status";
 import { valueFor } from "../../lib/labelfor";
 import type { ZaloHealth } from "./connectors.businessapi";
 
@@ -192,10 +193,6 @@ export function businessAccountState(
     return { tone: "warning", label: "connectors.tgbiz.statusPending" };
   if (account.status === "disconnected")
     return { tone: "default", label: "connectors.business.disconnected" };
-  // The words of a Telegram bot whose token was refused, so one problem reads
-  // the same on every row.
-  if (account.status === "reauth_required")
-    return { tone: "warning", label: "connectors.statusReauth" };
   if (
     account.status !== "connected" ||
     account.lastErrorClass ||
@@ -218,6 +215,11 @@ export function businessAccountState(
   };
 }
 
+const TRANSIENT_ERROR_CLASSES: ReadonlySet<string> = new Set([
+  "rate_limited",
+  "unreachable",
+]);
+
 // Each sentence names a fix the row offers. A Telegram Business row's
 // credentials are the bot's, so its token problems point at the bot row.
 // Retry replays only work failed since capture last resumed. It is offered
@@ -231,7 +233,16 @@ function errorExplanation(
     return "connectors.tgbiz.botTokenRefused";
   if (!context.credentialsOnBot && account.lastErrorClass === "forbidden")
     return "connectors.business.permissionHelp";
+  // A refused credential outranks failed work on the wire, so the paused
+  // sentence also warns about failed work the row cannot see.
+  if (!context.credentialsOnBot && account.lastErrorClass === "auth")
+    return paused
+      ? "connectors.business.authErrorPaused"
+      : "connectors.business.authError";
   if (paused) return "connectors.business.processingErrorPaused";
+  // A provider that limits or cannot be reached is retried by itself.
+  if (TRANSIENT_ERROR_CLASSES.has(account.lastErrorClass ?? ""))
+    return errorClassKey(account.lastErrorClass);
   return context.credentialsOnBot
     ? "connectors.tgbiz.processingError"
     : "connectors.business.processingError";

@@ -92,6 +92,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The correction marker fixture compares provider recaps at one explicit record clock in both themes.",
   },
   {
+    file: "features/brief/brief.glance.test.tsx",
+    why: "The brief's prepared-at line says yesterday or a date by the reader's calendar day; the fixture's instants are UTC days, so the reader is pinned to UTC to read the same day on every runner.",
+  },
+  {
     file: "features/companies/companyactivity.test.ts",
     why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
   },
@@ -571,6 +575,10 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/records/historyreversalrow.stories.tsx",
     why: "The story hand-renders a member row and passes the formatter's required zone directly — a story has no installation read to take it from, and a zone read off the runner would draw a different date column on every machine the catalog builds on.",
+  },
+  {
+    file: "components/pageaside.stories.tsx",
+    why: "The story hand-renders a RecordView around the details pane and passes the view's required zone; nothing in it renders a date, so the zone is the shape being satisfied, not a rendering under review.",
   },
   {
     file: "features/records/recordconversations.stories.tsx",

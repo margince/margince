@@ -19,8 +19,8 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
+import { OverviewCard } from "../../design-system/overviewcard";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { formatNumber } from "../../format/format";
@@ -54,9 +54,6 @@ export function DoneForYou({
   completed: () => ReactNode;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const titleId = useId();
   const handled = useHandledForYou();
   const summary = usePendingMarginceChanges();
   const pending = summary.data;
@@ -81,27 +78,31 @@ export function DoneForYou({
     return null;
   }
   const changed = pending?.deals;
+  // The count is said once, by See all.
   return (
-    <section className="brief-section brief-done" aria-labelledby={titleId}>
-      {/* Headed like Needs you, so Home's two lists read as one system. */}
-      <div className="brief-first-head brief-done-band">
-        <Eyebrow as="h2" id={titleId} className="brief-section-label">
-          {t("brief.done.title")}
-        </Eyebrow>
-        {changed !== undefined && changed > 0 && (
-          <span className="t-caption t-num brief-first-count">
-            {plural("brief.done.drawerTitle", changed, {
-              count: formatNumber(changed, locale),
-            })}
-          </span>
-        )}
-        <AppLink
-          className="btn btn-ghost brief-first-queue"
-          href={worklistHistoryHref()}
-        >
+    <OverviewCard
+      className="brief-done"
+      title={t("brief.done.title")}
+      action={
+        <AppLink className="btn btn-link" href={worklistHistoryHref()}>
           {t("brief.done.history")}
         </AppLink>
-      </div>
+      }
+      foot={
+        state === "ready" ? (
+          <AllChanges
+            count={changed ?? groups.length}
+            groups={groups}
+            pending={pending}
+            asOf={handled.data?.as_of}
+            handled={handled}
+            onSettled={settle}
+          />
+        ) : state === "empty" && lastRun ? (
+          <BundleUndo bundles={[]} remember label="" />
+        ) : undefined
+      }
+    >
       {state !== "empty" && (
         <SurfaceState
           state={state}
@@ -123,24 +124,7 @@ export function DoneForYou({
         </SurfaceState>
       )}
       {completed()}
-      {state === "ready" && (
-        <div className="brief-done-foot">
-          <AllChanges
-            count={changed ?? groups.length}
-            groups={groups}
-            pending={pending}
-            asOf={handled.data?.as_of}
-            handled={handled}
-            onSettled={settle}
-          />
-        </div>
-      )}
-      {state === "empty" && lastRun && (
-        <div className="brief-done-foot">
-          <BundleUndo bundles={[]} remember label="" />
-        </div>
-      )}
-    </section>
+    </OverviewCard>
   );
 }
 

@@ -112,13 +112,17 @@ export function ConversationHandlingDialog({
   );
 }
 
-/** The row's line about the account's conversation handling: who gets a new
- *  conversation, or that nothing hands them out. Read only by a reader who may
- *  open the plan, under the key the plan's save refreshes. */
-export function useHandlingFact(
+/** What a row says about the account's conversation handling: who gets a new
+ *  conversation as a quiet fact, or, when nothing hands them out, a reason
+ *  line that says so and names the fix. */
+export type HandlingLine = Readonly<{ fact?: string; gap?: string }>;
+
+/** The account's handling line, read only by a reader who may open the plan,
+ *  under the key the plan's save refreshes. */
+export function useHandlingLine(
   account: string,
   enabled: boolean,
-): string | undefined {
+): HandlingLine {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -135,10 +139,10 @@ export function useHandlingFact(
       : (policy.routing.owners ?? []);
   const live = automation?.status === "enabled";
   const named = useNamedOwnerOptions(owners, enabled && live);
-  if (!plan.data) return undefined;
-  if (!automation) return t("chatplan.factNone");
-  if (!live) return t("chatplan.factPaused");
-  if (!named.roster.data) return undefined;
+  if (!plan.data) return {};
+  if (!automation) return { gap: t("chatplan.gapNone") };
+  if (!live) return { gap: t("chatplan.gapPaused") };
+  if (!named.roster.data) return {};
   const names = owners.map(
     (id) => named.options.find((option) => option.value === id)?.label,
   );
@@ -151,15 +155,26 @@ export function useHandlingFact(
     names.includes(undefined) ||
     owners.some((id) => !readers.has(id))
   )
-    return t("chatplan.factUnavailable");
+    return { fact: t("chatplan.factUnavailable") };
   if (policy.mode === "coordinator")
-    return t("chatplan.factCoordinator", { name });
+    return { fact: t("chatplan.factCoordinator", { name }) };
   if (owners.length > 1) {
-    return plural("chatplan.factRotate", owners.length, {
-      count: formatNumber(owners.length, locale),
-    });
+    return {
+      fact: plural("chatplan.factRotate", owners.length, {
+        count: formatNumber(owners.length, locale),
+      }),
+    };
   }
-  return t("chatplan.factOne", { name });
+  return { fact: t("chatplan.factOne", { name }) };
+}
+
+/** The handling gap belongs on a row that captures; any other row has a
+ *  fault to fix first. */
+export function handlingGap(
+  status: string,
+  handling: HandlingLine,
+): readonly string[] {
+  return status === "connected" && handling.gap ? [handling.gap] : [];
 }
 
 /** A row's facts with its handling line after them, once that is read. A

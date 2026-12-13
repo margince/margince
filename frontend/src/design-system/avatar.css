@@ -57,6 +57,14 @@
      72px chip like a missing picture. */
   font: var(--fontHeadingMedium);
 }
+/* A mark under 20px, fitted to a chip's line: two 12px letters run past its
+   edge, so the monogram drops to the keycap's size in the same bold face. */
+.chip-dense .chip-mark > .avatar,
+.record-chip:not(.record-chip-large) .avatar {
+  font: var(--fontKeycap);
+  font-family: var(--fontFamilyHeading);
+  font-weight: var(--fontWeightBold);
+}
 /* The company's mark on a page mark stays a mark, not a second picture. */
 .avatar-xl > .avatar-badge {
   inline-size: var(--space-6);

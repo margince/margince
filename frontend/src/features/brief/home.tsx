@@ -3,7 +3,6 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import type { components } from "../../api/schema";
-import { FlatPanelHeads } from "../../design-system/panel";
 import { useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { CustomerPaymentsCard } from "./brief.payments";
@@ -108,9 +107,7 @@ export function HomeScreen({
           {idle && (
             <>
               {doneForYou}
-              <FlatPanelHeads value>
-                <CustomerPaymentsCard />
-              </FlatPanelHeads>
+              <CustomerPaymentsCard />
             </>
           )}
         </aside>

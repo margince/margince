@@ -16,6 +16,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -76,6 +77,171 @@ func TestEveryReaderFacingProblemCodeHasClientCopy(t *testing.T) {
 			}
 		}
 	}
+}
+
+// Every code the Messaging accounts surface answers an admin with has catalog
+// copy too. Those handlers build httperr.DetailedError by hand, so the codes
+// are read from every source file of the package, builders included.
+//
+// Field faults from httperr.Validation are left out: faultSentence words every
+// field code in the reader's language, so a missing entry costs precision only.
+func TestEveryMessagingAccountsProblemCodeHasClientCopy(t *testing.T) {
+	t.Parallel()
+	copied := problemCodeCopy(t)
+	files := gatekit.Scope{
+		Roots:   []string{messagingHandlersDir},
+		Subject: func(rel string, _ *ast.File) bool { return path.Dir(rel) == messagingHandlersDir },
+	}.Files(t)
+	defer messagingOutsideAdmin.AssertAllMatched(t)
+	sent, faults := messagingProblemCodes(files, gatekit.PackageStringConstants(t, filepath.FromSlash(messagingHandlersDir)))
+	for _, fault := range faults {
+		t.Error(fault)
+	}
+	for _, anchor := range messagingAnchorCodes {
+		if _, ok := sent[anchor]; !ok {
+			t.Fatalf("read no %q from %s, which answers it today: the walk has gone blind", anchor, messagingHandlersDir)
+		}
+	}
+	for _, code := range sortedKeys(sent) {
+		if _, ok := copied[code]; ok {
+			continue
+		}
+		for _, sender := range sent[code] {
+			if messagingOutsideAdmin.Waived(t, path.Base(sender)) {
+				continue
+			}
+			t.Errorf("%s answers code %q and %s maps no copy to it, so a German or Vietnamese admin gets "+
+				"no reason at all; add the entry and its en, de and vi messages", sender, code, problemCopyOwner)
+		}
+	}
+}
+
+const messagingHandlersDir = "internal/modules/capture"
+
+// messagingOutsideAdmin names the package's files whose codes reach no
+// Messaging accounts screen, each with why.
+var messagingOutsideAdmin = gatekit.Waive(map[string]string{
+	"webhookgate.go":    "answers the provider's webhook delivery, never an admin",
+	"domainrefusal.go":  "asks the mail capture domain question, which its own dialog words",
+	"senderoverride.go": "answers the mail capture sender decision on the Capture screen",
+})
+
+// messagingAnchorCodes are answered today by the bot and WhatsApp setup
+// handlers; a scan that misses one has lost a file.
+var messagingAnchorCodes = []string{"channel_token_rejected", "channel_provider_rejected", "whatsapp_token_rejected"}
+
+// messagingProblemCodes reads the DetailedError codes of every file of the
+// package, each with the files that send it. A builder that takes the code as a
+// parameter is read at each call in the package, whichever file calls it.
+func messagingProblemCodes(files []gatekit.ParsedFile, consts map[string]string) (map[string][]string, []string) {
+	fset := gatekit.SourceFileSet()
+	builders := map[string]int{}
+	for _, parsed := range files {
+		maps.Copy(builders, detailedErrorBuilders(parsed.File))
+	}
+	sent := map[string][]string{}
+	var faults []string
+	for _, parsed := range files {
+		codes, fileFaults := detailedErrorCodes(fset, parsed.File, consts, builders)
+		for _, fault := range fileFaults {
+			faults = append(faults, parsed.Path+": "+fault)
+		}
+		for _, code := range codes {
+			sent[code] = append(sent[code], parsed.Path)
+		}
+	}
+	return sent, faults
+}
+
+// detailedErrorBuilders lists the functions in file that pass one of their
+// parameters as a DetailedError code, with that parameter's index.
+func detailedErrorBuilders(file *ast.File) map[string]int {
+	qualifier, _ := gatekit.ImportedAs(file, httperrPath)
+	builders := map[string]int{}
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Body == nil || qualifier == "" {
+			continue
+		}
+		for _, value := range detailedErrorCodeValues(fn.Body, qualifier) {
+			if at, isParam := parameterIndex(fn, value); isParam {
+				builders[fn.Name.Name] = at
+			}
+		}
+	}
+	return builders
+}
+
+// detailedErrorCodes reads the Code field of each httperr.DetailedError literal
+// in file, and the code argument of each call to a builder. A code it cannot
+// fold to a string is a fault, as it escapes the census.
+func detailedErrorCodes(fset *token.FileSet, file *ast.File, consts map[string]string,
+	builders map[string]int,
+) (codes, faults []string) {
+	read := func(value ast.Expr) {
+		code, readable := gatekit.StringExpr(value, consts, gatekit.FoldStrict)
+		if !readable {
+			faults = append(faults, fmt.Sprintf("line %d: the DetailedError code cannot be read; pass a literal or a package constant",
+				fset.Position(value.Pos()).Line))
+			return
+		}
+		codes = append(codes, code)
+	}
+	if qualifier, _ := gatekit.ImportedAs(file, httperrPath); qualifier != "" {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Body == nil {
+				continue
+			}
+			for _, value := range detailedErrorCodeValues(fn.Body, qualifier) {
+				if _, isParam := parameterIndex(fn, value); !isParam {
+					read(value)
+				}
+			}
+		}
+	}
+	ast.Inspect(file, func(node ast.Node) bool {
+		call, ok := node.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		if name, isIdent := call.Fun.(*ast.Ident); isIdent {
+			if at, isBuilder := builders[name.Name]; isBuilder && at < len(call.Args) {
+				read(call.Args[at])
+			}
+		}
+		return true
+	})
+	return codes, faults
+}
+
+// detailedErrorCodeValues lists the Code values of the DetailedError literals in body.
+func detailedErrorCodeValues(body *ast.BlockStmt, qualifier string) []ast.Expr {
+	var values []ast.Expr
+	ast.Inspect(body, func(node ast.Node) bool {
+		lit, ok := node.(*ast.CompositeLit)
+		if !ok {
+			return true
+		}
+		selector, ok := lit.Type.(*ast.SelectorExpr)
+		if !ok || selector.Sel.Name != "DetailedError" {
+			return true
+		}
+		if pkg, isIdent := selector.X.(*ast.Ident); !isIdent || pkg.Name != qualifier {
+			return true
+		}
+		for _, element := range lit.Elts {
+			field, isField := element.(*ast.KeyValueExpr)
+			if !isField {
+				continue
+			}
+			if key, isKey := field.Key.(*ast.Ident); isKey && key.Name == "Code" {
+				values = append(values, field.Value)
+			}
+		}
+		return true
+	})
+	return values
 }
 
 // sentProblemCodes reads the code of every call to the builder in the module,
@@ -205,8 +371,22 @@ func problemCodeCopy(t *testing.T) map[string]string {
 	if err != nil {
 		t.Fatalf("%s: %v", problemCopyOwner, err)
 	}
+	refusals := chatRefusalBlock.FindStringSubmatch(source)
+	if refusals == nil {
+		t.Fatalf("%s: no CHAT_CREDENTIAL_REFUSALS map in the shape this gate reads", problemCopyOwner)
+	}
+	for _, entry := range chatRefusalEntry.FindAllStringSubmatch(gatekit.TSWithoutComments(refusals[1]), -1) {
+		copied[entry[1]] = "connectors.business.refused." + entry[2]
+	}
 	return copied
 }
+
+// chatRefusalBlock is the body of the chat credential refusal map, whose
+// entries PROBLEM_CODE_COPY spreads in under connectors.business.refused.
+var (
+	chatRefusalBlock = regexp.MustCompile(`(?s)const CHAT_CREDENTIAL_REFUSALS: [^=]*= \{(.*?)\};`)
+	chatRefusalEntry = regexp.MustCompile(`([a-z_]+): "([A-Za-z]+)"`)
+)
 
 // parseProblemCodeCopy reads PROBLEM_CODE_COPY with comments removed, so a line
 // that only mentions an entry cannot stand in for one. Every tuple bracket must

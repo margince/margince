@@ -17,6 +17,7 @@ import {
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { Field } from "../../design-system/field";
 import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,
@@ -379,18 +380,26 @@ function ServiceConfirmation({
       }}
     >
       {!disconnecting && (
-        <Select
-          aria-label={t("messenger.serviceLabel")}
-          value={provider ?? ""}
-          options={[
-            { value: "", label: t("messenger.pickService"), disabled: true },
-            ...PROVIDER_OPTIONS,
-          ]}
-          onChange={(value) => {
-            const next = providerOf(value);
-            if (next) onChoose(next);
-          }}
-        />
+        <Field label={t("messenger.serviceLabel")}>
+          {(control) => (
+            <Select
+              {...control}
+              value={provider ?? ""}
+              options={[
+                {
+                  value: "",
+                  label: t("messenger.pickService"),
+                  disabled: true,
+                },
+                ...PROVIDER_OPTIONS,
+              ]}
+              onChange={(value) => {
+                const next = providerOf(value);
+                if (next) onChoose(next);
+              }}
+            />
+          )}
+        </Field>
       )}
       {!disconnecting && provider === "slack" && (
         <SlackDistributionChoice value={distribution} onChange={onPlan} />
@@ -446,34 +455,38 @@ function SlackDistributionChoice({
   return (
     <>
       <p>{t("messenger.slackPlan")}</p>
-      <Select
-        aria-label={t("channelProfile.distribution")}
-        value={value ?? ""}
-        options={[
-          {
-            value: "",
-            label: t("messenger.chooseSlackPlan"),
-            disabled: true,
-          },
-          { value: "internal", label: t("channelProfile.internal") },
-          {
-            value: "marketplace",
-            label: t("channelProfile.marketplace"),
-          },
-          {
-            value: "non_marketplace",
-            label: t("channelProfile.nonMarketplace"),
-          },
-        ]}
-        onChange={(value) => {
-          if (
-            value === "internal" ||
-            value === "marketplace" ||
-            value === "non_marketplace"
-          )
-            onChange(value);
-        }}
-      />
+      <Field label={t("channelProfile.distribution")}>
+        {(control) => (
+          <Select
+            {...control}
+            value={value ?? ""}
+            options={[
+              {
+                value: "",
+                label: t("messenger.chooseSlackPlan"),
+                disabled: true,
+              },
+              { value: "internal", label: t("channelProfile.internal") },
+              {
+                value: "marketplace",
+                label: t("channelProfile.marketplace"),
+              },
+              {
+                value: "non_marketplace",
+                label: t("channelProfile.nonMarketplace"),
+              },
+            ]}
+            onChange={(value) => {
+              if (
+                value === "internal" ||
+                value === "marketplace" ||
+                value === "non_marketplace"
+              )
+                onChange(value);
+            }}
+          />
+        )}
+      </Field>
     </>
   );
 }

@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
+import { ActionRow } from "../../design-system/actionrow";
 import { Button, Textarea } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
@@ -170,14 +171,24 @@ export function MessengerComposer({
         </Button>
       </div>
       {refusal && <p>{refusal}</p>}
-      <small>{t("messenger.sendingAs", { name: context.sender.name })}</small>
+      <p className="t-caption">
+        {t("messenger.sendingAs", { name: context.sender.name })}
+      </p>
       {error && (
-        <Callout tone="warning" title={t("messenger.sendProblem")}>
+        <Callout
+          tone="danger"
+          kind="outcome"
+          title={t("messenger.sendProblem")}
+        >
           {problemMessageOf(error, t)}
         </Callout>
       )}
       {result?.state === "failed" && (
-        <p role="status">{t(deliveryFailure(result.failure_code))}</p>
+        <Callout
+          tone="danger"
+          kind="outcome"
+          title={t(deliveryFailure(result.failure_code))}
+        />
       )}
       {cooling && draft.retryAt && (
         <p role="status">
@@ -187,36 +198,40 @@ export function MessengerComposer({
         </p>
       )}
       {review.request && !busy && (
-        <div role="status">
+        <div role="status" className="form-stack">
           <p>{t("messenger.checkDelivery")}</p>
-          <Button
-            onClick={() => {
-              if (!draft.request) {
-                void client.invalidateQueries({
-                  queryKey: [
-                    "messenger-context",
-                    scope,
-                    context.conversation.id,
-                  ],
-                });
-                return;
+          <ActionRow>
+            <Button
+              onClick={() => {
+                if (!draft.request) {
+                  void client.invalidateQueries({
+                    queryKey: [
+                      "messenger-context",
+                      scope,
+                      context.conversation.id,
+                    ],
+                  });
+                  return;
+                }
+                if (draft.request)
+                  receipt.mutate(
+                    { scope, request: draft.request, draftKey },
+                    { onSuccess: accept },
+                  );
+              }}
+            >
+              {t("messenger.checkReceipt")}
+            </Button>
+            <Button
+              disabled={review.pending}
+              reason={
+                review.pending ? t("messenger.deliveryPending") : undefined
               }
-              if (draft.request)
-                receipt.mutate(
-                  { scope, request: draft.request, draftKey },
-                  { onSuccess: accept },
-                );
-            }}
-          >
-            {t("messenger.checkReceipt")}
-          </Button>
-          <Button
-            disabled={review.pending}
-            reason={review.pending ? t("messenger.deliveryPending") : undefined}
-            onClick={() => Editing(true)}
-          >
-            {t("messenger.editDraft")}
-          </Button>
+              onClick={() => Editing(true)}
+            >
+              {t("messenger.editDraft")}
+            </Button>
+          </ActionRow>
         </div>
       )}
       {result?.state === "accepted" && (

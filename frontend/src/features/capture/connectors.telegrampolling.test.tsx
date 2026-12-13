@@ -45,10 +45,10 @@ describe("a Telegram bot that stopped polling", () => {
     render(<TelegramChannelPanel />);
 
     const row = await screen.findByTestId("telegram-connection");
-    expect(within(row).getByText(/Last polled/)).toBeVisible();
+    expect(within(row).getByText(/Last checked for messages/)).toBeVisible();
     expect(within(row).getByText(/Last update/)).toBeVisible();
     expect(
-      within(row).queryByText(englishCopy["connectors.telegramNotPolling"]),
+      within(row).queryByText(englishCopy["connectors.business.attention"]),
     ).toBeNull();
   });
 
@@ -63,10 +63,10 @@ describe("a Telegram bot that stopped polling", () => {
 
     const row = await screen.findByTestId("telegram-connection");
     expect(
-      within(row).getByText(englishCopy["connectors.telegramNotPolling"]),
+      within(row).getByText(englishCopy["connectors.business.attention"]),
     ).toBeVisible();
     expect(
-      within(row).getByText(/has not polled this bot since/),
+      within(row).getByText(/has not read this bot’s messages since/),
     ).toBeVisible();
   });
 
@@ -101,7 +101,7 @@ describe("a Telegram bot that stopped polling", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      await within(dialog).findByText(/has not polled this bot since/),
+      await within(dialog).findByText(/has not read this bot’s messages since/),
     ).toBeVisible();
   });
 

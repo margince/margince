@@ -3,7 +3,7 @@
 
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
+import { Button, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { NoteMarkdown } from "../../design-system/markdown";
 import { QueryStates } from "../../design-system/querystates";
@@ -200,7 +200,9 @@ function MessengerThread({
                 {t("messenger.loadEarlier")}
               </Button>
             )}
-            {messages.length === 0 && <p>{t("messenger.empty")}</p>}
+            {messages.length === 0 && (
+              <EmptyState>{t("messenger.empty")}</EmptyState>
+            )}
             {messages.map((message) => (
               <MessengerMessageRow
                 key={message.id}
@@ -295,16 +297,19 @@ function MessengerMessageRow({
         />
       </div>
       {message.content_incomplete && !message.deleted && (
-        <small>{t("messenger.incompleteContent")}</small>
+        <p className="t-caption">{t("messenger.incompleteContent")}</p>
       )}
       {message.source_url && /^https:\/\//.test(message.source_url) && (
         <AppLink href={message.source_url}>{t("messenger.openSource")}</AppLink>
       )}
-      {message.edited && <small>{t("messenger.edited")}</small>}
+      {message.edited && <p className="t-caption">{t("messenger.edited")}</p>}
       {(conversation.supports_threads ?? conversation.kind === "channel") &&
         !root &&
         !message.deleted && (
-          <Button onClick={() => onRoot(message.root_id || message.id)}>
+          <Button
+            variant="link"
+            onClick={() => onRoot(message.root_id || message.id)}
+          >
             {message.reply_count
               ? plural("messenger.replyCount", message.reply_count)
               : t("messenger.reply")}

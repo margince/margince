@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package channels
+
+import (
+	"context"
+	"net/http"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
+
+	"github.com/margince/margince/backend/internal/compose"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+// discardTelegramWork files one Telegram message job for the bot, or for one
+// of its linked accounts, and lets it run out of attempts.
+func discardTelegramWork(t *testing.T, c *telegramEnv, runner *jobs.Runner, source, businessLink string) {
+	t.Helper()
+	retainedChatJob(t, c, runner, source, func(raw ids.UUID) river.JobArgs {
+		return compose.TelegramIngestArgs{ConnectionID: c.conn.ID.String(), BotID: "77", RawCaptureID: raw.String(), BusinessLinkID: businessLink}
+	})
+	if _, err := c.Owner.Exec(context.Background(), `UPDATE river_job SET state='discarded', attempt=max_attempts, finalized_at=now()
+ WHERE kind='telegram_ingest' AND state<>'discarded'`); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// messagingHealth reads System health as the admin, by finding code.
+func messagingHealth(t *testing.T, c *telegramEnv) map[string]int {
+	t.Helper()
+	var report crmcontracts.SystemHealth
+	if status := c.Call(t, http.MethodGet, "/v1/admin/system-health", nil, nil, &report); status != http.StatusOK {
+		t.Fatalf("system health = %d", status)
+	}
+	counts := map[string]int{}
+	for _, f := range report.Findings {
+		if f.Count != nil {
+			counts[f.Code] = *f.Count
+		}
+	}
+	return counts
+}
+
+func botFailedEvents(t *testing.T, c *telegramEnv) *bool {
+	t.Helper()
+	var listed crmcontracts.ChannelConnectionListResponse
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections", nil, nil, &listed); status != http.StatusOK {
+		t.Fatalf("list = %d", status)
+	}
+	for _, conn := range listed.Data {
+		if conn.Id.String() == c.conn.ID.String() {
+			return conn.FailedEvents
+		}
+	}
+	t.Fatal("the bot is missing from the list")
+	return nil
+}
+
+// A bot's row and System health flag the messages the bot itself failed to
+// file; a linked account's failed messages count on that account alone.
+func TestABotIsFlaggedForItsOwnFailedMessagesAndNotForItsLinkedAccounts(t *testing.T) {
+	t.Parallel()
+	c := setupTelegramConnected(t)
+	runner, _ := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	c.link(t, 882001, "health-linked", "connected")
+	linked, _ := c.businessRow(t, "882001")
+
+	discardTelegramWork(t, c, runner, "linked-failed", linked.id)
+	if failed := botFailedEvents(t, c); failed == nil || *failed {
+		t.Fatalf("failedEvents = %v after a linked account's failure, want false", failed)
+	}
+	if counts := messagingHealth(t, c); counts["messaging_filing_failed"] != 1 {
+		t.Fatalf("filing_failed = %d, want the linked account alone", counts["messaging_filing_failed"])
+	}
+
+	discardTelegramWork(t, c, runner, "bot-failed", "")
+	if failed := botFailedEvents(t, c); failed == nil || !*failed {
+		t.Fatalf("failedEvents = %v after the bot's own failure, want true", failed)
+	}
+	if counts := messagingHealth(t, c); counts["messaging_filing_failed"] != 2 {
+		t.Fatalf("filing_failed = %d, want the linked account and the bot", counts["messaging_filing_failed"])
+	}
+}
+
+// System health counts an account under the cause its row shows.
+func TestSystemHealthCountsEachMessagingAccountUnderTheCauseItsRowShows(t *testing.T) {
+	t.Parallel()
+	c := setupTelegramConnected(t)
+	runner, _ := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	c.link(t, 882101, "health-pending", "pending_approval")
+	c.link(t, 882102, "health-refused", "connected")
+	c.link(t, 882103, "health-limited", "connected")
+	refused, _ := c.businessRow(t, "882102")
+	limited, _ := c.businessRow(t, "882103")
+	if _, err := c.Owner.Exec(context.Background(), `INSERT INTO capture_sync_state (connection_id, refused_deliveries, refused_since)
+ SELECT seat_id, 2, now() FROM channel_connection WHERE id=$1`, refused.id); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.WithTx(c.adminCtx(t), c.Pool, func(tx pgx.Tx) error {
+		return capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(limited.id), connector.ErrUnreachable)
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	counts := messagingHealth(t, c)
+	if counts["messaging_awaiting_approval"] != 1 || counts["messaging_deliveries_refused"] != 1 || counts["messaging_filing_failed"] != 0 {
+		t.Fatalf("counts = %v; want one awaiting approval, one refusing deliveries, and a provider still retried counted nowhere", counts)
+	}
+	if limitedClass(t, c, limited.id) != "unreachable" {
+		t.Fatal("an account whose provider is still retried does not say so")
+	}
+
+	discardTelegramWork(t, c, runner, "limited-failed", limited.id)
+	if counts = messagingHealth(t, c); counts["messaging_filing_failed"] != 1 {
+		t.Fatalf("filing_failed = %d once the retries ran out, want 1", counts["messaging_filing_failed"])
+	}
+	if got := limitedClass(t, c, limited.id); got != "retained_events" {
+		t.Fatalf("the row reads %q once the retries ran out, want the failed work Retry replays", got)
+	}
+
+	// Pausing keeps the epoch, so the work still matches, but Retry is closed to it.
+	if _, err := c.Owner.Exec(context.Background(), `UPDATE channel_connection SET capture_enabled=false WHERE id=$1`, limited.id); err != nil {
+		t.Fatal(err)
+	}
+	if counts = messagingHealth(t, c); counts["messaging_filing_failed"] != 0 {
+		t.Fatalf("filing_failed = %d for a paused account, want none: Retry is not offered there", counts["messaging_filing_failed"])
+	}
+}
+
+func limitedClass(t *testing.T, c *telegramEnv, id string) string {
+	t.Helper()
+	var listed crmcontracts.TelegramBusinessConnectionListResponse
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/telegram-business", nil, nil, &listed); status != http.StatusOK {
+		t.Fatalf("list = %d", status)
+	}
+	for _, account := range listed.Data {
+		if account.Id.String() == id && account.LastErrorClass != nil {
+			return *account.LastErrorClass
+		}
+	}
+	return ""
+}

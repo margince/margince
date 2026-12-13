@@ -11997,6 +11997,7 @@ export interface paths {
          * @description Admin only. Retries retained discarded ingest jobs for this account and rearms eligible unsent author questions.
          *     A Telegram Business retry is scoped to the selected account. Retrying its parent bot also covers its active approved business links.
          *     Does not fetch history from the provider or recreate erased originals.
+         *     Each call queues at most 100 failed jobs. The answer counts them, so call again while it reports 100.
          */
         post: operations["retryChatConnectionEvents"];
         delete?: never;
@@ -36108,6 +36109,8 @@ export interface components {
             readonly lastUpdateAt?: string | null;
             /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider. */
             readonly pollingStopped?: boolean;
+            /** @description Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider. Absent from every answer but `listChannelConnections`. */
+            readonly failedEvents?: boolean;
             /**
              * Format: uuid
              * @description The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
@@ -37894,7 +37897,7 @@ export interface components {
          *     raises is placed in one of them.
          * @enum {string}
          */
-        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "meeting_booking" | "capture" | "coach" | "system" | "project_health";
+        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "customer_chat" | "meeting_booking" | "capture" | "coach" | "system" | "project_health";
         /**
          * @description Where a class of notification reaches its reader.
          *
@@ -57784,10 +57787,10 @@ export interface components {
         };
         HealthAction: {
             /**
-             * @description Where the finding is acted on. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
+             * @description Where the finding is acted on. `messaging_accounts` is the Integrations part that lists the messaging accounts. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
              * @enum {string}
              */
-            destination: "diagnostics" | "connections" | "models" | "search" | "updates" | "configuration" | "regional" | "legal_entities" | "company_profile" | "disclosures";
+            destination: "diagnostics" | "connections" | "models" | "search" | "updates" | "configuration" | "regional" | "legal_entities" | "company_profile" | "disclosures" | "messaging_accounts";
             available: boolean;
             reason?: string;
         };

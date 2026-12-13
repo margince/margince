@@ -105,7 +105,7 @@ describe("the workspace bot rows", () => {
     await openActions(user, "acme_support_bot");
     await user.click(await menuItem("Disconnect"));
     const dialog = await screen.findByRole("dialog", {
-      name: englishCopy["connectors.telegramDisconnectTitle"],
+      name: "Disconnect @acme_support_bot?",
     });
     expect(dialog).toBeVisible();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -381,7 +381,7 @@ describe("the workspace bot rows", () => {
     expect(within(row).getByText(/acme_new_bot/)).toBeVisible();
     expect(within(row).queryByText(/acme_sales_bot/)).toBeNull();
     // The old bot's polling times are not the new bot's.
-    expect(within(row).queryByText(/Last polled/)).toBeNull();
+    expect(within(row).queryByText(/Last checked for messages/)).toBeNull();
     expect(within(row).queryByText(/Last update/)).toBeNull();
   });
 
@@ -600,6 +600,38 @@ describe("a stopped Telegram bot", () => {
       screen.queryByRole("button", {
         name: englishCopy["connectors.telegramSetup.check"],
       }),
+    ).toBeNull();
+  });
+
+  it("says a Dispact bot's token was refused, and how to replace it", async () => {
+    stubApi({
+      channels: [{ ...bot, provider: "dispact", status: "reauth_required" }],
+      me: botManager,
+    });
+    render(<DispactRows />);
+
+    const row = await screen.findByTestId("dispact-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.botTokenReason"]),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(englishCopy["connectors.business.attention"]),
+    ).toBeVisible();
+  });
+
+  it("says a polling bot could not file what it received", async () => {
+    stubApi({ channels: [{ ...bot, failedEvents: true }], me: botManager });
+    render(<TelegramChannelPanel />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.telegramFailedEvents"]),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(englishCopy["connectors.business.attention"]),
+    ).toBeVisible();
+    expect(
+      within(row).queryByText(englishCopy["connectors.statusConnected"]),
     ).toBeNull();
   });
 

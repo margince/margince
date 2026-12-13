@@ -71,7 +71,13 @@ function menuVerbs() {
 describe("an account's reason line and status", () => {
   it("offers the test hint and waits for a first message before one arrived", async () => {
     mount("whatsapp", { accounts: [number] });
-    expect(await rowReason()).toBe(en["connectors.business.testSetup"]);
+    // The handling line follows once the plan is read, so wait for it.
+    await waitFor(async () =>
+      expect(await rowReasonLines()).toEqual([
+        en["connectors.business.testSetup"],
+        en["chatplan.gapNone"],
+      ]),
+    );
     expect(badge(en["connectors.business.awaiting"])).not.toHaveClass(
       "badge-success",
     );

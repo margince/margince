@@ -7822,6 +7822,8 @@ export const en = {
   // never model-written, so it cannot say what the rows contradict.
   "brief.updating": "Updating…",
   "brief.briefedAt": "Prepared by Margince at {time}",
+  "brief.briefedYesterday": "Prepared by Margince yesterday at {time}",
+  "brief.briefedOn": "Prepared by Margince on {date} at {time}",
   "brief.task.reply": "Reply to {name}: {subject}",
   // What the ORDER could not weigh, as against what scored low. A fragment
   // like the source lines it sits with, and it names no cause: the run says
@@ -8071,23 +8073,6 @@ export const en = {
   "brief.glance.night": "Working late, {name}",
   "brief.glance.nightAnon": "Working late",
   "brief.glance.introWeekly": "Review results and plan your next steps.",
-  "brief.agenda.summary": "{agenda}",
-  "brief.agenda.customer_waiting_one": "{count} customer request",
-  "brief.agenda.customer_waiting_other": "{count} customer requests",
-  "brief.agenda.leads_one": "{count} lead",
-  "brief.agenda.leads_other": "{count} leads",
-  "brief.agenda.deals_at_risk_one": "{count} deal needing attention",
-  "brief.agenda.deals_at_risk_other": "{count} deals needing attention",
-  "brief.agenda.meetings_one": "{count} meeting",
-  "brief.agenda.meetings_other": "{count} meetings",
-  "brief.agenda.tasks_one": "{count} task",
-  "brief.agenda.tasks_other": "{count} tasks",
-  "brief.agenda.decisions_one": "{count} decision",
-  "brief.agenda.decisions_other": "{count} decisions",
-  "brief.agenda.relationships_one": "{count} quiet relationship",
-  "brief.agenda.relationships_other": "{count} quiet relationships",
-  "brief.agenda.system_one": "{count} system issue",
-  "brief.agenda.system_other": "{count} system issues",
   "worklist.source.failed_approval": "Approved but not run",
   "worklist.effectFailure.approval_lapsed":
     "Approval expired before execution. Nothing changed. Request a new proposal to try again.",
@@ -14108,13 +14093,18 @@ export const en = {
   "connectors.business.setup": "Setup guide",
   "connectors.business.webhookUrl": "Webhook URL",
   "connectors.business.publicUrlMissing":
-    "Ask your operator to configure the public API address before subscribing the webhook.",
+    "Ask your system operator to configure a public https API address before subscribing the webhook.",
   "connectors.business.metaTitle": "Finish WhatsApp setup in Meta",
   "connectors.business.metaOpen": "Open the webhook settings in Meta",
   "connectors.business.metaDashboard": "Open Meta App Dashboard",
   "connectors.business.metaWebhookGuide": "Meta’s webhook guide",
   "connectors.business.metaNavigate":
-    "Select the app for this WhatsApp number. Open Use cases, Customize, then Step 2. Production setup, and find Configure Webhooks. In the older layout, open WhatsApp, then Configuration, then Webhook. With Meta’s test number, a message from any phone reaches Margince. A reply reaches only the phones on the test number’s recipient list. A number of your own needs the app published in Meta first.",
+    "Select the app for this WhatsApp number. Open Use cases, Customize, then Step 2. Production setup, and find Configure Webhooks. In the older layout, open WhatsApp, then Configuration, then Webhook.",
+  "connectors.business.metaPublish": "Publish the app",
+  "connectors.business.metaPublishHelp":
+    "A number of your own receives messages only once the app is Live in Meta. Meta’s test number works before that: a message from any phone reaches Margince, and a reply reaches only the phones on its recipient list.",
+  "connectors.business.metaStepsLabel": "Steps in Meta",
+  "connectors.business.zaloStepsLabel": "Steps in Zalo",
   "connectors.business.metaPaste": "Paste these two values into Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Copy callback URL",
@@ -14152,7 +14142,7 @@ export const en = {
     "Send a customer test message, reply in the provider app, and check that both appear once on the correct contact in History.",
   "connectors.business.historyLimit":
     "Capture starts after setup. Old chats are not imported. A quiet account does not prove that capture is healthy.",
-  "connectors.business.showVerifyToken": "Show verification token",
+  "connectors.business.showVerifyToken": "Show verify token",
   "connectors.business.replaceCredentials": "Replace credentials",
   "connectors.business.replaceHelpWhatsApp":
     "Enter new credentials for the same account. Margince checks them with Meta first and saves nothing Meta refuses. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
@@ -14162,7 +14152,7 @@ export const en = {
   "connectors.business.receiving": "Capturing",
   "connectors.business.captureOff": "Paused",
   "connectors.business.captureOffReason":
-    "While capture is off, new messages stay in the messaging app. History stays available.",
+    "While the account is paused, new messages stay in the messaging app. History stays available.",
   "connectors.business.disconnected": "Disconnected",
   "connectors.business.attention": "Needs attention",
   "connectors.business.permissionHelp":
@@ -14239,7 +14229,7 @@ export const en = {
   "connectors.whatsapp.signupDenied":
     "The Meta login was canceled. Nothing was connected.",
   "connectors.whatsapp.signupFailed":
-    "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, whoever runs Margince finds the cause in the server log.",
+    "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, ask your system operator to find the cause in the server log.",
   "connectors.whatsapp.signupNoCode":
     "Meta returned before the signup was finished. Nothing was connected. Start Connect with Meta again and finish every step in Meta’s window.",
   "connectors.whatsapp.signupNoAccess":
@@ -14357,7 +14347,7 @@ export const en = {
   "connectors.zalo.renewal.rateLimited":
     "Zalo asked Margince to wait before the next token renewal. Margince tries again every half hour.",
   "connectors.zalo.renewal.renewalFailed":
-    "The last token renewal failed before Zalo renewed the tokens, so they still work. Margince tries again every half hour. If this stays, ask whoever runs Margince to check the server log.",
+    "The last token renewal failed before Zalo renewed the tokens, so they still work. Margince tries again every half hour. If this stays, ask your system operator to check the server log.",
   "connectors.zalo.heldBatches_one":
     "{count} batch of colleague forwards waits for the colleague to name the customer.",
   "connectors.zalo.heldBatches_other":
@@ -14374,6 +14364,7 @@ export const en = {
   "connectors.zalo.check.freshHelp":
     "They were renewed minutes ago, so Margince checked them without renewing them again.",
   "connectors.zalo.check.account": "Official Account: {name}",
+  "connectors.zalo.check.label": "What Zalo confirmed",
   "connectors.zalo.check.accountHelp":
     "The tokens Margince holds open this account.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
@@ -14394,11 +14385,11 @@ export const en = {
   "connectors.channel.businessLocked": "Set up the Telegram bot first.",
   "connectors.channel.businessGroup": "Telegram Business accounts",
   "connectors.channel.whatsappIntro":
-    "Messages to a company WhatsApp number appear in History. Replies stay in WhatsApp.",
+    "Messages to a company WhatsApp number appear in History. The team replies from Margince or in WhatsApp.",
   "connectors.channel.whatsappNumber": "WhatsApp number",
   "connectors.channel.whatsappFact": "Connect the number customers write to.",
   "connectors.channel.zaloIntro":
-    "Messages to the company’s Official Account appear in History. Replies stay in Zalo.",
+    "Messages to the company’s Official Account appear in History. The team replies from Margince or in Zalo.",
   "connectors.channel.zaloName": "Official Account",
   "connectors.channel.zaloFact":
     "Connect the Official Account customers write to.",
@@ -14416,7 +14407,6 @@ export const en = {
     "Messages to the bot are recorded for this entity, and replies through it go out for it. Messages already filed keep their entity.",
   "connectors.botEntitySaved": "{name} now speaks for {entity}",
   "connectors.telegramEditToken": "Replace token",
-  "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":
     "This deletes the stored token and stops polling the bot. Capture and sending stop immediately; captured records stay in the CRM.",
   "connectors.telegramDisconnectUnlinks":
@@ -14435,37 +14425,89 @@ export const en = {
   "connectors.telegramRivalReason":
     "Another program reads this bot’s messages, so Telegram refuses Margince. It can be a second install, a test server or a script with the same token. Stop it, then use Replace token.",
   "connectors.telegramTokenReason":
-    "Telegram refused the token. Create a new one in BotFather with /token, then use Replace token.",
-  "connectors.telegramNotPolling": "Not polling",
+    "Telegram refused the token. In BotFather, get it again with /token or make a new one with /revoke, then use Replace token.",
+  "connectors.problem.notConfigured":
+    "This installation does not serve messaging accounts. Ask your system operator to set them up.",
+  "connectors.problem.credentialStore":
+    "This installation has nowhere to keep the token safely, so it cannot be saved or removed. Ask your system operator to set up the credential store.",
+  "connectors.problem.providerRejected":
+    "The messaging provider refused this request, and nothing was changed. For a Telegram bot, check in BotFather that the bot was not restricted or deleted.",
+  "connectors.problem.retryUnavailable":
+    "Failed messages cannot be retried here, because background work is not set up. Ask your system operator.",
+  "connectors.problem.tokenRejected":
+    "This token was rejected. Check that you copied all of it and that it was not revoked. For a Telegram bot, BotFather shows the current token with /token.",
+  "connectors.problem.botAlreadyConnected":
+    "Another bot is already connected. Disconnect it first, or use Replace token on it to switch it to this bot.",
+  "connectors.problem.signupExpired":
+    "No WhatsApp signup is waiting in this browser. A signup ends after ten minutes, or once a number is connected. Choose Connect with Meta again.",
+  "connectors.problem.zaloDomainSettings":
+    "This installation stores no settings, so it cannot serve the Zalo domain file. Ask your system operator.",
+  "connectors.problem.zaloDomainFile":
+    "The Zalo domain file cannot be read right now. Try again in a minute.",
+  "connectors.botTokenReason":
+    "The service refused this connection’s token: it is wrong, expired or revoked. Create a new token in the service, then use Replace token.",
+  "connectors.telegramFailedEvents":
+    "Some messages this bot received could not be filed. Choose Retry failed events to file them again.",
+  "connectors.business.authError":
+    "The provider refused the saved credentials. Choose Replace credentials and enter current ones, then Retry failed events.",
+  "connectors.business.authErrorPaused":
+    "The provider refused the saved credentials. Choose Replace credentials and enter current ones. Chat work that failed before capture was paused cannot be filed again.",
+  "deliveryReason.channelNotConnected":
+    "This messaging account is not connected, so the reply could not go out. An admin reconnects it in Settings under Integrations, then you send the reply again.",
+  "deliveryReason.channelNotReader":
+    "You no longer read this messaging account, or its replies were turned off. Ask an admin, then write the reply again.",
+  "deliveryReason.channelSenderInactive":
+    "The sender’s account may no longer send messages. An admin can restore it.",
+  "deliveryReason.channelRetries":
+    "The messaging provider did not take the reply after several tries. Check the account in Settings under Integrations, then send the reply again.",
+  "health.code.messaging_token_refused":
+    "Messaging accounts whose credentials the provider refused",
+  "health.code.messaging_stopped":
+    "Messaging accounts that stopped receiving messages",
+  "health.code.messaging_deliveries_refused":
+    "Messaging accounts whose deliveries fail the signature check",
+  "health.code.messaging_filing_failed":
+    "Messaging accounts with unfiled messages",
+  "health.code.messaging_awaiting_approval":
+    "Messaging accounts waiting for an admin’s approval",
+  "health.code.messaging_polling_stopped":
+    "Telegram bots that stopped checking for messages",
+  "health.recovery.messaging":
+    "Open Messaging accounts under Settings → Integrations. The account’s row names the cause and its fix.",
+  "health.openMessagingAccounts": "Open Messaging accounts",
+  "health.effect.messaging":
+    "Customer messages on these accounts may be missing from the CRM until an admin fixes the account.",
+  "health.messagingNext":
+    "An admin fixes this on the account’s row under Messaging accounts.",
+  "health.messagingFilingNext":
+    "On the account’s row under Messaging accounts, choose Retry failed events.",
   "connectors.telegramNotPolled":
-    "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Ask your system operator to check the worker.",
+    "Margince has not read this bot’s messages since {date}. They wait at Telegram until it reads again. Ask your system operator to check that Margince’s background worker runs.",
   "connectors.telegramFirstPoll":
-    "Margince has not polled this bot yet. Its first poll usually comes within a few seconds.",
+    "Margince has not read this bot’s messages yet. It usually starts within a few seconds.",
   "connectors.telegramNeverPolled":
-    "Margince has not polled this bot yet. Messages stay with Telegram until it does. Ask your system operator to check the worker.",
-  "connectors.telegramLastPolled": "Last polled {date}",
+    "Margince has not read this bot’s messages yet. They wait at Telegram until it does. Ask your system operator to check that Margince’s background worker runs.",
+  "connectors.telegramLastPolled": "Last checked for messages {date}",
   "connectors.telegramLastUpdate": "Last update {date}",
   "connectors.telegramSetup.check": "Check setup",
-  "connectors.telegramSetup.title": "Check setup of @{username}",
   "connectors.telegramSetup.label": "What Telegram says about this bot",
   "connectors.telegramSetup.checking": "Checking with Telegram…",
-  "connectors.telegramSetup.checkAgain": "Check again",
   "connectors.telegramSetup.changesNothing":
     "The check only asks Telegram. It reads no messages and changes nothing.",
   "connectors.telegramSetup.tokenOk":
     "Telegram accepts the token of @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram refused the token",
   "connectors.telegramSetup.tokenRefusedHelp":
-    "Create a new token in BotFather with /token, then use Replace token.",
+    "In BotFather, get the token again with /token or make a new one with /revoke, then use Replace token.",
   "connectors.telegramSetup.webhookNone": "No webhook blocks polling",
   "connectors.telegramSetup.webhookSet": "A webhook is set on this bot",
   "connectors.telegramSetup.webhookSetHelp":
     "Telegram refuses polling while a webhook is set. Margince tries to clear it the next time Telegram refuses a poll. If it comes back, another program sets it: stop that program.",
-  "connectors.telegramSetup.backlogNone": "No messages wait at Telegram",
+  "connectors.telegramSetup.backlogNone": "No updates wait at Telegram",
   "connectors.telegramSetup.backlog_one": "{count} update waits at Telegram",
   "connectors.telegramSetup.backlog_other": "{count} updates wait at Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "The count grows when nothing takes the updates or they arrive faster than the worker takes them.",
+    "The count grows while Margince does not read the bot, or when messages arrive faster than it reads them.",
   "connectors.telegramSetup.businessOn": "Business Mode is on",
   "connectors.telegramSetup.businessOff": "Business Mode is off",
   "connectors.telegramSetup.businessOffHelp":
@@ -14480,11 +14522,11 @@ export const en = {
   "connectors.tgbiz.stepsTitle": "The account owner does this in Telegram:",
   "connectors.tgbiz.ownerOpen": "Open Chat Automation",
   "connectors.tgbiz.ownerOpenHelp":
-    "Settings, then Edit, then Chat Automation. In older apps: Settings, then Telegram Business, then Chatbots.",
+    "Chat Automation needs Telegram Premium on the owner’s account. Settings, then Edit, then Chat Automation. In older apps: Settings, then Telegram Business, then Chatbots.",
   "connectors.tgbiz.ownerEnter": "Enter this bot name",
   "connectors.tgbiz.ownerChoose": "Choose the chats",
   "connectors.tgbiz.ownerChooseHelp":
-    "The bot sees only the chats chosen here. Telegram then sends the link to Margince.",
+    "The bot sees only the chats chosen here. Also allow the bot to reply, so the team can answer from Margince. Telegram then sends the link to Margince. Changing either later needs a new approval.",
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears after a later message from it arrives. Messages before approval are not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
@@ -14492,7 +14534,7 @@ export const en = {
   "connectors.tgbiz.botStopped":
     "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs. Check setup shows when Margince last asked Telegram for new messages.",
   "connectors.tgbiz.botTokenRefused":
-    "Telegram refused the bot’s token, so nothing arrives from this account. Create a new one in BotFather with /token, then choose Replace token on the bot above.",
+    "Telegram refused the bot’s token, so nothing arrives from this account. In BotFather, get it again with /token or make a new one with /revoke, then choose Replace token on the bot above.",
   "connectors.tgbiz.botRival":
     "Another program reads the bot’s messages, so nothing arrives from this account. Stop it, then choose Replace token on the bot above.",
   "connectors.tgbiz.processingError":
@@ -14565,6 +14607,14 @@ export const en = {
   "addChannel.step.zaloApp": "Zalo app",
   "addChannel.testTitle": "Send a test message",
   "addChannel.listening": "Listening…",
+  "addChannel.bot.late":
+    "Nothing has arrived yet. Check that you wrote to the bot itself, then close this and choose Check setup on the bot’s row.",
+  "addChannel.account.late":
+    "Nothing has arrived yet. In Telegram, check that this chat is among the chats chosen under Chat Automation, and that the owner’s account has Telegram Premium.",
+  "addChannel.whatsapp.late":
+    "Nothing has arrived yet. In Meta, check that the messages field is subscribed and that the app is published. Until it is published, Meta sends only messages to its test number.",
+  "addChannel.zalo.late":
+    "Nothing has arrived yet. On the app’s Webhook page in Zalo, check that the user_send events are on. If the account row shows Deliveries refused, the Official Account secret key may be wrong: check it, then choose Replace credentials.",
   "addChannel.preparing": "Starting…",
   "addChannel.preparingTitle": "Getting ready to listen",
   "addChannel.filing": "Filing…",
@@ -14595,6 +14645,7 @@ export const en = {
     "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages and reply in Margince.",
   "addChannel.bot.tokenHelp":
     "Create a bot in BotFather with /newbot, then paste the token it gives you.",
+  "addChannel.bot.botFatherLink": "Open BotFather",
   "addChannel.bot.paste": "Paste bot token",
   "addChannel.bot.connected": "Bot @{username} is connected",
   "addChannel.bot.connectFirst": "Connect the bot first",
@@ -14604,7 +14655,7 @@ export const en = {
     "This role cannot read the capture activity of company channels, so the test message is not confirmed here. Check the sender’s History.",
   "addChannel.account.name": "Telegram Business",
   "addChannel.account.choice":
-    "Customers write to a staff member’s or the company’s Telegram account, which the bot reads through Chat Automation. A team you choose reads the messages and replies in Telegram.",
+    "Customers write to a staff member’s or the company’s Telegram account, which the bot reads through Chat Automation. A team you choose reads the messages and replies from Margince or in Telegram.",
   "addChannel.account.order":
     "Connect the bot here before the owner links it, so Margince sees the link.",
   "addChannel.account.readyFirst": "Fix what is missing first",
@@ -14613,9 +14664,9 @@ export const en = {
   "addChannel.account.botMissingHelp":
     "An account links to the company’s bot. Connect the bot first.",
   "addChannel.account.connectBot": "Connect bot",
-  "addChannel.account.botStopped": "Bot @{username} does not read messages",
+  "addChannel.account.botStopped": "Bot @{username} stopped",
   "addChannel.account.botFirstPoll":
-    "Bot @{username} is connected and waits for its first poll",
+    "Bot @{username} is connected. Margince starts reading its messages within seconds",
   "addChannel.account.businessUnchecked":
     "Business Mode is checked once the bot is connected",
   "addChannel.account.businessUnread": "Business Mode was not checked",
@@ -14636,7 +14687,7 @@ export const en = {
   "addChannel.account.send":
     "From a second Telegram account, write to {owner}.",
   "addChannel.whatsapp.choice":
-    "Customers write to your WhatsApp Business number, and a team you choose reads the messages. For a number that stays in the WhatsApp Business app, staff reply there.",
+    "Customers write to your WhatsApp Business number, and a team you choose reads the messages and replies from Margince. For a number that stays in the WhatsApp Business app, staff can also reply there.",
   "addChannel.whatsapp.metaHelp":
     "Connect with Meta is the shorter way: Meta sends the messages to Margince, so there is no webhook to paste. Meta returns to this page, where you pick the number.",
   "addChannel.whatsapp.metaMissing":
@@ -14674,21 +14725,21 @@ export const en = {
   "addChannel.whatsapp.webhookAgain": "Enter the webhook in Meta again",
   "addChannel.whatsapp.waitVerify": "Waiting for a check of the Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds.",
+    "No recent check is available to show. Choose Verify and save in Meta. Meta’s check reaches Margince within seconds. If another number of this Meta app is already connected here, the webhook is already set: go on to the test message.",
   "addChannel.whatsapp.signupDone": "{number} is connected with Meta",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta verified the Callback URL when it subscribed the number, so there is no webhook to paste.",
   "addChannel.zalo.choice":
-    "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
+    "Customers write to your Zalo Official Account. A team you choose reads the messages and replies from Margince or in OA Admin.",
   "addChannel.zalo.guideLink": "Zalo’s setup guide",
   "addChannel.zalo.explorerLink": "Open Zalo API Explorer",
   "addChannel.zalo.consoleLink": "Open Zalo for Developers",
   "addChannel.zalo.tokenGuide": "Zalo’s guide to tokens",
   "addChannel.zalo.console3":
-    "Choose Version 4 and OA Access Token, pick your Official Account and allow access. Copy the access token and the refresh token.",
+    "Choose this app, then Version 4 and OA Access Token, pick your Official Account and allow access. Copy the access token and the refresh token. Copy the Official Account ID too: OA Admin shows it in the Official Account’s information.",
   "addChannel.zalo.consoleCreate": "Create app and link Official Account",
   "addChannel.zalo.consoleCreateHelp":
-    "On the app’s page, copy the App ID and the app secret key. Under Official Account API, turn on User management (Quản lý người dùng) and wait for Zalo to approve it, so Margince can read each customer’s name.",
+    "On the app’s page, copy the App ID and the app secret key. Under Official Account API, turn on the groups for OA details, messages and User management (Quản lý người dùng), and wait for Zalo to approve them. Without User management, Margince cannot read a customer’s name.",
   "addChannel.zalo.consoleTokens": "Get tokens in API Explorer",
   "addChannel.zalo.consoleDomain": "Verify this domain",
   "addChannel.zalo.consoleDomainHelp":
@@ -14853,7 +14904,7 @@ export const en = {
   "channelLink.refused.recordAlreadyLinked":
     "This record already has a channel.",
   "channelLink.refused.providerUnreachable":
-    "The chat could not be reached. Nothing was changed, so try again.",
+    "The messaging provider could not be reached. Nothing was changed, so try again.",
   "channelLink.refused.conversationAlreadyChosen":
     "This link already follows one conversation. To follow another, unlink the channel and link it again.",
   "channelLink.refused.conversationsUnsupported":
@@ -19487,7 +19538,12 @@ export const en = {
   "account.chatHelp":
     "Confirm that you forward from your own {network} account. A customer message you forward from it to a company {network} account is then filed for that customer, never for you.",
   "account.chatCode":
-    "Send this code as a message from your {network} account to a company {network} account within 10 minutes: {code}",
+    "Send this code as a message from your {network} account to a company {network} account within 10 minutes.",
+  "account.chatCodeLabel": "Code",
+  "account.chatCodeCopy": "Copy code",
+  "account.chatCodeCopied": "Code copied",
+  "account.chatCodeCopyFailed":
+    "The browser did not allow copying. Select the code and copy it by hand.",
   "account.chatWaiting":
     "A code is waiting. Send it from your {network} account to a company {network} account, or start again for a new one.",
   "account.chatConfirmed": "Confirmed for forwarding: {account}",
@@ -20491,6 +20547,9 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
+  "notifications.class.customer_chat.label": "Customer chats handed to you",
+  "notifications.class.customer_chat.help":
+    "A conversation plan gave you a WhatsApp, Zalo or Telegram chat to answer.",
   "notifications.class.meeting_booking.label":
     "Bookings on booking pages and team links",
   "notifications.class.meeting_booking.help":
@@ -20647,8 +20706,10 @@ export const en = {
     "New conversations go to the customer’s owner, or else {name} reviews them first",
   "chatplan.factUnavailable":
     "Conversation handling names a colleague who is no longer available",
-  "chatplan.factPaused": "Conversation handling paused",
-  "chatplan.factNone": "No conversation handling",
+  "chatplan.gapNone":
+    "Nobody is assigned new conversations. Choose Conversation handling to name who answers.",
+  "chatplan.gapPaused":
+    "Conversation handling is paused, so nobody is assigned new conversations. Choose Conversation handling to turn it on.",
   "chatplan.notSaved": "Conversation handling not saved",
   "inquiry.enable": "Turn on this handling",
   "inquiry.futureOnly":
@@ -23927,10 +23988,10 @@ export const en = {
   "worklist.upcoming.failed": "Upcoming work did not load.",
   "worklist.upcoming.end": "All upcoming work is loaded.",
   "worklist.upcoming.empty": "Nothing planned after today.",
-  "worklist.end.system": "All issues loaded.",
+  "worklist.end.system": "All notices and problems loaded.",
   "worklist.end.decisions": "All decisions loaded.",
   "worklist.end.today": "All of today’s work is loaded.",
-  "worklist.clear.system": "No unresolved issues.",
+  "worklist.clear.system": "No notices or problems to fix.",
   "worklist.clear.decisions": "No decisions waiting for you.",
   "worklist.view.label": "Work view",
   "worklist.view.today": "Today",
@@ -23940,8 +24001,8 @@ export const en = {
   "worklist.view.total.today_other": "{count} outstanding actions",
   "worklist.view.total.decisions_one": "{count} outstanding decision",
   "worklist.view.total.decisions_other": "{count} outstanding decisions",
-  "worklist.view.total.system_one": "{count} unresolved issue",
-  "worklist.view.total.system_other": "{count} unresolved issues",
+  "worklist.view.total.system_one": "{count} notice or problem to fix",
+  "worklist.view.total.system_other": "{count} notices or problems to fix",
   "worklist.filter.linked.prospecting":
     "Showing prospecting follow-ups and meeting work.",
   "worklist.filter.linked.urgent": "Showing urgent work only.",
@@ -24041,6 +24102,7 @@ export const en = {
   "worklist.verdict.cold": "Cold",
   "worklist.verdict.believes": "Earlier assessment",
   "worklist.verdict.earlierOn": "Earlier assessment · {date}",
+  "worklist.verdict.asOf": "As of {date}",
   "worklist.untitled.approval": "Approval waiting",
   "worklist.untitled.dedupe_candidate": "Possible duplicate records",
   "worklist.untitled.task": "Untitled task",
@@ -26816,7 +26878,7 @@ export const en = {
   "oauthApp.drawer.meta.signupTitle":
     "Create the Embedded Signup configuration",
   "oauthApp.drawer.meta.signupBody":
-    "In Facebook Login for Business → Configurations, create a WhatsApp Embedded Signup configuration with whatsapp_business_management and whatsapp_business_messaging. Keep its configuration ID.",
+    "In Facebook Login for Business → Configurations, create a WhatsApp Embedded Signup configuration with whatsapp_business_management and whatsapp_business_messaging. Keep its configuration ID. Before other businesses can log in, Meta’s app review must approve both permissions.",
   "oauthApp.drawer.meta.pasteBody":
     "Paste the app ID, the app secret and the configuration ID. The secret is sealed after saving.",
   "oauthApp.configId": "Configuration ID",
