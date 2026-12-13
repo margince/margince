@@ -14304,7 +14304,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.setup": "Einrichtungsanleitung",
   "connectors.business.webhookUrl": "Webhook-URL",
   "connectors.business.publicUrlMissing":
-    "Bitte die Systemadministration, eine öffentliche https-API-Adresse einzurichten, bevor du den Webhook abonnierst.",
+    "Bitte wende dich an die Systemadministration, damit sie eine öffentliche https-API-Adresse einrichtet, bevor du den Webhook abonnierst.",
   "connectors.business.metaTitle": "WhatsApp-Einrichtung in Meta abschließen",
   "connectors.business.metaOpen": "Webhook-Einstellungen in Meta öffnen",
   "connectors.business.metaDashboard": "Meta App Dashboard öffnen",
@@ -14442,7 +14442,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, bitte die Systemadministration, die Ursache im Serverprotokoll zu suchen.",
+    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, wende dich an die Systemadministration, damit sie die Ursache im Serverprotokoll sucht.",
   "connectors.whatsapp.signupNoCode":
     "Meta kam zurück, bevor die Anmeldung abgeschlossen war. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe jeden Schritt im Fenster von Meta ab.",
   "connectors.whatsapp.signupNoAccess":
@@ -14559,7 +14559,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.zalo.renewal.rateLimited":
     "Zalo hat Margince gebeten, mit der nächsten Token-Erneuerung zu warten. Margince versucht es jede halbe Stunde erneut.",
   "connectors.zalo.renewal.renewalFailed":
-    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bleibt der Hinweis, bitte die Systemadministration, das Serverprotokoll zu prüfen.",
+    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bleibt der Hinweis, wende dich an die Systemadministration, damit sie das Serverprotokoll prüft.",
   "connectors.zalo.heldBatches_one":
     "{count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds wartet darauf, dass das Teammitglied sagt, wer sie geschrieben hat.",
   "connectors.zalo.heldBatches_other":
@@ -14641,11 +14641,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramTokenReason":
     "Telegram hat das Token abgelehnt. Hole es in BotFather mit /token erneut oder erstelle mit /revoke ein neues. Wähle dann „Token ersetzen“.",
   "connectors.telegramNotPolled":
-    "Margince hat die Nachrichten dieses Bots seit {date} nicht gelesen. Sie warten bei Telegram, bis Margince wieder liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
+    "Margince hat die Nachrichten dieses Bots seit {date} nicht gelesen. Die Nachrichten warten bei Telegram, bis Margince wieder liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
   "connectors.telegramFirstPoll":
     "Margince hat die Nachrichten dieses Bots noch nicht gelesen. Das beginnt meist innerhalb weniger Sekunden.",
   "connectors.telegramNeverPolled":
-    "Margince hat die Nachrichten dieses Bots noch nicht gelesen. Sie warten bei Telegram, bis Margince liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
+    "Margince hat die Nachrichten dieses Bots noch nicht gelesen. Die Nachrichten warten bei Telegram, bis Margince liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
   "connectors.telegramLastPolled": "Zuletzt nach Nachrichten gesehen {date}",
   "connectors.telegramLastUpdate": "Letzte Nachricht {date}",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
@@ -14894,7 +14894,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.webhookAgain": "Webhook erneut in Meta eintragen",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden. Ist hier schon eine andere Nummer dieser Meta-App verbunden, ist der Webhook bereits eingerichtet: Mach mit der Testnachricht weiter.",
+    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden. Ist hier schon eine andere Nummer dieser Meta-App verbunden, ist der Webhook bereits eingerichtet: Mache mit der Testnachricht weiter.",
   "addChannel.whatsapp.signupDone": "{number} ist mit Meta verbunden",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta hat die Callback-URL beim Abonnieren der Nummer bestätigt, daher ist kein Webhook einzufügen.",
@@ -21012,9 +21012,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.factUnavailable":
     "Die Gesprächsbearbeitung nennt ein Teammitglied, das nicht mehr verfügbar ist",
   "chatplan.gapNone":
-    "Neue Gespräche werden niemandem zugewiesen. Wählen Sie Gesprächsbearbeitung, um festzulegen, wer antwortet.",
+    "Neue Gespräche werden niemandem zugewiesen. Wähle Gesprächsbearbeitung, um festzulegen, wer antwortet.",
   "chatplan.gapPaused":
-    "Die Gesprächsbearbeitung ist pausiert, daher werden neue Gespräche niemandem zugewiesen. Wählen Sie Gesprächsbearbeitung, um sie einzuschalten.",
+    "Die Gesprächsbearbeitung ist pausiert, daher werden neue Gespräche niemandem zugewiesen. Wähle Gesprächsbearbeitung, um sie einzuschalten.",
   "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":
