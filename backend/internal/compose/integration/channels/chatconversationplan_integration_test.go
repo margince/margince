@@ -141,7 +141,7 @@ func (p *planEnv) runEngine(t *testing.T) {
 	}
 	var pending []staged
 	if err := database.WithTx(context.Background(), p.e.Pool, func(tx pgx.Tx) error {
-		rows, err := tx.Query(context.Background(), `SELECT seq, envelope FROM event_outbox WHERE seq > $1 AND envelope->>'type' = 'activity.captured' ORDER BY seq`, p.seen)
+		rows, err := tx.Query(context.Background(), `SELECT seq, envelope FROM event_outbox WHERE seq > $1 AND envelope->>'type' IN ('activity.captured', 'activity.updated') ORDER BY seq`, p.seen)
 		if err != nil {
 			return err
 		}
@@ -207,7 +207,7 @@ func (p *planEnv) expectHeldBy(t *testing.T, c conversation, holder ids.UUID, po
 	if c.holder == nil || *c.holder != holder {
 		t.Fatalf("reply task held by %v, want %s", c.holder, holder)
 	}
-	due, err := automation.ChatConversationDueAt(policy, c.receivedAt)
+	due, err := automation.ChatConversationDueAt(policy, c.receivedAt, zalo.Provider)
 	if err != nil || c.due == nil || !c.due.Equal(due) {
 		t.Fatalf("reply task due %v, want %v (%v)", c.due, due, err)
 	}
@@ -303,6 +303,31 @@ func TestARotatingChatPlanSpreadsConversationsAndSkipsAFormerReader(t *testing.T
 	for _, customer := range []string{"910005", "910006"} {
 		p.write(t, customer)
 		p.expectHeldBy(t, p.conversation(t, customer), p.e.Rep1, policy)
+	}
+}
+
+func TestAChatThePlanGaveNobodyIsOfferedAgainWhenTheCustomerWritesAgain(t *testing.T) {
+	t.Parallel()
+	p := newPlanEnv(t)
+	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep1)
+	if err := p.save(t, policy); err != nil {
+		t.Fatalf("save the plan: %v", err)
+	}
+	p.e.WsExec(t, `DELETE FROM team_membership WHERE team_id = $1 AND user_id = $2`, p.e.Team1, p.e.Rep1)
+	p.write(t, "950001")
+	if c := p.conversation(t, "950001"); c.holder != nil {
+		t.Fatalf("a colleague who no longer reads the account was given the chat: %s", *c.holder)
+	}
+
+	p.e.WsExec(t, `INSERT INTO team_membership (team_id, user_id) VALUES ($1, $2)`, p.e.Team1, p.e.Rep1)
+	p.write(t, "950001")
+	p.expectHeldBy(t, p.conversation(t, "950001"), p.e.Rep1, policy)
+
+	// Once held, later messages leave the plan's history alone.
+	runs := p.e.WsCount(t, `SELECT count(*) FROM workflow_run WHERE handler = $1`, automation.ChatConversationRecipe)
+	p.write(t, "950001")
+	if n := p.e.WsCount(t, `SELECT count(*) FROM workflow_run WHERE handler = $1`, automation.ChatConversationRecipe); n != runs {
+		t.Fatalf("a message on a held chat added %d plan runs", n-runs)
 	}
 }
 

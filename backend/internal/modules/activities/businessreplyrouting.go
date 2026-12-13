@@ -31,25 +31,26 @@ type BusinessReply struct {
 }
 
 // BusinessReplyAccount is the business account whose conversation a reply task
-// answers, or zero for any other activity.
-func (s *Store) BusinessReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID, error) {
+// answers, or zero for any other activity. Waiting says the task is open and
+// nobody holds it yet.
+func (s *Store) BusinessReplyAccount(ctx context.Context, task ids.UUID) (account ids.UUID, waiting bool, err error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return ids.Nil, err
+		return ids.Nil, false, err
 	}
-	var account *ids.UUID
-	err := s.tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT business_chat_link_id FROM activity
+	var link *ids.UUID
+	err = s.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT business_chat_link_id, NOT is_done AND assignee_id IS NULL FROM activity
 			WHERE id = @reply_task AND kind = 'task' AND archived_at IS NULL
 			  AND source_system = '`+provenance.BusinessReplyTaskSource+`'`,
-			pgx.StrictNamedArgs{replyTaskArg: task}).Scan(&account)
+			pgx.StrictNamedArgs{replyTaskArg: task}).Scan(&link, &waiting)
 	})
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && account == nil {
-		return ids.Nil, nil
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && link == nil {
+		return ids.Nil, false, nil
 	}
 	if err != nil {
-		return ids.Nil, fmt.Errorf("activities: reading a reply task's account: %w", err)
+		return ids.Nil, false, fmt.Errorf("activities: reading a reply task's account: %w", err)
 	}
-	return *account, nil
+	return *link, waiting, nil
 }
 
 // LockBusinessReplyTx takes the account lock SettleBusinessChat takes, so the

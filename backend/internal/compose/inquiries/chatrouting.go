@@ -6,7 +6,6 @@ package inquiries
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -19,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -43,7 +41,7 @@ func NewChatRouting(db *database.DB, records *contacts.Store, channels *capture.
 var _ automation.ChatConversations = ChatRouting{}
 
 // ReplyAccount is activities.Store.BusinessReplyAccount.
-func (r ChatRouting) ReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID, error) {
+func (r ChatRouting) ReplyAccount(ctx context.Context, task ids.UUID) (account ids.UUID, waiting bool, err error) {
 	return r.replies.BusinessReplyAccount(ctx, task)
 }
 
@@ -137,7 +135,7 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 			return err
 		}
 	}
-	due, err := chatReplyDue(policy, reply)
+	due, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt, reply.Provider)
 	if err != nil {
 		return err
 	}
@@ -167,19 +165,6 @@ func tellChatHolder(ctx context.Context, tx pgx.Tx, reply activities.BusinessRep
 		return fmt.Errorf("telling the holder of a customer chat: %w", err)
 	}
 	return nil
-}
-
-// chatReplyDue is the plan's due date, brought forward to when the network stops
-// taking replies: a task due after that could only be answered in the app.
-func chatReplyDue(policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply) (time.Time, error) {
-	due, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt)
-	if err != nil {
-		return due, err
-	}
-	if window := connector.BusinessReplyWindow(reply.Provider); window > 0 && due.After(reply.ReceivedAt.Add(window)) {
-		due = reply.ReceivedAt.Add(window)
-	}
-	return due, nil
 }
 
 const (

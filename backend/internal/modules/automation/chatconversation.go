@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // ChatConversationRecipe is the catalog key of a business messaging account's
@@ -38,8 +39,8 @@ const (
 // and contact owners.
 type ChatConversations interface {
 	// ReplyAccount is the account whose conversation a reply task answers, or
-	// zero for any other activity.
-	ReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID, error)
+	// zero for any other activity. Waiting says the task is open and unheld.
+	ReplyAccount(ctx context.Context, task ids.UUID) (account ids.UUID, waiting bool, err error)
 	// HandOut gives the open reply task its holder and due date under policy.
 	// A zero holder says nobody could take it, and Reason says why. Without
 	// mayOwnCustomer an unowned customer stays unowned.
@@ -83,20 +84,25 @@ func ParseChatConversationPolicy(raw json.RawMessage) (crmcontracts.ChatConversa
 }
 
 // ChatConversationDueAt is when a reply task handed out under policy falls
-// due: the end of the plan's day, as for a website inquiry.
-func ChatConversationDueAt(policy crmcontracts.ChatConversationPolicy, received time.Time) (time.Time, error) {
+// due: the end of the plan's day, as for a website inquiry. It comes no later
+// than provider still takes a reply, since a later answer goes only by app.
+func ChatConversationDueAt(policy crmcontracts.ChatConversationPolicy, received time.Time, provider string) (time.Time, error) {
 	raw, err := json.Marshal(policy)
 	if err != nil {
 		return time.Time{}, err
 	}
-	return taskDueAt(raw, received, 1)
+	due, err := taskDueAt(raw, received, 1)
+	if window := connector.BusinessReplyWindow(provider); err == nil && window > 0 && due.After(received.Add(window)) {
+		due = received.Add(window)
+	}
+	return due, err
 }
 
 func chatConversationCatalogEntry() CatalogEntry {
 	return CatalogEntry{
 		Group: crmcontracts.AutomationCatalogEntryGroupInquiries,
 		Key:   ChatConversationRecipe, Name: "Hand out new chat conversations",
-		Description: "Give each new conversation of a business messaging account to a reader of the account who can take it, with a due date. The customer's owner keeps it when they can take it; a conversation nobody can take waits unassigned.",
+		Description: "Give each new conversation of a business messaging account to a reader of the account who can take it, with a due date. The customer's owner keeps it when they can take it; a conversation nobody can take waits unassigned until the customer writes again.",
 		Trigger:     eventActivityCaptured, Action: string(ActionTypeAssignOwner),
 		ParamsSchema: chatConversationSchema(), Validate: validateChatConversationParams,
 	}
