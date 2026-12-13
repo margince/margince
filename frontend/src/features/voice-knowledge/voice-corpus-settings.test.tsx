@@ -207,10 +207,10 @@ describe("handing a file to the Settings voice card", () => {
   it("states the word floor for the first sample, and not after", () => {
     stubApi(PROSE);
     const view = render(<Intake first profileId={null} onChanged={() => {}} />);
-    expect(screen.getByText(/at least 800 words/)).toBeTruthy();
+    expect(screen.getByText("At least 800 words")).toBeTruthy();
     view.unmount();
     render(<Intake profileId="vp-1" onChanged={() => {}} />);
-    expect(screen.queryByText(/at least 800 words/)).toBeNull();
+    expect(screen.queryByText("At least 800 words")).toBeNull();
   });
 
   // source_ref is persisted, and two earlier spellings are already in

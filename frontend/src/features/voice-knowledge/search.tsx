@@ -4,7 +4,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, FIRST_PAGE } from "../../api/client";
 import type { components } from "../../api/schema";
-import { EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel } from "../../design-system/panel";
@@ -109,13 +108,9 @@ export function SearchScreen({
   };
 
   // The term is edited in the top bar, which carries it on this screen, so
-  // the page draws no second field. A bare address asks for one there.
+  // the page draws no second field and nothing before the first search.
   if (q.trim() === "") {
-    return (
-      <div className="wrap search-wrap">
-        <EmptyState>{t("search.prompt")}</EmptyState>
-      </div>
-    );
+    return null;
   }
   return (
     <div className="wrap search-wrap">

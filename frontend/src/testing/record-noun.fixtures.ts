@@ -732,7 +732,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "trust.typedByBuyer",
     "trust.addedByBuyer",
     "verdictPass.subject.senders",
-    "voice.insights.disclosure",
     // A human being in a sentence about contacts rather than about the record.
     "approval.kind.assign_owner",
     "blockedDomains.none",

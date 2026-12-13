@@ -45,7 +45,7 @@ function buildStatusLine(
   outcome: BuildOutcome | null,
 ): string {
   if (running) {
-    return t("settings.voice.buildRunning");
+    return t("settings.voice.buildStatus.pending");
   }
   if (outcome) {
     return buildOutcomeText(t, outcome);
@@ -81,7 +81,7 @@ function recordedOutcome(
   switch (build?.status) {
     case "queued":
     case "running":
-      return { status: "pending", detail: t("settings.voice.buildRunning") };
+      return { status: "pending" };
     case "failed":
     case "deferred":
       return { status: build.status, detail: deferralDetail(t, build) };

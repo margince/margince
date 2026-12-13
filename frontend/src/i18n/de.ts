@@ -3334,10 +3334,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "In dieser Installation ist keine Erweiterung namens „{name}“ aktiviert.",
 
   "search.bestMatch": "Bester Treffer",
-  "search.prompt": "Gib oben in der Suchleiste ein, was du suchst.",
   "search.summary": "Treffer für „{q}“, der beste zuerst.",
-  "search.emptyHint":
-    "Prüfe die Schreibweise oder suche nach einem Teil eines Namens, eines Unternehmensnamens oder einer E-Mail-Adresse.",
   "search.empty": "Keine Treffer für „{q}“.",
   "search.timedOut":
     "{kind} konnten für dieses Wort nicht rechtzeitig durchsucht werden. Füge ein weiteres Wort hinzu, um sie zu durchsuchen.",
@@ -17317,8 +17314,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.tab.capture": "E-Mail-Erfassung",
   "settings.tab.knowledge": "Wissen",
   "corpusAsk.title": "Deine Dokumente befragen",
-  "corpusAsk.sub":
-    "Frage in eigenen Worten. Antworten stammen nur aus einer Dokumentensammlung, Fragen außerhalb der Sammlung werden abgelehnt, und jeder Satz zitiert seine Textstelle.",
+  "corpusAsk.sub": "Antworten stützen sich nur auf diese Sammlung.",
   "corpusAsk.whichSet": "Dokumentensammlung",
   "corpusAsk.question": "Deine Frage",
   "corpusAsk.submit": "Fragen",
@@ -17358,8 +17354,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "corpusAsk.notCovered.body":
     "{name} wurde vollständig durchsucht und enthält nichts, das nah genug ist, um die Frage zu beantworten. Die Sammlung deckt ab:",
   "knowledge.title": "Dokumentensammlungen",
-  "knowledge.sub":
-    "Dokumentensammlungen, die dieses Unternehmen befragen kann. Antworten stützen sich nur auf abgelegte Dokumente, und Fragen, die diese nicht abdecken, werden abgelehnt.",
   "knowledge.withheld":
     "Du hast keinen Zugriff auf die Liste der Dokumentensammlungen.",
   "knowledge.empty": "Noch keine Dokumentensammlungen.",
@@ -17394,21 +17388,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "knowledge.archiveConfirm.body":
     "Die Sammlung und ihre Dokumente sind nicht mehr durchsuchbar. Es wird nichts gelöscht, und „Archivierte Sammlungen zeigen“ holt sie zurück.",
   "knowledge.archiveShipped":
-    "Diese Sammlung kann nicht archiviert werden, da sie mit Margince ausgeliefert wird.",
+    "Vorgegebene Sammlungen lassen sich nicht archivieren.",
   "knowledge.uploadShipped":
-    "Nur Margince fügt dieser Sammlung Dokumente hinzu, da sie mit Margince ausgeliefert wird.",
+    "Vorgegebenen Sammlungen kannst du keine Dateien hinzufügen.",
   "knowledge.deleteDocument": "Löschen",
   "knowledge.deleteConfirm.title": "{name} löschen?",
   "knowledge.deleteConfirm.body":
     "Die Datei, ihr extrahierter Text und ihr Suchindex werden endgültig gelöscht.",
-  "knowledge.deleteShipped":
-    "Diese Seite kann nicht gelöscht werden, da sie mit Margince ausgeliefert wird.",
+  "knowledge.deleteShipped": "Vorgegebene Seiten lassen sich nicht löschen.",
   "knowledge.ingest.queued": "Geplant",
   "knowledge.ingest.running": "Wird importiert…",
   "knowledge.ingest.failed": "Konnte nicht gelesen werden",
   "knowledge.upload.label": "Dokument hinzufügen",
-  "knowledge.upload.hint":
-    "Reiner Text, Markdown, CSV oder JSON. PDF- und Word-Dateien werden nicht unterstützt und abgelehnt.",
+  "knowledge.upload.hint": "Nur Textdateien, Markdown, CSV oder JSON",
   "knowledge.upload.empty": "Textdatei hier ablegen oder auswählen",
   "knowledge.upload.submit_other": "{count} Dokumente hinzufügen",
   "knowledge.upload.refusedTitle_one": "1 Datei wurde nicht hinzugefügt",
@@ -17802,8 +17794,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.bandSharp": "präzise",
   "settings.voice.version": "Version {n}",
   "settings.voice.derivedLabel": "Abgeleiteter Schreibstil",
-  "settings.voice.derivedEmpty":
-    "Noch nicht aufgebaut. Füge Proben hinzu und starte den Aufbau, um den abgeleiteten Schreibstil zu sehen.",
   "settings.voice.personalityLabel": "Vorgaben",
   "settings.voice.personalityPlaceholder":
     "Notizen dazu, wie du klingen möchtest. Der Text bleibt, wie du ihn schreibst. Das Modell überschreibt deine Notizen nie.",
@@ -17864,22 +17854,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.seeSamples": "Alle Schreibproben",
   "settings.voice.heroLabel": "Deine Voice DNA",
   "settings.voice.heroPending": "Margince kennt deinen Schreibstil noch nicht",
-  "settings.voice.heroPendingBody":
-    "Füge eigene Texte hinzu und erstelle das Profil. Danach klingt jeder Entwurf nach dir.",
   "settings.voice.strength": "Stärke: {band}",
   "settings.voice.toSharp_one": "Noch {count} Wort bis zum präzisen Profil",
   "settings.voice.toSharp_other": "Noch {count} Wörter bis zum präzisen Profil",
   "settings.voice.atSharp":
     "Dein Profil ist präzise. Neue Texte halten es aktuell.",
   "settings.voice.movesTitle": "Deine typischen Züge",
-  "settings.voice.movesIntro":
-    "Sätze aus deinen eigenen Texten, und was jeder davon bewirkt.",
-  "settings.voice.draftsTitle": "So schreibt es wie du",
-  "settings.voice.draftsIntro":
-    "Probeentwürfe aus der letzten Version. Von hier wird nie etwas gesendet.",
+  "settings.voice.draftsTitle": "Beispielentwürfe",
+  "settings.voice.draftsIntro": "Beispiele werden nicht verschickt.",
   "settings.voice.sharpenTitle": "Schärfen",
-  "settings.voice.sharpenIntro":
-    "Je mehr eigene Texte es liest, desto näher kommt es dir.",
   "settings.voice.rulesTitle": "Deine Regeln",
   "settings.voice.rulesIntro":
     "Margince überschreibt diese Regeln nie, und jeder Entwurf folgt ihnen. Wo sie den Teamregeln widersprechen, gelten die Teamregeln.",
@@ -17898,11 +17881,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "voice.insights.samplesLabel": "Beispielentwürfe in deinem Schreibstil",
   "voice.insights.draftOnly": "Nur Entwurf, wird nie gesendet",
   "voice.insights.disclosure":
-    "KI-gestützte Entwürfe. Jeder Versand bleibt eine menschliche Entscheidung.",
+    "KI-Entwurf. Du entscheidest, ob du ihn verschickst.",
   "voice.insights.nextBestLabel": "Zur Verbesserung:",
   "voice.candidate.title": "Schreibstil v{n} bereit zur Prüfung",
   "voice.candidate.whatItIs":
-    "Das hat der Aufbau aus deinen Schreibproben gelernt. Für Entwürfe wird diese Version erst genutzt, wenn du sie auswählst.",
+    "Erst nach der Auswahl gilt diese Version für neue Entwürfe.",
   "voice.candidate.reviewLabel":
     "Was diese Version über deinen Schreibstil sagt",
   "voice.candidate.concernsLabel": "Warum diese Version eine Prüfung braucht",
@@ -17936,11 +17919,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "voice.candidate.reject": "Aktuellen Schreibstil behalten",
   "voice.candidate.discard": "Version verwerfen",
   "voice.history.label": "Versionen und Lernen",
-  "voice.history.empty":
-    "Noch keine Versionen. Baue zuerst dein Stilprofil auf.",
   "voice.history.deltasLabel": "Was sich ge\u00e4ndert hat",
-  "voice.history.deltasEmpty":
-    "Noch nichts zu vergleichen. Änderungen erscheinen ab dem zweiten Aufbau.",
   "voice.history.deltaRow": "v{from} \u2192 v{to}",
   "voice.history.learning":
     "Lernt fortlaufend: erstellte Entwürfe {drafted}, vor dem Senden bearbeitet {edited}, abgelehnt {rejected}.",
@@ -18029,8 +18008,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Transkripte von Anrufen oder Terminen (.vtt, .srt, .json oder ein Textexport). Margince fragt, wer davon du bist, und behält nur deine Redebeiträge.",
   "settings.voice.worksNot":
     "Lass Texte anderer und KI-Entwürfe weg. Daraus entsteht ein anderer Schreibstil.",
-  "settings.voice.floorNote":
-    "Ein erster Aufbau braucht mindestens {min} Wörter. Darunter kopiert das Modell Formulierungen.",
+  "settings.voice.floorNote": "Mindestens {min} Wörter",
   "settings.voice.floorLabel":
     "Fortschritt bis zum ersten Aufbau ({min} Wörter)",
   "settings.voice.floorProgress":
@@ -18069,24 +18047,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.buildsTitle": "Aufbau des Stilprofils",
   "settings.voice.buildRowLabel": "Aus Proben aufbauen",
   "settings.voice.building": "Wird aufgebaut…",
-  "settings.voice.buildRunning":
-    "Das Stilprofil wird aufgebaut. Das dauert etwa eine Minute und läuft weiter, wenn du die Seite verlässt.",
   "settings.voice.rebuild": "Voice DNA neu aufbauen",
   "settings.voice.buildFirst": "Voice DNA aufbauen",
   "settings.voice.firstBuildHint":
     "Den ersten Aufbau startest du im Tab „Dein Schreibstil“.",
   "settings.voice.firstBuildGo": "„Dein Schreibstil“ öffnen",
-  "settings.voice.buildNeedsWords":
-    "Ein erster Aufbau braucht noch etwa {n} Wörter. Darunter gibt es nicht genug Text, um daraus zu lernen.",
+  "settings.voice.buildNeedsWords": "Noch etwa {n} Wörter nötig",
   "settings.voice.buildProvisional":
     "Genug für einen Aufbau. Etwa {n} weitere Wörter ergeben ein vollständigeres Bild deines Schreibstils.",
   "settings.voice.buildStatus.succeeded": "Voice DNA aktualisiert",
   "settings.voice.buildStatus.failed":
-    "Aufbau nicht abgeschlossen. Bitte versuche es erneut.",
-  "settings.voice.buildStatus.deferred":
-    "Geplant. Diese Seite aktualisiert sich, wenn der Aufbau abgeschlossen ist.",
-  "settings.voice.buildStatus.pending":
-    "Aufbau läuft noch. Diese Seite aktualisiert sich, wenn der Aufbau abgeschlossen ist.",
+    "Stilprofil konnte nicht erstellt werden.",
+  "settings.voice.buildStatus.deferred": "In der Warteschlange",
+  "settings.voice.buildStatus.pending": "Stilprofil wird erstellt …",
   "roles.title": "Rollen",
   "roles.sub":
     "Eine Rolle legt fest, was ihre Mitglieder mit jedem Datensatztyp und jeder Einstellung tun dürfen und wessen Datensätze sie ändern dürfen. Margince bringt vorgegebene Rollen mit. Eine neue Rolle beginnt als Kopie einer bestehenden Rolle.",

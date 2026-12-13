@@ -3225,10 +3225,7 @@ export const en = {
   // the catalogue by gen-composition (see i18n/index.tsx).
 
   "search.bestMatch": "Best match",
-  "search.prompt": "Type what you are looking for in the search bar above.",
   "search.summary": "Matches for “{q}”, best match first.",
-  "search.emptyHint":
-    "Check the spelling, or search for part of a name, a company or an email address.",
   "search.empty": "No matches for “{q}”.",
   "search.timedOut":
     "{kind} could not be searched for this word in time. Add another word to search them.",
@@ -17159,8 +17156,7 @@ export const en = {
   "settings.tab.capture": "Mail capture",
   "settings.tab.knowledge": "Knowledge",
   "corpusAsk.title": "Ask your documents",
-  "corpusAsk.sub":
-    "Ask in your own words. Answers come only from one document set, questions the set does not cover are refused, and every sentence cites its passage.",
+  "corpusAsk.sub": "Answers use only this collection.",
   "corpusAsk.whichSet": "Document set",
   "corpusAsk.question": "Your question",
   "corpusAsk.submit": "Ask",
@@ -17197,8 +17193,6 @@ export const en = {
   "corpusAsk.notCovered.body":
     "{name} was searched in full and has nothing close enough to answer this. It covers:",
   "knowledge.title": "Document sets",
-  "knowledge.sub":
-    "Document collections this company can query. Answers use only filed documents, and questions they do not cover are refused.",
   "knowledge.withheld": "You do not have access to the list of document sets.",
   "knowledge.empty": "No document sets yet.",
   "knowledge.documentCount_one": "{count} document",
@@ -17231,22 +17225,18 @@ export const en = {
   "knowledge.archiveConfirm.title": "Archive {name}?",
   "knowledge.archiveConfirm.body":
     "The set and its documents are no longer searchable. Nothing is deleted, and Show archived sets brings it back.",
-  "knowledge.archiveShipped":
-    "This set ships with Margince, so it cannot be archived.",
-  "knowledge.uploadShipped":
-    "This set ships with Margince, so only Margince adds documents to it.",
+  "knowledge.archiveShipped": "Built-in collections cannot be archived.",
+  "knowledge.uploadShipped": "You cannot add files to built-in collections.",
   "knowledge.deleteDocument": "Delete",
   "knowledge.deleteConfirm.title": "Delete {name}?",
   "knowledge.deleteConfirm.body":
     "The file, its extracted text and its search index are permanently deleted.",
-  "knowledge.deleteShipped":
-    "This page ships with Margince, so it cannot be deleted.",
+  "knowledge.deleteShipped": "Built-in pages cannot be deleted.",
   "knowledge.ingest.queued": "Queued",
   "knowledge.ingest.running": "Importing…",
   "knowledge.ingest.failed": "Could not be read",
   "knowledge.upload.label": "Add document",
-  "knowledge.upload.hint":
-    "Plain text, Markdown, CSV or JSON. PDF and Word files are not supported and are refused.",
+  "knowledge.upload.hint": "Plain text, Markdown, CSV or JSON only",
   "knowledge.upload.empty": "Drop a text file here, or select one",
   "knowledge.upload.submit_other": "Add {count} documents",
   "knowledge.upload.refusedTitle_one": "1 file was not added",
@@ -17616,8 +17606,6 @@ export const en = {
   "settings.voice.bandSharp": "sharp",
   "settings.voice.version": "version {n}",
   "settings.voice.derivedLabel": "Derived voice",
-  "settings.voice.derivedEmpty":
-    "Not built yet. Add samples and build to see the derived voice.",
   "settings.voice.personalityLabel": "Preferences",
   "settings.voice.personalityPlaceholder":
     "Notes on how you want to sound. Kept as written; the model never overwrites them.",
@@ -17677,22 +17665,15 @@ export const en = {
   "settings.voice.seeSamples": "See all samples",
   "settings.voice.heroLabel": "Your Voice DNA",
   "settings.voice.heroPending": "Margince has not learned your voice",
-  "settings.voice.heroPendingBody":
-    "Add some of your own writing and build it. Every draft then sounds like you.",
   "settings.voice.strength": "Voice strength: {band}",
   "settings.voice.toSharp_one": "{count} word to a sharp voice",
   "settings.voice.toSharp_other": "{count} words to a sharp voice",
   "settings.voice.atSharp":
     "Your voice is sharp. New writing keeps it current.",
   "settings.voice.movesTitle": "Your signature moves",
-  "settings.voice.movesIntro":
-    "Lines Margince found in your own writing, and what each one does.",
-  "settings.voice.draftsTitle": "See it write like you",
-  "settings.voice.draftsIntro":
-    "Sample drafts from the last build. Nothing here is ever sent.",
+  "settings.voice.draftsTitle": "Sample drafts",
+  "settings.voice.draftsIntro": "Samples are not sent.",
   "settings.voice.sharpenTitle": "Make it sharper",
-  "settings.voice.sharpenIntro":
-    "The more of your own writing it reads, the closer it gets.",
   "settings.voice.rulesTitle": "Your rules",
   "settings.voice.rulesIntro":
     "Margince never overwrites these. They steer every draft. Where they disagree with the team rules, the team rules win.",
@@ -17710,12 +17691,10 @@ export const en = {
   "voice.insights.movesLabel": "Your signature phrases",
   "voice.insights.samplesLabel": "Sample drafts in your voice",
   "voice.insights.draftOnly": "Draft only, never sent",
-  "voice.insights.disclosure":
-    "AI-assisted drafts. Every send remains a human decision.",
+  "voice.insights.disclosure": "AI draft. You decide whether to send it.",
   "voice.insights.nextBestLabel": "To improve:",
   "voice.candidate.title": "Voice v{n} ready for review",
-  "voice.candidate.whatItIs":
-    "What the build learned from your samples. It is not used for drafts until you select it.",
+  "voice.candidate.whatItIs": "Select this version to use it for drafts.",
   "voice.candidate.reviewLabel": "What this version says about your writing",
   "voice.candidate.concernsLabel": "Why this version needs review",
   "voice.candidate.applyHint":
@@ -17748,10 +17727,7 @@ export const en = {
   "voice.candidate.reject": "Keep current voice",
   "voice.candidate.discard": "Discard this version",
   "voice.history.label": "Versions and learning",
-  "voice.history.empty": "No versions yet. Build your voice first.",
   "voice.history.deltasLabel": "What changed",
-  "voice.history.deltasEmpty":
-    "Nothing to compare yet. Changes appear from the second build on.",
   "voice.history.deltaRow": "v{from} \u2192 v{to}",
   "voice.history.learning":
     "Learning continuously: drafts served {drafted}, edited before sending {edited}, rejected {rejected}.",
@@ -17839,8 +17815,7 @@ export const en = {
     "Call or meeting transcripts (.vtt, .srt, .json or a text export). Margince asks which speaker is you and keeps only your turns.",
   "settings.voice.worksNot":
     "Leave out text others wrote and AI drafts. They teach a different voice.",
-  "settings.voice.floorNote":
-    "A first build needs at least {min} words. Below that the model copies phrasing.",
+  "settings.voice.floorNote": "At least {min} words",
   "settings.voice.floorLabel": "Progress to first build ({min} words)",
   "settings.voice.floorProgress": "{words} of {min} words for a first build",
   "settings.voice.speakerQuestion":
@@ -17875,23 +17850,18 @@ export const en = {
   "settings.voice.buildsTitle": "Builds",
   "settings.voice.buildRowLabel": "Build from samples",
   "settings.voice.building": "Building…",
-  "settings.voice.buildRunning":
-    "Building voice. This takes about a minute and continues if you leave this page.",
   "settings.voice.rebuild": "Rebuild Voice DNA",
   "settings.voice.buildFirst": "Build Voice DNA",
   "settings.voice.firstBuildHint":
     "Your first build starts on the Your voice tab.",
   "settings.voice.firstBuildGo": "Go to Your voice",
-  "settings.voice.buildNeedsWords":
-    "A first build needs about {n} more words. Below that there is not enough writing to learn from.",
+  "settings.voice.buildNeedsWords": "About {n} more words needed",
   "settings.voice.buildProvisional":
     "Enough to build. About {n} more words give a fuller picture of your writing.",
   "settings.voice.buildStatus.succeeded": "Voice DNA updated",
-  "settings.voice.buildStatus.failed": "Build did not finish. Retry.",
-  "settings.voice.buildStatus.deferred":
-    "Queued. This page updates when the build finishes.",
-  "settings.voice.buildStatus.pending":
-    "Still building. This page updates when the build finishes.",
+  "settings.voice.buildStatus.failed": "Could not create your writing profile.",
+  "settings.voice.buildStatus.deferred": "Queued",
+  "settings.voice.buildStatus.pending": "Creating your writing profile…",
   "roles.title": "Roles",
   "roles.sub":
     "A role decides what its members may do with each kind of record and setting, and whose records they may change. Built-in roles come with Margince; a new role starts as a copy of one.",

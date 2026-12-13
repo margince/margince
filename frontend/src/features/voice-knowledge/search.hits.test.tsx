@@ -8,6 +8,7 @@ import {
   cleanup,
   render as rtlRender,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -288,12 +289,22 @@ describe("the search address", () => {
     expect(asked.some((url) => url.includes("q=bob"))).toBe(true);
   });
 
-  it("shows the page prompt when the address carries no term", async () => {
-    serve([]);
+  it("draws nothing before the first search, and again once the term is cleared", async () => {
+    const asked = serve([]);
     window.location.hash = "#/search";
-    render(<SearchRoute />);
-    expect(await screen.findByText(en["search.prompt"])).toBeTruthy();
-    expect(screen.queryByRole("searchbox")).toBeNull();
+    const { container } = render(<SearchRoute />);
+    expect(container.innerHTML).toBe("");
+    expect(asked).toEqual([]);
+
+    act(() => {
+      window.location.hash = "#/search?q=alice";
+    });
+    expect(await screen.findByText("No matches for “alice”.")).toBeTruthy();
+
+    act(() => {
+      window.location.hash = "#/search";
+    });
+    await waitFor(() => expect(container.innerHTML).toBe(""));
   });
 
   // A lone "All" offers no choice, so nothing found unnarrowed shows no pills.

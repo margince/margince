@@ -58,8 +58,9 @@ export function VoiceRules({
             )}
           />
           {/* Once a build is active the hero quotes this text, so showing it
-              too would say it twice. */}
-          {!learned && (
+              too would say it twice. With no derived text there is nothing to
+              open. */}
+          {!learned && Boolean(profile.voice_profile_md) && (
             <Disclosure summary={t("settings.voice.derivedLabel")}>
               <DerivedVoice profile={profile} />
             </Disclosure>
@@ -85,6 +86,8 @@ export function VoiceBuilds({
   const go = useVoiceGo();
   const [deltasAsked, setDeltasAsked] = useState(false);
   const built = (profile.profile_version ?? 0) > 0;
+  // A comparison needs two versions to compare.
+  const compared = (profile.profile_version ?? 0) > 1;
   return (
     <VoiceSection id={VOICE_SECTIONS.builds}>
       <Panel title={t("settings.voice.buildsTitle")}>
@@ -119,12 +122,14 @@ export function VoiceBuilds({
         {/* Diagnostic: the deltas answer "why did it change", which a reader
             asks occasionally and never on arrival, so they are read on the
             first opening rather than with the page. */}
-        <Disclosure
-          summary={t("voice.history.deltasLabel")}
-          onToggle={(open) => open && setDeltasAsked(true)}
-        >
-          {deltasAsked && <VoiceChangeLog profileId={profile.id} />}
-        </Disclosure>
+        {compared && (
+          <Disclosure
+            summary={t("voice.history.deltasLabel")}
+            onToggle={(open) => open && setDeltasAsked(true)}
+          >
+            {deltasAsked && <VoiceChangeLog profileId={profile.id} />}
+          </Disclosure>
+        )}
       </Panel>
     </VoiceSection>
   );

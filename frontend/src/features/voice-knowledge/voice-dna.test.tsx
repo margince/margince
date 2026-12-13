@@ -116,7 +116,7 @@ describe("the Settings Voice DNA card with no profile yet", () => {
     expect(
       screen.getByText(englishCopy["settings.voice.worksTitle"]),
     ).toBeTruthy();
-    expect(screen.getByText(/at least 800 words/)).toBeTruthy();
+    expect(screen.getByText("At least 800 words")).toBeTruthy();
     expect(screen.getByText(/which only you can see/)).toBeTruthy();
     // A paste box beside the files, for text whose file will not open.
     expect(screen.getByRole("textbox", { name: /^Paste text/ })).toBeTruthy();
@@ -232,7 +232,7 @@ describe("the Settings Voice DNA card with no profile yet", () => {
 // rebuild button finds a heading that says which card it is in, and then a row
 // that names it.
 describe("the Settings Voice DNA card with a profile", () => {
-  function stubProfile() {
+  function stubProfile(profile: typeof PROFILE = PROFILE) {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (request: Request) => {
@@ -241,7 +241,7 @@ describe("the Settings Voice DNA card with a profile", () => {
           return jsonResponse(meFixture({ allow: VOICE_EDITOR }));
         }
         if (path === "/voice-profiles") {
-          return jsonResponse({ data: [PROFILE], page: emptyPage.page });
+          return jsonResponse({ data: [profile], page: emptyPage.page });
         }
         if (path === "/voice-profiles/vp-1/sources") {
           return jsonResponse({ data: [SOURCE], summary: SUMMARY });
@@ -279,8 +279,33 @@ describe("the Settings Voice DNA card with a profile", () => {
     expect(globalThis.location.hash).toMatch(/^#\/settings\/voice(?![/\w])/);
   });
 
-  it("keeps the rules the writer sets as rows of the rules card", async () => {
+  it("offers the comparison of builds only once a second version exists", async () => {
+    stubProfile({ ...PROFILE, profile_version: 1 });
+    const first = render(<VoiceDnaCard tab="builds" />);
+    await screen.findByRole("heading", { name: "Builds" });
+    expect(
+      screen.queryByText(englishCopy["voice.history.deltasLabel"]),
+    ).toBeNull();
+    first.unmount();
+
+    stubProfile({ ...PROFILE, profile_version: 2 });
+    render(<VoiceDnaCard tab="builds" />);
+    expect(
+      await screen.findByText(englishCopy["voice.history.deltasLabel"]),
+    ).toBeTruthy();
+  });
+
+  it("opens no derived-voice row while the profile has no derived text", async () => {
     stubProfile();
+    render(<VoiceDnaCard tab="rules" />);
+    await screen.findByRole("heading", { name: "Your rules" });
+    expect(
+      screen.queryByText(englishCopy["settings.voice.derivedLabel"]),
+    ).toBeNull();
+  });
+
+  it("keeps the rules the writer sets as rows of the rules card", async () => {
+    stubProfile({ ...PROFILE, voice_profile_md: "Short sentences." });
     render(<VoiceDnaCard tab="rules" />);
     // The preferences and the derived text are the rules the writer sets, as
     // rows inside that card rather than as two more header bands. "Derived
@@ -449,11 +474,11 @@ describe("a build that fails", () => {
 
     await pressRebuild();
 
-    const running = await screen.findByText(/Building voice\./);
-    expect(running).toBeTruthy();
-    // The wait outlives this page, and a reader who does not know that sits
-    // and watches it.
-    expect(running.textContent).toMatch(/leave this page/);
+    expect(
+      await screen.findByText(
+        englishCopy["settings.voice.buildStatus.pending"],
+      ),
+    ).toBeTruthy();
 
     // The button is not natively disabled — that would drop it out of the tab
     // order mid-wait — but it announces itself busy and takes no second press.
@@ -502,7 +527,9 @@ describe("a build that fails", () => {
     expect(await screen.findByText(detail)).toBeTruthy();
     // The old catch-all is gone, so a reader is never told to retry something
     // that cannot succeed until somebody raises a spending limit.
-    expect(screen.queryByText(/Build did not finish/)).toBeNull();
+    expect(
+      screen.queryByText(englishCopy["settings.voice.buildStatus.failed"]),
+    ).toBeNull();
   });
 
   // An older server, or an outcome the server had nothing to add about, still
@@ -538,7 +565,9 @@ describe("a build that fails", () => {
 
     await pressRebuild();
 
-    expect(await screen.findByText(/Build did not finish/)).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["settings.voice.buildStatus.failed"]),
+    ).toBeTruthy();
   });
 
   it("shows the server's own cause when the server composed one", async () => {
@@ -622,7 +651,7 @@ describe("what the build button is called", () => {
       name: englishCopy["settings.voice.heroLabel"],
     });
     expect(
-      await within(hero).findByText(/A first build needs about 380 more words/),
+      await within(hero).findByText("About 380 more words needed"),
     ).toBeTruthy();
     const steps = within(hero).getByRole("list", {
       name: englishCopy["settings.voice.start.stepsLabel"],

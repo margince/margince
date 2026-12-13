@@ -36,7 +36,6 @@ export function NothingFound({
           <p className="search-none-title">
             {t("search.empty", { q: echoedQuery(q) })}
           </p>
-          <p className="t-caption">{t("search.emptyHint")}</p>
         </div>
       </div>
       <NearMatches matches={matches} />
