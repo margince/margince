@@ -300,8 +300,7 @@ export function BuildControls({
                 While it runs this says so in words. The button's spinner and
                 visually-hidden busy label serve a screen reader, not a reader
                 looking at the page. A control that swallows a second press
-                without saying why invites the press again. It also says the
-                wait can be left: a build outlives this page. */}
+                without saying why invites the press again. */}
             <p className="t-caption" role="status">
               {run.progress}
             </p>

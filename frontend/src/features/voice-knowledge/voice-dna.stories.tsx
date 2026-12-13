@@ -263,10 +263,8 @@ export const Built: Story = {
   ),
 };
 
-// A profile that exists but hasn't built a voice yet: the derived-voice panel
-// falls back to its empty placeholder (voice_profile_md is "" pre-build)
-// instead of quoting text nobody produced, while the corpus/build controls
-// underneath are already live.
+// A profile that has not built a voice yet. It has no derived text, so no
+// derived-voice disclosure. The corpus and build controls are already live.
 export const Collecting: Story = {
   render: voiceStory({
     "GET /voice-profiles": () =>

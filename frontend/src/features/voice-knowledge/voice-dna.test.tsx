@@ -19,6 +19,7 @@ import {
   emptyPage,
   fileInput,
   jsonResponse,
+  latestBuild,
   PROFILE,
   SOURCE,
   STATS,
@@ -603,12 +604,12 @@ describe("what the build button is called", () => {
     ["queued", "Queued"],
     ["running", englishCopy["settings.voice.buildStatus.pending"]],
     ["failed", englishCopy["settings.voice.buildStatus.failed"]],
-  ])("says what a reopened %s build is", async (status, line) => {
+  ] as const)("says what a reopened %s build is", async (status, line) => {
     stubWith({
       ...PROFILE,
       profile_version: 1,
-      latest_build: { id: "vb-9", status, stage: null },
-    } as VoiceProfile);
+      latest_build: latestBuild(status),
+    });
     render(<VoiceDnaCard tab="builds" />);
     expect(await screen.findByText(line)).toBeTruthy();
   });

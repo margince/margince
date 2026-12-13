@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { SITE_FACTS } from "../../testing/sitefacts.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
-import { OnboardingGate, ReadTheatre } from "./onboarding-gate";
+import { OnboardingGate } from "./onboarding-gate";
+import { ReadTheatre } from "./onboarding-gate.theatre";
 import "./onboarding.css";
 
 // The first two states of onboarding, each from a fixture that is shaped exactly
