@@ -26676,6 +26676,11 @@ export const en = {
   "home.drawer.allClear": "All clear for today",
   "home.drawer.nothingNow": "Nothing due now",
   "home.drawer.next": "Next: {title}, {when}.",
+  "home.drawer.adviceUpdated.replied":
+    "{name} replied at {time}. Advice updated.",
+  "home.drawer.adviceUpdated.news":
+    "{name} got in touch at {time}. Advice updated.",
+  "home.drawer.adviceUpdated.buyer": "The buyer",
   "home.meta.prepared": "Prepared at {time}",
   "home.meta.newSince_one": "{count} new since",
   "home.meta.newSince_other": "{count} new since",

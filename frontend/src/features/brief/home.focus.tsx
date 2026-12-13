@@ -8,6 +8,7 @@ import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
+import { adviceChangeLine, useAdviceChange } from "../../lib/homeadvicechange";
 import {
   actionText,
   amountOf,
@@ -93,6 +94,10 @@ function DealFocus({
     : undefined;
   const held = heldText(deal, words);
   const due = dueText(deal, words);
+  const updated = useAdviceChange(deal);
+  const updatedLine = updated
+    ? adviceChangeLine(deal, t, locale, zone)
+    : undefined;
   return (
     <>
       <div className="home-focus-meta">
@@ -120,6 +125,11 @@ function DealFocus({
           <span className="home-focus-amount t-num">{amount.text}</span>
         )}
       </div>
+      {updatedLine && (
+        <p className="home-focus-source t-caption" role="status">
+          {updatedLine}
+        </p>
+      )}
       <p className="home-focus-say">{deal.sentence.text}</p>
       {source && (
         <p className="home-focus-source t-caption">

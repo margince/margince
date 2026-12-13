@@ -338,7 +338,7 @@ func (s *Store) insertInvitation(ctx context.Context, row *invitationRow, in crm
 				if _, err := s.CloseTasksAnsweredByBookingTx(ctx, tx, ids.From[ids.ActivityKind](row.ID), holder, invitationLinks(in, intent)); err != nil {
 					return err
 				}
-				if _, err := s.SettleRequestsByBookingTx(ctx, tx, ids.From[ids.ActivityKind](row.ID), holder, invitationLinks(in, intent)); err != nil {
+				if _, err := s.SettleRequestsByBookingTx(ctx, tx, ids.From[ids.ActivityKind](row.ID), holder, invitationLinks(in, intent), string(in.AttendeeEmail)); err != nil {
 					return err
 				}
 			}

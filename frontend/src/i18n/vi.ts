@@ -26475,6 +26475,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.drawer.allClear": "Hôm nay đã xong hết",
   "home.drawer.nothingNow": "Chưa có việc đến hạn",
   "home.drawer.next": "Tiếp theo: {title}, {when}.",
+  "home.drawer.adviceUpdated.replied":
+    "{name} đã trả lời lúc {time}. Đã cập nhật gợi ý.",
+  "home.drawer.adviceUpdated.news":
+    "{name} đã liên hệ lúc {time}. Đã cập nhật gợi ý.",
+  "home.drawer.adviceUpdated.buyer": "Bên mua",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
   "home.meta.newSince_one": "{count} mới kể từ đó",
   "home.meta.newSince_other": "{count} mới kể từ đó",

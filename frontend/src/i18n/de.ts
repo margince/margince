@@ -27187,6 +27187,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.drawer.allClear": "Alles erledigt für heute",
   "home.drawer.nothingNow": "Gerade nichts fällig",
   "home.drawer.next": "Als Nächstes: {title}, {when}.",
+  "home.drawer.adviceUpdated.replied":
+    "{name} hat um {time} geantwortet. Empfehlung aktualisiert.",
+  "home.drawer.adviceUpdated.news":
+    "{name} hat sich um {time} gemeldet. Empfehlung aktualisiert.",
+  "home.drawer.adviceUpdated.buyer": "Der Kunde",
   "home.meta.prepared": "Vorbereitet um {time}",
   "home.meta.newSince_one": "{count} neu seitdem",
   "home.meta.newSince_other": "{count} neu seitdem",

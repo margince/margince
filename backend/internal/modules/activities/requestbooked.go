@@ -23,9 +23,10 @@ import (
 const RequestSettledByBooking = "booking"
 
 // SettleRequestsByBookingTx settles the open requests the booker made before
-// booking, on the leads and contacts the booking names. It runs in the booking's
-// own transaction.
-func (s *Store) SettleRequestsByBookingTx(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID, host ids.UserID, links []ActivityLinkInput) (int, error) {
+// booking, on the leads and contacts the booking names. The request's sender
+// must be the booking's attendee address, so another address of the same
+// contact or company settles nothing. It runs in the booking's own transaction.
+func (s *Store) SettleRequestsByBookingTx(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID, host ids.UserID, links []ActivityLinkInput, attendee string) (int, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return 0, err
 	}
@@ -37,8 +38,10 @@ func (s *Store) SettleRequestsByBookingTx(ctx context.Context, tx pgx.Tx, meetin
 		SELECT a.id FROM activity a JOIN activity booked ON booked.id = $1 AND `+meetingStandsSQL("booked")+`
 		 WHERE `+requestOpenAnyChannelSQL+` AND a.created_at < booked.created_at
 		   AND EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id
-		        AND (l.contact_id = ANY($2) OR l.lead_id = ANY($3)))
-		 ORDER BY a.id FOR UPDATE OF a`, meeting, contacts, leads)
+		        AND ((l.contact_id = ANY($2) AND NOT `+guestDeclinedSQL("booked", "l.contact_id")+`)
+		          OR (l.lead_id = ANY($3) AND NOT `+leadGuestDeclinedSQL("booked", "l.lead_id")+`)))
+		   AND lower(a.counterparty_email) = lower($4)
+		 ORDER BY a.id FOR UPDATE OF a`, meeting, contacts, leads, attendee)
 	if err != nil {
 		return 0, fmt.Errorf("activities: reading the requests a booking answers: %w", err)
 	}

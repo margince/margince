@@ -341,6 +341,13 @@ func (f *invitationFixture) buyerRequest(t *testing.T, subject string, contact i
 	return ids.UUID(mail.Id)
 }
 
+func (f *invitationFixture) sentFrom(t *testing.T, request ids.UUID, address string) {
+	t.Helper()
+	if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET counterparty_email=$2 WHERE id=$1`, request, address); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func (f *invitationFixture) settlementOf(t *testing.T, request ids.UUID) (verdict, by string) {
 	t.Helper()
 	err := f.env.owner.QueryRow(f.ctx, `SELECT verdict, decided_by FROM activity_request_settlement WHERE request_activity_id=$1`, request).Scan(&verdict, &by)
@@ -355,11 +362,17 @@ func TestABookingThroughThePageSettlesTheRequestsMadeBeforeIt(t *testing.T) {
 	f := newInvitationFixture(t)
 	contact := ids.UUID(f.request.ContactId)
 	asked := f.buyerRequest(t, "Call me back", contact)
+	f.sentFrom(t, asked, string(f.request.AttendeeEmail))
+	stranger := f.buyerRequest(t, "Someone else at the company", contact)
+	f.sentFrom(t, stranger, "colleague@example.test")
 	meeting := f.bookThroughThePage(t, invitationIntent{})
 	later := f.buyerRequest(t, "One more thing", contact)
 
 	if verdict, by := f.settlementOf(t, asked); verdict != RequestSettled || by != RequestSettledByBooking {
 		t.Fatalf("the request made before the booking is %q by %q, want settled by the booking", verdict, by)
+	}
+	if verdict, _ := f.settlementOf(t, stranger); verdict != "" {
+		t.Fatalf("a request from another address of the contact was settled: %q", verdict)
 	}
 	if verdict, _ := f.settlementOf(t, later); verdict != "" {
 		t.Fatalf("a request made after the booking was settled: %q", verdict)
