@@ -288,6 +288,14 @@ function progressExplanation(
   if (!paused && context.botStopped)
     return context.botCause ?? "connectors.tgbiz.botStopped";
   if (paused) return undefined;
+  return capturingExplanation(account, context);
+}
+
+// The sentence for a row that captures and needs no one.
+function capturingExplanation(
+  account: BusinessHealth,
+  context: BusinessHealthContext,
+): MessageKey | undefined {
   if (transientError(account)) return errorClassKey(account.lastErrorClass);
   if (filingDelayed(account, context.now))
     return "connectors.business.delayedHelp";
