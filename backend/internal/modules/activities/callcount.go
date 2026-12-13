@@ -33,3 +33,18 @@ func (s *Store) CountCallsOfTask(ctx context.Context, task ids.ActivityID, outco
 	}
 	return n, nil
 }
+
+// SourceActivityOf is the activity the given one names as its source, or nil.
+func (s *Store) SourceActivityOf(ctx context.Context, id ids.ActivityID) (*ids.UUID, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	var source *ids.UUID
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT source_activity_id FROM activity WHERE id = $1`, id).Scan(&source)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading the source of an activity: %w", err)
+	}
+	return source, nil
+}

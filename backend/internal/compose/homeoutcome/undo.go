@@ -51,11 +51,45 @@ func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontra
 		if !ok || receipt.Actor != actor.UserID.String() {
 			return apperrors.ErrNotFound
 		}
+		if err := o.callMatchesReceipt(ctx, call, receipt); err != nil {
+			return err
+		}
 		run := undoRun{o: o, receipt: receipt, user: actor.UserID}
 		out, err = run.undo(ctx, call)
 		return err
 	})
 	return out, err
+}
+
+// callMatchesReceipt checks the call against what its receipt claims: the call
+// was recorded by the receipt's seller, is filed on the receipt's item and has
+// the receipt's task as its source. A call that fails any of these answers not
+// found, so a receipt cannot be made to point at records the call has no part in.
+func (o Service) callMatchesReceipt(ctx context.Context, call crmcontracts.Activity, receipt storedReceipt) error {
+	if call.Kind != crmcontracts.ActivityKindCall || call.CapturedBy == nil || *call.CapturedBy != "human:"+receipt.Actor ||
+		!linksTo(call, string(receipt.Item.Kind), ids.UUID(receipt.Item.Id)) {
+		return apperrors.ErrNotFound
+	}
+	source, err := o.activities.SourceActivityOf(ctx, ids.From[ids.ActivityKind](ids.UUID(call.Id)))
+	if err != nil {
+		return err
+	}
+	if (source == nil) != (receipt.TaskID == nil) || (source != nil && source.String() != *receipt.TaskID) {
+		return apperrors.ErrNotFound
+	}
+	return nil
+}
+
+func linksTo(a crmcontracts.Activity, entityType string, id ids.UUID) bool {
+	if a.Links == nil {
+		return false
+	}
+	for _, link := range *a.Links {
+		if string(link.EntityType) == entityType && ids.UUID(link.EntityId) == id {
+			return true
+		}
+	}
+	return false
 }
 
 func (u *undoRun) undo(ctx context.Context, call crmcontracts.Activity) (crmcontracts.CallOutcomeResult, error) {

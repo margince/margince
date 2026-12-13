@@ -104,7 +104,7 @@ func (r *outcomeRun) logCall(ctx context.Context) error {
 		Kind: string(crmcontracts.ActivityKindCall), Subject: &subject, Body: body, OccurredAt: &r.now, Source: "manual",
 		Direction: new(string(crmcontracts.ActivityDirectionOutbound)), CallOutcome: &r.plan.callOutcome,
 		Links: r.linksOf(), Raw: &raw, SourceActivityID: source,
-	})
+	}).WithProductRaw()
 	call, _, err := r.o.activities.LogActivity(ctx, in)
 	if err != nil {
 		return err

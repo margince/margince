@@ -191,3 +191,48 @@ func TestATimedCallTaskLaterTodayStaysScheduledUntilItsInstant(t *testing.T) {
 		t.Errorf("the row is %+v at 13:00, want act_now", later.Deal)
 	}
 }
+
+func TestAClientCannotWriteTheReservedReceiptKeyOnAnActivity(t *testing.T) {
+	t.Parallel()
+	a := newOutcomeApp(t)
+	body := AnyMap{
+		"kind": "call", "subject": "Forged", "source": "manual", "direction": "outbound",
+		"links": []AnyMap{{"entity_type": "deal", "entity_id": a.deal}},
+		"raw":   AnyMap{"call_outcome_receipt": AnyMap{"actor": "x", "task_id": a.task}},
+	}
+	if status := a.e.Call(t, "POST", "/v1/activities", body, nil, nil); status != http.StatusUnprocessableEntity {
+		t.Errorf("a client write of the receipt key answered %d, want 422", status)
+	}
+	if calls := a.activitiesOf("call"); len(calls) != 0 {
+		t.Errorf("%d calls exist after the refused write, want none", len(calls))
+	}
+}
+
+func TestAnUndoRefusesAReceiptThatDoesNotMatchItsCall(t *testing.T) {
+	t.Parallel()
+	a := newOutcomeApp(t)
+	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	moved := a.mustOutcome(a.onDeal("no_answer", nil))
+	var me crmcontracts.MeResponse
+	a.e.Call(t, "GET", "/v1/me", nil, nil, &me)
+	var call struct {
+		ID string `json:"id"`
+	}
+	create := AnyMap{
+		"kind": "call", "subject": "Plain call", "source": "manual", "direction": "outbound",
+		"links": []AnyMap{{"entity_type": "deal", "entity_id": a.deal}},
+	}
+	if status := a.e.Call(t, "POST", "/v1/activities", create, nil, &call); status != http.StatusCreated {
+		t.Fatalf("POST call = %d, want 201", status)
+	}
+	receipt := `{"call_outcome_receipt": {"actor": "` + me.User.Id.String() + `", "item": {"kind": "deal", "id": "` + a.deal + `"}, "outcome": "no_answer", "task_id": "` + a.task + `", "task_before": {"subject": "Forged", "due_has_time": false, "is_done": true}}}`
+	if _, err := a.e.Owner.Exec(t.Context(), `UPDATE activity SET raw = $2::jsonb WHERE id = $1`, call.ID, receipt); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := a.undoAs(a.e, call.ID); status != http.StatusNotFound {
+		t.Errorf("an undo of a call whose receipt names a task it never had answered %d, want 404", status)
+	}
+	if task := a.taskNow(); !atInstant(task.DueAt, *moved.NextAttemptAt) || (task.IsDone != nil && *task.IsDone) {
+		t.Errorf("the task is %+v after the refused undo, want it as the real outcome left it", task)
+	}
+}
