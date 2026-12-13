@@ -90,7 +90,7 @@ func TestAReasonRendersItsValuesAndFallsBackToEnglish(t *testing.T) {
 func TestADroppedLinkCarriesItsOwnCode(t *testing.T) {
 	for from, twin := range droppedTwin {
 		got := Why(from, "ref", "X", "name", "X").WithoutTheLink()
-		if got.Code != twin || !strings.HasSuffix(got.English(), " The row was imported without the link.") {
+		if got.Code != twin {
 			t.Errorf("%s dropped = %s %q", from, got.Code, got.English())
 		}
 	}
@@ -119,7 +119,7 @@ func TestAReportRoundTripsWithAndWithoutACode(t *testing.T) {
 }
 
 // A test run has written nothing, so its dropped link is still to come; a run
-// that has written says it was dropped. Each twin differs only in that tense.
+// that has written says it was dropped.
 func TestADroppedLinkIsToldInTheTenseOfItsRun(t *testing.T) {
 	for dropped, willDrop := range willDropTwin {
 		if got := Why(dropped).Told(false).Code; got != willDrop {
@@ -127,12 +127,6 @@ func TestADroppedLinkIsToldInTheTenseOfItsRun(t *testing.T) {
 		}
 		if got := Why(willDrop).Told(true).Code; got != dropped {
 			t.Errorf("%s once the run wrote = %s, want %s", willDrop, got, dropped)
-		}
-		for lang, tense := range droppedTense {
-			written, before := reasonCatalog[dropped].text[lang], reasonCatalog[willDrop].text[lang]
-			if !strings.HasSuffix(written, tense[0]) || before != strings.TrimSuffix(written, tense[0])+tense[1] {
-				t.Errorf("%s in %s: %q and %q, want the same cause with %q, then %q", dropped, lang, written, before, tense[0], tense[1])
-			}
 		}
 	}
 	if got := Why(ReasonTagNew).Told(false); got.Code != ReasonTagNew {

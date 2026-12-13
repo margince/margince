@@ -14,30 +14,32 @@ import (
 
 var frontendReason = regexp.MustCompile(`"import\.reason\.([a-z_0-9]+)":\s*("(?:[^"\\]|\\.)*")`)
 
-// A downloaded problems file is read where the screen is not. Its English is
-// the sentence the screen shows, so the two never disagree.
-func TestEveryReasonCodesEnglishIsTheSentenceTheScreenShows(t *testing.T) {
-	source, err := os.ReadFile("../../../../frontend/src/i18n/en.ts")
-	if err != nil {
-		t.Fatal(err)
-	}
-	screen := map[ReasonCode]string{}
-	for _, m := range frontendReason.FindAllStringSubmatch(string(source), -1) {
-		var text string
-		if err := json.Unmarshal([]byte(m[2]), &text); err != nil {
-			t.Fatalf("%s: %v", m[1], err)
+// A downloaded problems file is read where the screen is not. Its sentence in
+// each shipped language is the one the screen shows, so the two never disagree.
+func TestEveryReasonCodesSentenceIsTheOneTheScreenShows(t *testing.T) {
+	for _, lang := range textlang.Shipped {
+		source, err := os.ReadFile("../../../../frontend/src/i18n/" + string(lang) + ".ts")
+		if err != nil {
+			t.Fatal(err)
 		}
-		screen[ReasonCode(m[1])] = text
-	}
-	for _, code := range ReasonCodes() {
-		want, ok := screen[code]
-		if !ok {
-			t.Errorf("%s has no sentence in frontend/src/i18n/en.ts", code)
-			continue
+		screen := map[ReasonCode]string{}
+		for _, m := range frontendReason.FindAllStringSubmatch(string(source), -1) {
+			var text string
+			if err := json.Unmarshal([]byte(m[2]), &text); err != nil {
+				t.Fatalf("%s: %v", m[1], err)
+			}
+			screen[ReasonCode(m[1])] = text
 		}
-		template := reasonCatalog[code].text[textlang.English]
-		if got := placeholder.ReplaceAllString(template, "{$1}"); got != want {
-			t.Errorf("%s: problems file says %q, the screen says %q", code, got, want)
+		for _, code := range ReasonCodes() {
+			want, ok := screen[code]
+			if !ok {
+				t.Errorf("%s has no sentence in frontend/src/i18n/%s.ts", code, lang)
+				continue
+			}
+			template := reasonCatalog[code].text[lang]
+			if got := placeholder.ReplaceAllString(template, "{$1}"); got != want {
+				t.Errorf("%s in %s: problems file says %q, the screen says %q", code, lang, got, want)
+			}
 		}
 	}
 }

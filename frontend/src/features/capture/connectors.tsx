@@ -4,7 +4,7 @@ import { OAuthOutcomeNote } from "../../components/connectors.notices";
 import { MailSharingPlate } from "../../components/mail-sharing";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { StatusBadge } from "../../design-system/statusbadge";
@@ -253,10 +253,6 @@ export function ConnectorsCard() {
       }
     >
       <PanelBody>
-        {/* The ask, while it may still be the answer: a roster has no intro. */}
-        {(empty || connectors.isPending) && canConnect && (
-          <PanelIntro>{t("connectors.sub")}</PanelIntro>
-        )}
         <LandingOutcome
           landing={landing}
           connections={connectors.data?.data}

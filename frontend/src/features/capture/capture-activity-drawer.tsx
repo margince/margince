@@ -86,7 +86,6 @@ export function CaptureActivityDrawer({
         >
           {t("pipeline.title")}
         </Heading>
-        <p className="t-caption">{t("pipeline.sub")}</p>
       </DrawerHead>
       <DrawerBody>
         {/* Which message this ladder is about, named the way every other citation

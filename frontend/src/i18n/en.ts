@@ -6238,8 +6238,7 @@ export const en = {
     "Records this import creates will be filed under {name}.",
   "import.contextTagChosenUnnamed":
     "Records this import creates will be filed under the tag chosen for this run.",
-  "import.contextTagHint":
-    "Applied to created records so the batch stays findable. Updated records keep their tags.",
+  "import.contextTagHint": "Only records this import creates get this tag.",
   "import.contextTagNone": "No tag",
   "tagAdmin.add": "Add tag",
   "tagAdmin.addTitle": "Add tag",
@@ -8285,7 +8284,6 @@ export const en = {
   "vcardImport.way.photoCompany": "Card photos are filed under no company.",
   "vcardImport.way.photoCompanyLink": "Import them from the Contacts list.",
   "vcardImport.readingPhoto": "Reading the photo…",
-  "vcardImport.readingPhotoBody": "This can take a while.",
   "vcardImport.readingFile": "Importing {name}…",
   "vcardImport.photoAlt": "Card photo: {name}",
   "vcardImport.leaveBody":
@@ -8305,7 +8303,7 @@ export const en = {
   "vcardImport.photoRefused.noCards":
     "No business card could be read in the photo. Try a sharper, better lit photo.",
   "vcardImport.photoRefused.noModel":
-    "This installation has no model set up to read photos. Import a .vcf file instead, or ask an admin to set up a model.",
+    "Photo reading is not set up. Import a .vcf file or ask an admin.",
   "vcardImport.total_one": "{count} card",
   "vcardImport.total_other": "{count} cards",
   "vcardImport.count.created_one": "{count} added",
@@ -11436,8 +11434,7 @@ export const en = {
   "import.hub.uploadHint": "A ZIP of CSV files, or one CSV. Up to {mb} MB.",
   "import.hub.uploadHintCsv": "One CSV file. Up to {mb} MB.",
   "import.hub.uploadEmpty": "Choose a file or drop it here",
-  "import.hub.csvOnly":
-    "Only a CSV file can be imported here. Choose a .csv file.",
+  "import.hub.csvOnly": "CSV files only",
   "import.hub.order": "Import order:",
   "import.recent.title": "Recent imports",
   "import.recent.col.date": "Date",
@@ -11509,7 +11506,7 @@ export const en = {
   "import.refusal.bundle.empty":
     "The ZIP is empty. Add one CSV file per record type and upload it again.",
   "import.refusal.bundle.spreadsheet":
-    "This is an Excel workbook. Save the sheet as CSV UTF-8 and upload that.",
+    "Excel files cannot be imported. Save the sheet as CSV UTF-8 and upload it again.",
   "import.refusal.bundle.noImportableFile":
     "The ZIP holds no file the import reads. Name each file after its record type: {file_names}.",
   "import.refusal.bundle.notAZip":
@@ -11534,18 +11531,15 @@ export const en = {
     "Two columns map to the same field. Map one column to each field.",
   "import.refusal.duplicateTarget.named":
     "The columns “{other_column}” and “{column}” both map to “{target}”. Map one column to each field.",
-  "import.refusal.unmappable":
-    "No column identifies each row. Map a column to the field that tells the rows apart.",
-  "import.refusal.unmappable.target":
-    "No column identifies each row. Map a column to “{target}”.",
+  "import.refusal.unmappable": "Map a column that identifies each row.",
+  "import.refusal.unmappable.target": "Map an ID column to “{target}”.",
   "import.refusal.unmappable.targetOrRef":
-    "No column identifies each row. Map a column to “{target}” or to “{ref_target}”.",
-  "import.refusal.fileEmpty":
-    "The file is empty. Choose a file with a header row and upload it again.",
+    "Map an ID column to “{target}” or “{ref_target}”.",
+  "import.refusal.fileEmpty": "File empty. Upload a file with a header row.",
   "import.refusal.objectMismatch":
     "The file does not hold the record type chosen for it. Check “Import as” and run the test again.",
   "import.refusal.mappingEmpty":
-    "No column is mapped to a field. Map at least one column and run the test again.",
+    "Map at least one column before testing again.",
   "import.refusal.unknownColumn":
     "The map names a column the file does not have. Upload the file again and map its columns.",
   "import.refusal.unknownTarget":
@@ -11581,7 +11575,6 @@ export const en = {
     "Hover or tap a column to see what goes in it. ● marks a column a new row needs.",
   "import.template.rules": "How rows are matched",
   "import.step.label": "Import steps",
-  "import.step.hint": "Each step opens once the one before it is done.",
   "import.step.upload": "Upload",
   "import.step.files": "Files",
   "import.step.map": "Map columns",
@@ -11764,8 +11757,7 @@ export const en = {
     "A company of this name is already in the CRM. Importing this row creates a second one and files the pair for review.",
   "import.reason.company_duplicate_skipped":
     "A company of this name is already in the CRM, and this run was asked to skip duplicates.",
-  "import.reason.company_name_empty":
-    "The mapped display_name is empty, so the row names no company.",
+  "import.reason.company_name_empty": "Missing company name in display_name",
   "import.reason.contact_duplicate_found":
     "Someone matching this row is already in the CRM. A row naming an address already held is refused, and a near match creates and files the pair for review.",
   "import.reason.contact_duplicate_skipped":
@@ -11785,19 +11777,17 @@ export const en = {
   "import.reason.duplicate_email":
     "This email address already belongs to another contact.",
   "import.reason.email_names_no_contact":
-    "“{value}” belongs to a sending system, not a human, so it does not become a contact.",
-  "import.reason.employer_column_empty":
-    "The company column is empty, so the row names no employer.",
+    "{value} is an automated sender, so no contact is created.",
+  "import.reason.employer_column_empty": "Company missing",
   "import.reason.employer_column_empty_dropped":
-    "The company column is empty, so the row names no employer. The row was imported without the link.",
+    "Company blank. Imported without an employer.",
   "import.reason.employer_column_empty_will_drop":
-    "The company column is empty, so the row names no employer. The row will be imported without the link.",
-  "import.reason.employer_not_found":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to.",
+    "Company blank. Will import without an employer.",
+  "import.reason.employer_not_found": "No company named “{name}” found.",
   "import.reason.employer_not_found_dropped":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to. The row was imported without the link.",
+    "“{name}” not found. Imported without a company.",
   "import.reason.employer_not_found_will_drop":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to. The row will be imported without the link.",
+    "“{name}” not found. Will import without a company.",
   "import.reason.employer_refused":
     "The employer could not be resolved. Choose an unambiguous company that you may link.",
   "import.reason.employer_will_create":
@@ -11819,12 +11809,11 @@ export const en = {
     "No company you can see has the id “{value}”. It may have been archived or merged away, or come from a different system.",
   "import.reason.id_on_non_company":
     "Only a company, contact, lead or deal row can name an “{column}”. A {object} row is identified by its own key.",
-  "import.reason.link_ambiguous":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer.",
+  "import.reason.link_ambiguous": "Several companies named “{name}”.",
   "import.reason.link_ambiguous_dropped":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer. The row was imported without the link.",
+    "Several matches for “{name}”. Imported without a company link.",
   "import.reason.link_ambiguous_will_drop":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer. The row will be imported without the link.",
+    "Several matches for “{name}”. Will import without a company link.",
   "import.reason.link_not_found":
     "No company with “{ref}” in this upload, in an earlier import, or in Margince.",
   "import.reason.link_not_found_dropped":
@@ -11867,7 +11856,7 @@ export const en = {
   "import.reason.phone_needs_country":
     "“{value}” needs its country code, like +49 30 1234567.",
   "import.reason.record_archived":
-    "This row’s record was archived, so it is not updated. Restore the record to update it.",
+    "Archived record not updated. Restore it first.",
   "import.reason.project_unnamed": "Give the project a name.",
   "import.reason.project_company_missing":
     "A project belongs to a company. Name it in the company column.",
@@ -11894,12 +11883,10 @@ export const en = {
     "Employees “{value}” is not one of {allowed}.",
   "import.reason.stored_values_kept":
     "The row neither created this record nor names it by id, so it keeps its own {column}. The row fills only empty fields.",
-  "import.reason.tag_created":
-    "No tag had this name, so the import created it.",
+  "import.reason.tag_created": "Tag created",
   "import.reason.tag_name_invalid":
     "The tag “{name}” cannot be created: its name {detail}.",
-  "import.reason.tag_new":
-    "No tag has this name yet, so the import creates it.",
+  "import.reason.tag_new": "New tag will be created",
   "import.reason.value_refused": "“{value}” was refused: {detail}",
   "import.reason.value_too_long":
     "This value is {length} characters. The field holds at most {max}.",
@@ -11925,7 +11912,7 @@ export const en = {
   "import.reason.lost_reason_missing":
     "A lost deal needs the reason it was lost.",
   "import.reason.deal_field_not_for_pipeline":
-    "The custom field {field} does not apply to deals in the pipeline of this deal, so the row is skipped. Empty the cell or import the deal into a pipeline the field applies to.",
+    "Skipped. Clear {field} or choose a compatible pipeline.",
   "import.reason.deal_pipeline_fixed":
     "This deal is in another pipeline than the file names. An import does not move a deal between pipelines, so the row is skipped.",
   "companies.contractMergeBlocked":
@@ -11934,8 +11921,7 @@ export const en = {
     "This deal has contracts belonging to another company. Archived contracts also count. Ask an administrator to correct the contract links before changing the company.",
   "import.reason.deal_company_has_contracts":
     "This deal has contracts that name a company other than the one in this row, so the row is skipped. Archived contracts also count. Ask an administrator to correct the contract links, then import again.",
-  "import.reason.deal_already_closed":
-    "This deal is already closed, so the row is skipped. An import does not reopen a closed deal.",
+  "import.reason.deal_already_closed": "Skipped. Deal already closed.",
   "import.reason.fx_rate_missing":
     "No exchange rate for {currency} is on file for the day this deal closed, so the row is skipped. Add the rate, then import again.",
   "import.reason.deal_legal_gate":
@@ -11955,11 +11941,9 @@ export const en = {
   "import.reason.activity_type_unknown":
     "“{value}” is not an activity type. The types are: {allowed}.",
   "import.reason.message_not_importable":
-    "A message needs a channel, so it cannot be imported from a file. Use a note or an email instead.",
-  "import.reason.task_not_importable":
-    "A task would land open on your own list, so it is not imported. Use a note instead.",
-  "import.reason.activity_empty":
-    "A note or a call needs a subject or a body. Fill one of them in this row.",
+    "Messages cannot be imported. Use a note or email.",
+  "import.reason.task_not_importable": "Tasks cannot be imported. Use a note.",
+  "import.reason.activity_empty": "Add a subject or text.",
   "import.reason.occurred_at_unnamed":
     "Give the day the activity happened, as YYYY-MM-DD or with its time zone.",
   "import.reason.timestamp_needs_zone":
@@ -11990,7 +11974,7 @@ export const en = {
   "import.reason.link_not_attachable":
     "You cannot add activities to one of the records this row links to, so the row is skipped.",
   "import.reason.activity_held":
-    "This activity is held under a retention obligation, so the row cannot change it.",
+    "Retention rules prevent changes to this activity.",
   "import.reason.note_repeated":
     "This note repeats an earlier row of this import: same records, same text, same time. It is filed once.",
   "import.reason.lead_not_found":
@@ -12001,12 +11985,11 @@ export const en = {
     "No lead with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
   "import.reason.deal_not_found":
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince.",
-  "import.reason.link_row_skipped":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to.",
+  "import.reason.link_row_skipped": "Referenced row “{ref}” was skipped.",
   "import.reason.link_row_skipped_dropped":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to. The row was imported without the link.",
+    "“{ref}” skipped. Imported without a link.",
   "import.reason.link_row_skipped_will_drop":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to. The row will be imported without the link.",
+    "“{ref}” skipped. Will import without a link.",
   "import.reason.undo_edited":
     "Someone changed this record after the import, so it was left in place.",
   "import.reason.undo_still_referenced":
@@ -12019,12 +12002,11 @@ export const en = {
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince. The row was imported without the link.",
   "import.reason.deal_not_found_will_drop":
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
-  "import.reason.activity_link_ambiguous":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer.",
+  "import.reason.activity_link_ambiguous": "Several companies named “{name}”.",
   "import.reason.activity_link_ambiguous_dropped":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer. The row was imported without the link.",
+    "Several matches for “{name}”. Imported without a company link.",
   "import.reason.activity_link_ambiguous_will_drop":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer. The row will be imported without the link.",
+    "Several matches for “{name}”. Will import without a company link.",
   "import.reason.value_unreadable": "“{value}” cannot be read.",
   "import.problem.broken_link": "Broken link",
   "import.problem.dropped_link": "Link left out",
@@ -13475,8 +13457,6 @@ export const en = {
   "ob.s4.connectDenied": "Access was declined. Nothing was connected.",
   "ob.s4.googleUnverified":
     "If Google warns about an “unverified app”, select Advanced, then Continue. Google’s screen lists exactly what is granted.",
-  "backfill.intro":
-    "Choose how far back to go. Nothing starts until you click Start import.",
   "backfill.windowLabel": "How far back",
   "backfill.window36m": "3 years",
   "backfill.window84m": "7 years",
@@ -13562,8 +13542,6 @@ export const en = {
     "{count} emails could not be added and were left out.",
   "backfill.pstCta": "Import a PST file",
   "backfill.pstBack": "Back",
-  "backfill.pstIntro":
-    "Choose an Outlook data file (.pst). Nothing is imported until you click Start the import.",
   "backfill.pstFileLabel": "Outlook data file",
   "backfill.pstDrop": "Choose a .pst file or drop it here",
   "backfill.pstUploadProgress": "File upload progress",
@@ -13576,8 +13554,7 @@ export const en = {
   "backfill.pstSelected_other": "{count} emails in the ticked folders.",
   "backfill.pstStartCta": "Start the import",
   "backfill.runFile": "From file {file}.",
-  "backfill.pstError.notPst":
-    "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
+  "backfill.pstError.notPst": "Not an Outlook data file. Choose a .pst file.",
   "backfill.pstError.ansi":
     "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
   "backfill.pstError.fourK":
@@ -13677,8 +13654,7 @@ export const en = {
   "senders.myOverrides": "My overrides",
   "senders.browse": "Browse recent senders",
   "heldThreads.title": "Mail not shared with the team",
-  "heldThreads.sub":
-    "Margince keeps these conversations unshared. No action is needed. Search here if a conversation is missing from the team’s view.",
+  "heldThreads.sub": "Hidden from your team",
   "heldThreads.colThread": "Thread",
   "heldThreads.colWhy": "Reason",
   "heldThreads.colWhen": "Arrived",
@@ -13701,10 +13677,6 @@ export const en = {
   "heldThreads.moreParticipants_one": "+{count} more",
   "heldThreads.moreParticipants_other": "+{count} more",
   "senders.title": "Sender decisions",
-  "senders.sub":
-    "Margince sorts senders automatically. Find a sender here to correct a decision or remove your override. No action is needed.",
-  "senders.emptyBody":
-    "After your mailbox brings in mail, each sender appears here with its outcome.",
   "senders.notLoaded": "Senders did not load",
   "senders.notSaved": "Sender decision not saved",
   "senders.colSender": "Sender",
@@ -13805,8 +13777,6 @@ export const en = {
   "connectors.originUnreachable": "Unreachable from this server",
   "connectors.loading": "Loading connectors…",
   "connectors.originUnchecked": "Not checked",
-  "connectors.sub":
-    "Connect the account you work in. Your email files itself to the right contacts and deals, and your calendar puts meetings on records and gives your booking link your free times.",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Calendar",
   "connectors.provGdocs": "Google Docs",
@@ -13901,7 +13871,7 @@ export const en = {
     "New messages are readable by colleagues on arrival.",
   "connectors.mailPosture.historyTitle": "Apply to captured mail?",
   "connectors.mailPosture.historyBody":
-    "This setting applies to mail captured from now on. Mail already in the CRM keeps its visibility unless you narrow it to match.",
+    "Existing emails keep their current access settings.",
   "connectors.mailPosture.historyApply": "Also narrow captured mail",
   "connectors.mailPosture.historyNarrowing_one":
     "Earlier mail is being narrowed in the background: {count} message left. A message keeps its visibility until it is reached.",
@@ -13941,7 +13911,7 @@ export const en = {
   // that route segment, never a claim the server hasn't confirmed.
   "connectors.oauthOk": "Connected. Your mailbox is capturing.",
   "connectors.oauthDenied": "Access was declined, so nothing was connected.",
-  "connectors.oauthError": "The connection could not be completed. Retry.",
+  "connectors.oauthError": "Could not connect.",
   // Three failures that "try again" would be wrong about, each fixed somewhere
   // else: the provider refused the grant (retrying the same way repeats it),
   // its API is not enabled for this deployment (the vendor's console), and it
@@ -14179,8 +14149,6 @@ export const en = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
-  "connectors.business.connectHelp":
-    "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
   "connectors.business.wabaIdHint":
     "Messaging account ID on Step 1. Try it out, or API Setup in the older layout. Not the App ID.",
@@ -14322,8 +14290,7 @@ export const en = {
   "connectors.capture.paused": "Capture paused",
   "connectors.capture.resumed": "Capture resumed",
   "connectors.telegramTitle": "Telegram bot",
-  "connectors.telegramSub":
-    "One bot receives and sends messages for the whole company.",
+  "connectors.telegramSub": "Shared by the whole company",
 
   "connectors.telegramReadOnly": "You may not connect or change this bot.",
   "connectors.botEntity": "Legal entity of {name}",
@@ -14585,8 +14552,7 @@ export const en = {
   "addChannel.account.readyFirst": "Fix what is missing first",
   "addChannel.account.botOk": "Bot @{username} is connected and reads messages",
   "addChannel.account.botMissing": "No Telegram bot is connected",
-  "addChannel.account.botMissingHelp":
-    "An account links to the company’s bot. Connect the bot first.",
+  "addChannel.account.botMissingHelp": "Connect the company bot first.",
   "addChannel.account.connectBot": "Connect bot",
   "addChannel.account.botStopped": "Bot @{username} stopped",
   "addChannel.account.botFirstPoll":
@@ -14852,31 +14818,25 @@ export const en = {
   "consumerMail.domainPlaceholder": "provider.example",
   "consumerMail.kindLabel": "Domain type",
   "consumerMail.kind.extra": "Consumer mail, never a company",
-  "consumerMail.kind.never": "Company domain, overrides shipped list",
+  "consumerMail.kind.never": "Company domain · exception",
   "consumerMail.add": "Add",
   // The header verb names the whole act it opens a dialog for; the dialog's own
   // submit is the bare verb, so no two buttons on this surface read the same.
   "consumerMail.addOpen": "Add domain",
   "consumerMail.remove": "Remove {domain}",
-  "consumerMail.none":
-    "No domains added. The shipped list applies to every domain.",
   "consumerMail.adminOnly": "You do not have permission to change this list.",
   "consumerMail.addOnly":
-    "You can add consumer mail domains. Overriding the shipped list or removing entries requires an administrator.",
-  "consumerMail.baselineTitle": "Shipped list",
-  "consumerMail.baselineCount":
-    "Margince ships with {total} known consumer mail domains.",
-  "consumerMail.baselineSearchLabel": "Search the shipped list",
+    "Only admins can remove domains or override defaults.",
+  "consumerMail.baselineTitle": "Default list",
+  "consumerMail.baselineSearchLabel": "Search default list",
   "consumerMail.baselinePlaceholder": "gmail.com",
-  "consumerMail.baselineNone": "No shipped domain matches.",
+  "consumerMail.baselineNone": "No matches",
   "consumerMail.removeFailed": "Domain not removed",
   "consumerMail.addFailed": "Domain not added",
   "consumerMail.baselineMore":
     "Showing the first {shown} of {matched} matches.",
 
   "blockedDomains.title": "Refused domains",
-  "blockedDomains.sub":
-    "Domains refused as companies, and whether a model, a heuristic or a person decided. Allowing a domain reopens the question.",
   "blockedDomains.listTitle": "Recorded decisions",
   "blockedDomains.record": "Record a decision",
   "blockedDomains.recordOpen": "Record a decision",
@@ -17191,8 +17151,7 @@ export const en = {
   "verdictPass.queued": "A check is due and waiting to start.",
   "verdictPass.running": "A check is running now.",
   "captureActivity.title": "Capture activity",
-  "captureActivity.sub":
-    "What the last 24 hours of your mail produced. Excluded senders are listed above.",
+  "captureActivity.sub": "Last 24 hours",
   "captureActivity.scope.label": "Whose activity",
   "captureActivity.outcomes": "Outcomes",
   "captureActivity.messages": "Messages",
@@ -17281,7 +17240,7 @@ export const en = {
   "captureActivity.resolution.unsure": "Sent for review",
   "captureActivity.resolution.real": "Judged a real person",
   "captureActivity.resolution.noise": "Judged noise",
-  "captureActivity.resolution.rejected": "Declined by a human",
+  "captureActivity.resolution.rejected": "Declined manually",
   "captureActivity.resolution.suppressed": "Suppressed",
   "captureActivity.windowTitle": "Last 24 hours",
   "captureActivity.col.when": "When",
@@ -17289,12 +17248,10 @@ export const en = {
   "captureActivity.col.outcome": "Outcome",
   "captureActivity.col.via": "Via",
   "pipeline.title": "How this message was handled",
-  "pipeline.sub":
-    "Each capture step, in the order this message passed through it.",
   "pipeline.payloadsOff":
     "No sender or subject is stored for any step: payload capture is turned off on this installation.",
   "pipeline.transport": "Received via",
-  "pipeline.unavailable": "Capture steps for this message did not load. Retry.",
+  "pipeline.unavailable": "Could not load capture history.",
   "pipeline.status.done": "Done",
   "pipeline.status.skipped": "Skipped",
   "pipeline.status.pending": "Waiting",
@@ -19055,8 +19012,7 @@ export const en = {
   "connectors.oauthBoth": "Mail and Calendar are syncing.",
   "connectors.oauthMailOnly": "Mail is syncing.",
   "connectors.oauthCalendarOnly": "Calendar is syncing.",
-  "connectors.oauthImportRuns":
-    "You can leave this page: the import of past email keeps running on its own.",
+  "connectors.oauthImportRuns": "The import continues if you close this page.",
   "connectors.oauthCalendarDeclined":
     "Mail is connected. Calendar was not, because access to it was not allowed.",
   "connectors.oauthCalendarFailed": "Mail is connected. Calendar was not.",
@@ -19138,8 +19094,6 @@ export const en = {
   "connectors.svc.notImported": "Not imported",
   "connectors.svc.importPast": "Import past email",
   "connectors.svc.waiting": "Waiting for you",
-  "connectors.svc.heldNote":
-    "This import waits for you. Check how many emails it covers, then start it.",
   "connectors.svc.queued": "Starting soon",
   "connectors.svc.imported": "Imported",
   "connectors.svc.stopped": "Stopped",
@@ -19188,8 +19142,7 @@ export const en = {
   "mailSharing.plate.private":
     "{company} holds newly captured mail to the people on the message and the mailbox that captured it.",
   "connectors.originTitle": "Links in outgoing mail",
-  "connectors.originSub":
-    "The address Margince puts in the links it emails, such as unsubscribe links. If nobody outside can reach it, those links open nothing.",
+  "connectors.originSub": "Email links need a publicly accessible address.",
   "overnightGrant.choiceHelp":
     "Margince reads your deals and mail overnight to rank today’s priorities and writes notes back. It never sends. Saved when you continue with mail connected.",
   "overnightGrant.off": "Off",
@@ -20090,8 +20043,7 @@ export const en = {
     "This value is on file now. Add it again to confirm.",
   "ownerIdentities.restoreDeclaredAgain":
     "This address is already back in your list.",
-  "ownerIdentities.addDescriptionEmpty":
-    "None added yet. Colleagues never see this list.",
+  "ownerIdentities.addDescriptionEmpty": "Only you can see this list.",
   "unroutedMail.title": "Mail sent to addresses that are not yours",
   "unroutedMail.sub":
     "Your mailbox holds mail that was sent to other addresses. Nothing checks it until you say whether you receive that address. Only you see this list.",
@@ -20116,7 +20068,7 @@ export const en = {
   "captureValue.refusedDomain":
     "Enter a bare domain such as example.com, with no address, scheme or path.",
   "captureValue.ownDomain": "{value} is your own domain.",
-  "captureValue.alreadyShipped": "{value} is already on the shipped list.",
+  "captureValue.alreadyShipped": "{value} is already on the default list.",
   "captureValue.consumerMail":
     "A consumer mail domain such as gmail.com cannot be used here.",
   "captureValue.askTitle": "Already on file",
@@ -20212,8 +20164,6 @@ export const en = {
   "ownDomains.irreversible":
     "Adding a domain applies from the next message; removing it resumes capture from then on. Mail skipped while registered is never offered again by any mailbox. Captured mail stays.",
   "ownDomains.openCompany": "Open the company profile",
-  "ownDomains.empty":
-    "No additional domains registered. Add one if your company also sends from another domain.",
   "ownDomains.candidate": "Candidate",
   "ownDomains.add": "Add",
   "ownDomains.addOpen": "Add domain",
@@ -21963,8 +21913,7 @@ export const en = {
   "provider.title": "Contact data",
   "provider.readOnly":
     "Read-only: connecting a provider costs money, so only an administrator or operations user can do it.",
-  "provider.sub":
-    "Buy verified contact details for your contacts. The provider charges credits; spend is shown below.",
+  "provider.sub": "Lookups use provider credits.",
   "provider.notConfigured":
     "No data provider is available on this installation, so nothing can be bought.",
   "provider.status.connected": "Connected",
@@ -21981,7 +21930,7 @@ export const en = {
     "Stored in the key vault once verified. It is never shown again and never leaves this installation except to the provider.",
   "provider.apiKeyStored": "Replace API key",
   "provider.apiKeyReplaceHint":
-    "A key is stored and in use. It cannot be shown again; paste a new key only to replace it.",
+    "A key is saved. You can replace it but cannot view it again.",
   "provider.apiKeyReplacePlaceholder":
     "Paste a new key to replace the stored one",
   "provider.connectConfirm.title": "Connect this data provider?",
