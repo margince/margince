@@ -20262,6 +20262,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
     "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
+  "notifications.class.customer_chat.label": "Cuộc trò chuyện của khách giao cho bạn",
+  "notifications.class.customer_chat.help":
+    "Kế hoạch xử lý hội thoại đã giao cho bạn một cuộc trò chuyện WhatsApp, Zalo hoặc Telegram để trả lời.",
   "notifications.class.meeting_booking.label":
     "Lượt đặt lịch qua trang đặt lịch và liên kết nhóm",
   "notifications.class.meeting_booking.help":

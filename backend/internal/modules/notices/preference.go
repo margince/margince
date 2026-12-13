@@ -57,6 +57,8 @@ const (
 	classAutomation = "automation"
 	// ClassWebsiteLead holds accepted website submissions addressed to their final owner.
 	ClassWebsiteLead = "website_lead"
+	// ClassCustomerChat holds customer chats handed to a colleague to answer.
+	ClassCustomerChat = "customer_chat"
 	// KindWebsiteLead announces one accepted website submission.
 	KindWebsiteLead = noticekeys.WebsiteLeadKind
 	classLeadSLA    = "lead_sla"
@@ -89,7 +91,7 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
 // classByKind places every kind a system flow raises.
@@ -110,6 +112,9 @@ const KindDealValueNetBasis = "deal_value_net_basis"
 // KindTaskTaken tells a record's owner that a colleague took an unassigned task filed under it.
 const KindTaskTaken = "task_taken"
 
+// KindChatReplyAssigned tells a colleague a customer chat was handed to them to answer.
+const KindChatReplyAssigned = "chat_reply_assigned"
+
 var classByKind = map[string]string{
 	KindWebsiteLead:                ClassWebsiteLead,
 	"data_task_failed":             classSystem,
@@ -128,6 +133,7 @@ var classByKind = map[string]string{
 	KindExtension:                  classSystem,
 	KindDealValueNetBasis:          classSystem,
 	KindTaskTaken:                  classSystem,
+	KindChatReplyAssigned:          ClassCustomerChat,
 	KindTaskWork:                   classSystem,
 	KindProjectHealthAI:            classProjectHealth,
 	// The answer to a colleague's own request to be handed a record.

@@ -225,6 +225,12 @@ func TestAPlanSavedByAnAdminOutsideTheReaderTeamHandsOutThroughTheAudienceGate(t
 	}
 	p.write(t, "940001")
 	p.expectHeldBy(t, p.conversation(t, "940001"), p.e.Rep1, policy)
+	// The holder hears about the chat in their notifications, under the customer.
+	held := p.conversation(t, "940001")
+	if n := p.e.WsCount(t, `SELECT count(*) FROM notice WHERE recipient_user_id = $1 AND kind = 'chat_reply_assigned'
+		AND target_type = 'contact' AND target_id = $2`, p.e.Rep1, held.contact); n != 1 {
+		t.Fatalf("%d notices told the holder about the handed-out chat, want 1", n)
+	}
 	if n := p.e.WsCount(t, `SELECT count(*) FROM workflow_run WHERE handler = $1 AND status = 'applied'`, automation.ChatConversationRecipe); n != 1 {
 		t.Fatalf("%d applied runs of the plan, want the one hand-out", n)
 	}
