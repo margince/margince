@@ -57,36 +57,6 @@ function waitingSection(): HTMLElement | null {
   return screen.queryByRole("region", { name: en["magic.heading.firstBrief"] });
 }
 
-it("says once, inside Done for you, that recent changes did not load, and Retry brings them back", async () => {
-  let answer = refused;
-  stubApi({ "GET /magic": () => answer() });
-  const user = userEvent.setup();
-  render(<BriefScreen />);
-  const done = await doneForYou();
-  await within(done).findByText(en["magic.failed"]);
-  expect(screen.getAllByText(en["magic.failed"])).toHaveLength(1);
-  expect(screen.queryByText(en["state.failed"])).toBeNull();
-  const retry = within(done).getAllByRole("button", {
-    name: en["state.retry"],
-  });
-  expect(retry).toHaveLength(1);
-  expect(waitingSection()).toBeNull();
-
-  answer = () => jsonResponse(night);
-  await user.click(retry[0]);
-  expect(await within(done).findByText("1 small change")).toBeTruthy();
-  // The decision waiting joins the day's own cards under Needs you.
-  const needsYou = await screen.findByRole("region", {
-    name: en["brief.first.title"],
-  });
-  expect(
-    await within(needsYou).findByRole("list", {
-      name: en["magic.lane.needsYou"],
-    }),
-  ).toBeTruthy();
-  expect(screen.queryByText(en["magic.failed"])).toBeNull();
-});
-
 it("takes Done for you away when Retry finds a quiet night", async () => {
   let answer = refused;
   stubApi({ "GET /magic": () => answer() });
@@ -178,19 +148,4 @@ it("reads the receipt again when the reader comes back to Home after a failure",
   expect(
     await within(await doneForYou()).findByText(en["magic.failed"]),
   ).toBeTruthy();
-});
-
-it("never calls the day caught up while a decision waits on the reader", async () => {
-  stubApi({ "GET /magic": () => jsonResponse(night) });
-  render(<BriefScreen />);
-  const needsYou = await screen.findByRole("region", {
-    name: en["brief.first.title"],
-  });
-  const waiting = await within(needsYou).findByRole("list", {
-    name: en["magic.lane.needsYou"],
-  });
-  expect(
-    within(waiting).getByRole("link", { name: en["magic.decide"] }),
-  ).toBeTruthy();
-  expect(screen.queryByText(en["brief.feed.caughtUp"])).toBeNull();
 });

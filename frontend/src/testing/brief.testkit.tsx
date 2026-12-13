@@ -9,6 +9,7 @@ import type { Receipt } from "../lib/handled";
 import { receiptAuditId } from "../lib/receiptstate";
 import { readingsDay } from "./brief.fixtures";
 import { noCustomerPayments } from "./customerpayments.fixtures";
+import { homeDeals } from "./home.fixtures";
 import { meFixture, READS_RECORDS } from "./mefixture";
 
 // Brief's suites share one harness, because they share one screen.
@@ -98,6 +99,8 @@ const DEFAULTS: Routes = {
   // empty page carries no `readings` and no `counts`, and a screen reading a
   // required field off it fails in a way no server could produce.
   "GET /worklist": () => jsonResponse(readingsDay({}, [])),
+  // Home's one read; a case that cares about a row answers it itself.
+  "GET /home/deals": () => jsonResponse(homeDeals()),
   "GET /worklist/handled": () =>
     jsonResponse({
       as_of: "2026-09-13T08:00:00Z",
