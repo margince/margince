@@ -8,17 +8,17 @@
 // These lines say it from facts the row already carries, and a line whose
 // facts are missing is left out rather than said without them.
 
-import { activityDayNearYear } from "../format/activitywhen";
-import { taskDueOnDay } from "../format/calendarday";
-import { formatDayMonthNearYear } from "../format/format.dates";
-import { useNow } from "../format/now";
-import { type Locale, useLocale } from "../i18n";
-import type { MessageKey } from "../i18n/en";
-import { useCompanyZone } from "./companyzone";
-import { useViewerZone } from "./viewerzone";
-import { askKey, meetingAsk } from "./worklistask";
-import { dealFactsText, partyName, type T } from "./worklistcopy";
-import type { WorklistItem } from "./worklisttypes";
+import { activityDayNearYear } from "../../format/activitywhen";
+import { taskDueOnDay } from "../../format/calendarday";
+import { formatDayMonthNearYear } from "../../format/format.dates";
+import { useNow } from "../../format/now";
+import { type Locale, useLocale } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { useCompanyZone } from "../../lib/companyzone";
+import { useViewerZone } from "../../lib/viewerzone";
+import { askKey, meetingAsk } from "../../lib/worklistask";
+import { dealFactsText, partyName, type T } from "../../lib/worklistcopy";
+import type { WorklistItem } from "../../lib/worklisttypes";
 
 type Clock = Readonly<{
   locale: Locale;

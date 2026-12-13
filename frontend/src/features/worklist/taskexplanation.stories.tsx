@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Heading } from "../design-system/heading";
+import { Heading } from "../../design-system/heading";
 import {
   jsonResponse,
   StoryProviders,
   stubWithSession,
-} from "../testing/story-utils";
+} from "../../testing/story-utils";
 import { TaskExplanationSections } from "./taskexplanation";
 
 const said = (text: string, nature: string) => ({

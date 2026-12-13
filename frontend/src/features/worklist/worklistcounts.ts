@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../api/schema";
-import { categoryInView, UPCOMING, type WorklistView } from "./worklistviews";
+import type { components } from "../../api/schema";
+import {
+  categoryInView,
+  UPCOMING,
+  type WorklistView,
+} from "../../lib/worklistviews";
 
 type Worklist = components["schemas"]["Worklist"];
 type WorklistFilter = NonNullable<Worklist["filter"]>;

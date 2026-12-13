@@ -2,8 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
+import {
+  outstandingCounts,
+  pillCount,
+} from "../features/worklist/worklistcounts";
 import { day as worklistDay } from "../testing/worklist.testkit";
-import { outstandingCounts, pillCount } from "./worklistcounts";
 import { categoryInView, viewFromAddress, viewOfFilter } from "./worklistviews";
 
 // The client mirrors the server's view split (views.go). These hold the client's
