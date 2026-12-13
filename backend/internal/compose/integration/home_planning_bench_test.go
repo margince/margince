@@ -24,8 +24,7 @@ type homePlanning struct {
 	customPlanning, firstPlans time.Duration
 }
 
-// logHomePlanning runs each timed read once more, untimed, after its kept answer
-// is forgotten. It counts the runs of the read's prepared statements, the runs
+// logHomePlanning runs each timed read once more, untimed. It counts the runs of the read's prepared statements, the runs
 // on a custom plan, and how long their planning takes. A cold read plans every
 // statement once, so first-plans is what planning adds to it. Untimed counts
 // runs whose SQL Postgres could not plan without its arguments.
@@ -34,7 +33,7 @@ func logHomePlanning(t *testing.T, e *apptest.AppEnv, s Seat, timed []dailyCall,
 	p50 := map[string]time.Duration{}
 	for _, r := range results {
 		for _, call := range timed {
-			if r.Row == dailyRowName(homeMissFlow.Name, call) {
+			if r.Row == dailyRowName(homeWarmFlow.Name, call) {
 				p50[call.Name] = r.P50
 			}
 		}
@@ -45,7 +44,7 @@ func logHomePlanning(t *testing.T, e *apptest.AppEnv, s Seat, timed []dailyCall,
 			t.Fatalf("planning %s answered %d", call.Name, status)
 		}
 		got := homePlanningOf(e, before, preparedPlans(t, e))
-		t.Logf("home-budget: plan %-10s runs=%d custom-plan-runs=%d custom-planning=%.1fms first-plans=%.1fms untimed-runs=%d miss-p50=%dms",
+		t.Logf("home-budget: plan %-10s runs=%d custom-plan-runs=%d custom-planning=%.1fms first-plans=%.1fms untimed-runs=%d warm-p50=%dms",
 			call.Name, got.runs, got.customRuns, ms(got.customPlanning), ms(got.firstPlans), got.untimed,
 			p50[call.Name].Milliseconds())
 	}
