@@ -7480,7 +7480,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.next.label": "Nächste Aktion",
   "deals.next.none": "Keine Aktion",
   "deals.homeRowsFailed":
-    "Die Empfehlung von Home konnte für einige Deals nicht gelesen werden. Ihre Karten behalten ihre eigene Warnung.",
+    "Die Empfehlung von Home konnte für einige Deals nicht gelesen werden. Die Karten behalten ihre eigene Warnung.",
   "deals.homeNarrowNone": "Kein Deal auf dem Board passt zu diesem Schnitt.",
   "deals.totalsNoHomeFilter":
     "Nur geladene Deals. Die Phasensummen können keinen Schnitt nach Status oder Aktion von Home berücksichtigen, daher wird keine Summe angezeigt.",

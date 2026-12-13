@@ -10,6 +10,7 @@ import type {
   BoardDeal,
   BoardMoneyColumn,
 } from "../../design-system/pipelineboard";
+import { UTC_ZONE } from "../../format/timezone";
 import {
   installFetchStub,
   meRoute,
@@ -97,7 +98,7 @@ function show(homeRows?: ReadonlyMap<string, HomeDealRow>) {
       <DealPipelineBoard
         columns={[column]}
         cardHref={(deal) => `#/deals/${deal.id}`}
-        zone="Europe/Berlin"
+        zone={UTC_ZONE}
         homeRows={homeRows}
       />
     </StoryProviders>,

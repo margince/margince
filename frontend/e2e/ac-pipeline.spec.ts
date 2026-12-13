@@ -390,12 +390,14 @@ test("AC-pipeline-12: Home's state opens the board cut, and Back keeps the cut",
   page,
 }) => {
   await page.goto("/#/deals");
+  // Every card carries its row once Home's rows are read.
+  await expect(page.locator("[data-deal] .deal-home").first()).toBeVisible();
   const all = await page.locator("[data-deal]").count();
   await page.goto("/#/deals?state=waiting");
   const waiting = page.locator("[data-deal]");
   await expect(waiting.first()).toBeVisible();
-  const kept = await waiting.count();
-  expect(kept).toBeLessThan(all);
+  await expect(waiting).toHaveCount(all - 1);
+  const kept = all - 1;
   await waiting.first().getByRole("link").first().click();
   await expect(page).toHaveURL(/#\/deals\/[^?]+$/);
   await page.goBack();

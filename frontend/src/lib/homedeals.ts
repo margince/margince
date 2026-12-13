@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { stable } from "../format/collate";
 import { unwrap } from "./problem";
 import { useMe } from "./session";
 import { HOME_DAY_FRESH_MS, worklistKey } from "./workkeys";
@@ -114,7 +115,7 @@ export const HOME_ROWS_PER_REQUEST = 100;
 
 /** The ids split into the requests that name them, each in id order. */
 export function homeRowChunks(dealIds: readonly string[]): string[][] {
-  const sorted = [...new Set(dealIds)].sort();
+  const sorted = [...new Set(dealIds)].sort(stable);
   const chunks: string[][] = [];
   for (let at = 0; at < sorted.length; at += HOME_ROWS_PER_REQUEST) {
     chunks.push(sorted.slice(at, at + HOME_ROWS_PER_REQUEST));

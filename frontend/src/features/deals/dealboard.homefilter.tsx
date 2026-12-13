@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { FilterPills } from "../../design-system/filterpills";
+import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { BOARD_NEXT_PARAM, BOARD_STATE_PARAM } from "../../lib/deals.queries";
@@ -143,7 +144,7 @@ export function HomeNarrowBar({
   const inState = all.filter(
     (row) => !narrow.state || row.state === narrow.state,
   );
-  const kinds = [...new Set(all.map(actionKindOf))].sort();
+  const kinds = [...new Set(all.map(actionKindOf))].sort(stable);
   const count = (n: number) => ({ count: n, floor });
   return (
     <div className="deal-narrow">

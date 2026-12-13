@@ -38,7 +38,13 @@
 
 @media (pointer: coarse) {
   .deal-card .deal-home-action .btn {
-    min-height: 44px;
-    min-width: 44px;
+    position: relative;
+    min-block-size: var(--controlHeight);
+  }
+  .deal-card .deal-home-action .btn::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+    inset-inline: 0;
   }
 }
