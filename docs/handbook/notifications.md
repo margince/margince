@@ -60,13 +60,13 @@ They sit lower on the same page, under **Email summaries**. See [Your own settin
 ### What does the morning email say about my deals?
 The email reads the same deal list as **Home**, so a deal shows the same buyer, reason and date in both.
 
-- **Deals that need you today** lists the deals in **Act now** and **Review**, up to five. Only deals you own are named; a deal you see through an account you own is not. Each line names the deal, the buyer, Margince's sentence and the due time.
+- **Deals that need you today** lists the deals in **Act now** and **Review**, up to five. Only deals you own are named; a deal you see through an account you own is not. Each line names the deal, the buyer, the sentence Margince wrote and the due time.
 - **Margince suggests** names the one top suggested call, apart from the deals that need you. A day with one suggested call and nothing else still gets an email that names that call.
-- A line ends with **Unchanged since the last email** when the state, sentence, source, due time and action are the ones the last morning email that the mail relay accepted already carried. An email that was started but never accepted does not count.
+- A line ends with **Unchanged since the last email** when the deal reads the same as in your last morning email. The state, sentence, source, due time and action all match. An email that was started but never accepted by the mail service does not count.
 - **and N more deals on Home** counts the deals the email does not name. A deal that you may neither call nor mail is not counted.
-- On a quiet day, if you chose to hear about quiet days, the email names the next review that Margince has planned.
+- On a quiet day, if you chose to get an email on quiet days, the email names the next review that Margince has planned.
 
-The deals an email names are checked again just before it is sent. A deal that changed owner or standing in the meantime is left out or the email is built again.
+The deals an email names are checked again just before it is sent. A deal that changed owner or standing since then is left out, or the email is built again.
 
 Each deal line links to Home with that deal selected. A link in an old email opens the deal itself when Home no longer lists it.
 

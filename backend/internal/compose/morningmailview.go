@@ -76,8 +76,12 @@ func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.
 		if err != nil {
 			return emailview.Message{}, false, nil, err
 		}
-		if chosen.last, err = w.engine.LastSubmittedBefore(ctx, now); err != nil {
+		submitted, found, err := w.engine.LastSubmittedBefore(ctx, now)
+		if err != nil {
 			return emailview.Message{}, false, nil, err
+		}
+		if found {
+			chosen.last = submitted
 		}
 		chosen.appendHome(home, settings, w.mail.PublicBaseURL, words)
 		changes := deals.NewStore(InstallationDB(w.pool), DealsInstallation())
@@ -98,11 +102,11 @@ func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.
 	if scope == identity.RoutineTeam && chosen.shown == 0 && !chosen.partial {
 		return emailview.Message{}, false, nil, nil
 	}
-	message, useful, err := chosen.finish(home, now, settings, words)
-	return message, useful, chosen.included, err
+	message, useful := chosen.finish(home, now, settings, words)
+	return message, useful, chosen.included, nil
 }
 
-func (s *morningSelection) finish(home crmcontracts.HomeDeals, now time.Time, settings identity.Delivery, words mailcopy.Copy) (emailview.Message, bool, error) {
+func (s *morningSelection) finish(home crmcontracts.HomeDeals, now time.Time, settings identity.Delivery, words mailcopy.Copy) (emailview.Message, bool) {
 	if s.partial {
 		s.body.Paragraph(words.MailCoverage)
 	}
@@ -113,7 +117,7 @@ func (s *morningSelection) finish(home crmcontracts.HomeDeals, now time.Time, se
 		}
 	}
 	s.body.Action(s.action, s.target)
-	return s.body.Message(s.title, string(words.Language), s.body.Preview(words.MorningPreview)), s.shown > 0, nil
+	return s.body.Message(s.title, string(words.Language), s.body.Preview(words.MorningPreview)), s.shown > 0
 }
 
 func (w *briefGenerateWorker) teamMorning(ctx context.Context, service *attention.Service, chosen *morningSelection, settings identity.Delivery, words mailcopy.Copy) error {

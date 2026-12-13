@@ -229,15 +229,15 @@ type SubmittedMail struct {
 }
 
 // LastSubmittedBefore is the reader's latest morning email before now that the
-// relay accepted, or nil when none was. A claimed attempt that never reached
+// relay accepted. The flag is false when none was. A claimed attempt that never reached
 // the relay is not an email the reader has seen.
-func (e *BriefEngine) LastSubmittedBefore(ctx context.Context, now time.Time) (*SubmittedMail, error) {
+func (e *BriefEngine) LastSubmittedBefore(ctx context.Context, now time.Time) (*SubmittedMail, bool, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	userID, err := briefUser(ctx)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	var out SubmittedMail
 	var found bool
@@ -253,12 +253,12 @@ func (e *BriefEngine) LastSubmittedBefore(ctx context.Context, now time.Time) (*
 		return err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("brief: reading the last submitted morning mail: %w", err)
+		return nil, false, fmt.Errorf("brief: reading the last submitted morning mail: %w", err)
 	}
 	if !found {
-		return nil, nil
+		return nil, false, nil
 	}
-	return &out, nil
+	return &out, true, nil
 }
 
 // RunsAwaitingMail lists this local day's runs that have not spent their mail

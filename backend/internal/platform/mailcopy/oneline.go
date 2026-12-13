@@ -8,20 +8,14 @@ import "strings"
 // OneLine collapses any run of line breaks and other control separators into
 // single spaces, so a stored string cannot forge structure in a message.
 //
-// EVERY rendered string goes through this, not only the ones that look
-// dangerous. A mail body is a line-oriented format a human reads as
-// authoritative, so any value reaching it that can hold a newline can write a
-// line that looks like ours — a fake count, a fake heading, a "From:" that
-// reads as a header. Deal labels, stage names and a model's own sentence are
-// each typed or generated somewhere that does not reject a newline, and asking
-// every caller to remember is how one of them comes not to.
+// Every rendered string goes through it. A mail body is a line-oriented format,
+// and a value that holds a newline can write a line that looks like ours, such
+// as a fake count or a "From:" line. Deal labels, stage names and a model's own
+// sentence are not checked for newlines where they are written.
 //
-// Here rather than in one sender, because there are two now: the weekly
-// retrospective and the morning brief. A second copy of this is a second thing
-// to remember to fix.
-//
-// mailer.Send refuses line breaks in the recipient and the subject, which are
-// the header fields. The body is the sender's to keep honest.
+// It lives here because the weekly retrospective and the morning brief both
+// send mail. mailer.Send refuses line breaks in the recipient and the subject.
+// The body is the sender's to keep clean.
 func OneLine(text string) string {
 	return strings.Join(strings.FieldsFunc(text, LineBreak), " ")
 }

@@ -41,7 +41,7 @@ type HomeDeal struct {
 // company, under the reader's own row scope. A company the reader may not read
 // is named by neither id nor name. base is the installation's base currency.
 func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string) ([]HomeDeal, error) {
-	return s.homeDealsTx(ctx, tx, reader, base, nil)
+	return s.listHomeDealsTx(ctx, tx, reader, base, nil)
 }
 
 // HomeDealTx reads one open deal as Home draws it, for any reader who may read
@@ -49,15 +49,15 @@ func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, bas
 // It returns nil when the deal is not open, is archived or merged, or is out of
 // the reader's row scope.
 func (s *Store) HomeDealTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, deal ids.UUID) (*HomeDeal, error) {
-	found, err := s.homeDealsTx(ctx, tx, reader, base, &deal)
+	found, err := s.listHomeDealsTx(ctx, tx, reader, base, &deal)
 	if err != nil || len(found) == 0 {
 		return nil, err
 	}
 	return &found[0], nil
 }
 
-// homeDealsTx lists the reader's deals, or the one deal named in only.
-func (s *Store) homeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]HomeDeal, error) {
+// listHomeDealsTx lists the reader's deals, or the one deal named in only.
+func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]HomeDeal, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}

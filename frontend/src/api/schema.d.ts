@@ -43058,6 +43058,19 @@ export interface components {
             days_since_touch?: number | null;
         };
         /**
+         * @description What `GET /deals/{id}/status` answers: the card, and beside it the row Home
+         *     shows for the same deal. The row is not part of the stored card.
+         */
+        DealStatusReading: components["schemas"]["DealStatusCard"] & {
+            /**
+             * @description The row Home shows for this deal, built by the same code: the same state,
+             *     sentence, source, due time, action and task id. Absent for a deal that is not
+             *     open or that the reader may not read. The overview heads with it in place of the
+             *     card's own verdict line.
+             */
+            home_row?: components["schemas"]["HomeDealRow"];
+        };
+        /**
          * @description Deal360: the deal page's written briefing, the thing a rep reads in a
          *     minute before a call.
          *
@@ -43100,13 +43113,6 @@ export interface components {
             verdict?: components["schemas"]["DealStatusCardVerdict"];
             /** @description The one move to make, with the verb to perform it. */
             next?: components["schemas"]["DealStatusCardMove"];
-            /**
-             * @description The row Home shows for this deal, built by the same code: the same state,
-             *     sentence, source, due time, action and task id. Absent for a deal that is not
-             *     open or that the reader may not read. The overview heads with it in place of the
-             *     card's own verdict line.
-             */
-            home_row?: components["schemas"]["HomeDealRow"];
             /** @description Current request evidence supporting reply_to; absent for historical review. */
             request_basis?: components["schemas"]["WorkEvidenceBasis"];
             /**
@@ -113394,7 +113400,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DealStatusCard"];
+                    "application/json": components["schemas"]["DealStatusReading"];
                 };
             };
             /** @description The conditional recommendation parameters are invalid or facts_only is missing. */

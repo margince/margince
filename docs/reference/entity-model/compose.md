@@ -322,7 +322,7 @@ The 44 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 ## brief_run
 
-13 columns · primary key `(id)` · referenced by 1 foreign key
+15 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -334,7 +334,9 @@ The 44 tables owned by `compose`, as the migrations build them. [Back to the ent
 | `generated_at` | `timestamp with time zone`, default `now()` | yes |  |
 | `local_day` | `date` | yes |  |
 | `mail_attempted_at` | `timestamp with time zone` |  |  |
+| `mail_decisions` | `jsonb` |  |  |
 | `mail_error` | `text` |  | At most 500 characters. |
+| `mail_submitted_at` | `timestamp with time zone` |  |  |
 | `narrative` | `text` |  | At most 2000 characters. |
 | `revenue_norm_currency` | `text`, default `''::text` | yes |  |
 | `revenue_norm_minor` | `bigint` | yes |  |

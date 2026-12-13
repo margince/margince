@@ -129,7 +129,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 		return attention.HomeDealsRead{}, err
 	}
 	f.language = string(identity.ReaderLanguageForRecord(ctx, tx))
-	if f.deals, err = h.homeDeals(ctx, tx, reader, base, only); err != nil {
+	if f.deals, err = h.listHomeDeals(ctx, tx, reader, base, only); err != nil {
 		return attention.HomeDealsRead{}, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
@@ -150,7 +150,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 	}, nil
 }
 
-func (h homeDealSource) homeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]deals.HomeDeal, error) {
+func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]deals.HomeDeal, error) {
 	if only == nil {
 		return h.deals.HomeDealsTx(ctx, tx, reader, base)
 	}

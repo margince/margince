@@ -17,6 +17,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -92,7 +93,7 @@ func homeDealItem(row crmcontracts.HomeDealRow, last *briefs.SubmittedMail, word
 	return item
 }
 
-// homeBuyerName is the contact the row's action is about, else the person its
+// homeBuyerName is the contact the row's action is about, else the contact its
 // source names.
 func homeBuyerName(row crmcontracts.HomeDealRow) string {
 	if row.Contact != nil && row.Contact.Name != "" {
@@ -195,11 +196,14 @@ func (s *morningSelection) appendHomeRest(rest int, words mailcopy.Copy) {
 func nextPlannedReview(rows []crmcontracts.HomeDealRow, now time.Time) *time.Time {
 	var next *time.Time
 	for _, row := range rows {
-		if row.Due == nil || row.Due.Owner != crmcontracts.HomeDealDueOwnerMargince || !row.Due.At.After(now) {
+		if row.Due == nil || row.Due.Owner != crmcontracts.HomeDealDueOwnerMargince {
 			continue
 		}
-		if next == nil || row.Due.At.Before(*next) {
-			at := row.Due.At
+		at := row.Due.At
+		if deadline.Passed(&at, now) || at.Equal(now) {
+			continue
+		}
+		if next == nil || at.Before(*next) {
 			next = &at
 		}
 	}

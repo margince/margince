@@ -42,10 +42,7 @@ func morningFrom(t *testing.T, home crmcontracts.HomeDeals, last *briefs.Submitt
 	words := mailcopy.For("en")
 	chosen := morningSelection{sectioned: true, zone: time.UTC, day: morningNow, seen: map[string]bool{}, excluded: excluded, last: last}
 	chosen.appendHome(home, settings, morningBase, words)
-	message, useful, err := chosen.finish(home, morningNow, settings, words)
-	if err != nil {
-		t.Fatal(err)
-	}
+	message, useful := chosen.finish(home, morningNow, settings, words)
 	return message.Text, useful
 }
 
