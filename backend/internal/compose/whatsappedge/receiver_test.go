@@ -117,11 +117,11 @@ func TestADeliveryStatusOfAConnectedNumberIsNotLoggedAsAnotherNumbers(t *testing
 
 // Only a failed status marks a reply, and it names the number's connection, the
 // message, the customer and the cause Meta gave.
-func TestAFailedStatusMarksTheReplyOfItsNumber(t *testing.T) {
-	connection := ids.NewV7()
+func TestAFailedStatusMarksTheReplyOfItsNumbersSeat(t *testing.T) {
+	seat := ids.NewV7()
 	reports := &undeliveredReports{}
 	receiver := &whatsappedge.Receiver{
-		Endpoints:   fixedEndpoints{{ConnectionID: connection, PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), SeatID: &seat, PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
 		Log:         slog.Default(),
 		Undelivered: reports,
 	}
@@ -137,8 +137,9 @@ func TestAFailedStatusMarksTheReplyOfItsNumber(t *testing.T) {
 		t.Fatalf("reports = %+v, want the failed status alone", reports.got)
 	}
 	got := reports.got[0]
-	if got.Connection != connection || got.ProviderMessageID != "wamid.F" || got.Recipient != "491701234567" || got.Provider != "whatsapp" {
-		t.Errorf("report = %+v, want the failed reply of connection %v", got, connection)
+	// Replies are recorded under the seat they sent through, not the link row.
+	if got.Connection != seat || got.ProviderMessageID != "wamid.F" || got.Recipient != "491701234567" || got.Provider != "whatsapp" {
+		t.Errorf("report = %+v, want the failed reply of seat %v", got, seat)
 	}
 	if !errors.Is(got.Cause, connector.ErrRecipientNotAllowed) {
 		t.Errorf("cause = %v, want the recipient-list refusal", got.Cause)
@@ -169,13 +170,30 @@ func TestAFailedStatusOfAnotherNumberMarksNothing(t *testing.T) {
 // A mark that could not be written asks Meta to deliver the statuses again.
 func TestAFailedStatusThatCannotBeRecordedIsAskedForAgain(t *testing.T) {
 	receiver := &whatsappedge.Receiver{
-		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), SeatID: new(ids.NewV7()), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
 		Log:         slog.Default(),
 		Undelivered: &undeliveredReports{err: errors.New("database down")},
 	}
 	body := statusDelivery("p1", failedStatus)
 	if _, err := receiver.Receive(context.Background(), body, signed(body)); !errors.Is(err, capture.ErrWhatsAppEventsUnavailable) {
 		t.Errorf("got %v, want the retryable unavailable error", err)
+	}
+}
+
+// A number not yet approved has sent no reply, so its failed status marks none.
+func TestAFailedStatusOfAnUnapprovedNumberMarksNothing(t *testing.T) {
+	reports := &undeliveredReports{err: errors.New("a skipped status reached the store")}
+	receiver := &whatsappedge.Receiver{
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Log:         slog.Default(),
+		Undelivered: reports,
+	}
+	body := statusDelivery("p1", failedStatus)
+	if _, err := receiver.Receive(context.Background(), body, signed(body)); err != nil {
+		t.Fatalf("Receive: %v, want the status skipped", err)
+	}
+	if len(reports.got) != 0 {
+		t.Errorf("reports = %+v, want none", reports.got)
 	}
 }
 
@@ -202,7 +220,7 @@ func TestAFailedStatusNamingNoCustomerIsSkipped(t *testing.T) {
 func TestAFailedStatusAheadOfItsReceiptIsAskedForAgain(t *testing.T) {
 	reports := &undeliveredReports{err: comms.ErrChatReceiptPending}
 	receiver := &whatsappedge.Receiver{
-		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
+		Endpoints:   fixedEndpoints{{ConnectionID: ids.NewV7(), SeatID: new(ids.NewV7()), PhoneNumberID: "p1", WABAID: "waba", AppSecret: "app-secret"}},
 		Log:         slog.Default(),
 		Undelivered: reports,
 	}
