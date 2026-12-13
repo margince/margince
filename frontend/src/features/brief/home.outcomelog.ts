@@ -6,6 +6,7 @@
 // id and the words that name it in the list.
 
 import { calendarDay } from "../../format/calendarday";
+import { useNow } from "../../format/now";
 import { seatStore } from "../../lib/seatstore";
 import { useViewerId } from "../../lib/session";
 import { STORAGE_KEYS } from "../../lib/storage";
@@ -99,5 +100,6 @@ export function useLoggedOutcomes(): readonly LoggedOutcome[] {
   const zone = useViewerZone();
   // Reading the store subscribes this render to every write of the list.
   const kept = store.useValue();
-  return kept ? loggedToday(seat, zone, Date.now()) : [];
+  const now = useNow(60_000);
+  return kept ? loggedToday(seat, zone, now) : [];
 }

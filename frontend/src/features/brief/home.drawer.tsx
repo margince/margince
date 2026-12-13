@@ -134,18 +134,13 @@ function HomeQueue({
   const root = useRef<HTMLDivElement>(null);
   // A row that leaves the queue hands the selection to the row that took its
   // place. The next call is then already in front of the seller.
-  const place = useRef(0);
+  const [place, setPlace] = useState(0);
   const found = shown.findIndex((entry) => entry.key === picked);
+  if (found >= 0 && found !== place) setPlace(found);
   const selected =
     found >= 0
       ? shown[found]
-      : shown[Math.min(picked ? place.current : 0, shown.length - 1)];
-  useEffect(() => {
-    place.current = Math.max(
-      0,
-      shown.findIndex((e) => e.key === selected?.key),
-    );
-  }, [shown, selected]);
+      : shown[Math.min(picked ? place : 0, shown.length - 1)];
   // The drawer is drawn: the benchmark reads how long that took from the press.
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => markJourney("home:drawer"));
