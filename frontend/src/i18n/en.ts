@@ -14506,6 +14506,61 @@ export const en = {
     "Another program reads this bot’s messages, so Telegram refuses Margince. It can be a second install, a test server or a script with the same token. Stop it, then use Replace token.",
   "connectors.telegramTokenReason":
     "Telegram refused the token. In BotFather, get it again with /token or make a new one with /revoke, then use Replace token.",
+  "connectors.problem.notConfigured":
+    "This installation does not serve messaging accounts. Ask your system operator to set them up.",
+  "connectors.problem.credentialStore":
+    "This installation has nowhere to keep the token safely, so it cannot be saved or removed. Ask your system operator to set up the credential store.",
+  "connectors.problem.providerRejected":
+    "The messaging provider refused this request, and nothing was changed. For a Telegram bot, check in BotFather that the bot was not restricted or deleted.",
+  "connectors.problem.retryUnavailable":
+    "Failed messages cannot be retried here, because background work is not set up. Ask your system operator.",
+  "connectors.problem.tokenRejected":
+    "This token was rejected. Check that you copied all of it and that it was not revoked. For a Telegram bot, BotFather shows the current token with /token.",
+  "connectors.problem.botAlreadyConnected":
+    "Another bot is already connected. Disconnect it first, or use Replace token on it to switch it to this bot.",
+  "connectors.problem.signupExpired":
+    "No WhatsApp signup is waiting in this browser. A signup ends after ten minutes, or once a number is connected. Choose Connect with Meta again.",
+  "connectors.problem.zaloDomainSettings":
+    "This installation stores no settings, so it cannot serve the Zalo domain file. Ask your system operator.",
+  "connectors.problem.zaloDomainFile":
+    "The Zalo domain file cannot be read right now. Try again in a minute.",
+  "connectors.botTokenReason":
+    "The service refused this connection’s token: it is wrong, expired or revoked. Create a new token in the service, then use Replace token.",
+  "connectors.telegramFailedEvents":
+    "Some messages this bot received could not be filed. Choose Retry failed events to file them again.",
+  "connectors.business.authError":
+    "The provider refused the saved credentials. Choose Replace credentials and enter current ones, then Retry failed events.",
+  "connectors.business.authErrorPaused":
+    "The provider refused the saved credentials. Choose Replace credentials and enter current ones. Chat work that failed before capture was paused cannot be filed again.",
+  "deliveryReason.channelNotConnected":
+    "This messaging account is not connected, so the reply could not go out. An admin reconnects it in Settings under Integrations, then you send the reply again.",
+  "deliveryReason.channelNotReader":
+    "You no longer read this messaging account, or its replies were turned off. Ask an admin, then write the reply again.",
+  "deliveryReason.channelSenderInactive":
+    "The sender’s account may no longer send messages. An admin can restore it.",
+  "deliveryReason.channelRetries":
+    "The messaging provider did not take the reply after several tries. Check the account in Settings under Integrations, then send the reply again.",
+  "health.code.messaging_token_refused":
+    "Messaging accounts whose credentials the provider refused",
+  "health.code.messaging_stopped":
+    "Messaging accounts that stopped receiving messages",
+  "health.code.messaging_deliveries_refused":
+    "Messaging accounts whose deliveries fail the signature check",
+  "health.code.messaging_filing_failed":
+    "Messaging accounts with unfiled messages",
+  "health.code.messaging_awaiting_approval":
+    "Messaging accounts waiting for an admin’s approval",
+  "health.code.messaging_polling_stopped":
+    "Telegram bots that stopped checking for messages",
+  "health.recovery.messaging":
+    "Open Messaging accounts under Settings → Integrations. The account’s row names the cause and its fix.",
+  "health.openMessagingAccounts": "Open Messaging accounts",
+  "health.effect.messaging":
+    "Customer messages on these accounts may be missing from the CRM until an admin fixes the account.",
+  "health.messagingNext":
+    "An admin fixes this on the account’s row under Messaging accounts.",
+  "health.messagingFilingNext":
+    "On the account’s row under Messaging accounts, choose Retry failed events.",
   "connectors.telegramNotPolled":
     "Margince has not read this bot’s messages since {date}. They wait at Telegram until it reads again. Ask your system operator to check that Margince’s background worker runs.",
   "connectors.telegramFirstPoll":
@@ -14929,7 +14984,7 @@ export const en = {
   "channelLink.refused.recordAlreadyLinked":
     "This record already has a channel.",
   "channelLink.refused.providerUnreachable":
-    "The chat could not be reached. Nothing was changed, so try again.",
+    "The messaging provider could not be reached. Nothing was changed, so try again.",
   "channelLink.refused.conversationAlreadyChosen":
     "This link already follows one conversation. To follow another, unlink the channel and link it again.",
   "channelLink.refused.conversationsUnsupported":

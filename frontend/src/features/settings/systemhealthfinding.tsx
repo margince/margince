@@ -38,6 +38,42 @@ import { healthTone } from "./systemhealthstatus";
 
 type Finding = components["schemas"]["HealthFinding"];
 
+// The settings part a finding's fix is on, when it is not System health itself.
+const SETTINGS_DESTINATIONS: Partial<
+  Readonly<
+    Record<
+      Finding["action"]["destination"],
+      { route: ReturnType<typeof settingsHref>; label: MessageKey }
+    >
+  >
+> = {
+  models: { route: settingsHref("models"), label: "health.openModels" },
+  connections: {
+    route: settingsHref("connections"),
+    label: "health.openConnections",
+  },
+  messaging_accounts: {
+    route: settingsHref("integrations", "telegram"),
+    label: "health.openMessagingAccounts",
+  },
+  regional: {
+    route: settingsHref("company", "regional"),
+    label: "health.openRegional",
+  },
+  legal_entities: {
+    route: settingsHref("company", "entities"),
+    label: "health.openLegalEntities",
+  },
+  company_profile: {
+    route: settingsHref("company", "profile"),
+    label: "health.openCompanyProfile",
+  },
+  disclosures: {
+    route: settingsHref("jurisdiction"),
+    label: "health.openDisclosures",
+  },
+};
+
 export function FindingPanel({
   finding,
   related,
@@ -62,11 +98,7 @@ export function FindingPanel({
             : "warning"
           : undefined
       }
-      title={
-        related
-          ? t(healthSourceLabels[finding.source] ?? "health.unknown")
-          : findingTitle(finding, t)
-      }
+      title={related ? t(groupTitleKey(finding)) : findingTitle(finding, t)}
       titleAction={<FindingStatus finding={leading} />}
     >
       {findings.map((entry, index) => (
@@ -177,16 +209,8 @@ function FindingActions({
   ]);
   const go = () => {
     client.invalidateQueries({ queryKey: ["system-health"] });
-    if (destination === "models" || destination === "connections")
-      navigate(settingsHref(destination));
-    else if (destination === "regional")
-      navigate(settingsHref("company", "regional"));
-    else if (destination === "legal_entities")
-      navigate(settingsHref("company", "entities"));
-    else if (destination === "company_profile")
-      navigate(settingsHref("company", "profile"));
-    else if (destination === "disclosures")
-      navigate(settingsHref("jurisdiction"));
+    const elsewhere = SETTINGS_DESTINATIONS[destination];
+    if (elsewhere) navigate(elsewhere.route);
     else
       navigate(
         {
@@ -269,16 +293,8 @@ function FindingReport({ finding }: Readonly<{ finding: Finding }>) {
 }
 
 function findingActionLabel(finding: Finding): MessageKey {
-  if (finding.action.destination === "models") return "health.openModels";
-  if (finding.action.destination === "connections")
-    return "health.openConnections";
-  if (finding.action.destination === "regional") return "health.openRegional";
-  if (finding.action.destination === "legal_entities")
-    return "health.openLegalEntities";
-  if (finding.action.destination === "company_profile")
-    return "health.openCompanyProfile";
-  if (finding.action.destination === "disclosures")
-    return "health.openDisclosures";
+  const elsewhere = SETTINGS_DESTINATIONS[finding.action.destination];
+  if (elsewhere) return elsewhere.label;
   if (finding.source === "jobs")
     return finding.code === "queue_unverified"
       ? "health.inspectRuns"
@@ -286,6 +302,14 @@ function findingActionLabel(finding: Finding): MessageKey {
   if (finding.source === "capture") return "health.inspectMail";
   if (finding.source === "updates") return "health.inspectUpdates";
   return "health.inspect";
+}
+
+// Messaging accounts report through the capture source, yet they are no
+// mailbox, so their group is named for the page that fixes them.
+function groupTitleKey(finding: Finding): MessageKey {
+  if (finding.action.destination === "messaging_accounts")
+    return "settings.part.integrations.telegram";
+  return healthSourceLabels[finding.source] ?? "health.unknown";
 }
 
 function findingTitle(finding: Finding, t: Translator) {

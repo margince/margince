@@ -29,17 +29,19 @@ func (s *ChannelStore) List(ctx context.Context) ([]ChannelConnection, error) {
 	}
 	var out []ChannelConnection
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT `+channelConnectionColumns+
+		rows, err := tx.Query(ctx, `SELECT `+channelConnectionColumns+`, provider = '`+ProviderTelegram+`' AND `+retainedChatWorkSQL+
 			` FROM channel_connection WHERE archived_at IS NULL AND `+botConnectionRow+` ORDER BY created_at DESC, id DESC`)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
-			conn, err := scanChannelConnection(rows)
+			var failed bool
+			conn, err := scanChannelConnection(rows, &failed)
 			if err != nil {
 				return err
 			}
+			conn.FailedEvents = &failed
 			out = append(out, conn)
 		}
 		return rows.Err()
