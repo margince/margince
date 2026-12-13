@@ -482,6 +482,49 @@ export const ChannelReplyTextOnly: Story = {
   ),
 };
 
+const TELEGRAM_TAKES_FILES = {
+  "GET /channel-providers": () =>
+    jsonResponse({
+      data: [
+        {
+          provider: "telegram",
+          label: "Telegram",
+          credential_model: "workspace_bot",
+          supplies_transport: true,
+          attachments: {
+            carries: true,
+            max_files: 10,
+            max_bytes_per_file: 20_000_000,
+            max_total_bytes: 50_000_000,
+            max_body_with_files: 1024,
+          },
+        },
+      ],
+    }),
+};
+
+// Until the channel list answers, the reply offers no Attach and no reason
+// warning: it does not yet know what the channel carries.
+export const ChannelReplyWhileListLoads: Story = {
+  render: channelReplyStory(
+    () =>
+      jsonResponse({
+        ...CHANNEL_CONVERSATION,
+        channel_provider: "whatsapp",
+        links: [],
+      }),
+    { "GET /channel-providers": () => new Promise<Response>(() => {}) },
+  ),
+};
+
+// Telegram carries files, so once the list says so the reply offers Attach.
+export const ChannelReplyTakesFiles: Story = {
+  render: channelReplyStory(
+    () => jsonResponse({ ...CHANNEL_CONVERSATION, links: [] }),
+    TELEGRAM_TAKES_FILES,
+  ),
+};
+
 // The relink dialog: a cross-object /search returns a few candidates that the
 // RecordPicker lists once the user types a query.
 export const Default: Story = {

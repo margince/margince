@@ -45,4 +45,13 @@ export const MessagingFilingFailed: Story = {
     },
   },
 };
+export const MessagingPermissionMissing: Story = {
+  args: {
+    finding: {
+      ...messagingFinding,
+      id: "capture:messaging_permission_missing",
+      code: "messaging_permission_missing",
+    },
+  },
+};
 export const Dark: Story = { globals: { theme: "dark" } };
