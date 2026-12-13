@@ -29,8 +29,10 @@ test("AC-inbox: the staged decision is in the Decisions view", async ({
   await expect(
     page.getByText(/Send the follow-up to Anna Weber/).first(),
   ).toBeVisible();
+  // The row opens the panel, and the panel's Prüfen is the way to answer it.
+  await page.locator(".home-queue li button.home-q").first().click();
   await expect(
-    page.getByRole("button", { name: "Entscheiden" }).first(),
+    page.getByRole("dialog").getByRole("link", { name: /^Prüfen/ }),
   ).toBeVisible();
 });
 

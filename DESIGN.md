@@ -258,8 +258,12 @@ then `[data-theme="dark"]`.
 
 ## 4. Type
 
-Three families, which is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
+Four families, which is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
 face made an amount or a date look like machine text. In a full row, it pulled the eye too much. `tabular-nums` gives a column the lined-up figures that mono was once used for.
+
+The fourth is Newsreader. It sets the sentences Margince wrote on Home and in the Worklist (decision D5 of #14855). That is the greeting, the count sentence, a row's sentence, "Done for you" and a draft. Names, numbers, labels, buttons and the buyer's own words stay in the sans face. A reader sees at once which words are Margince's and which are the buyer's.
+
+Newsreader ships weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rule reads it through `--fontFamilySerif` or the role tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`. `check-font-lock.sh` refuses the family named anywhere else. The product serves the face from its own origin and never loads a font from a third-party host.
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -272,7 +276,7 @@ down, with no level skipped. Size may not decide level, and level may not decide
 Body text has three levels on the same base. Each one carries the paragraph space that separates two
 blocks of its own text. 
 
-Weight is meaning. Both text families ship three weights, so a fourth would
+Weight is meaning. Outfit and Geist ship three weights, so a fourth would
 be one the browser made up. Weight 400 is for prose. Weight 500 is for text beside a line icon, and
 for most text inside a component. Weight 700 is for a heading, or for emphasis the text needs.
 
@@ -297,6 +301,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
+| Margince's sentences | **Newsreader**, weight 400 | Sentences Margince wrote: the Home greeting, the count sentence, a row's sentence, "Done for you" lines and drafts. Never a name, a number, a label, a button or the buyer's words. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth
@@ -980,11 +985,8 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 ## 10. Restraint: what a screen in this language does not do
 
 - Does not pick a pane's ground by hand. How deep the pane sits picks it (section 5).
-- Does not cast a shadow of its own, a glow or a gradient. The Focus card's state light (section 7, zone 2) is one exception. The resting layer is `--shadow-rest`, from the token, and never from a rule that spells
+- Does not cast a shadow of its own, a glow or a gradient. The Focus card's state light (section 7, zone 2) is the one exception. The resting layer is `--shadow-rest`, from the token, and never from a rule that spells
   its own. The only tinted thing inside a pane is the agent's row.
-- Home's top card is the second exception, and it is bounded: an indigo ring around the agent's orb. It takes the
-  Focus card's light in indigo: a 2px edge on top and the eased glow under it. That glow is its one wash. On a wide
-  card the day's panel takes the agent's tint. It draws no dot field and no shadow.
 - Does not say a fact twice. One home per fact; the rest are links to it.
 - Does not fill a button, a row or a surface with the accent. The one primary verb and the current
   row of the sidebar are the only cases.
@@ -993,7 +995,8 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not centre a title, a section or a table.
 - Does not use upper case outside an eyebrow, a reading label and the kind in the timeline. Does not use
   weight 700 outside a heading and a few cases of emphasis.
-- Does not add a fourth typeface, an emoji glyph, a gradient hero past Home's one indigo glow, or a shadow under a shadow.
+- Does not add a fifth typeface. Does not set a label or a buyer's word in Newsreader.
+- Does not use an emoji glyph, a gradient hero, or a shadow under a shadow.
 - Does not make a component that the catalog already names. Search the tree first.
 
 ## 11. Putting it in place

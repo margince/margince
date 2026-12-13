@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
@@ -52,15 +52,4 @@ it("never asks for what needs deal read, and draws no failed section, for a role
   expect(screen.queryByText(en["state.failed"])).toBeNull();
   expect(screen.queryByText(en["magic.failed"])).toBeNull();
   expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-});
-
-it("asks for them when the role reads deals", async () => {
-  const calls = stubApi({
-    "GET /me": () => jsonResponse(meFixture({ allow: READS_RECORDS })),
-  });
-  render(<BriefScreen />);
-  await waitFor(() => {
-    for (const path of DEAL_READS)
-      expect(calls.some((call) => call.path.endsWith(path))).toBe(true);
-  });
 });

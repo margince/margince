@@ -1391,6 +1391,7 @@
     "getHiddenBacklog": "worklist",
     "getHiddenBacklogRows": "worklist",
     "getHomeDeals": "worklist",
+    "getHomeDone": "worklist",
     "getImportFormat": "imports",
     "getImportRun": "imports",
     "getImportRunReport": "imports",

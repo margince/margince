@@ -57,7 +57,7 @@ export function VerdictReason({
     <p className="t-body worklist-row-ask">
       {verdict.line}
       {verdict.as_of && (
-        <span className="t-caption worklist-row-verdict-when">
+        <span className="t-caption">
           {" "}
           {t("worklist.verdict.asOf", {
             date: formatDayMonthNearYear(

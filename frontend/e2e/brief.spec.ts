@@ -197,15 +197,6 @@ test.describe("the Brief — page shape", () => {
     expect(dial.x).toBeGreaterThanOrEqual(title.x + title.width);
   });
 
-  // The orb says the day's count; the morning's head says no second one.
-  test("opens the morning on the greeting, with no counted sentence", async ({
-    page,
-  }) => {
-    await openBrief(page);
-    await expectShellRendered(page);
-    await expect(page.locator(`${GLANCE} .glance-sentence`)).toHaveCount(0);
-  });
-
   // Five slots on every morning, a quiet one too. A slot with nothing to show
   // says so, so a short row never reads as fewer questions asked.
   test("the readings strip is five slots wide", async ({ page }) => {
@@ -297,9 +288,7 @@ test.describe("the Brief — page shape", () => {
     await openBrief(page);
     await expectShellRendered(page);
 
-    await expect(
-      page.getByRole("heading", { name: copy("brief.first.title") }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
       page.getByRole("group", { name: copy("brief.view.label") }),
     ).toBeVisible();

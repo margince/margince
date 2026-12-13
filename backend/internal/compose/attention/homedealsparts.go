@@ -24,8 +24,14 @@ type homeParts struct {
 	// homeAllRows answers every ranked row, with no page and no cursor, for the
 	// read that sorts the day into Home's sections.
 	homeAllRows bool
+	// homeSystemRows keeps the System health rows no reader owns, for Home's System tab.
+	homeSystemRows bool
 	// homeDeals reads the deal rows of GET /home/deals. Nil answers that section as failed.
 	homeDeals HomeDealSource
+	// homeChanges reads the deal changes of GET /home/done. Nil is an unbound read.
+	homeChanges PendingChanges
+	// workspaceHealth reads the System issues of colleagues for a reader with job_health read.
+	workspaceHealth WorkspaceHealth
 }
 
 var errHomeDealsUnbound = errors.New("attention: the deal source of Home is not bound")
@@ -56,14 +62,15 @@ func dealOnly(source crmcontracts.WorklistItemSource) bool {
 
 // sortHomeDay splits the ranked day into Home's three places, in rank order.
 // Other work holds the rows linked to no deal of Deals and no lead. Meetings
-// holds the day's meetings. A system-health row is counted and shown nowhere.
-// Meetings that owe an outcome sit inside their deal row or in Other work.
+// holds the day's meetings. System health rows are handed back apart; they are
+// no row on Home (homesystem.go). Meetings that owe an outcome sit inside their
+// deal row or in Other work.
 func sortHomeDay(
-	queue []crmcontracts.WorklistItem, owned map[ids.UUID]bool, _ time.Time, _ *time.Location,
-) (other, meetings []crmcontracts.WorklistItem, systemIssues int) {
+	queue []crmcontracts.WorklistItem, owned map[ids.UUID]bool,
+) (other, meetings, system []crmcontracts.WorklistItem) {
 	for _, item := range queue {
-		if item.Destination != nil && *item.Destination == destinationSystemHealth {
-			systemIssues++
+		if isSystemRow(item) {
+			system = append(system, item)
 			continue
 		}
 		if item.Source == crmcontracts.WorklistItemSourceMeeting {
@@ -81,7 +88,7 @@ func sortHomeDay(
 		}
 		other = append(other, item)
 	}
-	return other, meetings, systemIssues
+	return other, meetings, system
 }
 
 // dueOnHomeDay says other work is due by the end of the reader's day. Work with no

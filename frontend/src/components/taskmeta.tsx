@@ -16,7 +16,6 @@ import {
   SquareCheck,
   TrendingDown,
   UserPlus,
-  Users,
 } from "lucide-react";
 import { Badge } from "../design-system/atoms";
 import { type AvatarKind, avatarKindOf } from "../design-system/avatarfallback";
@@ -28,7 +27,7 @@ import type { MessageKey } from "../i18n/en";
 import { changeBadge } from "../lib/calendarchange";
 import { useCompanyZone } from "../lib/companyzone";
 import { valueFor } from "../lib/labelfor";
-import { isTaskType, type TaskType, taskTypeLabel } from "../lib/tasktype";
+import { isTaskType, type TaskType } from "../lib/tasktype";
 import { useViewerZone } from "../lib/viewerzone";
 import {
   briefSubjectLabel,
@@ -54,8 +53,6 @@ export function TaskMeta({
   link,
   taskType,
   calm = false,
-  headline,
-  visibility,
 }: Readonly<{
   item: WorklistItem;
   link?: (href: string) => string;
@@ -63,9 +60,6 @@ export function TaskMeta({
   taskType?: TaskType;
   /** Under a headline a due day is read as a fact; only lateness keeps its alarm. */
   calm?: boolean;
-  /** The name set as a headline over the chips, whose verb the kind need not repeat. */
-  headline?: string;
-  visibility?: string;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -83,11 +77,7 @@ export function TaskMeta({
   // The open card's title already carries the late badge.
   const status = statusOf(item, link !== undefined);
   const type = taskType ?? sentType(item);
-  const kind = type
-    ? t(taskTypeLabel(type))
-    : (conditionOf(item, t) ?? t(kindKey(item)));
   const tone = calm && item.overdue !== true ? "default" : dueTone(item);
-  const said = headline !== undefined && opensWith(headline, kind);
   return (
     <span className="task-meta">
       {when &&
@@ -100,20 +90,14 @@ export function TaskMeta({
             {when}
           </Badge>
         ))}
-      {!said &&
-        (type ? (
-          <TaskTypeChip type={type} />
-        ) : (
-          <Chip dense icon={kindIcon(item)}>
-            {kind}
-          </Chip>
-        ))}
-      <TaskRecords item={item} link={link} />
-      {visibility && (
-        <Chip dense icon={Users}>
-          {visibility}
+      {type ? (
+        <TaskTypeChip type={type} />
+      ) : (
+        <Chip dense icon={kindIcon(item)}>
+          {conditionOf(item, t) ?? t(kindKey(item))}
         </Chip>
       )}
+      <TaskRecords item={item} link={link} />
       {status && (
         <span className="task-meta-status">
           <Badge tone={status.tone} dot>
@@ -123,19 +107,6 @@ export function TaskMeta({
       )}
     </span>
   );
-}
-
-function words(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-}
-
-function opensWith(name: string, kind: string): boolean {
-  const lead = words(kind);
-  const named = words(name);
-  return lead.length > 0 && lead.every((word, index) => named[index] === word);
 }
 
 // The row's own type, where it carries one this build knows.

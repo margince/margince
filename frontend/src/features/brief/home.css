@@ -1,0 +1,584 @@
+/* Home: the three sections, the top and the right column. One row grid serves
+   Deals and Other work, so every column lines up down the page. */
+
+.home {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.home-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+.home-meta {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+
+.heading.home-hello[data-size] {
+  margin: 0;
+  font: var(--fontVoiceGreeting);
+}
+
+.home-count {
+  margin: var(--space-1) 0 0;
+  font: var(--fontVoiceLead);
+  color: var(--textPrimary);
+}
+
+.home-count-jump {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  text-decoration: none;
+  text-align: inherit;
+  display: inline;
+  background:
+    linear-gradient(var(--accentMed), var(--accentMed)) 0 100% / 100% 36%
+    no-repeat;
+  cursor: pointer;
+}
+
+.home-count-jump:hover:not(:disabled, [aria-disabled="true"]) {
+  background-size: 100% 100%;
+}
+
+/* A thumb presses the sentence's counts through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .home-count-jump {
+    position: relative;
+  }
+
+  .home-count-jump::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+}
+
+.home-tools {
+  display: flex;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.home-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+/* div only: the drawer's main verb is a .btn that also carries .home-main. */
+div.home-main,
+.home-rail {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* A jump lands on the section's heading, so the landing shows. */
+.home-section .panel-title:focus {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.home-count-jump:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+/* The deal bar: one segment per deal, sized by amount, coloured by state. */
+.home-port {
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--borderSubtle);
+}
+
+.home-bar {
+  display: flex;
+  gap: var(--space-1);
+  height: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.home-bar > i {
+  display: block;
+  min-width: 6px;
+  border-radius: var(--r-xs);
+  transition: opacity var(--dur-enter, 0.15s);
+}
+
+.home-bar > i[data-dim] {
+  opacity: 0.25;
+}
+
+.home {
+  /* Review and Waiting are two steps of the brand green. */
+  --home-review: color-mix(in srgb, var(--accent) 70%, var(--ground));
+  --home-waiting: color-mix(in srgb, var(--accent) 30%, var(--ground));
+}
+
+.home-row-mark[data-mark="act_now"],
+.filterpill-mark[data-mark="act_now"],
+.home-bar > i[data-state="act_now"] {
+  background: var(--accent);
+}
+
+.home-row-mark[data-mark="suggested"],
+.filterpill-mark[data-mark="suggested"],
+.home-bar > i[data-state="suggested"] {
+  background: var(--ai);
+}
+
+.home-row-mark[data-mark="review"],
+.filterpill-mark[data-mark="review"],
+.home-bar > i[data-state="review"] {
+  background: var(--home-review);
+}
+
+.home-row-mark[data-mark="waiting"],
+.filterpill-mark[data-mark="waiting"],
+.home-bar > i[data-state="waiting"] {
+  background: var(--home-waiting);
+}
+
+.home-row-mark[data-mark="scheduled"],
+.filterpill-mark[data-mark="scheduled"],
+.home-bar > i[data-state="scheduled"] {
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--home-waiting);
+}
+
+.home-row-mark[data-mark="other"] {
+  background: transparent;
+}
+
+/* The row. */
+.home-row.panel-row {
+  display: grid;
+  grid-template-columns: var(--space-1) minmax(0, 1fr) 10rem 6.5rem 9rem;
+  column-gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-3) var(--space-4);
+}
+
+.home-row-quiet.panel-row {
+  align-items: center;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.home-row-mark {
+  align-self: stretch;
+  border-radius: var(--r-xs);
+}
+
+.home-row-body {
+  min-width: 0;
+}
+
+.home-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  padding-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.home-row-quiet .home-row-line {
+  padding-top: 0;
+}
+
+.home-row-title {
+  font: inherit;
+  font-weight: var(--fontWeightBold);
+  color: var(--textPrimary);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-row-title:hover:not(:disabled, [aria-disabled="true"]) {
+  text-decoration: underline;
+}
+
+/* A thumb presses a row's title and the Pipeline link through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .home-row-title,
+  .home-section > .panel > .panel-head .link-button {
+    position: relative;
+  }
+
+  .home-row-title::before,
+  .home-section > .panel > .panel-head .link-button::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+}
+
+.home-row-context {
+  color: var(--textSecondary);
+}
+
+.home-row-flags {
+  display: inline-flex;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.home-row-state {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+
+.home-row-new {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--accentText);
+  animation: home-row-new-in var(--dur-move, 0.3s) ease-out 1;
+}
+
+.home-row-new::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@keyframes home-row-new-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-row-new {
+    animation: none;
+  }
+}
+
+.home-row-say {
+  margin: 0;
+  font: var(--fontVoice);
+  overflow-wrap: anywhere;
+}
+
+.home-row-source,
+.home-row-note {
+  margin: var(--space-1) 0 0;
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+
+.home-row-note[data-tone="warning"] {
+  color: var(--warningText);
+}
+
+.home-row-due {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+  padding-top: var(--space-2);
+}
+
+.home-row-quiet .home-row-due {
+  padding-top: 0;
+}
+
+.home-row-due[data-urgent] {
+  color: var(--dangerText);
+}
+
+.home-row-amount {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--controlHeight);
+  font-weight: var(--fontWeightBold);
+  white-space: nowrap;
+}
+
+.home-row-quiet .home-row-amount {
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+}
+
+.home-row-masked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+
+.home-row-action {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: stretch;
+}
+
+.home-row-action .btn {
+  width: 100%;
+}
+
+.home-row-held {
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--warningText);
+}
+
+.home-row-held svg {
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+/* A line that closes a section: folded work, system issues, the receipt. */
+.home-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  color: var(--textSecondary);
+  font: var(--fontBody);
+  text-align: left;
+}
+
+.home-foot .link-button {
+  margin-left: auto;
+}
+
+/* The detail of a waiting or scheduled deal. It has no action. */
+.home-detail {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.home-detail-say {
+  margin: 0;
+  font: var(--fontVoiceLead);
+}
+
+.home-detail-facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--textSecondary);
+  font: var(--fontBody);
+}
+
+.home-detail-facts dt {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+
+.home-detail-facts dd {
+  margin: 0 0 var(--space-2);
+  color: var(--textPrimary);
+}
+
+/* The right column. */
+.home-rail-done {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 1360px) {
+  .home-row.panel-row {
+    grid-template-columns: var(--space-1) minmax(0, 1fr) 6.5rem 9rem;
+    row-gap: var(--space-1);
+  }
+
+  .home-row-mark {
+    grid-row: 1 / span 2;
+  }
+
+  .home-row-body {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .home-row-due {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 0;
+  }
+
+  .home-row-amount {
+    grid-column: 3;
+    grid-row: 1;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    row-gap: 0;
+    align-content: center;
+  }
+
+  .home-row-action {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  /* A one-line row keeps its due time on that line, in the action's column. */
+  .home-row-quiet .home-row-due {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .home-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  .home-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-filters {
+    flex-wrap: wrap;
+  }
+
+  .home-row.panel-row {
+    grid-template-columns: var(--space-1) minmax(0, 1fr) auto;
+    row-gap: var(--space-2);
+  }
+
+  .home-row-amount {
+    display: none;
+  }
+
+  .home-row-mark {
+    grid-row: 1 / span 3;
+  }
+
+  .home-row-body {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+
+  .home-row-due {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    padding-top: 0;
+  }
+
+  .home-row-action {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+
+  .home-row-action:empty {
+    display: none;
+  }
+}
+
+.home-section-meta {
+  color: var(--textSecondary);
+}
+
+.home-row-say-inline {
+  flex: 1 1 12rem;
+}
+
+/* The section header is a tinted band with the count beside the title. */
+.home-section > .panel > .panel-head {
+  background: var(--accentLight);
+}
+
+.home-section > .panel > .panel-head .panel-title {
+  margin-right: 0;
+  color: var(--accentText);
+}
+
+.home-section > .panel > .panel-head .link-button {
+  margin-left: auto;
+}
+
+/* Filters: the lighter chip, with the state's colour as a small mark. */
+.home-port .filterpills {
+  /* ds:ignore the dummy's tighter chip row; no role names it */
+  gap: var(--space-1);
+}
+
+.home-port .filterpill {
+  /* ds:ignore the dummy's lighter chip; no role names it */
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+
+.home-port .filterpill:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: transparent;
+  background: var(--groundHover);
+  color: var(--textSecondary);
+}
+
+.home-port .filterpill[aria-pressed="true"] {
+  border-color: transparent;
+}
+
+/* A one-line row: the sentence is cut with an ellipsis, and the whole of it is
+   in the detail. */
+.home-row-quiet .home-row-line {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  overflow-wrap: normal;
+}
+
+.home-row-quiet .home-row-title,
+.home-row-quiet .home-row-flags {
+  flex: none;
+}
+
+.home-row-quiet .home-row-say-inline {
+  color: var(--textSecondary);
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .home-row-quiet .home-row-line {
+    flex-wrap: wrap;
+  }
+
+  .home-row-quiet .home-row-say-inline {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+}

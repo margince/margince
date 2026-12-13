@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The source-wide design gates: three type families (Outfit, Geist, Geist
-// Mono), and every colour from a token. Copy comes from the i18n catalogs, no
+// The source-wide design gates: four type families (Outfit, Geist, Geist
+// Mono, and Newsreader for the sentences Margince wrote), and every colour from a token. Copy comes from the i18n catalogs, no
 // emoji, and one spelling each for the button and the card.
 
 import ts from "typescript";
@@ -15,9 +15,15 @@ const allowedFamilies = new Set([
   "Be Vietnam Pro",
   "Geist",
   "Geist Mono",
+  // The serif for Margince's own sentences (decision D5 of #14855). Newsreader
+  // has Latin, Latin Extended and Vietnamese letters, so it needs no switch
+  // for Vietnamese.
+  "Newsreader",
   // Stack fallbacks named in the token definitions.
   "system-ui",
   "sans-serif",
+  "ui-serif",
+  "serif",
   "ui-monospace",
   "monospace",
 ]);
@@ -246,8 +252,7 @@ const familyFindings = (rel: string, path: string, text: string) =>
   familiesIn(familiesIn(text).length > 0 ? scannableSource(path, text) : "")
     .filter((name) => !allowedFamilies.has(name))
     .map(
-      (name) =>
-        `${rel}: font-family "${name}" is outside the three-family rule`,
+      (name) => `${rel}: font-family "${name}" is outside the four-family rule`,
     );
 
 // Stories are catalog fixtures and keep literal demo copy. story-hosts.tsx is
@@ -311,7 +316,7 @@ export const rule: CensusRule = {
   ],
   visit: conformanceFindings,
   advice:
-    "Type families are Outfit, Geist and Geist Mono. Colours read a token; " +
+    "Type families are Outfit, Geist, Geist Mono and Newsreader. Colours read a token; " +
     "literal colours live only in tokens.css. Copy comes from the i18n " +
     "catalogs. No emoji: use a lucide or Material glyph. Buttons render " +
     "through Button and cards through Card.",

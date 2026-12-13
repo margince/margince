@@ -62,7 +62,12 @@ REFUSED=(
   "screens/a.tsx|export const A = () => <span className=\"t-mono\">1</span>;"
   "screens/a.tsx|export const A = () => <b style={{ fontFamily: \"var(--fontFamilyMono)\" }} />;"
   "screens/a.tsx|const face = { fontFamily: 'monospace' };"
-  # The three-family arm. A fourth family fails however it is spelled — and the
+  # The serif is read by its token: naming it on a rule is a second decision
+  # about which text is Margince's voice.
+  "screens/a.css|.foo { font-family: \"Newsreader\", serif; }"
+  "screens/a.css|.foo { font-family: serif; }"
+  "screens/a.tsx|const face = { fontFamily: 'Newsreader' };"
+  # The four-family arm. A fourth family fails however it is spelled — and the
   # second of these is the one the var() stripping could hide: a fallback is what
   # a document that never defined the token actually renders in, so it is held to
   # the rule exactly like a bare family name.
@@ -91,6 +96,7 @@ done
 CLEAN="$TMP/clean"
 plant "$CLEAN" design-system/tokens.css ':root {
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
+  --fontFamilySerif: "Newsreader", ui-serif, serif;
 }'
 plant "$CLEAN" design-system/base.css 'code,
 pre,
@@ -109,7 +115,8 @@ pre { &:hover { font-family: var(--fontFamilyMono); } }
 .label { font-family: var(--fontFamilyBody); }
 .reset { font-family: inherit; }
 .figure { font-family: var(--fontFamilyHeading, var(--fontFamilyBody)); }
-.stack { font-family: var(--fontFamilyBody, Geist), sans-serif; }'
+.stack { font-family: var(--fontFamilyBody, Geist), sans-serif; }
+.voice { font-family: var(--fontFamilySerif); }'
 plant "$CLEAN" design-system/fonts.css '@font-face {
   font-family: "Geist Mono";
   src: url("@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2") format("woff2");

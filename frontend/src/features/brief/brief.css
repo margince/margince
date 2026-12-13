@@ -401,12 +401,8 @@
    drawer body already spaces its content, and the worklist's own page wrapper
    on top of it made this the one drawer whose content sat twice as far in as
    every other drawer's. */
-.brief-queue-list > .wrap {
+.brief-queue-body > .wrap {
   padding: 0;
-}
-/* The list's wrapper names it for the door on Home and draws no box of its own. */
-.brief-queue-list {
-  display: contents;
 }
 
 /* NO LANES COLUMN IN THE DRAWER: it is a column already. The head — the
@@ -631,6 +627,18 @@
 @media (pointer: coarse) {
   .rail-count-go {
     min-height: max(var(--controlHeight), 44px);
+  }
+
+  /* A meeting's title is drawn as text and pressed through a 44px layer. */
+  .rail-schedule-what > .btn.btn-link {
+    position: relative;
+  }
+
+  .rail-schedule-what > .btn.btn-link::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
   }
 }
 

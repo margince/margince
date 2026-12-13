@@ -2,8 +2,6 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formatTimeOfDay } from "../../format/format";
-import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import {
   firstWeek,
@@ -90,37 +88,6 @@ function stubBrief(
 }
 
 describe("the Brief's dials", () => {
-  // Home is the reader's own day and week: there is no team view to switch to.
-  it("draws the view dial and no scope dial, even for a lead", async () => {
-    stubBrief(["mine", "team"]);
-    render(<BriefScreen />);
-
-    expect(
-      await screen.findByRole("group", { name: en["brief.view.label"] }),
-    ).toBeTruthy();
-    await screen.findByTestId("brief-glance");
-    expect(screen.queryByTestId("glance-sentence")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Team" })).toBeNull();
-  });
-
-  // Today reads nothing from the weekly review, so it must not ask for one;
-  // the Weekly view asks when it opens.
-  it("asks for the weekly review only once the Weekly view is chosen", async () => {
-    const user = userEvent.setup();
-    const calls = stubBrief(["mine"]);
-    const weeklyReads = () =>
-      calls.filter((call) => call.path === "/weekly-reviews/latest").length;
-    render(<BriefScreen />);
-
-    await screen.findByTestId("brief-glance");
-    expect(weeklyReads()).toBe(0);
-
-    await user.click(
-      await screen.findByRole("button", { name: en["brief.view.weekly"] }),
-    );
-    await waitFor(() => expect(weeklyReads()).toBeGreaterThan(0));
-  });
-
   // The dial writes the address, so a reader can send what they are looking at.
   it("puts the chosen view in the address", async () => {
     const user = userEvent.setup();
@@ -234,121 +201,5 @@ describe("the Brief's dials", () => {
     );
     expect(screen.queryByTestId("brief-readings")).toBeNull();
     expect(document.querySelector(".brief-coverage")).toBeNull();
-  });
-
-  // The positive control for the case above, and it is the assertion that gives
-  // it any force. Both elements are absent on a weekly for two possible
-  // reasons — the guard, or a fixture that never made them appear — and only
-  // seeing them on the morning tells those apart.
-  it("keeps the coverage line on the morning", async () => {
-    stubBrief(["mine"]);
-    render(<BriefScreen />);
-
-    await waitFor(() =>
-      expect(document.querySelector(".brief-coverage")).not.toBeNull(),
-    );
-  });
-
-  // The line qualifies the day's figures, so it closes the day's card rather
-  // than standing somewhere a reader meets it before them.
-  it("puts the coverage line in the foot of the day's card", async () => {
-    stubBrief(["mine"]);
-    render(<BriefScreen />);
-
-    await waitFor(() =>
-      expect(
-        document.querySelector(".brief-coverage")?.closest(".hz-foot"),
-      ).toBeTruthy(),
-    );
-  });
-
-  // Asserted on DRAWN MEETINGS: the day carries one, so the schedule has
-  // something to say, and empty states alone would tell a reader nothing.
-  it("keeps the day's meetings on the morning", async () => {
-    stubBrief(["mine"]);
-    render(<BriefScreen />);
-
-    await waitFor(() =>
-      expect(
-        document.querySelectorAll(".hz-day-meeting, .rail-schedule-row").length,
-      ).toBeGreaterThan(0),
-    );
-  });
-
-  // Every address draws a surface, an old team link included: Home has no
-  // team view, so that link opens the reader's own day or week.
-  it("draws a surface under every address it may be given", async () => {
-    for (const hash of [
-      "#/home",
-      "#/home?view=weekly",
-      "#/home?scope=team",
-      "#/home?scope=team&view=weekly",
-    ]) {
-      globalThis.location.hash = hash;
-      stubBrief(["mine", "team"]);
-      const view = render(<BriefScreen />);
-
-      await screen.findByRole("group", { name: en["brief.view.label"] });
-      await waitFor(() => {
-        expect(
-          view.container.querySelector('[data-testid="brief"]')?.textContent,
-        ).not.toBe("");
-        expect(
-          view.container.querySelector(".brief-morning, #brief-weekly"),
-        ).toBeTruthy();
-      });
-      cleanup();
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it("omits an incomplete morning agenda and keeps the weekly opening", async () => {
-    stubBrief(["mine"]);
-    render(<BriefScreen />);
-    await screen.findByTestId("brief-glance");
-    expect(screen.queryByTestId("glance-sentence")).toBeNull();
-    const glance = screen.getByTestId("brief-glance");
-    // The title alone: on the morning the dials stand in the page's head row.
-    expect(glance.children).toHaveLength(1);
-    expect(glance.querySelector(".glance-title > h1")).toBeTruthy();
-    // And no clock. The time the queue was read was the one thing here that
-    // moved on its own, and a substring read is what catches it coming back in
-    // some other wording.
-    expect(glance.textContent).not.toContain(
-      formatTimeOfDay(readingsDay({}).as_of, "en", browserZone()),
-    );
-
-    cleanup();
-    vi.unstubAllGlobals();
-    globalThis.location.hash = "#/home?view=weekly";
-    stubBrief(["mine"]);
-    render(<BriefScreen />);
-
-    expect(screen.queryByTestId("glance-sentence")).toBeNull();
-    // And the line that stands in for it belongs to the week too. The weekly
-    // NEVER composes a sentence, so the fallback is the only line under its
-    // heading — and the morning's "this is your day" read as the wrong week
-    // entirely beneath "YOUR WEEK".
-    expect(screen.getByText(en["brief.glance.introWeekly"])).toBeTruthy();
-    expect(screen.queryByText("Your day at a glance.")).toBeNull();
-  });
-
-  // The morning shows what waits; the weekly shows the week. Neither shows the
-  // other, or the dial would not be a dial.
-  it("shows the morning's work only on the morning", async () => {
-    stubBrief(["mine"]);
-    render(<BriefScreen />);
-    expect(await screen.findByText(en["brief.first.title"])).toBeTruthy();
-
-    cleanup();
-    vi.unstubAllGlobals();
-    globalThis.location.hash = "#/home?view=weekly";
-    stubBrief(["mine"]);
-    render(<BriefScreen />);
-
-    await screen.findByRole("group", { name: en["brief.view.label"] });
-    await waitFor(() =>
-      expect(screen.queryByText(en["brief.first.title"])).toBeNull(),
-    );
   });
 });

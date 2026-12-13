@@ -26276,6 +26276,40 @@ paths:
               schema: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /home/done:
+    get:
+      tags: [Brief]
+      operationId: getHomeDone
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent reads the same changes through read_workspace and the deal's own list
+      summary: What Margince did for the reader since the last brief, in one read.
+      description: |
+        The right column's "Done for you". It has its own request, after Home's first paint,
+        and it replaces three reads: `GET /worklist/handled`, the done lane of `GET /magic` and
+        `GET /deal-corrections/pending`.
+
+        `deals` lists the changes Margince made to the reader's own deals that nobody has
+        undone, one entry per deal, the largest value first, each with its receipts. This is
+        what the seller reviews. `maintenance` is every other change in the same window,
+        counted once and never listed.
+
+        The completed changes of the window are read once. The changes a deal entry shows are
+        taken out of that population, so a change is in `deals` or in `maintenance.count`, never
+        in both. The read runs under the reader's own access: a deal the reader may not open is
+        not named and not counted, an amount a field mask withholds is absent, and a message the
+        reader may not read is neither shown as a source nor counted.
+
+        A source that could not be read is named in `sources_unavailable`. The read is then
+        partial and says so; it is never an empty answer.
+      responses:
+        '200':
+          description: What was done for the reader.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeDone' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /worklist/pins:
     put:
       tags: [Brief]
@@ -90938,7 +90972,7 @@ components:
       description: |
         The first paint of Home: the reader's deals as finished rows, the other work, today's
         meetings, the header values, the counts and the state of each section.
-      required: [as_of, header, counts, deals, other_work, meetings, sections]
+      required: [as_of, header, counts, deals, other_work, meetings, system, sections]
       properties:
         as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
         brief_generated_at:
@@ -90959,7 +90993,110 @@ components:
           type: array
           description: The meetings of the reader's day, for the right column, as Worklist rows.
           items: { $ref: '#/components/schemas/WorklistItem' }
+        system: { $ref: '#/components/schemas/HomeSystemIssues' }
         sections: { $ref: '#/components/schemas/HomeDealsSections' }
+    HomeDone:
+      type: object
+      description: |
+        What Margince did for the reader: the changes to the reader's own deals first, every
+        other change as one count.
+      required: [as_of, since, base_currency, deals_total, truncated, deals, maintenance, sources_unavailable]
+      properties:
+        as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
+        since: { type: string, format: date-time, description: 'Where the window of completed changes starts: the reader''s last brief, or the last day.' }
+        base_currency: { type: string, description: 'The currency of every `value_base_minor`.' }
+        deals_total:
+          type: integer
+          minimum: 0
+          description: Deals with a change the reader can still review. Never cut, even when `deals` is.
+        truncated: { type: boolean, description: 'True when more deals have changes than `deals` lists.' }
+        deals:
+          type: array
+          description: One entry per deal, the largest value first.
+          items: { $ref: '#/components/schemas/HomeDoneDeal' }
+        maintenance: { $ref: '#/components/schemas/HomeDoneMaintenance' }
+        sources_unavailable:
+          type: array
+          description: Sources this read could not include. Each makes the answer partial.
+          items: { $ref: '#/components/schemas/WorklistSourceUnavailable' }
+    HomeDoneDeal:
+      description: One deal with the changes Margince made to it, and the receipts that tell each one.
+      allOf:
+        - $ref: '#/components/schemas/MarginceChangeBundle'
+        - type: object
+          required: [receipts, unloaded]
+          properties:
+            receipts:
+              type: array
+              description: The receipts of this deal's listed changes that the window holds, newest first.
+              items: { $ref: '#/components/schemas/Receipt' }
+            unloaded:
+              type: integer
+              minimum: 0
+              description: Listed changes of this deal that have no receipt in the window. They are still in `audit_log_ids`.
+    HomeDoneMaintenance:
+      type: object
+      description: The changes in the window that are not on a deal entry above, as one number.
+      required: [count, is_floor]
+      properties:
+        count: { type: integer, minimum: 0, description: 'Receipt lines of the window outside `deals`. Retention and lookups are among them.' }
+        is_floor: { type: boolean, description: 'True when the read stopped at its bound or a source was cut. The real number is at least `count`.' }
+    HomeSystemIssues:
+      type: object
+      description: |
+        What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+        capture and booking issues of their own connections and pages. A reader who holds
+        `job_health` read also gets the workspace rows: colleagues' and shared mailboxes,
+        colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
+        is the length of `issues`.
+      required: [visible, issues, state]
+      properties:
+        visible:
+          type: boolean
+          description: Always true. Every reader can have a capture or booking issue of their own.
+        issues:
+          type: array
+          description: One entry per issue. The reader's own come in the day's order, then colleagues' workspace issues.
+          items: { $ref: '#/components/schemas/HomeSystemIssue' }
+        state:
+          description: '`partial` names the sources that did not answer in `failed_sources`. An empty list with `partial` or `failed` is not a clear System tab.'
+          allOf:
+            - $ref: '#/components/schemas/HomeSectionState'
+    HomeSystemIssue:
+      type: object
+      required: [id, kind, occurrences, fix]
+      properties:
+        id: { type: string, description: 'The id of the day row behind this issue.' }
+        kind:
+          type: string
+          enum: [capture, booking, ai_work, automation, other]
+          x-extensible-enum: true
+          description: What stopped. The client writes its sentence from this value.
+        title:
+          type: [string, 'null']
+          description: 'The name of the thing that stopped: the mailbox, the booking page, the task, the rule. Null when its source gives none.'
+        occurred_at:
+          type: [string, 'null']
+          format: date-time
+          description: When it started to fail or failed last. Null for a state with no start, such as a disconnected mailbox.
+        occurrences:
+          type: integer
+          minimum: 1
+          description: How many alike failures this issue stands for.
+        fix: { $ref: '#/components/schemas/HomeSystemFix' }
+    HomeSystemFix:
+      type: object
+      description: Where the issue is fixed.
+      required: [screen]
+      properties:
+        screen:
+          type: string
+          enum: [capture_settings, booking_settings, ai_activity, automation, system_health]
+          x-extensible-enum: true
+        record_id:
+          type: [string, 'null']
+          format: uuid
+          description: The connection, page or rule to open on that screen. Null when the screen has no single record.
     HomeDealsHeader:
       type: object
       required: [open_deals, amount_total_minor, currency, masked_amounts_left_out, unpriced_deals]
@@ -90981,7 +91118,7 @@ components:
         suggested: { type: integer, minimum: 0, description: 'Deals in Suggested that count for today, counted on their own.' }
         open_deals: { type: integer, minimum: 0 }
         other_things: { type: integer, minimum: 0, description: 'Other work that is due today. Work due on a later day and system issues are not in it.' }
-        system_issues: { type: integer, minimum: 0 }
+        system_issues: { type: integer, minimum: 0, description: 'The length of `system.issues`. Zero for a reader who may not see System health.' }
         work_through:
           type: integer
           minimum: 0

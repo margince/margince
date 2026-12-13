@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type ComponentProps,
-  type ReactNode,
-  useEffect,
-  useId,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { useTaskUpdate } from "../../components/taskactions";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
@@ -17,72 +11,42 @@ import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
 import { useCan, useCanWrite } from "../../lib/capability";
-import { markJourney } from "../../lib/journeymarks";
+import { usePendingMarginceChanges } from "../../lib/marginchanges";
 import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
-import { readerTask } from "../../lib/worklistcopy";
-import { drawerOpen } from "../../lib/worklistrouting";
-import {
-  MagicPanel,
-  STALLED_LANES,
-  useWaitingApprovals,
-} from "../sign-in/magic";
+import { MagicPanel } from "../sign-in/magic";
 import {
   useHandledForYou,
-  useHomeDay,
-  type useWorklist,
-  type Worklist,
   type WorklistItem,
   worklistKey,
 } from "../worklist/worklist.queries";
-import { ActiveDeals } from "./brief.activedeals";
-import { changedSinceBrief } from "./brief.changed";
-import { DaySchedule, SoonMeetingCue } from "./brief.dayschedule";
 import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
 import { shownReceiptIds } from "./brief.doneforyou.groups";
-import { briefDay } from "./brief.facts";
-import { BriefFeed } from "./brief.feed";
-import { FirstDayPanel } from "./brief.firstday";
-import {
-  dayRows,
-  FOCUS_PARAM,
-  identity,
-  rowByKey,
-  useStaleFocusCleared,
-} from "./brief.focuslink";
-import { BriefGlance, GlanceFactsLine } from "./brief.glance";
-import { useDealReads, waitingHeading } from "./brief.homereads";
-import { HorizonCard } from "./brief.horizon";
-import { homeJourneyMarks } from "./brief.journey";
-import { NewTask } from "./brief.newtask";
-import { CustomerPaymentsCard } from "./brief.payments";
-import { useMorningBrief, useWeeklyReview } from "./brief.queries";
-import {
-  BriefQueue,
-  closeQueue,
-  loadWorklistScreen,
-  openQueue,
-} from "./brief.queue";
-import { BriefSuggestions } from "./brief.suggestions";
+import { BriefGlance } from "./brief.glance";
+import { useWeeklyReview } from "./brief.queries";
+import { BriefQueue, loadHomeDrawer, loadWorklistScreen } from "./brief.queue";
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
-import { addressFrom, type BriefAddress, paramsFor } from "./brief.view";
-import { BriefCoverage } from "./briefcoverage";
+import { addressFrom, paramsFor } from "./brief.view";
+import { HomeScreen } from "./home";
+import { useLinkedFocus } from "./home.focuslink";
 import "./brief.css";
 
 export function BriefScreen() {
-  const t = useT();
   const me = useMe();
+  // The row Home or the queue drawer opened, shown above whichever opened it.
+  const [item, setItem] = useState<WorklistItem | null>(null);
+  // Finishing a task also changes the advice on its deal and contact.
+  const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const [params, setParams] = useUrlParams();
-  const query = useHomeDay(Boolean(params.get(FOCUS_PARAM)));
+  // A row the morning mail linked opens as a click on it would.
+  useLinkedFocus(setItem);
   const address = shownAddress(addressFrom(params), me.data?.team_week);
-  const day = briefDay(query.data?.pages);
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);
-  const brief = useMorningBrief(useCan("deal", "read"));
   const morning = address.view === "morning";
   const dials = (
     <BriefDials
@@ -90,278 +54,125 @@ export function BriefScreen() {
       onChange={(next) => setParams(paramsFor(next, params))}
     />
   );
-  // The dial ends the facts' line, and the week stepper the title's.
-  const glance = (
-    <BriefGlance
-      view={address.view}
-      day={
-        day
-          ? {
-              ...day,
-              focus: day.focus
-                ? {
-                    ...day.focus,
-                    items: day.focus.items.map((item) =>
-                      readerTask(item, me.data?.user, t),
-                    ),
-                  }
-                : undefined,
-            }
-          : undefined
-      }
-      week={address.team ? undefined : review.data}
-      firstName={firstName}
-      briefedAt={morning ? brief.data?.generated_at : undefined}
-      controls={morning ? undefined : dials}
-      titleAside={morning || address.team ? undefined : <WeekStepper />}
-      factsApart={morning}
-    />
-  );
   return (
-    <div className="wrap" data-testid="brief">
+    <div className="wrap">
       {/* A link to one decision, from a notice or a receipt, opens it here. */}
       <LinkedApprovalDrawer />
-      {/* The dial stands over the page in both views, so it never moves when
-          it is pressed. The morning's greeting opens its top card instead. */}
       <div className="brief-frame arrive-stack">
         {morning ? (
-          <div className="hz-head">
-            <GlanceFactsLine
-              view={address.view}
-              week={undefined}
-              day={day}
-              briefedAt={brief.data?.generated_at}
-            />
-            {dials}
-            <NewTask />
-          </div>
+          <HomeMorning
+            dials={dials}
+            firstName={firstName}
+            update={update}
+            onOpenItem={setItem}
+          />
         ) : (
-          glance
+          <>
+            <BriefGlance
+              view={address.view}
+              day={undefined}
+              week={address.team ? undefined : review.data}
+              firstName={firstName}
+              controls={dials}
+              titleAside={address.team ? undefined : <WeekStepper />}
+            />
+            <WeeklyPage team={address.team} />
+          </>
         )}
-        <BriefBody
-          address={address}
-          query={query}
-          glance={glance}
-          stamped={morning && Boolean(brief.data?.generated_at)}
-        />
       </div>
-      <BriefQueue />
+      <BriefQueue onOpenItem={setItem} />
+      {item && (
+        <FocusDetails
+          item={item}
+          update={update}
+          onClose={() => setItem(null)}
+        />
+      )}
     </div>
   );
 }
 
 export { deckItems } from "../../lib/brief.decisions.items";
 
-function BriefBody({
-  address,
-  query,
-  glance,
-  stamped,
-}: Readonly<{
-  address: BriefAddress;
-  query: ReturnType<typeof useWorklist>;
-  glance: ReactNode;
-  stamped: boolean;
-}>) {
-  if (address.view === "weekly") return <WeeklyPage team={address.team} />;
-  return <PersonalMorning query={query} glance={glance} stamped={stamped} />;
-}
-
-// Customer payments wait for the day's own reads, so their request never competes
-// with the paint Home is measured on. A read that failed has answered too.
-function dayAnswered(
-  state: string,
-  reads: readonly Readonly<{ isPending: boolean }>[],
-): boolean {
-  return state !== "loading" && reads.every((read) => !read.isPending);
-}
-
-function PersonalMorning({
-  query,
-  glance,
-  stamped,
-}: Readonly<{
-  query: ReturnType<typeof useWorklist>;
-  glance: ReactNode;
-  /** The head already says when the brief was prepared. */
-  stamped: boolean;
-}>) {
+/** The "Done for you" block: material changes first, the small ones counted below. */
+function DoneBlock() {
+  const readsDeals = useCan("deal", "read");
   const handled = useHandledForYou();
-  const [selected, setSelected] = useState("");
-  // The meeting whose brief the card in hand offers; the day line then does not.
-  const [briefOnCard, setBriefOnCard] = useState<string>();
-  // The card in hand, which the day's rail lights.
-  const [lead, setLead] = useState<WorklistItem>();
-  const [params] = useUrlParams();
-  const queueOpen = drawerOpen(params);
-  // Finishing a task also changes the advice on its deal and contact.
-  const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
-  // A linked task may sit beyond the loaded queue; its own read says whether
-  // this reader may change it, as the Worklist drawer asks.
-  const canUpdateTask = useCanWrite("activity", "update");
-  const day = briefDay(query.data?.pages);
-  const rows = dayRows(day, query.data?.pages);
-  // A row named by the address opens as a click on it does; mail links there.
-  const linkedFocus = params.get(FOCUS_PARAM);
-  const context = rowByKey(rows, linkedFocus || selected);
-  useStaleFocusCleared(
-    linkedFocus,
-    context,
-    query.isSuccess && !query.isFetching,
-  );
-  // A task named by the address, as a reminder notification opens it. It
-  // opens whether or not the day lists it, and writes only where a row the
-  // reader holds offers `complete`.
-  const linkedTask = context ? undefined : params.get(TASK_PARAM);
-  const linkedRow = linkedTask
-    ? rowByKey(rows, identity({ source: "task", id: linkedTask }))
-    : undefined;
-  const state = query.isPending
-    ? "loading"
-    : query.isError && !day
-      ? "failed"
-      : "ready";
-  const { readsDeals, brief, magic, pendingChanges, dealReads, firstDay } =
-    useDealReads();
-  const settled =
-    handled.isSuccess && dealReads.every((read) => read.isSuccess);
-  // A decision the day's cards already show is answered there.
-  const waiting = useWaitingApprovals(
-    day?.focus?.items
-      .filter(
-        (item) => item.source === "approval" && item.actions.includes("decide"),
-      )
-      .map((item) => item.id),
-  );
-  useEffect(() => {
-    const marks = homeJourneyMarks({
-      state,
-      day,
-      settled,
-      receipt: magic.data,
-    });
-    for (const mark of marks) markJourney(mark);
-    if (marks.includes("home:useful"))
-      warmWhenIdle([loadDetails, loadPane, loadApproval, loadWorklistScreen]);
-  }, [state, day, settled, magic.data]);
-  const answeredDay = dayAnswered(state, [handled, ...dealReads]);
+  const pending = usePendingMarginceChanges(readsDeals);
+  if (!readsDeals) return null;
   return (
-    <>
-      <div className="brief-morning page-pane arrive-stack">
-        <HorizonCard
-          day={day}
-          head={
-            <>
-              {glance}
-              <SoonMeetingCue day={day} briefOnCard={briefOnCard} />
-            </>
-          }
-          lead={lead}
-          unread={state === "failed"}
-          changed={changedSinceBrief(day)}
-          door={{
-            open: queueOpen,
-            onToggle: queueOpen ? closeQueue : openQueue,
-          }}
-          focus={
-            <BriefFeed
-              day={day}
-              onContext={(item) => setSelected(identity(item))}
-              state={state}
-              refreshFailed={query.isRefetchError}
-              onRetry={() => void query.refetch()}
-              waiting={waiting}
-              stamped={stamped}
-              leadOnly
-              onLead={setLead}
-              onBriefOffered={setBriefOnCard}
-            />
-          }
-          foot={
-            day && (
-              <>
-                <HomeSchedule
-                  day={day}
-                  state={state}
-                  briefOnCard={briefOnCard}
-                />
-                <BriefCoverage
-                  day={day}
-                  run={brief.data}
-                  onRetry={() => void query.refetch()}
-                />
-              </>
-            )
+    <DoneForYou
+      completed={() => (
+        <MagicPanel
+          lanes={["done"]}
+          embedded
+          visibleReceiptIds={
+            handled.isSuccess && !handled.isRefetchError
+              ? shownReceiptIds(handled.data.receipts, pending.data?.bundles)
+              : []
           }
         />
-        {firstDay && <FirstDayPanel />}
-        {readsDeals && (
-          <FollowThrough
-            day={day}
-            answered={answeredDay}
-            handled={handled}
-            bundles={pendingChanges.data?.bundles}
-            firstDay={firstDay}
-          />
-        )}
-        <CustomerPaymentsCard enabled={answeredDay} />
-      </div>
-      {linkedTask && (
+      )}
+    />
+  );
+}
+
+// Home's morning from the one Home read. A row opens its details on demand:
+// a task, a meeting, a decision or the rest of the row's context.
+function HomeMorning({
+  dials,
+  firstName,
+  update,
+  onOpenItem,
+}: Readonly<{
+  dials: ReactNode;
+  firstName: string | null;
+  update: ReturnType<typeof useTaskUpdate>;
+  onOpenItem: (item: WorklistItem) => void;
+}>) {
+  const [taskId, setTaskId] = useState<string | null>(null);
+  const [meetingId, setMeetingId] = useState<string | null>(null);
+  const [params] = useUrlParams();
+  const canUpdateTask = useCanWrite("activity", "update");
+  // A task named by the address, as a reminder notification opens it.
+  const linkedTask = params.get(TASK_PARAM);
+  const openTask = taskId ?? linkedTask;
+  useEffect(() => {
+    warmWhenIdle([
+      loadDetails,
+      loadPane,
+      loadApproval,
+      loadWorklistScreen,
+      loadHomeDrawer,
+    ]);
+  }, []);
+  return (
+    <>
+      <HomeScreen
+        dials={dials}
+        firstName={firstName}
+        doneForYou={<DoneBlock />}
+        onOpenItem={onOpenItem}
+        onOpenTask={setTaskId}
+        onOpenMeeting={setMeetingId}
+      />
+      {openTask && (
         <TaskDetailModal
-          activityId={linkedTask}
-          item={linkedRow}
+          activityId={openTask}
           readOnly={!canUpdateTask}
           update={update}
-          onClose={() => replaceDial(TASK_PARAM, undefined)}
-        />
-      )}
-      {context && (
-        <FocusDetails
-          item={context}
-          update={update}
           onClose={() => {
-            setSelected("");
-            if (linkedFocus) replaceDial(FOCUS_PARAM, undefined);
+            setTaskId(null);
+            if (linkedTask) replaceDial(TASK_PARAM, undefined);
           }}
         />
       )}
-    </>
-  );
-}
-
-// Under the top card: the reader's open deals, then what Margince finished,
-// where a reader reviews or undoes it, and what still waits on them.
-function FollowThrough({
-  day,
-  answered,
-  handled,
-  bundles,
-  firstDay,
-}: Readonly<{
-  day: Worklist | undefined;
-  answered: boolean;
-  handled: ReturnType<typeof useHandledForYou>;
-  bundles: Parameters<typeof shownReceiptIds>[1];
-  firstDay: boolean;
-}>) {
-  return (
-    <>
-      <ActiveDeals day={day} enabled={answered} />
-      <DoneForYou
-        completed={() => (
-          <MagicPanel
-            lanes={["done"]}
-            embedded
-            visibleReceiptIds={
-              handled.isSuccess && !handled.isRefetchError
-                ? shownReceiptIds(handled.data.receipts, bundles)
-                : []
-            }
-          />
-        )}
-      />
-      <BriefSuggestions />
-      <MagicPanel lanes={STALLED_LANES} heading={waitingHeading(firstDay)} />
+      {meetingId && (
+        <ActivityDetailModal
+          activityId={meetingId}
+          onClose={() => setMeetingId(null)}
+        />
+      )}
     </>
   );
 }
@@ -412,24 +223,6 @@ function FocusDetails({
   );
 }
 
-// The day's meetings on the card's foot, each opening its own read over Home.
-function HomeSchedule(
-  props: Readonly<Omit<ComponentProps<typeof DaySchedule>, "onOpenMeeting">>,
-) {
-  const [meeting, setMeeting] = useState<string | null>(null);
-  return (
-    <>
-      <DaySchedule {...props} onOpenMeeting={setMeeting} />
-      {meeting && (
-        <ActivityDetailModal
-          activityId={meeting}
-          onClose={() => setMeeting(null)}
-        />
-      )}
-    </>
-  );
-}
-
 const loadDetails = () => import("../worklist/taskdetailmodal");
 const loadPane = () => import("../worklist/worklist.pane");
 const loadApproval = () => import("../automations/approvaldrawer");
@@ -440,14 +233,14 @@ const TaskDetailModal = lazy(
   Quiet,
 );
 
-const ActivityDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).ActivityDetailModal }),
+const MeetingDetailModal = lazy(
+  async () => ({ default: (await loadDetails()).MeetingDetailModal }),
   "complete",
   Quiet,
 );
 
-const MeetingDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).MeetingDetailModal }),
+const ActivityDetailModal = lazy(
+  async () => ({ default: (await loadDetails()).ActivityDetailModal }),
   "complete",
   Quiet,
 );

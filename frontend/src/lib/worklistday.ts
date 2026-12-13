@@ -10,11 +10,7 @@ import { api } from "../api/client";
 import type { components, operations } from "../api/schema";
 import { unwrap } from "./problem";
 import { HOME_DAY_FRESH_MS, isLiveWorkRead, worklistKey } from "./workkeys";
-import {
-  categoryInView,
-  DEFAULT_VIEW,
-  type WorklistView,
-} from "./worklistviews";
+import { categoryInView, type WorklistView } from "./worklistviews";
 
 type Worklist = components["schemas"]["Worklist"];
 type WorklistScope = Worklist["scope"];
@@ -64,11 +60,6 @@ export function worklistDayOptions(
     // A page can empty as rows leave the snapshot; only its cursor ends the walk.
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
-}
-
-/** Home's own read of the day: Focus, the figures and the day's meetings. */
-export function homeDayOptions() {
-  return worklistDayOptions("mine", "all", undefined, DEFAULT_VIEW, "home");
 }
 
 // The contract's largest page. Every page assembles the whole day again, so a

@@ -96,10 +96,6 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The brief's prepared-at line says yesterday or a date by the reader's calendar day; the fixture's instants are UTC days, so the reader is pinned to UTC to read the same day on every runner.",
   },
   {
-    file: "features/brief/brief.horizon.test.tsx",
-    why: "The day line must place a meeting past the reader's midnight after now, and label the hour on a daylight-saving day; only a zone east of UTC and one with a clock change can show either.",
-  },
-  {
     file: "features/companies/companyactivity.test.ts",
     why: "A date-only activity must read as its own date for a reader far east of UTC, where its stored noon is already the next day; only a named zone at UTC+14 tells that apart from the instant's day.",
   },
@@ -228,7 +224,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Pins a chosen deadline zone against a different reader zone, so the printed clock is the chosen one and the zone suffix shows only when they differ.",
   },
   {
-    file: "features/worklist/snoozetime.test.ts",
+    file: "lib/snoozetime.test.ts",
     why: "Pins the reader zone a snooze is chosen in, so a calendar-day shift and the kept clock are the same on every runner.",
   },
   {
@@ -539,10 +535,6 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/worklist/worklist.when.test.tsx",
     why: "The rule under test is which SIDE of the reader's own day a moment falls on — today's meeting shows a bare time, another day's shows the date too. Deciding that needs a zone whose offset is not zero: in UTC the fixture's instants land on the same calendar day under either rule, so every case would pass whichever branch ran. The zone is injected by mocking browserZone, which is the module this gate points callers at; naming it is what makes the expectation ('14:30', not '12:30') checkable at all.",
-  },
-  {
-    file: "features/brief/brief.queue.test.tsx",
-    why: "A snooze keeps the wall time the reader picked, and that time maps to a different instant on each side of a daylight-saving change. Only a named zone with daylight saving makes the expected instant the same on every runner.",
   },
   {
     file: "features/automations/approvalevidence.test.tsx",

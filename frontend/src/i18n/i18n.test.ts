@@ -18,6 +18,8 @@ import { vi as viCatalog } from "./vi";
 // name" from "missed translation" at a glance — an addition to any group
 // must be defensible on the same grounds as its neighbours.
 const KEPT_IN_ENGLISH = new Set<string>([
+  // Only the two placeholders and a colon: nothing in it to translate.
+  "home.row.verbFor",
   // A Vietnamese keyboard prints the Ctrl cap in English.
   "shell.shortcuts.ctrl",
   // A link's kind is the product's own name, or "Web".
@@ -64,7 +66,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "merge.recordDetail",
   "explain.col.inCurrency",
   "table.rowVerb",
-  "brief.horizon.dialKind",
   // The promiser and stored summary are values separated by punctuation.
   "magic.action.approval_commitment_task_named",
   "magic.action.approval_commitment_task_summary",

@@ -32,7 +32,7 @@ func TestADealWithATaskAndAMailIsOneRowInDealsAndNoneInOtherWork(t *testing.T) {
 		{Id: "g", Source: crmcontracts.WorklistItemSourceCaptureHealth, Destination: &system},
 		{Id: "h", Source: crmcontracts.WorklistItemSourceLeadResponse, Subject: aboutRecord(subjectLead, ids.UUID{3})},
 	}
-	other, meetings, systemIssues := sortHomeDay(queue, map[ids.UUID]bool{mine: true}, time.Time{}, time.UTC)
+	other, meetings, systemRows := sortHomeDay(queue, map[ids.UUID]bool{mine: true})
 	var got []string
 	for _, item := range other {
 		got = append(got, item.Id)
@@ -43,8 +43,8 @@ func TestADealWithATaskAndAMailIsOneRowInDealsAndNoneInOtherWork(t *testing.T) {
 	if len(meetings) != 1 || meetings[0].Id != "d" {
 		t.Errorf("meetings = %v, want the one meeting of the day", meetings)
 	}
-	if systemIssues != 1 {
-		t.Errorf("system issues = %d, want 1, counted and drawn nowhere", systemIssues)
+	if len(systemRows) != 1 || systemRows[0].Id != "g" {
+		t.Errorf("system rows = %v, want the one health row, apart from the day's work", systemRows)
 	}
 }
 
