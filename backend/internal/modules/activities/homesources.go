@@ -94,6 +94,8 @@ func HomeHoldersTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	rows, err := tx.Query(ctx, `SELECT a.id, a.occurred_at, COALESCE(
 			(SELECT p.user_id FROM activity_participant p WHERE p.activity_id = a.id AND p.user_id IS NOT NULL
 			  ORDER BY (p.role = 'from') DESC, p.created_at, p.id LIMIT 1),
+			(SELECT ci.user_id FROM capture_import ci WHERE ci.activity_id = a.id AND ci.user_id IS NOT NULL
+			  ORDER BY ci.id LIMIT 1),
 			`+writerSeatExpr+`)
 		FROM activity a WHERE a.id = ANY($1) AND `+activityLive, activityIDs)
 	if err != nil {
