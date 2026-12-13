@@ -1402,8 +1402,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.scheduleSetup":
     "Bật lưu trữ ảnh chụp để lên lịch báo cáo. Có thể lưu lịch này ở trạng thái tạm dừng.",
   "reporting.shareSnapshot": "Ảnh chụp để chia sẻ",
-  "reporting.capturePending":
-    "Đang chờ lưu số liệu",
+  "reporting.capturePending": "Đang chờ lưu số liệu",
   "reporting.createReport": "Tạo từ Hiệu suất",
   "reporting.newCustomReport": "Báo cáo tùy chỉnh mới",
   "reporting.previewReport": "Xem trước báo cáo",
@@ -1565,8 +1564,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Câu hỏi này có bộ lọc. Báo cáo giữ các bộ lọc đó, và mỗi tài khoản chỉ thấy phần thuộc quyền truy cập của chính tài khoản đó.",
   "reporting.questionBoundPeriod":
     "Câu hỏi này có bộ lọc. Các kỳ của nó giữ nguyên ngày như lúc được đặt vào: năm tài chính bắt đầu vào {month}, theo {zone}.",
-  "reporting.fiscalQuarterNote":
-    "Năm tài chính bắt đầu vào {month}.",
+  "reporting.fiscalQuarterNote": "Năm tài chính bắt đầu vào {month}.",
   "reporting.previewChart": "Xem trước",
   "reporting.previewLoading": "Đang tải bản xem trước…",
   "reporting.previewEmpty":
@@ -1682,8 +1680,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.initiative.notSaved": "Không thể lưu sáng kiến",
   "reporting.initiative.notLaunched": "Không thể khởi động sáng kiến",
   "reporting.setup.failed": "Không thể tạo gợi ý",
-  "reporting.setup.noModel":
-    "Chưa có gợi ý từ AI. Hãy tự thiết lập báo cáo.",
+  "reporting.setup.noModel": "Chưa có gợi ý từ AI. Hãy tự thiết lập báo cáo.",
   "reporting.setup.proposedTitle": "Gợi ý từ lời mô tả của bạn",
   "reporting.setup.nothingTitle": "Không có kết quả",
   "reporting.setup.apply": "Dùng gợi ý",
@@ -1755,8 +1752,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Sáng kiến này là bản nháp. Khởi động nó trong Báo cáo để đóng băng đường cơ sở.",
   "reporting.objectiveOfTarget": "{value} trên {target}",
   "reporting.objectiveProgress": "{share} của mục tiêu",
-  "reporting.noTargetForSlice":
-    "Chưa đặt chỉ tiêu",
+  "reporting.noTargetForSlice": "Chưa đặt chỉ tiêu",
   "reporting.product": "Sản phẩm",
   "reporting.allProducts": "Tất cả sản phẩm",
   "reporting.productUnnamed": "Sản phẩm đã chọn",
@@ -1930,8 +1926,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortEntry.repeat": "Quay lại giai đoạn này",
   "reporting.cohortEntry.reopened": "Mở lại sau khi đã đóng",
   "reporting.cohortNotes": "Cách đọc bảng này",
-  "reporting.cohortStillOpenNote":
-    "Tỷ lệ này không tính các deal đang mở.",
+  "reporting.cohortStillOpenNote": "Tỷ lệ này không tính các deal đang mở.",
   "reporting.cohortPartialNote":
     "Lần chuyển tiếp theo được nhập, đồng bộ hoặc không rõ nghĩa là deal đã rời giai đoạn bằng một lần chuyển do lần nhập dữ liệu mang vào hoặc được đồng bộ từ CRM khác, hoặc bằng một lần chuyển được lưu trước khi Margince ghi thứ tự giai đoạn. Các mục này không tính vào tỷ lệ.",
   "reporting.cohortStageDaysNote":
@@ -1964,8 +1959,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số liệu được đọc lúc {at}, theo {currency}. Các hồ sơ được liệt kê như tại thời điểm đó.",
   "reporting.evidenceFrozenAt":
     "Ảnh chụp được lưu lúc {at}, theo {currency}. Các hồ sơ được liệt kê như tại thời điểm đó.",
-  "reporting.evidenceZero":
-    "Giá trị ghi nhận là 0.",
+  "reporting.evidenceZero": "Giá trị ghi nhận là 0.",
   "reporting.evidenceWithheld":
     "Số liệu này bị ẩn với bạn, nên các hồ sơ và số lượng của chúng không được hiển thị.",
   "reporting.evidenceUnavailable":
@@ -3585,10 +3579,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "share.teamMembers_one": "Nhóm · {count} thành viên",
   "share.teamMembers_other": "Nhóm · {count} thành viên",
   "share.rosterLoading": "Đang tải thành viên và nhóm…",
-  "share.rosterErrorUsers":
-    "Không tải được danh sách người dùng.",
-  "share.rosterErrorTeams":
-    "Không tải được danh sách nhóm.",
+  "share.rosterErrorUsers": "Không tải được danh sách người dùng.",
+  "share.rosterErrorTeams": "Không tải được danh sách nhóm.",
   "share.rosterErrorBoth": "Không thể tải danh sách thành viên và nhóm.",
   "share.rosterEmpty": "Không có thành viên hay nhóm nào để chia sẻ.",
   "share.rosterNoMatch": "Không có thành viên hay nhóm nào khớp với tìm kiếm.",
@@ -3873,8 +3865,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "common.heldByColleague": "Một đồng nghiệp đã có liên hệ này.",
   "common.heldByColleague.asked":
     "Một đồng nghiệp đã có liên hệ này. Margince đã đề nghị họ chia sẻ liên hệ với bạn.",
-  "common.duplicate.domain":
-    "Tên miền này đã gắn với công ty khác.",
+  "common.duplicate.domain": "Tên miền này đã gắn với công ty khác.",
   "common.duplicate.linkedinUrl":
     "Một lead khác đã có hồ sơ LinkedIn này, nên hồ sơ chưa được lưu ở đây.",
   "common.linkedinProfileInvalid":
@@ -3937,8 +3928,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể kết nối Margince, nên thay đổi có thể chưa được lưu. Khi máy chủ phản hồi trở lại, kiểm tra xem đã lưu chưa trước khi thử lại.",
 
   "state.withheld": "Bị ẩn với vai trò hiện tại",
-  "state.unavailable":
-    "Một số dữ liệu chưa tải được.",
+  "state.unavailable": "Một số dữ liệu chưa tải được.",
   "state.failed": "Không thể tải phần này.",
   "state.loading": "Đang tải phần này…",
   "state.retry": "Thử lại",
@@ -5398,8 +5388,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.setAside.restored": "Đã trở lại thẻ.",
   "record.setAside.verb": "Để sau",
   "record.setAside.forMe": "Chỉ ẩn với tôi",
-  "record.setAside.forMeHint":
-    "Chỉ ẩn khỏi danh sách của bạn",
+  "record.setAside.forMeHint": "Chỉ ẩn khỏi danh sách của bạn",
   "co.suggest.byline": "Margince đề xuất",
   "co.suggest.dismissFailed": "Không thể bỏ qua gợi ý. Thử lại.",
   "co.suggest.addTaskFailed": "Không thể lưu bước tiếp theo. Thử lại.",
@@ -5548,8 +5537,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.threadAudience": "Đổi phạm vi hiển thị cuộc trò chuyện",
   "compose.threadAudienceTitle": "Ai được đọc cuộc trò chuyện này?",
   "compose.threadAudienceLegend": "Phạm vi hiển thị cuộc trò chuyện",
-  "compose.threadAudienceNote":
-    "Quyền xem sẽ thay đổi cho cả cuộc trò chuyện.",
+  "compose.threadAudienceNote": "Quyền xem sẽ thay đổi cho cả cuộc trò chuyện.",
   "compose.threadStillHeld_one":
     "{count} thành viên khác chưa chia sẻ chuỗi thư này",
   "compose.threadStillHeld_other":
@@ -8205,8 +8193,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Giá trị này đã bị xóa theo yêu cầu của chủ sở hữu và không thể lưu lại.",
   "create.linkedinMalformed":
     "Đây không phải là đường liên kết. Hãy dán địa chỉ của trang LinkedIn.",
-  "create.domainMalformed":
-    "Nhập tên miền, ví dụ example.com.",
+  "create.domainMalformed": "Nhập tên miền, ví dụ example.com.",
   "create.parentCompanyBelow": "{name} đã nằm dưới công ty này.",
   "create.parentCompanySelf":
     "Một công ty không thể là công ty mẹ của chính nó. Hãy chọn công ty khác.",
@@ -8415,8 +8402,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "docs.add.errNoFile": "Chọn tệp để tải lên.",
   "docs.add.errNoDeal": "Chọn deal để xếp tài liệu này vào.",
   "docs.add.errRefused": "Bạn không có quyền thêm tài liệu vào hồ sơ này.",
-  "docs.add.errTooLarge":
-    "Tệp quá lớn. Dung lượng tối đa là {size}.",
+  "docs.add.errTooLarge": "Tệp quá lớn. Dung lượng tối đa là {size}.",
   "docs.add.failedTitle": "Tải lên không thành công",
   "docs.add.failed": "Tệp chưa được lưu. Thử lại, hoặc chọn tệp khác.",
   "docs.add.partialTitle": "Đã tải lên nhưng chưa xếp loại",
@@ -8509,8 +8495,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "files.hide": "Ẩn khỏi deal này",
   "files.unhide": "Hiển thị lại trên deal này",
   "files.delete": "Xóa",
-  "files.pick.empty":
-    "Tệp trống. Hãy chọn tệp khác.",
+  "files.pick.empty": "Tệp trống. Hãy chọn tệp khác.",
   "files.pick.unsupported":
     "Không thể đính kèm loại tệp này. Hãy chọn tài liệu, hình ảnh, tệp nén zip hoặc email đã lưu.",
   "files.deleteTitle": "Xóa {name}?",
@@ -9590,8 +9575,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Các lead đang chờ phản hồi vẫn đang được đọc.",
   "analytics.team.qualifiedHidden": "Lead đủ điều kiện bị ẩn với bạn.",
   "analytics.team.handoffsHidden": "Các bàn giao bị ẩn với bạn.",
-  "analytics.team.hiddenBasis":
-    "Không có quyền xem",
+  "analytics.team.hiddenBasis": "Không có quyền xem",
   "analytics.team.showHandoffs": "Xem bàn giao",
   "analytics.team.showReasons": "Xem lý do",
   "analytics.team.showLeads": "Xem lead",
@@ -9997,8 +9981,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Liên kết không còn mở được. Ai mở liên kết này sẽ bị từ chối.",
   "analytics.share.listOpen": "Liên kết đã chia sẻ",
   "analytics.share.listTitle": "Liên kết bạn đã chia sẻ",
-  "analytics.share.listIntro":
-    "Liên kết sẽ hết hiệu lực ngay khi bị đóng.",
+  "analytics.share.listIntro": "Liên kết sẽ hết hiệu lực ngay khi bị đóng.",
   "analytics.share.listCreated": "Tạo ngày {date}",
   "analytics.share.listExpires": "Hết hạn {date}",
   "analytics.share.populationCompany": "Cả công ty",
@@ -13561,8 +13544,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thư với {address} vẫn chỉ những người có trong thư mới xem được. Thư vẫn được thu thập và bạn vẫn đọc được; đồng nghiệp thì không.",
   "hold.confirmDomainBody":
     "Thư với bất kỳ ai tại {domain}, kể cả tên miền phụ, vẫn chỉ những người có trong thư mới xem được. Thư vẫn được thu thập và bạn vẫn đọc được; đồng nghiệp thì không.",
-  "hold.confirmHistoryNote":
-    "Quyền xem thư cũ không thay đổi.",
+  "hold.confirmHistoryNote": "Quyền xem thư cũ không thay đổi.",
   "captureNotice.title": "Kết nối hộp thư nghĩa là gì",
   "captureNotice.whatHappens":
     "Margince đọc hộp thư này và lưu lại những gì tìm thấy: thư, những ai có trong thư, cùng liên hệ và công ty đứng sau các địa chỉ. Tệp đính kèm được lưu cùng thư chứa nó.",
@@ -16072,7 +16054,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "cf.gate.title": "Thêm trường này?",
   "cf.gate.body":
     "Trường này áp dụng cho mọi hồ sơ thuộc loại “{object}”, kể cả khi xuất dữ liệu hoặc truy vấn qua API. Thay đổi sẽ được ghi vào nhật ký.",
-  "cf.refuse.title": "Bạn chỉ có thể thêm trường đơn giản cho các loại hồ sơ hiện có.",
+  "cf.refuse.title":
+    "Bạn chỉ có thể thêm trường đơn giản cho các loại hồ sơ hiện có.",
   "cf.confirm": "Thêm trường",
   "cf.writing": "Đang lưu…",
   "cf.added":
@@ -16973,8 +16956,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "một tin nhắn trong chuỗi thư này bị ẩn với một số thành viên xem chuỗi thư, nên bản tóm tắt toàn bộ chuỗi thư sẽ cho thấy một phần như thể là toàn bộ",
   "pipeline.reason.answered_on_the_company":
     "bước này liên quan đến tên miền của người gửi, nên chỉ trả lời một lần trên công ty, không phải trên từng tin nhắn",
-  "pipeline.reason.company_warranted":
-    "Hồ sơ công ty của tên miền này",
+  "pipeline.reason.company_warranted": "Hồ sơ công ty của tên miền này",
   "pipeline.reason.no_site_identified":
     "không có gì trên trang web của tên miền này xác định được công ty, nên dùng tên của chính người gửi thay thế",
   "pipeline.reason.triage_queued": "tên miền này đang chờ xem lại",
@@ -18046,8 +18028,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aibanner.link": "Quản lý hạn mức",
   "aibanner.dismiss": "Bỏ qua",
 
-  "licensebanner.body":
-    "Mã giấy phép bị từ chối",
+  "licensebanner.body": "Mã giấy phép bị từ chối",
   "trial.pill.days_one": "Dùng thử · còn {count} ngày",
   "trial.pill.days_other": "Dùng thử · còn {count} ngày",
   "trial.pill.closing_one": "Còn {count} ngày dùng thử",
@@ -21471,8 +21452,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "richtext.linkPlaceholder": "example.com hoặc name@example.com",
   "richtext.linkApply": "Áp dụng",
   "richtext.linkRemove": "Gỡ liên kết",
-  "richtext.linkRefused":
-    "Nhập địa chỉ trang web hoặc email.",
+  "richtext.linkRefused": "Nhập địa chỉ trang web hoặc email.",
   "contact.composer.intentAgenda": "đề xuất chương trình cho cuộc họp sắp tới",
   "contact.composer.intentReply": "trả lời tin nhắn gần nhất của họ",
   "contact.composer.intentCommitment": "thực hiện một cam kết",

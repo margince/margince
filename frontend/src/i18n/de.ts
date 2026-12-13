@@ -1444,8 +1444,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.scheduleSetup":
     "Aktiviere die Aufbewahrung von Snapshots, um Berichte zu planen. Du kannst diesen Zeitplan pausiert speichern.",
   "reporting.shareSnapshot": "Snapshot zum Teilen",
-  "reporting.capturePending":
-    "Momentaufnahme vorgemerkt",
+  "reporting.capturePending": "Momentaufnahme vorgemerkt",
   "reporting.createReport": "Aus Performance erstellen",
   "reporting.newCustomReport": "Neuer eigener Bericht",
   "reporting.previewReport": "Vorschau anzeigen",
@@ -1608,8 +1607,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Frage hat Filter. Der Bericht behält sie, und alle sehen nur, was ihr eigener Zugriff abdeckt.",
   "reporting.questionBoundPeriod":
     "Diese Frage hat Filter. Die Zeiträume darin behalten die Daten vom Zeitpunkt des Platzierens: ein Geschäftsjahr ab {month}, in {zone}.",
-  "reporting.fiscalQuarterNote":
-    "Das Geschäftsjahr beginnt im {month}.",
+  "reporting.fiscalQuarterNote": "Das Geschäftsjahr beginnt im {month}.",
   "reporting.previewChart": "Vorschau",
   "reporting.previewLoading": "Vorschau wird geladen…",
   "reporting.previewEmpty":
@@ -1801,8 +1799,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Initiative ist ein Entwurf. Starte sie unter Berichte, um ihre Ausgangsbasis einzufrieren.",
   "reporting.objectiveOfTarget": "{value} von {target}",
   "reporting.objectiveProgress": "{share} des Ziels",
-  "reporting.noTargetForSlice":
-    "Kein Ziel festgelegt",
+  "reporting.noTargetForSlice": "Kein Ziel festgelegt",
   "reporting.product": "Produkt",
   "reporting.allProducts": "Alle Produkte",
   "reporting.productUnnamed": "Gewähltes Produkt",
@@ -2015,8 +2012,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zahlen gelesen am {at}, in {currency}. Die Datensätze erscheinen im Stand von damals.",
   "reporting.evidenceFrozenAt":
     "Snapshot gespeichert am {at}, in {currency}. Die Datensätze erscheinen im Stand von damals.",
-  "reporting.evidenceZero":
-    "Der erfasste Wert ist 0.",
+  "reporting.evidenceZero": "Der erfasste Wert ist 0.",
   "reporting.evidenceWithheld":
     "Diese Zahl ist für dich verborgen, daher erscheinen weder ihre Datensätze noch deren Anzahl.",
   "reporting.evidenceUnavailable":
@@ -3695,10 +3691,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "share.teamMembers_one": "Team · {count} Mitglied",
   "share.teamMembers_other": "Team · {count} Mitglieder",
   "share.rosterLoading": "Personen und Teams werden geladen…",
-  "share.rosterErrorUsers":
-    "Personen konnten nicht geladen werden.",
-  "share.rosterErrorTeams":
-    "Teams konnten nicht geladen werden.",
+  "share.rosterErrorUsers": "Personen konnten nicht geladen werden.",
+  "share.rosterErrorTeams": "Teams konnten nicht geladen werden.",
   "share.rosterErrorBoth":
     "Die Personen und Teams konnten nicht geladen werden.",
   "share.rosterEmpty": "Keine Personen oder Teams zum Teilen.",
@@ -4034,8 +4028,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // stehengeblieben, und das ist die Beobachtung, die der Lesende selbst
   // machen kann. Kein Wort über den Fehler.
   "app.errorTitle": "Diese Ansicht funktioniert nicht mehr",
-  "app.errorBody":
-    "Lade die Seite neu, falls der nächste Versuch fehlschlägt.",
+  "app.errorBody": "Lade die Seite neu, falls der nächste Versuch fehlschlägt.",
   "app.errorRetry": "Erneut versuchen",
 
   // Die Grenze um EINE Karte: sagt weniger als die App-Grenze, weil sie
@@ -4065,8 +4058,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Das neunteilige Zustandsvokabular (design-system/surfacestate.tsx):
   // gehört dem ZUSTAND, nicht einer einzelnen Fläche.
   "state.withheld": "Für deine Rolle ausgeblendet",
-  "state.unavailable":
-    "Daten nur teilweise geladen.",
+  "state.unavailable": "Daten nur teilweise geladen.",
   "state.failed": "Dieser Abschnitt konnte nicht geladen werden.",
   "state.loading": "Dieser Abschnitt wird geladen…",
   "state.retry": "Erneut versuchen",
@@ -4104,8 +4096,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "list.loadMore": "Mehr laden",
   "scrollSentinel.loading": "Mehr wird geladen…",
   "scrollSentinel.failed": "Weitere Einträge konnten nicht geladen werden.",
-  "scrollSentinel.stalled":
-    "Weitere Ergebnisse konnten nicht geladen werden.",
+  "scrollSentinel.stalled": "Weitere Ergebnisse konnten nicht geladen werden.",
   "scrollSentinel.more": "Weitere Einträge sind verfügbar.",
   "list.viewAll": "Alle",
   "list.viewHot": "Heiß",
@@ -5551,8 +5542,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.setAside.restored": "Wieder auf der Karte.",
   "record.setAside.verb": "Nicht jetzt",
   "record.setAside.forMe": "Nur für dich ausblenden",
-  "record.setAside.forMeHint":
-    "Nur für dich ausgeblendet",
+  "record.setAside.forMeHint": "Nur für dich ausgeblendet",
   "co.suggest.byline": "Margince schlägt vor",
   "co.suggest.dismissFailed":
     "Der Vorschlag konnte nicht ausgeblendet werden. Bitte versuche es erneut.",
@@ -6448,8 +6438,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tags.catalogTruncated":
     "Möglicherweise fehlt ein Tag. Suche nach dem Namen, bevor du ein neues anfragst.",
   "tags.noMatchYouCanCreate": "Kein Tag mit diesem Namen.",
-  "tags.noneYouCanCreate":
-    "Gib einen Namen für das neue Tag ein.",
+  "tags.noneYouCanCreate": "Gib einen Namen für das neue Tag ein.",
   "tags.noneAskForOne":
     "Noch keine Tags. Admins und Operations können eines erstellen.",
   "tags.createNamed": "Tag {name} erstellen",
@@ -7548,8 +7537,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Geändert wird {count} von {total} ausgewählten Datensätzen.",
   "bulk.affects_other":
     "Geändert werden {count} von {total} ausgewählten Datensätzen.",
-  "bulk.nothing":
-    "Keine Änderungen",
+  "bulk.nothing": "Keine Änderungen",
   "bulk.largeTitle": "Große Änderung",
   "bulk.largeBody":
     "Mehr als 10 Datensätze ändern sich auf einmal. Prüfe die Beispiele, bevor du bestätigst.",
@@ -8426,8 +8414,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Wert wurde auf Wunsch der betroffenen Person gelöscht und kann nicht wieder gespeichert werden.",
   "create.linkedinMalformed":
     "Das ist kein Link. Füge die Adresse der LinkedIn-Seite ein.",
-  "create.domainMalformed":
-    "Gib eine Domain ein, zum Beispiel example.com.",
+  "create.domainMalformed": "Gib eine Domain ein, zum Beispiel example.com.",
   "create.parentCompanyBelow": "{name} steht bereits unter diesem Unternehmen.",
   "create.parentCompanySelf":
     "Ein Unternehmen kann nicht sein eigenes übergeordnetes Unternehmen sein. Wähle ein anderes.",
@@ -8639,8 +8626,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "docs.add.errNoDeal": "Wähle den Deal, dem das Dokument zugeordnet wird.",
   "docs.add.errRefused":
     "Du hast keine Berechtigung, diesem Datensatz Dokumente hinzuzufügen.",
-  "docs.add.errTooLarge":
-    "Datei zu groß. Maximal {size} pro Datei.",
+  "docs.add.errTooLarge": "Datei zu groß. Maximal {size} pro Datei.",
   "docs.add.failedTitle": "Hochladen fehlgeschlagen",
   "docs.add.failed":
     "Es wurde nichts gespeichert. Bitte versuche es erneut oder wähle eine andere Datei.",
@@ -8742,8 +8728,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "files.hide": "An diesem Deal ausblenden",
   "files.unhide": "Wieder an diesem Deal anzeigen",
   "files.delete": "Löschen",
-  "files.pick.empty":
-    "Die Datei ist leer. Wähle eine andere aus.",
+  "files.pick.empty": "Die Datei ist leer. Wähle eine andere aus.",
   "files.pick.unsupported":
     "Diese Art von Datei kann nicht angehängt werden. Wähle ein Dokument, ein Bild, ein ZIP-Archiv oder eine gespeicherte E-Mail.",
   "files.deleteTitle": "{name} löschen?",
@@ -9841,8 +9826,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.team.standing": "Wo das Team steht",
   "analytics.team.acceptedRate":
     "{rate} dieser {rounds} Runden wurden angenommen.",
-  "analytics.team.tooFewForRate":
-    "Quote erst ab {below} Runden verfügbar.",
+  "analytics.team.tooFewForRate": "Quote erst ab {below} Runden verfügbar.",
   "analytics.team.waitingRow_one":
     "{count} Übergabe wartet auf eine Entscheidung",
   "analytics.team.waitingRow_other":
@@ -9876,8 +9860,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.team.qualifiedHidden":
     "Qualifizierte Leads sind für dich verborgen.",
   "analytics.team.handoffsHidden": "Übergaben sind für dich verborgen.",
-  "analytics.team.hiddenBasis":
-    "Kein Zugriff",
+  "analytics.team.hiddenBasis": "Kein Zugriff",
   "analytics.team.showHandoffs": "Übergaben zeigen",
   "analytics.team.showReasons": "Gründe zeigen",
   "analytics.team.showLeads": "Leads zeigen",
@@ -15648,8 +15631,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "password.email":
     "Das neue Passwort ist deine E-Mail-Adresse. Wähle ein anderes Passwort.",
   "password.length": "Verwende ein neues Passwort mit 12 bis 256 Zeichen.",
-  "password.errorGeneric":
-    "Versuche es erneut.",
+  "password.errorGeneric": "Versuche es erneut.",
   "mfa.title": "Zweistufige Anmeldung",
   "mfa.body":
     "Ein Code aus einer Authenticator-App, nach dem Passwort abgefragt.",
@@ -17178,8 +17160,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "corpusAsk.noGrant":
     "Du hast keinen Zugriff auf diese Dokumentensammlung. Admins können dir Zugriff gewähren.",
   "corpusAsk.noSetsTitle": "Keine Dokumentensammlungen",
-  "corpusAsk.noSets":
-    "Keine Dokumente zum Durchsuchen vorhanden",
+  "corpusAsk.noSets": "Keine Dokumente zum Durchsuchen vorhanden",
   "corpusAsk.citeAtLine": "{number}: {document}, Zeile {line}",
   "corpusAsk.citeInDocument": "{number}: in {document}",
   "corpusAsk.documentLoading": "Dokument wird geladen…",
@@ -17471,8 +17452,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "eine Zusammenfassung des ganzen Threads würde eine Teilansicht als vollständig darstellen, da eine Nachricht in diesem Thread für einen Teil seiner Lesenden verborgen ist",
   "pipeline.reason.answered_on_the_company":
     "dieser Schritt wird einmal beim Unternehmen beantwortet, nicht bei jeder Nachricht, da er die Absendedomain betrifft",
-  "pipeline.reason.company_warranted":
-    "Unternehmensdatensatz für diese Domain",
+  "pipeline.reason.company_warranted": "Unternehmensdatensatz für diese Domain",
   "pipeline.reason.no_site_identified":
     "stattdessen wurde der Name verwendet, unter dem die E-Mail gesendet wurde, da nichts auf der Website dieser Domain auf ein Unternehmen hinwies",
   "pipeline.reason.triage_queued": "diese Domain wartet auf Prüfung",
@@ -18568,8 +18548,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aibanner.link": "Kontingent verwalten",
   "aibanner.dismiss": "Ausblenden",
 
-  "licensebanner.body":
-    "Lizenztoken abgelehnt",
+  "licensebanner.body": "Lizenztoken abgelehnt",
   "trial.pill.days_one": "Testphase · noch {count} Tag",
   "trial.pill.days_other": "Testphase · noch {count} Tage",
   "trial.pill.closing_one": "Noch {count} Tag Testphase",
@@ -22088,8 +22067,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "richtext.linkPlaceholder": "example.com oder name@example.com",
   "richtext.linkApply": "Anwenden",
   "richtext.linkRemove": "Link entfernen",
-  "richtext.linkRefused":
-    "Gib eine Web- oder E-Mail-Adresse ein.",
+  "richtext.linkRefused": "Gib eine Web- oder E-Mail-Adresse ein.",
   "contact.composer.intentAgenda":
     "eine Agenda für den anstehenden Termin vorschlagen",
   "contact.composer.intentReply":
