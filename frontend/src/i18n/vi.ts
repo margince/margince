@@ -3610,7 +3610,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "rollup.accounts": "Công ty được tính",
   "rollup.excluded_one": "Đã loại {count} công ty bị ẩn",
   "rollup.excluded_other": "Đã loại {count} công ty bị ẩn",
-  "rollup.fxUnavailable": "Thiếu tỷ giá quy đổi nên không thể tính tổng.",
+  "rollup.fxUnavailable": "Thiếu tỷ giá nên chưa tính được tổng.",
   "rollup.computedAt": "Tính lúc {when}",
   "rollup.wonIn": "Đã chốt trong {period}",
   "rollup.quarterOf": "quý {quarter}/{year}",
@@ -4568,8 +4568,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "room.card.title": "Deal Room",
   "room.card.contacts": "{invited} đã mời · {active} đã đăng nhập",
   "room.card.lastSeen": "Người mua xem lần cuối: {when}",
-  "room.create.sub":
-    "Trang để người mua mở tài liệu được chia sẻ qua liên kết và trao đổi về tài liệu đó.",
   "room.create.open": "Mở Deal Room",
   "room.create.confirm": "Mở",
   "room.create.titleLabel": "Tiêu đề Deal Room",
@@ -4704,14 +4702,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.pulse.strengthTail_one": ", liên hệ duy nhất ở đây",
   "co.pulse.strengthTail_other": ", trong số {count} liên hệ tại công ty này",
   "co.pulse.unowned": "Chưa giao",
-  "co.partial": "Không thể tải một số phần, nên trang này có thể chưa đầy đủ.",
+  "co.partial": "Không tải được một số mục.",
   "evidence.explain": "Nguồn của “{value}”",
   "evidence.explainBeside": "{label}: nguồn của “{value}”",
   "evidence.fromMeeting": "Từ cuộc họp ngày {date}",
   "evidence.fullHistory": "Lịch sử đầy đủ",
   "billing.title": "Liên hệ thanh toán",
   "billing.contactTitle": "Vai trò thanh toán",
-  "billing.none": "Chưa có liên hệ thanh toán nào. Thêm liên hệ nhận hóa đơn.",
   "billing.noEmail": "Chưa ghi nhận email",
   "billing.role.recipient": "Nhận hóa đơn",
   "billing.role.approver": "Người duyệt",
@@ -4953,8 +4950,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.products.edit": "Đặt sản phẩm",
   "deal.products.editTitle": "Đặt các sản phẩm deal này bán",
   "deal.products.save": "Lưu sản phẩm",
-  "deal.products.intro":
-    "Báo cáo sản phẩm tính deal này theo các sản phẩm được liệt kê ở đây.",
   "deal.products.replacesOffer":
     "Báo giá được chấp nhận đã đặt các sản phẩm này. Lưu sẽ thay thế chúng, và một báo giá được chấp nhận sau này sẽ giữ nguyên danh sách của bạn.",
   "deal.products.amount": "Số tiền cho {name}",
@@ -4965,8 +4960,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Ai đó đã lưu sản phẩm của deal này trong lúc bạn chỉnh sửa. Danh sách giờ hiển thị phiên bản của họ; hãy thực hiện lại thay đổi của bạn rồi lưu.",
   "deal.products.fromOffer": "Từ báo giá",
   "deal.products.setByHand": "Tự đặt",
-  "deal.lines.empty":
-    "Chưa có sản phẩm. Thêm sản phẩm hoặc mục riêng để định giá deal này.",
   "deal.lines.edit": "Sửa sản phẩm",
   "deal.lines.start": "Định giá theo sản phẩm",
   "deal.lines.notWritable": "Bạn không thể thay đổi sản phẩm của deal này.",
@@ -5186,8 +5179,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.dossier.title": "Tổng quan công ty",
   "co.dossier.unavailable":
     "Không thể tải tổng quan. Hồ sơ công ty không thay đổi.",
-  "co.dossier.empty":
-    "Chưa ghi nhận gì về công ty này. Đọc trang web của công ty, hoặc hoàn thiện hồ sơ bên dưới.",
   "co.dossier.stale": "Đọc lần cuối cách đây hơn một tháng",
   "co.dossier.rewrite": "Tạo lại",
   "co.dossier.rewriting": "Đang tạo lại…",
@@ -5370,7 +5361,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.ask.q.meeting_prep": "Chuẩn bị cho cuộc họp",
   "co.ask.q.whats_changed": "Gần đây có gì thay đổi?",
   "co.ask.nothing": "Không tìm thấy câu trả lời trong các hồ sơ bạn được xem.",
-  "co.ask.failed": "Không thể trả lời câu hỏi. Thử lại.",
+  "co.ask.failed": "Không trả lời được câu hỏi này.",
   "co.suggest.kind.no_reply": "Chưa ghi nhận phản hồi",
   "co.suggest.kind.stalled_deal": "Deal đình trệ",
   "co.suggest.kind.no_next_step": "Chưa có bước tiếp theo",
@@ -5390,8 +5381,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.setAside.forMe": "Chỉ ẩn với tôi",
   "record.setAside.forMeHint": "Chỉ ẩn khỏi danh sách của bạn",
   "co.suggest.byline": "Margince đề xuất",
-  "co.suggest.dismissFailed": "Không thể bỏ qua gợi ý. Thử lại.",
-  "co.suggest.addTaskFailed": "Không thể lưu bước tiếp theo. Thử lại.",
+  "co.suggest.dismissFailed": "Không ẩn được đề xuất.",
+  "co.suggest.addTaskFailed": "Chưa lưu được bước tiếp theo.",
   "co.suggest.commitment.overdueCount": "{count} quá hạn",
   "co.suggest.commitment.openCount": "{count} đang mở",
   "co.suggest.commitment.overdueAtLeast": "{count}+ quá hạn",
@@ -5988,8 +5979,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.intro.functionAny": "Bộ phận bất kỳ",
   "co.intro.write": "Soạn tin nhắn",
   "co.intro.writing": "Đang viết…",
-  "co.intro.fromTemplate":
-    "Soạn theo mẫu. Bản cài đặt này chưa cấu hình mô hình AI.",
   "co.intro.agent": "Soạn thư trả lời",
   "co.intro.subject": "Tiêu đề",
   "co.intro.body": "Tin nhắn",
@@ -6009,7 +5998,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.contacts.board.suggestWrote_other":
     "Đã gán {count} vai trò từ tin nhắn của họ",
   "co.contacts.board.suggestUnavailable":
-    "Cần mô hình AI để đề xuất vai trò, nhưng bản cài đặt này chưa cấu hình mô hình nào.",
+    "Cần thiết lập mô hình AI để gợi ý vai trò.",
   "co.contacts.board.suggestNothing":
     "Tin nhắn của họ không cho thấy ai quyết định mua.",
   "co.contacts.board.suggestRefused_one":
@@ -6081,32 +6070,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.vat.askNow": "Kiểm tra với cơ quan đăng ký",
   "co.vat.askAgain": "Kiểm tra lại",
   "co.vat.askingBusy": "Đang kiểm tra với cơ quan đăng ký…",
-  "co.vat.asking":
-    "Đang kiểm tra với cơ quan đăng ký. Kết quả sẽ hiển thị ở đây khi có phản hồi.",
+  "co.vat.asking": "Đang kiểm tra mã số VAT…",
   "co.tech.title": "Công nghệ",
-  "co.tech.sub":
-    "Công nghệ công ty này dùng mà ai cũng thấy được, lấy từ DNS, chứng chỉ và trang chủ.",
   "co.tech.mail": "Email",
   "co.tech.web": "Công nghệ trang web",
   "co.tech.services": "Dịch vụ",
   "co.tech.hosting": "Nhà cung cấp máy chủ",
-  "co.tech.empty":
-    "Chưa có dữ liệu kỹ thuật. Tự động điền và cập nhật khi đọc trang web của công ty.",
   "co.tech.laneFailed":
     "Không kiểm tra được {lane}. Vẫn giữ kết quả lần trước.",
   "co.tech.laneRefused": "Trang web đã chặn truy cập.",
   "co.tech.laneFailedFirst": "{lane} không phản hồi nên chưa có kết quả nào.",
-  "co.tech.notSetUp":
-    "Bản cài đặt này chưa thiết lập tra cứu kỹ thuật nên không có gì được đọc ở đây.",
-  "co.tech.laneNotSetUp": "{lane} chưa được thiết lập trên bản cài đặt này.",
+  "co.tech.notSetUp": "Chưa thiết lập tra cứu kỹ thuật",
+  "co.tech.laneNotSetUp": "Chưa thiết lập {lane}.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Chứng chỉ",
   "co.tech.lane.homepage": "Trang chủ",
   "signal.kind.technical_change": "Thay đổi công nghệ",
   "co.factField.quantified_outcome": "Kết quả",
   "co.facts.title": "Thông tin cơ bản",
-  "co.facts.empty":
-    "Chưa có dữ kiện nào. Đọc trang web, hoặc thêm thông tin đã biết.",
   "co.facts.add": "Thêm dữ kiện",
   "co.facts.addField": "Loại dữ kiện",
   "co.facts.addValue": "Giá trị",
@@ -6316,8 +6297,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "leadOrigins.builtin.website": "Trang web",
   "leadOrigins.builtin.cold_outreach": "Chủ động tiếp cận",
   "leadOrigins.builtin.other": "Khác",
-  "leadOrigins.sub":
-    "Lead đến từ đâu. Dùng trong biểu mẫu Lead mới, trong bộ lọc và khi chấm điểm.",
   "leadOrigins.notAdded": "Không thể thêm nguồn gốc",
   "leadOrigins.duplicate":
     "Đã có nguồn gốc trùng tên hoặc khóa này. Hãy chọn tên khác.",
@@ -6378,8 +6357,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "leadReasons.builtin.no_interest": "Không quan tâm",
   "leadReasons.builtin.not_reachable": "Không liên lạc được",
   "leadReasons.builtin.duplicate_or_spam": "Trùng lặp hoặc spam",
-  "leadReasons.sub":
-    "Lý do nhân viên kinh doanh lựa chọn khi loại bỏ lead. Thông tin này sẽ hiển thị trên hồ sơ lead và dùng để lọc dữ liệu.",
   "leadReasons.inUse_one":
     "{count} lead đang dùng lý do này. Tắt lý do thay vì gỡ.",
   "leadReasons.inUse_other":
@@ -6466,8 +6443,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.band.hot": "Nóng",
   "lead.band.warm": "Ấm",
   "lead.band.cool": "Mát",
-  "lead.rail.deal.empty":
-    "Chưa có deal. Xác nhận lead đủ điều kiện để mở deal.",
+  "lead.rail.deal.empty": "Chưa có deal.",
   "lead.rail.project.title": "Dự án",
   "lead.rail.project.empty": "Chưa có dự án.",
   "lead.product": "Sản phẩm",
@@ -6586,8 +6562,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.signalSuperseded": "Trước đây là {value}, {source} đã thay thế",
   "lead.signalAutomaticSource": "nguồn tự động",
   "lead.signalReason": "Bằng chứng",
-  "lead.signalReasonHint":
-    "Bắt buộc. Nêu bạn biết điều này từ đâu. Lưu cùng điểm.",
   "lead.signalNoEvidence": "Chưa ghi nhận bằng chứng",
   "lead.signalSave": "Cộng vào điểm",
   "lead.signal.web_traffic": "Lưu lượng web",
@@ -7093,7 +7067,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "outcomeReview.add": "Thêm đánh giá",
   "outcomeReview.save": "Lưu đánh giá",
   "outcomeReview.empty": "Chưa viết đánh giá nào",
-  "outcomeReview.emptyDetail": "Ghi lại lý do của kết quả này khi còn nhớ rõ.",
   "outcomeReview.earlier": "Từ một lần đóng deal trước đó",
   "outcomeReview.earlierMark": "lần đóng trước",
   "outcomeReview.outcomeWon": "Thắng",
@@ -7972,7 +7945,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deepread.failure.unreadable":
     "Trang web có phản hồi nhưng không có nội dung đọc được.",
   "deepread.failure.internal":
-    "Margince không hoàn tất được việc đọc. Nguyên nhân nằm ở bản cài đặt này, không phải ở trang web. Quản trị viên xem trong nhật ký máy chủ.",
+    "Không phân tích được trang web. Liên hệ quản trị viên để kiểm tra nhật ký hệ thống.",
   "deepread.failure.stale_reclaim": "Lượt đọc ngừng báo cáo nên đã bị dừng.",
   "deepread.pagesSoFar_one": "Đến nay đã đọc {count} trang",
   "deepread.pagesSoFar_other": "Đến nay đã đọc {count} trang",
@@ -8264,8 +8237,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.spine.today": "Hôm nay",
   "co.spine.lastSpoke": "Liên lạc gần nhất",
   "co.spine.expectedClose": "Ngày chốt dự kiến",
-  "today.failed":
-    "Không thể tải phần này. Phần còn lại của trang không bị ảnh hưởng.",
+  "today.failed": "Không tải được mục này.",
   "today.quiet": "Hiện chưa có gì cần chú ý.",
   "task.untitled": "Việc cần làm chưa có tiêu đề",
   "task.assigneeYou": "Bạn",
@@ -8486,8 +8458,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "docs.view.grid": "Lưới",
   "docs.view.list": "Danh sách",
   "files.title": "Tệp",
-  "files.empty":
-    "Chưa có tệp nào trên deal này. Tải lên một tệp, hoặc liên kết một email có tệp đính kèm.",
   "files.originUnknown": "người gửi không rõ",
   "files.originTeam": "nhóm của bạn",
   "files.origin.mail": "Từ {who} · {subject}",
@@ -15465,10 +15435,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "buyer.eyebrow": "Deal Room",
   "buyer.closed": "Deal Room này đã đóng. Nội dung vẫn được lưu lại làm hồ sơ.",
   "room.previewBannerTitle": "Đang xem trước Deal Room này",
-  "room.previewBanner":
-    "Đây là giao diện phía người mua. Có thể đọc mọi nội dung nhưng không thể thay đổi.",
-  "buyer.previewReadOnly":
-    "Bản xem trước chỉ đọc. Đóng tab này để quay lại trang Deal Room.",
   "buyer.closedNote": "Deal Room này hiện chỉ đọc.",
   "buyer.readOnly": "Quý khách chỉ có quyền đọc Deal Room này.",
   "buyer.stewardUnknown": "người liên hệ",
@@ -15514,11 +15480,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "roomtab.noneReadOnly":
     "Deal này không có Deal Room đang mở. Hãy nhờ đồng nghiệp có quyền sửa deal mở một Deal Room.",
   "roomtab.documents": "Tài liệu",
-  "roomtab.welcomeEmpty":
-    "Chưa có lời chào. Đây là đoạn đầu tiên người mua đọc.",
   "roomtab.setup.title": "Chuẩn bị phòng",
   "roomtab.setup.text": "Viết lời chào",
-  "roomtab.setup.textHint": "Đoạn đầu tiên người mua đọc khi mở phòng.",
   "roomtab.setup.editText": "Viết lời chào",
   "roomtab.setup.invite": "Mời người mua",
   "roomtab.setup.inviteHint": "Mỗi người mua nhận một liên kết riêng.",
@@ -16967,8 +16930,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "pipeline.reason.triage_near_duplicate":
     "tên miền này trông giống một tên miền đã ghi nhận, nên được giữ lại thay vì tạo bản trùng",
   "companyTriage.title": "Vì sao có công ty này",
-  "companyTriage.sub":
-    "Margince tự tạo công ty khi đọc email từ một tên miền mới. Dưới đây là kết quả kiểm tra các tên miền đó.",
   "companyTriage.empty":
     "Công ty này không được tạo từ email. Xem dòng Nguồn để biết công ty được thêm từ đâu.",
   "companyTriage.checkedAt": "đã kiểm tra {when}",
@@ -17796,8 +17757,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.brandTitle": "Thương hiệu",
   "settings.brandHint":
     "SVG hoặc PNG nền trong suốt, dưới 5 MB. Logo rộng: khoảng 800 × 240 px. Biểu tượng vuông: 256 × 256 px, dùng cho thanh bên thu gọn; khi chưa có, thanh bên dùng logo rộng.",
-  "settings.companySub":
-    "Những gì bản nháp, báo giá, tìm kiếm và trợ lý AI biết về công ty.",
   "settings.companyTrust":
     "Chỉ dùng mục đã xác nhận. Văn bản trên trang web không bao giờ trở thành chỉ dẫn.",
   "settings.companyMarkWide": "Logo rộng",
@@ -17867,7 +17826,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.companyManualKicker": "Thiết lập thủ công",
   "settings.companyManualTitle": "Thông tin cốt lõi của công ty",
   "settings.companyManualSub":
-    "Bản cài đặt này chưa bật đọc trang web. 3 câu trả lời này tạo bối cảnh công ty dùng được mà không gọi mô hình hay gửi yêu cầu ra bên ngoài.",
+    "Nhập trực tiếp thông tin công ty. Dữ liệu không được gửi ra ngoài.",
   "settings.companyCreateWorkspace": "Tạo bối cảnh công ty",
   "settings.auditAnyAction": "Mọi hành động",
   "settings.auditAnyActor": "Bất kỳ ai",
@@ -17879,7 +17838,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "product.title": "Sản phẩm",
   "product.readOnly":
     "Chỉ đọc. Vai trò hiện tại không có quyền thay đổi sản phẩm.",
-  "product.settingsSub": "Sản phẩm trong bảng giá, dùng để thêm vào báo giá.",
   "product.new": "Sản phẩm mới",
   "product.edit": "Sửa sản phẩm",
   "product.skuTaken": "Một sản phẩm khác đã có mã hàng này.",
@@ -21101,22 +21059,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.intro.channelOther": "Cách khác",
   "contact.intro.recordSubmit": "Ghi nhận giới thiệu",
   "contact.intro.recordFailed":
-    "Không thể ghi nhận lần giới thiệu. Bạn phải là một trong hai đồng nghiệp. Thử lại.",
+    "Chưa lưu được lần giới thiệu. Chỉ hai đồng nghiệp liên quan mới ghi nhận được.",
   "contact.intro.recordDuplicate":
     "Lần giới thiệu này đã được ghi nhận cho hai đồng nghiệp này.",
   "contact.intro.recordGone":
     "Không tìm thấy liên hệ hoặc một trong các đồng nghiệp. Hãy tải lại và thử lại.",
   "contact.intro.recordInvalid":
     "Kiểm tra ngày: không được ở tương lai. Sau đó thử lại.",
-  "contact.intro.recordFailedGeneric":
-    "Không thể ghi nhận lần giới thiệu. Thử lại.",
+  "contact.intro.recordFailedGeneric": "Chưa lưu được thông tin giới thiệu.",
   "contact.intro.recordedBadge": "Ghi nhận sau khi xảy ra",
   "contact.intro.recordedIntroduced": "đã giới thiệu",
   "contact.intro.cancel": "Hủy",
   "contact.intro.askAction": "Yêu cầu giới thiệu",
   "contact.intro.reasonLabel": "Lý do yêu cầu",
   "contact.intro.reasonHint":
-    "Đồng nghiệp sẽ đọc phần này, người liên hệ thì không. Nêu lý do nên có lời giới thiệu này.",
+    "Đồng nghiệp sẽ thấy lý do này, còn người bạn muốn làm quen thì không.",
   "contact.intro.valueLabel": "Giá trị cho người liên hệ",
   "contact.intro.valueHint": "Lý do người liên hệ muốn có lời giới thiệu này.",
   "contact.intro.noteLabel": "Ghi chú chuyển tiếp",
@@ -21150,7 +21107,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.intro.answerAcceptHelp": "Bạn tự đứng ra giới thiệu.",
   "contact.intro.answerNameDrop": "Cho phép nhắc tên bạn",
   "contact.intro.answerNameDropHelp":
-    "Đồng nghiệp sẽ liên hệ trực tiếp với người này và nhắc đến bạn. Việc này không được ghi nhận là lời giới thiệu.",
+    "Đồng nghiệp có thể nhắc tên bạn khi liên hệ. Việc này không tính là một lần giới thiệu.",
   "contact.intro.answerSuggest": "Gợi ý người khác",
   "contact.intro.answerSuggestHelp": "Nêu tên đồng nghiệp có thể giúp tốt hơn.",
   "contact.intro.answerDecline": "Từ chối",
@@ -21161,9 +21118,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.intro.answerAction": "Trả lời",
   "contact.intro.completeIntroducedAction": "Đánh dấu đã giới thiệu",
   "contact.intro.completeNameDroppedAction": "Đánh dấu đã nhắc tên",
-  "contact.intro.completeFailed": "Không thể ghi nhận kết quả. Thử lại.",
+  "contact.intro.completeFailed": "Chưa lưu được kết quả.",
   "contact.intro.withdrawAction": "Rút lại",
-  "contact.intro.withdrawFailed": "Không thể rút lại yêu cầu. Thử lại.",
+  "contact.intro.withdrawFailed": "Không rút lại được yêu cầu.",
   "contact.intro.stateRequested": "Chờ trả lời",
   "contact.intro.stateAccepted": "Đã đồng ý giới thiệu",
   "contact.intro.stateNameDropApproved": "Đã cho nhắc tên",
@@ -21667,7 +21624,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "provider.profile.lookingUp": "Đang truy vấn nhà cung cấp…",
   "provider.profile.emptyTitle": "Chưa mua dữ liệu nào cho liên hệ này",
   "provider.profile.emptyBody":
-    "Mỗi lượt tra cứu sẽ truy vấn {provider} về các thông tin mà kết nối này mua và dùng credit {provider}. Kết quả hiện bên cạnh hồ sơ và không bao giờ ghi đè dữ liệu đồng nghiệp đã nhập.",
+    "Tra cứu sẽ dùng credit của {provider}. Thông tin nhập tay được giữ nguyên.",
   "provider.profile.emails": "Địa chỉ email",
   "provider.profile.emailType.provider": "{type}, theo nhãn của nhà cung cấp",
   "provider.profile.emailType.requested": "{type}, theo yêu cầu",
@@ -22471,11 +22428,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "nav.projects": "Dự án",
   "unit.projects": "dự án",
   "companyProjects.title": "Dự án",
-  "companyProjects.empty":
-    "Chưa có dự án nào. Công ty xuất hiện ở đây khi tham gia một dự án với vai trò khách hàng, đối tác hoặc nhà thầu phụ.",
   "projectCompanies.title": "Công ty",
-  "projectCompanies.empty":
-    "Chưa có công ty nào. Dự án có thể gồm khách hàng và mọi đối tác hoặc nhà thầu phụ tham gia triển khai.",
   "projectCompanies.attach": "Gắn công ty",
   "projectCompanies.detachTitle": "Gỡ công ty khỏi dự án?",
   "projectCompanies.detachConfirm": "Gỡ công ty",
@@ -22554,13 +22507,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "project.history.empty": "Chưa ghi nhận thay đổi giai đoạn nào.",
   "project.history.moved": "{from} → {to}",
   "project.deals.title": "Deal",
-  "project.deals.empty":
-    "Chưa có deal nào gắn với dự án này. Mỗi deal chọn dự án trong biểu mẫu của deal đó.",
+  "project.deals.empty": "Mở deal để liên kết với dự án này.",
   "project.deals.more":
     "Còn nhiều deal hơn số đang hiển thị. Mở trang Deal để xem tất cả.",
   "project.stakeholders.title": "Bên liên quan",
-  "project.stakeholders.empty":
-    "Chưa có bên liên quan nào. Bên liên quan là một liên hệ có vai trò trong dự án này, như nhà tài trợ, trưởng dự án hoặc người ủng hộ.",
   "project.stakeholders.add": "Thêm bên liên quan",
   "project.stakeholders.addConfirm": "Thêm",
   "project.stakeholders.addHint":
@@ -22574,18 +22524,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "project.role.delivery_lead": "Trưởng triển khai",
   "project.role.subject_matter_expert": "Chuyên gia chuyên môn",
   "project.contracts.title": "Hợp đồng",
-  "project.contracts.empty":
-    "Chưa có hợp đồng nào thuộc dự án này. Bạn cần chọn dự án tương ứng khi tạo hợp đồng.",
+  "project.contracts.empty": "Chọn dự án khi thêm hợp đồng.",
   "project.documents.title": "Tài liệu",
-  "project.documents.empty":
-    "Chưa có tệp nào đính kèm dự án này. Tệp đính kèm các deal của dự án vẫn ở trên deal.",
+  "project.documents.empty": "Tệp đính kèm của deal vẫn nằm trong deal đó.",
   "record.commitments": "Cam kết",
   "project.openTasks": "Việc cần làm",
-  "project.commitments.empty":
-    "Chưa có việc cần làm đang mở nào xếp vào dự án này. Các việc đã liên kết sẽ hiện ở đây, việc gần hạn nhất ở trên đầu.",
   "project.commitments.overdue": "Quá hạn",
   "project.timeline.empty":
-    "Chưa có gì xếp vào dự án này. Email có mã trong tiêu đề và hoạt động đã liên kết sẽ hiện ở đây.",
+    "Thêm mã dự án vào tiêu đề để lưu email vào dự án này.",
   "project.advance.title": "Chuyển sang {phase}",
   "project.advance.confirm": "Chuyển",
   "project.advance.close": "Đóng dự án",
@@ -25289,7 +25235,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contactCase.pair.keep": "Giữ {name}",
   "contactCase.pair.refused":
     "Bạn không thể quyết định cặp này. Hãy hỏi người chịu trách nhiệm các liên hệ hoặc quản trị viên.",
-  "contactCase.pair.failed": "Chưa lưu được cặp này. Thử lại.",
+  "contactCase.pair.failed": "Chưa lưu được lựa chọn.",
   "contactCase.notAllowed.ownersOnly":
     "Chỉ người chịu trách nhiệm một trong các liên hệ này, hoặc người sửa được tất cả, mới gộp được.",
   "contactCase.notAllowed.noAuthority":

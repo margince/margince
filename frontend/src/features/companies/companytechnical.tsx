@@ -101,15 +101,21 @@ export function TechnicalProfilePanel({
     },
   });
 
+  const settledEmpty =
+    facts.isSuccess &&
+    !lanes.isPending &&
+    !facts.data.some(isTechnicalFact) &&
+    !(lanes.data?.lanes ?? []).some(
+      (lane) => lane.outcome === "not_configured",
+    );
+  // Nothing was read and nothing explains why. The site read queues the
+  // lookup and fills the panel in later.
+  if (settledEmpty) {
+    return null;
+  }
+
   return (
     <Panel title={t("co.tech.title")}>
-      {/* Which public records these values were read from is the answer to
-          "how do you know?", so it is a sentence rather than a truncated
-          line: it leads the panel in a block of its own, and the panel's own
-          seam divides it from the facts it qualifies. */}
-      <PanelBody>
-        <p className="t-sub">{t("co.tech.sub")}</p>
-      </PanelBody>
       <PanelBody>
         <QueryGate query={facts} pendingLabel={t("co.tech.title")}>
           {(rows) => (
@@ -124,8 +130,8 @@ export function TechnicalProfilePanel({
   );
 }
 
-/** TechnicalSections draws the four groups, and says plainly when there is
- * nothing rather than rendering four empty headings. */
+/** TechnicalSections draws the four groups, and says the lookup is not set up
+ * when no fact came back, rather than rendering four empty headings. */
 function TechnicalSections({
   facts,
   lanes,
@@ -138,12 +144,7 @@ function TechnicalSections({
     return (
       <SurfaceState
         state="empty"
-        emptyLabel={t(
-          // "Filled in automatically" would promise a lookup nobody set up.
-          lanes.some((lane) => lane.outcome === "not_configured")
-            ? "co.tech.notSetUp"
-            : "co.tech.empty",
-        )}
+        emptyLabel={t("co.tech.notSetUp")}
         loadingLabel={t("co.tech.title")}
       >
         {null}

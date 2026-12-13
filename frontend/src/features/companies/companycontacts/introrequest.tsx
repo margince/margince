@@ -209,9 +209,6 @@ export function IntroRequestModal({
                     : { kind: "agent", agent: t("co.intro.agent") }
                 }
               />
-              {written.generated_by === "deterministic" && !rewritten && (
-                <span className="t-caption"> {t("co.intro.fromTemplate")}</span>
-              )}
             </p>
             <Field label={t("co.intro.subject")}>
               {(control) => (

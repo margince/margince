@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { stubClipboard } from "../../../design-system/clipboard-testing";
 import { LocaleProvider } from "../../../i18n";
+import { en } from "../../../i18n/en";
 import { IntroRequestModal, type IntroTarget } from "./introrequest";
 
 afterEach(cleanup);
@@ -158,19 +159,19 @@ test("says so when the browser will not let the page copy", async () => {
   expect(screen.getByText(/copy it manually/i)).toBeTruthy();
 });
 
-// With no model configured the endpoint answers from a template. Saying so is
-// the difference between a reader trusting the phrasing and wondering why it
-// reads flat.
-test("says when the message came from a template rather than a model", async () => {
+// With no model configured the endpoint answers from a template. The draft
+// reads the same and carries no footnote about how it was made.
+test("shows a template-written draft without a footnote about its source", async () => {
   stub({ ...WRITTEN, generated_by: "deterministic", ai_generated: false });
   const user = userEvent.setup();
   render(
     <IntroRequestModal companyId="o-1" target={TARGET} onClose={() => {}} />,
   );
   await user.click(
-    await screen.findByRole("button", { name: /Draft message/i }),
+    await screen.findByRole("button", { name: en["co.intro.write"] }),
   );
-  expect(await screen.findByText(/Written from a template/)).toBeTruthy();
+  expect(await screen.findByDisplayValue(WRITTEN.subject)).toBeTruthy();
+  expect(screen.queryByText(/template/i)).toBeNull();
 });
 
 // A refusal has to reach the reader. The endpoint answers 404 for a colleague

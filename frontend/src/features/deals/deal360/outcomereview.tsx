@@ -91,7 +91,6 @@ export function OutcomeReviewPanel({
           <SurfaceState
             state={isPending ? "loading" : isError ? "failed" : "empty"}
             emptyLabel={t("outcomeReview.empty")}
-            emptyDetail={t("outcomeReview.emptyDetail")}
             loadingLabel={t("outcomeReview.title")}
           >
             {null}

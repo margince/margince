@@ -233,7 +233,11 @@ describe("CompanyScreen — next-step suggestions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Not now" }));
 
     await waitFor(() =>
-      expect(screen.getByText(/was not dismissed/)).toBeTruthy(),
+      expect(
+        screen.getByText((text) =>
+          text.startsWith(en["co.suggest.dismissFailed"]),
+        ),
+      ).toBeTruthy(),
     );
     // The row is still there, which is what the notice is telling the reader.
     expect(screen.getByText(stalledSuggestion.reason)).toBeTruthy();
@@ -331,7 +335,9 @@ describe("CompanyScreen — Ask Margince", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByText(/could not be answered/)).toBeTruthy(),
+      expect(
+        screen.getByText((text) => text.startsWith(en["co.ask.failed"])),
+      ).toBeTruthy(),
     );
   });
 });

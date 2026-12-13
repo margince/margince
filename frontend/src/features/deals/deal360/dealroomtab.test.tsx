@@ -94,9 +94,7 @@ describe("DealRoomTab", () => {
         name: "Acme Expansion — Deal Room",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(translate("en", "roomtab.welcomeEmpty")),
-    ).toBeInTheDocument();
+    expect(document.querySelector(".roomtab-band-welcome")).toBeNull();
   });
 
   it("offers to open a room when the deal has none", async () => {

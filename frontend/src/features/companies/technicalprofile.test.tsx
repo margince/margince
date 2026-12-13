@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import {
@@ -87,21 +87,17 @@ describe("the technical profile card", () => {
     expect(screen.getByText("Dienste")).toBeTruthy();
   });
 
-  // An empty card with no sentence reads as "this company runs nothing", which
-  // is a different and false claim from "this has not been read yet". The
-  // sentence also has to say the reading happens on its own, because the card
-  // offers no way to ask for one.
-  it("says plainly that nothing has been read yet", async () => {
+  // A bare card would claim this company runs nothing, which is false. A
+  // settled empty read leaves no card at all.
+  it("leaves no card when nothing has been read and no source is unset", async () => {
     installFetchStub({
       "GET /me": A_READER,
       [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
       [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
         new Response(null, { status: 204 }),
     });
-    renderCard();
-    expect(
-      await screen.findByText(/Noch keine technischen Daten/),
-    ).toBeTruthy();
+    const { container } = renderCard();
+    await waitFor(() => expect(container.textContent).toBe(""));
   });
 
   // The notice is what tells a reader that an absent service means "not checked
@@ -172,9 +168,8 @@ describe("the technical profile card", () => {
     });
     renderCard();
     expect(
-      await screen.findByText(/technische Abfragen in dieser Installation/),
+      await screen.findByText(/Technische Abfrage nicht eingerichtet/),
     ).toBeTruthy();
-    expect(screen.queryByText(/Noch keine technischen Daten/)).toBeNull();
   });
 
   it("names a source that is not set up beside what it read before", async () => {
@@ -188,11 +183,7 @@ describe("the technical profile card", () => {
         jsonResponse(laneState("not_configured")),
     });
     renderCard();
-    expect(
-      await screen.findByText(
-        /Für Zertifikate ist in dieser Installation keine Abfrage/,
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText(/ist nicht eingerichtet/)).toBeTruthy();
     expect(
       screen.getByText(englishCopy["connectors.vendorMicrosoft"]),
     ).toBeTruthy();
