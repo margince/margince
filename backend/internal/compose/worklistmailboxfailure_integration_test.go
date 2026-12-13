@@ -215,7 +215,7 @@ func TestOnlyAJobHealthReaderSeesAColleaguesPausedBookingPage(t *testing.T) {
 }
 
 // A colleague's failed AI run reaches a reader of job health without the
-// record it was about, since that record may be hidden from the reader.
+// record it was about. That record may be hidden from the reader.
 func TestAColleaguesFailedAIRunReachesAJobHealthReaderWithoutItsSubject(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
