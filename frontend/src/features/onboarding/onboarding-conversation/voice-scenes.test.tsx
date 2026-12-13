@@ -266,9 +266,7 @@ describe("the collect scene's copy", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       "Add 1 more word to build.",
     );
-    expect(
-      screen.getAllByText(/800 words minimum/, { exact: false }),
-    ).toHaveLength(1);
+    expect(screen.getAllByText("At least 800 words")).toHaveLength(1);
   });
 
   it("counts a one-word sample as one word", () => {
@@ -367,19 +365,16 @@ describe("the collect scene's corpus floor meter", () => {
     ).toContain(`of ${VOICE_MIN_WORDS} words`);
     cleanup();
 
-    // At the floor: Build enables, and the meter switches to the ready
-    // wording — the two can never disagree, because both read the same
-    // VOICE_MIN_WORDS constant.
+    // At the floor: Build enables and the written progress line goes, because
+    // both read the same VOICE_MIN_WORDS constant.
     collectScene({ summary: summaryOf(VOICE_MIN_WORDS), canBuild: true });
     expect(
       screen.getByRole("button", { name: en["ob.conv.voice.buildChip"] }),
     ).toBeEnabled();
-    expect(
-      document.querySelector(".ob-voice-meter-line")?.textContent,
-    ).toContain("enough to build");
+    expect(document.querySelector(".ob-voice-meter-line")).toBeNull();
   });
 
-  it("changes what it says, and announces once, the moment the count crosses the floor", () => {
+  it("drops its written line, and announces once, the moment the count crosses the floor", () => {
     const { rerender } = collectScene({ summary: summaryOf(500) });
     expect(document.querySelector(".ob-voice-meter-line")?.textContent).toBe(
       `500 of ${VOICE_MIN_WORDS} words`,
@@ -407,12 +402,14 @@ describe("the collect scene's corpus floor meter", () => {
     );
 
     const ready = `${VOICE_MIN_WORDS} words: enough to build. More words improve it.`;
-    expect(document.querySelector(".ob-voice-meter-line")?.textContent).toBe(
-      ready,
-    );
+    expect(document.querySelector(".ob-voice-meter-line")).toBeNull();
     // The floor-reached announcement fires exactly once, in the visually
     // hidden status region — not on every word the corpus already had.
     expect(document.querySelector('[role="status"]')?.textContent).toBe(ready);
+    expect(document.querySelectorAll('[role="status"]')).toHaveLength(1);
+    expect(
+      screen.getByRole("button", { name: en["ob.conv.voice.buildChip"] }),
+    ).toBeEnabled();
   });
 });
 
@@ -517,10 +514,7 @@ describe("VoiceResultScene", () => {
       />,
     );
 
-    // "Read the sample first." moved up to the room's own sub-heading
-    // (voice-act.tsx's boardHeading, ob.conv.voice.resultSub) once the scene
-    // stopped repeating the stage's own question inside itself — the scene's
-    // OWN pointer to the sample is the eyebrow that labels its card.
+    // The scene's own pointer to the sample is the eyebrow that labels its card.
     expect(
       screen.getByText(en["ob.conv.voice.sampleEyebrow"]),
     ).toBeInTheDocument();

@@ -352,7 +352,10 @@ describe("arriving at the review scene", () => {
         name: englishCopy["ob.digest.pickFacts"],
       }),
     );
-    await screen.findByRole("heading", { level: 2, name: /Correct anything/ });
+    await screen.findByRole("heading", {
+      level: 2,
+      name: /Review company details/,
+    });
 
     // A background poll narrates again, live, while the review is already
     // on screen with the row now actually mounted — a fresh thread array

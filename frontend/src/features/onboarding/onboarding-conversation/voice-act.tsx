@@ -164,8 +164,8 @@ const brokenBuildTitles: Partial<Record<BuildTerminalStatus, MessageKey>> = {
  * What the room says this screen is, per phase. THE QUESTION IS THE TITLE
  * while the speaker decision is pending, the same rule the company act's
  * clarify branch follows. Every other phase points at the scene's own
- * existing headline; `sceneTitle`/`sceneSub` describe the whole voice step,
- * so they also stand in for the fallback branch (skipped, failed, deferred)
+ * existing headline; `sceneTitle` describes the whole voice step,
+ * so it also stands in for the fallback branch (skipped, failed, deferred)
  * that no longer has a scene heading of its own.
  */
 function boardHeading(
@@ -188,16 +188,15 @@ function boardHeading(
       builtVersion !== null ? parseVoiceInsights(builtVersion) : null;
     // A version with no reserved held-out samples (the starter-corpus case:
     // too few sources to spare any) never carries a sample draft, and the
-    // sub line says so rather than promising one.
+    // sub line says so. With a sample the draft speaks for itself.
     const hasSample = data !== null && data.sampleDrafts.length > 0;
     return {
       eyebrow,
       title: t("ob.conv.voice.resultTitle"),
-      sub: t(
+      sub:
         data !== null && !hasSample
-          ? "ob.conv.voice.resultSubNoSample"
-          : "ob.conv.voice.resultSub",
-      ),
+          ? t("ob.conv.voice.resultSubNoSample")
+          : undefined,
     };
   }
   // A build that did not finish, or is waiting on budget, is the room's own
@@ -222,11 +221,7 @@ function boardHeading(
       sub: state.lastBuildDetail ?? undefined,
     };
   }
-  return {
-    eyebrow,
-    title: t("ob.conv.voice.sceneTitle"),
-    sub: t("ob.conv.voice.sceneSub"),
-  };
+  return { eyebrow, title: t("ob.conv.voice.sceneTitle") };
 }
 
 // The fallback branch's own Continue. A failed build offers the retry the

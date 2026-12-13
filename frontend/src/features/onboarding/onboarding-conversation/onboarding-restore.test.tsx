@@ -413,13 +413,11 @@ describe("restore into the conversational shell", () => {
     });
     render(<OnboardingScreen />);
 
-    // The recap that used to name the honest word count in the transcript
-    // ("Your corpus already holds 1,240...") is gone along with the
-    // transcript; the collect scene's own meter is where that count lives
-    // now, and it reads the server's real total rather than starting at 0.
+    // The collect scene's own meter reads the server's real total rather
+    // than starting at 0; 1,240 words fill it to its 800-word floor.
     expect(
-      await screen.findByText("1,240 words", { exact: false }),
-    ).toBeTruthy();
+      (await screen.findByRole("meter")).getAttribute("aria-valuenow"),
+    ).toBe("800");
   });
 
   it("a reload lists the samples the meter counts, each one removable", async () => {
@@ -908,11 +906,7 @@ describe("finishing the connect act", () => {
 
     // The write failed: the failure is said out loud, and the address still
     // names the step.
-    expect(
-      await screen.findByText(
-        /I could not save the setup completion\. Retry\./,
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText(/Could not finish setup\./)).toBeTruthy();
     expect(window.location.hash).toBe("#/onboarding/connect");
 
     // The retry succeeds: how the step was left lands as the completion

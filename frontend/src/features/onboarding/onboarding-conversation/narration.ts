@@ -4,7 +4,6 @@ import { formatNumber } from "../../../format/format";
 import type { Locale } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
 import { coldFieldLabelKey } from "../../../lib/coldfieldlabels";
-import { labelFor } from "../../../lib/labelfor";
 import type { BuildStage } from "./conversation-machine";
 
 type CompanySiteRead = components["schemas"]["CompanySiteRead"];
@@ -128,14 +127,6 @@ export function diffSiteRead(
     });
   }
 
-  if (next.phase === "extracting" && prev?.phase !== "extracting") {
-    events.push({
-      kind: "say",
-      id: `${run}:phase:extracting`,
-      i18nKey: "ob.conv.read.extracting",
-    });
-  }
-
   events.push(...newFieldEvents(prev, next), ...newWarningEvents(prev, next));
 
   if (freshReadTerminals.has(next.status) && prev?.status !== next.status) {
@@ -145,10 +136,9 @@ export function diffSiteRead(
   return events;
 }
 
-const buildStageEvents: Record<BuildStage, MessageKey> = {
+const buildStageEvents: Partial<Record<BuildStage, MessageKey>> = {
   snapshot: "ob.conv.build.snapshot",
   extract: "ob.conv.build.extract",
-  evaluate: "ob.conv.build.evaluate",
   activate: "ob.conv.build.activate",
 };
 
@@ -177,12 +167,13 @@ export function diffVoiceBuild(
       ? []
       : [{ kind: "flush", id: `${next.id}:flush:${next.status}` }];
   }
-  if (next.stage && next.stage !== prev?.stage) {
+  const stageKey = next.stage ? buildStageEvents[next.stage] : undefined;
+  if (next.stage && stageKey && next.stage !== prev?.stage) {
     return [
       {
         kind: "say",
         id: `${next.id}:stage:${next.stage}`,
-        i18nKey: buildStageEvents[next.stage],
+        i18nKey: stageKey,
       },
     ];
   }
@@ -198,34 +189,6 @@ export const bandLabelKeys: Record<
   rich: "settings.voice.bandRich",
   sharp: "settings.voice.bandSharp",
 };
-
-export function diffCorpus(
-  prev: VoiceCorpusSummary | null,
-  next: VoiceCorpusSummary,
-  locale: Locale,
-): NarrationEvent[] {
-  const events: NarrationEvent[] = [];
-  const prevWords = prev?.total_words ?? 0;
-  if (next.total_words > prevWords) {
-    // Monotonic counter: stable id, count in params, so a fresh total
-    // replaces the earlier bubble in place (see the machine's NARRATION).
-    events.push({
-      kind: "say",
-      id: "words",
-      i18nKey: "ob.conv.corpus.words",
-      params: { words: formatNumber(next.total_words, locale) },
-    });
-  }
-  if (prev && next.quality_band !== prev.quality_band) {
-    events.push({
-      kind: "say",
-      id: `band:${next.quality_band}`,
-      i18nKey: "ob.conv.corpus.band",
-      paramKeys: { band: labelFor(bandLabelKeys, next.quality_band) },
-    });
-  }
-  return events;
-}
 
 export const DEFAULT_PACE_MS = 1800;
 

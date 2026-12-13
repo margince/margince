@@ -45,6 +45,18 @@ const BUILD_TEST_MS =
   POLL_WAITER_MS * 2 + ASYNC_UTIL_TIMEOUT_MS * 4 + SLOWEST_MEASURED_TEST_MS;
 
 // The shell's switch between the two acts, with connect reduced to its Back.
+function ThreadProbe({ initial }: Readonly<{ initial: ConversationState }>) {
+  const [state, dispatch] = useReducer(conversationReducer, initial);
+  return (
+    <>
+      <VoiceAct state={state} dispatch={dispatch} />
+      <output data-testid="thread">
+        {state.thread.map((entry) => entry.id).join("|")}
+      </output>
+    </>
+  );
+}
+
 function VoiceThenConnect({
   initial,
 }: Readonly<{ initial: ConversationState }>) {
@@ -153,6 +165,40 @@ describe("the conversational voice act", () => {
     expect(screen.queryByText(/Which one is you/)).toBeNull();
   });
 
+  it("adds no reaction bubble when a document is taken in", async () => {
+    stubApi({
+      preview: documentPreview,
+      ingests: [{ stats: documentStats, summary: summaryOf(900) }],
+    });
+    render(<ThreadProbe initial={collectingState()} />);
+
+    await uploadFile("notes.md", "Plain prose I wrote myself.");
+
+    expect(
+      await screen.findByText("900 words", {}, { timeout: INGEST_WAITER_MS }),
+    ).toBeTruthy();
+    expect(screen.getByTestId("thread").textContent).not.toContain("react:");
+  });
+
+  it("adds no reaction bubble when a transcript is taken in", async () => {
+    stubApi({
+      preview: conversationalPreview,
+      ingests: [{ stats: transcriptStats, summary: summaryOf(1240) }],
+    });
+    render(<ThreadProbe initial={collectingState()} />);
+
+    await uploadFile("call.vtt", "WEBVTT transcript content");
+    await userEvent.click(
+      await screen.findByRole("radio", { name: /Speaker 1/ }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: en["ob.conv.voice.speakerContinue"] }),
+    );
+
+    expect(await screen.findByText(/Kept 1,240 of 5,400 words/)).toBeTruthy();
+    expect(screen.getByTestId("thread").textContent).not.toContain("react:");
+  });
+
   it("accepts a drop anywhere in the window — composer, artifact, gaps included — and neutralizes the browser default", async () => {
     const calls = stubApi({
       preview: documentPreview,
@@ -252,7 +298,7 @@ describe("the conversational voice act", () => {
     ).toEqual([
       "I cannot read photo.png. Supported formats: .txt, .md, .pdf, .docx, .vtt, .srt, .json.",
       "I cannot read sheet.csv. Supported formats: .txt, .md, .pdf, .docx, .vtt, .srt, .json.",
-      "There are no words in blank.txt, so nothing was counted.",
+      "No text in blank.txt",
     ]);
   });
 
@@ -411,12 +457,12 @@ describe("the conversational voice act", () => {
         }),
       ).toBeTruthy();
       expect(
-        await screen.findByText(/This is your voice profile\./, undefined, {
+        await screen.findByText("Your writing profile", undefined, {
           timeout: 4000,
         }),
       ).toBeTruthy();
       expect(
-        await screen.findByText(/needs your review before it goes live/),
+        await screen.findByText("Approve in Settings before use."),
       ).toBeTruthy();
       expect(await screen.findByText(/Direct, concrete/)).toBeTruthy();
     },
@@ -470,7 +516,7 @@ describe("the conversational voice act", () => {
       );
 
       expect(
-        await screen.findByText(/This is your voice profile\./, undefined, {
+        await screen.findByText("Your writing profile", undefined, {
           timeout: 4000,
         }),
       ).toBeTruthy();
@@ -510,13 +556,13 @@ describe("the conversational voice act", () => {
     await waitFor(() => {
       expect(screen.getAllByText("900 words").length).toBe(2);
     });
-    // The one-time floor-reached announcement echoes this same sentence into
-    // a second, visually-hidden node, so the visible line is queried by its
-    // own class rather than by text (which would now match both).
+    // Once the floor clears, the written progress line goes and the one-time
+    // announcement says the same sentence in the visually-hidden status.
     await waitFor(() => {
-      expect(document.querySelector(".ob-voice-meter-line")?.textContent).toBe(
-        "820 words: enough to build. More words improve it.",
-      );
+      expect(document.querySelector(".ob-voice-meter-line")).toBeNull();
+      expect(
+        document.querySelector(".ob-voice-meter .sr-only")?.textContent,
+      ).toBe("820 words: enough to build. More words improve it.");
     });
     expect(
       await screen.findByRole("button", { name: /Build my voice profile/ }),

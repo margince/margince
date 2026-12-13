@@ -1808,6 +1808,12 @@
   text-align: start;
 }
 
+/* A row with no value draws no value cell, so the meta cluster keeps the
+   last track instead of sliding into the flexible one. */
+.ob-triage-row-summary > .ob-triage-row-meta {
+  grid-column: 4;
+}
+
 /* Four tracks need roughly 30rem of column before the value track — the only
    flexible one — is squeezed to a handful of characters and its ellipsis
    becomes the whole preview. Below that the row folds: the caret keeps the

@@ -113,14 +113,14 @@ function VoiceCorpusFloorMeter({
         max={VOICE_MIN_WORDS}
         label={t("ob.conv.voice.meterLabel", { min: floor })}
       />
-      <p className="ob-voice-meter-line t-sub">
-        {ready
-          ? t("ob.conv.voice.meterReady", { words: shown })
-          : t("ob.conv.voice.meterProgress", { words: shown, min: floor })}
-      </p>
-      {/* Visually hidden: the visible line above already carries this exact
-          sentence once the floor clears, so this only exists to say it out
-          loud the one time that happens. */}
+      {!ready && (
+        <p className="ob-voice-meter-line t-sub">
+          {t("ob.conv.voice.meterProgress", { words: shown, min: floor })}
+        </p>
+      )}
+      {/* Visually hidden: once the floor clears the full meter and the enabled
+          Build button show it, so this only says it out loud, the one time
+          that happens. */}
       <p className="sr-only" role="status">
         {announcement}
       </p>

@@ -1,7 +1,5 @@
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import type { components } from "../../../api/schema";
-import { formatNumber } from "../../../format/format";
-import type { Locale } from "../../../i18n";
 import type { NarrationEntry, ResumePoint } from "./conversation-types";
 import { SummaryOrder } from "./summary-order";
 
@@ -116,10 +114,6 @@ export type RestoreInputs = Readonly<{
   /** The connect step's own address, and the OAuth return under it
    * (#/onboarding/connect/...), reopen the connect act on a reload. */
   routeConnect: boolean;
-  /** The recap entries below are sentences a reader reads, and the counts in
-   * them are rendered here rather than at the renderer — a ThreadEntry's
-   * params hold already-formatted strings. */
-  locale: Locale;
 }>;
 
 export type RestorePlan =
@@ -151,31 +145,8 @@ const adoptableReadStates = new Set<CompanySiteRead["status"]>([
   "reading",
 ]);
 
-function readRecap(read: CompanySiteRead, locale: Locale): NarrationEntry[] {
+function readRecap(read: CompanySiteRead): NarrationEntry[] {
   const host = new URL(read.root_url).hostname;
-  if (read.status === "ready" || read.status === "partial") {
-    return [
-      {
-        kind: "narration",
-        id: "recap:read-terminal",
-        i18nKey: "ob.conv.recap.readTerminal",
-        params: {
-          host,
-          count: formatNumber(read.profile_fields.length, locale),
-        },
-      },
-    ];
-  }
-  if (read.status === "queued" || read.status === "reading") {
-    return [
-      {
-        kind: "narration",
-        id: "recap:read-reading",
-        i18nKey: "ob.conv.recap.readReading",
-        params: { host, pages: formatNumber(read.pages_read ?? 0, locale) },
-      },
-    ];
-  }
   if (read.status === "failed") {
     return [
       {
@@ -235,14 +206,9 @@ function resumeTarget(state: OnboardingState): ResumePoint {
   return state.voice_skipped ? "cn.consent" : "vo.collecting";
 }
 
-function recapEntries(
-  inputs: RestoreInputs,
-  target: ResumePoint,
-): NarrationEntry[] {
-  const { state, profile, described, voice, locale } = inputs;
-  const entries: NarrationEntry[] = [
-    { kind: "narration", id: "recap:back", i18nKey: "ob.conv.recap.back" },
-  ];
+function recapEntries(inputs: RestoreInputs): NarrationEntry[] {
+  const { state, profile, described, voice } = inputs;
+  const entries: NarrationEntry[] = [];
   // The company act's recap: confirmed with the saved name, or the honest
   // "not saved" when the state row claims progress the profile lacks. A seat
   // that may not read the name gets no company line: its company is settled.
@@ -261,26 +227,11 @@ function recapEntries(
     });
   }
   // The voice act's recap, only once that act concluded or holds material.
-  if (voice?.built === true) {
-    entries.push({
-      kind: "narration",
-      id: "recap:voice-built",
-      i18nKey: "ob.conv.recap.voiceBuilt",
-    });
-  } else if (state?.voice_skipped === true) {
+  if (state?.voice_skipped === true && voice?.built !== true) {
     entries.push({
       kind: "narration",
       id: "recap:voice-skipped",
       i18nKey: "ob.conv.recap.voiceSkipped",
-    });
-  } else if (target === "vo.collecting") {
-    entries.push({
-      kind: "narration",
-      id: "recap:corpus",
-      i18nKey: "ob.conv.recap.corpus",
-      params: {
-        words: formatNumber(voice?.summary?.total_words ?? 0, locale),
-      },
     });
   }
   return entries;
@@ -310,12 +261,12 @@ function memberPlan(
     companyConfirmed: true,
     resumeTarget: target,
     adoptRead: null,
-    recap: state === null ? [] : recapEntries(inputs, target),
+    recap: state === null ? [] : recapEntries(inputs),
   };
 }
 
 export function restorePlan(inputs: RestoreInputs): RestorePlan {
-  const { state, described, mayDescribe, read, locale } = inputs;
+  const { state, described, mayDescribe, read } = inputs;
   // "complete" is the wizard row's own word, and it can outrun the record it
   // claims: the state row and the company profile are separate writes, and the
   // connect act persists completion without requiring a saved profile. An
@@ -351,7 +302,7 @@ export function restorePlan(inputs: RestoreInputs): RestorePlan {
       resumeTarget: null,
       adoptRead:
         read !== null && adoptableReadStates.has(read.status) ? read : null,
-      recap: read !== null ? readRecap(read, locale) : [],
+      recap: read !== null ? readRecap(read) : [],
     };
   }
   const target = landingPoint(inputs, resumeTarget(state));
@@ -362,6 +313,6 @@ export function restorePlan(inputs: RestoreInputs): RestorePlan {
     companyConfirmed: true,
     resumeTarget: target,
     adoptRead: null,
-    recap: recapEntries(inputs, target),
+    recap: recapEntries(inputs),
   };
 }

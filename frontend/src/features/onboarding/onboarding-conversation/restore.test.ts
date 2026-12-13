@@ -99,7 +99,6 @@ describe("restorePlan", () => {
         voice: null,
         read: null,
         routeConnect: false,
-        locale: "en",
       }),
     ).toEqual({
       kind: "start",
@@ -126,7 +125,6 @@ describe("restorePlan", () => {
         voice: emptyVoice,
         read: null,
         routeConnect: false,
-        locale: "en",
       }),
     ).toEqual({
       kind: "start",
@@ -149,7 +147,6 @@ describe("restorePlan", () => {
         voice: emptyVoice,
         read: null,
         routeConnect: false,
-        locale: "en",
       }),
     ).toMatchObject({ memberPath: false, resumeTarget: "vo.collecting" });
   });
@@ -165,7 +162,6 @@ describe("restorePlan", () => {
         voice: null,
         read: null,
         routeConnect: false,
-        locale: "en",
       }),
     ).toMatchObject({
       memberPath: true,
@@ -185,7 +181,6 @@ describe("restorePlan", () => {
       voice: emptyVoice,
       read: null,
       routeConnect: false,
-      locale: "en",
     });
     expect(plan).toMatchObject({
       memberPath: true,
@@ -211,7 +206,6 @@ describe("restorePlan", () => {
         voice: emptyVoice,
         read: null,
         routeConnect: false,
-        locale: "en",
       }),
     ).toMatchObject({ memberPath: false, resumeTarget: "bs.ask" });
   });
@@ -228,7 +222,6 @@ describe("restorePlan", () => {
           voice: null,
           read: null,
           routeConnect: false,
-          locale: "en",
         }),
       ).toMatchObject({
         companyConfirmed: false,
@@ -248,18 +241,14 @@ describe("restorePlan", () => {
       voice: words(1240),
       read: null,
       routeConnect: false,
-      locale: "en",
     });
     expect(plan).toMatchObject({ resumeTarget: "vo.collecting" });
     if (plan.kind !== "start") {
       throw new Error("expected a start plan");
     }
-    expect(plan.recap).toContainEqual(
-      expect.objectContaining({
-        i18nKey: "ob.conv.recap.corpus",
-        params: { words: "1,240" },
-      }),
-    );
+    expect(plan.recap.map((entry) => entry.i18nKey)).toEqual([
+      "ob.conv.recap.company",
+    ]);
   });
 
   it("honors a recorded voice skip", () => {
@@ -273,7 +262,6 @@ describe("restorePlan", () => {
         voice: emptyVoice,
         read: null,
         routeConnect: false,
-        locale: "en",
       }),
     ).toMatchObject({ resumeTarget: "cn.consent" });
     expect(
@@ -286,7 +274,6 @@ describe("restorePlan", () => {
         voice: emptyVoice,
         read: null,
         routeConnect: false,
-        locale: "en",
       }),
     ).toMatchObject({ resumeTarget: "tm.ask" });
     // A row written before the invite existed, at the recap that used to
@@ -301,7 +288,6 @@ describe("restorePlan", () => {
       voice: emptyVoice,
       read: null,
       routeConnect: false,
-      locale: "en",
     });
     expect(results).toMatchObject({ resumeTarget: "cn.consent" });
     if (results.kind !== "start") {
@@ -322,16 +308,13 @@ describe("restorePlan", () => {
       voice: { ...words(2000), built: true },
       read: null,
       routeConnect: false,
-      locale: "en",
     });
     expect(plan).toMatchObject({ resumeTarget: "cn.consent" });
     if (plan.kind !== "start") {
       throw new Error("expected a start plan");
     }
     expect(plan.recap.map((entry) => entry.i18nKey)).toEqual([
-      "ob.conv.recap.back",
       "ob.conv.recap.companyUnsaved",
-      "ob.conv.recap.voiceBuilt",
     ]);
   });
 
@@ -346,7 +329,6 @@ describe("restorePlan", () => {
         voice: emptyVoice,
         read: null,
         routeConnect: true,
-        locale: "en",
       }),
     ).toMatchObject({ resumeTarget: "cn.consent" });
   });
@@ -362,7 +344,6 @@ describe("restorePlan", () => {
         voice: null,
         read: readRow(status),
         routeConnect: false,
-        locale: "en",
       });
       expect(plan).toMatchObject({
         companyConfirmed: false,
@@ -371,12 +352,7 @@ describe("restorePlan", () => {
       if (plan.kind !== "start") {
         throw new Error("expected a start plan");
       }
-      expect(plan.recap).toContainEqual(
-        expect.objectContaining({
-          i18nKey: "ob.conv.recap.readTerminal",
-          params: { host: "gradion.com", count: "1" },
-        }),
-      );
+      expect(plan.recap).toEqual([]);
     }
   });
 
@@ -390,18 +366,12 @@ describe("restorePlan", () => {
       voice: null,
       read: readRow("reading"),
       routeConnect: false,
-      locale: "en",
     });
     expect(plan).toMatchObject({ adoptRead: { id: readRow("reading").id } });
     if (plan.kind !== "start") {
       throw new Error("expected a start plan");
     }
-    expect(plan.recap).toContainEqual(
-      expect.objectContaining({
-        i18nKey: "ob.conv.recap.readReading",
-        params: { host: "gradion.com", pages: "12" },
-      }),
-    );
+    expect(plan.recap).toEqual([]);
   });
 
   it("reopens fresh with an honest line for a failed or deferred read", () => {
@@ -418,7 +388,6 @@ describe("restorePlan", () => {
         voice: null,
         read: readRow(status),
         routeConnect: false,
-        locale: "en",
       });
       expect(plan).toMatchObject({ adoptRead: null });
       if (plan.kind !== "start") {
@@ -441,7 +410,6 @@ describe("restorePlan", () => {
         voice: null,
         read: null,
         routeConnect: false,
-        locale: "en",
       }),
     ).toEqual({ kind: "complete" });
   });
@@ -461,7 +429,6 @@ describe("restorePlan", () => {
       voice: null,
       read: null,
       routeConnect: false,
-      locale: "en",
     });
     expect(plan.kind).toBe("start");
     if (plan.kind !== "start") {
@@ -489,15 +456,12 @@ describe("restorePlan", () => {
         voice: emptyVoice,
         read: null,
         routeConnect: false,
-        locale: "en",
       });
       if (plan.kind !== "start") {
         throw new Error("expected a start plan");
       }
       expect(plan.memberPath).toBe(false);
       expect(plan.voiceStep).toBe(false);
-      const keys = plan.recap.map((entry) => entry.i18nKey);
-      expect(keys).not.toContain("ob.conv.recap.corpus");
     },
   );
 
@@ -511,7 +475,6 @@ describe("restorePlan", () => {
       voice: emptyVoice,
       read: null,
       routeConnect: false,
-      locale: "en",
     });
     expect(plan).toMatchObject({
       memberPath: false,
@@ -533,7 +496,6 @@ describe("restorePlan", () => {
       voice: emptyVoice,
       read: null,
       routeConnect: false,
-      locale: "en",
     } as const;
 
     it("starts a first visit on the member path at the voice act", () => {
@@ -556,10 +518,7 @@ describe("restorePlan", () => {
       if (plan.kind !== "start") {
         throw new Error("expected a start plan");
       }
-      const keys = plan.recap.map((entry) => entry.i18nKey);
-      expect(keys).toContain("ob.conv.recap.back");
-      expect(keys).not.toContain("ob.conv.recap.companyUnsaved");
-      expect(keys).not.toContain("ob.conv.recap.company");
+      expect(plan.recap).toEqual([]);
     });
 
     // A demoted admin keeps the creator row it wrote, but the company act it
@@ -600,8 +559,6 @@ describe("restorePlan", () => {
         }
         expect(plan.resumeTarget).toBe("cn.consent");
         expect(plan.voiceStep).toBe(false);
-        const keys = plan.recap.map((entry) => entry.i18nKey);
-        expect(keys).not.toContain("ob.conv.recap.corpus");
       },
     );
 

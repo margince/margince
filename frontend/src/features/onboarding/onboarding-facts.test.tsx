@@ -451,12 +451,17 @@ describe("CompanyConfirmCard as a triage surface", () => {
     ).toBeInTheDocument();
   });
 
-  it("says plainly that nothing more is required once every required field is filled", () => {
+  it("announces completion to a screen reader only, and unlocks Continue with it", () => {
     renderTriage([]);
 
+    const done = screen.getByText(englishCopy["ob.conv.review.requiredDone"]);
+    expect(done).toHaveClass("sr-only");
+    expect(done.closest('[role="status"]')).not.toBeNull();
     expect(
-      screen.getByText(englishCopy["ob.conv.review.requiredDone"]),
-    ).toBeInTheDocument();
+      screen.getByRole("button", {
+        name: englishCopy["ob.conv.review.continue"],
+      }),
+    ).toBeEnabled();
   });
 
   it("counts exactly the fields the section nav marks with its blocking icon", () => {

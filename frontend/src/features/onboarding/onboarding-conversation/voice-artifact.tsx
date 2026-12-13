@@ -4,7 +4,6 @@ import { Button } from "../../../design-system/atoms";
 import { Heading } from "../../../design-system/heading";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePlural, useT } from "../../../i18n";
-import type { MessageKey } from "../../../i18n/en";
 import { labelFor } from "../../../lib/labelfor";
 import type { BuildStage } from "./conversation-machine";
 import { bandLabelKeys } from "./narration";
@@ -34,13 +33,9 @@ const stageLabelKeys = {
 } as const;
 
 // Which outcome the reader is leaving the voice act from: picks the pinned
-// bar's status line, and only "failed" ever offers a retry beside Continue.
+// bar's status line, and only "failed" offers a retry or a status beside
+// Continue; a deferred build is already named by the scene's headline.
 export type VoiceContinueReason = "failed" | "deferred";
-
-const continueStatusKeys: Record<VoiceContinueReason, MessageKey> = {
-  failed: "ob.conv.voice.continueFailedStatus",
-  deferred: "ob.conv.voice.continueDeferredStatus",
-};
 
 type VoiceActArtifactProps = Readonly<{
   summary: CorpusSummary | null;
@@ -77,29 +72,20 @@ export function VoiceActArtifact({
       <div className="mw-review-heading">
         <span>{t("ob.ai.liveArtifact")}</span>
         <Heading size="large">{t("ob.conv.voice.artifactTitle")}</Heading>
-        <p>{t("ob.conv.voice.artifactBody")}</p>
       </div>
-      {summary === null && manifest.length === 0 ? (
-        <p className="ob-conv-artifact-empty">
-          {t("ob.conv.voice.artifactEmpty")}
-        </p>
-      ) : (
-        <>
-          {summary !== null && <CorpusMeter summary={summary} />}
-          {manifest.length > 0 && (
-            <ul className="ob-conv-manifest">
-              {manifest.map((entry) => (
-                <li key={entry.ref}>
-                  <Check aria-hidden />
-                  <span>
-                    <strong>{entry.label}</strong>
-                    <small>{manifestCount(entry, plural, locale)}</small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+      {summary !== null && <CorpusMeter summary={summary} />}
+      {manifest.length > 0 && (
+        <ul className="ob-conv-manifest">
+          {manifest.map((entry) => (
+            <li key={entry.ref}>
+              <Check aria-hidden />
+              <span>
+                <strong>{entry.label}</strong>
+                <small>{manifestCount(entry, plural, locale)}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
       {building && <BuildTracker stage={stage} />}
       {continueBar && (
@@ -107,9 +93,11 @@ export function VoiceActArtifact({
           label={t("ob.conv.results.continue")}
           stillNeeded={(why) => why.join(" ")}
           note={
-            <p className="ob-stage-hint" role="status">
-              {t(continueStatusKeys[continueBar.reason])}
-            </p>
+            continueBar.reason === "failed" ? (
+              <p className="ob-stage-hint" role="status">
+                {t("ob.conv.voice.continueFailedStatus")}
+              </p>
+            ) : undefined
           }
           onGo={continueBar.onContinue}
         >

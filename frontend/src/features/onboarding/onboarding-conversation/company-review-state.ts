@@ -75,10 +75,11 @@ export type ReviewRow = {
   evidence: Evidence | null;
   /** The raw score behind a banded state; null when nothing was graded. */
   confidence: number | null;
-  /** The collapsed row's empty-state copy. Generic for most fields; the
-   * legal trio names WHY it's empty when the crawl can say — see
-   * `legalFieldGap`. Only meaningful when `value` is blank. */
-  emptyHintKey: MessageKey;
+  /** The collapsed row's empty-state copy. Only the legal trio has one: it
+   * names WHY it's empty when the crawl can say — see `legalFieldGap`. Null
+   * leaves the blank row without a hint. Only meaningful when `value` is
+   * blank. */
+  emptyHintKey: MessageKey | null;
   /** Why the read came back without this field, when the read itself accounts
    * for it, and null when nothing does. The board states an omission only on
    * this: it is a claim about what the crawl DID, and the only per-field
@@ -157,12 +158,6 @@ const GAP_REASON: Readonly<Record<LegalFieldGap, MessageKey>> = {
   "not-checked": "ob.conv.triage.legalNotChecked",
 };
 
-// The placeholder an empty row shows where its value would be. It stands in
-// for a value, so it claims nothing about what was looked for: a field with a
-// read-derived gap prints that gap, and every other one prints the plain
-// "still empty" line, whether or not a read ever ran.
-const GENERIC_EMPTY_HINT: MessageKey = "ob.conv.triage.emptyHint";
-
 function gapReasonFor(
   field: CompanyFieldName,
   draft: CompanyDraft,
@@ -190,7 +185,7 @@ export function rowFor(
     label: coldFieldLabel(field, t),
     value,
     multiline: isMultilineField(field),
-    emptyHintKey: GENERIC_EMPTY_HINT,
+    emptyHintKey: null,
     omissionReasonKey: null,
   };
   if (value.trim() === "") {
@@ -200,7 +195,7 @@ export function rowFor(
       state: isRequired(field) ? "required" : "empty",
       evidence: null,
       confidence: null,
-      emptyHintKey: reason ?? GENERIC_EMPTY_HINT,
+      emptyHintKey: reason,
       omissionReasonKey: reason,
     };
   }
