@@ -211,9 +211,23 @@ func RecordIfBounce(ctx context.Context, raw []byte, sink connector.BounceSink) 
 	}
 	report, ok := ParseBounce(raw)
 	if !ok {
-		return nil
+		return recordIfAutoReply(ctx, raw, sink)
 	}
 	return sink.RecordBounce(ctx, report)
+}
+
+// recordIfAutoReply hands an out-of-office reply that names its return day to a
+// sink that takes one. The reply stays off the timeline either way.
+func recordIfAutoReply(ctx context.Context, raw []byte, sink connector.BounceSink) error {
+	reporter, ok := sink.(connector.AutoReplySink)
+	if !ok {
+		return nil
+	}
+	report, ok := ParseAutoReply(raw)
+	if !ok {
+		return nil
+	}
+	return reporter.RecordAutoReply(ctx, report)
 }
 
 // isDeliveryReport answers whether a message IS a delivery-status notification,
