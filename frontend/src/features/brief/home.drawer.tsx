@@ -22,6 +22,7 @@ import {
   type QueueEntry,
 } from "./home.queue";
 import { HomeQueueList } from "./home.queuelist";
+import { HomeSystem } from "./home.system";
 import "./home.drawer.css";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -31,6 +32,7 @@ export type DrawerView = "today" | "decisions" | "system";
 /** The tab the address names; anything else is Today. */
 export function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
   const asked = params.get(WORKLIST_VIEW_PARAM);
+  if (params.get("filter") === "system") return "system";
   return asked === "decisions" || asked === "system" ? asked : "today";
 }
 
@@ -54,9 +56,13 @@ export function HomeDrawerTabs() {
   const [params] = useUrlParams();
   const { data, queue } = useQueue();
   const view = drawerViewOf(params);
-  const issues = data?.counts.system_issues ?? 0;
+  const issues = data?.system.issues.length ?? 0;
+  // A System read that did not answer in full keeps its tab, so it is not
+  // taken for a clear one.
   const options: readonly DrawerView[] =
-    issues > 0 ? ["today", "decisions", "system"] : ["today", "decisions"];
+    issues > 0 || (data && data.system.state.state !== "loaded")
+      ? ["today", "decisions", "system"]
+      : ["today", "decisions"];
   return (
     <RecordTabs
       options={options}
@@ -100,6 +106,17 @@ const TYPING = "input, textarea, select, [contenteditable='true']";
  * has focus does and nothing else.
  */
 export function HomeDrawerBody({
+  view,
+  onOpenItem,
+}: Readonly<{
+  view: DrawerView;
+  onOpenItem: (item: WorklistItem) => void;
+}>) {
+  if (view === "system") return <HomeSystem />;
+  return <HomeQueue view={view} onOpenItem={onOpenItem} />;
+}
+
+function HomeQueue({
   view,
   onOpenItem,
 }: Readonly<{

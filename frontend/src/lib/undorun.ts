@@ -87,7 +87,7 @@ export function rememberUndoRun(
 export function settledRun(
   run: BundleUndoRun,
   receipts: readonly Receipt[] | undefined,
-  pending: MarginceChangeSummary | undefined,
+  pending: Pick<MarginceChangeSummary, "bundles" | "truncated"> | undefined,
 ): BundleUndoRun {
   const reversed = new Set(
     (receipts ?? [])

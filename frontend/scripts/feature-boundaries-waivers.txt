@@ -56,7 +56,6 @@ reach features/brief/brief.readings.honesty.ts features/worklist/worklist.querie
 reach features/brief/brief.schedule.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.sentence.ts features/worklist/worklist.queries.ts
 reach features/brief/brief.tsx features/automations/approvaldrawer.tsx
-reach features/brief/brief.tsx features/sign-in/magic.tsx
 reach features/brief/brief.tsx features/worklist/taskdetailmodal.tsx
 reach features/brief/brief.tsx features/worklist/worklist.pane.tsx
 reach features/brief/brief.tsx features/worklist/worklist.queries.ts
@@ -354,8 +353,6 @@ reach features/sign-in/installation-setup.ai-step.tsx features/ai/ai-provider-ke
 reach features/sign-in/installation-setup.platform.tsx features/capture/imap-connect-form.tsx
 reach features/sign-in/installation-setup.tsx features/onboarding/onboarding-first-run.css
 reach features/sign-in/installation-setup.tsx features/onboarding/onboarding-ignition.tsx
-reach features/sign-in/magic.records.tsx features/brief/brief.css
-reach features/sign-in/magic.tsx features/brief/brief.css
 reach features/voice-knowledge/activitydrawer.tsx features/records/activityfiles.tsx
 reach features/voice-knowledge/activitydrawer.tsx features/records/activityfollowups.tsx
 reach features/voice-knowledge/activitydrawer.tsx features/worklist/worklist.queries.ts

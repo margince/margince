@@ -5,8 +5,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { userEvent, within } from "storybook/test";
 import type { Receipt } from "../../lib/handled";
+import type { HomeDoneDeal } from "../../lib/homedone";
 import { OpenSourceProvider } from "../../lib/opensource";
-import { line, receipt } from "../../testing/magic.fixtures";
 import {
   jsonResponse,
   StoryProviders,
@@ -160,55 +160,35 @@ const RECEIPTS: Receipt[] = [
   ),
 ];
 
-function pending(receipts: readonly Receipt[]) {
-  const deals = [...new Set(receipts.map((r) => r.subject?.id ?? ""))];
+function done(receipts: readonly Receipt[], maintenance = 0) {
+  const ids = [...new Set(receipts.map((r) => r.subject?.id ?? ""))];
+  const deals = ids.map((id) => ({
+    deal_id: id,
+    deal_name: receipts.find((r) => r.subject?.id === id)?.subject?.label ?? "",
+    version: 7,
+    audit_log_ids: receipts
+      .filter((r) => r.subject?.id === id && !r.review?.accepted)
+      .map((r) => r.id),
+    kinds: ["close_lost" as const],
+    latest_at: "2026-09-13T07:15:00Z",
+    receipts: receipts.filter((r) => r.subject?.id === id),
+    unloaded: 0,
+  }));
   return {
     as_of: "2026-09-13T08:00:00Z",
-    deals: deals.length,
-    closed: 1,
-    redated: 0,
-    revalued: 1,
-    probabilities: 1,
-    moved: 1,
-    opened: 0,
-    revived: 0,
+    since: "2026-09-12T08:00:00Z",
     base_currency: "EUR",
+    deals_total: deals.length,
     truncated: false,
-    bundles: deals.map((id) => ({
-      deal_id: id,
-      deal_name:
-        receipts.find((r) => r.subject?.id === id)?.subject?.label ?? "",
-      version: 7,
-      audit_log_ids: receipts
-        .filter((r) => r.subject?.id === id && !r.review?.accepted)
-        .map((r) => r.id),
-      kinds: ["close_lost"],
-      latest_at: "2026-09-13T07:15:00Z",
-    })),
+    deals,
+    maintenance: { count: maintenance, is_floor: maintenance >= 200 },
+    sources_unavailable: [],
   };
 }
 
-function stub(receipts: readonly Receipt[]) {
+function stub(receipts: readonly Receipt[], maintenance = 0) {
   stubWithSession(
-    {
-      "GET /worklist/handled": () =>
-        jsonResponse({
-          as_of: "2026-09-13T08:00:00Z",
-          receipts,
-          truncated: false,
-        }),
-      "GET /deal-corrections/pending": () => jsonResponse(pending(receipts)),
-      "GET /magic": () =>
-        jsonResponse({
-          since: "2026-09-12T18:00:00Z",
-          as_of: "2026-09-13T08:00:00Z",
-          needs_you: [],
-          could_not_complete: [],
-          watching: [],
-          done: [],
-          sources_unavailable: [],
-        }),
-    },
+    { "GET /home/done": () => jsonResponse(done(receipts, maintenance)) },
     { deal: ["read", "update"] },
   );
 }
@@ -226,7 +206,7 @@ export const ChangedDeals: Story = {
         <OpenSourceProvider openSource={() => undefined}>
           {/* Home's column, so the section takes Home's hairline rows. */}
           <div className="brief-morning">
-            <DoneForYou completed={() => null} />
+            <DoneForYou />
           </div>
         </OpenSourceProvider>
       </StoryProviders>
@@ -240,7 +220,7 @@ export const ChangedDealsPhone: Story = {
     stub([...FLIP_FLOP, ...RECEIPTS]);
     return (
       <StoryProviders>
-        <DoneForYou completed={() => null} />
+        <DoneForYou />
       </StoryProviders>
     );
   },
@@ -260,7 +240,7 @@ export const AllChangesDrawer: Story = {
     );
     return (
       <StoryProviders>
-        <DoneForYou completed={() => null} />
+        <DoneForYou />
       </StoryProviders>
     );
   },
@@ -286,7 +266,7 @@ export const NoReasonRecorded: Story = {
     ]);
     return (
       <StoryProviders>
-        <DoneForYou completed={() => null} />
+        <DoneForYou />
       </StoryProviders>
     );
   },
@@ -294,30 +274,10 @@ export const NoReasonRecorded: Story = {
 
 export const OnlySmallChanges: Story = {
   render: () => {
-    stub([]);
-    stubWithSession(
-      {
-        "GET /deal-corrections/pending": () => jsonResponse(pending([])),
-        "GET /worklist/handled": () =>
-          jsonResponse({
-            as_of: "2026-09-13T08:00:00Z",
-            receipts: [],
-            truncated: false,
-          }),
-        "GET /magic": () =>
-          jsonResponse(
-            receipt({
-              done: [
-                line({ summary: { key: "magic.action.create_activity" } }),
-              ],
-            }),
-          ),
-      },
-      { deal: ["read", "update"] },
-    );
+    stub([], 200);
     return (
       <StoryProviders>
-        <DoneForYou completed={() => <p>Small changes card</p>} />
+        <DoneForYou />
       </StoryProviders>
     );
   },
@@ -337,18 +297,13 @@ export const ClosedDeal: Story = {
       <StoryProviders>
         <ul className="brief-done-deals">
           <DealCard
-            group={{
-              dealId: deal(1),
-              name: "Acme — ERP implementation",
-              receipts: RECEIPTS.slice(0, 1),
-              unloaded: 0,
+            deal={{
+              ...(done(RECEIPTS.slice(0, 1)).deals[0] as HomeDoneDeal),
             }}
-            bundle={undefined}
             currency="EUR"
             open={open}
             onOpen={onOpen}
             asOf="2026-09-13T08:00:00Z"
-            onSettled={() => undefined}
           />
         </ul>
       </StoryProviders>
@@ -365,7 +320,6 @@ export const ChangeStep: Story = {
           <ChangeRow
             receipt={automaticStageReceipt}
             asOf="2026-09-13T08:00:00Z"
-            onSettled={() => undefined}
           />
         </ol>
       </StoryProviders>

@@ -113,7 +113,7 @@ const deals: HomeDealRow[] = [
   }),
 ];
 
-const meeting = {
+const meeting: HomeDeals["meetings"][number] = {
   id: "m-1",
   source: "meeting",
   category: "meetings",
@@ -123,6 +123,7 @@ const meeting = {
   due_at: "2026-07-05T13:00:00Z",
   because: [{ kind: "due_today" }],
   actions: ["open"],
+  occurred_precision: "instant",
 };
 
 /** Home's one read: the dummy's day in the product's own shape. */
@@ -154,7 +155,8 @@ export const homeDeals: HomeDeals = {
     other_work: { state: "loaded" },
     meetings: { state: "loaded" },
   },
-} as unknown as HomeDeals;
+  system: { visible: true, issues: [], state: { state: "loaded" } },
+};
 
 /** The same day with one task that came from a call, for the call-back specs. */
 export const homeCallTasksDeals: HomeDeals = {
@@ -286,4 +288,75 @@ export const homeWalkDeals: HomeDeals = {
     due_has_time: true,
     due_group: "today",
   })),
-} as unknown as HomeDeals;
+  system: {
+    visible: true,
+    state: { state: "loaded" },
+    issues: [
+      {
+        id: "sys-1",
+        kind: "capture",
+        title: "sales@northwind.example",
+        occurred_at: "2026-12-11T07:00:00Z",
+        occurrences: 3,
+        fix: { screen: "capture_settings" },
+      },
+    ],
+  },
+};
+
+type HomeDone = components["schemas"]["HomeDone"];
+
+const doneDeal = (id: string, name: string): HomeDone["deals"][number] => ({
+  deal_id: id,
+  deal_name: name,
+  version: 3,
+  audit_log_ids: [`${id}-a1`],
+  undoable_audit_log_ids: [`${id}-a1`],
+  kinds: ["close_lost"],
+  value_base_minor: 4_800_000,
+  latest_at: "2026-07-05T05:30:00Z",
+  receipts: [
+    {
+      id: `${id}-a1`,
+      kind: "deal_close_lost",
+      summary: `Closed "${name}" as lost`,
+      headline: `Closed "${name}" as lost`,
+      occurred_at: "2026-07-05T05:30:00Z",
+      subject: { type: "deal", id, label: name },
+      undo: { audit_log_id: `${id}-a1`, version: 3, reversed: false },
+    },
+  ],
+  unloaded: 0,
+});
+
+/** Done for you with one changed deal and a small count of other changes. */
+export const homeDone: HomeDone = {
+  as_of: "2026-07-05T06:00:00Z",
+  since: "2026-07-04T06:00:00Z",
+  base_currency: "EUR",
+  deals_total: 1,
+  truncated: false,
+  deals: [doneDeal("d1", "Pilot rollout")],
+  maintenance: { count: 3, is_floor: false },
+  sources_unavailable: [],
+};
+
+/** The other changes counted at the read's bound: the figure is a floor. */
+export const homeDoneFloor: HomeDone = {
+  ...homeDone,
+  maintenance: { count: 200, is_floor: true },
+};
+
+/** A source did not answer, so the read says it is partial. */
+export const homeDonePartial: HomeDone = {
+  ...homeDone,
+  sources_unavailable: [{ source: "mail", reason: "failed" }],
+};
+
+/** More deals changed than the read lists. */
+export const homeDoneTruncated: HomeDone = {
+  ...homeDone,
+  deals_total: 7,
+  truncated: true,
+  deals: [doneDeal("d1", "Pilot rollout"), doneDeal("d2", "Lens supply")],
+};

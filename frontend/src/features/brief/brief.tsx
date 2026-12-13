@@ -11,20 +11,13 @@ import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
 import { useCan, useCanWrite } from "../../lib/capability";
-import { usePendingMarginceChanges } from "../../lib/marginchanges";
 import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
-import { MagicPanel } from "../sign-in/magic";
-import {
-  useHandledForYou,
-  type WorklistItem,
-  worklistKey,
-} from "../worklist/worklist.queries";
+import { type WorklistItem, worklistKey } from "../worklist/worklist.queries";
 import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
-import { shownReceiptIds } from "./brief.doneforyou.groups";
 import { BriefGlance } from "./brief.glance";
 import { useWeeklyReview } from "./brief.queries";
 import { BriefQueue, loadHomeDrawer, loadWorklistScreen } from "./brief.queue";
@@ -94,27 +87,9 @@ export function BriefScreen() {
 
 export { deckItems } from "../../lib/brief.decisions.items";
 
-/** The "Done for you" block: material changes first, the small ones counted below. */
+/** Done for you, for a reader who may read deals. */
 function DoneBlock() {
-  const readsDeals = useCan("deal", "read");
-  const handled = useHandledForYou();
-  const pending = usePendingMarginceChanges(readsDeals);
-  if (!readsDeals) return null;
-  return (
-    <DoneForYou
-      completed={() => (
-        <MagicPanel
-          lanes={["done"]}
-          embedded
-          visibleReceiptIds={
-            handled.isSuccess && !handled.isRefetchError
-              ? shownReceiptIds(handled.data.receipts, pending.data?.bundles)
-              : []
-          }
-        />
-      )}
-    />
-  );
+  return useCan("deal", "read") ? <DoneForYou /> : null;
 }
 
 // Home's morning from the one Home read. A row opens its details on demand:

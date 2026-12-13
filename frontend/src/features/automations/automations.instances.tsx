@@ -33,6 +33,7 @@ import { AutomationRecipientSummary } from "./automations.recipient";
 import { LastRun } from "./automations.runrow";
 import { AutomationStatus } from "./automations.status";
 import "./automations.css";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 
 // Configured automations as one table, rendered from the Automation wire schema
 // alone: no origin field exists on the wire, so authorship cannot change a row.
@@ -102,8 +103,7 @@ export function ConfiguredAutomations({
       setEditing(shut);
       setPopulationReview(null);
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["automations"] }),
+    onSettled: () => invalidateHealthAffecting(queryClient, ["automations"]),
   });
   const open = (id: string, panel: Panel) => {
     setInspecting((prior) => ({
@@ -378,8 +378,7 @@ function AutomationOwner({
   const { options: owners, roster } = useRunAsOwnerOptions(canEdit);
   const hand = useMutation({
     mutationFn: patchAutomation,
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["automations"] }),
+    onSettled: () => invalidateHealthAffecting(queryClient, ["automations"]),
   });
   if (!canEdit) {
     return automation.owner_id ? (

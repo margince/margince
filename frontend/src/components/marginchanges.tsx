@@ -5,7 +5,7 @@
 // many. Counts are deals: three changes to one deal are one deal and one Undo.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import { formatNumber } from "../format/format";
@@ -14,6 +14,7 @@ import type { MessageKey } from "../i18n/en";
 import { useCan, useCanWrite } from "../lib/capability";
 import { undoResultText } from "../lib/changecopy";
 import { useHandledForYou } from "../lib/handled";
+import { homeDoneOptions, useHomeDone } from "../lib/homedone";
 import {
   archiveQuestion,
   type BundleUndoRun,
@@ -41,6 +42,21 @@ const KIND_LABEL: Readonly<Record<string, MessageKey>> = {
   deal_open: "changes.kind.deal_open",
   deal_revive: "changes.kind.deal_revive",
 };
+
+// Where a run that could not send reads what settled. Change history reads the
+// receipts and the pending changes. Home reads its own /home/done answer.
+const SettlementSource = createContext<"history" | "home">("history");
+
+/** Undo controls below settle against Home's own read and mount no older read. */
+export function UndoSettlesFromHome({
+  children,
+}: Readonly<{ children: ReactNode }>) {
+  return (
+    <SettlementSource.Provider value="home">
+      {children}
+    </SettlementSource.Provider>
+  );
+}
 
 /** What changed on one deal, in words. */
 export function bundleKinds(kinds: readonly string[], t: Translator): string {
@@ -77,6 +93,8 @@ export function BundleUndo({
 }>) {
   const t = useT();
   const client = useQueryClient();
+  const home = useContext(SettlementSource) === "home";
+  const seat = useViewerId();
   const writable = useCanWrite("deal", "update");
   const undo = useUndoMarginceChanges();
   const { run, nameOf, setRun } = useUndoRun(remember, bundles);
@@ -115,10 +133,14 @@ export function BundleUndo({
   const retry = async (unsent: readonly MarginceChangeBundle[]) => {
     setRereading(true);
     try {
-      const fresh = await client.fetchQuery({
-        ...pendingChangesQuery(),
-        staleTime: 0,
-      });
+      const fresh = home
+        ? await client
+            .fetchQuery({ ...homeDoneOptions(seat ?? ""), staleTime: 0 })
+            .then((done) => ({
+              bundles: done.deals,
+              truncated: done.truncated,
+            }))
+        : await client.fetchQuery({ ...pendingChangesQuery(), staleTime: 0 });
       const again = stillPending(unsent, fresh);
       // A deal the read no longer lists keeps a line of its own as settled.
       const left = unsent.filter(
@@ -200,8 +222,15 @@ function useUndoRun(
   const [error, setError] = useState<unknown>(undefined);
   const seat = useViewerId();
   const kept = useRememberedUndoRun();
-  const receipts = useHandledForYou().data?.receipts;
-  const pending = usePendingMarginceChanges(useCan("deal", "read")).data;
+  const home = useContext(SettlementSource) === "home";
+  const reads = useCan("deal", "read");
+  const done = useHomeDone(home).data;
+  const legacy = useHandledForYou(!home).data?.receipts;
+  const legacyPending = usePendingMarginceChanges(reads && !home).data;
+  const receipts = home ? done?.deals.flatMap((deal) => deal.receipts) : legacy;
+  const pending = home
+    ? done && { bundles: done.deals, truncated: done.truncated }
+    : legacyPending;
   const held = remember ? kept && { ...kept.run, error } : own;
   const named = (dealId: string) =>
     bundles.find((bundle) => bundle.deal_id === dealId)?.deal_name;
