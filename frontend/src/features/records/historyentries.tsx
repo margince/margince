@@ -251,6 +251,8 @@ function UndoButton({
     );
   }
 
+  const hasBody = confirmBody !== null || changes.length > 0;
+
   return (
     <span className="entry-undo">
       <Button
@@ -273,25 +275,27 @@ function UndoButton({
           putBack.mutate({ kind, id, auditId: entry.id, version })
         }
       >
-        <div>
-          {confirmBody}
-          <ul className="entry-fields">
-            {changes.map((change) => (
-              <li key={change.field} className="entry-field">
-                <span>{historyFieldLabel(change.field, t)}</span>
-                <span>
-                  <HistoryFieldValue
-                    field={change.field}
-                    value={change.oldValue}
-                    precision={change.oldPrecision}
-                    values={{ currency, locale, zone: readerZone }}
-                    cleared={t("history.cleared")}
-                  />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {hasBody && (
+          <div>
+            {confirmBody}
+            <ul className="entry-fields">
+              {changes.map((change) => (
+                <li key={change.field} className="entry-field">
+                  <span>{historyFieldLabel(change.field, t)}</span>
+                  <span>
+                    <HistoryFieldValue
+                      field={change.field}
+                      value={change.oldValue}
+                      precision={change.oldPrecision}
+                      values={{ currency, locale, zone: readerZone }}
+                      cleared={t("history.cleared")}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </ConfirmModal>
     </span>
   );

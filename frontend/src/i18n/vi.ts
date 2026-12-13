@@ -4719,8 +4719,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "evidence.explainBeside": "{label}: nguồn của “{value}”",
   "evidence.fromMeeting": "Từ cuộc họp ngày {date}",
   "evidence.fullHistory": "Lịch sử đầy đủ",
-  "co.section.unavailable":
-    "Không thể tải một số dữ liệu, nên phần này có thể chưa đầy đủ.",
   "billing.title": "Liên hệ thanh toán",
   "billing.contactTitle": "Vai trò thanh toán",
   "billing.none": "Chưa có liên hệ thanh toán nào. Thêm liên hệ nhận hóa đơn.",

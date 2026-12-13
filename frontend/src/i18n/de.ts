@@ -4864,8 +4864,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "evidence.explainBeside": "{label}: Herkunft von „{value}“",
   "evidence.fromMeeting": "Aus einem Termin am {date}",
   "evidence.fullHistory": "Vollständiger Verlauf",
-  "co.section.unavailable":
-    "Dieser Bereich ist möglicherweise unvollständig, da einige Daten nicht geladen werden konnten.",
   "billing.title": "Rechnungskontakte",
   "billing.contactTitle": "Rechnungsrollen",
   "billing.none":

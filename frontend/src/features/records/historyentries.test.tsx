@@ -370,6 +370,7 @@ describe("putting one change back", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByText(/revert/i)).toBeNull();
+    expect(dialog.querySelector(".form-stack")).toBeNull();
     expect(restoreCalls(fetchMock)).toHaveLength(0);
     await user.click(within(dialog).getByRole("button", { name: /^undo$/i }));
     await waitFor(() => expect(restoreCalls(fetchMock)).toHaveLength(1));

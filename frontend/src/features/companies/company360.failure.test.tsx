@@ -127,7 +127,7 @@ describe("the company record page when its 360 read fails", () => {
 
     await screen.findByRole("heading", { level: 1 });
     const unavailable = await screen.findAllByText(
-      englishCopy["co.section.unavailable"],
+      englishCopy["state.unavailable"],
     );
     expect(unavailable.length).toBeGreaterThan(0);
   });

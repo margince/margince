@@ -92,7 +92,7 @@ var reasonTexts = map[Reason]string{
 	AbsentNoWriterYet:        "this step does not exist yet",
 	AbsentAnsweredOnTheCompany: "this step asks about the sender's DOMAIN rather than about one message, " +
 		"so it is answered once on the company rather than repeated on every message from it",
-	ReasonCompanyWarranted: "this domain was judged to warrant a company record, and this is it",
+	ReasonCompanyWarranted: "Company record for this domain",
 	ReasonNoSiteIdentified: "nothing on this domain's site identified a company, so the sender's own name " +
 		"was used instead",
 	ReasonTriageQueued:      "this domain is waiting to be looked at",

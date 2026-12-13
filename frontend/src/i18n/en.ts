@@ -4777,8 +4777,6 @@ export const en = {
   "evidence.explainBeside": "{label}: where “{value}” came from",
   "evidence.fromMeeting": "From a meeting on {date}",
   "evidence.fullHistory": "Full history",
-  "co.section.unavailable":
-    "Some data did not load, so this section may be incomplete.",
   "billing.title": "Billing contacts",
   "billing.contactTitle": "Billing roles",
   "billing.none":
