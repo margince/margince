@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { DealAction } from "../../components/homedealaction";
+import { DealClocks } from "../../components/homedealclocks";
 import { AppLink } from "../../design-system/applink";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel } from "../../design-system/panel";
@@ -18,6 +19,7 @@ import {
   dueText,
   heldText,
   isUrgent,
+  softNotes,
   sourceText,
   stateWord,
   whenText,
@@ -38,6 +40,7 @@ import {
   stateCounts,
 } from "./home.model";
 import { HomeRow } from "./home.row";
+import { HomeWorkNext } from "./home.worknext";
 
 type SectionRead = Readonly<{
   pending: boolean;
@@ -108,11 +111,14 @@ function DealRow({
     );
   }
   const action = (
-    <DealAction
-      row={row}
-      onOpen={() => onOpen(row.id)}
-      onOpenTask={onOpenTask}
-    />
+    <>
+      <DealAction
+        row={row}
+        onOpen={() => onOpen(row.id)}
+        onOpenTask={onOpenTask}
+      />
+      <DealClocks row={row} />
+    </>
   );
   return (
     <HomeRow
@@ -121,12 +127,13 @@ function DealRow({
       context={isFullRow(row.state) ? row.company?.name : undefined}
       stateLabel={stateWord(row.state, t)}
       source={sourceText(row, words)}
-      notes={colleagueNotes(row, words)}
+      notes={[...colleagueNotes(row, words), ...softNotes(row, t)]}
       due={dueText(row, words)}
       urgent={isUrgent(row, now)}
       action={action}
       held={heldText(row, words)}
       fresh={fresh}
+      flag={row.unchanged_since_brief ? t("home.row.unchanged") : undefined}
     />
   );
 }
@@ -249,6 +256,7 @@ export function DealsSection({
           {fullRows === 0 && (
             <p className="home-foot">{t("home.deals.nothingNeedsYou")}</p>
           )}
+          {fullRows === 0 && <HomeWorkNext items={data?.work_next} />}
           {shown.map((row) => (
             <DealRow
               key={row.id}

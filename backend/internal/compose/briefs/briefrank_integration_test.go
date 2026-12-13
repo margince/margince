@@ -23,6 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -794,4 +795,44 @@ func TestAFutureDatedActivityIsNotOvernightMomentum(t *testing.T) {
 		return
 	}
 	t.Fatal("deal B left the queue entirely; this test can say nothing about its momentum")
+}
+
+// Home's work-next list reads the deals of the newest brief run that nobody
+// has answered. Its "unchanged since the last brief" mark needs the two newest
+// run times.
+func TestTheNewestBriefRunGivesWorkNextCandidatesAndTheTwoNewestTimes(t *testing.T) {
+	t.Parallel()
+	b := setupBrief(t)
+	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.engine.MarkActed(b.repCtx, run.Items[0].ID, briefClock.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	user := ids.UUID(b.Rep1)
+	var candidates []WorkNextCandidate
+	var newest, prior *time.Time
+	err = database.WithTx(b.repCtx, b.Pool, func(tx pgx.Tx) error {
+		var err error
+		if candidates, err = WorkNextCandidatesTx(b.repCtx, tx, user); err != nil {
+			return err
+		}
+		newest, prior, err = LastTwoGeneratedAtTx(b.repCtx, tx, user)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(candidates) != len(run.Items)-1 {
+		t.Errorf("candidates = %d, want the %d items nobody acted on", len(candidates), len(run.Items)-1)
+	}
+	for _, c := range candidates {
+		if c.DealID == run.Items[0].DealID {
+			t.Errorf("deal %s was acted on and must not be proposed", c.DealID)
+		}
+	}
+	if newest == nil || !newest.Equal(briefClock) || prior != nil {
+		t.Errorf("times = %v and %v, want the one run at %v and no earlier", newest, prior, briefClock)
+	}
 }

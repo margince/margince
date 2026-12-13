@@ -79,7 +79,12 @@ type homeFacts struct {
 	touches  map[ids.UUID]crmcontracts.Activity
 	users    map[ids.UUID]string
 	brief    *time.Time
-	partial  bool
+	// priorBrief is the brief before the newest one. Advice older than it is
+	// unchanged since the last brief the reader read.
+	priorBrief *time.Time
+	// marks are the reader's set-asides by deal, which hold a "Not right".
+	marks   map[ids.UUID]dealstatus.SetAsideMark
+	partial bool
 }
 
 // HomeDeals reads every open deal the reader owns or whose account they own.
@@ -146,9 +151,13 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 		return attention.HomeDealsRead{}, err
 	}
 	rows, total, masked, unpriced := buildHomeRows(f)
+	var workNext []crmcontracts.HomeWorkNext
+	if only == nil {
+		workNext = h.workNext(ctx, tx, f, rows, &failed)
+	}
 	return attention.HomeDealsRead{
 		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
-		BriefGeneratedAt: f.brief, Failed: failed,
+		BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
 	}, nil
 }
 
@@ -215,7 +224,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 	}
 	if !lean {
 		part("brief", func() (err error) {
-			f.brief, err = briefs.NewestGeneratedAtTx(ctx, tx, f.reader)
+			f.brief, f.priorBrief, err = briefs.LastTwoGeneratedAtTx(ctx, tx, f.reader)
 			return err
 		})
 		part("mail_coverage", func() error {
@@ -236,7 +245,10 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
 			return err
 		}
-		f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader)
+		if f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader); err != nil {
+			return err
+		}
+		f.marks, err = dealstatus.SetAsideMarksTx(ctx, tx, dealIDs)
 		return err
 	})
 	if !lean {

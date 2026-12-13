@@ -13165,6 +13165,30 @@ func (e DirectCommunicationSendRequestReasonCode) Valid() bool {
 	}
 }
 
+// Defines values for DismissDealMoveRequestReason.
+const (
+	DismissDealMoveRequestReasonAlreadyDone  DismissDealMoveRequestReason = "already_done"
+	DismissDealMoveRequestReasonNotARequest  DismissDealMoveRequestReason = "not_a_request"
+	DismissDealMoveRequestReasonTooEarly     DismissDealMoveRequestReason = "too_early"
+	DismissDealMoveRequestReasonWrongContact DismissDealMoveRequestReason = "wrong_contact"
+)
+
+// Valid indicates whether the value is a known member of the DismissDealMoveRequestReason enum.
+func (e DismissDealMoveRequestReason) Valid() bool {
+	switch e {
+	case DismissDealMoveRequestReasonAlreadyDone:
+		return true
+	case DismissDealMoveRequestReasonNotARequest:
+		return true
+	case DismissDealMoveRequestReasonTooEarly:
+		return true
+	case DismissDealMoveRequestReasonWrongContact:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DismissDealSuggestionRequestReason.
 const (
 	DismissDealSuggestionRequestReasonAlreadyTracked DismissDealSuggestionRequestReason = "already_tracked"
@@ -15862,6 +15886,30 @@ func (e HomeDealDueOwner) Valid() bool {
 	}
 }
 
+// Defines values for HomeDealNotRightReason.
+const (
+	HomeDealNotRightReasonAlreadyDone  HomeDealNotRightReason = "already_done"
+	HomeDealNotRightReasonNotARequest  HomeDealNotRightReason = "not_a_request"
+	HomeDealNotRightReasonTooEarly     HomeDealNotRightReason = "too_early"
+	HomeDealNotRightReasonWrongContact HomeDealNotRightReason = "wrong_contact"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealNotRightReason enum.
+func (e HomeDealNotRightReason) Valid() bool {
+	switch e {
+	case HomeDealNotRightReasonAlreadyDone:
+		return true
+	case HomeDealNotRightReasonNotARequest:
+		return true
+	case HomeDealNotRightReasonTooEarly:
+		return true
+	case HomeDealNotRightReasonWrongContact:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeDealRowReaderRole.
 const (
 	HomeDealRowReaderRoleAccountOwner HomeDealRowReaderRole = "account_owner"
@@ -15946,6 +15994,24 @@ func (e HomeDealSentenceMadeBy) Valid() bool {
 	case HomeDealSentenceMadeByModel:
 		return true
 	case HomeDealSentenceMadeByRule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealSoftSignalKind.
+const (
+	HomeDealSoftSignalKindInvoiceAddressAsked HomeDealSoftSignalKind = "invoice_address_asked"
+	HomeDealSoftSignalKindStartDateAsked      HomeDealSoftSignalKind = "start_date_asked"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealSoftSignalKind enum.
+func (e HomeDealSoftSignalKind) Valid() bool {
+	switch e {
+	case HomeDealSoftSignalKindInvoiceAddressAsked:
+		return true
+	case HomeDealSoftSignalKindStartDateAsked:
 		return true
 	default:
 		return false
@@ -54134,10 +54200,16 @@ type DismissContactMomentRequest struct {
 	EvidenceFingerprint string `json:"evidence_fingerprint"`
 }
 
-// DismissDealMoveRequest The move to set aside, named by the fingerprint the card served it with.
+// DismissDealMoveRequest The advice to set aside, named by the fingerprint the card or the Home row served it with.
 type DismissDealMoveRequest struct {
 	Fingerprint string `json:"fingerprint"`
+
+	// Reason Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+	Reason *DismissDealMoveRequestReason `json:"reason,omitempty"`
 }
+
+// DismissDealMoveRequestReason Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+type DismissDealMoveRequestReason string
 
 // DismissDealSuggestionRequest defines model for DismissDealSuggestionRequest.
 type DismissDealSuggestionRequest struct {
@@ -57565,6 +57637,9 @@ type HomeDealContact struct {
 	// Missing What stops the contact from being reached, as codes, for example `no_phone`, `phone_blocked`.
 	Missing []string `json:"missing"`
 	Name    string   `json:"name"`
+
+	// TimeZone The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says.
+	TimeZone *string `json:"time_zone,omitempty"`
 }
 
 // HomeDealDue defines model for HomeDealDue.
@@ -57578,6 +57653,17 @@ type HomeDealDue struct {
 
 // HomeDealDueOwner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
 type HomeDealDueOwner string
+
+// HomeDealNotRight defines model for HomeDealNotRight.
+type HomeDealNotRight struct {
+	Reason HomeDealNotRightReason `json:"reason"`
+
+	// RecommendationId The advice that was set aside. Send it to the restore route to take the mark back.
+	RecommendationId string `json:"recommendation_id"`
+}
+
+// HomeDealNotRightReason defines model for HomeDealNotRight.Reason.
+type HomeDealNotRightReason string
 
 // HomeDealParty defines model for HomeDealParty.
 type HomeDealParty struct {
@@ -57614,18 +57700,30 @@ type HomeDealRow struct {
 	Name                string `json:"name"`
 	NewSinceBrief       bool   `json:"new_since_brief"`
 
+	// NotRight Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere.
+	NotRight *HomeDealNotRight `json:"not_right,omitempty"`
+
 	// Rank The place of this row in the order of the whole list, from 0.
 	Rank int `json:"rank" minimum:"0"`
 
 	// ReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
 	ReaderRole HomeDealRowReaderRole `json:"reader_role"`
 
+	// RecommendationId Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse.
+	RecommendationId *string `json:"recommendation_id,omitempty"`
+
 	// ScoreBand Null until the overnight score is stored for deals.
-	ScoreBand  *HomeDealRowScoreBand `json:"score_band,omitempty"`
-	Sentence   HomeDealSentence      `json:"sentence"`
-	Source     HomeDealSource        `json:"source"`
-	StageLabel *string               `json:"stage_label,omitempty"`
-	State      HomeDealRowState      `json:"state"`
+	ScoreBand *HomeDealRowScoreBand `json:"score_band,omitempty"`
+	Sentence  HomeDealSentence      `json:"sentence"`
+
+	// SoftSignal The newest softer readiness signal on this deal, such as a question about the invoice address. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness.
+	SoftSignal *HomeDealSoftSignal `json:"soft_signal,omitempty"`
+	Source     HomeDealSource      `json:"source"`
+	StageLabel *string             `json:"stage_label,omitempty"`
+	State      HomeDealRowState    `json:"state"`
+
+	// UnchangedSinceBrief True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
+	UnchangedSinceBrief *bool `json:"unchanged_since_brief,omitempty"`
 }
 
 // HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
@@ -57655,6 +57753,17 @@ type HomeDealSentence struct {
 
 // HomeDealSentenceMadeBy defines model for HomeDealSentence.MadeBy.
 type HomeDealSentenceMadeBy string
+
+// HomeDealSoftSignal A softer readiness signal the buyer gave, named with the message it came from.
+type HomeDealSoftSignal struct {
+	Kind HomeDealSoftSignalKind `json:"kind"`
+
+	// Ref The record this item is about, named so a reader knows who it concerns before opening anything.
+	Ref AttentionSubject `json:"ref"`
+}
+
+// HomeDealSoftSignalKind defines model for HomeDealSoftSignal.Kind.
+type HomeDealSoftSignalKind string
 
 // HomeDealSource defines model for HomeDealSource.
 type HomeDealSource struct {
@@ -57704,6 +57813,9 @@ type HomeDeals struct {
 	// colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
 	// is the length of `issues`.
 	System HomeSystemIssues `json:"system"`
+
+	// WorkNext Up to three deals to work next, listed only when no deal needs the reader now: no Act now, Suggested or Review row that counts for today. They stand outside every count. A Suggested deal is never here, because it is a full row. A deal whose buyer wrote or was written to in the last week is never here. Empty is a valid answer.
+	WorkNext *[]HomeWorkNext `json:"work_next,omitempty"`
 }
 
 // HomeDealsCounts Every count is computed once, from the rows of this answer.
@@ -58062,6 +58174,16 @@ type HomeSystemIssues struct {
 
 	// Visible Always true. Every reader can have a capture or booking issue of their own.
 	Visible bool `json:"visible"`
+}
+
+// HomeWorkNext defines model for HomeWorkNext.
+type HomeWorkNext struct {
+	Company *string            `json:"company,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+
+	// Reason One sentence in the reader's language that says why this deal is worth the time.
+	Reason string `json:"reason"`
 }
 
 // ImapCredentials Direct IMAP credentials (the `imap` provider only).

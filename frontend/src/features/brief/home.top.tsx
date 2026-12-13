@@ -22,8 +22,11 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
 import { HOME_DAY_TIMING } from "./elementtiming";
+import { commitmentWords } from "./home.focus";
 import { greetingText } from "./home.greeting";
 import { everySourceAnswered, sentenceCounts } from "./home.model";
+import { useWhen } from "./home.otherdue";
+import { nextCommitment } from "./home.queue";
 
 /** The ids the count sentence jumps to. */
 export const HOME_DEALS_ID = "home-deals";
@@ -72,6 +75,33 @@ function suggestedCall(
         company: row.company.name,
       })
     : t("home.sentence.suggestsOneAlone", { name: first });
+}
+
+/**
+ * What the sentence says when nothing needs the reader. It says "all clear" only
+ * for a fully read day with nothing planned. Otherwise it names the next
+ * commitment, so a retry planned for 14:00 is not lost behind an all clear.
+ */
+function useEmptySentence(
+  data: HomeDeals,
+  suggested: number,
+  stale: boolean,
+): string {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const whenOther = useWhen();
+  if (stale || !everySourceAnswered(data.sections)) {
+    return t("home.sentence.unread");
+  }
+  if (suggested > 0) return t("home.sentence.nothingDue");
+  const next = nextCommitment(data, [], now);
+  if (!next) return t("home.sentence.allClear");
+  return t(
+    "home.sentence.nothingNow",
+    commitmentWords(next, { t, locale, zone, now }, whenOther),
+  );
 }
 
 /**
@@ -125,16 +155,11 @@ export function CountSentence({
   const rest = suggested > 0 ? suggestedCall(data.deals, t) : undefined;
   const none = parts.length === 0;
   const stale = staleAsOf !== undefined;
+  const empty = useEmptySentence(data, suggested, stale);
   return (
     <>
       {none ? (
-        t(
-          stale || !everySourceAnswered(data.sections)
-            ? "home.sentence.unread"
-            : suggested > 0
-              ? "home.sentence.nothingDue"
-              : "home.sentence.allClear",
-        )
+        empty
       ) : (
         <>
           {joined.map((part, index) => (

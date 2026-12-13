@@ -334,6 +334,7 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 // own enum would otherwise widen apart from the row it stores.
 var requestEnumBindings = []struct{ typeName, col string }{
 	{"CreateCaptureCounterpartyHoldRequestKind", "capture_counterparty_hold.kind"},
+	{"DismissDealMoveRequestReason", "deal_move_dismissal.reason"},
 	{"SalesGoalDraftInputOrigin", "sales_goal_plan_revision.origin"},
 }
 

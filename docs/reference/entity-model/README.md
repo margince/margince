@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 368 |
-| Columns | 4539 |
+| Columns | 4540 |
 | Foreign keys | 654 |
 | Owning areas | 40 |
 
@@ -293,7 +293,7 @@ erDiagram
 | [`deal_line_item`](deals.md#deal_line_item) | deals | 23 | 0 |
 | [`deal_loss_reason`](deals.md#deal_loss_reason) | deals | 12 | 3 |
 | [`deal_loss_reason_mapping`](deals.md#deal_loss_reason_mapping) | deals | 6 | 0 |
-| [`deal_move_dismissal`](compose.md#deal_move_dismissal) | compose | 3 | 0 |
+| [`deal_move_dismissal`](compose.md#deal_move_dismissal) | compose | 4 | 0 |
 | [`deal_product`](deals.md#deal_product) | deals | 9 | 0 |
 | [`deal_risk_day`](deals.md#deal_risk_day) | deals | 7 | 1 |
 | [`deal_risk_verdict`](deals.md#deal_risk_verdict) | deals | 2 | 0 |

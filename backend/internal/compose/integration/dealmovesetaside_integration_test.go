@@ -61,7 +61,7 @@ func TestSettingTheDealMoveAsideHidesItForThatReaderUntilTheUndo(t *testing.T) {
 		t.Fatalf("move = %+v, want the open task with a fingerprint to set it aside by", before)
 	}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, AccountRepPerms)
-	if err := svc.DismissMove(rep, dealID, *before.Fingerprint); err != nil {
+	if err := svc.DismissMove(rep, dealID, *before.Fingerprint, ""); err != nil {
 		t.Fatalf("setting the move aside: %v", err)
 	}
 	if got := next("rep"); got != nil {
@@ -97,7 +97,7 @@ func TestSettingTheDealMoveAsideHidesItForThatReaderUntilTheUndo(t *testing.T) {
 	}
 
 	// A digest of the wrong shape is the client's mistake, said as one.
-	err := svc.DismissMove(rep, dealID, "not-a-digest")
+	err := svc.DismissMove(rep, dealID, "not-a-digest", "")
 	var problem *httperr.DetailedError
 	if !errors.As(err, &problem) || problem.Status != 422 {
 		t.Errorf("a malformed fingerprint answered %v, want a 422", err)
@@ -137,7 +137,7 @@ func TestAnAgentSharesItsUsersSetAsideOnTheDealCard(t *testing.T) {
 	if move == nil || move.Fingerprint == nil {
 		t.Fatalf("the agent's move = %+v, want one to set aside", move)
 	}
-	if err := svc.DismissMove(agent, dealID, *move.Fingerprint); err != nil {
+	if err := svc.DismissMove(agent, dealID, *move.Fingerprint, ""); err != nil {
 		t.Fatalf("the agent setting the move aside: %v", err)
 	}
 	if got := next(agent); got != nil {
@@ -145,5 +145,43 @@ func TestAnAgentSharesItsUsersSetAsideOnTheDealCard(t *testing.T) {
 	}
 	if got := next(rep); got != nil {
 		t.Errorf("its user still reads the move their agent set aside: %+v", got)
+	}
+}
+
+// A reader's reason for refusing the advice is kept on the same record, one
+// reason per reader and deal, and an unknown reason is refused.
+func TestTheReasonForNotRightIsKeptOnTheDismissRecord(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	pipelineID, stage, _ := DealFixture(t, e)
+	deal := e.SeedDeal(t, "Turbinenbau Reason", pipelineID, stage, &e.Rep1)
+	now := clocktest.Now(t)
+	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })
+	dealID := ids.From[ids.DealKind](deal)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, AccountRepPerms)
+	digest := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+	err := svc.DismissMove(rep, dealID, digest, "because")
+	var problem *httperr.DetailedError
+	if !errors.As(err, &problem) || problem.Status != 422 {
+		t.Fatalf("an unknown reason answered %v, want a 422", err)
+	}
+	if err := svc.DismissMove(rep, dealID, digest, dealstatus.ReasonTooEarly); err != nil {
+		t.Fatalf("setting aside with a reason: %v", err)
+	}
+	if got := e.WsScalar(t, "SELECT reason FROM deal_move_dismissal WHERE deal_id = $1", deal); got != dealstatus.ReasonTooEarly {
+		t.Errorf("stored reason = %q, want %q", got, dealstatus.ReasonTooEarly)
+	}
+	if err := svc.DismissMove(rep, dealID, digest, dealstatus.ReasonWrongContact); err != nil {
+		t.Fatalf("a second set-aside: %v", err)
+	}
+	if n := e.WsCount(t, "SELECT count(*) FROM deal_move_dismissal WHERE deal_id = $1 AND reason = 'wrong_contact'", deal); n != 1 {
+		t.Errorf("rows holding the newer reason = %d, want the one record replaced", n)
+	}
+	if err := svc.RestoreMove(rep, dealID, digest); err != nil {
+		t.Fatalf("undoing: %v", err)
+	}
+	if n := e.WsCount(t, "SELECT count(*) FROM deal_move_dismissal WHERE deal_id = $1", deal); n != 0 {
+		t.Errorf("records after the undo = %d, want none", n)
 	}
 }

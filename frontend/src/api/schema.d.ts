@@ -42130,9 +42130,14 @@ export interface components {
             claim_key: string;
             evidence_fingerprint: string;
         };
-        /** @description The move to set aside, named by the fingerprint the card served it with. */
+        /** @description The advice to set aside, named by the fingerprint the card or the Home row served it with. */
         DismissDealMoveRequest: {
             fingerprint: string;
+            /**
+             * @description Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+             * @enum {string}
+             */
+            reason?: "wrong_contact" | "already_done" | "too_early" | "not_a_request";
         };
         /**
          * @description The pre-meeting brief for one booked meeting (ADR-0097 D5), assembled fresh on every
@@ -67207,6 +67212,16 @@ export interface components {
             meetings: components["schemas"]["WorklistItem"][];
             system: components["schemas"]["HomeSystemIssues"];
             sections: components["schemas"]["HomeDealsSections"];
+            /** @description Up to three deals to work next, listed only when no deal needs the reader now: no Act now, Suggested or Review row that counts for today. They stand outside every count. A Suggested deal is never here, because it is a full row. A deal whose buyer wrote or was written to in the last week is never here. Empty is a valid answer. */
+            work_next?: components["schemas"]["HomeWorkNext"][];
+        };
+        HomeWorkNext: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: string | null;
+            /** @description One sentence in the reader's language that says why this deal is worth the time. */
+            reason: string;
         };
         /** @description The Home rows of the deals a reader asked for. */
         HomeDealRows: {
@@ -67488,6 +67503,8 @@ export interface components {
             contact?: components["schemas"]["HomeDealContact"];
             /** @description True when mail capture of this deal is partial, which is never read as silence of the buyer. */
             mail_coverage_partial: boolean;
+            /** @description True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`. */
+            unchanged_since_brief?: boolean;
             colleague?: components["schemas"]["HomeDealColleague"];
             /**
              * @description Null until the overnight score is stored for deals.
@@ -67497,6 +67514,24 @@ export interface components {
             new_since_brief: boolean;
             /** @description False for a deal whose contact may be neither called nor mailed. */
             counts_for_today: boolean;
+            /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
+            recommendation_id?: string | null;
+            /** @description The newest softer readiness signal on this deal, such as a question about the invoice address. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness. */
+            soft_signal?: components["schemas"]["HomeDealSoftSignal"];
+            /** @description Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere. */
+            not_right?: components["schemas"]["HomeDealNotRight"];
+        };
+        /** @description A softer readiness signal the buyer gave, named with the message it came from. */
+        HomeDealSoftSignal: {
+            /** @enum {string} */
+            kind: "invoice_address_asked" | "start_date_asked";
+            ref: components["schemas"]["AttentionSubject"];
+        };
+        HomeDealNotRight: {
+            /** @enum {string} */
+            reason: "wrong_contact" | "already_done" | "too_early" | "not_a_request";
+            /** @description The advice that was set aside. Send it to the restore route to take the mark back. */
+            recommendation_id: string;
         };
         /**
          * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
@@ -67647,6 +67682,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says. */
+            time_zone?: string | null;
             has_phone: boolean;
             has_email: boolean;
             call: components["schemas"]["HomeChannelPermission"];

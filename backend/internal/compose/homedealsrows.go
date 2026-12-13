@@ -20,14 +20,45 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// shownOf is the standing a deal shows now. A deal whose standing has not been
-// computed yet waits, with no source, until the writer reaches it.
+// homeShown is the standing a deal shows now. A deal whose standing has not been
+// computed yet waits, with no source, until the writer reaches it. A deal whose
+// advice the reader marked "Not right" waits too, while the advice is the same.
 func homeShown(f homeFacts, id ids.UUID) (dealstatus.Shown, dealstatus.StoredRead, bool) {
+	shown, read, ok := homeStanding(f, id)
+	if _, held := homeNotRight(f, id, shown, read); held {
+		shown.State, shown.Owner = dealstatus.StateWaiting, dealstatus.OwnerBuyer
+	}
+	return shown, read, ok
+}
+
+// homeStanding is the standing as the rules left it, before any mark.
+func homeStanding(f homeFacts, id ids.UUID) (dealstatus.Shown, dealstatus.StoredRead, bool) {
 	read, ok := f.stored[id]
 	if !ok {
 		return dealstatus.Shown{State: dealstatus.StateWaiting, Owner: dealstatus.OwnerBuyer, Source: dealstatus.Source{Kind: dealstatus.SourceNone}}, read, false
 	}
 	return dealstatus.StateAt(f.now, f.loc, read.Stored), read, true
+}
+
+// homeRecommendation names the advice a deal's row gives, as the rules left it.
+func homeRecommendation(shown dealstatus.Shown, read dealstatus.StoredRead) string {
+	pieces := make([]ids.UUID, 0, len(read.Readiness))
+	for _, piece := range read.Readiness {
+		pieces = append(pieces, piece.ActivityID)
+	}
+	return dealstatus.RecommendationID(shown, pieces)
+}
+
+// homeNotRight is the reader's "Not right" mark on a deal and whether it still
+// holds. It holds while the advice is the one the reader refused. New evidence
+// changes the advice, and the mark then no longer matches.
+func homeNotRight(f homeFacts, id ids.UUID, shown dealstatus.Shown, read dealstatus.StoredRead) (dealstatus.SetAsideMark, bool) {
+	mark, ok := f.marks[id]
+	if !ok || mark.Reason == "" {
+		return mark, false
+	}
+	rec := homeRecommendation(shown, read)
+	return mark, rec != "" && rec == mark.Fingerprint
 }
 
 // citedActivities lists the activities the shown standings rest on.
@@ -155,8 +186,8 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 	entries := make([]dealstatus.HomeEntry, 0, len(f.deals))
 	byID := make(map[ids.UUID]crmcontracts.HomeDealRow, len(f.deals))
 	for _, d := range f.deals {
-		shown, _, _ := homeShown(f, d.ID)
-		entries = append(entries, dealstatus.HomeEntry{DealID: d.ID, Shown: shown})
+		shown, read, _ := homeShown(f, d.ID)
+		entries = append(entries, dealstatus.HomeEntry{DealID: d.ID, Shown: shown, Soft: homeSoftWeight(read)})
 		byID[d.ID] = homeRowOf(f, d)
 		masked = masked || d.AmountMasked
 		switch {
@@ -203,6 +234,9 @@ func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
 		row.Due = &crmcontracts.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: crmcontracts.HomeDealDueOwner(shown.Owner)}
 	}
 	row.NewSinceBrief = f.brief != nil && shown.EventAt != nil && shown.EventAt.After(*f.brief)
+	row.UnchangedSinceBrief = new(homeUnchanged(f, shown, row.NewSinceBrief))
+	homeAdvice(f, d, &row, owner)
+	row.SoftSignal = homeSoftSignal(shown, read)
 	contact, action := homeActionOf(f, read, shown)
 	row.Contact = contact
 	if contact != nil && !contact.Call.Permitted && !contact.Email.Permitted {
@@ -382,6 +416,7 @@ func homeActionAbout(contact *crmcontracts.HomeDealContact, kind crmcontracts.Ho
 func homeContactOf(c contacts.HomeContact, guard consent.ChannelGuards, guarded bool) *crmcontracts.HomeDealContact {
 	out := &crmcontracts.HomeDealContact{
 		Id: openapi_types.UUID(c.ID), Name: c.Name, HasPhone: c.HasPhone, HasEmail: c.HasEmail, Missing: []string{},
+		TimeZone: homeContactZone(c.Country),
 	}
 	out.Email = channelPermission(guard.Email, c.HasEmail, "")
 	out.Call = channelPermission(guard.Phone, c.HasPhone, consent.ReasonNoCallPath)
