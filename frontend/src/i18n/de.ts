@@ -2147,8 +2147,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.reminder_status": "Erinnerungsstatus",
   "scheduling.myLink": "Dein Buchungslink",
   "scheduling.setUpMyLink": "Buchungslink einrichten",
-  "scheduling.linkIntro":
-    "Ein Link für deine E-Mail-Signatur, Nachrichten und Website. Gäste wählen einen Termin innerhalb deiner Verfügbarkeit.",
+  "scheduling.linkIntro": "Wer den Link hat, kann einen Termin buchen.",
   "scheduling.copyLink": "Link kopieren",
   "scheduling.copied": "Kopiert",
   "scheduling.copyFallback": "Markiere und kopiere den Link unten.",
@@ -2209,8 +2208,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.subject": "Termintitel",
   "scheduling.location": "Ort oder Terminlink",
   "scheduling.locationExample": "https://meet.google.com/abc-defg-hij",
-  "scheduling.locationHelp":
-    "Füge deinen Google-Meet-, Zoom- oder Teams-Link ein oder gib eine Adresse an. Das ist der Treffpunkt, nicht deine Buchungsseite.",
   "scheduling.previewActive":
     "Nur Vorschau. Deine Buchungsseite ist aktiv. Aus dieser Vorschau werden keine Einladungen gesendet.",
   "scheduling.previewPaused":
@@ -2223,8 +2220,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.chooseTime": "Zeit auswählen",
   "scheduling.date": "Startdatum",
   "scheduling.next": "Weitere Zeiten",
-  "scheduling.noTimes":
-    "In diesem Zeitraum sind keine Termine frei. Wähle ein anderes Datum.",
+  "scheduling.noTimes": "Keine freien Termine in diesem Zeitraum",
   "scheduling.pending": "Deine Einladung wird erstellt…",
   "scheduling.confirmed": "Kalendereinladung erstellt",
   "scheduling.needs_attention": "Einladung braucht Aufmerksamkeit",
@@ -2300,12 +2296,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "book.dayMorning": "Vormittag",
   "book.dayAfternoon": "Nachmittag",
   "book.dayEvening": "Abend",
-  "book.noTimesDay":
-    "An diesem Tag sind keine Zeiten frei. Wählen Sie einen anderen Tag.",
-  "book.noTimesMonth":
-    "In diesem Monat sind keine Zeiten frei. Wählen Sie den nächsten Monat.",
-  "book.noTimes":
-    "In diesem Zeitraum sind keine Termine frei. Wählen Sie ein anderes Datum.",
+  "book.noTimesDay": "An diesem Tag ist kein Termin frei.",
+  "book.noTimesMonth": "Diesen Monat ist kein Termin frei.",
+  "book.noTimes": "Keine freien Termine in diesem Zeitraum",
   "book.rescheduleHelp":
     "Ihr bisheriger Termin bleibt reserviert, bis der Kalender die Änderung bestätigt.",
   "book.meetingChanged":
@@ -2425,21 +2418,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Erfasste CRM-Arbeit dieser abgeschlossenen Woche. Fehlende Datensätze belegen keine Inaktivität.",
   "brief.weekly.notRecorded": "Nicht erfasst",
   "brief.weekly.recordedFrom": "Erfasst ab {date}",
-  "brief.weekly.noneRecorded.deals":
-    "Im betrachteten Bereich gibt es keinen Deal. Diese Zahl ist daher kein Messergebnis.",
-  "brief.weekly.noneRecorded.tasks":
-    "Im betrachteten Bereich gibt es keine Aufgabe. Diese Zahl ist daher kein Messergebnis.",
-  "brief.weekly.noneRecorded.meetings":
-    "Im betrachteten Bereich gibt es keinen Termin. Diese Zahl ist daher kein Messergebnis.",
-  "brief.weekly.noneRecorded.leads":
-    "Im betrachteten Bereich gibt es keinen eingehenden Lead. Diese Zahl ist daher kein Messergebnis.",
-  "brief.weekly.noneRecorded.commitments":
-    "Im betrachteten Bereich gibt es keinen Wochenplan. Diese Zahl ist daher kein Messergebnis.",
+  "brief.weekly.noneRecorded.deals": "Keine Daten zu Deals",
+  "brief.weekly.noneRecorded.tasks": "Keine Daten zu Aufgaben",
+  "brief.weekly.noneRecorded.meetings": "Keine Termindaten",
+  "brief.weekly.noneRecorded.leads": "Keine Daten zu eingehenden Leads",
+  "brief.weekly.noneRecorded.commitments": "Kein Wochenplan hinterlegt",
   "brief.weekly.partialFrom":
     "Die Auswertung umfasst nur den Zeitraum ab {date}",
   "brief.weekly.partialValue": "{value} (teilweise)",
-  "brief.week.beforeHistory":
-    "Für diese Woche gibt es keine Zahlen, da sie vor den ersten Datensätzen liegt.",
+  "brief.week.beforeHistory": "Für diese Woche gibt es keine Daten.",
   "magic.approval.reviewChange": "Vorgeschlagene Änderung prüfen",
   "home.receipt.dateReverted":
     "Geschätztes Abschlussdatum zurückgenommen; {before} wiederhergestellt (zuvor {after})",
@@ -7900,8 +7887,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "teamweekly.agenda.copy": "Agenda kopieren",
   "teamweekly.agenda.copyFailed":
     "Die Agenda konnte nicht kopiert werden. Markiere die Liste und kopiere sie manuell.",
-  "teamweekly.agenda.empty":
-    "Für dieses Team konnte keine Woche eines Mitglieds geladen werden, daher gibt es keine Agenda.",
+  "teamweekly.agenda.empty": "Keine Tagesordnungspunkte",
   "teamweekly.agenda.summary_one":
     "{count} Punkt für Montag, beginnend mit {first}.",
   "teamweekly.agenda.summary_other":
@@ -7991,14 +7977,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "plan.empty": "Noch nichts im Plan.",
   "plan.none": "Für diese Woche gibt es noch keinen Plan.",
   "plan.start": "Woche planen",
-  "plan.readOnly":
-    "Schreibgeschützte Ansicht. Hier kannst du diese Woche nicht planen und keine Zusagen abschließen.",
+  "plan.readOnly": "Nur Lesezugriff",
   "plan.add": "Zusage hinzufügen",
   "plan.refusedTitle": "Einige Änderungen nicht gespeichert",
   "plan.saveRefused_one":
-    "1 Zusage konnte nicht gespeichert werden. Die Zusage ist weiterhin ausgewählt. Bitte versuche es erneut.",
+    "Eine Zusage wurde nicht gespeichert und bleibt ausgewählt.",
   "plan.saveRefused_other":
-    "{count} Zusagen konnten nicht gespeichert werden. Die Zusagen sind weiterhin ausgewählt. Bitte versuche es erneut.",
+    "{count} Zusagen wurden nicht gespeichert und bleiben ausgewählt.",
   "plan.save_one": "{count} Änderung speichern",
   "plan.save_other": "{count} Änderungen speichern",
   "plan.due": "fällig {day}",
@@ -8047,8 +8032,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.bridge": "Veränderung der Woche",
   "brief.weekly.bridge.opening": "Montag",
   "brief.weekly.bridge.closing": "Freitag",
-  "brief.weekly.bridge.noOpening":
-    "Für diese Woche gibt es keinen Ausgangswert, da kein Montags-Snapshot vorliegt.",
+  "brief.weekly.bridge.noOpening": "Der Stand vom Montag fehlt.",
   "brief.weekly.bridge.reconcile":
     "Die Balken ergeben in Summe nicht den Endwert. Vergleiche stattdessen die beiden Summen.",
   "brief.weekly.bar.created": "Neu erstellt",
@@ -8122,8 +8106,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.glance.eveningAnon": "Guten Abend",
   "brief.glance.night": "Noch bei der Arbeit, {name}",
   "brief.glance.nightAnon": "Noch bei der Arbeit",
-  "brief.glance.introWeekly":
-    "Prüfe die Ergebnisse und plane deine nächsten Schritte.",
   "worklist.source.failed_approval": "Freigegeben, aber nicht ausgeführt",
   "worklist.effectFailure.approval_lapsed":
     "Die Freigabe ist vor der Ausführung abgelaufen. Nichts wurde geändert. Fordere einen neuen Vorschlag an, um es erneut zu versuchen.",
@@ -9290,7 +9272,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.readOnly.lead":
     "Du kannst diesen Lead nur lesen, daher ist Senden gesperrt, bis du ihn ändern darfst.",
   "compose.met.failed":
-    "Das Treffen wurde nicht gespeichert, daher wurde nichts gesendet. Bitte versuche es erneut.",
+    "Termin nicht gespeichert. Die Einladung wurde nicht verschickt.",
   "sendPermission.stopWithReason": "Senden braucht deine Begründung",
   "sendPermission.refused": "Nachricht kann nicht gesendet werden",
   "sendPermission.sayWhy": "Kontaktgrund erfassen",
@@ -9434,7 +9416,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.sendConfirmTitle": "E-Mail senden",
   "compose.threadLeave": "Neue E-Mail",
   "compose.channelDraftUnavailable":
-    "KI-Entwürfe sind in diesem Kanal nicht verfügbar. Schreibe deine Antwort unten.",
+    "KI-Entwürfe sind in diesem Kanal nicht verfügbar.",
   "compose.draftKept":
     "Deine Änderungen bleiben erhalten. Erstelle einen neuen Entwurf, wenn du so weit bist.",
   "compose.threadFailed":
@@ -9486,8 +9468,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "directSend.opening": "Wird geöffnet…",
   "directSend.alreadySettled":
     "Darüber wurde bereits entschieden. Öffne die Prüfung, um das Ergebnis zu sehen.",
-  "directSend.couldNotOpen":
-    "Die Prüfung konnte nicht geöffnet werden. Bitte versuche es erneut.",
+  "directSend.couldNotOpen": "Prüfung konnte nicht geöffnet werden.",
   "directSend.title": "E-Mail mit Begründung senden?",
   "directSend.confirm": "E-Mail senden",
   "directSend.changed":
@@ -9589,17 +9570,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.sendAnyway.retry": "Erneut versuchen",
   "compose.sendAnyway.unreviewed":
     "Diese Nachricht wurde nicht gesendet. Dein Entwurf bleibt erhalten. Wende dich an einen Admin, um Margince zu aktualisieren, und sende dann erneut.",
-  "compose.draftUnavailable":
-    "KI-Entwürfe sind nicht verfügbar, da kein Modell konfiguriert ist. Die E-Mail lässt sich weiterhin selbst schreiben.",
-  "compose.draftUnsupportedHere":
-    "KI-Entwürfe sind auf dieser Seite nicht verfügbar. Die E-Mail lässt sich weiterhin selbst schreiben.",
+  "compose.draftUnavailable": "Kein KI-Modell eingerichtet.",
   "compose.sendUnavailable":
     "Senden ist nicht verfügbar, da kein Versanddienst konfiguriert ist.",
   "compose.mailboxNotSendCapable":
     "Dein Postfach ist nur zum Erfassen verbunden, ohne Berechtigung zum Senden. Verbinde das Postfach neu und erlaube das Senden. Ein Postfach, das vor Einführung des Versands verbunden wurde, lässt sich nicht nachträglich erweitern.",
   "compose.mailboxNotSendCapableGoto": "Postfach neu verbinden",
-  "compose.mailboxNotConnected":
-    "Es ist kein Postfach verbunden. Verbinde eines, um aus Margince zu senden.",
+  "compose.mailboxNotConnected": "Zum Senden ein Postfach verbinden.",
   "compose.mailboxNotConnectedGoto": "Postfach verbinden",
   "compose.relinkTitle": "Diese Aktivität neu verknüpfen",
   "compose.relinkTarget":
@@ -9618,8 +9595,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.missingBody": "Gib vor dem Senden eine Nachricht ein.",
   "compose.missingWhy": "Wähle den Kontaktgrund aus.",
   "compose.missingDeal": "Wähle den Deal, um den es in diesem Follow-up geht.",
-  "compose.actionFailed":
-    "Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut.",
+  "compose.actionFailed": "Anfrage fehlgeschlagen.",
 
   "tasks.complete": "Erledigt",
   "tasks.completeNamed": "{subject} erledigen",
@@ -10649,8 +10625,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.loadFailed":
     "Die E-Mail-Einstellungen konnten nicht geladen werden. Lade die Seite erneut.",
   "delivery.morningLabel": "Morgenbericht",
-  "delivery.morningHelp":
-    "Sendet den täglichen Morgenbericht der Home-Seite zusätzlich per E-Mail.",
   "delivery.weeklyLabel": "Wochenrückblick",
   "delivery.weeklyHelp":
     "Sendet die letzte abgeschlossene Berichtswoche an deinem gewählten Arbeitstag.",
@@ -10663,20 +10637,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.workingStart": "Beginn meiner Arbeitszeit",
   "delivery.weekdayLabel": "Tag des Wochenrückblicks",
   "delivery.weekdayHelp":
-    "Der Tag, an dem der Wochenrückblick gesendet wird. Arbeitest du an dem Tag nicht, kommt er an deinem nächsten Arbeitstag.",
-  "delivery.quietLabel": "Ruhige Morgen",
-  "delivery.quietHelp":
-    "An einem Morgen, an dem nichts zu erledigen ist, kommt keine E-Mail, außer du wählst eine Statusübersicht.",
-  "delivery.onlyUseful": "Nur mit nützlichem Inhalt",
-  "delivery.quietAlso": "Auch eine Statusübersicht an ruhigen Morgen",
+    "An freien Tagen kommt die E-Mail am nächsten Arbeitstag.",
+  "delivery.quietLabel": "Wenn morgens nichts ansteht",
+  "delivery.onlyUseful": "Keine E-Mail",
+  "delivery.quietAlso": "Übersicht senden",
   "delivery.combineLabel": "Routine-E-Mails zusammenfassen",
-  "delivery.combineHelp":
-    "Eine Zusammenfassung pro Berichtstag verbindet verfügbare Wochenergebnisse, aktuelle Aufgaben und gewählte Sammel-Kategorien. Sofortige Freigaben bleiben separat.",
+  "delivery.combineHelp": "Sofortige Freigabeanfragen kommen einzeln.",
   "delivery.separate": "Separate Routine-E-Mails",
   "delivery.combined": "Verfügbare Inhalte zusammenfassen",
   "delivery.scopeLabel": "Umfang der Zusammenfassungen",
-  "delivery.scopeHelp":
-    "Wessen Arbeit die Zusammenfassungen zeigen: deine eigene, die eines Teams, das du prüfst, oder beides.",
   "delivery.scope.personal": "Meine Arbeit",
   "delivery.scope.team": "Gewähltes Team",
   "delivery.scope.combined": "Meine Arbeit und gewähltes Team",
@@ -12832,8 +12801,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Benachrichtigung wurde nicht als gelesen markiert",
   "notifications.unread": "Ungelesen",
   "notifications.byAgent": "Von einem Agenten",
-  "notifications.empty":
-    "Bisher ist nichts eingegangen. Was das Produkt dir mitteilt, erscheint hier.",
+  "notifications.empty": "Keine Benachrichtigungen",
   "notifications.title": "Zustellung nach Typ",
   "notifications.browser.label": "Browser-Benachrichtigungen",
   "notifications.browser.default":
@@ -12845,41 +12813,31 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.browser.unsupported":
     "Dieser Browser kann keine Benachrichtigungen zeigen. Eine fällige Erinnerung steht trotzdem oben auf deiner Home und in deiner Worklist.",
   "notifications.browser.allow": "Zulassen",
-  "reminder.notification.body":
-    "Deine Erinnerung ist fällig. Klicke, um die Aufgabe zu öffnen.",
+  "reminder.notification.body": "Jetzt fällig",
   "reminder.notification.untitled": "Erinnerung an eine Aufgabe",
-  "notifications.sub":
-    "Jede Benachrichtigung bleibt auch unter „Benachrichtigungen“ erhalten, egal was du hier wählst.",
   "notifications.saveFailedFor": "„{setting}“ wurde nicht gespeichert",
   "notifications.class.approval_pending.label":
     "Freigaben, die auf dich warten",
-  "notifications.class.approval_pending.help":
-    "Jemand braucht deine Entscheidung, damit seine Arbeit weitergehen kann.",
   "notifications.class.project_health.label": "Projektzustand von der KI",
   "notifications.class.project_health.help":
     "Die KI hat ein Projekt von dir als gefährdet, außer Plan oder wieder im Plan markiert, mit Grund und einer Möglichkeit, das rückgängig zu machen.",
-  "notifications.class.automation.label": "Ausgeführte Automatisierungen",
-  "notifications.class.automation.help":
-    "Eine Regel dieses Unternehmens wurde ausgelöst oder konnte nicht ausgelöst werden.",
-  "notifications.class.lead_sla.label": "Leads mit überschrittener Frist",
-  "notifications.class.lead_sla.help":
-    "Ein Lead, den niemand innerhalb der im Team vereinbarten Zeit beantwortet hat.",
+  "notifications.class.automation.label":
+    "Automatisierungen und Fehlermeldungen",
+  "notifications.class.lead_sla.label": "Erste Antwort an Lead überfällig",
   "notifications.class.capture.label": "E-Mail-Erfassung",
   "notifications.class.capture.help":
     "Probleme beim Lesen eines deiner Postfächer oder ein Rückstand, der sich nicht mehr bewegt.",
   "notifications.class.system.label": "Systembenachrichtigungen",
-  "notifications.class.system.help":
-    "Wartung, ein erreichtes Limit und alles andere, was die Installation dir mitteilen muss.",
   "notifications.class.coach.label": "Hinweise aus dem Team",
   "notifications.class.coach.help":
-    "Jemand aus deinem Team weist dich auf einen Deal, eine Antwort oder einen Rückstand von dir hin. Es gibt kein „Aus“, da diese Hinweise immer zugestellt werden.",
+    "Erinnerungen aus dem Team lassen sich nicht abschalten.",
   "notifications.delivery.off": "Aus",
   "notifications.delivery.in_app": "In der App",
   "notifications.delivery.email": "E-Mail",
   "notifications.delivery.digest": "Tägliche Zusammenfassung",
   "notifications.noMailTitle": "E-Mail ist nicht eingerichtet",
   "notifications.noMail":
-    "Diese Installation versendet keine Benachrichtigungen per E-Mail, daher erreichen E-Mail, tägliche Zusammenfassung und Zusammenfassungen per E-Mail kein Postfach. Jede Benachrichtigung erscheint weiter in der App.",
+    "Kein E-Mail-Versand. Benachrichtigungen erscheinen weiterhin in der App.",
   "notifications.noMailGuide": "E-Mail einrichten",
   "privacynotice.title": "Was wir über Sie gespeichert haben",
   "privacynotice.intro":
@@ -23292,8 +23250,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
   "deliveryReason.other":
     "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
-  "sched.retryNote":
-    "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
+  "sched.retryNote": "Behebe das Problem, bevor du den Versand neu planst.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
   "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
   "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",
@@ -23583,8 +23540,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Einige Kategorien können mehr Einträge haben, als diese Liste zeigt.",
   "worklist.completeness.unread_one": "{count} Quelle nicht geladen",
   "worklist.completeness.unread_other": "{count} Quellen nicht geladen",
-  "worklist.emptyPage":
-    "In diesem Abschnitt ist noch nichts. Beim Scrollen lädt mehr.",
+  "worklist.emptyPage": "Weiter nach unten scrollen",
   "worklist.clear": "Nichts wartet auf dich.",
   "worklist.clearFor": "Nichts wartet auf {name}.",
   "worklist.clearOfUrgent": "Keine dringende Arbeit.",
@@ -23605,8 +23561,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.pair.created": "Erstellt am {date}",
   "worklist.pair.dismissed": "Als keine Duplikate markiert.",
   "worklist.pair.related": "{count} verknüpft",
-  "worklist.pair.failed":
-    "Das Paar konnte nicht geklärt werden. Bitte versuche es erneut.",
+  "worklist.pair.failed": "Entscheidung nicht gespeichert.",
   "worklist.pair.refused":
     "Du kannst dieses Paar nicht klären. Dafür sind Bearbeitungsrechte für beide Datensätze nötig, die Admins und Vertriebsleitungen haben.",
   "worklist.pair.alreadySettled":
@@ -23649,7 +23604,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.why.now": "Warum jetzt",
   "worklist.why.consequence": "Wenn nichts passiert",
   "worklist.why.todo": "Was zu tun ist",
-  "worklist.why.writing": "Aufgabe und Nachrichten werden gelesen…",
+  "worklist.why.writing": "Details werden geladen …",
   "worklist.title.deal_at_risk": "Bei {name} tut sich nichts mehr",
   "worklist.title.deal_at_risk.close_overdue":
     "{name} ist über das Abschlussdatum",
@@ -23664,35 +23619,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.title.bounce": "Unzustellbar: {name}",
   "worklist.title.lead_response": "Neuen Lead {name} kontaktieren",
   "worklist.title.customer_waiting": "{name} wartet auf deine Antwort",
-  "worklist.todo.deal_at_risk.named":
-    "Öffne {name} und plane den nächsten Schritt.",
-  "worklist.todo.customer_waiting.named": "Antworte {name}.",
-  "worklist.todo.awaiting_reply.named": "Sende {name} eine Nachfrage.",
-  "worklist.todo.lead_response.named":
-    "Melde dich jetzt bei {name}, ein neuer Lead kühlt schnell ab.",
-  "worklist.todo.meeting.named":
-    "Öffne den Termin, um dich auf {name} vorzubereiten.",
-  "worklist.todo.meeting_follow_up.named": "Sende {name} ein Follow-up.",
-  "worklist.todo.relationship_decay.named":
-    "Melde dich bei {name}, oder lege es für einen Monat beiseite.",
-  "worklist.todo.conversation_claim.named":
-    "Erledige, was du {name} zugesagt hast, und markiere es dann als erledigt.",
   "worklist.todo.bounce.named":
-    "Prüfe die Adresse von {name} und sende die E-Mail dann erneut.",
-  "worklist.todo.undelivered.named":
-    "Öffne die E-Mail an {name}, um den Grund zu sehen, und sende sie dann erneut.",
-  "worklist.todo.automation_run.named":
-    "Öffne {name}, sieh nach, warum es angehalten hat, und behebe die Ursache.",
-  "worklist.todo.capture_health.named":
-    "Prüfe die Verbindung von {name}, damit seine E-Mails wieder erfasst werden.",
+    "Prüfe vor dem erneuten Versand die Adresse von {name}.",
   "worklist.todo.capture_health.backfill":
-    "Öffne das Postfach in den Einstellungen und setze den Import des Postfachverlaufs fort oder starte ihn neu.",
+    "Import in den Einstellungen fortsetzen oder neu starten.",
   "worklist.todo.capture_health.backfill.named":
-    "Öffne {name} in den Einstellungen und setze den Import des Postfachverlaufs fort oder starte ihn neu.",
-  "worklist.todo.capture_health.calendar":
-    "Prüfe die Verbindung des Kalenders, damit seine Termine wieder erfasst werden.",
-  "worklist.todo.capture_health.calendar.named":
-    "Prüfe die Verbindung von {name}, damit seine Termine wieder erfasst werden.",
+    "Import für {name} in den Einstellungen fortsetzen oder neu starten.",
   "worklist.happened.customer_waiting":
     "{name} hat am {when} geschrieben, und noch niemand hat geantwortet.",
   "worklist.happened.customer_waiting.bare":
@@ -23737,6 +23669,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Import des Postfachverlaufs für {name} ist am {when} fehlgeschlagen.",
   "worklist.happened.capture_health.backfill.bare":
     "Ein Import des Postfachverlaufs ist am {when} fehlgeschlagen.",
+  "worklist.happened.capture_health.backfill.undated":
+    "Der Import des Postfachverlaufs von {name} ist fehlgeschlagen.",
+  "worklist.happened.capture_health.backfill.undated.bare":
+    "Ein Import des Postfachverlaufs ist fehlgeschlagen.",
   "worklist.happened.capture_health.silent":
     "Das Postfach {name} hat seit dem {when} keine E-Mails erfasst.",
   "worklist.happened.capture_health.silent.bare":
@@ -23787,166 +23723,67 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Letzter Kontakt an {name}: keiner, den du öffnen kannst.",
   "worklist.happened.neverFrom": "Letzter Kontakt von {name}: nie.",
   "worklist.happened.neverTo": "Letzter Kontakt an {name}: nie.",
-  "worklist.consequence.buyer_waits":
-    "Die Antwort lässt weiter auf sich warten.",
-  "worklist.consequence.buyer_waits.named":
-    "{name} wartet weiter auf eine Antwort.",
-  "worklist.consequence.promise_breaks": "Eine Zusage von dir wird gebrochen.",
-  "worklist.consequence.promise_breaks.named":
-    "Eine Zusage von dir an {name} wird gebrochen.",
-  "worklist.consequence.deal_drifts": "Der Deal stagniert weiter.",
-  "worklist.consequence.deal_drifts.named": "{name} stagniert weiter.",
-  "worklist.consequence.deal_slips_past_close":
-    "Der Deal rutscht über sein erwartetes Abschlussdatum.",
-  "worklist.consequence.deal_slips_past_close.named":
-    "{name} rutscht über das erwartete Abschlussdatum.",
-  "worklist.consequence.meeting_unprepared":
-    "Du gehst unvorbereitet in den Termin.",
-  "worklist.consequence.work_blocked":
-    "Arbeit, die an dieser Entscheidung hängt, bleibt blockiert.",
-  "worklist.consequence.customer_never_received": "Die Nachricht kommt nie an.",
-  "worklist.consequence.customer_never_received.named":
-    "{name} bekommt die Nachricht nie.",
-  "worklist.consequence.you_believe_it_happened":
-    "Der Schritt sieht erledigt aus, ist aber nicht passiert.",
-  "worklist.consequence.legal_deadline_missed":
-    "Die gesetzliche Frist läuft ohne Antwort ab.",
-  "worklist.consequence.mailbox_blind":
-    "E-Mails aus diesem Postfach kommen nicht in Margince an.",
-  "worklist.consequence.data_drifts":
-    "Die Datensätze laufen weiter auseinander.",
-  "worklist.todo.deal_at_risk":
-    "Öffne den Deal und plane den nächsten Schritt.",
-  "worklist.todo.customer_waiting": "Beantworte die Nachricht.",
-  "worklist.todo.awaiting_reply": "Sende eine Nachfrage.",
-  "worklist.todo.lead_response":
-    "Melde dich jetzt, ein neuer Lead kühlt schnell ab.",
-  "worklist.todo.meeting": "Öffne den Termin, um dich vorzubereiten.",
-  "worklist.todo.meeting_outcome":
-    "Wie lief es? Wähle Hat stattgefunden, Nicht erschienen, Abgesagt oder Verschoben.",
-  "worklist.todo.meeting_follow_up": "Sende den Teilnehmenden ein Follow-up.",
-  "worklist.todo.relationship_decay":
-    "Melde dich, oder lege es für einen Monat beiseite.",
-  "worklist.todo.conversation_claim":
-    "Erledige es und markiere es dann als erledigt.",
-  "worklist.todo.bounce": "Prüfe die Adresse und sende die E-Mail dann erneut.",
-  "worklist.todo.undelivered":
-    "Öffne die E-Mail, um den Grund zu sehen, und sende sie dann erneut.",
-  "worklist.todo.automation_run":
-    "Öffne den Lauf, sieh nach, warum er angehalten hat, und behebe die Ursache.",
-  "worklist.todo.capture_health":
-    "Prüfe die Verbindung des Postfachs, damit seine E-Mails wieder erfasst werden.",
-  "worklist.todo.ai_work_health":
-    "Prüfe ihren KI-Anbieter in den Einstellungen.",
-  "worklist.todo.failed_approval":
-    "Prüfe, was passiert ist, und nimm es dann zur Kenntnis.",
-  "worklist.todo.deal_suggestion":
-    "Erstelle den Deal oder verwirf den Vorschlag.",
-  "worklist.todo.tag_suggestion":
-    "Wende das Tag an, oder verwirf den Vorschlag.",
-  "worklist.todo.domain_question":
-    "Bestätige ein Unternehmen, wähle eines, oder erfasse keine E-Mails von dieser Domain mehr.",
-  "worklist.ask.approval":
-    "Ein Agent hat eine Änderung vorgeschlagen und wartet auf eine Entscheidung. Gib sie frei oder lehne sie ab.",
-  "worklist.ask.dedupe_candidate":
-    "Diese beiden Datensätze sehen nach demselben aus. Führe sie zusammen oder behalte beide.",
-  "worklist.ask.deal_suggestion":
-    "Ein Gespräch sieht nach einem neuen Deal aus. Erstelle den Deal oder verwirf den Vorschlag.",
-  "worklist.ask.tag_suggestion":
-    "Für diesen Datensatz wurde ein Tag vorgeschlagen. Übernimm ihn oder verwirf den Vorschlag.",
-  "worklist.ask.task":
-    "Diese Aufgabe ist offen. Erledige sie und markiere sie als erledigt, oder verschiebe sie auf einen anderen Tag.",
+  "worklist.consequence.legal_deadline_missed": "Gesetzliche Frist gefährdet",
+  "worklist.todo.bounce": "Prüfe vor dem erneuten Versand die Adresse.",
+  "worklist.todo.ai_work_health": "KI-Anbieter in den Einstellungen prüfen.",
+  "worklist.ask.approval": "Vorschlag des Agenten zur Freigabe",
+  "worklist.ask.dedupe_candidate": "Mögliches Duplikat",
+  "worklist.ask.deal_suggestion": "Möglicher neuer Deal",
+  "worklist.ask.tag_suggestion": "Tag-Vorschlag",
   "worklist.ask.task_unchecked":
-    "Margince kann nicht prüfen, ob dies beantwortet wurde: Der Text der Mail lässt sich nicht mehr lesen. Markiere die Aufgabe als erledigt, sobald sie es ist.",
+    "E-Mail nicht verfügbar. Prüfe, ob du schon geantwortet hast.",
   "worklist.ask.task_unchecked_reply": "Zuletzt gesendete Antwort: {date}",
-  "worklist.ask.brief_item":
-    "Margince hat diesen Deal heute zur Prüfung ausgewählt. Sieh ihn dir an und plane den nächsten Schritt.",
   "worklist.ask.brief.closing_soon":
-    "Dieser Deal soll in den nächsten 2 Wochen abgeschlossen werden. Prüfe ihn und sorge dafür, dass der nächste Schritt geplant ist.",
-  "worklist.ask.brief.no_next_step":
-    "Für diesen Deal ist kein nächster Schritt erfasst. Prüfe ihn und vereinbare den nächsten Schritt.",
-  "worklist.ask.brief.no_champion":
-    "Beim Kunden setzt sich niemand aktiv für diesen Deal ein. Prüfe ihn und finde jemanden, der es tut.",
-  "worklist.ask.brief.signal.closing_soon":
-    "Das Abschlussdatum dieses Deals rückt näher. Prüfe ihn und sorge dafür, dass der nächste Schritt geplant ist.",
-  "worklist.ask.brief.signal.stalled":
-    "Bei diesem Deal ist es still geworden, er könnte sich verzögern. Prüfe ihn und plane den nächsten Schritt.",
-  "worklist.ask.brief.signal.opportunity":
-    "Dieser Deal lohnt sich jetzt. Prüfe ihn und plane den nächsten Schritt.",
-  "worklist.ask.brief.signal.moved":
-    "Bei diesem Deal gibt es neue Aktivität. Sieh dir an, was passiert ist.",
-  "worklist.ask.conversation_claim":
-    "Du hast das in einem Gespräch zugesagt. Erledige es und markiere es dann als erledigt.",
-  "worklist.ask.invitation":
-    "Das ist eine Kalendereinladung. Sage zu, mit Vorbehalt zu oder ab, und die organisierende Person erhält deine Antwort.",
+    "Abschluss in den nächsten zwei Wochen erwartet",
+  "worklist.ask.brief.no_next_step": "Kein nächster Schritt geplant",
+  "worklist.ask.brief.no_champion": "Noch kein Fürsprecher auf Kundenseite",
+  "worklist.ask.brief.signal.stalled": "Deal stockt",
+  "worklist.ask.invitation": "Wer dich eingeladen hat, erhält deine Antwort.",
   "worklist.ask.changedInvitation":
-    "Die organisierende Person hat diesen Termin geändert. Prüfe die Änderung, dann sage zu, mit Vorbehalt zu oder ab.",
-  "worklist.ask.meeting.updated":
-    "Die organisierende Person hat diesen Termin geändert. Prüfe die Änderung, dann markiere ihn als erledigt.",
-  "worklist.ask.meeting.canceled":
-    "Die organisierende Person hat diesen Termin abgesagt. Es gibt nichts zu beantworten. Markiere ihn als erledigt, sobald du es gesehen hast.",
+    "Termin geändert. Antworte auf die Einladung.",
+  "worklist.ask.meeting.updated": "Termin geändert",
+  "worklist.ask.meeting.canceled": "Termin abgesagt",
   "worklist.ask.meeting.proposed":
-    "Ein Gast schlägt eine andere Zeit vor. Verschiebe den Termin in deinem Kalender, wenn sie passt, dann markiere dies als erledigt.",
+    "Neuer Termin vorgeschlagen. Wenn der Vorschlag passt, ändere den Termin im Kalender.",
   "worklist.ask.meeting.answered":
-    "Ein Gast hat auf deine Einladung geantwortet. Markiere es als erledigt, sobald du es gesehen hast.",
+    "Ein Gast hat auf die Einladung geantwortet.",
   "worklist.ask.changedInvitationNamed":
-    "{name} hat diesen Termin geändert. Prüfe die Änderung, dann sage zu, mit Vorbehalt zu oder ab.",
-  "worklist.ask.meetingNamed.updated":
-    "{name} hat diesen Termin geändert. Prüfe die Änderung, dann markiere ihn als erledigt.",
-  "worklist.ask.meetingNamed.canceled":
-    "{name} hat diesen Termin abgesagt. Es gibt nichts zu beantworten. Markiere ihn als erledigt, sobald du es gesehen hast.",
+    "{name} hat den Termin geändert. Antworte auf die Einladung.",
+  "worklist.ask.meetingNamed.updated": "{name} hat den Termin geändert.",
+  "worklist.ask.meetingNamed.canceled": "{name} hat den Termin abgesagt.",
   "worklist.ask.meetingNamed.proposed":
-    "{name} schlägt eine andere Zeit vor. Verschiebe den Termin in deinem Kalender, wenn sie passt, dann markiere dies als erledigt.",
+    "{name} schlägt einen anderen Termin vor. Wenn der Vorschlag passt, ändere den Termin im Kalender.",
   "worklist.ask.meetingNamed.answered":
-    "{name} hat auf deine Einladung geantwortet. Markiere es als erledigt, sobald du es gesehen hast.",
-  "worklist.ask.customer_waiting":
-    "Ein Kunde hat geschrieben, und noch niemand hat geantwortet. Beantworte die Nachricht.",
-  "worklist.ask.lead_response":
-    "Dieser Lead wartet auf eine erste Antwort. Melde dich jetzt, ein neuer Lead kühlt schnell ab.",
-  "worklist.ask.deal_at_risk":
-    "Dieser Deal zeigt Anzeichen, dass er abrutscht. Öffne ihn und plane den nächsten Schritt.",
-  "worklist.ask.meeting":
-    "Dieser Termin steht bevor. Öffne ihn, um dich vorzubereiten.",
-  "worklist.ask.relationship_decay":
-    "Mit diesem Kontakt gab es länger keinen Austausch. Melde dich oder stelle ihn für einen Monat zurück.",
-  "worklist.ask.failed_approval":
-    "Eine Aktion, die du freigegeben hast, wurde nicht ausgeführt. Prüfe, was passiert ist, und bestätige es dann.",
-  "worklist.ask.dsr":
-    "Eine Datenschutzanfrage hat eine gesetzliche Frist. Öffne sie und beantworte sie rechtzeitig.",
+    "{name} hat auf die Einladung geantwortet.",
+  "worklist.ask.customer_waiting": "Kunde wartet auf Antwort",
+  "worklist.ask.lead_response": "Lead wartet auf erste Antwort",
+  "worklist.ask.deal_at_risk": "Deal gefährdet",
+  "worklist.ask.relationship_decay": "Schon länger kein Kontakt",
+  "worklist.ask.failed_approval": "Freigegebene Aktion nicht ausgeführt",
+  "worklist.ask.dsr": "Innerhalb der gesetzlichen Frist antworten.",
   "worklist.ask.notice_case":
     "Diesem Kontakt steht ein Datenschutzhinweis zu. Sende ihn, fordere eine Bestätigung der Daten an oder beende die Pflicht.",
   "worklist.ask.booking_health":
-    "Deine Buchungsseite ist pausiert, Gäste können nicht buchen. Öffne die Buchungseinstellungen und verbinde einen Kalender, in den Margince Termine eintragen darf.",
+    "Buchungen pausiert. Verbinde einen Kalender, in dem du Termine erstellen kannst.",
   "worklist.ask.capture_health.calendar":
-    "Ein Kalender erfasst keine Termine mehr. Verbinde ihn neu, damit seine Termine wieder erfasst werden.",
+    "Verbinde deinen Kalender erneut, um Termine abzugleichen.",
   "worklist.ask.capture_health":
-    "Ein Postfach erfasst keine E-Mails mehr. Verbinde es neu, damit seine E-Mails wieder erfasst werden.",
+    "Verbinde dein Postfach erneut, damit E-Mails wieder erfasst werden.",
   "worklist.ask.domain_question":
     "Margince konnte nicht erkennen, für welches Unternehmen dieser Kontakt arbeitet. Bestätige ein Unternehmen, wähle eines oder stoppe die Erfassung der Domain.",
   "worklist.ask.ai_work_health":
     "Eine KI-Aufgabe schlägt wiederholt fehl. Prüfe ihren KI-Anbieter in den Einstellungen.",
-  "worklist.ask.bounce":
-    "Eine E-Mail konnte nicht zugestellt werden. Prüfe die Adresse und sende sie dann erneut.",
-  "worklist.ask.undelivered":
-    "Eine E-Mail wurde nicht gesendet. Öffne sie, um den Grund zu sehen, und sende sie dann erneut.",
-  "worklist.ask.automation_run":
-    "Eine Automatisierung ist fehlgeschlagen. Prüfe die Ursache und führe sie dann erneut aus.",
-  "worklist.ask.notice":
-    "Etwas hat sich geändert, das du wissen solltest. Lies es und bestätige es dann.",
-  "worklist.ask.introduction_request":
-    "Ein Teammitglied bittet dich, es einem Kontakt vorzustellen. Nimm die Anfrage an oder lehne sie ab.",
+  "worklist.ask.bounce": "E-Mail unzustellbar",
+  "worklist.ask.undelivered": "E-Mail nicht gesendet",
+  "worklist.ask.automation_run": "Automatisierung fehlgeschlagen",
+  "worklist.ask.introduction_request": "Vorstellung gewünscht",
   "worklist.ask.meeting_outcome":
     "Dieser Termin ist vorbei, und nichts hält fest, wie er gelaufen ist. Halte das Ergebnis fest. Fand er nicht statt, wähle „Hat nicht stattgefunden“ oder sage ihn über die Kalendereinladung ab.",
   "worklist.ask.meeting_outcome.read_only":
-    "Wer den Termin organisiert hat, hält fest, wie er gelaufen ist. Du kannst ihn nicht ändern. Erinnere bei Bedarf daran und markiere diese Erinnerung dann als erledigt.",
-  "worklist.ask.weekly_commitment":
-    "Du hast das für diese Woche geplant. Erledige es oder verschiebe es in deinem Wochenplan.",
-  "worklist.ask.awaiting_reply":
-    "Du hast zuletzt geschrieben, und niemand hat geantwortet. Sende eine Nachfrage.",
+    "Nur die organisierende Person kann das Ergebnis eintragen.",
+  "worklist.ask.awaiting_reply": "Letzte Nachricht noch unbeantwortet",
   "worklist.ask.meeting_follow_up":
-    "Nach diesem Termin wurde nichts gesendet. Sende den Teilnehmenden ein Follow-up.",
-  "worklist.ask.batch":
-    "Hier sind mehrere ähnliche Routineentscheidungen gebündelt. Prüfe sie gemeinsam.",
+    "Seit dem Termin keine Nachricht verschickt",
   "worklist.band.now": "Jetzt",
   "worklist.dueGroup.tomorrow": "Morgen fällig",
   "worklist.dueGroup.this_week": "Diese Woche fällig",
@@ -23981,10 +23818,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.disposition.undo": "Rückgängig",
   "worklist.disposition.undoFailed":
     "Die Aktion konnte nicht rückgängig gemacht werden. Die Nachricht bleibt von deiner Liste entfernt.",
-  "worklist.disposition.failed":
-    "Der Eintrag konnte nicht entfernt werden. Bitte versuche es erneut.",
-  "worklist.disposition.gone":
-    "Dieser Eintrag steht nicht mehr auf deiner Liste. Die Liste ist jetzt aktuell.",
+  "worklist.disposition.failed": "Eintrag konnte nicht entfernt werden.",
+  "worklist.disposition.gone": "Nicht mehr auf deiner Liste",
   "worklist.scope.label": "Wessen Arbeit",
   "worklist.scope.mine": "Meine",
   "worklist.sourceUnavailable":
@@ -23992,12 +23827,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.scope.unassigned": "Nicht zugewiesen",
   "worklist.scope.team": "Team",
   "worklist.scope.all": "Alle",
-  "worklist.scope.unassignedHint":
-    "Offene Arbeit, die du sehen kannst und für die niemand zuständig ist.",
   "worklist.take.action": "Übernehmen",
   "worklist.take.done": "Dir zugewiesen",
-  "worklist.take.failed":
-    "Die Aufgabe konnte dir nicht zugewiesen werden. Bitte versuche es erneut.",
+  "worklist.take.failed": "Aufgabe konnte nicht übernommen werden.",
   "worklist.owner.shared": "Gemeinsam zuständig: {names}",
   "worklist.owner.left":
     "{name} ist ausgeschieden. Dieser Eintrag braucht ein neues verantwortliches Teammitglied.",
@@ -24025,7 +23857,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Übernahme fehlgeschlagen. Der Datensatz bleibt beim bisherigen Teammitglied.",
   "worklist.manager.reassigned": "Neu zugewiesen",
   "worklist.manager.reassignFailed":
-    "Der Eintrag konnte nicht neu zugewiesen werden. Bitte versuche es erneut.",
+    "Zuständigkeit konnte nicht geändert werden.",
   "worklist.manager.coach": "Notiz hinzufügen",
   "worklist.manager.coachTitle": "Notiz für {name}",
   "worklist.manager.coachTitleUnnamed": "Notiz",
@@ -24034,8 +23866,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.manager.coachAbout": "Thema",
   "worklist.manager.coachConfirm": "Notiz hinzufügen",
   "worklist.manager.coached": "Notiz zur Worklist hinzugefügt",
-  "worklist.manager.coachFailed":
-    "Die Notiz konnte nicht hinzugefügt werden. Bitte versuche es erneut.",
+  "worklist.manager.coachFailed": "Notiz nicht gespeichert.",
   "worklist.manager.coachRefused":
     "Du kannst für {name} keine Notiz hinzufügen.",
   "worklist.manager.note": "Notiz (optional)",
@@ -24044,8 +23875,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.manager.kind.review_backlog": "Offene Prüfungen",
   "worklist.manager.kind.general": "Sonstiges",
   "worklist.manager.coachDeal": "Deal",
-  "worklist.manager.coachNoDeal":
-    "In ihrem Tag steht kein Deal, den du nennen kannst.",
+  "worklist.manager.coachNoDeal": "Heute keine Deals",
   "worklist.board.title": "Teamarbeit mit Handlungsbedarf",
   "worklist.gap.rankedOn": "Gereiht am {date}.",
   "worklist.gap.masked_one":
@@ -24065,7 +23895,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.gap.reason.single_contact": "Nur ein Kontakt eingebunden",
   "worklist.gap.reason.stuck": "Steckt in seiner Phase fest",
   "worklist.gap.empty":
-    "Noch kein Team hat eine gereihte Liste. Margince reiht die Deals jedes erfassten Teams einmal am Tag.",
+    "Noch keine Rangliste. Die Liste wird täglich aktualisiert.",
   "worklist.gap.behind":
     "Das Team liegt hinter seinem Quartalsziel. Bearbeite diese Deals zuerst.",
   "worklist.gap.onTarget":
@@ -24525,7 +24355,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.promiseKept": "Erledigt",
   "worklist.verb.promiseSettled": "Als eingehalten markiert",
   "worklist.verb.promiseSettleFailed":
-    "Die Zusage konnte nicht als eingehalten markiert werden. Bitte versuche es erneut.",
+    "Zusage konnte nicht als eingehalten markiert werden.",
   "worklist.verb.meetingSkipNextStep": "Nächsten Schritt überspringen",
   "worklist.verb.meetingNotes": "Notizen",
   "worklist.verb.meetingEditNotes": "Notizen bearbeiten",
@@ -24561,8 +24391,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.meetingNoShow": "Nicht erschienen",
   "worklist.verb.meetingCanceled": "Abgesagt",
   "worklist.verb.meetingOutcomeRecorded": "Terminergebnis erfasst",
-  "worklist.verb.meetingOutcomeFailed":
-    "Das Ergebnis konnte nicht erfasst werden. Bitte versuche es erneut.",
+  "worklist.verb.meetingOutcomeFailed": "Ergebnis nicht gespeichert.",
   "worklist.verb.meetingDayMissing":
     "Dieses Datum gibt es in der Zeitzone des Unternehmens nicht. Wähle ein anderes Datum.",
   "worklist.verb.meetingAddNotesFor": "Notizen hinzufügen: {subject}",
@@ -24581,13 +24410,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Titel und Datum folgen der Kalendereinladung. Notizen bleiben in Margince.",
   "worklist.verb.retry": "Erneut ausf\u00fchren",
   "worklist.verb.retryStarted": "Regel wird erneut ausgeführt…",
-  "worklist.verb.retryFailed":
-    "Die Regel konnte nicht erneut ausgeführt werden. Bitte versuche es erneut.",
+  "worklist.verb.retryFailed": "Regel ließ sich nicht erneut ausführen.",
   "worklist.verb.keep": "Unternehmen erstellen",
   "worklist.verb.discard": "In deinen Postfächern nicht mehr erfassen",
   "worklist.verb.domainKept": "Unternehmen aus Domain erstellt",
-  "worklist.verb.domainKeepFailed":
-    "Das Unternehmen konnte nicht erstellt werden. Bitte versuche es erneut.",
+  "worklist.verb.domainKeepFailed": "Unternehmen konnte nicht erstellt werden.",
   "worklist.verb.keepAsVendor": "Als Anbieter behalten",
   "worklist.verb.domainKeptAsVendor":
     "Als Anbieter behalten. Kein Unternehmen erstellt",
@@ -24596,9 +24423,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.domainDiscarded":
     "Deine E-Mails von dieser Domain werden nicht mehr erfasst.",
   "worklist.verb.domainDiscardFailed":
-    "Die Domain konnte nicht ausgeschlossen werden. Bitte versuche es erneut.",
+    "Domain konnte nicht ausgeschlossen werden.",
   "worklist.verb.retryRefusedNotFailed":
-    "Nichts erneut auszuführen. Dieser Lauf wurde absichtlich gestoppt, nicht durch einen Fehler.",
+    "Bewusst gestoppt. Kein erneuter Start möglich.",
   "worklist.verb.retryRefusedRepeats":
     "Diese Regel darf nicht zweimal ausgeführt werden, da ein erneuter Lauf ihre Aktionen wiederholen könnte.",
   "worklist.verb.retryRefusedPassportRevoked":
@@ -24606,7 +24433,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.retryRefusedEventGone":
     "Dieser Lauf kann nicht erneut ausgeführt werden, da das auslösende Ereignis nicht mehr existiert. Zeitgesteuerte Regeln prüfen automatisch erneut.",
   "worklist.verb.acknowledgeFailed":
-    "Der Eintrag konnte nicht als gesehen markiert werden. Bitte versuche es erneut.",
+    "Eintrag konnte nicht als gesehen markiert werden.",
   "worklist.verb.sendAgain": "Erneut senden",
   "worklist.verb.sendAgainAddress": "Korrigierte Adresse",
   "worklist.verb.sendAgainHint":
@@ -24617,7 +24444,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.approvalRetryFailed":
     "Die genehmigte Änderung konnte erneut nicht ausgeführt werden. Bitte versuche es später erneut oder nimm sie zur Kenntnis.",
   "worklist.verb.completeFailed":
-    "Die Aufgabe konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
+    "Aufgabe konnte nicht als erledigt markiert werden.",
   "worklist.verb.completeStale":
     "Die Aufgabe wurde hier nicht abgeschlossen, da sie sich seit dem Öffnen geändert hat. Die Liste wurde aktualisiert.",
   "worklist.verb.pin": "Anheften",
@@ -24626,24 +24453,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.unpinHint":
     "Setzt den Eintrag zurück an seinen Rangplatz in deiner Worklist.",
   "worklist.verb.unpin": "Nicht mehr anheften",
-  "worklist.verb.pinFailed":
-    "Der Eintrag konnte nicht angeheftet werden. Bitte versuche es erneut.",
-  "worklist.verb.unpinFailed":
-    "Der Eintrag ist weiterhin angeheftet. Bitte versuche es erneut.",
+  "worklist.verb.pinFailed": "Eintrag konnte nicht angeheftet werden.",
+  "worklist.verb.unpinFailed": "Eintrag ist weiterhin angeheftet.",
   "worklist.verb.completed": "Aufgabe erledigt",
   "worklist.verb.dismiss": "Nicht jetzt",
   "worklist.verb.dismissed": "Für einen Monat zurückgestellt",
   "worklist.verb.dismissUndo": "Rückgängig",
-  "worklist.verb.dismissFailed":
-    "Der Kontakt konnte nicht zurückgestellt werden. Bitte versuche es erneut.",
+  "worklist.verb.dismissFailed": "Kontakt konnte nicht zurückgestellt werden.",
   "worklist.verb.dismissUndoFailed":
-    "Der Kontakt konnte nicht wiederhergestellt werden. Bitte versuche es erneut.",
+    "Kontakt konnte nicht wieder eingeblendet werden.",
   "worklist.verb.stopFollowing": "Nicht mehr verfolgen",
   "worklist.verb.stopped": "Kontakt wird nicht mehr verfolgt",
   "worklist.verb.dismissAll": "Alle angezeigten zurückstellen",
   "worklist.verb.dismissedAll": "Kontakte für einen Monat zurückgestellt",
   "worklist.verb.dismissAllFailed":
-    "Die Kontakte konnten nicht zurückgestellt werden. Bitte versuche es erneut.",
+    "Kontakte konnten nicht zurückgestellt werden.",
   "contact.follow.stopped": "Du verfolgst diesen Kontakt nicht mehr.",
   "contact.follow.setAside":
     "Du hast diesen Kontakt bis {date} zurückgestellt.",
@@ -24659,7 +24483,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Prüfung hat nicht festgehalten, welches Anzeichen gefunden wurde.",
   "worklist.verb.completeUndo": "Rückgängig",
   "worklist.verb.completeUndoFailed":
-    "Die Aufgabe konnte nicht wieder geöffnet werden. Bitte versuche es erneut.",
+    "Aufgabe konnte nicht wieder geöffnet werden.",
   "worklist.source.failed": "Quelle nicht geladen: {source}",
   "worklist.source.withheld": "Quelle für dich nicht verfügbar: {source}",
   "worklist.untitled.generic": "Eintrag braucht Aufmerksamkeit",

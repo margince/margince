@@ -203,6 +203,21 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
     expect(said).toContain("2 commitments carried over.");
   });
 
+  it("draws no sentence line for a week nobody counted or narrated", () => {
+    const { container } = rtlRender(
+      <LocaleProvider initial="en">
+        <BriefGlance
+          view="weekly"
+          firstName="Ada"
+          now={new Date(2026, 6, 5, 9, 0, 0)}
+          day={readingsDay({})}
+          week={undefined}
+        />
+      </LocaleProvider>,
+    );
+    expect(container.querySelector(".glance-sentence")).toBeNull();
+  });
+
   // The two views compose from different reads. Over the weekly the morning's
   // sentence would be describing today under a heading about a closed week.
   it("does not put the morning's sentence under the weekly's heading", () => {

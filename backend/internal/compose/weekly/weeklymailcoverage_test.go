@@ -62,7 +62,7 @@ func TestAWeekBeforeEverySourceSaysSoAndPrintsNoZero(t *testing.T) {
 	body := MailBody(coveredFixture(everyFamilyNotRecorded(firstRecord)), "", english)
 
 	for _, want := range []string{
-		"This week falls before the first records, so it has no figures to report.",
+		"No records this far back",
 		"Not recorded · Recorded from 15 Jun 2026",
 	} {
 		if !strings.Contains(body, want) {
@@ -123,7 +123,7 @@ func TestTheCoverageWordsAreTheInstallationsLanguage(t *testing.T) {
 	body := MailBody(coveredFixture(everyFamilyNotRecorded(firstRecord)), "", mailcopy.For(string(mailcopy.German)))
 
 	for _, want := range []string{
-		"Für diese Woche gibt es keine Zahlen, da sie vor den ersten Datensätzen liegt.",
+		"Für diese Woche gibt es keine Daten.",
 		"Nicht erfasst · Erfasst ab 15.06.2026",
 	} {
 		if !strings.Contains(body, want) {

@@ -49,6 +49,7 @@ import { noticeDetail, sharedResponsibility } from "./worklist.reader";
 import { PromiseRecipients } from "./worklist.recipients";
 import {
   aboutRecord,
+  askDrawn,
   cardTold,
   RowAsk,
   type RowReason,
@@ -230,8 +231,10 @@ export function WorklistRow({
   // line takes `due_today` the same way when it is drawn: the moment names the
   // hour a rep is racing, and "due today" underneath it is that clock said
   // again in a coarser register.
-  // A card's ask already states its leading reason as a sentence.
-  const asked = askedReason(item, framed);
+  const askLine = useAskLine(item, framed);
+  // A card's ask states its leading reason, once the card has drawn that ask
+  // and not an event or an assessment in its place.
+  const asked = askedReason(item, askDrawn(framed, askLine, reason));
   // A row the reader may only read says so first: it is why no verb is drawn.
   const reasons = phrasedReasons(item, when !== null)
     .filter((reason) => reason.kind !== asked)
@@ -240,8 +243,7 @@ export function WorklistRow({
       const text = reasonText(reason, t, locale, zone, partyName(item));
       return text === null ? [] : [{ text, readOnly: saysReadOnly(reason) }];
     });
-  const askLine = useAskLine(item, framed);
-  const said = saidReason(reasons, cardTold(framed, reason, askLine), [
+  const said = saidReason(reasons, cardTold(framed, reason, askLine.text), [
     detail,
     item.verdict?.line,
   ]);
@@ -366,7 +368,12 @@ export function WorklistRow({
           )}
           <BusinessReplyLine item={item} href={href} density={density} />
           <PromiseEmailLine item={item} onOpen={onOpenEmail} short={framed} />
-          <RowAsk item={item} framed={framed} line={askLine} reason={reason} />
+          <RowAsk
+            item={item}
+            framed={framed}
+            line={askLine.text}
+            reason={reason}
+          />
           <PreparationNote item={item} />
           {responsibility && <p className="t-caption">{responsibility}</p>}
           <DepartedOwnerCaption owner={item.owner} />

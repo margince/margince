@@ -212,7 +212,7 @@ connected only to read mail, without permission to send. Reconnect it and allow
 sending. A mailbox you connected before Margince could send cannot be changed in
 place. The **Reconnect your mailbox** link opens Settings → Connections.
 
-**No mailbox connected.** The composer says "No mailbox is connected" above the fields. **Connect a mailbox** opens Settings → Connections. Until you connect one, Send is refused with the same line.
+**No mailbox connected.** The composer says "Connect a mailbox to send email." above the fields. **Connect a mailbox** opens Settings → Connections. Until you connect one, Send is refused with the same line.
 
 **Company footer.** Business mail carries the company name, address and privacy contact. When one is missing, the bar says so. An admin fills them in once under **Settings → Company**, and every later email carries the footer.
 

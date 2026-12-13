@@ -174,13 +174,11 @@ export function BookingReview({
               )}
             </Field>
             {!draft.video && (
-              <Field
-                label={t("scheduling.location")}
-                hint={t("scheduling.locationHelp")}
-              >
+              <Field label={t("scheduling.location")}>
                 {(control) => (
                   <TextInput
                     {...control}
+                    placeholder={t("scheduling.locationExample")}
                     value={draft.location}
                     onChange={(e) => onEdit({ location: e.target.value })}
                   />

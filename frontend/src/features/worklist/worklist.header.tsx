@@ -192,7 +192,6 @@ export function WorklistHeader({
       <div className="worklist-drawerhead" ref={head}>
         <DrawerViewTabs {...props} {...handlers} />
         <DrawerTypeBar {...props} {...handlers} />
-        <UnassignedHint scope={scope} owner={owner} />
         <CutCaptions
           filter={filter}
           onFilter={onFilter}
@@ -257,7 +256,6 @@ export function WorklistHeader({
             over the pills below it rather than as a dial on the day above. */}
         {dials}
       </div>
-      <UnassignedHint scope={scope} owner={owner} />
       {/* The cuts, and the sentence about what they left out, as one block: the
           caption qualifies the pills, so it sits a step under them rather than
           at the header's own interval, where it read as a third control in the
@@ -289,21 +287,6 @@ export function WorklistHeader({
         />
       </div>
     </div>
-  );
-}
-
-// Work nobody owns yet is a pile to take from, which the bare scope name does
-// not say.
-function UnassignedHint({
-  scope,
-  owner,
-}: Readonly<{ scope: WorklistScope; owner: string }>) {
-  const t = useT();
-  if (scope !== "unassigned" || owner !== "") return null;
-  return (
-    <p className="worklist-completeness">
-      {t("worklist.scope.unassignedHint")}
-    </p>
   );
 }
 

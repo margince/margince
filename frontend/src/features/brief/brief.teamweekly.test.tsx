@@ -210,6 +210,14 @@ describe("the team week's states", () => {
     expect(screen.queryByText(en["teamweekly.agenda.title"])).toBeNull();
   });
 
+  it("says a measured week has no agenda items, with no copy action", async () => {
+    stubWeekly("teams_led", [NORD], () => jsonResponse(review({ agenda: [] })));
+    render(<BriefScreen />);
+
+    expect(await screen.findByText(en["teamweekly.agenda.empty"])).toBeTruthy();
+    expect(screen.queryByText(en["teamweekly.agenda.copy"])).toBeNull();
+  });
+
   it("names the members whose week could not be read", async () => {
     stubWeekly("teams_led", [NORD], () =>
       jsonResponse(review({ reps_unread: 1 })),

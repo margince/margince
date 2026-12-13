@@ -195,7 +195,7 @@ export const NothingEverRaisedPhone: Story = {
     // browser: layout, the empty sentence stands on the heading's inset with no box
     await openIt(context);
     const body = within(document.body);
-    const empty = await body.findByText(/Nothing has come in yet/);
+    const empty = await body.findByText(englishCopy["notifications.empty"]);
     const heading = body.getByRole("heading", {
       name: englishCopy["notifications.bell"],
     });
