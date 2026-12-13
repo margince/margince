@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { DEAL_STATES } from "../../lib/homedealrow";
 import type {
   HomeDealRow,
   HomeDealState,
@@ -8,14 +9,7 @@ import type {
   HomeSectionState,
 } from "../../lib/homedeals";
 
-/** The five states, in the order Home lists and filters them. */
-export const DEAL_STATES = [
-  "act_now",
-  "suggested",
-  "review",
-  "scheduled",
-  "waiting",
-] as const satisfies readonly HomeDealState[];
+export { DEAL_STATES };
 
 /** Act now, Suggested and Review are full rows with a button. */
 export function isFullRow(state: HomeDealState): boolean {

@@ -398,3 +398,18 @@ export const homeDoneTruncated: HomeDone = {
   truncated: true,
   deals: [doneDeal("d1", "Pilot rollout"), doneDeal("d2", "Lens supply")],
 };
+
+/**
+ * The batched read behind the pipeline board's cards: one row for each deal asked
+ * for. The first is Act now, the rest Waiting, so a cut by state has both to find.
+ */
+export function homeDealRows(ids: readonly string[]) {
+  return {
+    as_of: "2026-07-05T06:00:00Z",
+    deals: ids.map((id, at) =>
+      deal(id, id, "", at === 0 ? "act_now" : "waiting", at, {
+        sentence: { text: `Row of ${id}.`, ...made },
+      }),
+    ),
+  };
+}

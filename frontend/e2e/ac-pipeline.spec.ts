@@ -386,6 +386,23 @@ test("AC-pipeline-11: both views name a deal's owner", async ({ page }) => {
   await expect(row.getByRole("cell", { name: "Lena Fischer" })).toBeVisible();
 });
 
+test("AC-pipeline-12: Home's state opens the board cut, and Back keeps the cut", async ({
+  page,
+}) => {
+  await page.goto("/#/deals");
+  const all = await page.locator("[data-deal]").count();
+  await page.goto("/#/deals?state=waiting");
+  const waiting = page.locator("[data-deal]");
+  await expect(waiting.first()).toBeVisible();
+  const kept = await waiting.count();
+  expect(kept).toBeLessThan(all);
+  await waiting.first().getByRole("link").first().click();
+  await expect(page).toHaveURL(/#\/deals\/[^?]+$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/deals\?state=waiting$/);
+  await expect(page.locator("[data-deal]")).toHaveCount(kept);
+});
+
 // The note a won close leaves. A shown probability follows it after a "·".
 const closedWonNote = new RegExp(`^${de["deals.closedWon"]}`);
 

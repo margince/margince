@@ -13,6 +13,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -98,6 +99,151 @@ func TestTheBoardRowOfAColleaguesDealHasNoActionAndKeepsTheMask(t *testing.T) {
 	}
 	if row.AmountMasked == nil || !*row.AmountMasked {
 		t.Error("the row does not say the amount is masked")
+	}
+}
+
+// A deal is read by every seat of the workspace, so the row scope narrows no
+// deal row. The company is another grant: without company:read the row names
+// no company, whatever the scope.
+func TestTheBoardRowsFollowTheDealGrantAndHideACompanyTheReaderMayNotRead(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	now := time.Date(2026, 9, 14, 10, 0, 0, 0, time.UTC)
+	own := e.SeedDeal(t, "Rep two's own", pipeline, open, &e.Rep2)
+	teammate := e.SeedDeal(t, "Rep one's", pipeline, open, &e.Rep1)
+	other := e.SeedDeal(t, "Rep three's", pipeline, open, &e.Rep3)
+	company := e.SeedCompany(t, "Account", &e.Rep3)
+	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, other, company)
+	newStoredEnv(t, e, now).recompute(t, []ids.UUID{own, teammate, other})
+	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
+
+	for _, c := range []struct {
+		name        string
+		scope       principal.RowScope
+		teams       []ids.UUID
+		want        []ids.UUID
+		noCompany   bool
+		wantCompany bool
+	}{
+		{"own scope", principal.RowScopeOwn, []ids.UUID{e.Team1}, []ids.UUID{own, teammate, other}, false, true},
+		{"team scope", principal.RowScopeTeam, []ids.UUID{e.Team1}, []ids.UUID{own, teammate, other}, false, true},
+		{"every row", principal.RowScopeAll, []ids.UUID{e.Team1}, []ids.UUID{own, teammate, other}, false, true},
+		{"no company grant", principal.RowScopeTeam, []ids.UUID{e.Team1}, []ids.UUID{own, teammate, other}, true, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			perms := integration.AccountRepPerms
+			perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
+			perms.RowScope = c.scope
+			if c.noCompany {
+				delete(perms.Objects, "company")
+			}
+			got, err := svc.HomeDealRows(e.As(e.Rep2, c.teams, perms), []ids.UUID{own, teammate, other})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var have []ids.UUID
+			for _, row := range got.Deals {
+				have = append(have, ids.UUID(row.Id))
+				if ids.UUID(row.Id) == other && (row.Company != nil) != c.wantCompany {
+					t.Errorf("the company is shown %v, want %v", row.Company != nil, c.wantCompany)
+				}
+			}
+			slices.SortFunc(have, func(a, b ids.UUID) int { return strings.Compare(a.String(), b.String()) })
+			want := slices.Clone(c.want)
+			slices.SortFunc(want, func(a, b ids.UUID) int { return strings.Compare(a.String(), b.String()) })
+			if !slices.Equal(have, want) {
+				t.Fatalf("rows for %v, want %v", have, want)
+			}
+		})
+	}
+}
+
+func TestTheBoardRowShowsEachMoneyFieldOnlyWhenItsMaskAllowsIt(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	now := time.Date(2026, 9, 14, 10, 0, 0, 0, time.UTC)
+	deal := e.SeedDeal(t, "Priced", pipeline, open, &e.Rep1)
+	e.WsExec(t, `UPDATE deal SET amount_minor = 250000, currency = 'EUR' WHERE id = $1`, deal)
+	newStoredEnv(t, e, now).recompute(t, []ids.UUID{deal})
+	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
+
+	for _, c := range []struct {
+		field                          string
+		wantAmount, wantCurrency, flag bool
+	}{
+		{"amount_minor", false, false, true},
+		{"currency", true, false, false},
+		{"amount_minor_base", true, true, false},
+	} {
+		t.Run(c.field, func(t *testing.T) {
+			perms := integration.AccountRepPerms
+			perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
+			perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: c.field, Condition: principal.MaskAlways}}
+			got, err := svc.HomeDealRows(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), []ids.UUID{deal})
+			if err != nil || len(got.Deals) != 1 {
+				t.Fatalf("rows %+v, error %v", got.Deals, err)
+			}
+			row := got.Deals[0]
+			haveAmount := row.Amount != nil && row.Amount.AmountMinor != nil
+			haveCurrency := row.Amount != nil && row.Amount.Currency != nil
+			haveFlag := row.AmountMasked != nil && *row.AmountMasked
+			if haveAmount != c.wantAmount || haveCurrency != c.wantCurrency || haveFlag != c.flag {
+				t.Errorf("mask on %s: amount %v currency %v masked-flag %v, want %v %v %v",
+					c.field, haveAmount, haveCurrency, haveFlag, c.wantAmount, c.wantCurrency, c.flag)
+			}
+		})
+	}
+}
+
+func TestTheBoardRowNamesNoEvidenceOrContactTheReaderMayNotRead(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	mail := newHomeMail(t, e, e.Rep1)
+	sent := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
+	now := sent.Add(2 * time.Hour)
+	x := newStoredEnv(t, e, now)
+	deal := e.SeedDeal(t, "Asked for a quote", pipeline, open, &e.Rep1)
+	mail.ask(deal, "Could you send me the quote? Thanks.", sent)
+	mail.classify(now)
+	x.recompute(t, []ids.UUID{deal})
+	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
+
+	for _, c := range []struct {
+		name    string
+		without string
+		check   func(crmcontracts.HomeDealRow) string
+	}{
+		{"no activity grant", "activity", func(r crmcontracts.HomeDealRow) string {
+			if r.Source.Ref != nil || r.Source.Party != nil {
+				return fmt.Sprintf("the row cites evidence %+v", r.Source)
+			}
+			return ""
+		}},
+		{"no contact grant", "contact", func(r crmcontracts.HomeDealRow) string {
+			if r.Contact != nil {
+				return "the row names a contact"
+			}
+			if r.Action != nil && r.Action.Label.Object != nil {
+				return "the action names a contact the reader may not read: " + *r.Action.Label.Object
+			}
+			return ""
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			perms := x.perms
+			perms.Objects = maps.Clone(x.perms.Objects)
+			delete(perms.Objects, c.without)
+			got, err := svc.HomeDealRows(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), []ids.UUID{deal})
+			if err != nil || len(got.Deals) != 1 {
+				t.Fatalf("rows %+v, error %v", got.Deals, err)
+			}
+			if problem := c.check(got.Deals[0]); problem != "" {
+				t.Error(problem)
+			}
+		})
 	}
 }
 

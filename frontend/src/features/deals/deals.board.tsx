@@ -35,6 +35,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import type { AdvanceInput, PendingAdvance } from "./deal360/confirmadvance";
 import { ReopenModal } from "./deal360/reopenmodal";
 import type { useAdvanceDeal } from "./dealadvance";
+import { HomeNarrowHead, useBoardNarrow } from "./dealboard.homefilter";
 import type { StageColumnRead, useStageColumns } from "./dealboard.queries";
 import { useCompanyMarks } from "./dealcompanymarks";
 import { DealPipelineBoard } from "./dealpipelineboard";
@@ -189,7 +190,7 @@ export function DealBoardBody({
   // would read each company twice.
   const companyMarks = useCompanyMarks(loadedDeals, companies);
   // Home's row for every open card, read in one request per hundred cards.
-  const homeRows = useHomeDealRows(
+  const homeRead = useHomeDealRows(
     loadedDeals
       .filter((deal) => deal.status === "open" && !deal.archived_at)
       .map((deal) => deal.id),
@@ -198,6 +199,16 @@ export function DealBoardBody({
     effectivePipeline?.id,
     ownerDialParams(dealFilters.filters),
   );
+  const homeRows = homeRead.rows;
+  // The cuts by Home's row narrow the cards drawn. The server's stage totals
+  // count every deal, so they stand aside while a cut is on.
+  const board = useBoardNarrow(loadedDeals, homeRows, stageColumns.columns);
+  const totals = board.narrowed
+    ? new Map()
+    : (stageTotalsQuery.data ?? new Map());
+  const totalsWords = board.narrowed
+    ? t("deals.totalsNoHomeFilter")
+    : totalsWithheld && t(totalsWithheld);
   const columnExtras = (column: BoardColumn) => {
     const read = stageColumns.columns.get(column.stage);
     return (
@@ -211,36 +222,50 @@ export function DealBoardBody({
     <QueryGate query={pipelinesQuery} pendingLabel={t("nav.deals")}>
       {() =>
         effectivePipeline ? (
-          <DealPipelineBoard
-            cardHref={(deal) => routeHash({ screen: "deals", id: deal.id })}
-            zone={readerZone}
-            columns={buildColumns(
-              effectivePipeline.stages ?? [],
-              loadedDeals,
-              stageTotalsQuery.data ?? new Map(),
-              companyMarks,
-              totalsWithheld ? t(totalsWithheld) : undefined,
-              rosterOwnerNaming(ownerNames),
-              uncountedStages(stageColumns.columns),
-              ownerPhotos,
-              cardReason,
+          <>
+            {homeRead.failed.size > 0 && (
+              <ErrorLine
+                actions={
+                  <Button variant="ghost" onClick={homeRead.retry}>
+                    {t("common.retry")}
+                  </Button>
+                }
+              >
+                {t("deals.homeRowsFailed")}
+              </ErrorLine>
             )}
-            // The stage totals follow the stalled dial, so the band says whose
-            // money it now sums.
-            valueLabel={
-              dealFilters.filters.stalled === "true"
-                ? t("board.needsAttention")
-                : undefined
-            }
-            onMove={moveCard}
-            columnExtras={columnExtras}
-            homeRows={homeRows}
-            menu={{
-              deals: loadedDeals,
-              stages: inPositionOrder(effectivePipeline.stages ?? []),
-              onAdvance: requestAdvance,
-            }}
-          />
+            <HomeNarrowHead rows={homeRows} board={board} />
+            <DealPipelineBoard
+              cardHref={(deal) => routeHash({ screen: "deals", id: deal.id })}
+              zone={readerZone}
+              columns={buildColumns(
+                effectivePipeline.stages ?? [],
+                board.shown,
+                totals,
+                companyMarks,
+                totalsWords || undefined,
+                rosterOwnerNaming(ownerNames),
+                uncountedStages(stageColumns.columns),
+                ownerPhotos,
+                cardReason,
+              )}
+              // The stage totals follow the stalled dial, so the band says whose
+              // money it now sums.
+              valueLabel={
+                dealFilters.filters.stalled === "true"
+                  ? t("board.needsAttention")
+                  : undefined
+              }
+              onMove={moveCard}
+              columnExtras={columnExtras}
+              homeRows={homeRows}
+              menu={{
+                deals: loadedDeals,
+                stages: inPositionOrder(effectivePipeline.stages ?? []),
+                onAdvance: requestAdvance,
+              }}
+            />
+          </>
         ) : null
       }
     </QueryGate>

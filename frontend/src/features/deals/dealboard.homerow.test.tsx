@@ -122,17 +122,16 @@ it("draws the state, sentence, source, due time and action of Home's row", () =>
   expect(mine.getByRole("link", { name: /^Call Mira/ })).toBeInTheDocument();
 });
 
-it("draws no stalled badge of its own once Home's rows are given", () => {
+it("draws no stalled badge on a card whose row was read", () => {
   show(new Map([["d1", homeRow]]));
   expect(within(card("d1")).queryByText(/idle|stalled/i)).toBeNull();
-  expect(within(card("d2")).queryByText(/idle|stalled/i)).toBeNull();
 });
 
-it("says nothing for a deal that has no row", () => {
+it("keeps its own warning on a card whose row did not load", () => {
   show(new Map([["d1", homeRow]]));
   const bare = card("d2");
   expect(bare.querySelector(".deal-home")).toBeNull();
-  expect(within(bare).queryByRole("link", { name: /^Call/ })).toBeNull();
+  expect(within(bare).getByText(/idle/i)).toBeInTheDocument();
 });
 
 it("draws no action for a colleague's deal, which has none", () => {

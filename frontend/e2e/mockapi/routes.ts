@@ -391,6 +391,12 @@ export const routes: readonly MockRoute[] = [
     handle: reply(home.homeCallTasksDeals),
   },
   { method: "GET", path: "/home/deals", handle: reply(home.homeDeals) },
+  {
+    method: "GET",
+    path: "/home/deals/rows",
+    handle: ({ json, url }) =>
+      json(home.homeDealRows(url.searchParams.getAll("id"))),
+  },
   { method: "GET", path: "/home/done", handle: reply(home.homeDone) },
   { method: "GET", path: work.isOneApproval, handle: reply(approval) },
   {

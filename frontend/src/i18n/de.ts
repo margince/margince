@@ -7477,6 +7477,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nur geladene Deals. Nur Admins können dir erlauben, die Summen dieser verantwortlichen Person auszuwerten.",
   "deals.totalsNoTagFilter":
     "Nur geladene Deals. Keine Summe, solange ein Tag-Filter aktiv ist.",
+  "deals.next.label": "Nächste Aktion",
+  "deals.next.none": "Keine Aktion",
+  "deals.homeRowsFailed":
+    "Die Empfehlung von Home konnte für einige Deals nicht gelesen werden. Ihre Karten behalten ihre eigene Warnung.",
+  "deals.homeNarrowNone": "Kein Deal auf dem Board passt zu diesem Schnitt.",
+  "deals.totalsNoHomeFilter":
+    "Nur geladene Deals. Die Phasensummen können keinen Schnitt nach Status oder Aktion von Home berücksichtigen, daher wird keine Summe angezeigt.",
   "deals.totalsNoSearch":
     "Nur geladene Deals. Es wird keine Summe angezeigt, da die Phasensummen keine Suche berücksichtigen können.",
   "deals.totalsNoArchived":

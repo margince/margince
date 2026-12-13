@@ -53,8 +53,8 @@ export type DealCardHooks = Readonly<{
   cardActions?: (deal: BoardDeal) => DealCardActions | undefined;
   /**
    * Each card's recommendation, drawn by the caller from Home's row of the deal.
-   * Given, the card draws no stalled or overdue badge of its own. That badge
-   * is the same decision made a second way, so Home's row speaks for it.
+   * A card it answers for draws no stalled or overdue badge of its own. That
+   * badge is the same decision made a second way. Null keeps the badge.
    */
   recommendation?: (deal: BoardDeal) => ReactNode;
 }>;
@@ -364,7 +364,7 @@ export function DealCard({
   mailAside?: (deal: BoardDeal) => ReactNode;
   /** The card's verbs. See `DealCardActions`. */
   actions?: DealCardActions;
-  /** See `DealCardHooks`. Given, the card draws no stalled or overdue badge. */
+  /** See `DealCardHooks`. A node it returns replaces the stalled or overdue badge. */
   recommendation?: (deal: BoardDeal) => ReactNode;
   /** Stage and seat, for a card off the board; a board column says the stage. */
   standing?: ReactNode;
@@ -378,9 +378,10 @@ export function DealCard({
   const nameTip = useTruncationTooltipAround<HTMLAnchorElement>(deal.name);
   const dealLink = nameTip.ref;
   const menu = deal.staged ? undefined : actions?.menu;
-  const signal = recommendation
-    ? null
-    : dealSignal(deal, deal.measuredAt, zone);
+  // Home's row speaks for a card whose row was read. A card without one keeps
+  // the signal, so a pending or failed read never leaves it blank.
+  const advice = recommendation?.(deal) ?? null;
+  const signal = advice ? null : dealSignal(deal, deal.measuredAt, zone);
   // No `stalled` class: the warning Badge says it in words, and an edge stripe
   // saying the same thing is one statement drawn twice.
   const classes = [
@@ -456,7 +457,7 @@ export function DealCard({
         )}
       </span>
       {standing != null && <span className="deal-standing">{standing}</span>}
-      {recommendation?.(deal)}
+      {advice}
       <DealCardFlags zone={zone} deal={deal} mailAside={mailAside} />
       <DealCardContact deal={deal} onEmail={actions?.onEmail} />
     </div>

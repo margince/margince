@@ -38,9 +38,9 @@ type DealPipelineBoardProps = Omit<
   "mailAside" | "cardActions" | "recommendation"
 > & {
   /**
-   * Home's row of each deal, by id. Given, every card says what Home says and
-   * draws no warning of its own; a deal without a row says nothing. Absent,
-   * the cards keep the design system's own warning.
+   * Home's row of each deal, by id. A card whose row is here says what Home
+   * says and draws no warning of its own. A card without one keeps its own
+   * warning. Absent, every card does.
    */
   homeRows?: ReadonlyMap<string, HomeDealRow>;
   /** What each card's "…" menu acts on; absent, the cards draw no menu. */
@@ -112,7 +112,7 @@ export function DealPipelineBoard({
         cardActions={cardActions}
         recommendation={
           homeRows &&
-          ((deal) => {
+          ((deal: BoardDeal) => {
             const row = homeRows.get(deal.id);
             return row ? <BoardHomeRow row={row} /> : null;
           })

@@ -47,29 +47,45 @@ const UNASSIGNED_RECHECK_MS = 60_000;
 // next read waits for the next due time, plus a little for the clock.
 const DUE_SLACK_MS = 2_000;
 
+/**
+ * How long until the earliest of these due times, or the freshness window. One
+ * helper for Home's read and the board's rows, so both turn Scheduled and Review
+ * rows into Act now at the same boundary. A date-only deadline is an instant too.
+ */
+export function untilNextDue(
+  dueAts: readonly (string | null | undefined)[],
+  now: number,
+  recheckMs = LONGEST_WAIT_MS,
+): number {
+  let next = Number.POSITIVE_INFINITY;
+  for (const at of dueAts) {
+    const time = at ? Date.parse(at) : Number.NaN;
+    if (time > now && time < next) next = time;
+  }
+  return Math.min(
+    Number.isFinite(next) ? next - now + DUE_SLACK_MS : HOME_DAY_FRESH_MS,
+    HOME_DAY_FRESH_MS,
+    LONGEST_WAIT_MS,
+    recheckMs,
+  );
+}
+
 /** How long until a row of the answer comes due, or the freshness window. */
 export function untilNextHomeDue(
   data: HomeDeals | undefined,
   now: number,
 ): number {
-  let next = Number.POSITIVE_INFINITY;
-  const due: (string | null | undefined)[] = [
-    ...(data?.deals ?? []).map((row) => row.due?.at),
-    ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
-    ...(data?.leads.rows ?? []).flatMap((lead) => [
-      lead.reply?.sla_deadline_at,
-      lead.next_attempt?.at,
-    ]),
-  ];
-  for (const at of due) {
-    const time = at ? Date.parse(at) : Number.NaN;
-    if (time > now && time < next) next = time;
-  }
   const pool = data?.leads.rows.some((lead) => lead.unassigned);
-  return Math.min(
-    Number.isFinite(next) ? next - now + DUE_SLACK_MS : HOME_DAY_FRESH_MS,
-    HOME_DAY_FRESH_MS,
-    LONGEST_WAIT_MS,
+  return untilNextDue(
+    [
+      ...(data?.deals ?? []).map((row) => row.due?.at),
+      ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
+      ...(data?.leads.rows ?? []).flatMap((lead) => [
+        lead.reply?.sla_deadline_at,
+        lead.next_attempt?.at,
+      ]),
+    ],
+    now,
     pool ? UNASSIGNED_RECHECK_MS : LONGEST_WAIT_MS,
   );
 }
@@ -122,27 +138,51 @@ export function homeDealRowsOptions(seat: string, dealIds: readonly string[]) {
       ),
     staleTime: HOME_DAY_FRESH_MS,
     refetchOnWindowFocus: true,
+    refetchInterval: (query) =>
+      untilNextDue(
+        (query.state.data?.deals ?? []).map((row) => row.due?.at),
+        Date.now(),
+      ),
     // Cards that load later change the ids. The rows read before stay drawn.
     placeholderData: keepPreviousData,
   });
 }
 
+/** What the board knows of Home's rows: those read, and the deals a failed read left without. */
+export type HomeDealRowsRead = Readonly<{
+  rows: ReadonlyMap<string, HomeDealRow>;
+  /** Deals named by a request that failed and has no earlier answer. */
+  failed: ReadonlySet<string>;
+  retry: () => void;
+}>;
+
 /**
  * Home's row of each deal the reader may read, by deal id, in one request per
- * hundred deals. A deal with no row is not open or not readable, and its card
- * says nothing.
+ * hundred deals. A deal with no row is not open, not readable, still loading or
+ * in a failed request, which `failed` names.
  */
-export function useHomeDealRows(dealIds: readonly string[]) {
+export function useHomeDealRows(dealIds: readonly string[]): HomeDealRowsRead {
   const seat = useMe().data?.user?.id;
+  const chunks = homeRowChunks(dealIds);
   const queries = useQueries({
-    queries: homeRowChunks(dealIds).map((chunk) => ({
+    queries: chunks.map((chunk) => ({
       ...homeDealRowsOptions(seat ?? "", chunk),
       enabled: seat !== undefined,
     })),
   });
   const rows = new Map<string, HomeDealRow>();
-  for (const query of queries) {
+  const failed = new Set<string>();
+  queries.forEach((query, at) => {
     for (const row of query.data?.deals ?? []) rows.set(row.id, row);
-  }
-  return rows;
+    if (query.isError && query.data === undefined) {
+      for (const id of chunks[at] ?? []) failed.add(id);
+    }
+  });
+  return {
+    rows,
+    failed,
+    retry: () => {
+      for (const query of queries) if (query.isError) void query.refetch();
+    },
+  };
 }

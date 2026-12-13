@@ -7269,6 +7269,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chỉ hiển thị deal đã tải. Chỉ quản trị viên cấp được quyền xem tổng của người chịu trách nhiệm này.",
   "deals.totalsNoTagFilter":
     "Chỉ hiển thị deal đã tải. Không hiển thị tổng khi đang dùng bộ lọc thẻ.",
+  "deals.next.label": "Hành động tiếp theo",
+  "deals.next.none": "Không có hành động",
+  "deals.homeRowsFailed":
+    "Không thể đọc khuyến nghị của Trang chủ cho một số deal. Thẻ của chúng giữ cảnh báo riêng.",
+  "deals.homeNarrowNone": "Không có deal nào trên bảng khớp với bộ lọc này.",
+  "deals.totalsNoHomeFilter":
+    "Chỉ hiển thị deal đã tải. Tổng theo giai đoạn không thể áp dụng lọc theo trạng thái hoặc hành động của Trang chủ nên không hiển thị.",
   "deals.totalsNoSearch":
     "Chỉ hiển thị deal đã tải. Tổng theo giai đoạn không thể áp dụng tìm kiếm nên không hiển thị.",
   "deals.totalsNoArchived":

@@ -118,6 +118,26 @@ it("filters the list to one state, and the pill count matches the rows", async (
   expect(screen.getByText("Deal r2")).toBeTruthy();
 });
 
+it("opens the pipeline with the state the filter is on, and with none when it is on All", async () => {
+  const user = userEvent.setup();
+  answer(
+    homeDeals([dealRow("a", "act_now"), dealRow("r1", "review", { rank: 2 })]),
+  );
+  renderHome();
+  await screen.findByText("Deal a");
+  const link = () =>
+    screen
+      .getByRole("link", { name: en["home.deals.openPipeline"] })
+      .getAttribute("href");
+  expect(link()).toBe("/#/deals");
+  await user.click(
+    await screen.findByRole("button", {
+      name: new RegExp(`^${en["home.state.review"]}`),
+    }),
+  );
+  expect(link()).toBe("/#/deals?state=review");
+});
+
 it("opens the existing Worklist drawer from the one button", async () => {
   const user = userEvent.setup();
   answer(homeDeals([dealRow("a", "act_now")]));
