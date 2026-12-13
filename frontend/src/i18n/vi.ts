@@ -1403,7 +1403,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bật lưu trữ ảnh chụp để lên lịch báo cáo. Có thể lưu lịch này ở trạng thái tạm dừng.",
   "reporting.shareSnapshot": "Ảnh chụp để chia sẻ",
   "reporting.capturePending":
-    "Đang chờ chụp. Ảnh chụp sẽ hiện ở đây khi sẵn sàng.",
+    "Đang chờ lưu số liệu",
   "reporting.createReport": "Tạo từ Hiệu suất",
   "reporting.newCustomReport": "Báo cáo tùy chỉnh mới",
   "reporting.previewReport": "Xem trước báo cáo",
@@ -1420,8 +1420,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.reportingSelection": "Lựa chọn báo cáo",
   "reporting.includeAssessment": "Bao gồm đánh giá",
   "reporting.customQuestion": "Câu hỏi tùy chỉnh",
-  "reporting.customQuestionHint":
-    "Một bảng nhóm các deal đang mở theo cùng lựa chọn.",
   "reporting.measure": "Chỉ số",
   "reporting.groupBy": "Nhóm theo",
   "reporting.dealCount": "Số deal đang mở",
@@ -1568,11 +1566,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.questionBoundPeriod":
     "Câu hỏi này có bộ lọc. Các kỳ của nó giữ nguyên ngày như lúc được đặt vào: năm tài chính bắt đầu vào {month}, theo {zone}.",
   "reporting.fiscalQuarterNote":
-    "Quý và năm ở đây theo năm tài chính bắt đầu vào {month}.",
+    "Năm tài chính bắt đầu vào {month}.",
   "reporting.previewChart": "Xem trước",
   "reporting.previewLoading": "Đang tải bản xem trước…",
   "reporting.previewEmpty":
-    "Chưa có gì để vẽ cho kỳ và chỉ số của báo cáo này. Vẫn thêm biểu đồ, hoặc đổi kỳ trong Tùy chỉnh báo cáo.",
+    "Chưa có dữ liệu cho kỳ này. Bạn vẫn có thể thêm biểu đồ, hoặc đổi kỳ trong Tùy chỉnh báo cáo.",
   "reporting.chooseChart": "Biểu đồ cần thêm",
   "reporting.exportCsv": "Xuất CSV",
   "reporting.coverageThresholds": "Ngưỡng độ phủ công ty",
@@ -1656,8 +1654,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.initiativesPurpose":
     "Một sáng kiến thêm mục tiêu, các bản ghi thuộc về và đường cơ sở khi khởi động vào cùng một báo cáo.",
   "reporting.newInitiative": "Sáng kiến bán hàng mới",
-  "reporting.noInitiatives":
-    "Chưa có sáng kiến bán hàng. Mô tả một nỗ lực và chọn những bản ghi thuộc về nó.",
   "reporting.initiativeStatus.draft": "Bản nháp",
   "reporting.initiativeStatus.live": "Đang chạy",
   "reporting.initiativeStatus.ended": "Đã kết thúc",
@@ -1687,9 +1683,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.initiative.notLaunched": "Không thể khởi động sáng kiến",
   "reporting.setup.failed": "Không thể tạo gợi ý",
   "reporting.setup.noModel":
-    "Gợi ý từ lời mô tả cần một mô hình AI đã được thiết lập. Bạn vẫn có thể tự chọn thiết lập.",
+    "Chưa có gợi ý từ AI. Hãy tự thiết lập báo cáo.",
   "reporting.setup.proposedTitle": "Gợi ý từ lời mô tả của bạn",
-  "reporting.setup.nothingTitle": "Không có gì ở đây khớp với lời mô tả",
+  "reporting.setup.nothingTitle": "Không có kết quả",
   "reporting.setup.apply": "Dùng gợi ý",
   "reporting.setup.dismiss": "Bỏ qua",
   "reporting.setup.source": "{field}: {value}, từ “{phrase}”",
@@ -1700,8 +1696,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.setup.fieldCountry": "Quốc gia",
   "reporting.setup.fieldChart": "Biểu đồ",
   "reporting.describeInitiative": "Mô tả sáng kiến",
-  "reporting.describeInitiativeHint":
-    "Bạn muốn đẩy mạnh điều gì, cho ai và đến khi nào. Lời mô tả được giữ cùng sáng kiến.",
   "reporting.nameDoesNotDecide":
     "Tên không quyết định tư cách thành viên. Bước tiếp theo xác định quy tắc hoặc các bản ghi thuộc về.",
   "reporting.chooseIncludedRecords": "Chọn bản ghi thuộc về",
@@ -1762,7 +1756,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.objectiveOfTarget": "{value} trên {target}",
   "reporting.objectiveProgress": "{share} của mục tiêu",
   "reporting.noTargetForSlice":
-    "Không có chỉ tiêu cho lát cắt này. Kết quả vẫn hiển thị; không so sánh mức đạt.",
+    "Chưa đặt chỉ tiêu",
   "reporting.product": "Sản phẩm",
   "reporting.allProducts": "Tất cả sản phẩm",
   "reporting.productUnnamed": "Sản phẩm đã chọn",
@@ -1937,7 +1931,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortEntry.reopened": "Mở lại sau khi đã đóng",
   "reporting.cohortNotes": "Cách đọc bảng này",
   "reporting.cohortStillOpenNote":
-    "Vẫn đang mở nghĩa là chưa có kết quả khi số liệu này được đọc. Các mục này không bị tính là thua và không tính vào tỷ lệ.",
+    "Tỷ lệ này không tính các deal đang mở.",
   "reporting.cohortPartialNote":
     "Lần chuyển tiếp theo được nhập, đồng bộ hoặc không rõ nghĩa là deal đã rời giai đoạn bằng một lần chuyển do lần nhập dữ liệu mang vào hoặc được đồng bộ từ CRM khác, hoặc bằng một lần chuyển được lưu trước khi Margince ghi thứ tự giai đoạn. Các mục này không tính vào tỷ lệ.",
   "reporting.cohortStageDaysNote":
@@ -1971,7 +1965,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.evidenceFrozenAt":
     "Ảnh chụp được lưu lúc {at}, theo {currency}. Các hồ sơ được liệt kê như tại thời điểm đó.",
   "reporting.evidenceZero":
-    "Không có gì được tính vào số liệu này, nên không có hồ sơ nào được liệt kê. Số liệu này là số 0 đã đo.",
+    "Giá trị ghi nhận là 0.",
   "reporting.evidenceWithheld":
     "Số liệu này bị ẩn với bạn, nên các hồ sơ và số lượng của chúng không được hiển thị.",
   "reporting.evidenceUnavailable":
@@ -2777,9 +2771,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.undo.confirmEdgeBody":
     "Thao tác này thay đổi liên kết với {other}. Cả hai hồ sơ vẫn còn; chỉ liên kết giữa hai hồ sơ thay đổi.",
   "history.undo.confirmCreateBody":
-    "Thao tác này sẽ chuyển hồ sơ vào kho lưu trữ. Có thể khôi phục hồ sơ từ lịch sử của hồ sơ.",
-  "history.undo.confirmArchiveBody":
-    "Thao tác này khôi phục hồ sơ từ kho lưu trữ.",
+    "Hồ sơ sẽ được chuyển vào kho lưu trữ. Có thể khôi phục trong mục Lịch sử.",
   "history.undo.confirmPromoteBody":
     "Thao tác này chuyển liên hệ trở lại thành lead. Nếu liên hệ do lần chuyển đổi tạo ra, liên hệ đó sẽ chuyển vào kho lưu trữ.",
   "history.undo.confirmBody_one":
@@ -2805,9 +2797,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.undo.notRestorableByThisPath":
     "Không thể hoàn tác thay đổi ở các trường này.",
   "history.undo.recordArchived":
-    "Hồ sơ đang trong kho lưu trữ và không nhận thay đổi, nên không thể hoàn tác thay đổi này.",
+    "Không thể hoàn tác vì hồ sơ trong kho lưu trữ chỉ cho phép xem.",
   "history.undo.nullUnwritable":
-    "Hoàn tác thay đổi này sẽ xóa trống một trường không được để trống, nên không thể hoàn tác.",
+    "Không thể hoàn tác vì một trường bắt buộc sẽ bị bỏ trống.",
   "history.undo.notWritableByCaller": "Bạn không có quyền ghi các trường này.",
   "history.undo.restoreArchiverRequired":
     "Chỉ đồng nghiệp đã chuyển hồ sơ này vào kho lưu trữ hoặc quản lý mới có thể khôi phục hồ sơ.",
@@ -3594,9 +3586,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "share.teamMembers_other": "Nhóm · {count} thành viên",
   "share.rosterLoading": "Đang tải thành viên và nhóm…",
   "share.rosterErrorUsers":
-    "Không thể tải danh sách thành viên. Các nhóm hiển thị bên dưới.",
+    "Không tải được danh sách người dùng.",
   "share.rosterErrorTeams":
-    "Không thể tải danh sách nhóm. Các thành viên hiển thị bên dưới.",
+    "Không tải được danh sách nhóm.",
   "share.rosterErrorBoth": "Không thể tải danh sách thành viên và nhóm.",
   "share.rosterEmpty": "Không có thành viên hay nhóm nào để chia sẻ.",
   "share.rosterNoMatch": "Không có thành viên hay nhóm nào khớp với tìm kiếm.",
@@ -3877,12 +3869,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "common.recordArchived.restorable":
     "Hồ sơ này nằm trong kho lưu trữ. Hãy khôi phục hồ sơ trước khi thay đổi.",
   "common.duplicate.email":
-    "Một liên hệ hoặc lead khác đã có địa chỉ email này, nên email chưa được lưu ở đây.",
+    "Email này đã có trong hồ sơ liên hệ hoặc lead khác.",
   "common.heldByColleague": "Một đồng nghiệp đã có liên hệ này.",
   "common.heldByColleague.asked":
     "Một đồng nghiệp đã có liên hệ này. Margince đã đề nghị họ chia sẻ liên hệ với bạn.",
   "common.duplicate.domain":
-    "Một công ty khác đã có tên miền này, nên tên miền chưa được lưu ở đây.",
+    "Tên miền này đã gắn với công ty khác.",
   "common.duplicate.linkedinUrl":
     "Một lead khác đã có hồ sơ LinkedIn này, nên hồ sơ chưa được lưu ở đây.",
   "common.linkedinProfileInvalid":
@@ -3920,7 +3912,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "picker.results_other": "{count} kết quả",
 
   "app.errorTitle": "Màn hình này bị lỗi",
-  "app.errorBody": "Thử lại. Nếu vẫn lỗi, tải lại trang.",
+  "app.errorBody": "Nếu thử lại vẫn không được, hãy tải lại trang.",
   "app.errorRetry": "Thử lại",
 
   "card.errorTitle": "Khung này đã ngừng hoạt động",
@@ -3946,7 +3938,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "state.withheld": "Bị ẩn với vai trò hiện tại",
   "state.unavailable":
-    "Không thể tải một số dữ liệu, nên phần này có thể chưa đầy đủ.",
+    "Một số dữ liệu chưa tải được.",
   "state.failed": "Không thể tải phần này.",
   "state.loading": "Đang tải phần này…",
   "state.retry": "Thử lại",
@@ -3981,7 +3973,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "list.loadMore": "Tải thêm",
   "scrollSentinel.loading": "Đang tải thêm…",
   "scrollSentinel.failed": "Không tải thêm được.",
-  "scrollSentinel.stalled": "Danh sách không tiến thêm được. Hãy thử lại.",
+  "scrollSentinel.stalled": "Không tải thêm được kết quả.",
   "scrollSentinel.more": "Còn thêm mục.",
   "list.viewAll": "Tất cả",
   "list.viewHot": "Lead nóng",
@@ -4036,7 +4028,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "table.filterValueSearch": "Tìm giá trị {filter}",
   "table.filterTypeToSearch": "Nhập để tìm",
   "table.filterSearching": "Đang tìm…",
-  "table.filterSearchFailed": "Tìm kiếm không thành công. Thử lại.",
+  "table.filterSearchFailed": "Không tìm kiếm được.",
   "table.filterNoMatches": "Không có kết quả.",
   "table.filterBack": "quay lại tất cả bộ lọc",
 
@@ -5409,7 +5401,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.setAside.verb": "Để sau",
   "record.setAside.forMe": "Chỉ ẩn với tôi",
   "record.setAside.forMeHint":
-    "Chỉ ẩn thẻ này với bạn. Người chịu trách nhiệm và nhóm của bạn vẫn thấy thẻ.",
+    "Chỉ ẩn khỏi danh sách của bạn",
   "co.suggest.byline": "Margince đề xuất",
   "co.suggest.dismissFailed": "Không thể bỏ qua gợi ý. Thử lại.",
   "co.suggest.addTaskFailed": "Không thể lưu bước tiếp theo. Thử lại.",
@@ -5559,7 +5551,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.threadAudienceTitle": "Ai được đọc cuộc trò chuyện này?",
   "compose.threadAudienceLegend": "Phạm vi hiển thị cuộc trò chuyện",
   "compose.threadAudienceNote":
-    "Thay đổi này áp dụng cho cả cuộc trò chuyện, không chỉ một tin nhắn.",
+    "Quyền xem sẽ thay đổi cho cả cuộc trò chuyện.",
   "compose.threadStillHeld_one":
     "{count} thành viên khác chưa chia sẻ chuỗi thư này",
   "compose.threadStillHeld_other":
@@ -6277,7 +6269,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tags.catalogTruncated":
     "Có thể thiếu một thẻ. Tìm theo tên trước khi yêu cầu thẻ mới.",
   "tags.noMatchYouCanCreate": "Không có thẻ nào tên như vậy.",
-  "tags.noneYouCanCreate": "Chưa có thẻ nào. Nhập tên để tạo thẻ.",
+  "tags.noneYouCanCreate": "Nhập tên để tạo thẻ.",
   "tags.noneAskForOne":
     "Chưa có thẻ nào. Quản trị viên hoặc thành viên Vận hành có thể thêm thẻ.",
   "tags.createNamed": "Tạo thẻ {name}",
@@ -7160,8 +7152,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "assignments.noAccessNote":
     "Ghi nhận ai đảm nhận việc gì. Không cấp quyền truy cập vào hồ sơ này.",
   "assignments.empty": "Chưa phân công ai",
-  "assignments.emptyDetail":
-    "Giao đồng nghiệp hoặc nhóm vào một vai trò để ghi nhận ai đảm nhận công việc này.",
   "assignments.emptyReadOnly": "Cần quyền sửa hồ sơ này để thay đổi phân công.",
   "assignments.roleRetired": "(vai trò đã ngừng dùng)",
   "assignments.teamSuffix": "(nhóm)",
@@ -7199,8 +7189,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "recordRoles.recordTypes": "Áp dụng cho",
   "recordRoles.assigneeKinds": "Có thể giao cho",
   "recordRoles.addLabel": "T\u00ean",
-  "recordRoles.addHint":
-    "\u0110i\u1ec1u m\u00e0 b\u00ean ph\u1ee5 tr\u00e1ch ch\u1ecbu tr\u00e1ch nhi\u1ec7m, di\u1ec5n \u0111\u1ea1t d\u1ec5 hi\u1ec3u.",
   "recordRoles.addConfirm": "Th\u00eam vai tr\u00f2",
   "recordRoles.activeFor": "Cho phép giao mới vai trò “{label}”",
   "recordRoles.colRole": "Vai trò",
@@ -7214,8 +7202,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "recordRoles.renameTitle": "Đổi tên vai trò",
   "recordRoles.duplicate":
     "Đã có vai trò mang tên hoặc khóa này. Hãy chọn tên khác.",
-  "recordRoles.intro":
-    "Gán vai trò cho công ty, deal hoặc dự án để đồng nghiệp biết nên hỏi ai về việc gì. Người phụ trách hồ sơ không thay đổi. Vai trò có sẵn đi kèm Margince; vai trò tùy chỉnh do công ty bạn thêm.",
   "recordRoles.colActive": "Đang bật",
   "recordRoles.builtIn": "Có sẵn",
   "recordRoles.custom": "Tùy chỉnh",
@@ -7354,7 +7340,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thay đổi này áp dụng cho {count} trên {total} hồ sơ đã chọn.",
   "bulk.affects_other":
     "Thay đổi này áp dụng cho {count} trên {total} hồ sơ đã chọn.",
-  "bulk.nothing": "Không có gì thay đổi. Mọi hồ sơ đã chọn vẫn giữ nguyên.",
+  "bulk.nothing": "Không có thay đổi",
   "bulk.largeTitle": "Thay đổi lớn",
   "bulk.largeBody":
     "Hơn 10 hồ sơ sẽ thay đổi cùng lúc. Xem ví dụ trước khi xác nhận.",
@@ -8222,7 +8208,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "create.linkedinMalformed":
     "Đây không phải là đường liên kết. Hãy dán địa chỉ của trang LinkedIn.",
   "create.domainMalformed":
-    "Đây không phải là tên miền. Hãy nhập một tên miền, ví dụ example.com.",
+    "Nhập tên miền, ví dụ example.com.",
   "create.parentCompanyBelow": "{name} đã nằm dưới công ty này.",
   "create.parentCompanySelf":
     "Một công ty không thể là công ty mẹ của chính nó. Hãy chọn công ty khác.",
@@ -8432,7 +8418,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "docs.add.errNoDeal": "Chọn deal để xếp tài liệu này vào.",
   "docs.add.errRefused": "Bạn không có quyền thêm tài liệu vào hồ sơ này.",
   "docs.add.errTooLarge":
-    "Tệp vượt quá {size}, giới hạn của bản cài đặt này. Chọn tệp nhỏ hơn.",
+    "Tệp quá lớn. Dung lượng tối đa là {size}.",
   "docs.add.failedTitle": "Tải lên không thành công",
   "docs.add.failed": "Tệp chưa được lưu. Thử lại, hoặc chọn tệp khác.",
   "docs.add.partialTitle": "Đã tải lên nhưng chưa xếp loại",
@@ -8526,7 +8512,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "files.unhide": "Hiển thị lại trên deal này",
   "files.delete": "Xóa",
   "files.pick.empty":
-    "Tệp trống nên không có gì để thêm. Hãy chọn một tệp có nội dung.",
+    "Tệp trống. Hãy chọn tệp khác.",
   "files.pick.unsupported":
     "Không thể đính kèm loại tệp này. Hãy chọn tài liệu, hình ảnh, tệp nén zip hoặc email đã lưu.",
   "files.deleteTitle": "Xóa {name}?",
@@ -9578,7 +9564,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.team.acceptedRate":
     "{rate} trong {rounds} vòng này được chấp nhận.",
   "analytics.team.tooFewForRate":
-    "Ít hơn {below} là quá ít để tính tỷ lệ, nên không hiển thị tỷ lệ.",
+    "Cần ít nhất {below} vòng mới tính được tỷ lệ.",
   "analytics.team.waitingRow_one": "{count} bàn giao đang chờ quyết định",
   "analytics.team.waitingRow_other": "{count} bàn giao đang chờ quyết định",
   "analytics.team.waitingBasis": "Đang chờ lúc này",
@@ -9607,7 +9593,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.team.qualifiedHidden": "Lead đủ điều kiện bị ẩn với bạn.",
   "analytics.team.handoffsHidden": "Các bàn giao bị ẩn với bạn.",
   "analytics.team.hiddenBasis":
-    "Vai trò của bạn không bao gồm mục này. Điều này không có nghĩa là bằng không.",
+    "Không có quyền xem",
   "analytics.team.showHandoffs": "Xem bàn giao",
   "analytics.team.showReasons": "Xem lý do",
   "analytics.team.showLeads": "Xem lead",
@@ -9696,15 +9682,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.setup": "Thiết lập",
   "analytics.filters": "Bộ lọc",
   "analytics.firstRunTitle": "Chưa có deal nào để phân tích",
-  "analytics.firstRunBody":
-    "Phân tích sẽ có dữ liệu khi các deal bạn xem được được ghi nhận. Mở Deal để tạo mới hoặc nhập dữ liệu.",
   "analytics.firstRunAction": "Mở Deal",
   "analytics.emptyOwnTitle": "Bạn chưa phụ trách deal nào",
-  "analytics.emptyOwnBody":
-    "Mục này chỉ thống kê deal do bạn phụ trách, hiện chưa có dữ liệu. Chọn Cả công ty để xem báo cáo chung.",
   "analytics.emptyOwnAction": "Xem cả công ty",
   "analytics.emptyTeamTitle": "{scope} chưa có deal nào",
-  "analytics.emptyTeamBody": "Không ai trong {scope} sở hữu deal nào.",
   "analytics.deliveryCoversAll":
     "Các số liệu này bao gồm mọi dự án bạn đọc được.",
   "analytics.wholeScopeForecast":
@@ -9802,8 +9783,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.q.allRecords": "Tất cả hồ sơ",
   "analytics.q.savedListTitle": "Câu hỏi bạn đã lưu",
   "analytics.q.savedLoading": "Đang tải các câu hỏi bạn đã lưu…",
-  "analytics.q.savedEmpty":
-    "Bạn chưa lưu câu hỏi nào. Hãy lưu một câu hỏi để tìm lại ở đây và đặt vào báo cáo.",
   "analytics.q.savedQuestion": "Câu hỏi",
   "analytics.q.savedAt": "Đã lưu",
   "analytics.q.savedMore": "Xem thêm",
@@ -9920,7 +9899,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.nothingQuiet": "Không có dự án đang triển khai nào im lặng.",
   "analytics.noProjectsYet":
     "Chưa có dự án nào. Tạo dự án trong Dự án bằng “Dự án mới”. Khi deal được chốt, dự án của deal chuyển sang “Đang triển khai”.",
-  "analytics.coverageSub": "Tình trạng kết nối theo lần kiểm tra gần nhất.",
   "analytics.covSource": "Nguồn",
   "analytics.covState": "Trạng thái",
   "analytics.covThrough": "Đã kiểm tra đến",
@@ -10022,9 +10000,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.share.listOpen": "Liên kết đã chia sẻ",
   "analytics.share.listTitle": "Liên kết bạn đã chia sẻ",
   "analytics.share.listIntro":
-    "Mọi liên kết bạn đã tạo và vẫn mở được đều có ở đây. Đóng một liên kết sẽ dừng liên kết đó ngay.",
-  "analytics.share.listEmpty":
-    "Bạn chưa có liên kết nào đang mở. Dùng Chia sẻ chế độ xem để tạo liên kết.",
+    "Liên kết sẽ hết hiệu lực ngay khi bị đóng.",
   "analytics.share.listCreated": "Tạo ngày {date}",
   "analytics.share.listExpires": "Hết hạn {date}",
   "analytics.share.populationCompany": "Cả công ty",
@@ -10080,8 +10056,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "review.firstCheck.start": "Bắt đầu kiểm tra",
   "review.firstCheck.starting": "Đang bắt đầu kiểm tra…",
   "review.firstCheck.pending": "Đang tính xem lần kiểm tra sẽ tìm thấy gì…",
-  "review.check.running":
-    "Đang kiểm tra. Phát hiện sẽ hiện ở đây khi kiểm tra xong.",
   "review.recheck.label": "Kiểm tra lại",
   "review.recheck.starting": "Đang bắt đầu kiểm tra…",
   "review.firstCheck.gaps": "Những gì lần kiểm tra không đọc được",
@@ -10220,8 +10194,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.noCloseDate": "Chưa có ngày chốt",
   "analytics.reportOpenByCompany": "Deal đang mở theo công ty",
   "analytics.retiredPipeline": "{name} (đã ngừng dùng)",
-  "analytics.forecastBanner":
-    "Mỗi ô hiển thị tổng thô và, bên dưới, tổng có trọng số theo xác suất. Làm tròn theo từng deal, nên luôn khớp với “Giải thích con số này”.",
   "analytics.company": "Công ty",
   "analytics.openStageDeals": "Mở các deal ở {stage}",
   "analytics.openCompanyDeals": "Mở các deal của công ty này",
@@ -10242,7 +10214,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "unsaved.dialogBody": "Đóng hộp thoại này sẽ bỏ những gì đã nhập.",
   "unsaved.discard": "Bỏ thay đổi",
   "unsaved.saveTitle": "Lưu thay đổi?",
-  "unsaved.saveBody": "Trang này có thay đổi chưa được lưu.",
   "unsaved.stay": "Ở lại",
   "unsaved.saveRefused": "Chưa lưu được. Ở lại trang để xem lý do.",
   "settings.addedItem": "Đã thêm “{name}”",
@@ -10892,8 +10863,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agentClients.gemini.step4":
     "Chọn một vị trí đa vùng, đặt tên cho trình kết nối dữ liệu và chọn “Add”. Gemini thêm nó ở trạng thái tắt, nên hãy bật nó cho nhóm của bạn.",
   "aiAccess.connect.title": "Kết nối công cụ AI",
-  "aiAccess.connect.sub":
-    "Mất khoảng 1 phút. Bạn chỉ cần đăng nhập một lần để duy trì kết nối liên tục.",
   "aiAccess.connect.toolQuestion": "Bạn dùng AI nào?",
   "aiAccess.connect.planQuestion": "Bạn dùng gói tài khoản nào?",
   "aiAccess.plan.company": "Gói của công ty",
@@ -13595,7 +13564,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "hold.confirmDomainBody":
     "Thư với bất kỳ ai tại {domain}, kể cả tên miền phụ, vẫn chỉ những người có trong thư mới xem được. Thư vẫn được thu thập và bạn vẫn đọc được; đồng nghiệp thì không.",
   "hold.confirmHistoryNote":
-    "Thay đổi này áp dụng cho thư mới. Thư đã thu thập giữ nguyên phạm vi hiển thị hiện tại.",
+    "Quyền xem thư cũ không thay đổi.",
   "captureNotice.title": "Kết nối hộp thư nghĩa là gì",
   "captureNotice.whatHappens":
     "Margince đọc hộp thư này và lưu lại những gì tìm thấy: thư, những ai có trong thư, cùng liên hệ và công ty đứng sau các địa chỉ. Tệp đính kèm được lưu cùng thư chứa nó.",
@@ -14461,7 +14430,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.title": "Kênh trao đổi",
 
   "channelLink.none": "Chưa có kênh",
-  "channelLink.noneSub": "Kênh riêng để cả nhóm nắm tình hình hồ sơ này.",
   "channelLink.createInTeams":
     "Tạo kênh và quản lý thành viên trong Teams, sau đó liên kết tại đây.",
   "channelLink.create": "Tạo kênh",
@@ -15261,7 +15229,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "password.email":
     "Mật khẩu mới trùng với địa chỉ email của bạn. Chọn mật khẩu khác.",
   "password.length": "Dùng mật khẩu mới có từ 12 đến 256 ký tự.",
-  "password.errorGeneric": "Không rõ nguyên nhân. Thử lại.",
+  "password.errorGeneric": "Thử lại.",
   "mfa.title": "Xác thực hai bước",
   "mfa.body": "Yêu cầu mã từ ứng dụng xác thực sau khi nhập mật khẩu.",
   "mfa.off": "Chưa thiết lập",
@@ -16039,8 +16007,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "cf.labelTaken": "Loại bản ghi này đã có trường tùy chỉnh mang nhãn này.",
   "cf.title": "Trường tùy chỉnh",
   "cf.formSection": "Trường tùy chỉnh",
-  "cf.subtitle":
-    "Thêm trường có kiểu dữ liệu vào đối tượng sẵn có ngay khi đang chạy, không cần viết mã hay triển khai lại. Đối tượng và quan hệ mới cần thay đổi mã nguồn.",
   "cf.object": "Loại hồ sơ",
   "cf.obj.deal": "Deal",
   "cf.obj.company": "Công ty",
@@ -16054,20 +16020,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "cf.col.type": "Loại",
   "cf.col.addedBy": "Người thêm",
   "cf.addedByYou": "Bạn",
-  "cf.empty.deal":
-    "Chưa có trường tùy chỉnh nào trên Deal. Thêm một trường để theo dõi dữ liệu mà trường lõi chưa bao quát.",
-  "cf.empty.company":
-    "Chưa có trường tùy chỉnh nào trên Công ty. Thêm một trường để theo dõi dữ liệu mà trường lõi chưa bao quát.",
-  "cf.empty.contact":
-    "Chưa có trường tùy chỉnh nào trên Liên hệ. Trường lõi đã bao quát hồ sơ liên hệ; thêm một trường để theo dõi thêm.",
   "cf.empty.lead":
-    "Chưa có trường tùy chỉnh nào trên Lead. Trường thêm ở đây cũng xuất hiện sau khi lead được chuyển thành liên hệ.",
-  "cf.empty.project":
-    "Chưa có trường tùy chỉnh nào trên Dự án. Thêm một trường để theo dõi dữ liệu triển khai dự án mà trường lõi chưa bao quát.",
-  "cf.empty.contract":
-    "Chưa có trường tùy chỉnh nào trên Hợp đồng. Thêm một trường cho cách phân loại mà điều khoản chuẩn chưa bao quát.",
-  "cf.empty.activity":
-    "Chưa có trường tùy chỉnh nào trên Hoạt động. Trường thêm ở đây xuất hiện trên mọi cuộc gọi, cuộc họp, ghi chú và việc cần làm bạn ghi lại.",
+    "Trường thêm ở đây sẽ được chuyển sang hồ sơ liên hệ khi lead đủ điều kiện.",
   "cf.emptyReadOnly": "Chưa có trường tùy chỉnh nào trên {object}.",
   "cf.type.text": "Văn bản",
   "cf.type.number": "Số",
@@ -16119,12 +16073,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "cf.filterValueRequired": "Nhập giá trị để lọc.",
   "cf.gate.title": "Thêm trường này?",
   "cf.gate.body":
-    "Khi xác nhận, trường này được thêm vào mọi {object}: trên trang 360, trong tìm kiếm và bộ lọc, danh sách, bản xuất và API. Thao tác thêm này sẽ được ghi vào nhật ký hoạt động.",
-  "cf.refuse.title": "Trông như một đối tượng hoặc quan hệ mới",
-  "cf.refuse.body":
-    "Trình dựng này chỉ thêm trường đơn giản vào hồ sơ sẵn có. Đối tượng mới, liên kết giữa các đối tượng hay số tổng hợp tính toán là thay đổi cấu trúc. Thay đổi đó có trong một phiên bản Margince mới sau khi được xem xét, do con người làm, không phải do sản phẩm tự sửa mã của chính mình.",
-  "cf.refuse.route":
-    "Đưa yêu cầu này qua khâu phát triển: kỹ sư nội bộ, đối tác triển khai hoặc dịch vụ của Margince.",
+    "Trường này áp dụng cho mọi hồ sơ thuộc loại “{object}”, kể cả khi xuất dữ liệu hoặc truy vấn qua API. Thay đổi sẽ được ghi vào nhật ký.",
+  "cf.refuse.title": "Bạn chỉ có thể thêm trường đơn giản cho các loại hồ sơ hiện có.",
   "cf.confirm": "Thêm trường",
   "cf.writing": "Đang lưu…",
   "cf.added":
@@ -16745,7 +16695,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "corpusAsk.noGrant":
     "Bạn không có quyền truy cập bộ tài liệu này. Quản trị viên có thể cấp quyền.",
   "corpusAsk.noSetsTitle": "Chưa có bộ tài liệu",
-  "corpusAsk.noSets": "Công ty chưa có tài liệu nào nên không có gì để tìm.",
+  "corpusAsk.noSets": "Chưa có tài liệu để tìm kiếm",
   "corpusAsk.citeAtLine": "{number}: {document}, dòng {line}",
   "corpusAsk.citeInDocument": "{number}: trong {document}",
   "corpusAsk.documentLoading": "Đang tải tài liệu…",
@@ -17026,7 +16976,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "pipeline.reason.answered_on_the_company":
     "bước này liên quan đến tên miền của người gửi, nên chỉ trả lời một lần trên công ty, không phải trên từng tin nhắn",
   "pipeline.reason.company_warranted":
-    "tên miền này được đánh giá là cần có hồ sơ công ty, và đây là hồ sơ đó",
+    "Hồ sơ công ty của tên miền này",
   "pipeline.reason.no_site_identified":
     "không có gì trên trang web của tên miền này xác định được công ty, nên dùng tên của chính người gửi thay thế",
   "pipeline.reason.triage_queued": "tên miền này đang chờ xem lại",
@@ -17120,7 +17070,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.rates.modelModalTitle": "Nhập giá mô hình",
   "settings.rates.notSaved": "Không thể lưu tỷ giá",
   "settings.rates.fromIsBase":
-    "Đây là tiền tệ cơ sở, nên tỷ giá luôn là 1. Chọn loại tiền khác.",
+    "Chọn đồng tiền khác. Tỷ giá của đồng tiền cơ sở luôn là 1.",
   "settings.rates.fromNotCurrency":
     "Nhập mã loại tiền gồm 3 chữ cái, ví dụ EUR, CHF hoặc USD.",
   "settings.rates.rateNotPositive":
@@ -18099,7 +18049,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aibanner.dismiss": "Bỏ qua",
 
   "licensebanner.body":
-    "Token giấy phép của bản cài đặt này đã được kiểm tra và bị từ chối.",
+    "Mã giấy phép bị từ chối",
   "trial.pill.days_one": "Dùng thử · còn {count} ngày",
   "trial.pill.days_other": "Dùng thử · còn {count} ngày",
   "trial.pill.closing_one": "Còn {count} ngày dùng thử",
@@ -19224,7 +19174,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "serviceAccountKey.fileEmpty": "Thả tệp khóa .json vào đây, hoặc bấm để chọn",
   "serviceAccountKey.empty": "Dán nội dung tệp khóa, hoặc chọn tệp.",
   "serviceAccountKey.notJson":
-    "Đây không phải JSON. Dán toàn bộ tệp khóa đúng như khi tải xuống từ Google Cloud.",
+    "JSON không hợp lệ. Hãy dán toàn bộ nội dung tệp khóa từ Google Cloud.",
   "serviceAccountKey.notServiceAccount":
     "JSON này không phải khóa tài khoản dịch vụ: cần có type service_account, client_email và private_key.",
   "serviceAccountKey.unreadable":
@@ -21524,7 +21474,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "richtext.linkApply": "Áp dụng",
   "richtext.linkRemove": "Gỡ liên kết",
   "richtext.linkRefused":
-    "Đây không phải địa chỉ web hay email. Nhập một địa chỉ như example.com hoặc name@example.com.",
+    "Nhập địa chỉ trang web hoặc email.",
   "contact.composer.intentAgenda": "đề xuất chương trình cho cuộc họp sắp tới",
   "contact.composer.intentReply": "trả lời tin nhắn gần nhất của họ",
   "contact.composer.intentCommitment": "thực hiện một cam kết",
@@ -22078,7 +22028,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lists.members.emptyLive":
     "Không có hồ sơ nào bạn có quyền xem khớp với bộ lọc của danh sách này.",
   "lists.members.emptyShortlist":
-    "Chưa chọn hồ sơ nào. Thêm từ trang hồ sơ hoặc từ các hồ sơ đang chọn.",
+    "Thêm từ trang chi tiết hoặc chọn nhiều hồ sơ để thêm.",
   "lists.members.projects":
     "Danh s\u00e1ch d\u1ef1 \u00e1n hi\u1ec3n th\u1ecb th\u00e0nh vi\u00ean trong danh s\u00e1ch D\u1ef1 \u00e1n.",
   "lists.history.title": "Lịch sử thay đổi",
@@ -22211,8 +22161,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   // Giao di\u1ec7n B\u1ed9 l\u1ecdc & Ch\u1ee7 \u0111\u1ec1.
   "filters.title": "Bộ lọc và chế độ xem",
-  "filters.subtitle":
-    "Chế độ xem và danh sách đã lưu mà bạn mở được, và nơi bắt đầu mọi bộ lọc mới.",
   "filters.library.loading": "Đang tải chế độ xem và danh sách",
   "filters.library.search": "Tìm chế độ xem và danh sách",
   "filters.library.all": "Tất cả",
@@ -22245,8 +22193,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.recordsSeen": "{records} bạn xem được",
   "filters.library.mineEmpty":
     "Lưu bộ lọc thành chế độ xem, hoặc tạo danh sách chọn tay.",
-  "filters.library.sharedEmpty":
-    "Danh sách được chia sẻ với bạn sẽ hiện ở đây.",
   "filters.library.noHits":
     "Không có chế độ xem hay danh sách nào khớp với “{q}”.",
   "filters.library.clearSearch": "Xóa tìm kiếm",
@@ -22290,11 +22236,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filters.library.viewsFailed": "Không thể tải chế độ xem đã lưu",
   "filters.library.firstRunTitle":
     "Chưa có chế độ xem hay danh sách nào được lưu",
-  "filters.library.firstRunBody":
-    "Bộ lọc tìm hồ sơ theo các trường. Giữ kết quả theo một trong ba cách:",
   "filters.library.viewsEmptyTitle": "Chưa có chế độ xem đã lưu",
-  "filters.library.viewsEmptyBody":
-    "Bộ lọc tìm hồ sơ theo các trường. Giữ kết quả thành chế độ xem đã lưu:",
   "filters.objectLabel": "Loại hồ sơ",
   "filters.tab.contacts": "Liên hệ",
   "filters.tab.companies": "C\u00f4ng ty",
@@ -24941,7 +24883,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "projectFiling.refusal.legal_hold":
     "Một lệnh lưu trữ pháp lý đang áp dụng cho hồ sơ liên kết với hoạt động này, nên dấu lưu trữ vẫn còn cho đến khi lệnh được gỡ.",
   "projectFiling.refusal.hidden_project":
-    "Một dự án bạn không có quyền xem vẫn đang giữ hoạt động này. Liên hệ thành viên có quyền xem dự án đó để hoàn tác.",
+    "Nhờ người có quyền xem dự án gỡ hoạt động này khỏi dự án.",
   "legalReview.tab": "Rà soát pháp lý",
   "legalReview.request": "Yêu cầu rà soát pháp lý",
   "legalReview.requestAgain": "Yêu cầu lại",

@@ -28,7 +28,7 @@ import {
   nameRefusal,
   useRefusedName,
 } from "../../design-system/namedialog";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { useSinglePress } from "../../design-system/presslatch";
 import { QueryStates } from "../../design-system/querystates";
@@ -244,7 +244,6 @@ function AddRoleDialog({
       >
         <Field
           label={nameLabel}
-          hint={t("recordRoles.addHint")}
           required
           error={faults.of("label") ?? nameProblem}
         >
@@ -343,9 +342,6 @@ export function RecordRolesCard() {
         )
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("recordRoles.intro")}</PanelIntro>
-      </PanelBody>
       {query.isSuccess && roles.length > 0 ? (
         <DataTable
           bleed

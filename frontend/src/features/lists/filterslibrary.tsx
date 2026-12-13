@@ -14,7 +14,11 @@ import { useListsAvailable } from "../../lib/lists.queries";
 import { useMe } from "../../lib/session";
 import { useUrlParams } from "../../lib/urlstate";
 import { useFoldedViewport } from "../../lib/viewport";
-import { CutShortNotes, LibraryGroupPanel } from "./filterslibrary.group";
+import {
+  CutShortNotes,
+  LibraryGroupPanel,
+  sharedGroupHidden,
+} from "./filterslibrary.group";
 import {
   cutOf,
   libraryLayout,
@@ -84,33 +88,44 @@ export function FiltersLibrary({
       )}
       {/* The first-run state takes the saved-views group's place, so the group
           a deleted last view handed focus to stays mounted and keeps it. */}
-      {(firstRun ? (["mine"] as const) : groups).map((group) => (
-        <div
-          key={group}
-          ref={group === "mine" ? anchors.mine : anchors.shared}
-          className="arrival-focus"
-          data-testid="library-anchor"
-          tabIndex={-1}
-        >
-          {firstRun ? (
-            <FirstRun
-              listsOn={listsOn}
-              archivedAsked={cut.archived}
-              onShowArchived={focus.toArchivedOnceDrawn}
-            />
-          ) : (
-            <LibraryGroupPanel
-              group={listsOn ? group : "views"}
-              rows={shown.filter((item) => groupOf(item, readerId) === group)}
-              reads={reads}
-              narrowed={narrowed}
-              captionOf={captionOf}
-              cutShort={notesOf(group)}
-              returnFocusTo={() => anchors.mine.current}
-            />
-          )}
-        </div>
-      ))}
+      {(firstRun ? (["mine"] as const) : groups).map((group) => {
+        const rows = shown.filter((item) => groupOf(item, readerId) === group);
+        const cutShort = notesOf(group);
+        if (
+          !firstRun &&
+          group === "shared" &&
+          sharedGroupHidden({ rows, reads, narrowed, cutShort })
+        ) {
+          return null;
+        }
+        return (
+          <div
+            key={group}
+            ref={group === "mine" ? anchors.mine : anchors.shared}
+            className="arrival-focus"
+            data-testid="library-anchor"
+            tabIndex={-1}
+          >
+            {firstRun ? (
+              <FirstRun
+                listsOn={listsOn}
+                archivedAsked={cut.archived}
+                onShowArchived={focus.toArchivedOnceDrawn}
+              />
+            ) : (
+              <LibraryGroupPanel
+                group={listsOn ? group : "views"}
+                rows={rows}
+                reads={reads}
+                narrowed={narrowed}
+                captionOf={captionOf}
+                cutShort={cutShort}
+                returnFocusTo={() => anchors.mine.current}
+              />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

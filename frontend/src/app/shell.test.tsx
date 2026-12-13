@@ -242,13 +242,13 @@ describe("PageTitle", () => {
   // A page whose name does not say what it is for carries one line under the
   // shell's heading. No screen then prints a title to hang its own line on.
   it("prints the page's subtitle under the heading", () => {
-    const { container } = render(<PageTitle route={{ screen: "filters" }} />);
+    const { container } = render(<PageTitle route={{ screen: "scheduled" }} />);
     const heading = screen.getByRole("heading", {
       level: 1,
-      name: en["filters.title"],
+      name: en["nav.scheduled"],
     });
     const sub = container.querySelector(".pagesub");
-    expect(sub?.textContent).toBe(en["filters.subtitle"]);
+    expect(sub?.textContent).toBe(en["sched.sub"]);
     // Under the row the heading shares with the scope badge, inside the title's
     // text column rather than beside the actions.
     expect(heading.closest(".pagetitle-head")?.nextElementSibling).toBe(sub);
@@ -259,6 +259,14 @@ describe("PageTitle", () => {
 
   // Only the screens PAGE_SUB_KEYS names. Most headings say what the page is for
   // on their own, and a subtitle there is a line of copy nobody needed to read.
+  it("prints no subtitle on the filters library, whose heading says what it is", () => {
+    const { container } = render(<PageTitle route={{ screen: "filters" }} />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: en["filters.title"] }),
+    ).toBeTruthy();
+    expect(container.querySelector(".pagesub")).toBeNull();
+  });
+
   it("prints no subtitle on a screen the map does not name", () => {
     const { container } = render(<PageTitle route={{ screen: "analytics" }} />);
     expect(
@@ -285,8 +293,8 @@ describe("PageTitle", () => {
   // the page's one h1. This yields whole — no heading, no subtitle, no element
   // at all — or the document would offer two page titles for the same record.
   //
-  // No record screen carries a subtitle key today (the map names `filters` and
-  // `scheduled`, and neither has a record segment), so what the subtitle half
+  // No record screen carries a subtitle key today (the map names only
+  // `scheduled`, which has no record segment), so what the subtitle half
   // pins is the structure. Give a record screen a subtitle and this is the case that
   // says where it may not appear.
   it("renders nothing at all on a record route", () => {
@@ -681,15 +689,15 @@ describe("Shell", () => {
   // hang it on. Asserted through the real shell because the head is what mounts
   // it — the subtitle is only as reachable as the route that carries it.
   it("mints the page's subtitle beneath that one heading", () => {
-    window.location.hash = "#/filters";
+    window.location.hash = "#/scheduled";
     const { container } = render(
       <Shell onOpenSearch={ignoreSearch}>{null}</Shell>,
     );
     const headings = screen.getAllByRole("heading", { level: 1 });
     expect(headings).toHaveLength(1);
-    expect(headings[0].textContent).toBe(en["filters.title"]);
+    expect(headings[0].textContent).toBe(en["nav.scheduled"]);
     expect(container.querySelector(".pagesub")?.textContent).toBe(
-      en["filters.subtitle"],
+      en["sched.sub"],
     );
   });
 

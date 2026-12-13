@@ -343,7 +343,8 @@ export function EmptyState({
   // An empty zone as one quiet line: the subject's glyph in a soft round chip,
   // then the sentence. `action` follows when the zone has a verb.
   glyph?: LucideIcon;
-  children: ReactNode;
+  // Absent on an instructional state whose title and action say it all.
+  children?: ReactNode;
 }>) {
   if (glyph) {
     const Glyph = glyph;
@@ -379,7 +380,7 @@ export function EmptyState({
       <Heading size="large" className="t-h2 empty-title">
         {title}
       </Heading>
-      <div className="empty-body">{children}</div>
+      {children !== undefined && <div className="empty-body">{children}</div>}
       {action && <div className="empty-action">{action}</div>}
     </Card>
   );

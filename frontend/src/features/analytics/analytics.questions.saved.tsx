@@ -4,7 +4,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button, EmptyState } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
@@ -86,14 +86,20 @@ export function SavedQuestions() {
   const saved = useSavedQuestions();
   const schema = useAnalyticsSchema();
   const fields = customLabels(t, schema.data?.entities ?? []);
+  // The list appears with the first saved question, so a reader who has saved
+  // none sees no titled, empty panel.
+  if (
+    saved.isSuccess &&
+    saved.data.pages.every((page) => page.data.length === 0)
+  ) {
+    return null;
+  }
   return (
     <Panel title={t("analytics.q.savedListTitle")}>
       <PanelBody>
         <QueryGate query={saved} pendingLabel={t("analytics.q.savedLoading")}>
           {(data) => {
             const runs = data.pages.flatMap((page) => page.data);
-            if (runs.length === 0)
-              return <EmptyState>{t("analytics.q.savedEmpty")}</EmptyState>;
             return (
               <>
                 <DataTable

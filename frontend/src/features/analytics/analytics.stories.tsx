@@ -543,7 +543,7 @@ export const DataCoverage: Story = {
         name: englishCopy["analytics.sectionCoverage"],
       }),
     );
-    await page.findByText(englishCopy["analytics.coverageSub"]);
+    await page.findByText(englishCopy["analytics.covSource"]);
   },
 };
 

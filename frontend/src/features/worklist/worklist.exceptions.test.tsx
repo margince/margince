@@ -163,7 +163,7 @@ describe("what needs the lead", () => {
 
     renderPanel();
 
-    expect(await screen.findByText(/Some data did not load/)).toBeTruthy();
+    expect(await screen.findByText(en["state.unavailable"])).toBeTruthy();
     expect(screen.queryByText(en["worklist.exceptions.empty"])).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
   });
