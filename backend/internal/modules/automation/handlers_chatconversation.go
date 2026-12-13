@@ -24,8 +24,10 @@ type chatConversation struct{ ex Executors }
 
 func (chatConversation) Spec() workflow.Spec {
 	return workflow.Spec{
-		Name:    ChatConversationRecipe,
-		Trigger: workflow.Trigger{EventType: eventActivityCaptured},
+		Name: ChatConversationRecipe,
+		// A later customer message moves the task's evidence, which offers a
+		// task the plan could give nobody to the plan once more.
+		Trigger: workflow.Trigger{EventType: eventActivityCaptured, AdditionalEventTypes: []string{eventActivityUpdated}},
 		Tier:    mcp.TierAutoExecute,
 		// A repeat finds the task already held and declines, so it never takes
 		// a task off the reader who has it.
@@ -41,18 +43,31 @@ func (c chatConversation) Match(ctx context.Context, ev workflow.Event) (bool, e
 	if err != nil {
 		return false, err
 	}
-	var payload crmcontracts.PublicEventActivityCaptured
-	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
+	if ok, err := replyTaskEvent(ev); !ok || err != nil {
 		return false, err
-	}
-	if payload.Kind != string(crmcontracts.ActivityKindTask) || payload.SourceSystem == nil || *payload.SourceSystem != provenance.BusinessReplyTaskSource {
-		return false, nil
 	}
 	if c.ex.Conversations == nil {
 		return false, errors.New("automation: chat conversation plans are not configured")
 	}
-	account, err := c.ex.Conversations.ReplyAccount(ctx, ev.Entity.ID)
-	return account == ids.UUID(policy.ChatAccountId), err
+	account, waiting, err := c.ex.Conversations.ReplyAccount(ctx, ev.Entity.ID)
+	return account == ids.UUID(policy.ChatAccountId) && waiting, err
+}
+
+// replyTaskEvent reports whether ev opened a reply task, or moved an open
+// one's evidence to a later customer message.
+func replyTaskEvent(ev workflow.Event) (bool, error) {
+	if ev.Type == eventActivityUpdated {
+		var payload crmcontracts.PublicEventActivityUpdated
+		if err := json.Unmarshal(ev.Payload, &payload); err != nil {
+			return false, err
+		}
+		return payload.ChangedFields.SourceActivityId != nil, nil
+	}
+	var payload crmcontracts.PublicEventActivityCaptured
+	if err := json.Unmarshal(ev.Payload, &payload); err != nil {
+		return false, err
+	}
+	return payload.Kind == string(crmcontracts.ActivityKindTask) && payload.SourceSystem != nil && *payload.SourceSystem == provenance.BusinessReplyTaskSource, nil
 }
 
 // Plan declares the hand-out. The holder is chosen inside Apply, under the
@@ -112,8 +127,12 @@ func (c chatConversation) TeamReaders(ctx context.Context, ev workflow.Event) ([
 	return c.ex.Conversations.Readers(ctx, ids.UUID(policy.ChatAccountId))
 }
 
-// IdempotencyKey is the task: a redelivered event hands it out once.
+// IdempotencyKey is the task, and for a later message also the event. A
+// redelivered event hands the task out once; each later message offers it.
 func (chatConversation) IdempotencyKey(ev workflow.Event) string {
+	if ev.Type == eventActivityUpdated {
+		return ChatConversationRecipe + ":" + ev.Entity.ID.String() + ":" + ev.ID.String()
+	}
 	return ChatConversationRecipe + ":" + ev.Entity.ID.String()
 }
 

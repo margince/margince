@@ -20833,6 +20833,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
     "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+  "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
+  "notifications.class.customer_chat.help":
+    "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
   "notifications.class.meeting_booking.label":
     "Buchungen über Buchungsseiten und Team-Links",
   "notifications.class.meeting_booking.help":
