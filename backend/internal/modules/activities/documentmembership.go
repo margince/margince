@@ -28,7 +28,8 @@ const (
 	holderProject = linkEntityProject
 )
 
-// documentHolders is every kind documentMembership answers for.
+// documentHolders lists the kinds that have a Documents list. documentMembership
+// answers for each of them and panics for any other kind.
 var documentHolders = []string{holderDeal, holderContact, holderCompany, holderProject}
 
 // listsDocuments says kind has a Documents list.
