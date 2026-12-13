@@ -25,7 +25,7 @@ import {
 } from "./summary";
 import { asList, asRecord, asText } from "./types";
 import { day } from "./values";
-import { say } from "./words";
+import { say, sayCount } from "./words";
 
 /** One staged proposal, read off a list_approvals or read_approval answer. */
 export type Proposal = {
@@ -62,24 +62,26 @@ const PROPOSERS: ReadonlySet<string> = new Set([
 function proposerKey(kind: string) {
   switch (kind) {
     case "agent":
-      return "proposer.agent";
+      return "mcpApps.proposer.agent";
     case "connector":
-      return "proposer.connector";
+      return "mcpApps.proposer.connector";
     case "human":
-      return "proposer.human";
+      return "mcpApps.proposer.human";
     default:
-      return "proposer.system";
+      return "mcpApps.proposer.system";
   }
 }
 
 /** proposerOf says who proposed it and for whom; an id names no one. */
 function proposerOf(proposedBy: string, onBehalfOf: unknown): string {
   const kind = proposedBy.split(":")[0] ?? "";
-  const who = say(PROPOSERS.has(kind) ? proposerKey(kind) : "proposer.someone");
+  const who = say(
+    PROPOSERS.has(kind) ? proposerKey(kind) : "mcpApps.proposer.someone",
+  );
   const behalf = asRecord(onBehalfOf);
-  if (behalf.is_you === true) return say("forYou", { who });
+  if (behalf.is_you === true) return say("mcpApps.forYou", { who });
   const name = asText(behalf.name);
-  return name === "" ? who : say("forName", { who, name });
+  return name === "" ? who : say("mcpApps.forName", { who, name });
 }
 
 /** proposalOf reads one staged action, or null for anything that is not one. */
@@ -204,16 +206,17 @@ function countdown(p: Proposal, now: number): HTMLElement | null {
   const at = decisionExpiryMs({ status: p.status, expires_at: p.expiresAt });
   if (at === null || Number.isNaN(at) || p.status !== "pending") return null;
   const left = at - now;
-  if (left <= 0) return badge(say("expired"), "warning");
+  if (left <= 0) return badge(say("mcpApps.expired"), "warning");
   const hours = Math.floor(left / 3_600_000);
   const words =
     hours >= 48
-      ? say("expiresOn", { date: day(p.expiresAt) })
+      ? say("mcpApps.expiresOn", { date: day(p.expiresAt) })
       : hours >= 1
-        ? say("expiresInHours", { n: hours })
-        : say("expiresInMinutes", {
-            n: Math.max(1, Math.floor(left / 60_000)),
-          });
+        ? sayCount("mcpApps.expiresInHours", hours)
+        : sayCount(
+            "mcpApps.expiresInMinutes",
+            Math.max(1, Math.floor(left / 60_000)),
+          );
   return badge(words, decisionUrgencyTone(left) ?? "default");
 }
 
@@ -221,8 +224,8 @@ function countdown(p: Proposal, now: number): HTMLElement | null {
 type VerdictTone = "success" | "danger" | "warning";
 
 const VERDICT: Readonly<Record<string, [() => string, VerdictTone]>> = {
-  approved: [() => say("approved"), "success"],
-  rejected: [() => say("rejected"), "danger"],
+  approved: [() => say("mcpApps.approved"), "success"],
+  rejected: [() => say("mcpApps.rejected"), "danger"],
 };
 
 function statusBadge(p: Proposal): HTMLElement | null {
@@ -253,13 +256,13 @@ function proposalBody(p: Proposal): HTMLElement | null {
     if (table !== null) body.appendChild(table);
     if (p.parts.more > 0)
       body.appendChild(
-        el("p", "meta", say("moreNotShown", { n: p.parts.more })),
+        el("p", "meta", sayCount("mcpApps.moreNotShown", p.parts.more)),
       );
   }
   if (p.effects.length > 0) {
     const list = el("ul", "evidence-list");
     for (const effect of p.effects) list.appendChild(el("li", "meta", effect));
-    body.append(eyebrow(say("alsoChanges")), list);
+    body.append(eyebrow(say("mcpApps.alsoChanges")), list);
   }
   return body.childElementCount > 0 ? body : null;
 }
@@ -302,7 +305,7 @@ export function decisionCard(
   card.append(
     meta,
     headline,
-    el("p", "meta", say("proposedBy", { who: p.proposedBy })),
+    el("p", "meta", say("mcpApps.proposedBy", { who: p.proposedBy })),
   );
   const body = proposalBody(p);
   if (body !== null) card.appendChild(body);
@@ -330,29 +333,34 @@ function verbs(
   if (outcome?.kind === "decided") {
     return settledLine(
       !outcome.approved
-        ? say("rejectedDone")
+        ? say("mcpApps.rejectedDone")
         : p.byAssistant
-          ? say("approvedAssistant")
-          : say("approvedDone"),
+          ? say("mcpApps.approvedAssistant")
+          : say("mcpApps.approvedDone"),
     );
   }
   if (outcome?.kind === "failed" && outcome.unknown === true) {
     return settledLine(outcome.reason);
   }
   if (previewBlocks(p)) {
-    return settledLine(p.previewNote || say("cannotApprove"));
+    return settledLine(p.previewNote || say("mcpApps.cannotApprove"));
   }
-  if (!open) return settledLine(say("requestExpired"));
+  if (!open) return settledLine(say("mcpApps.requestExpired"));
   const row = el("div", "dcard-verbs choices");
   const busy = outcome?.kind === "busy";
   if (canCallTools()) {
     row.append(
-      button(say("reject"), "ghost", () => opts.onDecide(false), busy),
-      button(say("approve"), "primary", () => opts.onDecide(true), busy),
+      button(say("mcpApps.reject"), "ghost", () => opts.onDecide(false), busy),
+      button(
+        say("mcpApps.approve"),
+        "primary",
+        () => opts.onDecide(true),
+        busy,
+      ),
     );
   } else {
     row.appendChild(
-      button(say("askToDecide"), "primary", () =>
+      button(say("mcpApps.askToDecide"), "primary", () =>
         askAssistant(`Show me approval ${p.id}, for me to approve or reject.`),
       ),
     );

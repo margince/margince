@@ -1,23 +1,16 @@
-// The words an embedded view shows. Each entry holds English, German and
-// Vietnamese side by side. A view takes its language from the host browser and
-// carries nothing from the app's own catalog.
+// The words an embedded view shows, read from the app
+// catalogs (`copy.ts`). A view takes its language from the host
+// browser and carries no other part of the catalogs.
 
 import { pluralCategory } from "../format/plural";
 import type { Locale } from "../i18n/locale";
-import { FORECAST } from "./words.forecast";
-import { SHARED } from "./words.shared";
-import { VIEWS } from "./words.views";
-
-/** One phrase in the three languages, in the order `LANGUAGES` names them. */
-export type Entry = readonly [en: string, de: string, vi: string];
+import { MCP_APP_COPY, type McpAppKey } from "./copy";
 
 const LANGUAGES: readonly Locale[] = ["en", "de", "vi"];
 
-const WORDS = { ...SHARED, ...VIEWS, ...FORECAST } as const;
-
-export type WordKey = keyof typeof WORDS;
+export type WordKey = McpAppKey;
 type CountedKey = WordKey extends infer K
-  ? K extends `${infer Base}.other`
+  ? K extends `${infer Base}_other`
     ? Base
     : never
   : never;
@@ -47,8 +40,7 @@ function fill(text: string, values: Values): string {
 }
 
 function lookup(key: WordKey, values: Values): string {
-  const entry: Entry = WORDS[key];
-  return fill(entry[LANGUAGES.indexOf(hostLang())] ?? entry[0], values);
+  return fill(MCP_APP_COPY[hostLang()][key], values);
 }
 
 /** say is one phrase in the host's language, its `{holes}` filled. */
@@ -56,10 +48,10 @@ export function say(key: WordKey, values: Values = {}): string {
   return lookup(key, values);
 }
 
-/** sayCount is the phrase whose form follows the count: `{n}` is the count. */
-export function sayCount(key: CountedKey, n: number, values: Values = {}) {
-  const form = pluralCategory(hostLang(), n) === "one" ? "one" : "other";
-  return lookup(`${key}.${form}`, { ...values, n });
+/** sayCount is the phrase whose form follows the count: `{count}` is the count. */
+export function sayCount(key: CountedKey, count: number, values: Values = {}) {
+  const form = pluralCategory(hostLang(), count) === "one" ? "one" : "other";
+  return lookup(`${key}_${form}`, { ...values, count });
 }
 
 /**
@@ -67,9 +59,9 @@ export function sayCount(key: CountedKey, n: number, values: Values = {}) {
  * reads as its wire name in English and as "record" elsewhere.
  */
 export function nounWord(noun: string): string {
-  const key = `noun.${noun}`;
-  if (key in WORDS) return lookup(key as WordKey, {});
-  return hostLang() === "en" ? noun : say("noun.record");
+  const key = `mcpApps.noun.${noun}`;
+  if (key in MCP_APP_COPY.en) return lookup(key as WordKey, {});
+  return hostLang() === "en" ? noun : say("mcpApps.noun.record");
 }
 
 /** inSentence lowers a label that continues a sentence, in the languages that do. */

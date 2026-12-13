@@ -98,7 +98,7 @@ describe("the story card for one record", () => {
       "2recent touches",
     );
     expect(root.querySelector(".view-hero-sentence")?.textContent).toBe(
-      "1 thing is still to do on this company.",
+      "1 thing is still to do here.",
     );
     expect(parts(root).map((p) => p.title)).toEqual(["Lately", "Still to do"]);
   });
@@ -136,7 +136,7 @@ describe("the story card in the host's language", () => {
     const empty = { ...(briefFixture.data as object), items: [] };
     speak("de");
     expect(mount(empty).querySelector(".intro")?.textContent).toBe(
-      "Heute steht nichts im Briefing",
+      "Heute steht nichts im Morgenbericht",
     );
     speak("vi-VN");
     expect(mount(empty).querySelector(".intro")?.textContent).toBe(

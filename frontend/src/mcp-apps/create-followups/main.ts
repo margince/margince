@@ -99,7 +99,11 @@ function candidatesOf(data: Record<string, unknown>): Candidate[] {
 function evidenceTable(candidate: Candidate): HTMLElement {
   const table = el("table", "evidence");
   const head = el("tr");
-  for (const label of ["", say("fu.newRecord"), say("fu.onFile")]) {
+  for (const label of [
+    "",
+    say("mcpApps.fu.newRecord"),
+    say("mcpApps.fu.onFile"),
+  ]) {
     head.appendChild(el("th", undefined, label));
   }
   table.appendChild(el("thead")).appendChild(head);
@@ -135,7 +139,7 @@ function draw(
 ): void {
   root.replaceChildren();
   if (call.refusal !== null) {
-    root.appendChild(refusalPanel(say("nothingCreated"), call.refusal));
+    root.appendChild(refusalPanel(say("mcpApps.nothingCreated"), call.refusal));
     return;
   }
   const created = asRecord(data);
@@ -151,7 +155,7 @@ function draw(
   const name = recordName(asRecord(created.fields));
   const outcomes = outcomesOf(root);
 
-  const card = panel(say("fu.nextSteps"), { level: "h1" });
+  const card = panel(say("mcpApps.fu.nextSteps"), { level: "h1" });
   for (const candidate of candidates) {
     const body = panelBody();
     body.append(
@@ -159,8 +163,8 @@ function draw(
         "p",
         "intro",
         name === ""
-          ? say("fu.possibleDuplicate")
-          : say("fu.possibleDuplicateNamed", { name }),
+          ? say("mcpApps.fu.possibleDuplicate")
+          : say("mcpApps.fu.possibleDuplicateNamed", { name }),
       ),
       evidenceTable(candidate),
       choices(candidate, candidates, recordType, createdID, outcomes, again),
@@ -178,7 +182,7 @@ function createdPanel(created: Record<string, unknown>): HTMLElement {
   const skip = nameField(fields);
   const lines = [
     skip === undefined
-      ? el("p", "intro", say("savedInMargince"))
+      ? el("p", "intro", say("mcpApps.savedInMargince"))
       : recordLine(recordName(fields), asText(created.id), noun),
   ];
   const rows = changeTable(changesOf(created.changes), {
@@ -186,7 +190,10 @@ function createdPanel(created: Record<string, unknown>): HTMLElement {
     before: false,
   });
   if (rows !== null) lines.push(rows);
-  return savedPanel(say("created", { noun: nounPhrase(noun) }), ...lines);
+  return savedPanel(
+    say("mcpApps.created", { noun: nounPhrase(noun) }),
+    ...lines,
+  );
 }
 
 function choices(
@@ -213,12 +220,12 @@ function choices(
     return settled(outcome.reason);
   }
   if (outcome?.kind === "merged") {
-    return settled(say("fu.merged"));
+    return settled(say("mcpApps.fu.merged"));
   }
   if (outcome?.kind === "dismissed") {
     return settled(
-      say("fu.keptBoth"),
-      button(say("undo"), "ghost", () =>
+      say("mcpApps.fu.keptBoth"),
+      button(say("mcpApps.undo"), "ghost", () =>
         run(
           settle,
           "resolve_duplicates",
@@ -235,7 +242,7 @@ function choices(
     if (mergeable) {
       row.appendChild(
         button(
-          say("fu.merge"),
+          say("mcpApps.fu.merge"),
           "primary",
           () =>
             run(
@@ -254,7 +261,7 @@ function choices(
     }
     row.appendChild(
       button(
-        say("fu.notSame"),
+        say("mcpApps.fu.notSame"),
         "ghost",
         () =>
           run(
@@ -268,7 +275,7 @@ function choices(
     );
   } else {
     row.appendChild(
-      button(say("askToDecide"), "primary", () =>
+      button(say("mcpApps.askToDecide"), "primary", () =>
         askAssistant(
           mergeable
             ? `Merge the ${recordType} ${createdID} into ${candidate.otherID}, or tell me why you would not.`

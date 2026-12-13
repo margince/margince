@@ -79,10 +79,10 @@ export function tagOfferPanel(
     states.set(record.record_id, next);
     again();
   };
-  const card = panel(say("tag.title"), { level: "h2" });
+  const card = panel(say("mcpApps.tag.title"), { level: "h2" });
   const body = panelBody();
   body.append(
-    el("p", "intro", say("tag.ask", { name: offer.name })),
+    el("p", "intro", say("mcpApps.tag.ask", { name: offer.name })),
     choices(offer, record, state, set),
   );
   card.appendChild(body);
@@ -96,11 +96,11 @@ function choices(
   set: (next: State) => void,
 ): HTMLElement {
   if (state.phase === "unknown") return line(state.reason ?? "");
-  if (state.phase === "declined") return line(say("tag.notTagged"));
+  if (state.phase === "declined") return line(say("mcpApps.tag.notTagged"));
   if (state.phase === "applied") {
     const row = line(
-      say("tag.tagged", { name: offer.name }),
-      button(say("undo"), "ghost", () => void undo(state, record, set)),
+      say("mcpApps.tag.tagged", { name: offer.name }),
+      button(say("mcpApps.undo"), "ghost", () => void undo(state, record, set)),
     );
     if (state.reason !== undefined)
       row.appendChild(el("p", "refusal", state.reason));
@@ -109,12 +109,14 @@ function choices(
   const row = el("div", "choices");
   const known = state.tagID !== "";
   if (!known && !offer.mayCreate) {
-    row.appendChild(el("p", "refusal", say("tag.noTag", { name: offer.name })));
+    row.appendChild(
+      el("p", "refusal", say("mcpApps.tag.noTag", { name: offer.name })),
+    );
     return row;
   }
   if (!canCallTools()) {
     row.appendChild(
-      button(say("tag.askToTag"), "primary", () =>
+      button(say("mcpApps.tag.askToTag"), "primary", () =>
         askAssistant(
           `Tag the ${record.record_type} ${record.record_id} “${offer.name}”${known ? "" : ", adding the tag first"}.`,
         ),
@@ -125,13 +127,13 @@ function choices(
   const busy = state.phase === "busy";
   row.append(
     button(
-      known ? say("tag.tagIt") : say("tag.createAdd"),
+      known ? say("mcpApps.tag.tagIt") : say("mcpApps.tag.createAdd"),
       "primary",
       () => void accept(offer, record, state, set),
       busy,
     ),
     button(
-      say("tag.decline"),
+      say("mcpApps.tag.decline"),
       "ghost",
       () => set({ ...state, phase: "declined" }),
       busy,

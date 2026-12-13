@@ -35,7 +35,7 @@ function draw(
 ): void {
   root.replaceChildren();
   if (call.refusal !== null) {
-    root.appendChild(refusalPanel(say("nothingToShow"), call.refusal));
+    root.appendChild(refusalPanel(say("mcpApps.nothingToShow"), call.refusal));
     return;
   }
   const answer = asRecord(data);
@@ -46,7 +46,7 @@ function draw(
   } else if (Array.isArray(answer.items)) {
     root.appendChild(briefCard(answer));
   } else {
-    root.appendChild(refusalPanel(say("nothingToShow"), null));
+    root.appendChild(refusalPanel(say("mcpApps.nothingToShow"), null));
   }
 }
 
@@ -75,12 +75,12 @@ function textOf(value: unknown): string {
 function meetingCard(answer: Record<string, unknown>): HTMLElement {
   const plan = asRecord(asRecord(answer.brief).plan);
   const prepared = asText(plan.readiness) === "prepared";
-  const card = panel(say("ctx.before"), {
+  const card = panel(say("mcpApps.ctx.before"), {
     level: "h1",
     ...("readiness" in plan
       ? {
           action: badge(
-            prepared ? say("ctx.prepared") : say("ctx.outline"),
+            prepared ? say("mcpApps.ctx.prepared") : say("mcpApps.ctx.outline"),
             prepared ? "success" : "default",
           ),
         }
@@ -91,25 +91,26 @@ function meetingCard(answer: Record<string, unknown>): HTMLElement {
   if (objective !== "") body.appendChild(el("p", "intro", objective));
   const opening = textOf(plan.opening);
   if (opening !== "")
-    body.appendChild(part(say("ctx.openWith"), [line(opening)]));
+    body.appendChild(part(say("mcpApps.ctx.openWith"), [line(opening)]));
   const questions = asList(plan.questions)
     .map(asRecord)
     .filter((q) => asText(q.ask) !== "")
     .map((q) => line(asText(q.ask), asText(q.why)));
-  if (questions.length > 0) body.appendChild(part(say("ctx.ask"), questions));
+  if (questions.length > 0)
+    body.appendChild(part(say("mcpApps.ctx.ask"), questions));
   const asks = asList(plan.likely_asks)
     .map(asRecord)
     .filter((a) => asText(a.question) !== "")
     .map((a) => line(asText(a.question), asText(a.prepare)));
-  if (asks.length > 0) body.appendChild(part(say("ctx.mayAsk"), asks));
+  if (asks.length > 0) body.appendChild(part(say("mcpApps.ctx.mayAsk"), asks));
   const risk = asRecord(plan.top_risk);
   if (asText(risk.say) !== "") {
     const avoid = asText(risk.avoid);
     body.appendChild(
-      part(say("ctx.risk"), [
+      part(say("mcpApps.ctx.risk"), [
         line(
           textOf(risk.text) || asText(risk.say),
-          avoid === "" ? "" : say("ctx.avoid", { what: avoid }),
+          avoid === "" ? "" : say("mcpApps.ctx.avoid", { what: avoid }),
         ),
       ]),
     );
@@ -118,12 +119,13 @@ function meetingCard(answer: Record<string, unknown>): HTMLElement {
     .map((f) => asText(asRecord(f).summary))
     .filter((s) => s !== "")
     .map((s) => line(s));
-  if (focus.length > 0) body.appendChild(part(say("ctx.stillOpen"), focus));
+  if (focus.length > 0)
+    body.appendChild(part(say("mcpApps.ctx.stillOpen"), focus));
   const recent = sectionLines(asRecord(answer.briefing), "recent_touches");
   if (recent.length > 0)
-    body.appendChild(part(say("ctx.lately"), recent.slice(0, 3)));
+    body.appendChild(part(say("mcpApps.ctx.lately"), recent.slice(0, 3)));
   body.appendChild(
-    rowAction(say("ctx.draft"), () =>
+    rowAction(say("mcpApps.ctx.draft"), () =>
       askAssistant(
         "Draft what to say in the first two minutes of this meeting, in my own voice, from the brief you just read.",
       ),
@@ -158,21 +160,21 @@ function itemLines(section: Record<string, unknown>): HTMLElement[] {
 function sectionTitle(name: string): string {
   switch (name) {
     case "recent_touches":
-      return say("ctx.lately");
+      return say("mcpApps.ctx.lately");
     case "open_tasks":
-      return say("ctx.stillToDo");
+      return say("mcpApps.ctx.stillToDo");
     case "who_knows":
-      return say("ctx.whoKnows");
+      return say("mcpApps.ctx.whoKnows");
     case "also_present":
-      return say("ctx.alsoThere");
+      return say("mcpApps.ctx.alsoThere");
     case "unresolved_attendees":
-      return say("ctx.notInCrm");
+      return say("mcpApps.ctx.notInCrm");
     default:
       return name.startsWith("related_")
-        ? say("ctx.related", {
+        ? say("mcpApps.ctx.related", {
             what: name.slice("related_".length).replaceAll("_", " "),
           })
-        : say("ctx.more");
+        : say("mcpApps.ctx.more");
   }
 }
 
@@ -195,7 +197,7 @@ function catchUpCard(answer: Record<string, unknown>): HTMLElement {
   const sections = asList(answer.sections).map(asRecord);
   const count = (name: string) =>
     asList(sections.find((s) => asText(s.name) === name)?.items).length;
-  const card = panel(say("ctx.history"), {
+  const card = panel(say("mcpApps.ctx.history"), {
     level: "h1",
     action: badge(nounWord(noun)),
   });
@@ -205,11 +207,11 @@ function catchUpCard(answer: Record<string, unknown>): HTMLElement {
   body.appendChild(
     hero({
       figure: String(touches),
-      caption: sayCount("ctx.touch", touches),
+      caption: sayCount("mcpApps.ctx.touch", touches),
       sentence:
         tasks === 0
-          ? say("ctx.nothingToDo", { noun })
-          : sayCount("ctx.thingsToDo", tasks, { noun }),
+          ? say("mcpApps.ctx.nothingToDo")
+          : sayCount("mcpApps.ctx.thingsToDo", tasks),
     }),
   );
   for (const section of sections) {
@@ -219,7 +221,7 @@ function catchUpCard(answer: Record<string, unknown>): HTMLElement {
     }
   }
   body.appendChild(
-    rowAction(say("ctx.nextSteps"), () =>
+    rowAction(say("mcpApps.ctx.nextSteps"), () =>
       askAssistant(
         `From what you just read about this ${noun}, what is the one thing for me to do next, and why?`,
       ),
@@ -234,22 +236,26 @@ function briefCard(answer: Record<string, unknown>): HTMLElement {
   const count = (state: string) =>
     items.filter((i) => asText(i.state) === state).length;
   const fresh = count("new");
-  const card = panel(say("ctx.briefTitle"), {
+  const card = panel(say("mcpApps.ctx.briefTitle"), {
     level: "h1",
     action: badge(day(answer.local_day)),
   });
   const body = panelBody();
   if (items.length === 0) {
-    body.appendChild(el("p", "intro", say("ctx.emptyBrief")));
+    body.appendChild(el("p", "intro", say("mcpApps.ctx.emptyBrief")));
     card.appendChild(body);
     return card;
   }
   const parts: Part[] = [
-    { label: say("ctx.toLook"), value: fresh, tone: "accent" },
-    { label: say("ctx.done"), value: count("acted"), tone: "success" },
-    { label: say("ctx.snoozed"), value: count("snoozed"), tone: "neutral" },
+    { label: say("mcpApps.ctx.toLook"), value: fresh, tone: "accent" },
+    { label: say("mcpApps.ctx.done"), value: count("acted"), tone: "success" },
     {
-      label: say("ctx.dismissed"),
+      label: say("mcpApps.ctx.snoozed"),
+      value: count("snoozed"),
+      tone: "neutral",
+    },
+    {
+      label: say("mcpApps.ctx.dismissed"),
       value: count("dismissed"),
       tone: "neutral",
     },
@@ -258,16 +264,16 @@ function briefCard(answer: Record<string, unknown>): HTMLElement {
   body.appendChild(
     hero({
       figure: String(fresh),
-      caption: sayCount("ctx.dealToLook", fresh),
+      caption: sayCount("mcpApps.ctx.dealToLook", fresh),
       sentence:
         candidates === null
-          ? say("ctx.ranked")
-          : sayCount("ctx.picked", candidates),
-      beside: ring(parts, String(items.length), say("ctx.onBrief")),
+          ? say("mcpApps.ctx.ranked")
+          : sayCount("mcpApps.ctx.picked", candidates),
+      beside: ring(parts, String(items.length), say("mcpApps.ctx.onBrief")),
     }),
   );
   body.appendChild(
-    rowAction(say("ctx.walk"), () =>
+    rowAction(say("mcpApps.ctx.walk"), () =>
       askAssistant(
         "Walk me through this morning’s brief, top deal first: what each one needs from me today, with its link.",
       ),

@@ -732,9 +732,7 @@ describe("ExtensionAccessCard", () => {
     renderWith(client, <ExtensionAccessCard />);
 
     await waitFor(() =>
-      expect(
-        screen.getByText(en["extAccess.adminOnly"]),
-      ).toBeTruthy(),
+      expect(screen.getByText(en["extAccess.adminOnly"])).toBeTruthy(),
     );
     expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();

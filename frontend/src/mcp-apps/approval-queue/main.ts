@@ -43,7 +43,9 @@ function draw(
 ): void {
   root.replaceChildren();
   if (call.refusal !== null) {
-    root.appendChild(refusalPanel(say("queue.loadFailed"), call.refusal));
+    root.appendChild(
+      refusalPanel(say("mcpApps.queue.loadFailed"), call.refusal),
+    );
     return;
   }
   const page = asRecord(data);
@@ -54,7 +56,7 @@ function draw(
   const open = proposals.filter((p) => isOpen(p, now));
   const outcomes = outcomesOf(root);
   const waiting = open.filter((p) => outcomes.get(p.id)?.kind !== "decided");
-  const card = panel(say("queue.title"), {
+  const card = panel(say("mcpApps.queue.title"), {
     level: "h1",
     action: badge(
       String(waiting.length),
@@ -120,26 +122,26 @@ function lead(open: Proposal[], waiting: Proposal[], now: number): HTMLElement {
     return !Number.isNaN(at) && decisionUrgency(at - now) !== "calm";
   }).length;
   const byAssistant = waiting.filter((p) => p.byAssistant).length;
-  const assistant = say("queue.byAssistant", { n: byAssistant });
+  const assistant = sayCount("mcpApps.queue.byAssistant", byAssistant);
   const sentence =
     waiting.length === 0
       ? undefined
       : soon > 0
-        ? `${sayCount("queue.runsOut", soon)} ${assistant}`
-        : `${assistant} ${say("queue.nothingRunsOut")}`;
+        ? `${sayCount("mcpApps.queue.runsOut", soon)} ${assistant}`
+        : `${assistant} ${say("mcpApps.queue.nothingRunsOut")}`;
   return hero({
     figure: String(waiting.length),
-    caption: sayCount("queue.caption", waiting.length),
+    caption: sayCount("mcpApps.queue.caption", waiting.length),
     ...(sentence === undefined ? {} : { sentence }),
     picture: segments([
       {
-        label: say("queue.answeredHere"),
+        label: say("mcpApps.queue.answeredHere"),
         value: open.length - waiting.length,
         tone: "success",
       },
-      { label: say("queue.runningOut"), value: soon, tone: "warning" },
+      { label: say("mcpApps.queue.runningOut"), value: soon, tone: "warning" },
       {
-        label: say("queue.waiting"),
+        label: say("mcpApps.queue.waiting"),
         value: waiting.length - soon,
         tone: "neutral",
       },
@@ -178,12 +180,12 @@ function bundleLine(
   const busy = members.some((p) => outcomes.get(p.id)?.kind === "busy");
   const settled = members.every((p) => outcomes.get(p.id)?.kind === "decided");
   line.appendChild(
-    el("p", "meta", say("queue.together", { n: members.length })),
+    el("p", "meta", sayCount("mcpApps.queue.together", members.length)),
   );
   if (!settled) {
     line.appendChild(
       button(
-        say("queue.approveAll", { n: members.length }),
+        sayCount("mcpApps.queue.approveAll", members.length),
         "ghost",
         approveAll,
         busy,
@@ -196,7 +198,7 @@ function bundleLine(
 function morePage(cursor: string): HTMLElement {
   const line = el("div", "choices");
   line.appendChild(
-    rowAction(say("queue.nextPage"), () =>
+    rowAction(say("mcpApps.queue.nextPage"), () =>
       askAssistant(
         `Show me the next page of approvals waiting for me (cursor ${cursor}).`,
       ),

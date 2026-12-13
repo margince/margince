@@ -31,7 +31,7 @@ function draw(
   root.appendChild(
     call.refusal === null
       ? updatedPanel(asRecord(data))
-      : refusalPanel(say("nothingChanged"), call.refusal),
+      : refusalPanel(say("mcpApps.nothingChanged"), call.refusal),
   );
 }
 
@@ -41,8 +41,8 @@ function updatedPanel(updated: Record<string, unknown>): HTMLElement {
   const noun = recordNoun(asText(updated.record_type), fields);
   const name = recordName(fields);
   const rows = changeTable(changesOf(updated.changes), { before: true });
-  const said = rows ?? el("p", "intro", say("saved"));
-  const title = say("updated", { noun: nounPhrase(noun) });
+  const said = rows ?? el("p", "intro", say("mcpApps.saved"));
+  const title = say("mcpApps.updated", { noun: nounPhrase(noun) });
   if (name === "") return savedPanel(title, said);
   return savedPanel(title, recordLine(name, asText(updated.id), noun), said);
 }

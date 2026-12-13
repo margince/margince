@@ -171,13 +171,13 @@ export function shown(field: string, value: Shown): string {
     case "date":
       return day(value.text);
     case "boolean":
-      return value.text === "true" ? say("yes") : say("no");
+      return value.text === "true" ? say("mcpApps.yes") : say("mcpApps.no");
     case "structured":
       return structured(value.text);
     case "unavailable_name":
-      return say("nameUnavailable");
+      return say("mcpApps.nameUnavailable");
     case "execution":
-      return say("setWhenApproved");
+      return say("mcpApps.setWhenApproved");
     case SUMMARY_VALUE:
       return value.text === "" ? ABSENT : value.text;
   }
@@ -231,7 +231,7 @@ export function savedPanel(
   title: string,
   ...lines: HTMLElement[]
 ): HTMLElement {
-  return statusPanel(title, badge(say("saved"), "success"), ...lines);
+  return statusPanel(title, badge(say("mcpApps.saved"), "success"), ...lines);
 }
 
 function statusPanel(
@@ -261,7 +261,11 @@ export function refusalPanel(
   const words = refusal ?? "";
   return summaryPanel(
     title,
-    el("p", "intro", words === "" || UUID.test(words) ? say("askWhy") : words),
+    el(
+      "p",
+      "intro",
+      words === "" || UUID.test(words) ? say("mcpApps.askWhy") : words,
+    ),
   );
 }
 

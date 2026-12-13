@@ -223,7 +223,7 @@ describe("the forecast card in the host's language", () => {
       freshness: { state: "out_of_date", changed_deals: 1 },
     });
     expect(root.querySelector("h1")?.textContent).toBe(
-      "Die Grundlagen des Forecasts",
+      "Die Grundlagen der Prognose",
     );
     expect(root.querySelector(".panel-head .badge")?.textContent).toBe(
       "Veraltet",

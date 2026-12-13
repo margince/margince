@@ -27,7 +27,7 @@ function draw(
   root.replaceChildren();
   const proposal = proposalOf(data);
   if (proposal === null) {
-    root.appendChild(refusalPanel(say("noApproval"), call.refusal));
+    root.appendChild(refusalPanel(say("mcpApps.noApproval"), call.refusal));
     return;
   }
   const outcomes = outcomesOf(root);

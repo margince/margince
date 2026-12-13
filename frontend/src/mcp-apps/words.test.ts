@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hostLang, inSentence, nounWord, say, sayCount } from "./words";
+import { hostLang, inSentence, nounWord, sayCount } from "./words";
 import { speak } from "./words.testkit";
 
 afterEach(() => {
@@ -27,24 +27,24 @@ describe("the language an embedded view speaks", () => {
 describe("a phrase and its count", () => {
   it("fills the holes of one phrase in each language", () => {
     speak("en");
-    expect(say("expiresInHours", { n: 3 })).toBe("Expires in 3 h");
+    expect(sayCount("mcpApps.expiresInHours", 3)).toBe("Expires in 3 h");
     speak("de-DE");
-    expect(say("expiresInHours", { n: 3 })).toBe("Läuft in 3 Std. ab");
+    expect(sayCount("mcpApps.expiresInHours", 3)).toBe("Läuft in 3 Std. ab");
     speak("vi");
-    expect(say("expiresInHours", { n: 3 })).toBe("Hết hạn sau 3 giờ");
+    expect(sayCount("mcpApps.expiresInHours", 3)).toBe("Hết hạn sau 3 giờ");
   });
 
   it("takes the plural form of the host language, zero and many alike", () => {
     speak("en");
-    expect(sayCount("dealCount", 0)).toBe("0 deals");
-    expect(sayCount("dealCount", 1)).toBe("1 deal");
-    expect(sayCount("dealCount", 5)).toBe("5 deals");
+    expect(sayCount("mcpApps.dealCount", 0)).toBe("0 deals");
+    expect(sayCount("mcpApps.dealCount", 1)).toBe("1 deal");
+    expect(sayCount("mcpApps.dealCount", 5)).toBe("5 deals");
     speak("de");
-    expect(sayCount("dealCount", 1)).toBe("1 Deal");
-    expect(sayCount("dealCount", 2)).toBe("2 Deals");
+    expect(sayCount("mcpApps.dealCount", 1)).toBe("1 Deal");
+    expect(sayCount("mcpApps.dealCount", 2)).toBe("2 Deals");
     speak("vi");
-    expect(sayCount("dealCount", 1)).toBe("1 giao dịch");
-    expect(sayCount("dealCount", 2)).toBe("2 giao dịch");
+    expect(sayCount("mcpApps.dealCount", 1)).toBe("1 giao dịch");
+    expect(sayCount("mcpApps.dealCount", 2)).toBe("2 giao dịch");
   });
 
   it("names a record kind, and falls back to its wire name only in English", () => {
