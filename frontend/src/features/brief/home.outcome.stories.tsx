@@ -34,7 +34,7 @@ const deal = dealRow("a", "act_now", { name: "Kessler lenses" });
 const none = {
   companyId: "co-a",
   contactId: "c1",
-  item: { kind: "deal", id: "a" },
+  item: { kind: "deal" as const, id: "a" },
   pending: false,
   error: null,
   onSend: () => {},

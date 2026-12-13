@@ -73,7 +73,8 @@ const (
 	// Raised by 2 for the morning email's Home deals: the deal lines and the send basis that holds them, which bind the unexported morning selection.
 	// Raised by 1 for the wiring of the call outcome write, which binds private composition readers.
 	// Raised by 1 for the Home leads seam, which binds the contacts store and the deal contact read.
-	composeRootProductionFiles = 1_420
+	// Raised by 1 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
+	composeRootProductionFiles = 1_421
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -302,7 +303,8 @@ const (
 	// Raised by 142 for the call outcome write's wiring, the one-deal read of the Home row seam and the task that row cites.
 	// Raised by 92 for the Home leads seam, which binds the contacts store and the deal contact read.
 	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
-	composeRootProductionLines = 236_814
+	// Raised by 78 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
+	composeRootProductionLines = 236_892
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

@@ -26412,8 +26412,8 @@ paths:
         through the lead qualification, in the same transaction. The lead leaves Leads, the contact
         is the one the lead holds or a new one, and the deal carries the meeting task. A retry with the
         same `Idempotency-Key` answers the first result again, as long as the caller can still see the
-        retired lead and the contact and deal it became. A press under a new key finds the lead gone,
-        answers 404 and makes no second contact or deal. That outcome has no undo: its undo answers
+        retired lead and the contact and deal it became. A press under a new key finds the lead archived,
+        answers 409 and makes no second contact or deal. That outcome has no undo: its undo answers
         `nothing_to_undo`.
 
         `not_interested` on a lead closes it with `reason_id` as its reason and `text` as the optional note. On a deal it only proposes:

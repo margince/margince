@@ -98,8 +98,8 @@ func TestABookedMeetingOnALeadOpensOneContactWithOneDealAndTheLeadLeavesLeads(t 
 	if shown != 1 {
 		t.Errorf("the new deal is on Home %d times, want once", shown)
 	}
-	if status, _ := a.outcome(body); status != http.StatusNotFound {
-		t.Errorf("a second press under a new key answered %d, want 404 for a lead that is gone", status)
+	if status, _ := a.outcome(body); status != http.StatusConflict {
+		t.Errorf("a second press under a new key answered %d, want 409 for an archived lead", status)
 	}
 	if got := a.dealCount(); got != dealsBefore+1 {
 		t.Errorf("%d deals after the second press, want %d", got, dealsBefore+1)
