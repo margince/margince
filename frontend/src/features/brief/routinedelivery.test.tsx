@@ -270,3 +270,28 @@ const SUMMARY_HELP: ReadonlyArray<readonly [MessageKey, MessageKey]> = [
   ["delivery.combineLabel", "delivery.combineHelp"],
   ["teamweekly.pickTeam", "delivery.teamHelp"],
 ];
+
+it.each([
+  { stored: false, option: "delivery.quietAlso", saved: true },
+  { stored: true, option: "delivery.onlyUseful", saved: false },
+] as const)(
+  "saves quiet_day_notice $saved when the quiet-day row picks $option",
+  async ({ stored, option, saved }) => {
+    const calls = stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ quiet_day_notice: stored }),
+      "PUT /me/brief-delivery": () => jsonResponse({ quiet_day_notice: saved }),
+    });
+    render(<Page />);
+    const user = userEvent.setup();
+    const row = await screen.findByTestId("delivery-quiet");
+    await user.click(within(row).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: en[option] }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        calls.filter((call) => call.method === "PUT").map((call) => call.body),
+      ).toEqual([{ quiet_day_notice: saved }]),
+    );
+  },
+);

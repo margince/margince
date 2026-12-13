@@ -23669,6 +23669,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Import des Postfachverlaufs für {name} ist am {when} fehlgeschlagen.",
   "worklist.happened.capture_health.backfill.bare":
     "Ein Import des Postfachverlaufs ist am {when} fehlgeschlagen.",
+  "worklist.happened.capture_health.backfill.undated":
+    "Der Import des Postfachverlaufs von {name} ist fehlgeschlagen.",
+  "worklist.happened.capture_health.backfill.undated.bare":
+    "Ein Import des Postfachverlaufs ist fehlgeschlagen.",
   "worklist.happened.capture_health.silent":
     "Das Postfach {name} hat seit dem {when} keine E-Mails erfasst.",
   "worklist.happened.capture_health.silent.bare":

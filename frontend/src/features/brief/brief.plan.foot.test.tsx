@@ -39,3 +39,9 @@ it("keeps the refusal and drops the button once the week has closed under the sa
   ).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
 });
+
+it("says one refused save in the singular and keeps the selection", () => {
+  foot({ editable: false, staged: 1, unsaved: 1 });
+  expect(screen.getByText(en["plan.saveRefused_one"])).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+});

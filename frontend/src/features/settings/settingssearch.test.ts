@@ -254,18 +254,15 @@ describe("settingsSearch over the settings a page draws", () => {
     expect(find(false)).not.toContain("company");
   });
 
-  // Automations is a page and a phrase on another section.
+  // Automations is a page, an alias of Notifications and a phrase elsewhere.
   it("puts a page-name hit above a section hit", () => {
     const hits = settingsSearch("automations", ALL, t);
     expect(hits[0]?.page.id).toBe("automations");
     expect(hits[0]?.section).toBeUndefined();
     const sectionHits = hits.slice(1).map((hit) => hit.page.id);
-    expect(sectionHits).toEqual(expect.arrayContaining(["system-health"]));
-  });
-
-  it("finds the notification row for automation runs", () => {
-    const hits = settingsSearch("automation runs", ALL, t);
-    expect(hits.map((hit) => hit.page.id)).toContain("notifications");
+    expect(sectionHits).toEqual(
+      expect.arrayContaining(["notifications", "system-health"]),
+    );
   });
 
   // Configuration and Website forms each draw a panel under their own name.

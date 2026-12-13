@@ -279,8 +279,14 @@ describe("what a told row asks", () => {
     expect(todoLine(backfill, t, true)).toBe(
       "Resume or restart the mailbox history import for anna@example.com in Settings.",
     );
-    expect(todoLine({ ...backfill, cause_label: undefined }, t, false)).toBe(
+    expect(todoLine({ ...backfill, cause_label: undefined }, t, true)).toBe(
       "Resume or restart the mailbox history import in Settings.",
+    );
+    expect(todoLine(backfill, t, false)).toBe(
+      "The mail history import for anna@example.com failed. Resume or restart the mailbox history import for anna@example.com in Settings.",
+    );
+    expect(todoLine({ ...backfill, cause_label: undefined }, t, false)).toBe(
+      "A mail history import failed. Resume or restart the mailbox history import in Settings.",
     );
   });
 
@@ -290,10 +296,13 @@ describe("what a told row asks", () => {
       "Check the address for Sonya Beck before resending.",
     );
     expect(todoLine(bounce, t, false)).toBe(
-      "Check the address for Sonya Beck before resending.",
+      "Email bounced. Check the address for Sonya Beck before resending.",
     );
     expect(todoLine(row({ source: "bounce" }), t, true)).toBe(
       "Check the address before resending.",
+    );
+    expect(todoLine(row({ source: "bounce" }), t, false)).toBe(
+      "Email bounced. Check the address before resending.",
     );
   });
 

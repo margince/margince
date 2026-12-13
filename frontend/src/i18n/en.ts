@@ -23270,6 +23270,10 @@ export const en = {
     "The mail history import for {name} failed on {when}.",
   "worklist.happened.capture_health.backfill.bare":
     "A mail history import failed on {when}.",
+  "worklist.happened.capture_health.backfill.undated":
+    "The mail history import for {name} failed.",
+  "worklist.happened.capture_health.backfill.undated.bare":
+    "A mail history import failed.",
   "worklist.happened.capture_health.silent":
     "The mailbox {name} has captured no mail since {when}.",
   "worklist.happened.capture_health.silent.bare":

@@ -23052,6 +23052,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Việc nhập thư cũ cho {name} bị lỗi vào {when}.",
   "worklist.happened.capture_health.backfill.bare":
     "Một lần nhập thư cũ bị lỗi vào {when}.",
+  "worklist.happened.capture_health.backfill.undated":
+    "Không nhập được thư cũ của {name}.",
+  "worklist.happened.capture_health.backfill.undated.bare":
+    "Không nhập được thư cũ.",
   "worklist.happened.capture_health.silent":
     "Hộp thư {name} chưa thu thập được email nào từ {when}.",
   "worklist.happened.capture_health.silent.bare":

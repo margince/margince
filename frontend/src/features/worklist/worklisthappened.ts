@@ -232,10 +232,28 @@ export function todoLine(
   const advice = adviceFor(item);
   if (advice) {
     const name = todoName(item);
-    return advice.named && name ? t(advice.named, { name }) : t(advice.bare);
+    const step =
+      advice.named && name ? t(advice.named, { name }) : t(advice.bare);
+    // Without a dated event the failure itself must still be said.
+    if (told) return step;
+    if (item.source === "ai_work_health" && ask) return t(ask);
+    return `${undatedFailure(item, t, name).replace(/\.$/, "")}. ${step}`;
   }
   if (!ask) return null;
   return told && advice === null ? null : t(ask);
+}
+
+// The failure, said without a date, for a row whose event has none.
+function undatedFailure(
+  item: WorklistItem,
+  t: T,
+  name: string | undefined,
+): string {
+  if (item.source === "capture_health")
+    return name
+      ? t("worklist.happened.capture_health.backfill.undated", { name })
+      : t("worklist.happened.capture_health.backfill.undated.bare");
+  return t("worklist.ask.bounce");
 }
 
 // The recovery step, null where the event tells it, undefined where the

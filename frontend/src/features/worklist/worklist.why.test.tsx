@@ -237,4 +237,45 @@ describe("a row's Details", () => {
     );
     expect(screen.queryByText(en["worklist.why.todo"])).toBeNull();
   });
+
+  it("states the failure and the recovery once for an undated bounce", () => {
+    why(
+      row({ id: "b-3", source: "bounce", category: "system", contact: ALICE }),
+    );
+    expect(
+      screen.getByText(
+        "Email bounced. Check the address for Alice Müller before resending.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("states an undated provider failure and its check once", () => {
+    why(row({ id: "ai-1", source: "ai_work_health", category: "system" }));
+    expect(screen.getAllByText(en["worklist.ask.ai_work_health"])).toHaveLength(
+      1,
+    );
+  });
+
+  it("states an undated failed history import, named or not, with its recovery", () => {
+    const base = {
+      id: "cap-1",
+      source: "capture_health",
+      kind: "backfill_failed",
+      category: "system",
+      connection: { provider: "gmail", medium: "mailbox" },
+    } as const;
+    why(row({ ...base, cause_label: "anna@example.com" }));
+    expect(
+      screen.getByText(
+        "The mail history import for anna@example.com failed. Resume or restart the mailbox history import for anna@example.com in Settings.",
+      ),
+    ).toBeVisible();
+    cleanup();
+    why(row(base));
+    expect(
+      screen.getByText(
+        "A mail history import failed. Resume or restart the mailbox history import in Settings.",
+      ),
+    ).toBeVisible();
+  });
 });
