@@ -1,5 +1,5 @@
 import "./auth-core.css";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useEffect, useRef } from "react";
 import { AmbientWaves } from "../design-system/ambient-waves";
 import { Heading } from "../design-system/heading";
 import {
@@ -125,10 +125,19 @@ export function AuthExperience({
  * about a level are how a view ends up with two h1s or none and nobody notices
  * until an audit runs. The identity region holds no words, so every card
  * names its own screen.
+ *
+ * It takes focus when it mounts. Switching forms removes the control that was
+ * pressed, so focus would otherwise fall to the document body. A form that
+ * wants a field focused (the sign-in email) does so in its own effect, which
+ * runs after this one.
  */
 export function AuthCardTitle({ children }: Readonly<{ children: ReactNode }>) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <Heading size="xlarge" as="h1">
+    <Heading ref={heading} tabIndex={-1} size="xlarge" as="h1">
       {children}
     </Heading>
   );

@@ -57,13 +57,6 @@ export function GmailSignatureImport({
       >
         {t("settings.signatureUseGmail")}
       </Button>
-      {answer?.state === "ready" && (
-        <span className="sr-only" role="status">
-          {t("settings.signaturePreviewFrom", {
-            address: answer.address ?? "",
-          })}
-        </span>
-      )}
       {answer && answer.state !== "ready" && (
         <Callout
           tone="warning"

@@ -591,6 +591,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.archive": "Automatische Aufgabe archivieren",
   "homeRepair.keepReview": "Zur späteren Prüfung zurückstellen",
   "homeRepair.keepCurrent": "Aktuelle Aufgabe behalten",
+  "homeRepair.reason.adopted":
+    "Diese Aufgabe wurde möglicherweise von einer Person erstellt, bearbeitet oder angeheftet.",
   "homeRepair.reason.unverified":
     "Die verfügbaren Belege rechtfertigen keine automatische Änderung.",
   "homeRepair.reason.unavailable":

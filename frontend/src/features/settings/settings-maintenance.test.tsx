@@ -49,6 +49,8 @@ function resetDataBackend(opts: {
   onReset?: (body: unknown) => void;
   resetStatus?: number;
   resetBody?: unknown;
+  hold?: Promise<void>;
+  workspaceName?: string;
 }) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
@@ -63,7 +65,7 @@ function resetDataBackend(opts: {
       return jsonResponse({
         ...me,
         user: { ...me.user, email: "ada@acme.test" },
-        workspace_name: "Acme Inc",
+        workspace_name: opts.workspaceName ?? "Acme Inc",
         data_reset_available: opts.dataResetAvailable,
       });
     }
@@ -78,6 +80,7 @@ function resetDataBackend(opts: {
       const raw = input instanceof Request ? await input.clone().text() : "";
       const body = raw ? JSON.parse(raw) : {};
       opts.onReset?.(body);
+      await opts.hold;
       if (opts.resetStatus && opts.resetStatus !== 200) {
         return jsonResponse(
           opts.resetBody ?? { detail: "confirmation mismatch" },
@@ -224,6 +227,42 @@ describe("ResetDataCard (danger zone)", () => {
 
     await waitFor(() => expect(posted).toEqual([{ confirmation: "Acme Inc" }]));
     // The dialog closes and the input clears on success.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("locks the name field while a reset with a long company name runs", async () => {
+    const user = userEvent.setup();
+    const longName = `Acme ${"Holding ".repeat(30)}Inc`;
+    const posted: unknown[] = [];
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      resetDataBackend({
+        roles: ["admin"],
+        dataResetAvailable: true,
+        workspaceName: longName,
+        onReset: (body) => posted.push(body),
+        hold,
+      }),
+    );
+    render(<SettingsScreen route={settingsHref("reset")} />);
+    await user.click(
+      await screen.findByRole("button", { name: /reset data/i }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const input = within(dialog).getByRole("textbox");
+    await user.click(input);
+    await user.paste(longName);
+    await user.click(
+      within(dialog).getByRole("button", { name: /reset all data/i }),
+    );
+
+    await waitFor(() => expect(input).toBeDisabled());
+    expect(posted).toEqual([{ confirmation: longName }]);
+    release();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 

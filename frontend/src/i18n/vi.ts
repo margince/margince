@@ -573,6 +573,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeRepair.archive": "Chuyển công việc tự động vào kho lưu trữ",
   "homeRepair.keepReview": "Để kiểm tra thủ công sau",
   "homeRepair.keepCurrent": "Giữ công việc hiện tại",
+  "homeRepair.reason.adopted":
+    "Công việc này có thể đã được người dùng tạo, sửa hoặc ghim.",
   "homeRepair.reason.unverified":
     "Bằng chứng hiện có chưa đủ để thay đổi tự động.",
   "homeRepair.reason.unavailable":

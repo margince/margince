@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { operations } from "../../api/schema";
 import { ActionRow } from "../../design-system/actionrow";
@@ -75,6 +75,14 @@ export function ResetDataCard() {
     },
   });
 
+  // A disabled input drops focus; a refused reset hands it back so the name can
+  // be corrected without tabbing in again.
+  useEffect(() => {
+    if (reset.isError) {
+      phraseInput.current?.focus();
+    }
+  }, [reset.isError]);
+
   if (!canSee || !me.data?.data_reset_available) {
     return null;
   }
@@ -123,8 +131,8 @@ export function ResetDataCard() {
         confirmLabel={t("settings.resetDataConfirmButton")}
         confirmVariant="danger"
         // The typed confirmation gates whether the reset may start. The input
-        // stays editable while it runs. Clearing it mid-write must not re-arm
-        // the gate on a control that is already going.
+        // is locked while it runs, so the name cannot change under a request in
+        // flight; the confirm button stays armed for the same reason.
         confirmDisabled={
           !reset.isPending && !phraseMatches(typed, workspaceName)
         }
@@ -140,6 +148,7 @@ export function ResetDataCard() {
           value={typed}
           onChange={setTyped}
           inputRef={phraseInput}
+          disabled={reset.isPending}
         />
       </ConfirmModal>
     </Panel>

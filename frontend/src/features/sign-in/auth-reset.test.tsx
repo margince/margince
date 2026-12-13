@@ -89,6 +89,9 @@ describe("AuthScreen reset deep link", () => {
       }),
     ).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 1 }),
+    );
     expect(screen.queryByText(/valid/i)).toBeNull();
   });
 

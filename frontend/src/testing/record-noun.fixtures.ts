@@ -109,6 +109,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "record.details.team",
   ],
   de: [
+    // Reviewed work names its human author, never a contact record.
+    "homeRepair.reason.adopted",
     // The one admin left is a human being who can be made another admin.
     "users.role.lastAdmin",
     // Mail recipients and colleagues name human roles, not record types.
@@ -296,6 +298,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "privacy.answerRemoved",
   ],
   vi: [
+    // Reviewed work names its human author, never a contact record.
+    "homeRepair.reason.adopted",
     // Everyone stays signed in: the people of the installation, counted as humans.
     "settings.resetDataDesc",
     // Everyone in the installation is meant, which is a count of human beings.

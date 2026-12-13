@@ -635,6 +635,26 @@ describe("AuthScreen forgot password", () => {
     expect(String(calls[0]?.url)).toContain("/v1/auth/forgot-password");
   });
 
+  it("moves focus to the new form's title on each switch", async () => {
+    const user = userEvent.setup();
+    stubApi({ password: true, password_reset: true }, () => ok(202));
+    render(<AuthScreen onAuthed={vi.fn()} />);
+
+    await user.click(await screen.findByText(englishCopy["auth.forgotLink"]));
+    const forgot = await screen.findByRole("heading", {
+      level: 1,
+      name: englishCopy["auth.forgotTitle"],
+    });
+    expect(document.activeElement).toBe(forgot);
+
+    await user.type(screen.getByLabelText("Email"), "ada@example.com{enter}");
+    const sent = await screen.findByRole("heading", {
+      level: 1,
+      name: englishCopy["auth.forgotSentTitle"],
+    });
+    expect(document.activeElement).toBe(sent);
+  });
+
   it("keeps one h1, the form title, when the form switches", async () => {
     stubApi({ password: true, password_reset: true }, () => ok(202));
     render(<AuthScreen onAuthed={vi.fn()} />);

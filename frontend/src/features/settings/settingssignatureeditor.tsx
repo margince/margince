@@ -20,10 +20,16 @@ export type SignatureDraft = Pick<
   "body" | "html" | "title" | "phone"
 > & { format: SignatureFormat };
 
-function previewTitle(t: ReturnType<typeof useT>, importedFrom?: string) {
-  return importedFrom
-    ? t("settings.signaturePreviewFrom", { address: importedFrom })
-    : t("settings.signaturePreview");
+function PreviewSource({ address }: Readonly<{ address?: string }>) {
+  const t = useT();
+  if (!address) {
+    return null;
+  }
+  return (
+    <p className="t-caption">
+      {t("settings.signaturePreviewFrom", { address })}
+    </p>
+  );
 }
 
 export function SignatureFields({
@@ -132,10 +138,11 @@ export function SignatureFields({
           </Field>
         </>
       )}
+      <PreviewSource address={importedFrom} />
       {previewHtml && (
         <SignatureHtml
           html={previewHtml}
-          title={previewTitle(t, importedFrom)}
+          title={t("settings.signaturePreview")}
         />
       )}
     </>

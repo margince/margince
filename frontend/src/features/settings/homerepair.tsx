@@ -34,9 +34,7 @@ const actionLabels: Record<Task["action"], MessageKey> = {
   leave_current: "homeRepair.keepCurrent",
   revalidate_settlement: "homeRepair.revalidate",
 };
-// A null label is a reason the row says nothing about: its action label and
-// the before/after verdicts already state the outcome.
-export const HOME_REPAIR_REASON_LABELS: Record<string, MessageKey | null> = {
+export const HOME_REPAIR_REASON_LABELS: Record<string, MessageKey> = {
   classification_not_attempted: "homeRepair.reason.classificationNotAttempted",
   classification_declined: "homeRepair.reason.classificationDeclined",
   classification_uncertain: "homeRepair.reason.classificationUncertain",
@@ -50,7 +48,7 @@ export const HOME_REPAIR_REASON_LABELS: Record<string, MessageKey | null> = {
   company_has_deal: "homeRepair.reason.dealExists",
   suggestion_source_changed: "homeRepair.reason.dealSource",
   buyer_no_longer_verified: "homeRepair.reason.buyer",
-  human_adoption_not_excluded: null,
+  human_adoption_not_excluded: "homeRepair.reason.adopted",
   source_rule_not_verified: "homeRepair.reason.unverified",
   source_or_task_unavailable: "homeRepair.reason.unavailable",
   task_changed_since_listed: "homeRepair.reason.taskChanged",
@@ -111,14 +109,6 @@ function RepairTask({ task }: Readonly<{ task: Task }>) {
   );
 }
 
-function reasonText(reason: string, t: ReturnType<typeof useT>) {
-  const key = HOME_REPAIR_REASON_LABELS[reason];
-  if (key === null) {
-    return undefined;
-  }
-  return t(key ?? "homeRepair.reason.unverified");
-}
-
 function RepairItemRow({
   task,
   label,
@@ -142,7 +132,10 @@ function RepairItemRow({
               before: t(verdictLabel(task.before_verdict)),
               after: t(verdictLabel(task.after_verdict)),
             })
-          : reasonText(task.reason, t)
+          : t(
+              HOME_REPAIR_REASON_LABELS[task.reason] ??
+                "homeRepair.reason.unverified",
+            )
       }
       control={
         <Button variant="ghost" disabled={disabled} onClick={onInspect}>

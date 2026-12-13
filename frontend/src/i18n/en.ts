@@ -550,6 +550,8 @@ export const en = {
   "homeRepair.archive": "Archive automatic task",
   "homeRepair.keepReview": "Leave for manual review",
   "homeRepair.keepCurrent": "Keep current work",
+  "homeRepair.reason.adopted":
+    "A human may have created, edited or pinned this work.",
   "homeRepair.reason.unverified":
     "The available evidence does not justify an automatic change.",
   "homeRepair.reason.unavailable":
