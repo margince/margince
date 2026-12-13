@@ -22,7 +22,7 @@ type WorklistItem = components["schemas"]["WorklistItem"];
 export const homeDealsKey = [...worklistKey, "home", "deals"] as const;
 
 /**
- * The key of one seat's Home. The user id is part of the key, so a render that
+ * The key of one seat's Home. The user id is part of the key. A render that
  * follows a session change in another tab can never read the previous seat's
  * answer. It finds an empty key until its own read comes back.
  */
@@ -35,7 +35,7 @@ export function isHomeDealsKey(key: readonly unknown[]): boolean {
 
 // The longest a timer may wait; a browser fires one past 2^31 ms at once.
 const LONGEST_WAIT_MS = 60 * 60_000;
-// A row that comes due moves to Act now once the server reads it again, so the
+// A row that comes due moves to Act now once the server reads it again. The
 // next read waits for the next due time, plus a little for the clock.
 const DUE_SLACK_MS = 2_000;
 

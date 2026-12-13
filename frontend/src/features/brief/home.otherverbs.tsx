@@ -17,14 +17,14 @@ const DISMISS = "not_mine";
 
 /**
  * The five things a piece of Other work can do, drawn once for its Home row and
- * for the queue drawer's panel. Open and Review leave the item where it is: one
- * opens the item, the other opens the decision. Done, Snooze and Dismiss are
- * the Worklist's own write (usePutDown), so both places share its
+ * for the queue drawer's panel. Open and Review leave the item where it is.
+ * One opens the item, the other opens the decision. Done, Snooze and Dismiss
+ * are the Worklist's own write (usePutDown). Both places share its
  * one-write-at-a-time lock, its refusal texts, its receipts with Undo and its
  * Done for each source. The write takes the item off Home's cached read.
  *
- * A kind of work whose own verbs the Worklist has (a reply, a meeting outcome)
- * gets Open: it opens the item's detail, where the seller does it today.
+ * A reply or a meeting outcome has its own verbs in the Worklist. It gets Open,
+ * which opens the item's detail, where the seller does it today.
  */
 export function useOtherVerbs(
   item: WorklistItem,
@@ -40,7 +40,9 @@ export function useOtherVerbs(
   const busy = writing !== undefined;
   // Released when the write answers, so only its flip to idle counts.
   const latest = useRef({ item, onHold });
-  latest.current = { item, onHold };
+  useEffect(() => {
+    latest.current = { item, onHold };
+  });
   useEffect(() => {
     if (!busy) latest.current.onHold?.(latest.current.item, false);
   }, [busy]);

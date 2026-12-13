@@ -107,6 +107,8 @@ it("reads Home's day once after Done and reads no other Worklist page", async ()
     homeKey,
     homeDeals([], [taskRow("task-1", "One"), taskRow("task-2", "Two")]),
   );
+  // Home is edited and read again for the signed-in seat only.
+  client.setQueryData(["me"], { user: { id: "seat-a" } });
   client.setQueryData(screenKey, day);
   client.setQueryData(handledKey, handled);
   const invalidate = vi.spyOn(client, "invalidateQueries");

@@ -12,7 +12,7 @@ import { mockApi } from "./seed";
  *   W7, W9 to W15, W17 to W19  the actions inside the panel (#14864)
  *
  * The drawer steps W6, W8, W16, W20 and W21 run here with the product's own
- * data: the day has no leads, so the queue has six rows, and the panel holds no
+ * data. The day has no leads, so the queue has six rows. The panel holds no
  * Outcome group, quoted words or phone number yet. W23 runs as written.
  */
 

@@ -120,10 +120,7 @@ export function HomeDrawerBody({
     const frame = requestAnimationFrame(() => markJourney("home:drawer"));
     return () => cancelAnimationFrame(frame);
   }, []);
-  useEffect(() => {
-    if (selected && picked !== selected.key) setPicked(selected.key);
-  }, [selected, picked]);
-  // The arrows act only while the drawer is the top dialog: a key pressed in a
+  // The arrows act only while the drawer is the top dialog. A key pressed in a
   // dialog opened above it (a task, a decision) belongs to that dialog.
   useEffect(() => {
     const move = (event: KeyboardEvent) => {

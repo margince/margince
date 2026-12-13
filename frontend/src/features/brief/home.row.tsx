@@ -72,9 +72,10 @@ function RowFlags({
 }
 
 /**
- * The one row of Home's three sections: the person and deal, one reason, one
- * labelled due time, one source and one action, with the amount where there is
- * one. It stands on `PanelRow`, so it takes the panel's hairlines and hover.
+ * The one row of Home's three sections. It holds the person and deal, one
+ * reason, one labelled due time, one source and one action, with the amount
+ * where there is one. It stands on `PanelRow`, so it takes the panel's
+ * hairlines and hover.
  * The name that tells two rows apart wraps and is never cut.
  */
 export function HomeRow({

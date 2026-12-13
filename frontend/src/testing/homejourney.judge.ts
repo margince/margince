@@ -145,8 +145,8 @@ function answerReasons(
 }
 
 /**
- * The gaps in Home's one answer: a section that was not read in full, counts
- * that do not add up to the button, and no rows for a reader who has work.
+ * The gaps in Home's one answer. A section was not read in full, counts do not
+ * add up to the button, or a reader who has work has no rows.
  */
 export function dealsReasons(body: unknown, expected: Expectation): string[] {
   if (!isHomeDeals(body)) return ["deals: answered a partial day"];

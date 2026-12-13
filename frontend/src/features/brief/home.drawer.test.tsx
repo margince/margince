@@ -279,7 +279,10 @@ it("files every decision source under Decisions and opens each one's own detail"
   ).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*2$/ }));
   await waitFor(() =>
-    expect(titles(queue)).toEqual(["Two entries look alike", "Which domain is yours"]),
+    expect(titles(queue)).toEqual([
+      "Two entries look alike",
+      "Which domain is yours",
+    ]),
   );
   for (const title of ["Two entries look alike", "Which domain is yours"]) {
     await user.click(within(queue).getByText(title));

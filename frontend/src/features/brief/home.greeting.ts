@@ -3,10 +3,10 @@
 
 import type { MessageKey } from "../../i18n/en";
 
-// Four greetings, and the boundaries are the reader's day rather than the
-// clock's quarters: work starts before noon, the afternoon runs to the end of
-// the working day, the evening to the end of the waking one, and what is left
-// over is somebody working at an hour nobody should have to.
+// Four greetings. The boundaries are the reader's day, not the clock's
+// quarters. Work starts before noon. The afternoon runs to the end of the
+// working day and the evening to the end of the waking one. What is left over
+// is somebody working at an hour nobody should have to.
 function greetingKey(hour: number): MessageKey {
   if (hour >= 5 && hour < 12) {
     return "brief.glance.morning";

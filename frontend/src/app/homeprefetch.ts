@@ -40,18 +40,18 @@ const opensMorning = (params: UrlParams) =>
   addressFrom(params).view === "morning";
 
 // Home's one read, started with the session probe (App.tsx) once the grant is
-// known: the server refuses it to a reader without `deal.read`, and a failed
+// known. The server refuses it to a reader without `deal.read`, and a failed
 // prefetch would leave an error in the cache for the screen to show. The read
 // uses the hook's own options, so the screen joins a request in flight. An
-// answer already back is noted, so the screen's mount does not fetch it again
-// (liveOnMount in queryclient.ts).
+// answer already back is noted (liveOnMount in queryclient.ts), so the
+// screen's mount does not fetch it again.
 //
 // The returned cleanup belongs to the route. A prefetch has no observer, so a
 // reader who leaves first would leave the read assembling. One is held while
 // the read is in flight, so React Query can abort it; after, it would count as
 // a screen showing Home.
 //
-// The read is keyed by the seat it was made for, so a session change in another
+// The read is keyed by the seat it was made for. A session change in another
 // tab leaves this answer under a key the next seat never reads.
 export function prefetchHome(
   client: QueryClient,

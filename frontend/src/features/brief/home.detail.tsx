@@ -16,7 +16,7 @@ import { colleagueNotes, dueText, sourceText, stateWord } from "./home.dealrow";
 
 /**
  * A waiting or scheduled deal, read only. It shows why the deal waits and the
- * source behind that, and holds no button that changes the deal, so nothing on
+ * source behind that. It holds no button that changes the deal, so nothing on
  * it can be acted on by mistake.
  */
 export function HomeDealDetail({

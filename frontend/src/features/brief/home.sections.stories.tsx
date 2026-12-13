@@ -10,9 +10,9 @@ import { OtherWorkSection } from "./home.otherwork";
 import "./home.css";
 
 // The five displays a section can be in, drawn on the Deals section and again on
-// Other work: loading, current, last checked, partly available and confirmed
-// empty. Each section carries its own display, so one stale source never turns
-// the whole screen grey.
+// Other work. They are loading, current, last checked, partly available and
+// confirmed empty. Each section carries its own display, so one stale source
+// never turns the whole screen grey.
 const meta: Meta = {
   title: "Shell/Home/Sections",
   parameters: { layout: "padded" },

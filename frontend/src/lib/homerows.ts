@@ -72,7 +72,7 @@ export function dueToday(item: WorklistItem): boolean {
  * Home's read without the rows, matched by source and id. The counts follow
  * the rows that were due today, so the sentence and the button name only what
  * stays. A task that is a deal's main action also takes that deal out of the
- * day's work: the deal stays listed, but no longer counts for today, so the
+ * day's work. The deal stays listed but no longer counts for today, so the
  * queue and the counts drop it. The next read brings back any row that returns.
  */
 export function homeWithoutRows(
@@ -116,10 +116,10 @@ export function homeWithoutRows(
 
 /**
  * Takes the rows out of the signed-in seat's cached Home read and returns the
- * call that reads Home again; make it when the write answered, whether it
- * succeeded or not (a refused write so brings the rows back from the server).
+ * call that reads Home again. Make it when the write answered, whether it
+ * succeeded or not. A refused write so brings the rows back from the server.
  *
- * Only that seat's read is written: another seat's cached Home, left from a
+ * Only that seat's read is written. Another seat's cached Home, left from a
  * session change in another tab, is not this reader's to edit. Only a query
  * found before the wait is written, and only while the cache still holds it.
  * A sign-out in between so leaves nothing behind.

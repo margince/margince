@@ -201,8 +201,8 @@ export type SectionDetail = {
   // the one in front of them; a payload that names the source spends it here.
   withheldReason?: string;
   // The sources that did not answer, already named in the reader's words. A
-  // stale or partial section then says which part is missing and not only that
-  // something is, so the reader can tell a mailbox from a calendar.
+  // stale or partial section then says which part is missing. The reader can
+  // tell a mailbox from a calendar.
   sources?: string;
 };
 

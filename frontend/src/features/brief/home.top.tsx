@@ -75,8 +75,8 @@ function suggestedCall(
 
 /**
  * The count sentence. Each count jumps to its section. Obligations (deals that
- * need the reader, other things due today) and suggestions are counted apart,
- * and a section that could not be read never turns into "all clear".
+ * need the reader, other things due today) and suggestions are counted apart.
+ * A section that could not be read never turns into "all clear".
  */
 export function CountSentence({
   data,

@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The write that puts one Worklist row down (Done, Snooze, Not mine, Not sales),
-// with its receipt and its Undo. The Worklist and Home both place it: each draws
-// its own controls and hands them this one write, so a row put down in either
-// leaves the other too.
+// with its receipt and its Undo. The Worklist and Home both place it. Each
+// draws its own controls and hands them this one write, so a row put down in
+// either leaves the other too.
 
 import { useRef, useState } from "react";
 import type { components } from "../api/schema";
@@ -23,15 +23,15 @@ type WorklistDisposition = NonNullable<WorklistItem["dispositions"]>[number];
 // Which answer a press sent, as opposed to the fact that one is out.
 //
 // The judgements on a row are alternatives, so the band tells the control that
-// started a write from the ones standing down. The disposition alone cannot:
-// three snooze answers send it with different moments behind it.
+// started a write from the ones standing down. The disposition alone cannot do
+// that, because three snooze answers send it with different moments behind it.
 export type PutDownAnswer = Readonly<{
   disposition: WorklistDisposition;
   until?: SnoozeSpan | SnoozeEvent;
 }>;
 
-// EXHAUSTIVE rather than partial: `Record` so a fourth disposition added to the
-// contract fails the build here, instead of shipping a verb no phone can reach.
+// Typed as a full `Record`. A fourth disposition added to the contract fails
+// the build here instead of shipping a verb no phone can reach.
 export const SWIPE_SIDES = {
   handled: "end",
   snooze: "end",
@@ -49,41 +49,39 @@ export function knownDispositions(
   );
 }
 
-// How long a snooze lasts, when the reader does not say.
+// How long a snooze lasts when the reader does not say.
 //
-// One working day, because the verb answers "not now, but today is not over" —
-// a rep reaching for it at ten in the morning means tomorrow morning, not this
-// afternoon. It stays the default the plain press takes, so the fast path is
-// still one click.
+// One working day. The verb answers "not now, but today is not over", so a rep
+// pressing it at ten in the morning means tomorrow morning. The plain press
+// takes this default, so the fast path is one click.
 export const SNOOZE_DAYS = 1;
 
 // The spans a reader can choose instead.
 //
-// The server takes any future instant — `snoozed_until` is caller-supplied and
-// validated only as "later than now" — so tomorrow was never the product's
-// limit, it was this file's. A rep who knows a customer is away all week had to
-// press the same button seven mornings running.
+// The server takes any future instant. `snoozed_until` is caller-supplied and
+// validated only as "later than now", so tomorrow was this file's limit and not
+// the product's. A rep who knows a customer is away all week had to press the
+// same button seven mornings running.
 //
-// Days rather than named moments ("this evening", "Monday"), because a named
-// moment is a claim about the reader's calendar: "Monday" from a Friday is
-// three days and from a Monday is seven, and a queue that guessed wrong would
-// hide work for four days nobody asked for. A span says exactly what it does.
+// Days, not named moments ("this evening", "Monday"). A named moment is a claim
+// about the reader's calendar: "Monday" is three days from a Friday and seven
+// from a Monday. A queue that guessed wrong would hide work for days nobody
+// asked for. A span says what it does.
 export const SNOOZE_SPANS = [1, 3, 7] as const;
 
 export type SnoozeSpan = (typeof SNOOZE_SPANS)[number];
 
 // The two answers a span cannot give.
 //
-// Every span above is a guess about when the world will move, and a rep making
-// that guess is usually wrong in one of two directions: too short and the row
-// is back while the customer is still silent, too long and the customer waited
-// on them. These say what they are actually waiting for, and the server decides
-// when it happened.
+// Every span above is a guess about when the world will move. A guess is
+// usually wrong in one direction. Too short and the row is back while the
+// customer is still silent. Too long and the customer waited. These say what
+// the rep is waiting for, and the server decides when it happened.
 //
-// `meeting` is deliberately NOT here. It needs the rep to name WHICH meeting,
-// which is a picker over the record's calendar rather than a line in this list
-// — offering it without one would send a condition the server refuses. The
-// server takes it today; this surface does not yet ask for it.
+// `meeting` is not here. It needs the rep to name which meeting, which is a
+// picker over the record's calendar and not a line in this list. Offering it
+// without one would send a condition the server refuses. The server takes it
+// today and this surface does not yet ask for it.
 export const SNOOZE_EVENTS = ["reply"] as const satisfies readonly Exclude<
   ReopenCondition,
   "time" | "meeting"
@@ -91,9 +89,9 @@ export const SNOOZE_EVENTS = ["reply"] as const satisfies readonly Exclude<
 
 export type SnoozeEvent = (typeof SNOOZE_EVENTS)[number];
 
-// Which undo REACH each judgement takes back.
+// Which undo reach each judgement takes back.
 //
-// `not_sales` bound the whole workspace, so its undo has to say `thread` or it
+// `not_sales` bound the whole workspace. Its undo has to say `thread`, or it
 // would clear a reader-state row that was never written and leave the thread
 // hidden from everybody. The two personal states clear the reader's own.
 function undoScope(disposition: WorklistDisposition): "mine" | "thread" {
@@ -102,12 +100,12 @@ function undoScope(disposition: WorklistDisposition): "mine" | "thread" {
 
 type T = ReturnType<typeof useT>;
 
-// Putting one row down, as an action the CALLER places.
+// Putting one row down, as an action the caller places.
 //
 // The verbs and the swipe are two placements of one capability, so the write
-// lives here and neither owns the other: the row draws buttons where there is
-// width and hands the same `put` to the gesture where there is not. Two copies
-// of this mutation is how one placement keeps working after the other stops.
+// lives here and neither owns the other. The row draws buttons where there is
+// width and hands the same `put` to the gesture where there is not. With two
+// copies of this mutation, one placement keeps working after the other stops.
 export function usePutDown(item: WorklistItem) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -117,31 +115,30 @@ export function usePutDown(item: WorklistItem) {
   const clear = useClearDisposition();
   const done = useMarkRowsDone();
   const offered = knownDispositions(item.dispositions);
-  // The answer the last press sent. Read only through `writing` below, which is
-  // why nothing clears it: an answer that is not in flight is not consulted,
-  // and every press that puts one in flight records it first.
+  // The answer the last press sent. It is read only through `writing` below,
+  // so nothing clears it. An answer that is not in flight is not consulted.
+  // Every press that puts one in flight records it first.
   const [pressed, setPressed] = useState<PutDownAnswer | undefined>(undefined);
-  // Whether a write from this row is out, read SYNCHRONOUSLY and at the press.
+  // Whether a write from this row is out, read synchronously at the press.
   //
-  // `set.isPending` answers the same question for the DRAWING, and has to —
-  // changing a ref renders nothing. It cannot guard the press, because a
-  // handler belongs to the render that made it: `SwipeRow` keeps the staged
-  // action in its own state, so a confirm can run a `put` whose closure was
-  // built before any write started and whose `isPending` is false while a
-  // request is in the air. Two contradictory judgements reached the server for
-  // one message that way, and two undo toasts followed, each offering to clear
-  // what the other had just written.
+  // `set.isPending` answers the same question for the drawing. It cannot guard
+  // the press, because a handler belongs to the render that made it. `SwipeRow`
+  // keeps the staged action in its own state. A confirm can run a `put` whose
+  // closure was built before any write started, so `isPending` is false while
+  // a request is in the air. Two contradictory judgements reached the
+  // server for one message that way. Two undo toasts followed, each offering to
+  // clear what the other had just written.
   const writeIsOut = useRef(false);
   const put = (
     disposition: WorklistDisposition,
-    // A span or an event, never both: the two are alternative answers to "come
-    // back when", and the server refuses a snooze carrying a moment it does not
-    // wait for.
+    // A span or an event, never both. They are alternative answers to "come
+    // back when", and the server refuses a snooze carrying a moment it does
+    // not wait for.
     until?: SnoozeSpan | SnoozeEvent,
   ) => {
-    // ONE write per row at a time, held here rather than at each control: the
-    // verbs refuse their own second press, and a swipe confirm does not go
-    // through them.
+    // One write per row at a time, held here and not at each control. The verbs
+    // refuse their own second press, and a swipe confirm does not go through
+    // them.
     if (writeIsOut.current) {
       return;
     }
@@ -212,9 +209,9 @@ export function usePutDown(item: WorklistItem) {
     source: item.source,
     rowId: item.id,
     put,
-    // The answer whose write is out, or nothing while none is. Not a bare
-    // boolean: every control in the band reads the same value, and what each
-    // one needs to know is whether the write out is ITS OWN.
+    // The answer whose write is out, or nothing while none is. It is not a bare
+    // boolean. Every control in the band reads the same value, and each one
+    // needs to know whether the write out is its own.
     writing: set.isPending || done.isPending ? pressed : undefined,
     t,
     locale,
@@ -224,11 +221,10 @@ export function usePutDown(item: WorklistItem) {
 // What the confirmation says a press did.
 //
 // The span has to reach this sentence or the sentence is false. The default
-// press really does bring the row back tomorrow, and the fixed copy said so —
-// but the moment a reader could choose seven days, that same line told them
-// "back tomorrow" for a row returning next week. A confirmation that misstates
-// what just happened is worse than none: the reader believes it and stops
-// checking.
+// press does bring the row back tomorrow. Once a reader could choose seven
+// days, that line said "back tomorrow" for a row returning next week. A
+// confirmation that misstates what just happened is worse than none, because
+// the reader believes it and stops checking.
 //
 // Only the snooze needs the span. The other judgements name no moment, so they
 // keep the sentence they had.
