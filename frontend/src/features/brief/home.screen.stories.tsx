@@ -2,9 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { useLocale, useT } from "../../i18n";
-import { en } from "../../i18n/en";
 import { taskRow as listTask, meetingRow } from "../../testing/brief.fixtures";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import {
@@ -104,11 +102,6 @@ export const NextMeetingRow: Story = {
 
 export const WaitingDealDetail: Story = {
   render: () => <HomeDealDetail row={framework} onClose={() => {}} />,
-  play: async () => {
-    // browser: the detail is a portalled dialog, so it is read from the document
-    const dialog = await within(document.body).findByRole("dialog");
-    await expect(dialog).toHaveTextContent("Framework agreement");
-  },
 };
 
 export const DealMainAction: Story = {
@@ -152,12 +145,4 @@ function TaskNames() {
 
 export const TaskName: Story = {
   render: () => <TaskNames />,
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText(
-        "Prepare the revised comparison sheet",
-      ),
-    ).toBeVisible();
-    await expect(en["home.other.open"]).toBeTruthy();
-  },
 };

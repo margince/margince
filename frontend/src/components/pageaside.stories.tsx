@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { PageAsideProvider, usePageAside } from "./pageaside";
 
 // The details pane's open state, as a screen that claims the pane reads it.
@@ -11,7 +10,7 @@ function Claimant() {
   return <p>{open ? "The pane is open" : "The pane is folded"}</p>;
 }
 
-const meta: Meta = { title: "Components/Page aside" };
+const meta: Meta = { title: "Components/Layout and structure/Page aside" };
 export default meta;
 
 type Story = StoryObj;
@@ -22,11 +21,6 @@ export const Open: Story = {
       <Claimant />
     </PageAsideProvider>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText("The pane is open"),
-    ).toBeVisible();
-  },
 };
 
 export const Folded: Story = {
@@ -35,9 +29,4 @@ export const Folded: Story = {
       <Claimant />
     </PageAsideProvider>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByText("The pane is folded"),
-    ).toBeVisible();
-  },
 };

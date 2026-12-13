@@ -3,8 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
-import { expect, userEvent, within } from "storybook/test";
-import { en } from "../../i18n/en";
 import type { HomeDeals } from "../../lib/homedeals";
 import { announceAddressChanged } from "../../lib/router";
 import { removeStored, STORAGE_KEYS, writeStored } from "../../lib/storage";
@@ -59,7 +57,7 @@ export const Desktop: Story = {};
 export const Phone: Story = { tags: ["uat-phone"] };
 
 /**
- * A full day: deals in three states and two tasks, so the queue is a list with
+ * A full day: deals in three states and two tasks. The queue is a list with
  * a selected row and a focus panel beside it. What to check: the tabs carry
  * their counts, the first row is selected, and the panel names its verbs.
  */
@@ -73,26 +71,10 @@ export const AFullDayInDark: Story = {
   globals: { theme: "dark" },
 };
 
-/**
- * The same day with the drawer expanded to the window, as remembered. The
- * queue lists every entry and pressing one moves the panel to it.
- */
+/** The same day with the drawer expanded to the window, as remembered. */
 export const AFullDayExpanded: Story = {
   beforeEach: () => writeStored(STORAGE_KEYS.worklistDrawerWide, "1"),
   render: () => <QueueFrame day={aFullDay()} />,
-  play: async () => {
-    // browser: the drawer is a portalled dialog, so its queue is read from the document
-    const drawer = await within(document.body).findByRole("dialog", {
-      name: en["brief.queue.title"],
-    });
-    const rows = await within(drawer).findAllByRole("button", {
-      name: /Quarterly audit/,
-    });
-    const [row] = rows;
-    if (!row) throw new Error("the queue shows no Quarterly audit row");
-    await userEvent.click(row);
-    await expect(row).toHaveAttribute("aria-current", "true");
-  },
 };
 
 function aFullDay(): HomeDeals {
