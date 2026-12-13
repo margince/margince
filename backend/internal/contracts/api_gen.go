@@ -57631,6 +57631,15 @@ type HomeDealRowScoreBand string
 // HomeDealRowState defines model for HomeDealRow.State.
 type HomeDealRowState string
 
+// HomeDealRows The Home rows of the deals a reader asked for.
+type HomeDealRows struct {
+	// AsOf The instant this answer was read.
+	AsOf time.Time `json:"as_of"`
+
+	// Deals One finished row per open, readable deal asked for, in the order Home would list them.
+	Deals []HomeDealRow `json:"deals"`
+}
+
 // HomeDealSentence defines model for HomeDealSentence.
 type HomeDealSentence struct {
 	MadeAt time.Time              `json:"made_at"`
@@ -87379,6 +87388,12 @@ type UndoCallOutcomeParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// GetHomeDealRowsParams defines parameters for GetHomeDealRows.
+type GetHomeDealRowsParams struct {
+	// Id The deals to read. Repeat the parameter for several, up to 100; more is `422`.
+	Id []openapi_types.UUID `form:"id" json:"id"`
+}
+
 // ListImportRunsParams defines parameters for ListImportRuns.
 type ListImportRunsParams struct {
 	Limit *int                      `form:"limit,omitempty" json:"limit,omitempty" maximum:"50" minimum:"1"`
@@ -109741,6 +109756,9 @@ type ServerInterface interface {
 	// What Home shows on first paint, in one read, with no model call.
 	// (GET /home/deals)
 	GetHomeDeals(w http.ResponseWriter, r *http.Request)
+	// Home's row for each of several deals the reader may read, in one read.
+	// (GET /home/deals/rows)
+	GetHomeDealRows(w http.ResponseWriter, r *http.Request, params GetHomeDealRowsParams)
 	// What Margince did for the reader since the last brief, in one read.
 	// (GET /home/done)
 	GetHomeDone(w http.ResponseWriter, r *http.Request)
@@ -115543,6 +115561,12 @@ func (_ Unimplemented) UndoCallOutcome(w http.ResponseWriter, r *http.Request, p
 // What Home shows on first paint, in one read, with no model call.
 // (GET /home/deals)
 func (_ Unimplemented) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Home's row for each of several deals the reader may read, in one read.
+// (GET /home/deals/rows)
+func (_ Unimplemented) GetHomeDealRows(w http.ResponseWriter, r *http.Request, params GetHomeDealRowsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -149994,6 +150018,45 @@ func (siw *ServerInterfaceWrapper) GetHomeDeals(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetHomeDealRows operation middleware
+func (siw *ServerInterfaceWrapper) GetHomeDealRows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHomeDealRowsParams
+
+	// ------------- Required query parameter "id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "id", r.URL.Query(), &params.Id, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHomeDealRows(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHomeDone operation middleware
 func (siw *ServerInterfaceWrapper) GetHomeDone(w http.ResponseWriter, r *http.Request) {
 
@@ -175628,6 +175691,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/home/deals", wrapper.GetHomeDeals)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/home/deals/rows", wrapper.GetHomeDealRows)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/home/done", wrapper.GetHomeDone)

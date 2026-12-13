@@ -5,7 +5,12 @@
 // meetings, the header values and the counts. The key sits under the Worklist's
 // own prefix, so a disposition write that stales the Worklist stales Home too.
 
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useQueries,
+  useQuery,
+} from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { unwrap } from "./problem";
@@ -86,4 +91,58 @@ export function useHomeDeals() {
     ...homeDealsOptions(seat ?? ""),
     enabled: seat !== undefined,
   });
+}
+
+// The most deals one rows request names, as the contract's `id` parameter caps it.
+export const HOME_ROWS_PER_REQUEST = 100;
+
+/** The ids split into the requests that name them, each in id order. */
+export function homeRowChunks(dealIds: readonly string[]): string[][] {
+  const sorted = [...new Set(dealIds)].sort();
+  const chunks: string[][] = [];
+  for (let at = 0; at < sorted.length; at += HOME_ROWS_PER_REQUEST) {
+    chunks.push(sorted.slice(at, at + HOME_ROWS_PER_REQUEST));
+  }
+  return chunks;
+}
+
+/**
+ * Home's rows for the named deals, whoever owns them. The key sits under Home's
+ * own, so a write that stales Home stales these rows too.
+ */
+export function homeDealRowsOptions(seat: string, dealIds: readonly string[]) {
+  return queryOptions({
+    queryKey: [...homeDealsKey, "rows", seat, dealIds] as const,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/home/deals/rows", {
+          params: { query: { id: [...dealIds] } },
+          signal,
+        }),
+      ),
+    staleTime: HOME_DAY_FRESH_MS,
+    refetchOnWindowFocus: true,
+    // Cards that load later change the ids. The rows read before stay drawn.
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Home's row of each deal the reader may read, by deal id, in one request per
+ * hundred deals. A deal with no row is not open or not readable, and its card
+ * says nothing.
+ */
+export function useHomeDealRows(dealIds: readonly string[]) {
+  const seat = useMe().data?.user?.id;
+  const queries = useQueries({
+    queries: homeRowChunks(dealIds).map((chunk) => ({
+      ...homeDealRowsOptions(seat ?? "", chunk),
+      enabled: seat !== undefined,
+    })),
+  });
+  const rows = new Map<string, HomeDealRow>();
+  for (const query of queries) {
+    for (const row of query.data?.deals ?? []) rows.set(row.id, row);
+  }
+  return rows;
 }

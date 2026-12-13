@@ -109,7 +109,7 @@ func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontr
 	var out attention.HomeDealsRead
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		var err error
-		out, err = h.read(ctx, tx, actor.UserID, &dealID)
+		out, err = h.read(ctx, tx, actor.UserID, []ids.UUID{dealID})
 		return err
 	})
 	if err != nil || len(out.Rows) == 0 {
@@ -118,8 +118,29 @@ func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontr
 	return &out.Rows[0], nil
 }
 
-// read builds the rows of the reader's deals, or of the one deal named in only.
-func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID) (attention.HomeDealsRead, error) {
+// HomeRows is the Home row of each open deal named in dealIDs that the reader
+// may read. The same code builds it as every row of HomeDeals. The statements
+// it costs do not depend on how many deals are named. A deal the reader may not
+// read is left out. A masked amount stays masked, as on Home.
+func (h homeDealSource) HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() {
+		return nil, auth.RequireMember(ctx)
+	}
+	if len(dealIDs) == 0 {
+		return []crmcontracts.HomeDealRow{}, nil
+	}
+	var out attention.HomeDealsRead
+	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
+		var err error
+		out, err = h.read(ctx, tx, actor.UserID, dealIDs)
+		return err
+	})
+	return out.Rows, err
+}
+
+// read builds the rows of the reader's deals, or of the deals named in only.
+func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, only []ids.UUID) (attention.HomeDealsRead, error) {
 	f, base, failed, err := h.facts(ctx, tx, reader, only, false)
 	if err != nil {
 		return attention.HomeDealsRead{}, err
@@ -138,7 +159,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 // They are the new-since-brief flag, the partial mail coverage flag and the
 // colleague's newest touch. The screen keeps those of the row it already holds.
 func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
-	f, _, _, err := h.facts(ctx, tx, reader, &deal, true)
+	f, _, _, err := h.facts(ctx, tx, reader, []ids.UUID{deal}, true)
 	if err != nil || len(f.deals) == 0 {
 		return nil, err
 	}
@@ -147,8 +168,8 @@ func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.U
 }
 
 // facts reads everything the rows are built from: every deal the reader lists,
-// or only the one named. Lean leaves out the parts RowTx does not show.
-func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID, lean bool) (homeFacts, string, []string, error) {
+// or only those named. Lean leaves out the parts RowTx does not show.
+func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only []ids.UUID, lean bool) (homeFacts, string, []string, error) {
 	f := homeFacts{reader: reader, now: h.now().UTC()}
 	base, err := identity.BaseCurrencyOf(ctx, tx)
 	if err != nil {
@@ -175,15 +196,11 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 	return f, base, failed, nil
 }
 
-func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]deals.HomeDeal, error) {
+func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only []ids.UUID) ([]deals.HomeDeal, error) {
 	if only == nil {
 		return h.deals.HomeDealsTx(ctx, tx, reader, base)
 	}
-	found, err := h.deals.HomeDealTx(ctx, tx, reader, base, *only)
-	if err != nil || found == nil {
-		return nil, err
-	}
-	return []deals.HomeDeal{*found}, nil
+	return h.deals.HomeDealsByIDTx(ctx, tx, reader, base, only)
 }
 
 // readOptional reads what makes a row richer. Each part runs in its own

@@ -17175,6 +17175,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home/deals/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home's row for each of several deals the reader may read, in one read.
+         * @description The pipeline board shows every card with the row Home shows for the same deal: the same
+         *     state, sentence, source, due time and action. This is that row, for the deals the board
+         *     holds, built by the code that builds the rows of `GET /home/deals`. The read costs the same
+         *     number of statements for one deal as for a hundred.
+         *
+         *     Any reader who may read a deal gets its row, and not only its owners. A reader who owns
+         *     neither the deal nor its account gets `reader_role` `viewer` and no action, and sees who
+         *     answers. An id the reader may not read, a deal that is not open and an unknown id are left
+         *     out without a word, so the answer never says which of them it was. The amount follows the
+         *     reader's field mask: a masked amount is `amount_masked` with no figure.
+         *
+         *     `rank` is the place among the rows of this answer and not among the reader's whole list.
+         *
+         *     The read writes nothing and calls no model.
+         */
+        get: operations["getHomeDealRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/home/done": {
         parameters: {
             query?: never;
@@ -67163,6 +67196,16 @@ export interface components {
             system: components["schemas"]["HomeSystemIssues"];
             sections: components["schemas"]["HomeDealsSections"];
         };
+        /** @description The Home rows of the deals a reader asked for. */
+        HomeDealRows: {
+            /**
+             * Format: date-time
+             * @description The instant this answer was read.
+             */
+            as_of: string;
+            /** @description One finished row per open, readable deal asked for, in the order Home would list them. */
+            deals: components["schemas"]["HomeDealRow"][];
+        };
         /**
          * @description What Margince did for the reader: the changes to the reader's own deals first, every
          *     other change as one count.
@@ -99221,6 +99264,34 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getHomeDealRows: {
+        parameters: {
+            query: {
+                /** @description The deals to read. Repeat the parameter for several, up to 100; more is `422`. */
+                id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rows of the deals that are open and readable. */
+            200: {
+                headers: {
+                    /** @description Always `private, no-cache`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDealRows"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     getHomeDone: {

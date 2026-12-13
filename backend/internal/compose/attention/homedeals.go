@@ -42,6 +42,8 @@ type HomeDealsRead struct {
 // HomeDealSource reads the deal rows of one reader.
 type HomeDealSource interface {
 	HomeDeals(ctx context.Context) (HomeDealsRead, error)
+	// HomeRows reads the row of each named deal the reader may read.
+	HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error)
 }
 
 // GetHomeDeals answers what Home shows on first paint.

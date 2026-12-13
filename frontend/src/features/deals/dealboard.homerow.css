@@ -1,0 +1,44 @@
+/* A pipeline card's recommendation, from Home's row of the deal. Tokens only. */
+
+.deal-card .deal-home {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.deal-card .deal-home-state {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+
+.deal-card .deal-home[data-state="act_now"] .deal-home-state {
+  color: var(--warningText);
+}
+
+.deal-card .deal-home-say {
+  font: var(--fontVoice);
+  overflow-wrap: anywhere;
+}
+
+.deal-card .deal-home-fact {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  overflow-wrap: anywhere;
+}
+
+/* Above the card's stretched link, so a press on the action is its own. */
+.deal-card .deal-home-action {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--space-1);
+}
+
+@media (pointer: coarse) {
+  .deal-card .deal-home-action .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

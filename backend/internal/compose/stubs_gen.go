@@ -2775,6 +2775,10 @@ func (stubs) GetHomeDeals(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "GetHomeDeals")
 }
 
+func (stubs) GetHomeDealRows(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetHomeDealRowsParams) {
+	httperr.NotImplemented(w, r, "GetHomeDealRows")
+}
+
 func (stubs) GetHomeDone(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "GetHomeDone")
 }

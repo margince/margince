@@ -23,6 +23,7 @@ import {
   ownerDialParams,
   type useStageTotals,
 } from "../../lib/deals.queries";
+import { useHomeDealRows } from "../../lib/homedeals";
 import { useMemberAvatars, useMemberNames } from "../../lib/membernames";
 import {
   inPositionOrder,
@@ -187,6 +188,12 @@ export function DealBoardBody({
   // reference every other cross-record cell uses, and handing it this map too
   // would read each company twice.
   const companyMarks = useCompanyMarks(loadedDeals, companies);
+  // Home's row for every open card, read in one request per hundred cards.
+  const homeRows = useHomeDealRows(
+    loadedDeals
+      .filter((deal) => deal.status === "open" && !deal.archived_at)
+      .map((deal) => deal.id),
+  );
   const suggestionGhosts = useSuggestionGhosts(
     effectivePipeline?.id,
     ownerDialParams(dealFilters.filters),
@@ -227,6 +234,7 @@ export function DealBoardBody({
             }
             onMove={moveCard}
             columnExtras={columnExtras}
+            homeRows={homeRows}
             menu={{
               deals: loadedDeals,
               stages: inPositionOrder(effectivePipeline.stages ?? []),

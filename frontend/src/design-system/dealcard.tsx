@@ -51,6 +51,12 @@ export type DealCardHooks = Readonly<{
   mailAside?: (deal: BoardDeal) => ReactNode;
   /** Each card's verbs — see `DealCard`'s `actions`. */
   cardActions?: (deal: BoardDeal) => DealCardActions | undefined;
+  /**
+   * Each card's recommendation, drawn by the caller from Home's row of the deal.
+   * Given, the card draws no stalled or overdue badge of its own. That badge
+   * is the same decision made a second way, so Home's row speaks for it.
+   */
+  recommendation?: (deal: BoardDeal) => ReactNode;
 }>;
 
 /**
@@ -335,6 +341,7 @@ export function DealCard({
   onOpen,
   mailAside,
   actions,
+  recommendation,
   standing,
   closed,
   showOwner = true,
@@ -357,6 +364,8 @@ export function DealCard({
   mailAside?: (deal: BoardDeal) => ReactNode;
   /** The card's verbs. See `DealCardActions`. */
   actions?: DealCardActions;
+  /** See `DealCardHooks`. Given, the card draws no stalled or overdue badge. */
+  recommendation?: (deal: BoardDeal) => ReactNode;
   /** Stage and seat, for a card off the board; a board column says the stage. */
   standing?: ReactNode;
   /** A closed deal's day, worded; null when no day was recorded. */
@@ -369,7 +378,9 @@ export function DealCard({
   const nameTip = useTruncationTooltipAround<HTMLAnchorElement>(deal.name);
   const dealLink = nameTip.ref;
   const menu = deal.staged ? undefined : actions?.menu;
-  const signal = dealSignal(deal, deal.measuredAt, zone);
+  const signal = recommendation
+    ? null
+    : dealSignal(deal, deal.measuredAt, zone);
   // No `stalled` class: the warning Badge says it in words, and an edge stripe
   // saying the same thing is one statement drawn twice.
   const classes = [
@@ -445,6 +456,7 @@ export function DealCard({
         )}
       </span>
       {standing != null && <span className="deal-standing">{standing}</span>}
+      {recommendation?.(deal)}
       <DealCardFlags zone={zone} deal={deal} mailAside={mailAside} />
       <DealCardContact deal={deal} onEmail={actions?.onEmail} />
     </div>
