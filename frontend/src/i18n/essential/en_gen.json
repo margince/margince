@@ -3125,7 +3125,7 @@
   "ob.field.history": "Company history",
   "backfill.restartedNote": "The import started over because the mailbox lost its place. The email count begins again; contacts already found stay.",
   "backfill.retryNote": "The import hit a connection problem and is trying again. The last page is read again, so its emails are counted again.",
-  "backfill.pstError.notPst": "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
+  "backfill.pstError.notPst": "Not an Outlook data file. Choose a .pst file.",
   "backfill.pstError.ansi": "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
   "backfill.pstError.fourK": "This file uses the newer 4K-page format, which is not read yet. In Outlook, create a new data file in the Unicode format, copy the mail into it and export that.",
   "backfill.pstError.encrypted": "This file is password protected or encrypted. Remove the protection in Outlook and export it again.",

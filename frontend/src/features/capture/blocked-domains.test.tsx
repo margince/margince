@@ -174,10 +174,6 @@ describe("BlockedDomainsCard", () => {
 
     const none = await screen.findByText(en["blockedDomains.none"]);
     expect(none).toBeVisible();
-    // The card's own sentence stays above the empty line.
-    expect(none.closest(".panel-body")).toHaveTextContent(
-      en["blockedDomains.sub"],
-    );
     expect(screen.queryByRole("table")).toBeNull();
   });
 

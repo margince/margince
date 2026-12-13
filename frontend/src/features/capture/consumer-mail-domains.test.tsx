@@ -94,7 +94,7 @@ const removeButton = () =>
   screen.getByRole("button", { name: "Remove gmx.test" }) as HTMLButtonElement;
 
 describe("ConsumerMailDomainsCard", () => {
-  it("reads as empty under the card's own sentence when nothing is added", async () => {
+  it("shows the card's own sentence and no list when nothing is added", async () => {
     vi.stubGlobal("fetch", backend(CAPTURE_EDITOR, []));
     render(
       <Providers>
@@ -102,10 +102,7 @@ describe("ConsumerMailDomainsCard", () => {
       </Providers>,
     );
 
-    const none = await screen.findByText(en["consumerMail.none"]);
-    expect(none.closest(".panel-body")?.textContent).toContain(
-      en["consumerMail.sub"],
-    );
+    await screen.findByText(en["consumerMail.sub"]);
     expect(screen.queryByText(en["consumerMail.addedTitle"])).toBeNull();
   });
 
@@ -313,7 +310,7 @@ describe("ConsumerMailDomainsCard", () => {
       await typeDomain("gmail.com");
 
       expect(
-        await screen.findByText("gmail.com is already on the shipped list."),
+        await screen.findByText("gmail.com is already on the default list."),
       ).toBeTruthy();
       expect(
         screen.queryByRole("button", { name: en["captureValue.addAnyway"] }),

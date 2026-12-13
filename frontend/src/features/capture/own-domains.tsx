@@ -10,7 +10,6 @@ import { AppLink } from "../../design-system/applink";
 import {
   Badge,
   Button,
-  EmptyState,
   Field,
   Modal,
   TextInput,
@@ -218,18 +217,9 @@ function CuratedDomains({
   refusal: string | undefined;
   landing: () => HTMLElement | null;
 }>) {
-  const t = useT();
-  if (list.length === 0) {
-    // `empty`, and only `empty`: no further domain is registered, which is a
-    // fact about the installation rather than a read that failed.
-    return (
-      <PanelBody>
-        <EmptyState>
-          <p data-testid="own-domains-empty">{t("ownDomains.empty")}</p>
-        </EmptyState>
-      </PanelBody>
-    );
-  }
+  // No further domain is registered: a fact about the installation, not a
+  // failed read, and the card's add action is the whole answer.
+  if (list.length === 0) return null;
   return (
     <SettingList bleed="records" testId="own-domains-list">
       {list.map((domain) => (

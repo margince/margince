@@ -3125,7 +3125,7 @@
   "ob.field.history": "Unternehmensgeschichte",
   "backfill.restartedNote": "Der Import hat von vorn begonnen, weil das Postfach seine Position verloren hat. Die Zählung der E-Mails beginnt neu; gefundene Kontakte bleiben erhalten.",
   "backfill.retryNote": "Beim Import ist ein Verbindungsproblem aufgetreten. Er versucht es erneut. Die letzte Seite wird neu gelesen, ihre E-Mails werden erneut gezählt.",
-  "backfill.pstError.notPst": "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
+  "backfill.pstError.notPst": "Keine Outlook-Datendatei. Wähle eine .pst-Datei.",
   "backfill.pstError.ansi": "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
   "backfill.pstError.fourK": "Diese Datei nutzt das neuere 4K-Seitenformat, das noch nicht gelesen wird. Lege in Outlook eine neue Datendatei im Unicode-Format an, kopiere die E-Mails hinein und exportiere diese.",
   "backfill.pstError.encrypted": "Die Datei ist passwortgeschützt oder verschlüsselt. Entferne den Schutz in Outlook und exportiere sie erneut.",

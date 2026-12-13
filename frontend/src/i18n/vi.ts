@@ -13223,8 +13223,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.s4.connectDenied": "Quyền truy cập bị từ chối. Chưa kết nối gì.",
   "ob.s4.googleUnverified":
     "Nếu Google cảnh báo “unverified app”, chọn Nâng cao (Advanced), rồi Tiếp tục (Continue). Màn hình của Google liệt kê chính xác những quyền được cấp.",
-  "backfill.intro":
-    "Chọn khoảng thời gian cần lấy lại. Chỉ bắt đầu nhập khi bấm Bắt đầu nhập.",
   "backfill.windowLabel": "Lấy lại từ bao lâu trước",
   "backfill.window36m": "3 năm",
   "backfill.window84m": "7 năm",
@@ -13305,8 +13303,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.failedNote_other": "Không thể thêm {count} email nên đã bỏ qua.",
   "backfill.pstCta": "Nhập tệp PST",
   "backfill.pstBack": "Quay lại",
-  "backfill.pstIntro":
-    "Chọn tệp dữ liệu Outlook (.pst). Chưa có gì được nhập cho đến khi nhấn Bắt đầu nhập.",
   "backfill.pstFileLabel": "Tệp dữ liệu Outlook",
   "backfill.pstDrop": "Chọn tệp .pst hoặc thả vào đây",
   "backfill.pstUploadProgress": "Tiến độ tải tệp lên",
@@ -13320,7 +13316,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.pstStartCta": "Bắt đầu nhập",
   "backfill.runFile": "Từ tệp {file}.",
   "backfill.pstError.notPst":
-    "Đây không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst xuất từ Outlook.",
+    "Không phải tệp dữ liệu Outlook. Hãy chọn tệp .pst.",
   "backfill.pstError.ansi":
     "Đây là tệp ANSI cũ, chỉ định dạng Unicode được đọc. Trong Outlook, hãy tạo tệp dữ liệu mới, sao chép email vào đó rồi xuất tệp này.",
   "backfill.pstError.fourK":
@@ -13416,8 +13412,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "senders.myOverrides": "Lựa chọn của tôi",
   "senders.browse": "Xem địa chỉ gửi gần đây",
   "heldThreads.title": "Thư chưa chia sẻ với nhóm",
-  "heldThreads.sub":
-    "Margince giữ riêng các cuộc trò chuyện này, không chia sẻ với nhóm. Bạn không cần làm gì. Nếu nhóm không thấy một cuộc trò chuyện, hãy tìm ở đây.",
+  "heldThreads.sub": "Nhóm không xem được các cuộc trò chuyện này.",
   "heldThreads.colThread": "Chuỗi thư",
   "heldThreads.colWhy": "Lý do",
   "heldThreads.colWhen": "Thời gian nhận",
@@ -13440,10 +13435,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "heldThreads.moreParticipants_one": "+{count} địa chỉ khác",
   "heldThreads.moreParticipants_other": "+{count} địa chỉ khác",
   "senders.title": "Quyết định về người gửi",
-  "senders.sub":
-    "Margince tự phân loại người gửi. Tìm người gửi ở đây nếu muốn sửa phân loại hoặc bỏ lựa chọn bạn đã đặt. Bạn không cần làm gì thêm.",
-  "senders.emptyBody":
-    "Sau khi hộp thư đưa thư vào, từng người gửi sẽ hiển thị ở đây cùng kết quả.",
   "senders.notLoaded": "Không thể tải địa chỉ gửi",
   "senders.notSaved": "Không thể lưu quyết định về địa chỉ gửi",
   "senders.colSender": "Người gửi",
@@ -13547,8 +13538,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.originUnreachable": "Không truy cập được từ máy chủ này",
   "connectors.loading": "Đang tải trình kết nối…",
   "connectors.originUnchecked": "Ch\u01b0a ki\u1ec3m tra",
-  "connectors.sub":
-    "Kết nối tài khoản làm việc của bạn. Email sẽ tự động được gắn vào đúng liên hệ và deal, đồng thời lịch làm việc sẽ đồng bộ các cuộc họp lên hồ sơ và cập nhật khung giờ trống cho liên kết đặt lịch.",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Calendar",
   "connectors.provGdocs": "Google Docs",
@@ -13642,8 +13631,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.mailPosture.help.shared":
     "Đồng nghiệp đọc được thư mới ngay khi thư đến.",
   "connectors.mailPosture.historyTitle": "Áp dụng cho thư đã thu thập?",
-  "connectors.mailPosture.historyBody":
-    "Cài đặt này áp dụng cho thư thu thập từ giờ trở đi. Thư đã có trong CRM giữ nguyên phạm vi hiển thị, trừ khi thu hẹp lại cho khớp.",
+  "connectors.mailPosture.historyBody": "Quyền xem thư cũ không thay đổi.",
   "connectors.mailPosture.historyApply": "Thu hẹp cả thư đã thu thập",
   "connectors.mailPosture.historyNarrowing_one":
     "Thư trước đó đang được thu hẹp trong nền: còn {count} thư. Mỗi thư giữ mức hiển thị hiện tại cho đến khi được xử lý.",
@@ -13683,7 +13671,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // that route segment, never a claim the server hasn't confirmed.
   "connectors.oauthOk": "Đã kết nối. Hộp thư đang thu thập dữ liệu.",
   "connectors.oauthDenied": "Quyền truy cập bị từ chối nên chưa kết nối gì.",
-  "connectors.oauthError": "Không thể hoàn tất kết nối. Thử lại.",
+  "connectors.oauthError": "Không kết nối được.",
   // Two failures that "try again" would be wrong about: the provider refused
   // the grant (retrying the same way repeats it), and the provider's API isn't
   // enabled for this deployment (no user action can clear it).
@@ -13917,8 +13905,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
-  "connectors.business.connectHelp":
-    "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
   "connectors.business.wabaIdHint":
     "Messaging account ID ở Step 1. Try it out, hoặc API Setup ở giao diện cũ. Không phải App ID.",
@@ -14060,7 +14046,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.capture.paused": "Đã tạm dừng ghi nhận",
   "connectors.capture.resumed": "Đã tiếp tục ghi nhận",
   "connectors.telegramTitle": "Bot Telegram",
-  "connectors.telegramSub": "Một bot nhận và gửi tin nhắn cho cả công ty.",
+  "connectors.telegramSub": "Cả công ty dùng chung bot này",
 
   "connectors.telegramReadOnly": "Bạn không được kết nối hoặc đổi bot này.",
   "connectors.botEntity": "Pháp nhân của {name}",
@@ -14324,8 +14310,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.readyFirst": "Bổ sung phần còn thiếu trước",
   "addChannel.account.botOk": "Bot @{username} đã kết nối và đang đọc tin nhắn",
   "addChannel.account.botMissing": "Chưa kết nối bot Telegram",
-  "addChannel.account.botMissingHelp":
-    "Tài khoản liên kết với bot của công ty. Kết nối bot trước.",
+  "addChannel.account.botMissingHelp": "Cần kết nối bot của công ty trước.",
   "addChannel.account.connectBot": "Kết nối bot",
   "addChannel.account.botStopped": "Bot @{username} đã dừng",
   "addChannel.account.botFirstPoll":
@@ -14588,29 +14573,23 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "consumerMail.domainPlaceholder": "provider.example",
   "consumerMail.kindLabel": "Loại tên miền",
   "consumerMail.kind.extra": "Thư cá nhân, không bao giờ là công ty",
-  "consumerMail.kind.never": "Tên miền công ty, ghi đè danh sách có sẵn",
+  "consumerMail.kind.never": "Tên miền công ty · Ngoại lệ",
   "consumerMail.add": "Thêm",
   "consumerMail.addOpen": "Thêm tên miền",
   "consumerMail.remove": "Gỡ {domain}",
-  "consumerMail.none":
-    "Chưa thêm tên miền nào. Danh sách có sẵn áp dụng cho mọi tên miền.",
   "consumerMail.adminOnly": "Bạn không có quyền thay đổi danh sách này.",
   "consumerMail.addOnly":
-    "Bạn có thể thêm tên miền thư cá nhân. Chỉ quản trị viên mới có thể ghi đè danh sách có sẵn hoặc gỡ mục.",
-  "consumerMail.baselineTitle": "Danh sách có sẵn",
-  "consumerMail.baselineCount":
-    "Margince có sẵn {total} tên miền thư cá nhân đã biết.",
-  "consumerMail.baselineSearchLabel": "Tìm trong danh sách có sẵn",
+    "Chỉ quản trị viên mới được xóa tên miền hoặc đặt ngoại lệ.",
+  "consumerMail.baselineTitle": "Danh sách mặc định",
+  "consumerMail.baselineSearchLabel": "Tìm trong danh sách mặc định",
   "consumerMail.baselinePlaceholder": "gmail.com",
-  "consumerMail.baselineNone": "Không có tên miền có sẵn nào khớp.",
+  "consumerMail.baselineNone": "Không tìm thấy tên miền phù hợp",
   "consumerMail.removeFailed": "Không thể gỡ tên miền",
   "consumerMail.addFailed": "Không thể thêm tên miền",
   "consumerMail.baselineMore":
     "Hiển thị {shown} kết quả đầu tiên trong {matched} kết quả khớp.",
 
   "blockedDomains.title": "Tên miền bị từ chối",
-  "blockedDomains.sub":
-    "Tên miền bị từ chối làm công ty, và việc quyết định do mô hình, quy tắc suy đoán hay một thành viên đưa ra. Cho phép một tên miền sẽ mở lại câu hỏi.",
   "blockedDomains.listTitle": "Quyết định đã ghi nhận",
   "blockedDomains.record": "Ghi nhận quyết định",
   "blockedDomains.recordOpen": "Ghi nhận quyết định",
@@ -16871,8 +16850,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "verdictPass.queued": "Đã đến hạn kiểm tra, đang chờ bắt đầu.",
   "verdictPass.running": "Đang kiểm tra.",
   "captureActivity.title": "Hoạt động thu thập",
-  "captureActivity.sub":
-    "Kết quả từ thư trong 24 giờ qua. Người gửi đã loại trừ nằm ở phía trên.",
+  "captureActivity.sub": "24 giờ qua",
   "captureActivity.scope.label": "Hoạt động của ai",
   "captureActivity.outcomes": "Kết quả",
   "captureActivity.messages": "Tin nhắn",
@@ -16965,7 +16943,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.resolution.unsure": "Đã gửi để xem lại",
   "captureActivity.resolution.real": "Đã xác định là người thật",
   "captureActivity.resolution.noise": "Đã xác định là nhiễu",
-  "captureActivity.resolution.rejected": "Bị người dùng từ chối",
+  "captureActivity.resolution.rejected": "Người dùng đã từ chối",
   "captureActivity.resolution.suppressed": "Bị chặn",
   "captureActivity.windowTitle": "24 giờ qua",
   "captureActivity.col.when": "Thời điểm",
@@ -16973,12 +16951,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.col.outcome": "Kết quả",
   "captureActivity.col.via": "Qua",
   "pipeline.title": "Cách xử lý tin nhắn này",
-  "pipeline.sub": "Từng bước thu thập, theo thứ tự tin nhắn này đi qua.",
   "pipeline.payloadsOff":
     "Không bước nào lưu người gửi hay tiêu đề: bản cài đặt này đã tắt thu thập nội dung.",
   "pipeline.transport": "Nhận qua",
-  "pipeline.unavailable":
-    "Không thể tải các bước thu thập của tin nhắn này. Thử lại.",
+  "pipeline.unavailable": "Không tải được lịch sử xử lý thư.",
   "pipeline.status.done": "Xong",
   "pipeline.status.skipped": "Đã bỏ qua",
   "pipeline.status.pending": "Đang chờ",
@@ -18763,7 +18739,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.oauthMailOnly": "Thư đang được đồng bộ.",
   "connectors.oauthCalendarOnly": "Lịch đang được đồng bộ.",
   "connectors.oauthImportRuns":
-    "Bạn có thể rời trang này: việc nhập email cũ vẫn tự tiếp tục chạy.",
+    "Đóng trang này không làm gián đoạn quá trình nhập.",
   "connectors.oauthCalendarDeclined":
     "Thư đã được kết nối. Lịch thì chưa, vì quyền truy cập lịch không được cho phép.",
   "connectors.oauthCalendarFailed": "Thư đã được kết nối. Lịch thì chưa.",
@@ -18845,8 +18821,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.svc.notImported": "Chưa nhập",
   "connectors.svc.importPast": "Nhập email cũ",
   "connectors.svc.waiting": "Đang chờ bạn",
-  "connectors.svc.heldNote":
-    "Lượt nhập này đang chờ bạn. Xem nó gồm bao nhiêu email, rồi bắt đầu.",
   "connectors.svc.queued": "Sắp bắt đầu",
   "connectors.svc.imported": "Đã nhập",
   "connectors.svc.stopped": "Đã dừng",
@@ -18896,7 +18870,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{company} chỉ để thư mới thu thập cho người trong thư và hộp thư đã thu.",
   "connectors.originTitle": "Liên kết trong email gửi đi",
   "connectors.originSub":
-    "Địa chỉ Margince đặt vào các liên kết gửi qua email, ví dụ liên kết hủy đăng ký. Nếu bên ngoài không truy cập được, các liên kết đó không mở ra gì.",
+    "Để người nhận mở được liên kết trong email, địa chỉ phải truy cập được từ bên ngoài.",
   "overnightGrant.choiceHelp":
     "Margince đọc deal và email của bạn qua đêm để sắp xếp việc ưu tiên hôm nay và ghi ghi chú trở lại. Nó không bao giờ gửi. Được lưu khi bạn tiếp tục với hộp thư đã kết nối.",
   "overnightGrant.off": "Tắt",
@@ -19804,8 +19778,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Giá trị này hiện đã có trong hệ thống. Hãy thêm lại để xác nhận.",
   "ownerIdentities.restoreDeclaredAgain":
     "Địa chỉ này đã có lại trong danh sách.",
-  "ownerIdentities.addDescriptionEmpty":
-    "Chưa thêm địa chỉ nào. Đồng nghiệp không bao giờ thấy danh sách này.",
+  "ownerIdentities.addDescriptionEmpty": "Chỉ bạn xem được danh sách này.",
   "unroutedMail.title": "Thư gửi đến địa chỉ không phải của bạn",
   "unroutedMail.sub":
     "Hộp thư của bạn có thư được gửi đến những địa chỉ khác. Chưa có gì kiểm tra chúng cho đến khi bạn cho biết bạn có nhận địa chỉ đó không. Chỉ bạn thấy danh sách này.",
@@ -19830,7 +19803,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureValue.refusedDomain":
     "Nhập tên miền, ví dụ vidu.com, không kèm địa chỉ, giao thức hay đường dẫn.",
   "captureValue.ownDomain": "{value} là tên miền của chính bạn.",
-  "captureValue.alreadyShipped": "{value} đã có trong danh sách có sẵn.",
+  "captureValue.alreadyShipped": "Danh sách mặc định đã có {value}.",
   "captureValue.consumerMail":
     "Tên miền thư cá nhân như gmail.com không dùng được ở đây.",
   "captureValue.askTitle": "Đã có trong hệ thống",
@@ -19927,8 +19900,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ownDomains.irreversible":
     "Thêm tên miền có hiệu lực từ thư tiếp theo; gỡ tên miền thì thu thập tiếp tục từ lúc đó. Thư đã bỏ qua trong thời gian tên miền được đăng ký sẽ không bao giờ được hộp thư nào đưa lại. Thư đã thu thập vẫn giữ nguyên.",
   "ownDomains.openCompany": "Mở hồ sơ công ty",
-  "ownDomains.empty":
-    "Chưa đăng ký thêm tên miền nào. Thêm tên miền nếu công ty còn gửi thư từ tên miền khác.",
   "ownDomains.candidate": "Đề xuất",
   "ownDomains.add": "Thêm",
   "ownDomains.addOpen": "Thêm tên miền",
@@ -21673,8 +21644,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "provider.readOnly":
     "Chế độ chỉ xem: Việc kết nối nhà cung cấp có phát sinh chi phí, vì vậy chỉ Quản trị viên hoặc thành viên Vận hành mới có quyền thiết lập.",
   "provider.title": "Dữ liệu liên hệ",
-  "provider.sub":
-    "Mua thông tin liên lạc đã xác minh cho các liên hệ. Nhà cung cấp tính phí bằng credit; khoản đã chi hiển thị bên dưới.",
+  "provider.sub": "Tra cứu sẽ trừ tín dụng của nhà cung cấp.",
   "provider.notConfigured":
     "Bản cài đặt này không có nhà cung cấp dữ liệu nào, nên không thể mua gì.",
   "provider.status.connected": "Đã kết nối",
@@ -21689,7 +21659,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "provider.apiKey": "Khóa API",
   "provider.apiKeyStored": "Thay khóa API",
   "provider.apiKeyReplaceHint":
-    "Khóa API đã lưu và đang dùng. Khóa không thể hiển thị lại; chỉ dán khóa mới khi muốn thay.",
+    "Đã lưu khóa. Bạn có thể thay khóa mới nhưng không xem lại được.",
   "provider.apiKeyReplacePlaceholder": "Dán khóa mới để thay khóa đang lưu",
   "provider.apiKeyHint":
     "Lưu vào kho khóa sau khi xác minh. Khóa không bao giờ hiển thị lại và không bao giờ rời bản cài đặt này, trừ khi gửi đến nhà cung cấp.",

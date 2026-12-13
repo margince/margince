@@ -291,7 +291,7 @@ describe("the dialog around the file path", () => {
         onClose={() => undefined}
       />,
     );
-    await screen.findByText(en["backfill.intro"]);
+    await screen.findByRole("button", { name: en["backfill.skip"] });
     expect(screen.queryByText(en["backfill.pstCta"])).toBeNull();
     cleanup();
     render(

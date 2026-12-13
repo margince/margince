@@ -67,11 +67,12 @@ const OUTCOME_COPY: Readonly<Record<string, `ext${string}`>> = {
   unknown: "extOpenchannel.outcome.unknown",
 };
 
-const OUTCOME_TONE: Readonly<Record<string, "success" | "warning" | "danger">> = {
-  sent: "success",
-  refused: "danger",
-  unknown: "warning",
-};
+const OUTCOME_TONE: Readonly<Record<string, "success" | "warning" | "danger">> =
+  {
+    sent: "success",
+    refused: "danger",
+    unknown: "warning",
+  };
 
 /**
  * `enabled` is the caller's read grant rather than a convenience: without it
@@ -108,7 +109,6 @@ export function InboundList({ canRead }: Readonly<{ canRead: boolean }>) {
   return (
     <>
       <SectionHeader title={t("extOpenchannel.inbound.title")} />
-      <p>{t("extOpenchannel.inbound.sub")}</p>
       {canRead ? (
         <QueryStates
           query={inbound}
@@ -196,7 +196,6 @@ export function OutboundList({ canRead }: Readonly<{ canRead: boolean }>) {
   return (
     <>
       <SectionHeader title={t("extOpenchannel.outboundList.title")} />
-      <p>{t("extOpenchannel.outboundList.sub")}</p>
       {canRead ? (
         <QueryStates
           query={outbound}

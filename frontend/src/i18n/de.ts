@@ -13603,8 +13603,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.s4.connectDenied": "Zugriff abgelehnt. Es wurde nichts verbunden.",
   "ob.s4.googleUnverified":
     "Wenn Google vor einer „nicht verifizierten App“ warnt, wähle „Erweitert“ und dann „Weiter“. Die Seite von Google zeigt genau, was erlaubt wird.",
-  "backfill.intro":
-    "Wähle, wie weit du zurückgehen willst. Der Import startet erst, wenn du auf „Import starten“ klickst.",
   "backfill.windowLabel": "Wie weit zurück",
   "backfill.window36m": "3 Jahre",
   "backfill.window84m": "7 Jahre",
@@ -13687,8 +13685,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} E-Mails ließen sich nicht hinzufügen und wurden ausgelassen.",
   "backfill.pstCta": "PST-Datei importieren",
   "backfill.pstBack": "Zurück",
-  "backfill.pstIntro":
-    "Wähle eine Outlook-Datendatei (.pst). Erst mit „Import starten“ wird etwas importiert.",
   "backfill.pstFileLabel": "Outlook-Datendatei",
   "backfill.pstDrop": "Eine .pst-Datei wählen oder hierher ziehen",
   "backfill.pstUploadProgress": "Fortschritt des Hochladens",
@@ -13702,7 +13698,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.pstStartCta": "Import starten",
   "backfill.runFile": "Aus der Datei {file}.",
   "backfill.pstError.notPst":
-    "Das ist keine Outlook-Datendatei. Wähle eine .pst-Datei, die aus Outlook exportiert wurde.",
+    "Keine Outlook-Datendatei. Wähle eine .pst-Datei.",
   "backfill.pstError.ansi":
     "Das ist eine ältere ANSI-Datei, und nur das Unicode-Format wird gelesen. Lege in Outlook eine neue Datendatei an, kopiere die E-Mails hinein und exportiere diese.",
   "backfill.pstError.fourK":
@@ -13798,8 +13794,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "senders.myOverrides": "Meine Vorgaben",
   "senders.browse": "Neueste E-Mail-Adressen ansehen",
   "heldThreads.title": "Nicht mit dem Team geteilte E-Mails",
-  "heldThreads.sub":
-    "Margince teilt diese Unterhaltungen nicht mit dem Team. Du musst nichts tun. Suche hier, wenn eine Unterhaltung in der Teamansicht fehlt.",
+  "heldThreads.sub": "Für dein Team nicht sichtbar",
   "heldThreads.colThread": "Thread",
   "heldThreads.colWhy": "Grund",
   "heldThreads.colWhen": "Eingegangen",
@@ -13822,10 +13817,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.moreParticipants_one": "+{count} weitere",
   "heldThreads.moreParticipants_other": "+{count} weitere",
   "senders.title": "Einstufung von E-Mail-Adressen",
-  "senders.sub":
-    "Margince sortiert E-Mail-Adressen automatisch. Suche hier, um eine Entscheidung zu korrigieren oder deine Ausnahme zu entfernen. Es besteht kein Handlungsbedarf.",
-  "senders.emptyBody":
-    "Sobald E-Mails in deinem Postfach eingehen, erscheint hier jede Absendeadresse mit ihrem Ergebnis.",
   "senders.notLoaded": "Absendeadressen nicht geladen",
   "senders.notSaved": "Einstufung nicht gespeichert",
   "senders.colSender": "Absendeadresse",
@@ -13932,8 +13923,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.originUnreachable": "Von diesem Server nicht erreichbar",
   "connectors.loading": "Connectors werden geladen…",
   "connectors.originUnchecked": "Nicht geprüft",
-  "connectors.sub":
-    "Verbinde das Konto, mit dem du arbeitest. Deine E-Mails landen bei den richtigen Kontakten und Deals, und dein Kalender bringt Termine auf die Datensätze und gibt deinem Buchungslink deine freien Zeiten.",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Kalender",
   "connectors.provGdocs": "Google Docs",
@@ -14030,7 +14019,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Neue Nachrichten sind für Teammitglieder lesbar, sobald sie eingehen.",
   "connectors.mailPosture.historyTitle": "Auf erfasste E-Mails anwenden?",
   "connectors.mailPosture.historyBody":
-    "Diese Einstellung gilt für E-Mails, die ab jetzt erfasst werden. E-Mails, die bereits im CRM sind, behalten ihre Sichtbarkeit, es sei denn, du schränkst sie entsprechend ein.",
+    "Für bisherige E-Mails bleiben die Zugriffsrechte gleich.",
   "connectors.mailPosture.historyApply": "Auch erfasste E-Mails einschränken",
   "connectors.mailPosture.historyNarrowing_one":
     "Frühere E-Mails werden im Hintergrund eingeschränkt: noch {count} Nachricht. Jede Nachricht behält ihre Sichtbarkeit, bis sie an der Reihe ist.",
@@ -14071,8 +14060,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.oauthOk": "Verbunden. Die Erfassung aus deinem Postfach läuft.",
   "connectors.oauthDenied":
     "Es wurde nichts verbunden, da der Zugriff abgelehnt wurde.",
-  "connectors.oauthError":
-    "Die Verbindung konnte nicht hergestellt werden. Bitte versuche es erneut.",
+  "connectors.oauthError": "Verbindung fehlgeschlagen.",
   // Zwei Fälle, für die "erneut versuchen" falsch wäre: der Anbieter hat die
   // Freigabe abgelehnt, und die API des Anbieters ist für diese Installation
   // nicht aktiviert (das kann keine Nutzeraktion beheben).
@@ -14310,8 +14298,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",
-  "connectors.business.connectHelp":
-    "Zugangsdaten des Kontos eingeben und das Team wählen, das seine Nachrichten liest.",
   "connectors.business.wabaId": "WhatsApp Business-Konto-ID",
   "connectors.business.wabaIdHint":
     "Messaging account ID auf Step 1. Try it out, älter auf API Setup. Nicht die App-ID.",
@@ -14453,8 +14439,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.capture.paused": "Erfassung pausiert",
   "connectors.capture.resumed": "Erfassung fortgesetzt",
   "connectors.telegramTitle": "Telegram-Bot",
-  "connectors.telegramSub":
-    "Ein Bot empfängt und sendet Nachrichten für das gesamte Unternehmen.",
+  "connectors.telegramSub": "Für das gesamte Unternehmen",
 
   "connectors.telegramReadOnly":
     "Du darfst diesen Bot nicht verbinden oder ändern.",
@@ -14727,7 +14712,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Bot @{username} ist verbunden und liest Nachrichten",
   "addChannel.account.botMissing": "Kein Telegram-Bot verbunden",
   "addChannel.account.botMissingHelp":
-    "Ein Konto wird mit dem Bot des Unternehmens verknüpft. Verbinde zuerst den Bot.",
+    "Verbinde zuerst den Bot des Unternehmens.",
   "addChannel.account.connectBot": "Bot verbinden",
   "addChannel.account.botStopped": "Bot @{username} gestoppt",
   "addChannel.account.botFirstPoll":
@@ -14993,31 +14978,24 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "consumerMail.domainPlaceholder": "anbieter.example",
   "consumerMail.kindLabel": "Typ der Domain",
   "consumerMail.kind.extra": "Freemail, nie ein Unternehmen",
-  "consumerMail.kind.never":
-    "Unternehmensdomain, übersteuert mitgelieferte Liste",
+  "consumerMail.kind.never": "Unternehmensdomain · Ausnahme",
   "consumerMail.add": "Hinzufügen",
   "consumerMail.addOpen": "Domain hinzufügen",
   "consumerMail.remove": "{domain} entfernen",
-  "consumerMail.none":
-    "Keine Domains hinzugefügt. Für jede Domain gilt die mitgelieferte Liste.",
   "consumerMail.adminOnly":
     "Du hast keine Berechtigung, diese Liste zu ändern.",
   "consumerMail.addOnly":
-    "Du kannst Freemail-Domains hinzufügen. Nur ein Admin kann die mitgelieferte Liste übersteuern oder Einträge entfernen.",
-  "consumerMail.baselineTitle": "Mitgelieferte Liste",
-  "consumerMail.baselineCount":
-    "Margince liefert {total} bekannte Freemail-Domains mit.",
-  "consumerMail.baselineSearchLabel": "Mitgelieferte Liste durchsuchen",
+    "Nur Admins können Domains entfernen oder Ausnahmen festlegen.",
+  "consumerMail.baselineTitle": "Standardliste",
+  "consumerMail.baselineSearchLabel": "Standardliste durchsuchen",
   "consumerMail.baselinePlaceholder": "gmail.com",
-  "consumerMail.baselineNone": "Keine Treffer in der mitgelieferten Liste.",
+  "consumerMail.baselineNone": "Keine Treffer",
   "consumerMail.removeFailed": "Domain nicht entfernt",
   "consumerMail.addFailed": "Domain nicht hinzugefügt",
   "consumerMail.baselineMore":
     "Die ersten {shown} von {matched} Treffern werden angezeigt.",
 
   "blockedDomains.title": "Abgelehnte Domains",
-  "blockedDomains.sub":
-    "Als Unternehmen abgelehnte Domains und ob ein Modell, eine Heuristik oder ein Mensch entschieden hat. Wird eine Domain zugelassen, ist die Frage wieder offen.",
   "blockedDomains.listTitle": "Erfasste Entscheidungen",
   "blockedDomains.record": "Entscheidung erfassen",
   "blockedDomains.recordOpen": "Entscheidung erfassen",
@@ -17358,8 +17336,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "verdictPass.queued": "Eine Prüfung ist fällig und wartet auf den Start.",
   "verdictPass.running": "Eine Prüfung läuft gerade.",
   "captureActivity.title": "Capture-Aktivität",
-  "captureActivity.sub":
-    "Was deine E-Mails der letzten 24 Stunden ergeben haben. Ausgeschlossene Absendeadressen stehen oben.",
+  "captureActivity.sub": "Letzte 24 Stunden",
   "captureActivity.scope.label": "Wessen Aktivität",
   "captureActivity.outcomes": "Ergebnisse",
   "captureActivity.messages": "Nachrichten",
@@ -17457,7 +17434,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureActivity.resolution.unsure": "Zur Prüfung weitergeleitet",
   "captureActivity.resolution.real": "Als echte Person eingestuft",
   "captureActivity.resolution.noise": "Als Rauschen eingestuft",
-  "captureActivity.resolution.rejected": "Von einer Person abgelehnt",
+  "captureActivity.resolution.rejected": "Manuell abgelehnt",
   "captureActivity.resolution.suppressed": "Unterdrückt",
   "captureActivity.windowTitle": "Letzte 24 Stunden",
   "captureActivity.col.when": "Zeitpunkt",
@@ -17465,13 +17442,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureActivity.col.outcome": "Ergebnis",
   "captureActivity.col.via": "Über",
   "pipeline.title": "Wie diese Nachricht verarbeitet wurde",
-  "pipeline.sub":
-    "Jeder Erfassungsschritt, in der Reihenfolge, in der diese Nachricht ihn durchlaufen hat.",
   "pipeline.payloadsOff":
     "Zu keinem Schritt sind Absendeadresse oder Betreff gespeichert: Die Speicherung von Inhalten ist auf dieser Installation deaktiviert.",
   "pipeline.transport": "Empfangen über",
-  "pipeline.unavailable":
-    "Die Erfassungsschritte für diese Nachricht konnten nicht geladen werden. Bitte versuche es erneut.",
+  "pipeline.unavailable": "Verlauf der Erfassung nicht verfügbar.",
   "pipeline.status.done": "Erledigt",
   "pipeline.status.skipped": "Übersprungen",
   "pipeline.status.pending": "Wartet",
@@ -19302,7 +19276,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.oauthMailOnly": "E-Mail wird synchronisiert.",
   "connectors.oauthCalendarOnly": "Kalender wird synchronisiert.",
   "connectors.oauthImportRuns":
-    "Du kannst diese Seite verlassen: Der Import älterer E-Mails läuft von selbst weiter.",
+    "Der Import läuft auch bei geschlossener Seite weiter.",
   "connectors.oauthCalendarDeclined":
     "E-Mail ist verbunden. Der Kalender nicht, weil der Zugriff darauf nicht erlaubt wurde.",
   "connectors.oauthCalendarFailed": "E-Mail ist verbunden. Der Kalender nicht.",
@@ -19385,8 +19359,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.svc.notImported": "Nicht importiert",
   "connectors.svc.importPast": "Frühere E-Mails importieren",
   "connectors.svc.waiting": "Wartet auf dich",
-  "connectors.svc.heldNote":
-    "Dieser Import wartet auf dich. Prüfe, wie viele E-Mails er umfasst, und starte ihn dann.",
   "connectors.svc.queued": "Startet gleich",
   "connectors.svc.imported": "Importiert",
   "connectors.svc.stopped": "Gestoppt",
@@ -19436,7 +19408,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{company} beschränkt neu erfasste E-Mails auf die Beteiligten der Nachricht und das erfassende Postfach.",
   "connectors.originTitle": "Links in versendeten E-Mails",
   "connectors.originSub":
-    "Die Adresse, die Margince in versendete Links setzt, etwa in Abmeldelinks. Ist sie von außen nicht erreichbar, öffnen diese Links nichts.",
+    "Die Adresse muss für E-Mail-Empfänger von außen erreichbar sein.",
   "overnightGrant.choiceHelp":
     "Margince liest nachts deine Deals und E-Mails, ordnet die Prioritäten des Tages und schreibt Notizen zurück. Es sendet nie. Gespeichert, wenn du mit verbundenem Postfach fortfährst.",
   "overnightGrant.off": "Aus",
@@ -20362,8 +20334,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Wert ist jetzt vorhanden. Füge ihn erneut hinzu, um ihn zu bestätigen.",
   "ownerIdentities.restoreDeclaredAgain":
     "Diese Adresse steht schon wieder in deiner Liste.",
-  "ownerIdentities.addDescriptionEmpty":
-    "Noch keine hinzugefügt. Teammitglieder sehen diese Liste nie.",
+  "ownerIdentities.addDescriptionEmpty": "Diese Liste siehst nur du.",
   "unroutedMail.title": "Mails an Adressen, die nicht deine sind",
   "unroutedMail.sub":
     "Dein Postfach enthält Mails, die an andere Adressen gingen. Diese Mails werden nicht geprüft, bis du sagst, ob du diese Adresse empfängst. Nur du siehst diese Liste.",
@@ -20390,8 +20361,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureValue.refusedDomain":
     "Gib nur die Domain ein, etwa beispiel.example, ohne Adresse, Schema oder Pfad.",
   "captureValue.ownDomain": "{value} ist deine eigene Domain.",
-  "captureValue.alreadyShipped":
-    "{value} steht schon auf der mitgelieferten Liste.",
+  "captureValue.alreadyShipped": "{value} steht schon auf der Standardliste.",
   "captureValue.consumerMail":
     "Eine Domain für private Mail wie gmail.com kann hier nicht verwendet werden.",
   "captureValue.askTitle": "Schon vorhanden",
@@ -20490,8 +20460,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ownDomains.irreversible":
     "Eine hinzugefügte Domain gilt ab der nächsten Nachricht. Wird die Domain entfernt, werden E-Mails ab dann wieder erfasst. E-Mails, die während der Eintragung übersprungen wurden, bietet kein Postfach erneut an. Erfasste E-Mails bleiben erhalten.",
   "ownDomains.openCompany": "Unternehmensprofil öffnen",
-  "ownDomains.empty":
-    "Keine weiteren Domains eingetragen. Füge eine hinzu, wenn dein Unternehmen auch von einer anderen Domain sendet.",
   "ownDomains.candidate": "Vorschlag",
   "ownDomains.add": "Hinzufügen",
   "ownDomains.addOpen": "Domain hinzufügen",
@@ -22292,8 +22260,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "provider.readOnly":
     "Nur Lesezugriff: Einen Anbieter können nur Admins und Operations verbinden, da das Verbinden Geld kostet.",
   "provider.title": "Kontaktdaten",
-  "provider.sub":
-    "Kaufe verifizierte Kontaktdaten für deine Kontakte. Der Anbieter berechnet Credits. Die Ausgaben stehen unten.",
+  "provider.sub": "Abfragen kosten Credits.",
   "provider.notConfigured":
     "Es kann nichts gekauft werden, da in dieser Installation kein Datenanbieter verfügbar ist.",
   "provider.status.connected": "Verbunden",
@@ -22308,7 +22275,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "provider.apiKey": "API-Schlüssel",
   "provider.apiKeyStored": "API-Schlüssel ersetzen",
   "provider.apiKeyReplaceHint":
-    "Ein Schlüssel ist gespeichert und in Verwendung. Der Schlüssel kann nicht erneut angezeigt werden. Füge nur dann einen neuen Schlüssel ein, wenn du den gespeicherten ersetzen willst.",
+    "Ein Schlüssel ist gespeichert. Du kannst ihn ersetzen, aber nicht mehr anzeigen.",
   "provider.apiKeyReplacePlaceholder":
     "Neuen Schlüssel einfügen, um den gespeicherten zu ersetzen",
   "provider.apiKeyHint":

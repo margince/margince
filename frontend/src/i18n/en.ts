@@ -13475,8 +13475,6 @@ export const en = {
   "ob.s4.connectDenied": "Access was declined. Nothing was connected.",
   "ob.s4.googleUnverified":
     "If Google warns about an “unverified app”, select Advanced, then Continue. Google’s screen lists exactly what is granted.",
-  "backfill.intro":
-    "Choose how far back to go. Nothing starts until you click Start import.",
   "backfill.windowLabel": "How far back",
   "backfill.window36m": "3 years",
   "backfill.window84m": "7 years",
@@ -13562,8 +13560,6 @@ export const en = {
     "{count} emails could not be added and were left out.",
   "backfill.pstCta": "Import a PST file",
   "backfill.pstBack": "Back",
-  "backfill.pstIntro":
-    "Choose an Outlook data file (.pst). Nothing is imported until you click Start the import.",
   "backfill.pstFileLabel": "Outlook data file",
   "backfill.pstDrop": "Choose a .pst file or drop it here",
   "backfill.pstUploadProgress": "File upload progress",
@@ -13576,8 +13572,7 @@ export const en = {
   "backfill.pstSelected_other": "{count} emails in the ticked folders.",
   "backfill.pstStartCta": "Start the import",
   "backfill.runFile": "From file {file}.",
-  "backfill.pstError.notPst":
-    "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
+  "backfill.pstError.notPst": "Not an Outlook data file. Choose a .pst file.",
   "backfill.pstError.ansi":
     "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
   "backfill.pstError.fourK":
@@ -13677,8 +13672,7 @@ export const en = {
   "senders.myOverrides": "My overrides",
   "senders.browse": "Browse recent senders",
   "heldThreads.title": "Mail not shared with the team",
-  "heldThreads.sub":
-    "Margince keeps these conversations unshared. No action is needed. Search here if a conversation is missing from the team’s view.",
+  "heldThreads.sub": "Hidden from your team",
   "heldThreads.colThread": "Thread",
   "heldThreads.colWhy": "Reason",
   "heldThreads.colWhen": "Arrived",
@@ -13701,10 +13695,6 @@ export const en = {
   "heldThreads.moreParticipants_one": "+{count} more",
   "heldThreads.moreParticipants_other": "+{count} more",
   "senders.title": "Sender decisions",
-  "senders.sub":
-    "Margince sorts senders automatically. Find a sender here to correct a decision or remove your override. No action is needed.",
-  "senders.emptyBody":
-    "After your mailbox brings in mail, each sender appears here with its outcome.",
   "senders.notLoaded": "Senders did not load",
   "senders.notSaved": "Sender decision not saved",
   "senders.colSender": "Sender",
@@ -13805,8 +13795,6 @@ export const en = {
   "connectors.originUnreachable": "Unreachable from this server",
   "connectors.loading": "Loading connectors…",
   "connectors.originUnchecked": "Not checked",
-  "connectors.sub":
-    "Connect the account you work in. Your email files itself to the right contacts and deals, and your calendar puts meetings on records and gives your booking link your free times.",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Calendar",
   "connectors.provGdocs": "Google Docs",
@@ -13901,7 +13889,7 @@ export const en = {
     "New messages are readable by colleagues on arrival.",
   "connectors.mailPosture.historyTitle": "Apply to captured mail?",
   "connectors.mailPosture.historyBody":
-    "This setting applies to mail captured from now on. Mail already in the CRM keeps its visibility unless you narrow it to match.",
+    "Existing emails keep their current access settings.",
   "connectors.mailPosture.historyApply": "Also narrow captured mail",
   "connectors.mailPosture.historyNarrowing_one":
     "Earlier mail is being narrowed in the background: {count} message left. A message keeps its visibility until it is reached.",
@@ -13941,7 +13929,7 @@ export const en = {
   // that route segment, never a claim the server hasn't confirmed.
   "connectors.oauthOk": "Connected. Your mailbox is capturing.",
   "connectors.oauthDenied": "Access was declined, so nothing was connected.",
-  "connectors.oauthError": "The connection could not be completed. Retry.",
+  "connectors.oauthError": "Could not connect.",
   // Three failures that "try again" would be wrong about, each fixed somewhere
   // else: the provider refused the grant (retrying the same way repeats it),
   // its API is not enabled for this deployment (the vendor's console), and it
@@ -14179,8 +14167,6 @@ export const en = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
-  "connectors.business.connectHelp":
-    "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
   "connectors.business.wabaIdHint":
     "Messaging account ID on Step 1. Try it out, or API Setup in the older layout. Not the App ID.",
@@ -14322,8 +14308,7 @@ export const en = {
   "connectors.capture.paused": "Capture paused",
   "connectors.capture.resumed": "Capture resumed",
   "connectors.telegramTitle": "Telegram bot",
-  "connectors.telegramSub":
-    "One bot receives and sends messages for the whole company.",
+  "connectors.telegramSub": "Shared by the whole company",
 
   "connectors.telegramReadOnly": "You may not connect or change this bot.",
   "connectors.botEntity": "Legal entity of {name}",
@@ -14585,8 +14570,7 @@ export const en = {
   "addChannel.account.readyFirst": "Fix what is missing first",
   "addChannel.account.botOk": "Bot @{username} is connected and reads messages",
   "addChannel.account.botMissing": "No Telegram bot is connected",
-  "addChannel.account.botMissingHelp":
-    "An account links to the company’s bot. Connect the bot first.",
+  "addChannel.account.botMissingHelp": "Connect the company bot first.",
   "addChannel.account.connectBot": "Connect bot",
   "addChannel.account.botStopped": "Bot @{username} stopped",
   "addChannel.account.botFirstPoll":
@@ -14852,31 +14836,25 @@ export const en = {
   "consumerMail.domainPlaceholder": "provider.example",
   "consumerMail.kindLabel": "Domain type",
   "consumerMail.kind.extra": "Consumer mail, never a company",
-  "consumerMail.kind.never": "Company domain, overrides shipped list",
+  "consumerMail.kind.never": "Company domain · exception",
   "consumerMail.add": "Add",
   // The header verb names the whole act it opens a dialog for; the dialog's own
   // submit is the bare verb, so no two buttons on this surface read the same.
   "consumerMail.addOpen": "Add domain",
   "consumerMail.remove": "Remove {domain}",
-  "consumerMail.none":
-    "No domains added. The shipped list applies to every domain.",
   "consumerMail.adminOnly": "You do not have permission to change this list.",
   "consumerMail.addOnly":
-    "You can add consumer mail domains. Overriding the shipped list or removing entries requires an administrator.",
-  "consumerMail.baselineTitle": "Shipped list",
-  "consumerMail.baselineCount":
-    "Margince ships with {total} known consumer mail domains.",
-  "consumerMail.baselineSearchLabel": "Search the shipped list",
+    "Only admins can remove domains or override defaults.",
+  "consumerMail.baselineTitle": "Default list",
+  "consumerMail.baselineSearchLabel": "Search default list",
   "consumerMail.baselinePlaceholder": "gmail.com",
-  "consumerMail.baselineNone": "No shipped domain matches.",
+  "consumerMail.baselineNone": "No matches",
   "consumerMail.removeFailed": "Domain not removed",
   "consumerMail.addFailed": "Domain not added",
   "consumerMail.baselineMore":
     "Showing the first {shown} of {matched} matches.",
 
   "blockedDomains.title": "Refused domains",
-  "blockedDomains.sub":
-    "Domains refused as companies, and whether a model, a heuristic or a person decided. Allowing a domain reopens the question.",
   "blockedDomains.listTitle": "Recorded decisions",
   "blockedDomains.record": "Record a decision",
   "blockedDomains.recordOpen": "Record a decision",
@@ -17191,8 +17169,7 @@ export const en = {
   "verdictPass.queued": "A check is due and waiting to start.",
   "verdictPass.running": "A check is running now.",
   "captureActivity.title": "Capture activity",
-  "captureActivity.sub":
-    "What the last 24 hours of your mail produced. Excluded senders are listed above.",
+  "captureActivity.sub": "Last 24 hours",
   "captureActivity.scope.label": "Whose activity",
   "captureActivity.outcomes": "Outcomes",
   "captureActivity.messages": "Messages",
@@ -17281,7 +17258,7 @@ export const en = {
   "captureActivity.resolution.unsure": "Sent for review",
   "captureActivity.resolution.real": "Judged a real person",
   "captureActivity.resolution.noise": "Judged noise",
-  "captureActivity.resolution.rejected": "Declined by a human",
+  "captureActivity.resolution.rejected": "Declined manually",
   "captureActivity.resolution.suppressed": "Suppressed",
   "captureActivity.windowTitle": "Last 24 hours",
   "captureActivity.col.when": "When",
@@ -17289,12 +17266,10 @@ export const en = {
   "captureActivity.col.outcome": "Outcome",
   "captureActivity.col.via": "Via",
   "pipeline.title": "How this message was handled",
-  "pipeline.sub":
-    "Each capture step, in the order this message passed through it.",
   "pipeline.payloadsOff":
     "No sender or subject is stored for any step: payload capture is turned off on this installation.",
   "pipeline.transport": "Received via",
-  "pipeline.unavailable": "Capture steps for this message did not load. Retry.",
+  "pipeline.unavailable": "Could not load capture history.",
   "pipeline.status.done": "Done",
   "pipeline.status.skipped": "Skipped",
   "pipeline.status.pending": "Waiting",
@@ -19055,8 +19030,7 @@ export const en = {
   "connectors.oauthBoth": "Mail and Calendar are syncing.",
   "connectors.oauthMailOnly": "Mail is syncing.",
   "connectors.oauthCalendarOnly": "Calendar is syncing.",
-  "connectors.oauthImportRuns":
-    "You can leave this page: the import of past email keeps running on its own.",
+  "connectors.oauthImportRuns": "The import continues if you close this page.",
   "connectors.oauthCalendarDeclined":
     "Mail is connected. Calendar was not, because access to it was not allowed.",
   "connectors.oauthCalendarFailed": "Mail is connected. Calendar was not.",
@@ -19138,8 +19112,6 @@ export const en = {
   "connectors.svc.notImported": "Not imported",
   "connectors.svc.importPast": "Import past email",
   "connectors.svc.waiting": "Waiting for you",
-  "connectors.svc.heldNote":
-    "This import waits for you. Check how many emails it covers, then start it.",
   "connectors.svc.queued": "Starting soon",
   "connectors.svc.imported": "Imported",
   "connectors.svc.stopped": "Stopped",
@@ -19188,8 +19160,7 @@ export const en = {
   "mailSharing.plate.private":
     "{company} holds newly captured mail to the people on the message and the mailbox that captured it.",
   "connectors.originTitle": "Links in outgoing mail",
-  "connectors.originSub":
-    "The address Margince puts in the links it emails, such as unsubscribe links. If nobody outside can reach it, those links open nothing.",
+  "connectors.originSub": "Email links need a publicly accessible address.",
   "overnightGrant.choiceHelp":
     "Margince reads your deals and mail overnight to rank today’s priorities and writes notes back. It never sends. Saved when you continue with mail connected.",
   "overnightGrant.off": "Off",
@@ -20090,8 +20061,7 @@ export const en = {
     "This value is on file now. Add it again to confirm.",
   "ownerIdentities.restoreDeclaredAgain":
     "This address is already back in your list.",
-  "ownerIdentities.addDescriptionEmpty":
-    "None added yet. Colleagues never see this list.",
+  "ownerIdentities.addDescriptionEmpty": "Only you can see this list.",
   "unroutedMail.title": "Mail sent to addresses that are not yours",
   "unroutedMail.sub":
     "Your mailbox holds mail that was sent to other addresses. Nothing checks it until you say whether you receive that address. Only you see this list.",
@@ -20116,7 +20086,7 @@ export const en = {
   "captureValue.refusedDomain":
     "Enter a bare domain such as example.com, with no address, scheme or path.",
   "captureValue.ownDomain": "{value} is your own domain.",
-  "captureValue.alreadyShipped": "{value} is already on the shipped list.",
+  "captureValue.alreadyShipped": "{value} is already on the default list.",
   "captureValue.consumerMail":
     "A consumer mail domain such as gmail.com cannot be used here.",
   "captureValue.askTitle": "Already on file",
@@ -20212,8 +20182,6 @@ export const en = {
   "ownDomains.irreversible":
     "Adding a domain applies from the next message; removing it resumes capture from then on. Mail skipped while registered is never offered again by any mailbox. Captured mail stays.",
   "ownDomains.openCompany": "Open the company profile",
-  "ownDomains.empty":
-    "No additional domains registered. Add one if your company also sends from another domain.",
   "ownDomains.candidate": "Candidate",
   "ownDomains.add": "Add",
   "ownDomains.addOpen": "Add domain",
@@ -21963,8 +21931,7 @@ export const en = {
   "provider.title": "Contact data",
   "provider.readOnly":
     "Read-only: connecting a provider costs money, so only an administrator or operations user can do it.",
-  "provider.sub":
-    "Buy verified contact details for your contacts. The provider charges credits; spend is shown below.",
+  "provider.sub": "Lookups use provider credits.",
   "provider.notConfigured":
     "No data provider is available on this installation, so nothing can be bought.",
   "provider.status.connected": "Connected",
@@ -21981,7 +21948,7 @@ export const en = {
     "Stored in the key vault once verified. It is never shown again and never leaves this installation except to the provider.",
   "provider.apiKeyStored": "Replace API key",
   "provider.apiKeyReplaceHint":
-    "A key is stored and in use. It cannot be shown again; paste a new key only to replace it.",
+    "A key is saved. You can replace it but cannot view it again.",
   "provider.apiKeyReplacePlaceholder":
     "Paste a new key to replace the stored one",
   "provider.connectConfirm.title": "Connect this data provider?",

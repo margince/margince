@@ -168,9 +168,10 @@ describe("OwnDomainsCard", () => {
 
     render(<OwnDomainsCard />);
 
-    // The empty managed list still states itself; a group whose whole content
-    // would be an empty read-only list says nothing worth naming.
-    expect(await screen.findByTestId("own-domains-empty")).toBeTruthy();
+    // A group whose whole content would be an empty read-only list says
+    // nothing worth naming, and an empty managed list draws no rows at all.
+    await screen.findByRole("button", { name: en["ownDomains.addOpen"] });
+    expect(screen.queryByTestId("own-domains-list")).toBeNull();
     expect(screen.queryByTestId("own-domains-from-company")).toBeNull();
     expect(
       screen.queryByRole("heading", { name: en["ownDomains.companyTitle"] }),
@@ -184,7 +185,7 @@ describe("OwnDomainsCard", () => {
 
     render(<OwnDomainsCard />);
 
-    await screen.findByTestId("own-domains-empty");
+    await screen.findByRole("button", { name: en["ownDomains.addOpen"] });
     await user.click(
       screen.getByRole("button", { name: en["ownDomains.addOpen"] }),
     );
