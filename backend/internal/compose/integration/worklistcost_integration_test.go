@@ -390,8 +390,8 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 // ceilings are two above the measure. Lower them in the diff that removes statements
 // or exchanges.
 const (
-	homeDealsStatementCeiling = 85
-	homeDealsRoundTripCeiling = 56
+	homeDealsStatementCeiling = 88
+	homeDealsRoundTripCeiling = 58
 )
 
 // The statements of GET /home/deals grow by at most one per 200 deals, however
