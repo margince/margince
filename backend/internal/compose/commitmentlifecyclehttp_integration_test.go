@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/magic"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -61,8 +62,13 @@ func assertPromiseProjectionHTTP(t *testing.T, e *transcriptEnv, approval ids.UU
 		t.Fatalf("Home has %d matching decisions, want %d", found, want)
 	}
 	feed := newAttentionService(e.Pool, e.svc, clock)
-	day, err := feed.Assemble(ctx)
-	if err != nil {
+	response := httptest.NewRecorder()
+	attention.NewHandlers(feed).GetAttention(response, httptest.NewRequest(http.MethodGet, "/v1/attention", nil).WithContext(ctx))
+	if response.Code != http.StatusOK {
+		t.Fatalf("attention HTTP %d: %s", response.Code, response.Body.String())
+	}
+	var day crmcontracts.Attention
+	if err := json.Unmarshal(response.Body.Bytes(), &day); err != nil {
 		t.Fatal(err)
 	}
 	if day.Counts.NeedsYou != want || day.Counts.Notices == nil || *day.Counts.Notices != 0 {
