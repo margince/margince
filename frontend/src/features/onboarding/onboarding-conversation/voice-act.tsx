@@ -164,9 +164,8 @@ const brokenBuildTitles: Partial<Record<BuildTerminalStatus, MessageKey>> = {
  * What the room says this screen is, per phase. THE QUESTION IS THE TITLE
  * while the speaker decision is pending, the same rule the company act's
  * clarify branch follows. Every other phase points at the scene's own
- * existing headline; `sceneTitle` describes the whole voice step,
- * so it also stands in for the fallback branch (skipped, failed, deferred)
- * that no longer has a scene heading of its own.
+ * existing headline. `sceneTitle` describes the whole voice step, so it also
+ * stands in for the fallback branch (skipped, failed, deferred).
  */
 function boardHeading(
   state: ConversationState,
@@ -186,9 +185,9 @@ function boardHeading(
   if (state.phase === "vo.result" && state.lastBuildStatus === "succeeded") {
     const data =
       builtVersion !== null ? parseVoiceInsights(builtVersion) : null;
-    // A version with no reserved held-out samples (the starter-corpus case:
-    // too few sources to spare any) never carries a sample draft, and the
-    // sub line says so. With a sample the draft speaks for itself.
+    // A starter corpus has too few sources to reserve held-out samples, so
+    // its version carries no sample draft. The sub line says so. With a
+    // sample the draft speaks for itself.
     const hasSample = data !== null && data.sampleDrafts.length > 0;
     return {
       eyebrow,

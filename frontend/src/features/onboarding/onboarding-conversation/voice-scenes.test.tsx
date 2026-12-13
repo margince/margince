@@ -452,8 +452,8 @@ describe("VoiceBuildScene", () => {
     vi.useFakeTimers();
     buildScene("snapshot");
 
-    // snapshot's ceiling is one share of the ring; the crawl starts below it and only
-    // approaches, tick by tick, rather than rendering the ceiling on the first frame.
+    // Snapshot's ceiling is one share of the ring. The crawl starts below
+    // it and approaches tick by tick, so the first frame is not the ceiling.
     const first = pct();
     expect(first).toBeLessThan(STEP_PERCENT);
 
@@ -478,8 +478,8 @@ describe("VoiceBuildScene", () => {
     rerender(
       providers(<VoiceBuildScene stage="extract" summary={null} sources={1} />),
     );
-    // extract's ceiling is two shares; the very next frame must not already
-    // read it — the display keeps closing the gap, it does not teleport.
+    // Extract's ceiling is two shares. The next frame must not already read
+    // it: the display keeps closing the gap and does not teleport.
     const justAfter = pct();
     expect(justAfter).toBeGreaterThanOrEqual(beforeStage);
     expect(justAfter).toBeLessThan(2 * STEP_PERCENT);

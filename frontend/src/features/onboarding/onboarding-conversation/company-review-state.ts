@@ -75,10 +75,9 @@ export type ReviewRow = {
   evidence: Evidence | null;
   /** The raw score behind a banded state; null when nothing was graded. */
   confidence: number | null;
-  /** The collapsed row's empty-state copy. Only the legal trio has one: it
-   * names WHY it's empty when the crawl can say — see `legalFieldGap`. Null
-   * leaves the blank row without a hint. Only meaningful when `value` is
-   * blank. */
+  /** The collapsed row's empty-state copy, only for the legal trio when the
+   * crawl can say why it is empty (see `legalFieldGap`). Null leaves the
+   * blank row without a hint. Only meaningful when `value` is blank. */
   emptyHintKey: MessageKey | null;
   /** Why the read came back without this field, when the read itself accounts
    * for it, and null when nothing does. The board states an omission only on

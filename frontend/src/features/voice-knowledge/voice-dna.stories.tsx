@@ -92,7 +92,7 @@ const SPOKEN_SOURCE: VoiceCorpusSource = {
 };
 
 // A profile that exists but has not built a derived voice yet: status isn't
-// "ready", so the card draws no derived-voice disclosure instead of quoting a
+// "ready", so the card draws no derived-voice disclosure. It does not quote a
 // voice_profile_md nobody has produced.
 const COLLECTING_PROFILE: VoiceProfile = {
   ...PROFILE,

@@ -219,16 +219,14 @@ export function useNarrationQueue({
 }: NarrationQueueOptions) {
   const queue = useRef<(NarrationSayEvent | NarrationStageEvent)[]>([]);
   const timer = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
-  const emitSay = useRef(onEmit);
-  emitSay.current = onEmit;
-  const emitStage = useRef(onStage);
-  emitStage.current = onStage;
+  const handlers = useRef({ onEmit, onStage });
+  handlers.current = { onEmit, onStage };
   const deliver = useCallback(
     (event: NarrationSayEvent | NarrationStageEvent) => {
       if (event.kind === "stage") {
-        emitStage.current?.(event);
+        handlers.current.onStage?.(event);
       } else {
-        emitSay.current(event);
+        handlers.current.onEmit(event);
       }
     },
     [],

@@ -107,8 +107,8 @@ export function SearchScreen({
     setParams(dials);
   };
 
-  // The term is edited in the top bar, which carries it on this screen, so
-  // the page draws no second field and nothing before the first search.
+  // The top bar carries the term on this screen, so the page draws no field
+  // and nothing before the first search.
   if (q.trim() === "") {
     return null;
   }

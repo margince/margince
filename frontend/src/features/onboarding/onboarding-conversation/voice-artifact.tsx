@@ -19,9 +19,9 @@ import { WayOnward } from "./way-onward";
 
 type CorpusSummary = components["schemas"]["VoiceCorpusSummary"];
 
-// Which outcome the reader is leaving the voice act from: picks the pinned
-// bar's status line, and only "failed" offers a retry or a status beside
-// Continue; a deferred build is already named by the scene's headline.
+// Which outcome the reader is leaving the voice act from. Only "failed"
+// offers a retry and a status beside Continue. The scene's headline already
+// names a deferred build.
 export type VoiceContinueReason = "failed" | "deferred";
 
 type VoiceActArtifactProps = Readonly<{

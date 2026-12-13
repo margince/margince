@@ -293,10 +293,9 @@ function ArtifactBody(props: CompanyActArtifactProps) {
   return <DossierBody {...props} />;
 }
 
-// Between scenes there is nothing to stage: before a read there is only the
-// way to edit directly, and a finished read's proposal is still on its way
-// for a beat, which says so instead of showing a dossier the reader is about
-// to leave.
+// Between scenes there is nothing to stage. Before a read there is only the
+// way to edit directly. A finished read's proposal is still on its way for a
+// beat, and that wait says so.
 function DossierBody(props: CompanyActArtifactProps) {
   const t = useT();
   if (props.read === null) {

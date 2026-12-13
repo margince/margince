@@ -102,9 +102,8 @@ function recordedOutcome(
   }
 }
 
-// A build in flight that this session did not see finish replaces the result
-// of an earlier build; the same build's own outcome stands until the profile
-// read catches up with it.
+// A newer build in flight replaces an earlier build's result. A build's own
+// outcome stands until the profile read catches up with it.
 export function shownOutcome(
   local: BuildOutcome | null,
   recorded: BuildOutcome | null,

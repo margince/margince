@@ -64,8 +64,8 @@ export function VoiceBuildScene({
   const plural = usePlural();
   const { locale } = useLocale();
   const reached = reachedStep(stage);
-  // A queued build (no stage yet) shows nothing claimed; each reached step
-  // is one share of the ring, and the last step completes only when the build does.
+  // A queued build (no stage yet) shows nothing claimed. Each reached step
+  // is one share of the ring. The last step completes only with the build.
   const ceiling = Math.max(0, reached + 1) / (BUILD_STEPS.length + 1);
   const progress = useCrawlingProgress(ceiling);
   return (
