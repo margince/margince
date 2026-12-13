@@ -232,23 +232,41 @@ test.describe("§3.8: 390px mobile", () => {
   test("AC-WORKLIST-SDR-01: the first primary action is above the fold at 390x844", async ({
     page,
   }) => {
-    // The queue drawer is the worklist now. Its rows are the thing a thumb
-    // presses to act: the row opens the focus panel with the verbs.
+    // The queue drawer is the worklist now. A row opens the focus panel, and
+    // the panel's main verb is what a rep presses to act. That verb is what is
+    // measured, after the row is opened and with no scroll in between.
     await page.goto("/#/home?queue=1");
     await page.waitForLoadState("networkidle");
+    await settleAnimations(page);
     const first = page.locator(".home-queue li button.home-q").first();
     await expect(first).toBeVisible();
+    await first.click();
+    const main = page.locator(".home-focus .home-focus-go .home-main").first();
+    await expect(main).toBeVisible();
+    await settleAnimations(page);
 
-    const reach = await first.evaluate((element) => ({
-      bottom: element.getBoundingClientRect().bottom,
-      fold: window.innerHeight,
-      label: (element.textContent ?? "").trim(),
-    }));
+    // Nothing may have scrolled to bring the verb into view. That covers the
+    // page and the focus panel, the box that scrolls inside the drawer.
+    const reach = await main.evaluate((element) => {
+      const panel = element.closest(".home-focus");
+      const box = element.getBoundingClientRect();
+      return {
+        top: box.top,
+        bottom: box.bottom,
+        fold: window.innerHeight,
+        pageScroll: window.scrollY,
+        panelScroll: panel?.scrollTop ?? -1,
+        label: (element.textContent ?? "").trim(),
+      };
+    });
+    expect(reach.pageScroll).toBe(0);
+    expect(reach.panelScroll).toBe(0);
+    expect(reach.fold).toBe(844);
     expect(
       reach.bottom,
       `"${reach.label}" ends ${Math.round(reach.bottom)}px down a ${reach.fold}px screen`,
     ).toBeLessThanOrEqual(reach.fold);
-    expect(reach.bottom).toBeGreaterThan(0);
+    expect(reach.top).toBeGreaterThan(0);
   });
 
   // The drawer itself, on the screen size it was built for.
@@ -412,11 +430,19 @@ test.describe("§3.8: 390px mobile", () => {
       // Visible controls only: the page carries collapsed panels whose buttons
       // lay out at zero height, and those are not targets a thumb can miss.
       const targets = await page.evaluate(() => {
-        const census = (scopes: readonly string[]) => {
+        const census = (
+          scopes: readonly string[],
+          extra: readonly string[] = [],
+        ) => {
           const found = scopes.flatMap((scope) =>
             Array.from(
               document.querySelectorAll(
-                `${scope} button, ${scope} a.btn, ${scope} .link-button`,
+                [
+                  `${scope} button`,
+                  `${scope} a.btn`,
+                  `${scope} .link-button`,
+                  ...extra.map((selector) => `${scope} ${selector}`),
+                ].join(", "),
               ),
             ),
           );
@@ -465,10 +491,13 @@ test.describe("§3.8: 390px mobile", () => {
         return {
           top: census([".home-top"]),
           queue: census([".home-queue"]),
-          // Home's own verbs: each row's action and the head's two buttons.
-          // The row titles are text links beside a 44px verb, so the redesign
-          // leaves them at text height and this sweep no longer counts them.
-          main: census([".home-row-action", ".home-tools"]),
+          // Every control in Home's main region and its rail. That means the
+          // row titles (links and buttons), each row's verb and the head's
+          // buttons. It also means the Pipeline link and the meeting titles.
+          main: census(
+            [".home-main", ".home-rail", ".home-tools"],
+            [".home-row-title"],
+          ),
         };
       });
 

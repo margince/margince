@@ -215,6 +215,22 @@ div.home-main,
   text-decoration: underline;
 }
 
+/* A thumb presses a row's title and the Pipeline link through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .home-row-title,
+  .home-section > .panel > .panel-head .link-button {
+    position: relative;
+  }
+
+  .home-row-title::before,
+  .home-section > .panel > .panel-head .link-button::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+}
+
 .home-row-context {
   color: var(--textSecondary);
 }
