@@ -1,0 +1,90 @@
+/* The outcome panel in the drawer's focus column, and the day's receipts. */
+.home-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--borderSubtle);
+}
+
+.home-outcome-title {
+  margin: 0;
+}
+
+.home-outcome-group,
+.home-outcome-actions,
+.home-outcome-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gapActions);
+  align-items: flex-end;
+}
+
+.home-outcome-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.home-outcome-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--borderSubtle);
+}
+
+.home-outcome-receipt {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.home-outcome-receipt > p,
+.home-outcome-earlier {
+  margin: 0;
+}
+
+.home-outcome-earlier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.home-outcome-more {
+  align-self: flex-start;
+}
+
+/* A thumb presses the toggle, Undo and the email link through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .home-outcome-more,
+  .home-outcome-tap {
+    position: relative;
+  }
+
+  .home-outcome-more::before,
+  .home-outcome-tap::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+}
+
+/* On a phone the outcomes fill the row two to a line. */
+@media (max-width: 720px) {
+  .home-outcome-group > .btn {
+    flex: 1 1 calc(50% - var(--space-2));
+  }
+
+  .home-outcome-actions > .btn {
+    flex: 1 1 0;
+  }
+
+  .home-outcome-when > * {
+    flex: 1 1 100%;
+  }
+}
