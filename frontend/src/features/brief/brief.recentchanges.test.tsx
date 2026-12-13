@@ -53,10 +53,6 @@ function magicReads(calls: readonly Call[]): number {
   return calls.filter((call) => call.path === "/magic").length;
 }
 
-function waitingSection(): HTMLElement | null {
-  return screen.queryByRole("region", { name: en["magic.heading.firstBrief"] });
-}
-
 it("takes Done for you away when Retry finds a quiet night", async () => {
   let answer = refused;
   stubApi({ "GET /magic": () => answer() });
@@ -73,7 +69,6 @@ it("takes Done for you away when Retry finds a quiet night", async () => {
       screen.queryByRole("region", { name: en["brief.done.title"] }),
     ).toBeNull(),
   );
-  expect(waitingSection()).toBeNull();
 });
 
 it("offers no Undo from the cached receipt once its refresh fails", async () => {
@@ -93,7 +88,6 @@ it("offers no Undo from the cached receipt once its refresh fails", async () => 
     screen.queryAllByRole("button", { name: "Undo", hidden: true }),
   ).toEqual([]);
   expect(screen.queryByText("1 small change")).toBeNull();
-  expect(waitingSection()).toBeNull();
 });
 
 it("reads a failed receipt once, though Done for you mounts to say so", async () => {

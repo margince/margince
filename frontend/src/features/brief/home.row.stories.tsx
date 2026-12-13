@@ -12,7 +12,7 @@ import { HomeRow } from "./home.row";
 // frame the row always sits in, so hover and hairlines read as they do on the
 // screen.
 const meta: Meta<typeof HomeRow> = {
-  title: "Features/Brief/Home row",
+  title: "Shell/Home/Row",
   component: HomeRow,
   parameters: { layout: "padded" },
   decorators: [

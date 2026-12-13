@@ -8,6 +8,7 @@ import { Heading } from "../../design-system/heading";
 import { useJumpTo } from "../../design-system/jumpbar";
 import {
   formatDayLong,
+  formatNumber,
   formatTimeOfDay,
   hourInZone,
 } from "../../format/format";
@@ -65,14 +66,18 @@ export function CountSentence({ data }: Readonly<{ data: HomeDeals }>) {
   if (deals > 0) {
     parts.push(
       <Jump key="deals" to={HOME_DEALS_ID}>
-        {plural("home.sentence.deals", deals, { count: String(deals) })}
+        {plural("home.sentence.deals", deals, {
+          count: formatNumber(deals, locale),
+        })}
       </Jump>,
     );
   }
   if (others > 0) {
     parts.push(
       <Jump key="others" to={HOME_OTHER_ID}>
-        {plural("home.sentence.others", others, { count: String(others) })}
+        {plural("home.sentence.others", others, {
+          count: formatNumber(others, locale),
+        })}
       </Jump>,
     );
   }
@@ -108,7 +113,7 @@ export function CountSentence({ data }: Readonly<{ data: HomeDeals }>) {
         ) : (
           <Jump to={HOME_DEALS_ID}>
             {plural("home.sentence.suggests", suggested, {
-              count: String(suggested),
+              count: formatNumber(suggested, locale),
             })}
           </Jump>
         ))}
@@ -149,7 +154,7 @@ export function HomeTop({
                 time: formatTimeOfDay(prepared, locale, zone),
               })}
               {fresh > 0 &&
-                ` · ${plural("home.meta.newSince", fresh, { count: String(fresh) })}`}
+                ` · ${plural("home.meta.newSince", fresh, { count: formatNumber(fresh, locale) })}`}
             </span>
           )}
           {dials}
@@ -171,8 +176,10 @@ export function HomeTop({
         <NewTask />
         {total > 0 && (
           <Button variant="primary" onClick={openQueue}>
-            <ListChecks size={14} aria-hidden="true" />
-            {plural("home.workThrough", total, { count: String(total) })}
+            <ListChecks aria-hidden="true" />
+            {plural("home.workThrough", total, {
+              count: formatNumber(total, locale),
+            })}
           </Button>
         )}
       </div>

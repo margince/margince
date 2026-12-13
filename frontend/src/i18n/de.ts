@@ -2467,35 +2467,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.change.by": "Geändert von: {actor}",
   "worklist.bandCount_one": "{count} Eintrag",
   "worklist.bandCount_other": "{count} Einträge",
-  "brief.focus.context": "Details anzeigen",
-  "brief.focus.next": "Nächste Aufgabe",
-  "brief.focus.then": "danach {task}.",
-  "brief.horizon.split":
-    "{urgent} dringend · {due} heute fällig · {planned} geplant",
   "brief.queue.back": "Zurück zur Worklist",
   "brief.queue.lead": "Alles, was ansteht, nicht nur heute.",
   "brief.queue.title": "Worklist",
-  "brief.horizon.all_one": "Den {count} Eintrag in der Worklist ansehen",
-  "brief.horizon.all_other": "Alle {count} in der Worklist ansehen",
-  "brief.horizon.orb": "Worklist öffnen",
-  "brief.queue.show": "Worklist einblenden",
-  "brief.queue.count_one": "{count} Eintrag in der Worklist",
-  "brief.queue.count_other": "{count} Einträge in der Worklist",
-  "brief.queue.hide": "Worklist ausblenden",
   "brief.team.planUnavailable":
     "Für {name} ist kein aktueller Plan für dich sichtbar.",
   "brief.team.noCommitments": "{name} hat in diesem Plan keine Zusagen.",
-  "brief.schedule.unavailable": "Der Kalender konnte nicht geladen werden.",
-  "brief.schedule.more":
-    "Lade weitere Agenda-Einträge, um die übrigen Termine zu sehen.",
-  "brief.schedule.notConnected":
-    "Kein Kalender verbunden. Angezeigt werden Termine, die in Margince gebucht, erfasst oder importiert wurden.",
-  "brief.schedule.unreadable":
-    "Die heutigen Termine können nicht angezeigt werden, da dein Kalender nicht synchronisiert ist.",
-  "brief.schedule.connect": "Kalender verbinden",
-  "brief.schedule.reconnect": "Kalender neu verbinden",
-  "brief.schedule.nextAt": "Nächster Termin um {time}",
-  "brief.schedule.clearRest": "Heute keine externen Termine mehr",
   "brief.readings.unpriced": "Ohne Preis",
   "brief.readings.unpricedCount_one":
     "{count} Deal ohne Preis · nicht enthalten",
@@ -2564,8 +2541,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "dealSuggestion.acceptedUnlinked":
     "Deal erstellt: {name}. Einige Hinweise bleiben, wo sie waren, da die Berechtigungen kein Verschieben erlauben.",
   "brief.week.lostLabel": "Verloren",
-  "brief.feed.refreshFailed":
-    "Der Morgenbericht konnte nicht aktualisiert werden. Angezeigt wird die zuletzt geladene Arbeit.",
   "brief.team.responseNotSaved": "Antwort nicht gespeichert",
   "brief.team.saveResponse": "Antwort speichern",
   "brief.team.response": "Antwort auf die Hilfeanfrage",
@@ -2590,14 +2565,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.plan.select":
     "Einen Deal, einen Lead, einen Kontakt, ein Unternehmen oder ein Projekt finden",
   "brief.plan.period": "Aktueller Plan · Woche vom {date}",
-  "brief.coverage.retry": "Morgenbericht aktualisieren",
   "brief.reply.owed": "Kontakt wartet auf deine Antwort",
   "brief.changes.superseded": "Durch eine spätere Änderung ersetzt",
   "brief.changes.undone": "Rückgängig gemacht",
   "brief.updates.title": "Updates",
   "brief.task.undated": "Kein Fälligkeitsdatum",
-  "brief.feed.incomplete":
-    "Keine Einträge geladen. Ein Teil der Arbeit konnte nicht geprüft werden.",
   "brief.week.workRecorded": "Diese Woche wurde Arbeit erledigt.",
   "brief.week.leads_one": "{count} Lead zugewiesen.",
   "brief.week.leads_other": "{count} Leads zugewiesen.",
@@ -3629,8 +3601,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.companyRoutingKeyWhy": "Wofür der Zuordnungsschlüssel ist",
   "record.companyRoutingKeyHelp":
     "Die Webdomain des Unternehmens, etwa example.com, oder eine Kurzform des Namens, wenn keine Domain bekannt ist. Zuweisungsregeln können darauf prüfen, und Margince schlägt das Unternehmen vor, das diese Domain hat.",
-  "record.finishFieldEdit":
-    "Speichere oder verwirf die aktuelle Änderung, bevor du die Details schließt.",
   "record.save": "Speichern",
   "record.saveDone": "„{name}“ gespeichert",
   "record.archiveDone": "„{name}“ archiviert",
@@ -4769,8 +4739,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.tabs": "Tabs des Datensatzes",
   "record.tabs.more": "Mehr",
   "record.tabs.moreLabel": "Mehr Bereiche",
-  "record.panel.showDetails": "Details einblenden",
-  "record.panel.hideDetails": "Details ausblenden",
   "room.editorial":
     "Dokumente und Kommentare sind sofort für die Käuferseite sichtbar.",
   "room.readOnly": "Du kannst diesen Raum lesen, aber nicht ändern.",
@@ -7912,13 +7880,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Seite zeigt — nie von einem Modell geschrieben.
   "brief.updating": "Wird aktualisiert…",
   "brief.briefedAt": "Von Margince vorbereitet um {time}",
-  "brief.task.done": "Als erledigt markieren: {title}",
   "brief.task.reply": "{name} antworten: {subject}",
-  "brief.first.title": "Braucht dich",
-  "brief.order.withheld":
-    "In dieser Reihenfolge nicht berücksichtigt: {factors}",
-  "brief.factor.warmth": "Beziehungsnähe",
-  "brief.factor.unknown": "ein Faktor, den diese Version nicht benennen kann",
 
   // Der Einstiegssatz des Wochen-Briefs, aus den eingefrorenen Zahlen gebaut.
   "brief.week.won_one": "Du hast {count} Deal gewonnen.",
@@ -7934,13 +7896,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.week.andCarry": "{result} {carry}",
   "brief.week.quiet": "Keine erledigte Arbeit und keine Deal-Bewegung erfasst.",
 
-  "brief.first.shownOf": "{shown} von {total} angezeigt",
-  "brief.feed.changedBadge_one": "1 geändert",
-  "brief.feed.changedBadge_other": "{count} geändert",
-  "brief.feed.loading": "Morgenbericht wird geladen…",
-  "brief.feed.caughtUp": "Alles im Blick",
-  "brief.feed.caughtUpDetail":
-    "Als Margince um {time} nachsah, wartete niemand auf dich.",
   "teamweekly.pickTeam": "Team auswählen",
   "teamweekly.agenda.copied": "Kopiert",
   "teamweekly.agenda.copy": "Agenda kopieren",
@@ -8170,13 +8125,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.glance.nightAnon": "Noch bei der Arbeit",
   "brief.glance.introWeekly":
     "Prüfe die Ergebnisse und plane deine nächsten Schritte.",
-  "brief.suggestions.review": "Deal-Vorschläge ansehen",
-  "brief.suggestions.reviewCount_one": "{count} Deal-Vorschlag ansehen",
-  "brief.suggestions.reviewCount_other": "{count} Deal-Vorschläge ansehen",
-  "brief.suggestions.notAnnotated":
-    "Für heute priorisiert. Die nächtliche Prüfung hat zu diesen Deals noch keine Einschätzung geschrieben.",
-  "brief.suggestions.noAssessment":
-    "Für heute priorisiert. Die nächtliche Prüfung hat zu diesen Deals keine Einschätzung hinterlassen, die du lesen kannst.",
   "brief.agenda.summary": "{agenda}",
   "brief.agenda.customer_waiting_one": "{count} Kundenanfrage",
   "brief.agenda.customer_waiting_other": "{count} Kundenanfragen",
@@ -8207,22 +8155,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Zeitfenster des Agenten konnte nicht erweitert werden, daher ist die Freigabe nicht wirksam geworden.",
   "brief.panel.decisions": "Freigaben",
   "brief.rail.quietSchedule": "Nichts gebucht",
-  "brief.deals.title": "Offene Deals",
-  "brief.deals.all": "Deals ansehen",
-  "brief.deals.needsYou": "Braucht dich",
   "brief.panel.schedule": "Externe Termine",
   "brief.snooze.done": "Zurückgestellt bis {at}",
   "brief.snooze.undo": "Rückgängig",
-  "brief.firstDay.title": "Dein erster Tag auf Home",
-  "brief.firstDay.what":
-    "Home zeigt, was heute auf dich wartet, was Margince für dich erledigt hat und deine Termine. Jeden Morgen beginnt Home mit deinem Morgenbericht.",
-  "brief.firstDay.briefTonight":
-    "Dein erster Morgenbericht wird über Nacht vorbereitet und erscheint morgen auf Home.",
-  "brief.firstDay.briefOff":
-    "Margince bereitet einen Morgenbericht über Nacht erst vor, wenn du es erlaubst.",
-  "brief.firstDay.turnOn": "Vorbereitung über Nacht einschalten",
-  "brief.firstDay.briefLater":
-    "Dein Morgenbericht erscheint auf Home, sobald einer für dich vorbereitet wurde.",
   "extensionReports.withheld":
     "Zurückgehalten: zu wenige Datensätze für eine Anzeige",
   "extensionReports.unavailable": "Dieser Bericht konnte nicht geladen werden.",
@@ -25219,7 +25154,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "JJJJ-MM oder JJJJ-MM-TT. Lass das Feld leer, wenn das Datum unbekannt ist.",
   "employment.more": "Weitere Anstellungen anzeigen",
 
-  "magic.heading.firstBrief": "Vor deinem ersten Morgenbericht",
   "magic.heading.brief": "Seit deinem letzten Morgenbericht",
   "magic.loading": "Blick in den Maschinenraum",
   "magic.lane.done": "Für dich erledigt",
@@ -27602,8 +27536,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.action.email": "{name} schreiben",
   "home.action.emailNobody": "Schreiben",
   "home.action.openTask": "Aufgabe öffnen",
-  "home.action.createTask": "Aufgabe anlegen",
-  "home.action.openBrief": "Briefing öffnen",
+  "home.action.createTask": "Aufgabe erstellen",
+  "home.action.openBrief": "Vorbereitung öffnen",
   "home.action.bringInManager": "Führungskraft einbinden",
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",

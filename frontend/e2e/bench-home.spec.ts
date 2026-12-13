@@ -93,8 +93,8 @@ const HOME_MARKS: JourneyMark[] = [
 const DAY_ON_SCREEN = EXPECTED.work
   ? "#brief-today .brief-triage-lead"
   : "#brief-today .surfacestate-empty";
-const QUEUE_BUTTON = "#brief-today .record-details-toggle";
-const QUEUE_OPEN = `${QUEUE_BUTTON}[aria-pressed="true"]`;
+const QUEUE_BUTTON = ".home-tools .btn-primary";
+const QUEUE_OPEN = '[role="dialog"]';
 const HOME_LINK = 'nav a[href="/#/home"]';
 
 // Roles and labels for what the bench presses, in the German the browser runs
@@ -107,10 +107,7 @@ const railLink = (page: Page, name: string) =>
 const awayLink = (page: Page) => railLink(page, de["nav.contacts"]);
 const homeLink = (page: Page) => railLink(page, de["nav.brief"]);
 const queueButton = (page: Page, open: boolean): Locator =>
-  page.getByRole("button", {
-    name: de[open ? "brief.queue.hide" : "brief.queue.show"],
-    pressed: open,
-  });
+  page.locator(open ? QUEUE_OPEN : QUEUE_BUTTON);
 
 type Reader = { id: string; greeting: string | null };
 const phaseLogs = new WeakMap<Page, HomePhaseLog>();

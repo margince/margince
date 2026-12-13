@@ -2369,34 +2369,11 @@ export const en = {
   "home.change.by": "Changed by: {actor}",
   "worklist.bandCount_one": "{count} item",
   "worklist.bandCount_other": "{count} items",
-  "brief.focus.context": "View details",
-  "brief.focus.next": "Next task",
-  "brief.focus.then": "then {task}.",
-  "brief.horizon.split":
-    "{urgent} urgent · {due} due today · {planned} planned",
   "brief.queue.back": "Back to Worklist",
   "brief.queue.lead": "Everything on your plate, not just today.",
   "brief.queue.title": "Worklist",
-  "brief.horizon.all_one": "See the {count} item in your Worklist",
-  "brief.horizon.all_other": "See all {count} in your Worklist",
-  "brief.horizon.orb": "Open your Worklist",
-  "brief.queue.show": "Show Worklist",
-  "brief.queue.count_one": "{count} item in the Worklist",
-  "brief.queue.count_other": "{count} items in the Worklist",
-  "brief.queue.hide": "Hide Worklist",
   "brief.team.planUnavailable": "No current plan visible to you for {name}.",
   "brief.team.noCommitments": "{name} has no commitments in this plan.",
-  "brief.schedule.unavailable": "Calendar did not load.",
-  "brief.schedule.more":
-    "Load more agenda items to see the remaining meetings.",
-  "brief.schedule.notConnected":
-    "No calendar connected. Showing meetings booked, logged or imported in Margince.",
-  "brief.schedule.unreadable":
-    "Your calendar is not syncing, so today’s meetings cannot be shown.",
-  "brief.schedule.connect": "Connect a calendar",
-  "brief.schedule.reconnect": "Reconnect your calendar",
-  "brief.schedule.nextAt": "Next meeting at {time}",
-  "brief.schedule.clearRest": "No more external meetings today",
   "brief.readings.unpriced": "Not priced",
   "brief.readings.unpricedCount_one": "{count} deal not priced · excluded",
   "brief.readings.unpricedCount_other": "{count} deals not priced · excluded",
@@ -2459,8 +2436,6 @@ export const en = {
   "dealSuggestion.acceptedUnlinked":
     "Deal opened: {name}. Some evidence remains in place because permissions do not allow it to be moved.",
   "brief.week.lostLabel": "Lost",
-  "brief.feed.refreshFailed":
-    "The Morning brief did not refresh. Showing the last loaded work.",
   "brief.team.responseNotSaved": "Response not saved",
   "brief.team.saveResponse": "Save response",
   "brief.team.response": "Response to help request",
@@ -2484,13 +2459,11 @@ export const en = {
   "worklist.untitled.meeting_follow_up": "Meeting",
   "brief.plan.select": "Find a deal, lead, contact, company or project",
   "brief.plan.period": "Current plan · week of {date}",
-  "brief.coverage.retry": "Refresh brief",
   "brief.reply.owed": "Customer awaiting your reply",
   "brief.changes.superseded": "Replaced by a later change",
   "brief.changes.undone": "Undone",
   "brief.updates.title": "Updates",
   "brief.task.undated": "No due date",
-  "brief.feed.incomplete": "No items loaded. Some work could not be checked.",
   "brief.week.workRecorded": "Work completed this week.",
   "brief.week.leads_one": "{count} lead assigned.",
   "brief.week.leads_other": "{count} leads assigned.",
@@ -3519,8 +3492,6 @@ export const en = {
   "record.companyRoutingKeyWhy": "What the company routing key is",
   "record.companyRoutingKeyHelp":
     "The company’s web domain, such as example.com, or a short form of its name when no domain is known. Routing rules can match it, and Margince suggests the company that holds that domain.",
-  "record.finishFieldEdit":
-    "Save or cancel the current edit before closing details.",
   "record.save": "Save",
   "record.saveDone": "“{name}” saved",
   "record.archiveDone": "“{name}” archived",
@@ -4686,8 +4657,6 @@ export const en = {
   "record.tabs": "Record tabs",
   "record.tabs.more": "More",
   "record.tabs.moreLabel": "More sections",
-  "record.panel.showDetails": "Show details",
-  "record.panel.hideDetails": "Hide details",
   // The Deal Room aside on a deal. `room.` rather than `dealroom.` for the
   // reason the other abbreviated namespaces give: the surface is named once at
   // the top of the panel and every key under it is read in that context.
@@ -7853,15 +7822,10 @@ export const en = {
   // never model-written, so it cannot say what the rows contradict.
   "brief.updating": "Updating…",
   "brief.briefedAt": "Prepared by Margince at {time}",
-  "brief.task.done": "Mark done: {title}",
   "brief.task.reply": "Reply to {name}: {subject}",
-  "brief.first.title": "Needs you",
   // What the ORDER could not weigh, as against what scored low. A fragment
   // like the source lines it sits with, and it names no cause: the run says
   // which factor it lost, never why.
-  "brief.order.withheld": "Not accounted for in this order: {factors}",
-  "brief.factor.warmth": "relationship warmth",
-  "brief.factor.unknown": "a factor this version cannot name",
 
   // The weekly Brief's opening sentence, composed from the counts the week was
   // frozen with. Result first, then what carried — the outcome before the debt.
@@ -7879,13 +7843,6 @@ export const en = {
   "brief.week.quiet": "No completed work or deal movement recorded.",
 
   // What is on screen out of what the day holds, on the panel's own line.
-  "brief.first.shownOf": "{shown} of {total} shown",
-  "brief.feed.changedBadge_one": "1 changed",
-  "brief.feed.changedBadge_other": "{count} changed",
-  "brief.feed.loading": "Loading Morning brief…",
-  "brief.feed.caughtUp": "All caught up",
-  "brief.feed.caughtUpDetail":
-    "Nobody was waiting on you when Margince checked at {time}.",
   "teamweekly.pickTeam": "Choose a team",
   "teamweekly.agenda.copied": "Copied",
   "teamweekly.agenda.copy": "Copy agenda",
@@ -8114,13 +8071,6 @@ export const en = {
   "brief.glance.night": "Working late, {name}",
   "brief.glance.nightAnon": "Working late",
   "brief.glance.introWeekly": "Review results and plan your next steps.",
-  "brief.suggestions.review": "Review deal suggestions",
-  "brief.suggestions.reviewCount_one": "Review {count} deal suggestion",
-  "brief.suggestions.reviewCount_other": "Review {count} deal suggestions",
-  "brief.suggestions.notAnnotated":
-    "Ranked for today. The overnight review has not written an assessment for these deals yet.",
-  "brief.suggestions.noAssessment":
-    "Ranked for today. The overnight review left no assessment you can read for these deals.",
   "brief.agenda.summary": "{agenda}",
   "brief.agenda.customer_waiting_one": "{count} customer request",
   "brief.agenda.customer_waiting_other": "{count} customer requests",
@@ -8154,9 +8104,6 @@ export const en = {
   // what its rows are. "Promises & tasks" named a thing the product does not
   // have and stood over a standing line of apology for it.
   "brief.rail.quietSchedule": "Nothing booked",
-  "brief.deals.title": "Open deals",
-  "brief.deals.all": "View deals",
-  "brief.deals.needsYou": "Needs you",
   "brief.panel.schedule": "External meetings",
   // The same reading where the page cannot name a quarter: the read has not
   // landed, or its period start is not a month this calendar has.
@@ -8165,16 +8112,6 @@ export const en = {
   // company's rather than this reader's, whose deals they are.
   "brief.snooze.done": "Snoozed until {at}",
   "brief.snooze.undo": "Undo",
-  "brief.firstDay.title": "Your first day on Home",
-  "brief.firstDay.what":
-    "Home shows what needs you today, what Margince did for you and your meetings. Each morning it opens with your Morning brief.",
-  "brief.firstDay.briefTonight":
-    "Your first Morning brief is prepared overnight and opens Home tomorrow.",
-  "brief.firstDay.briefOff":
-    "Margince prepares a Morning brief overnight only once you allow it.",
-  "brief.firstDay.turnOn": "Turn on overnight preparation",
-  "brief.firstDay.briefLater":
-    "Your Morning brief opens Home once one has been prepared for you.",
   "extensionReports.withheld": "Withheld: too few records to show",
   "extensionReports.unavailable": "This report could not be loaded.",
   "extensionReports.empty": "Nothing to show yet.",
@@ -24790,7 +24727,6 @@ export const en = {
   // four lanes. The `magic.action.*` and `magic.consequence.*` families are
   // the client half of a mirror the server sends keys against. So the set is
   // the contract (src/lib/magickeys.ts), not one screen's copy.
-  "magic.heading.firstBrief": "Before your first brief",
   "magic.heading.brief": "Since your last brief",
   "magic.loading": "Reading what the machinery did",
   "magic.lane.done": "Done for you",
@@ -27108,7 +27044,7 @@ export const en = {
     "{count} open deal · {total}, hidden amounts not included",
   "home.deals.metaMasked_other":
     "{count} open deals · {total}, hidden amounts not included",
-  "home.deals.openPipeline": "Open pipeline",
+  "home.deals.openPipeline": "Go to pipeline",
   "home.deals.filter": "State",
   "home.deals.all": "All",
   "home.deals.nothingNeedsYou": "No deal needs you today.",

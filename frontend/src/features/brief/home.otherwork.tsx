@@ -9,9 +9,11 @@ import { Button } from "../../design-system/atoms";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { useToast } from "../../design-system/toast";
+import { activityDay, formatActivityWhen } from "../../format/activitywhen";
 import { calendarDay } from "../../format/calendarday";
-import { formatDueCompact } from "../../format/format";
+import { formatDueCompact, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
+import type { Locale } from "../../i18n";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { approvalHref } from "../../lib/approvalhref";
@@ -138,16 +140,7 @@ function OtherRow({
   const offered = item.dispositions ?? [];
   const decides = item.source === "approval" && item.actions.includes("decide");
   const completes = item.source === "task" && offered.includes("handled");
-  const due = item.due_at
-    ? formatDueCompact(
-        item.due_at,
-        item.due_has_time,
-        locale,
-        zone,
-        undefined,
-        new Date(now),
-      )
-    : undefined;
+  const due = dueText(item, locale, zone, now);
   const action = decides ? (
     <AppLink className="btn btn-primary" href={approvalHref(item.id)}>
       {t("home.other.review")}
@@ -208,14 +201,57 @@ function OtherRow({
  * sorts each item into a due group in the installation's zone; a row that
  * arrives without one falls back to the reader's own calendar day.
  */
-function dueToday(item: WorklistItem, now: number, zone: string): boolean {
+function dueToday(
+  item: WorklistItem,
+  now: number,
+  locale: Locale,
+  zone: string,
+): boolean {
   if (item.due_group) {
     return item.due_group === "overdue" || item.due_group === "today";
   }
   if (!item.due_at) return true;
-  return (
-    calendarDay(new Date(item.due_at), zone) <= calendarDay(new Date(now), zone)
+  const day = activityDay(
+    item.due_at,
+    item.occurred_precision,
+    locale,
+    zone,
+    (at, _locale, read) => calendarDay(new Date(at), read),
   );
+  return day <= calendarDay(new Date(now), zone);
+}
+
+/** When the row comes due, drawn by the formatter for its kind of time. */
+function dueText(
+  item: WorklistItem,
+  locale: Locale,
+  zone: string,
+  now: number,
+): string | undefined {
+  if (!item.due_at) return undefined;
+  if (item.source !== "meeting") {
+    return formatDueCompact(
+      item.due_at,
+      item.due_has_time,
+      locale,
+      zone,
+      undefined,
+      new Date(now),
+    );
+  }
+  return formatActivityWhen(item.due_at, item.occurred_precision, locale, zone);
+}
+
+/** The row that comes due first. */
+function earliest(items: readonly WorklistItem[]): WorklistItem | undefined {
+  let first: WorklistItem | undefined;
+  for (const item of items) {
+    if (!item.due_at) continue;
+    if (!first?.due_at || Date.parse(item.due_at) < Date.parse(first.due_at)) {
+      first = item;
+    }
+  }
+  return first;
 }
 
 /**
@@ -242,12 +278,9 @@ export function OtherWorkSection({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
-  const today = items.filter((item) => dueToday(item, now, zone));
-  const later = items.filter((item) => !dueToday(item, now, zone));
-  const next = later
-    .map((item) => item.due_at)
-    .filter((at): at is string => !!at)
-    .sort()[0];
+  const today = items.filter((item) => dueToday(item, now, locale, zone));
+  const later = items.filter((item) => !dueToday(item, now, locale, zone));
+  const next = earliest(later);
   const view = useSectionView(section, today.length, read);
   const mark = (id: string) => (away: boolean) =>
     setGone((was) => {
@@ -262,7 +295,7 @@ export function OtherWorkSection({
       titleAction={
         <span className="t-caption home-section-meta">
           {plural("home.other.meta", today.length, {
-            count: String(today.length),
+            count: formatNumber(today.length, locale),
           })}
         </span>
       }
@@ -286,15 +319,8 @@ export function OtherWorkSection({
       {later.length > 0 && next && (
         <p className="home-foot">
           {plural("home.other.later", later.length, {
-            count: String(later.length),
-            when: formatDueCompact(
-              next,
-              false,
-              locale,
-              zone,
-              undefined,
-              new Date(now),
-            ),
+            count: formatNumber(later.length, locale),
+            when: dueText(next, locale, zone, now) ?? "",
           })}
         </p>
       )}
@@ -303,7 +329,7 @@ export function OtherWorkSection({
           <Flag size={14} aria-hidden="true" />
           <span>
             {plural("home.other.system", systemIssues, {
-              count: String(systemIssues),
+              count: formatNumber(systemIssues, locale),
             })}
           </span>
           <button

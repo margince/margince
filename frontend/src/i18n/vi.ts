@@ -2401,34 +2401,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.change.by": "Người đổi: {actor}",
   "worklist.bandCount_one": "{count} việc",
   "worklist.bandCount_other": "{count} việc",
-  "brief.focus.context": "Xem chi tiết",
-  "brief.focus.next": "Công việc tiếp theo",
-  "brief.focus.then": "tiếp theo là {task}.",
-  "brief.horizon.split":
-    "{urgent} khẩn · {due} đến hạn hôm nay · {planned} đã lên lịch",
   "brief.queue.back": "Quay lại Danh sách công việc",
   "brief.queue.lead": "Mọi việc bạn đang có, không chỉ hôm nay.",
   "brief.queue.title": "Danh sách công việc",
-  "brief.horizon.all_one": "Xem tất cả {count} mục trong Danh sách công việc",
-  "brief.horizon.all_other": "Xem tất cả {count} mục trong Danh sách công việc",
-  "brief.horizon.orb": "Mở Danh sách công việc",
-  "brief.queue.show": "Xem Danh sách công việc",
-  "brief.queue.count_one": "{count} mục trong Danh sách công việc",
-  "brief.queue.count_other": "{count} mục trong Danh sách công việc",
-  "brief.queue.hide": "Ẩn Danh sách công việc",
   "brief.team.planUnavailable":
     "Không có kế hoạch hiện tại nào của {name} mà bạn có quyền xem.",
   "brief.team.noCommitments": "{name} chưa có cam kết trong kế hoạch này.",
-  "brief.schedule.unavailable": "Không thể tải lịch.",
-  "brief.schedule.more": "Tải thêm mục lịch trình để xem các cuộc họp còn lại.",
-  "brief.schedule.notConnected":
-    "Chưa kết nối lịch. Đang hiện các cuộc họp đã đặt, ghi lại hoặc nhập vào Margince.",
-  "brief.schedule.unreadable":
-    "Lịch hiện không đồng bộ nên không thể hiển thị các cuộc họp hôm nay.",
-  "brief.schedule.connect": "Kết nối lịch",
-  "brief.schedule.reconnect": "Kết nối lại lịch",
-  "brief.schedule.nextAt": "Cuộc họp tiếp theo lúc {time}",
-  "brief.schedule.clearRest": "Hôm nay không còn cuộc họp bên ngoài nào",
   "brief.readings.unpriced": "Chưa có giá trị",
   "brief.readings.unpricedCount_one": "{count} deal chưa định giá · không tính",
   "brief.readings.unpricedCount_other":
@@ -2492,8 +2470,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "dealSuggestion.acceptedUnlinked":
     "Đã mở deal: {name}. Một số bằng chứng vẫn ở chỗ cũ vì quyền không cho phép chuyển.",
   "brief.week.lostLabel": "Thua",
-  "brief.feed.refreshFailed":
-    "Không thể làm mới Bản tin sáng. Đang hiển thị công việc đã tải lần trước.",
   "brief.team.responseNotSaved": "Không thể lưu phản hồi",
   "brief.team.saveResponse": "Lưu phản hồi",
   "brief.team.response": "Phản hồi yêu cầu hỗ trợ",
@@ -2517,14 +2493,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.untitled.meeting_follow_up": "Cuộc họp",
   "brief.plan.select": "Tìm deal, lead, liên hệ, công ty hoặc dự án",
   "brief.plan.period": "Kế hoạch hiện tại · tuần từ {date}",
-  "brief.coverage.retry": "Làm mới bản tin",
   "brief.reply.owed": "Khách hàng đang chờ bạn trả lời",
   "brief.changes.superseded": "Đã được thay bằng một thay đổi sau",
   "brief.changes.undone": "Đã hoàn tác",
   "brief.updates.title": "Cập nhật",
   "brief.task.undated": "Chưa có hạn",
-  "brief.feed.incomplete":
-    "Chưa tải được mục nào. Không thể kiểm tra một phần công việc.",
   "brief.week.workRecorded": "Có công việc hoàn tất trong tuần này.",
   "brief.week.leads_one": "Đã giao {count} lead.",
   "brief.week.leads_other": "Đã giao {count} lead.",
@@ -3516,8 +3489,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.companyRoutingKeyWhy": "Tên miền nhận diện công ty dùng để làm gì",
   "record.companyRoutingKeyHelp":
     "Tên miền web của công ty, ví dụ example.com, hoặc dạng rút gọn của tên công ty khi chưa biết tên miền. Quy tắc phân bổ có thể so khớp với nó, và Margince gợi ý công ty đang giữ tên miền đó.",
-  "record.finishFieldEdit":
-    "Lưu hoặc hủy chỉnh sửa hiện tại trước khi đóng chi tiết.",
   "record.save": "Lưu",
   "record.saveDone": "Đã lưu “{name}”",
   "record.archiveDone": "Đã chuyển “{name}” vào kho lưu trữ",
@@ -4624,8 +4595,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.tabs": "Tab hồ sơ",
   "record.tabs.more": "Xem thêm",
   "record.tabs.moreLabel": "Mục khác",
-  "record.panel.showDetails": "Hiển thị chi tiết",
-  "record.panel.hideDetails": "Ẩn chi tiết",
   "room.editorial": "Tài liệu và bình luận hiển thị ngay với bên mua.",
   "room.readOnly": "Bạn chỉ có quyền xem Deal Room này, không có quyền sửa.",
   "room.finished":
@@ -7694,12 +7663,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // không do mô hình viết.
   "brief.updating": "Đang cập nhật…",
   "brief.briefedAt": "Margince tổng hợp lúc {time}",
-  "brief.task.done": "Đánh dấu xong: {title}",
   "brief.task.reply": "Trả lời {name}: {subject}",
-  "brief.first.title": "Cần bạn xử lý",
-  "brief.order.withheld": "Thứ tự này chưa tính: {factors}",
-  "brief.factor.warmth": "mức độ thân thiết của quan hệ",
-  "brief.factor.unknown": "một yếu tố mà phiên bản này không thể gọi tên",
 
   // Câu mở đầu của Bản tin tuần, dựng từ các con số đã đóng băng.
   "brief.week.won_one": "Đã chốt {count} deal.",
@@ -7716,12 +7680,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.week.quiet":
     "Chưa ghi nhận công việc hoàn tất hay biến động deal nào.",
 
-  "brief.first.shownOf": "Hiển thị {shown} trên {total}",
-  "brief.feed.changedBadge_one": "1 đã thay đổi",
-  "brief.feed.changedBadge_other": "{count} đã thay đổi",
-  "brief.feed.loading": "Đang tải Bản tin sáng…",
-  "brief.feed.caughtUp": "Đã xử lý xong mọi việc",
-  "brief.feed.caughtUpDetail": "Tính đến lúc {time}, không có ai đang chờ bạn.",
   "teamweekly.pickTeam": "Chọn nhóm",
   "teamweekly.agenda.copied": "Đã sao chép",
   "teamweekly.agenda.copy": "Sao chép chương trình",
@@ -7950,13 +7908,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.glance.nightAnon": "Đang làm việc khuya",
   "brief.glance.introWeekly":
     "Xem lại kết quả và lên kế hoạch cho bước tiếp theo.",
-  "brief.suggestions.review": "Xem các cơ hội được gợi ý",
-  "brief.suggestions.reviewCount_one": "Xem {count} cơ hội được gợi ý",
-  "brief.suggestions.reviewCount_other": "Xem {count} cơ hội được gợi ý",
-  "brief.suggestions.notAnnotated":
-    "Đã xếp hạng cho hôm nay. Bản rà soát qua đêm chưa viết đánh giá cho các cơ hội này.",
-  "brief.suggestions.noAssessment":
-    "Đã xếp hạng cho hôm nay. Bản rà soát qua đêm không để lại đánh giá nào bạn có thể đọc cho các cơ hội này.",
   "brief.agenda.summary": "{agenda}",
   "brief.agenda.customer_waiting_one": "{count} yêu cầu của khách hàng",
   "brief.agenda.customer_waiting_other": "{count} yêu cầu của khách hàng",
@@ -7987,22 +7938,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể mở rộng khung thời gian của trợ lý AI, nên phê duyệt chưa có hiệu lực.",
   "brief.panel.decisions": "Phê duyệt",
   "brief.rail.quietSchedule": "Không có lịch hẹn",
-  "brief.deals.title": "Deal đang mở",
-  "brief.deals.all": "Xem deal",
-  "brief.deals.needsYou": "Cần bạn xử lý",
   "brief.panel.schedule": "Lịch họp khách hàng",
   "brief.snooze.done": "Đã tạm hoãn đến {at}",
   "brief.snooze.undo": "Hoàn tác",
-  "brief.firstDay.title": "Ngày đầu tiên của bạn trên Trang chủ",
-  "brief.firstDay.what":
-    "Trang chủ cho thấy việc cần bạn hôm nay, những gì Margince đã làm cho bạn và các cuộc họp của bạn. Mỗi sáng, trang mở đầu bằng Bản tin sáng của bạn.",
-  "brief.firstDay.briefTonight":
-    "Bản tin sáng đầu tiên của bạn được chuẩn bị qua đêm và hiện trên Trang chủ vào sáng mai.",
-  "brief.firstDay.briefOff":
-    "Margince chỉ chuẩn bị Bản tin sáng qua đêm khi bạn cho phép.",
-  "brief.firstDay.turnOn": "Bật chuẩn bị qua đêm",
-  "brief.firstDay.briefLater":
-    "Bản tin sáng của bạn sẽ hiện trên Trang chủ khi đã được chuẩn bị.",
   "extensionReports.withheld": "Đã ẩn: quá ít bản ghi để hiển thị",
   "extensionReports.unavailable": "Không tải được báo cáo này.",
   "extensionReports.empty": "Chưa có gì để hiển thị.",
@@ -24539,7 +24477,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "employment.dateHint": "YYYY-MM hoặc YYYY-MM-DD. Để trống nếu chưa biết.",
   "employment.more": "Xem thêm vị trí công tác",
 
-  "magic.heading.firstBrief": "Trước bản tin sáng đầu tiên",
   "magic.heading.brief": "Kể từ bản tin sáng gần nhất",
   "magic.loading": "Đang đọc những gì hệ thống đã làm",
   "magic.lane.done": "Margince đã làm giúp bạn",
@@ -26892,7 +26829,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.other.open": "Mở",
   "home.other.snooze": "Tạm hoãn",
   "home.other.dismiss": "Bỏ qua",
-  "home.other.later_one": "{count} việc nữa, đến hạn {when}",
+  "home.other.later_one": "{count} việc nữa, việc tiếp theo đến hạn {when}",
   "home.other.later_other": "{count} việc nữa, việc tiếp theo đến hạn {when}",
   "home.other.system_one": "{count} sự cố hệ thống",
   "home.other.system_other": "{count} sự cố hệ thống",

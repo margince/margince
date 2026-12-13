@@ -7,7 +7,7 @@ import { Button } from "../../design-system/atoms";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { formatMoney } from "../../format/format";
+import { formatMoney, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
@@ -150,11 +150,11 @@ function headerMeta(
   const total = formatMoney(header.amount_total_minor, header.currency, locale);
   return header.masked_amounts_left_out
     ? plural("home.deals.metaMasked", header.open_deals, {
-        count: String(header.open_deals),
+        count: formatNumber(header.open_deals, locale),
         total,
       })
     : plural("home.deals.meta", header.open_deals, {
-        count: String(header.open_deals),
+        count: formatNumber(header.open_deals, locale),
         total,
       });
 }

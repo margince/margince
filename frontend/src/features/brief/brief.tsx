@@ -48,7 +48,7 @@ export function BriefScreen() {
     />
   );
   return (
-    <div className="wrap brief-wrap">
+    <div className="wrap">
       {/* A link to one decision, from a notice or a receipt, opens it here. */}
       <LinkedApprovalDrawer />
       <div className="brief-frame arrive-stack">

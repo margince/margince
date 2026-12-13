@@ -23,7 +23,7 @@ export type RowWords = Readonly<{
   now: number;
 }>;
 
-const STATE_WORD: Record<HomeDealRow["state"], MessageKey> = {
+const STATE_WORD: Partial<Record<string, MessageKey>> = {
   act_now: "home.state.act_now",
   suggested: "home.state.suggested",
   review: "home.state.review",
@@ -31,8 +31,10 @@ const STATE_WORD: Record<HomeDealRow["state"], MessageKey> = {
   waiting: "home.state.waiting",
 };
 
-export const stateWord = (state: string, t: Translator): string =>
-  state in STATE_WORD ? t(STATE_WORD[state as HomeDealRow["state"]]) : "";
+export const stateWord = (state: string, t: Translator): string => {
+  const key = STATE_WORD[state];
+  return key ? t(key) : "";
+};
 
 const firstName = (name: string | undefined) => name?.split(" ")[0] ?? "";
 
