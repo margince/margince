@@ -6,6 +6,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import type { HomeDealRow } from "../../lib/homedeals";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { BriefScreen } from "./brief";
@@ -116,7 +117,7 @@ it("opens the existing Worklist drawer from the one button", async () => {
 });
 
 it("keeps a call out of reach when the permission could not be checked", async () => {
-  const contact = {
+  const contact: NonNullable<HomeDealRow["contact"]> = {
     id: "c1",
     name: "Ruth Keller",
     has_phone: true,
@@ -124,7 +125,7 @@ it("keeps a call out of reach when the permission could not be checked", async (
     call: { permitted: true, verdict: "unknown", consent_recorded: false },
     email: { permitted: true, verdict: "unknown", consent_recorded: false },
     missing: ["consent_unread"],
-  } as const;
+  };
   answer(
     homeDeals([
       dealRow("a", "act_now", {
@@ -142,7 +143,7 @@ it("keeps a call out of reach when the permission could not be checked", async (
 });
 
 it("keeps the call and notes it when no consent is recorded", async () => {
-  const contact = {
+  const contact: NonNullable<HomeDealRow["contact"]> = {
     id: "c1",
     name: "Ruth Keller",
     has_phone: true,
@@ -150,7 +151,7 @@ it("keeps the call and notes it when no consent is recorded", async () => {
     call: { permitted: true, verdict: "allowed", consent_recorded: false },
     email: { permitted: true, verdict: "allowed", consent_recorded: false },
     missing: [],
-  } as const;
+  };
   answer(
     homeDeals([
       dealRow("a", "act_now", {
