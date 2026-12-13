@@ -161,6 +161,11 @@ export const TelegramNotPolling: Story = {
   }),
 };
 
+// Read on time, yet its messages fail to file: Needs attention with the cause.
+export const TelegramMessagesNotFiled: Story = {
+  render: rowsStory({ channels: [{ ...salesBot, failedEvents: true }] }),
+};
+
 const chatBot = {
   ...salesBot,
   id: "018f3a1b-0000-7000-8000-0000000000d3",
@@ -177,6 +182,13 @@ export const DispactNoBotYet: Story = {
 
 export const DispactConnected: Story = {
   render: rowsStory({ channels: [salesBot, chatBot], provider: "dispact" }),
+};
+
+export const DispactTokenRefused: Story = {
+  render: rowsStory({
+    channels: [{ ...chatBot, status: "reauth_required" }],
+    provider: "dispact",
+  }),
 };
 
 // A Dispact bot left over after the company chose another service: no Set up
