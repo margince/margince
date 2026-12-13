@@ -51,7 +51,6 @@ func TestHomeBudget(t *testing.T) {
 	start = time.Now()
 	rows, timed := runHomeCold(t, e, in)
 	warmHomePlans(t, e, in.Seat, timed)
-	rows = append(rows, runHomeMiss(t, e, in.Seat, timed)...)
 	rows = append(rows, runDailyFlow(t, e, homeWarmFlow, in)...)
 	t.Logf("home-budget: measure %s", time.Since(start).Round(time.Millisecond))
 
@@ -72,7 +71,7 @@ func TestHomeBudget(t *testing.T) {
 	}
 }
 
-// Each cold sample uses a fresh app with no prepared plans or kept Home answer.
+// Each cold sample uses a fresh app with no prepared plans.
 // It returns the rows and the reads it timed.
 func runHomeCold(t *testing.T, e *apptest.AppEnv, in dailyInput) ([]dailyRow, []dailyCall) {
 	t.Helper()
@@ -119,43 +118,13 @@ func runHomeCold(t *testing.T, e *apptest.AppEnv, in dailyInput) ([]dailyRow, []
 	return rows, timed
 }
 
-// runHomeMiss times each read on the warmed app after its kept answer was
-// forgotten, so every sample assembles on plans a running server holds.
-func runHomeMiss(t *testing.T, e *apptest.AppEnv, s Seat, timed []dailyCall) []dailyRow {
-	t.Helper()
-	f := homeMissFlow
-	samples := make([][]time.Duration, len(timed))
-	tallies := make([]dailyTally, len(timed))
-	t.Log("home-budget: miss profile fresh-app=false prepared-plans=chosen kept-answer=forgotten")
-	for range homeColdRounds {
-		for i, call := range timed {
-			stagesBefore := worklistStagesSoFar()
-			status, body, elapsed := s.Get(t, e, call.Path)
-			if call.Name == "worklist" {
-				logWorklistStages(t, "miss "+s.Role, stagesBefore)
-			}
-			if err := f.admit(dailyResponse{call, status, body}, &tallies[i]); err != nil {
-				t.Fatalf("miss %s: %v", call.Name, err)
-			}
-			samples[i] = append(samples[i], elapsed)
-		}
-	}
-	rows := make([]dailyRow, 0, len(timed))
-	for i, call := range timed {
-		spec := dailyRowSpec{flow: f.Name, id: f.ID, name: dailyRowName(f.Name, call), budget: f.Budget, gated: true}
-		rows = append(rows, dailyMeasuredRow(t, s, spec, samples[i], tallies[i]))
-	}
-	return rows
-}
-
 // homeWarmPasses bounds the warm passes. On the bench corpus the reads
 // alternate between two connections, so the trials end after about twelve.
 const homeWarmPasses = 20
 
 // warmHomePlans sends the timed reads on the rebooted app until the custom-plan
 // trials are over. Every statement the last pass ran must have ended them on
-// every connection that holds it. Each pass forgets the kept answers first, so
-// each read assembles. A running server's connections are past the trials, so the
+// every connection that holds it. A running server's connections are past the trials, so the
 // timed read pays the planning a running server pays.
 func warmHomePlans(t *testing.T, e *apptest.AppEnv, s Seat, timed []dailyCall) {
 	t.Helper()

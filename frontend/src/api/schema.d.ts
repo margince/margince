@@ -99047,7 +99047,10 @@ export interface operations {
                  */
                 relationships?: "include" | "omit";
                 /**
-                 * @description How much of the ranked day the page carries. `queue` is the page of the queue
+                 * @deprecated
+                 * @description Deprecated. Home reads `/home/deals` and no longer sends `shape`; no announcing
+                 *     release is published yet, so `x-deprecation` stays absent. How much of the
+                 *     ranked day the page carries. `queue` is the page of the queue
                  *     and its cursor. `home` is what Home draws: `focus`, every figure, and as `queue`
                  *     the day's meeting rows plus every row that comes due in the next five minutes,
                  *     with no cursor and no rows below the cut. Focus, the
