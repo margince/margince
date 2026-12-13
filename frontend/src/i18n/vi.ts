@@ -14244,13 +14244,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Trong BotFather, lấy lại token bằng /token hoặc tạo token mới bằng /revoke, rồi dùng Thay token.",
   "connectors.problem.notConfigured":
-    "Bản cài đặt này không phục vụ tài khoản nhắn tin. Liên hệ quản trị viên để thiết lập.",
+    "Bản cài đặt này không phục vụ tài khoản nhắn tin. Liên hệ người vận hành hệ thống để thiết lập.",
   "connectors.problem.credentialStore":
-    "Bản cài đặt này không có nơi lưu token an toàn, nên không thể lưu hay xóa token. Liên hệ quản trị viên để thiết lập kho thông tin xác thực.",
+    "Bản cài đặt này không có nơi lưu token an toàn, nên không thể lưu hay xóa token. Liên hệ người vận hành hệ thống để thiết lập kho thông tin xác thực.",
   "connectors.problem.providerRejected":
     "Nhà cung cấp nhắn tin đã từ chối yêu cầu này và không có gì thay đổi. Với bot Telegram, hãy kiểm tra trong BotFather rằng bot không bị hạn chế hoặc bị xóa.",
   "connectors.problem.retryUnavailable":
-    "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Liên hệ quản trị viên.",
+    "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Liên hệ người vận hành hệ thống.",
   "connectors.problem.tokenRejected":
     "Token này đã bị từ chối. Hãy kiểm tra bạn đã sao chép đủ và token chưa bị thu hồi. Với bot Telegram, BotFather cho xem token hiện tại bằng /token.",
   "connectors.problem.botAlreadyConnected":
