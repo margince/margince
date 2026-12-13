@@ -226,7 +226,7 @@ it("says the team list failed instead of offering an empty choice", async () => 
   expect(within(row).queryByRole("combobox")).toBeNull();
 });
 
-it("gives every summaries control one width and a description of its own", async () => {
+it("gives every summaries control one width and, where its label is not enough, a description", async () => {
   stubApi({
     "GET /me": () =>
       jsonResponse({ ...meFixture(), team_week: "every_team", teams: [] }),
@@ -239,7 +239,7 @@ it("gives every summaries control one width and a description of its own", async
   const team = await screen.findByTestId("delivery-team");
   await within(team).findByRole("combobox");
   const controls = screen.getAllByRole("combobox");
-  expect(controls).toHaveLength(SUMMARY_HELP.length);
+  expect(controls).toHaveLength(SUMMARY_HELP.length + SELF_EXPLAINING.length);
   for (const control of controls) {
     expect(control.className).toContain("settingrow-measure");
   }
@@ -248,16 +248,25 @@ it("gives every summaries control one width and a description of its own", async
       screen.getByRole("combobox", { name: en[label] }),
     ).toHaveAccessibleDescription(en[help]);
   }
+  for (const label of SELF_EXPLAINING) {
+    expect(
+      screen.getByRole("combobox", { name: en[label] }),
+    ).not.toHaveAccessibleDescription();
+  }
 });
 
-// Each summaries control, by its label, and the help that describes it.
+// Controls whose label and options say everything, so no help sits under them.
+const SELF_EXPLAINING: readonly MessageKey[] = [
+  "delivery.morningLabel",
+  "delivery.quietLabel",
+  "delivery.scopeLabel",
+];
+
+// Each other summaries control, by its label, and the help that describes it.
 const SUMMARY_HELP: ReadonlyArray<readonly [MessageKey, MessageKey]> = [
-  ["delivery.morningLabel", "delivery.morningHelp"],
   ["delivery.weeklyLabel", "delivery.weeklyHelp"],
   ["delivery.hourLabel", "delivery.scheduleHelp"],
   ["delivery.weekdayLabel", "delivery.weekdayHelp"],
-  ["delivery.quietLabel", "delivery.quietHelp"],
   ["delivery.combineLabel", "delivery.combineHelp"],
-  ["delivery.scopeLabel", "delivery.scopeHelp"],
   ["teamweekly.pickTeam", "delivery.teamHelp"],
 ];

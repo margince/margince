@@ -2095,8 +2095,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.reminder_status": "Trạng thái lời nhắc",
   "scheduling.myLink": "Liên kết đặt lịch của tôi",
   "scheduling.setUpMyLink": "Thiết lập liên kết đặt lịch của tôi",
-  "scheduling.linkIntro":
-    "Một liên kết cho chữ ký email, tin nhắn và trang web. Ai cũng có thể chọn giờ trong khoảng thời gian rảnh của bạn.",
+  "scheduling.linkIntro": "Ai có đường dẫn này cũng có thể đặt lịch.",
   "scheduling.copyLink": "Sao chép liên kết",
   "scheduling.copied": "Đã sao chép",
   "scheduling.copyFallback": "Chọn và sao chép liên kết bên dưới.",
@@ -2154,8 +2153,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.subject": "Tiêu đề cuộc họp",
   "scheduling.location": "Địa điểm hoặc liên kết cuộc họp",
   "scheduling.locationExample": "https://meet.google.com/abc-defg-hij",
-  "scheduling.locationHelp":
-    "Dán liên kết Google Meet, Zoom hoặc Teams, hoặc nhập địa chỉ họp. Đây là nơi diễn ra cuộc họp, không phải trang đặt lịch của bạn.",
   "scheduling.previewActive":
     "Chỉ xem trước. Trang đặt lịch đang hoạt động; bản xem trước này không gửi lời mời nào.",
   "scheduling.previewPaused":
@@ -2168,7 +2165,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.chooseTime": "Chọn giờ",
   "scheduling.date": "Ngày bắt đầu",
   "scheduling.next": "Thêm giờ",
-  "scheduling.noTimes": "Không còn giờ trống trong khoảng này. Thử ngày khác.",
+  "scheduling.noTimes": "Không còn giờ trống trong khoảng này",
   "scheduling.pending": "Đang tạo lời mời…",
   "scheduling.confirmed": "Đã tạo lời mời trên lịch",
   "scheduling.needs_attention": "Lời mời cần xử lý",
@@ -2241,9 +2238,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "book.dayMorning": "Buổi sáng",
   "book.dayAfternoon": "Buổi chiều",
   "book.dayEvening": "Buổi tối",
-  "book.noTimesDay": "Ngày này không còn giờ trống. Chọn ngày khác.",
-  "book.noTimesMonth": "Tháng này không còn giờ trống. Thử tháng sau.",
-  "book.noTimes": "Không còn giờ trống trong khoảng này. Thử ngày khác.",
+  "book.noTimesDay": "Ngày này không còn giờ trống.",
+  "book.noTimesMonth": "Tháng này không còn giờ trống.",
+  "book.noTimes": "Không còn giờ trống trong khoảng này",
   "book.rescheduleHelp":
     "Giờ hiện tại vẫn được giữ cho đến khi lịch xác nhận thay đổi.",
   "book.meetingChanged":
@@ -2359,20 +2356,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Công việc CRM đã ghi nhận trong tuần đã kết thúc này. Thiếu dữ liệu ghi nhận không có nghĩa là không hoạt động.",
   "brief.weekly.notRecorded": "Không ghi nhận",
   "brief.weekly.recordedFrom": "Ghi nhận từ {date}",
-  "brief.weekly.noneRecorded.deals":
-    "Chưa có deal nào trong phạm vi này, nên con số này chưa phản ánh kết quả thực.",
-  "brief.weekly.noneRecorded.tasks":
-    "Chưa ghi nhận công việc nào trong phạm vi này, nên con số này không phải kết quả đo lường.",
-  "brief.weekly.noneRecorded.meetings":
-    "Chưa ghi nhận cuộc họp nào trong phạm vi này, nên con số này không phải kết quả đo lường.",
-  "brief.weekly.noneRecorded.leads":
-    "Chưa có lead tự tìm đến nào trong phạm vi này, nên con số này chưa phản ánh kết quả thực.",
-  "brief.weekly.noneRecorded.commitments":
-    "Chưa có kế hoạch tuần nào trong phạm vi này, nên con số này chưa phản ánh kết quả thực.",
+  "brief.weekly.noneRecorded.deals": "Chưa có dữ liệu về deal",
+  "brief.weekly.noneRecorded.tasks": "Chưa có dữ liệu công việc",
+  "brief.weekly.noneRecorded.meetings": "Chưa có dữ liệu cuộc họp",
+  "brief.weekly.noneRecorded.leads": "Chưa có dữ liệu về lead inbound",
+  "brief.weekly.noneRecorded.commitments": "Chưa có kế hoạch tuần",
   "brief.weekly.partialFrom": "Số liệu chỉ bao gồm thời gian từ {date}",
   "brief.weekly.partialValue": "{value} (một phần)",
-  "brief.week.beforeHistory":
-    "Tuần này nằm trước thời điểm có dữ liệu đầu tiên nên không có số liệu để báo cáo.",
+  "brief.week.beforeHistory": "Tuần này nằm trước thời điểm có dữ liệu.",
   "magic.approval.reviewChange": "Xem thay đổi đề xuất",
   "home.receipt.dateReverted":
     "Đã hoàn tác ngày chốt ước tính; khôi phục {before} (trước đó {after})",
@@ -7684,8 +7675,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "teamweekly.agenda.copy": "Sao chép chương trình",
   "teamweekly.agenda.copyFailed":
     "Không thể sao chép chương trình họp. Chọn danh sách rồi sao chép thủ công.",
-  "teamweekly.agenda.empty":
-    "Không thể tải tuần làm việc của thành viên nào trong nhóm này, nên chưa có chương trình họp.",
+  "teamweekly.agenda.empty": "Chưa có nội dung họp",
   "teamweekly.agenda.summary_one":
     "{count} mục cho thứ Hai, bắt đầu bằng {first}.",
   "teamweekly.agenda.summary_other":
@@ -7776,14 +7766,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "plan.empty": "Chưa có gì trong kế hoạch.",
   "plan.none": "Chưa có kế hoạch cho tuần này.",
   "plan.start": "Lập kế hoạch tuần",
-  "plan.readOnly":
-    "Chế độ chỉ đọc. Không thể lập kế hoạch tuần này hay chốt kết quả cam kết ở đây.",
+  "plan.readOnly": "Chỉ xem",
   "plan.add": "Thêm cam kết",
   "plan.refusedTitle": "Không thể lưu một số thay đổi",
   "plan.saveRefused_one":
-    "Không thể lưu 1 cam kết. Cam kết này vẫn được đánh dấu. Thử lại.",
+    "Còn một cam kết chưa lưu được. Mục này vẫn được chọn.",
   "plan.saveRefused_other":
-    "Không thể lưu {count} cam kết. Các cam kết này vẫn được đánh dấu. Thử lại.",
+    "Còn {count} cam kết chưa lưu được. Các mục này vẫn được chọn.",
   "plan.save_one": "Lưu {count} thay đổi",
   "plan.save_other": "Lưu {count} thay đổi",
   "plan.due": "hạn {day}",
@@ -7830,8 +7819,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.bridge": "Biến động trong tuần",
   "brief.weekly.bridge.opening": "Thứ Hai",
   "brief.weekly.bridge.closing": "Thứ Sáu",
-  "brief.weekly.bridge.noOpening":
-    "Tuần này không có ảnh chụp thứ Hai, nên không có số liệu đầu kỳ.",
+  "brief.weekly.bridge.noOpening": "Thiếu số liệu chốt hôm thứ Hai.",
   "brief.weekly.bridge.reconcile":
     "Các cột cộng lại không bằng số liệu cuối kỳ. Thay vào đó, so sánh 2 tổng số.",
   "brief.weekly.bar.created": "Mới tạo",
@@ -7905,8 +7893,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.glance.eveningAnon": "Chào buổi tối",
   "brief.glance.night": "Đang làm việc khuya, {name}",
   "brief.glance.nightAnon": "Đang làm việc khuya",
-  "brief.glance.introWeekly":
-    "Xem lại kết quả và lên kế hoạch cho bước tiếp theo.",
   "worklist.source.failed_approval": "Đã duyệt nhưng chưa thực hiện",
   "worklist.effectFailure.approval_lapsed":
     "Phê duyệt đã hết hạn trước khi thực hiện. Không có gì thay đổi. Yêu cầu đề xuất mới để thử lại.",
@@ -9040,7 +9026,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bạn chỉ xem được liên hệ này nên nút Gửi tắt cho đến khi bạn được phép sửa.",
   "compose.readOnly.lead":
     "Bạn chỉ xem được lead này nên nút Gửi tắt cho đến khi bạn được phép sửa.",
-  "compose.met.failed": "Cuộc gặp chưa được lưu nên chưa gửi gì. Hãy thử lại.",
+  "compose.met.failed": "Chưa lưu được cuộc họp nên chưa gửi thư mời.",
   "sendPermission.stopWithReason": "Cần lý do của bạn để gửi",
   "sendPermission.refused": "Không thể gửi tin nhắn",
   "sendPermission.sayWhy": "Ghi lý do liên hệ",
@@ -9175,8 +9161,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Email n\u00e0y \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi \u0111i ho\u1eb7c \u0111\u00e3 thay \u0111\u1ed5i. Ch\u01b0a c\u00f3 g\u00ec \u0111\u01b0\u1ee3c g\u1eedi.",
   "compose.sendConfirmTitle": "Gửi email",
   "compose.threadLeave": "Email mới",
-  "compose.channelDraftUnavailable":
-    "Kênh này chưa hỗ trợ soạn bằng AI. Hãy viết câu trả lời bên dưới.",
+  "compose.channelDraftUnavailable": "Kênh này không hỗ trợ soạn nháp bằng AI.",
   "compose.draftKept": "Đã giữ các chỉnh sửa. Soạn lại khi sẵn sàng.",
   "compose.threadFailed":
     "Không thể tải tin nhắn. Chọn Thử lại trong chuỗi thư.",
@@ -9222,7 +9207,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "directSend.opening": "Đang mở…",
   "directSend.alreadySettled":
     "Đã có quyết định cho mục này. Mở phần xem lại để xem kết quả.",
-  "directSend.couldNotOpen": "Không thể mở phần xem lại. Thử lại.",
+  "directSend.couldNotOpen": "Không mở được phần kiểm tra.",
   "directSend.title": "Gửi email kèm lý do?",
   "directSend.confirm": "Gửi email",
   "directSend.changed":
@@ -9320,16 +9305,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.sendAnyway.retry": "Thử lại",
   "compose.sendAnyway.unreviewed":
     "Chưa gửi tin nhắn này. Bản nháp vẫn được giữ. Liên hệ quản trị viên để cập nhật Margince, rồi gửi lại.",
-  "compose.draftUnavailable":
-    "Không thể soạn nháp bằng AI vì chưa cấu hình mô hình. Vẫn có thể tự viết email.",
-  "compose.draftUnsupportedHere":
-    "Trang này không hỗ trợ soạn nháp bằng AI. Vẫn có thể tự viết email.",
+  "compose.draftUnavailable": "Chưa thiết lập mô hình AI.",
   "compose.sendUnavailable": "Không thể gửi vì chưa cấu hình dịch vụ gửi thư.",
   "compose.mailboxNotSendCapable":
     "Hộp thư chỉ được kết nối để thu thập, không có quyền gửi. Kết nối lại và cho phép gửi; hộp thư kết nối từ trước khi có tính năng gửi không thể nâng cấp trực tiếp.",
   "compose.mailboxNotSendCapableGoto": "Kết nối lại hộp thư",
-  "compose.mailboxNotConnected":
-    "Chưa kết nối hộp thư nào. Hãy kết nối một hộp thư để gửi từ Margince.",
+  "compose.mailboxNotConnected": "Cần kết nối hộp thư để gửi email.",
   "compose.mailboxNotConnectedGoto": "Kết nối hộp thư",
   "compose.relinkTitle": "Liên kết hoạt động với hồ sơ khác",
   "compose.relinkTarget": "Tìm liên hệ, công ty, deal, lead hoặc dự án",
@@ -9347,7 +9328,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.missingBody": "Nhập nội dung trước khi gửi.",
   "compose.missingWhy": "Chọn lý do liên hệ.",
   "compose.missingDeal": "Chọn deal mà thư theo dõi này nói về.",
-  "compose.actionFailed": "Yêu cầu không thành công. Thử lại.",
+  "compose.actionFailed": "Không thực hiện được yêu cầu.",
 
   "tasks.complete": "Xong",
   "tasks.completeNamed": "Đánh dấu hoàn thành: {subject}",
@@ -10341,8 +10322,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.signatureCancel": "Hủy",
   "delivery.loadFailed": "Không thể tải lựa chọn email. Tải lại để thử lại.",
   "delivery.morningLabel": "Bản tin sáng",
-  "delivery.morningHelp":
-    "Gửi thêm Bản tin sáng qua email. Bản tin luôn có trên Trang chủ.",
   "delivery.weeklyLabel": "Tổng kết tuần",
   "delivery.weeklyHelp":
     "Gửi báo cáo tổng kết tuần vừa qua vào ngày làm việc bạn chọn.",
@@ -10355,21 +10334,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "delivery.workingStart": "Bắt đầu giờ làm việc",
   "delivery.weekdayLabel": "Ngày tổng kết tuần",
   "delivery.weekdayHelp":
-    "Ngày gửi Tổng kết tuần. Nếu rơi vào ngày nghỉ, bản tổng kết sẽ được gửi vào ngày làm việc kế tiếp.",
-  "delivery.quietLabel":
-    "Ô chọn delivery.quietAlso: “Vẫn gửi bản tóm tắt trạng thái vào buổi sáng không có việc”",
-  "delivery.quietHelp":
-    "Không gửi email vào những buổi sáng không có việc cần xử lý, trừ khi bạn chọn nhận bản tóm tắt định kỳ.",
-  "delivery.onlyUseful": "Chỉ khi có việc cần xử lý",
-  "delivery.quietAlso": "Cũng gửi bản tóm tắt trạng thái vào buổi sáng ít việc",
+    "Nếu trùng ngày nghỉ, email sẽ được gửi vào ngày làm việc kế tiếp.",
+  "delivery.quietLabel": "Buổi sáng không có việc cần xử lý",
+  "delivery.onlyUseful": "Không gửi email",
+  "delivery.quietAlso": "Gửi bản tóm tắt",
   "delivery.combineLabel": "Gộp email định kỳ",
-  "delivery.combineHelp":
-    "Gửi một email tổng hợp mỗi ngày gồm tổng kết tuần, việc cần làm hôm nay và các nhóm thông báo bạn chọn (nếu có). Yêu cầu phê duyệt khẩn vẫn gửi riêng.",
+  "delivery.combineHelp": "Yêu cầu cần duyệt ngay vẫn được gửi riêng.",
   "delivery.separate": "Email định kỳ riêng biệt",
   "delivery.combined": "Gộp nội dung có sẵn",
   "delivery.scopeLabel": "Phạm vi email định kỳ",
-  "delivery.scopeHelp":
-    "Email định kỳ bao gồm công việc của ai: của bạn, của một nhóm bạn xem xét, hoặc cả hai.",
   "delivery.scope.personal": "Việc của tôi",
   "delivery.scope.team": "Nhóm đã chọn",
   "delivery.scope.combined": "Việc của tôi và nhóm đã chọn",
@@ -12467,8 +12440,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.markReadFailed": "Không thể đánh dấu thông báo đó là đã đọc",
   "notifications.unread": "Chưa đọc",
   "notifications.byAgent": "Do trợ lý AI tạo",
-  "notifications.empty":
-    "Chưa có thông báo nào. Những gì cần báo cho bạn sẽ hiển thị ở đây.",
+  "notifications.empty": "Chưa có thông báo",
   "notifications.title": "Kênh nhận thông báo",
   "notifications.browser.label": "Thông báo trình duyệt",
   "notifications.browser.default":
@@ -12480,39 +12452,28 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.browser.unsupported":
     "Trình duyệt này không hiện được thông báo. Lời nhắc đến giờ vẫn đứng đầu Trang chủ và Danh sách công việc của bạn.",
   "notifications.browser.allow": "Cho phép",
-  "reminder.notification.body": "Đã đến giờ nhắc. Bấm để mở việc này.",
+  "reminder.notification.body": "Đã đến hạn",
   "reminder.notification.untitled": "Lời nhắc việc",
-  "notifications.sub":
-    "Dù chọn gì ở đây, mọi thông báo vẫn có trong trung tâm thông báo.",
   "notifications.saveFailedFor": "Không thể lưu “{setting}”",
   "notifications.class.approval_pending.label": "Phê duyệt đang chờ bạn",
-  "notifications.class.approval_pending.help":
-    "Đồng nghiệp cần bạn duyệt để tiếp tục công việc.",
   "notifications.class.project_health.label": "Tình trạng dự án do AI đánh giá",
   "notifications.class.project_health.help":
     "AI đánh dấu dự án của bạn là có rủi ro, chậm tiến độ hoặc đã về đúng tiến độ, kèm lý do và cách hoàn tác.",
-  "notifications.class.automation.label": "Tự động hóa đã chạy",
-  "notifications.class.automation.help":
-    "Một quy tắc tự động của công ty đã chạy hoặc bị lỗi.",
-  "notifications.class.lead_sla.label": "Lead đã quá hạn",
-  "notifications.class.lead_sla.help":
-    "Lead chưa được phản hồi trong thời hạn nhóm đã thống nhất.",
+  "notifications.class.automation.label": "Kết quả chạy tự động, kể cả lỗi",
+  "notifications.class.lead_sla.label": "Lead quá hạn phản hồi lần đầu",
   "notifications.class.capture.label": "Đồng bộ email",
   "notifications.class.capture.help":
     "Sự cố khi đọc một hộp thư của bạn, hoặc phần việc tồn đọng đã ngừng xử lý.",
   "notifications.class.system.label": "Thông báo hệ thống",
-  "notifications.class.system.help":
-    "Bảo trì, chạm giới hạn và các thông báo khác từ hệ thống.",
   "notifications.class.coach.label": "Lời nhắc từ đồng nghiệp",
-  "notifications.class.coach.help":
-    "Đồng nghiệp nhắc bạn về một deal, phản hồi hay đầu việc tồn đọng. Thông báo này luôn gửi nên không có tùy chọn “Tắt”.",
+  "notifications.class.coach.help": "Không thể tắt lời nhắc từ đồng nghiệp.",
   "notifications.delivery.off": "Tắt",
   "notifications.delivery.in_app": "Trong ứng dụng",
   "notifications.delivery.email": "Qua email",
   "notifications.delivery.digest": "Bản tổng hợp hằng ngày",
   "notifications.noMailTitle": "Chưa thiết lập email",
   "notifications.noMail":
-    "Bản cài đặt này không gửi email thông báo, nên Qua email, Bản tổng hợp hằng ngày và các bản tóm tắt qua email không đến hộp thư nào. Mọi thông báo vẫn hiện trong ứng dụng.",
+    "Chưa bật gửi email. Bạn vẫn nhận được thông báo trong ứng dụng.",
   "notifications.noMailGuide": "Cách thiết lập email",
   "privacynotice.title": "Thông tin đang lưu về quý khách",
   "privacynotice.intro":
@@ -22677,8 +22638,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "B\u01b0\u1edbc ki\u1ec3m tra tr\u01b0\u1edbc khi g\u1eedi \u0111\u00e3 t\u1eeb ch\u1ed1i email n\u00e0y. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
   "deliveryReason.other":
     "Kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
-  "sched.retryNote":
-    "\u0110\u1ed5i gi\u1edd g\u1eedi ch\u1ec9 ch\u1ea1y l\u1ea1i c\u00f9ng l\u1ea7n ki\u1ec3m tra. V\u1ea5n \u0111\u1ec1 \u1edf tr\u00ean v\u1eabn c\u1ea7n \u0111\u01b0\u1ee3c x\u1eed l\u00fd.",
+  "sched.retryNote": "Khắc phục lỗi trước khi hẹn giờ gửi lại.",
   "sched.fromEntry":
     "\u0110\u01b0\u1ee3c g\u1eedi t\u1eeb email \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
   "sched.notSentFromEntry":

@@ -231,13 +231,7 @@ export const DraftOffer = memo(function DraftOffer({
           </div>
         )}
       </Field>
-      {unavailable && (
-        <p>
-          {unavailable === "no_model"
-            ? t("compose.draftUnavailable")
-            : t("compose.draftUnsupportedHere")}
-        </p>
-      )}
+      {unavailable === "no_model" && <p>{t("compose.draftUnavailable")}</p>}
       {need && <p className="t-caption">{t(NEED_COPY[need])}</p>}
       {!unavailable && draft.error && <ErrorLine>{draft.error}</ErrorLine>}
     </div>

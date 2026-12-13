@@ -2065,8 +2065,7 @@ export const en = {
   "history.field.reminder_status": "Reminder status",
   "scheduling.myLink": "My booking link",
   "scheduling.setUpMyLink": "Set up my booking link",
-  "scheduling.linkIntro":
-    "One link for your email signature, messages and website. Anyone can choose a time within your availability.",
+  "scheduling.linkIntro": "Anyone with this link can book a time.",
   "scheduling.copyLink": "Copy link",
   "scheduling.copied": "Copied",
   "scheduling.copyFallback": "Select and copy the link below.",
@@ -2126,8 +2125,6 @@ export const en = {
   "scheduling.subject": "Meeting title",
   "scheduling.location": "Location or meeting link",
   "scheduling.locationExample": "https://meet.google.com/abc-defg-hij",
-  "scheduling.locationHelp":
-    "Paste your Google Meet, Zoom or Teams link, or enter a meeting address. This is where the meeting takes place, not your booking page.",
   "scheduling.previewActive":
     "Preview only. Your booking page is live; no invitations are sent from this preview.",
   "scheduling.previewPaused":
@@ -2140,7 +2137,7 @@ export const en = {
   "scheduling.chooseTime": "Choose a time",
   "scheduling.date": "Starting date",
   "scheduling.next": "More times",
-  "scheduling.noTimes": "No available times in this window. Try another date.",
+  "scheduling.noTimes": "No times in this range",
   "scheduling.pending": "Creating your invitation…",
   "scheduling.confirmed": "Calendar invitation created",
   "scheduling.needs_attention": "Invitation needs attention",
@@ -2212,9 +2209,9 @@ export const en = {
   "book.dayMorning": "Morning",
   "book.dayAfternoon": "Afternoon",
   "book.dayEvening": "Evening",
-  "book.noTimesDay": "No free times on this day. Choose another day.",
-  "book.noTimesMonth": "No free times this month. Try the next month.",
-  "book.noTimes": "No available times in this window. Try another date.",
+  "book.noTimesDay": "No free slots that day",
+  "book.noTimesMonth": "No free slots this month",
+  "book.noTimes": "No times in this range",
   "book.rescheduleHelp":
     "Your current time stays reserved until the calendar confirms the change.",
   "book.meetingChanged":
@@ -2327,20 +2324,14 @@ export const en = {
     "Recorded CRM work for this closed week. Missing records do not establish inactivity.",
   "brief.weekly.notRecorded": "Not recorded",
   "brief.weekly.recordedFrom": "Recorded from {date}",
-  "brief.weekly.noneRecorded.deals":
-    "No deal was recorded in this scope, so this figure is not a measurement.",
-  "brief.weekly.noneRecorded.tasks":
-    "No task was recorded in this scope, so this figure is not a measurement.",
-  "brief.weekly.noneRecorded.meetings":
-    "No meeting was recorded in this scope, so this figure is not a measurement.",
-  "brief.weekly.noneRecorded.leads":
-    "No inbound lead was recorded in this scope, so this figure is not a measurement.",
-  "brief.weekly.noneRecorded.commitments":
-    "No weekly plan was recorded in this scope, so this figure is not a measurement.",
+  "brief.weekly.noneRecorded.deals": "No deal data",
+  "brief.weekly.noneRecorded.tasks": "No task data",
+  "brief.weekly.noneRecorded.meetings": "No meeting data",
+  "brief.weekly.noneRecorded.leads": "No inbound lead data",
+  "brief.weekly.noneRecorded.commitments": "No weekly plan",
   "brief.weekly.partialFrom": "Figures cover the period from {date} only",
   "brief.weekly.partialValue": "{value} (partial)",
-  "brief.week.beforeHistory":
-    "This week falls before the first records, so it has no figures to report.",
+  "brief.week.beforeHistory": "No records this far back",
   "magic.approval.reviewChange": "Review proposed change",
   "home.receipt.dateReverted":
     "Reverted close-date estimate; restored {before} (was {after})",
@@ -7847,8 +7838,7 @@ export const en = {
   "teamweekly.agenda.copy": "Copy agenda",
   "teamweekly.agenda.copyFailed":
     "Agenda was not copied. Select the list and copy it manually.",
-  "teamweekly.agenda.empty":
-    "No member’s week could be loaded for this team, so there is no agenda.",
+  "teamweekly.agenda.empty": "No agenda items",
   "teamweekly.agenda.summary_one":
     "{count} item for Monday, starting with {first}.",
   "teamweekly.agenda.summary_other":
@@ -7937,14 +7927,12 @@ export const en = {
   "plan.empty": "Nothing on the plan yet.",
   "plan.none": "No plan for this week yet.",
   "plan.start": "Plan week",
-  "plan.readOnly":
-    "Read-only view. You cannot plan this week or settle commitments here.",
+  "plan.readOnly": "Read only",
   "plan.add": "Add commitment",
   "plan.refusedTitle": "Some changes not saved",
-  "plan.saveRefused_one":
-    "1 commitment was not saved. It is still checked. Retry.",
+  "plan.saveRefused_one": "One commitment was not saved. It is still selected.",
   "plan.saveRefused_other":
-    "{count} commitments were not saved. They are still checked. Retry.",
+    "{count} commitments were not saved. They are still selected.",
   "plan.save_one": "Save {count} change",
   "plan.save_other": "Save {count} changes",
   "plan.due": "due {day}",
@@ -7995,8 +7983,7 @@ export const en = {
   "brief.weekly.bridge": "Weekly change",
   "brief.weekly.bridge.opening": "Monday",
   "brief.weekly.bridge.closing": "Friday",
-  "brief.weekly.bridge.noOpening":
-    "No Monday snapshot for this week, so there is no opening figure.",
+  "brief.weekly.bridge.noOpening": "Monday’s snapshot is missing",
   "brief.weekly.bridge.reconcile":
     "The bars do not sum to the closing figure. Compare the 2 totals instead.",
   "brief.weekly.bar.created": "Created",
@@ -8069,7 +8056,6 @@ export const en = {
   "brief.glance.eveningAnon": "Good evening",
   "brief.glance.night": "Working late, {name}",
   "brief.glance.nightAnon": "Working late",
-  "brief.glance.introWeekly": "Review results and plan your next steps.",
   "worklist.source.failed_approval": "Approved but not run",
   "worklist.effectFailure.approval_lapsed":
     "Approval expired before execution. Nothing changed. Request a new proposal to try again.",
@@ -9234,8 +9220,7 @@ export const en = {
     "You can only read this contact, so Send is off until you may change it.",
   "compose.readOnly.lead":
     "You can only read this lead, so Send is off until you may change it.",
-  "compose.met.failed":
-    "The meeting was not saved, so nothing was sent. Try again.",
+  "compose.met.failed": "Meeting not saved. No invitation sent.",
   "sendPermission.stopWithReason": "Sending needs your reason",
   "sendPermission.refused": "Message cannot be sent",
   "sendPermission.sayWhy": "Record reason for contact",
@@ -9370,8 +9355,7 @@ export const en = {
     "This email already went out or changed. Nothing was sent.",
   "compose.sendConfirmTitle": "Send email",
   "compose.threadLeave": "New email",
-  "compose.channelDraftUnavailable":
-    "AI drafting is not available for this channel. Write your reply below.",
+  "compose.channelDraftUnavailable": "No AI drafts for this channel",
   "compose.draftKept": "Your edits were kept. Draft again when ready.",
   "compose.threadFailed":
     "The message could not be loaded. Select Retry in the thread.",
@@ -9427,7 +9411,7 @@ export const en = {
   "directSend.opening": "Opening…",
   "directSend.alreadySettled":
     "This has already been decided. Open the review for the outcome.",
-  "directSend.couldNotOpen": "The review could not be opened. Retry.",
+  "directSend.couldNotOpen": "Could not open the review.",
   "directSend.title": "Send email with reason?",
   "directSend.confirm": "Send email",
   "directSend.changed":
@@ -9526,17 +9510,13 @@ export const en = {
   "compose.sendAnyway.retry": "Retry",
   "compose.sendAnyway.unreviewed":
     "This message was not sent. Your draft is kept. Ask an admin to update Margince, then send again.",
-  "compose.draftUnavailable":
-    "AI drafting is unavailable because no model is configured. The email can still be written manually.",
-  "compose.draftUnsupportedHere":
-    "AI drafting is not available on this page. The email can still be written manually.",
+  "compose.draftUnavailable": "No AI model configured.",
   "compose.sendUnavailable":
     "Sending is unavailable because no mailer is configured.",
   "compose.mailboxNotSendCapable":
     "Your mailbox is connected for capture only, without permission to send. Reconnect it and approve sending; a mailbox connected before sending existed cannot be upgraded in place.",
   "compose.mailboxNotSendCapableGoto": "Reconnect your mailbox",
-  "compose.mailboxNotConnected":
-    "No mailbox is connected. Connect one to send from Margince.",
+  "compose.mailboxNotConnected": "Connect a mailbox to send email.",
   "compose.mailboxNotConnectedGoto": "Connect a mailbox",
   "compose.relinkTitle": "Relink this activity",
   "compose.relinkTarget":
@@ -9555,7 +9535,7 @@ export const en = {
   "compose.missingBody": "Enter a message before sending.",
   "compose.missingWhy": "Select the reason for contact.",
   "compose.missingDeal": "Choose the deal this follow-up is about.",
-  "compose.actionFailed": "The request failed. Retry.",
+  "compose.actionFailed": "Request failed.",
 
   "tasks.complete": "Done",
   "tasks.completeNamed": "Mark {subject} done",
@@ -10538,8 +10518,6 @@ export const en = {
   "delivery.loadFailed":
     "Email choices could not be loaded. Reload to try again.",
   "delivery.morningLabel": "Morning brief",
-  "delivery.morningHelp":
-    "Also sends the day’s brief by email. It always appears on Home.",
   "delivery.weeklyLabel": "Weekly review",
   "delivery.weeklyHelp":
     "Sends the last closed reporting week on your chosen working day.",
@@ -10551,21 +10529,15 @@ export const en = {
   "delivery.legacyTime": "Previous morning schedule (reporting time zone):",
   "delivery.workingStart": "Start of my working hours",
   "delivery.weekdayLabel": "Weekly review day",
-  "delivery.weekdayHelp":
-    "The day the Weekly review is sent. On a day you do not work, it comes on your next working day.",
-  "delivery.quietLabel": "Quiet mornings",
-  "delivery.quietHelp":
-    "A morning with nothing to act on sends no email, unless you choose a status summary.",
-  "delivery.onlyUseful": "Only when there is useful content",
-  "delivery.quietAlso": "Also send a status summary on quiet mornings",
+  "delivery.weekdayHelp": "On days off, you’ll get it the next working day.",
+  "delivery.quietLabel": "Mornings with nothing to act on",
+  "delivery.onlyUseful": "Skip email",
+  "delivery.quietAlso": "Send a summary",
   "delivery.combineLabel": "Combine routine emails",
-  "delivery.combineHelp":
-    "One routine email per reporting day combines weekly results, current actions and your chosen digest classes when available. Immediate approvals stay separate.",
+  "delivery.combineHelp": "Immediate approvals arrive separately.",
   "delivery.separate": "Separate routine emails",
   "delivery.combined": "Combine available content",
   "delivery.scopeLabel": "Routine email scope",
-  "delivery.scopeHelp":
-    "Whose work routine emails cover: your own, a team you review, or both.",
   "delivery.scope.personal": "My work",
   "delivery.scope.team": "Selected team",
   "delivery.scope.combined": "My work and selected team",
@@ -12734,8 +12706,7 @@ export const en = {
   "notifications.markReadFailed": "That notice was not marked read",
   "notifications.unread": "Unread",
   "notifications.byAgent": "By an agent",
-  "notifications.empty":
-    "Nothing has come in yet. What the product tells you about arrives here.",
+  "notifications.empty": "No notifications",
   "notifications.title": "Delivery by kind",
   "notifications.browser.label": "Browser notifications",
   "notifications.browser.default":
@@ -12747,39 +12718,29 @@ export const en = {
   "notifications.browser.unsupported":
     "This browser cannot show notifications. A due reminder still leads your Home and your Worklist.",
   "notifications.browser.allow": "Allow",
-  "reminder.notification.body": "Your reminder is due. Click to open the task.",
+  "reminder.notification.body": "Due now",
   "reminder.notification.untitled": "Task reminder",
-  "notifications.sub":
-    "Every notice also stays in your notification center, whatever you choose here.",
   "notifications.saveFailedFor": "“{setting}” was not saved",
   "notifications.class.approval_pending.label": "Approvals waiting on you",
-  "notifications.class.approval_pending.help":
-    "Somebody needs your decision before their work can go on.",
   "notifications.class.project_health.label": "Project health set by the AI",
   "notifications.class.project_health.help":
     "The AI marked a project of yours at risk, off track or back on track, with its reason and a way to undo it.",
-  "notifications.class.automation.label": "Automations that ran",
-  "notifications.class.automation.help":
-    "A rule this company set fired, or could not.",
-  "notifications.class.lead_sla.label": "Leads past their deadline",
-  "notifications.class.lead_sla.help":
-    "A lead nobody has answered inside the time your team agreed.",
+  "notifications.class.automation.label": "Automation runs and errors",
+  "notifications.class.lead_sla.label": "Lead first reply overdue",
   "notifications.class.capture.label": "Mail capture",
   "notifications.class.capture.help":
     "Trouble reading a mailbox of yours, or a backlog that has stopped moving.",
   "notifications.class.system.label": "System notices",
-  "notifications.class.system.help":
-    "Maintenance, a limit reached, and anything else the installation has to tell you.",
   "notifications.class.coach.label": "Nudges from colleagues",
   "notifications.class.coach.help":
-    "A teammate pointing you to a deal, a reply or a backlog of yours. Always delivered, so there is no “Off”.",
+    "You cannot turn off reminders from colleagues.",
   "notifications.delivery.off": "Off",
   "notifications.delivery.in_app": "In the app",
   "notifications.delivery.email": "Email",
   "notifications.delivery.digest": "Daily digest",
   "notifications.noMailTitle": "Email is not set up",
   "notifications.noMail":
-    "This installation sends no notification email, so Email, Daily digest and the email summaries reach no mailbox. Every notice still shows in the app.",
+    "Email is off. Notifications still appear in the app.",
   "notifications.noMailGuide": "How to set up email",
   "privacynotice.title": "What we hold about you",
   "privacynotice.intro":
@@ -22964,8 +22925,7 @@ export const en = {
     "The send checks refused this message. An admin can look into why.",
   "deliveryReason.other":
     "The message could not be sent. An admin can look into why.",
-  "sched.retryNote":
-    "Rescheduling only runs the same check again. The problem above still needs fixing.",
+  "sched.retryNote": "Fix the issue before rescheduling.",
   "sched.fromEntry": "Sent from the scheduled email for {when}",
   "sched.notSentFromEntry": "Not sent: scheduled for {when}",
   "sched.unconfirmedFromEntry": "Not confirmed: scheduled for {when}",

@@ -302,7 +302,9 @@ describe("drafting to a lead", () => {
     await user.click(draftButton());
 
     await waitFor(() =>
-      expect(screen.getByText(/AI drafting is unavailable/i)).toBeTruthy(),
+      expect(
+        screen.getByText(englishCopy["compose.draftUnavailable"]),
+      ).toBeTruthy(),
     );
     expect(
       sent.some((call) => call.key === "POST /leads/l-1/draft-email"),

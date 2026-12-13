@@ -259,5 +259,5 @@ function GlanceOpening({
         {t(sentence.key, sentence.values)}
       </p>
     );
-  return <p className="glance-sentence">{t("brief.glance.introWeekly")}</p>;
+  return null;
 }

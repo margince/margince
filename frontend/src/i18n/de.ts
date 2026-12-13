@@ -2147,8 +2147,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.reminder_status": "Erinnerungsstatus",
   "scheduling.myLink": "Dein Buchungslink",
   "scheduling.setUpMyLink": "Buchungslink einrichten",
-  "scheduling.linkIntro":
-    "Ein Link für deine E-Mail-Signatur, Nachrichten und Website. Gäste wählen einen Termin innerhalb deiner Verfügbarkeit.",
+  "scheduling.linkIntro": "Wer den Link hat, kann einen Termin buchen.",
   "scheduling.copyLink": "Link kopieren",
   "scheduling.copied": "Kopiert",
   "scheduling.copyFallback": "Markiere und kopiere den Link unten.",
@@ -2209,8 +2208,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.subject": "Termintitel",
   "scheduling.location": "Ort oder Terminlink",
   "scheduling.locationExample": "https://meet.google.com/abc-defg-hij",
-  "scheduling.locationHelp":
-    "Füge deinen Google-Meet-, Zoom- oder Teams-Link ein oder gib eine Adresse an. Das ist der Treffpunkt, nicht deine Buchungsseite.",
   "scheduling.previewActive":
     "Nur Vorschau. Deine Buchungsseite ist aktiv. Aus dieser Vorschau werden keine Einladungen gesendet.",
   "scheduling.previewPaused":
@@ -2223,8 +2220,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.chooseTime": "Zeit auswählen",
   "scheduling.date": "Startdatum",
   "scheduling.next": "Weitere Zeiten",
-  "scheduling.noTimes":
-    "In diesem Zeitraum sind keine Termine frei. Wähle ein anderes Datum.",
+  "scheduling.noTimes": "Keine freien Termine in diesem Zeitraum",
   "scheduling.pending": "Deine Einladung wird erstellt…",
   "scheduling.confirmed": "Kalendereinladung erstellt",
   "scheduling.needs_attention": "Einladung braucht Aufmerksamkeit",
@@ -2300,12 +2296,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "book.dayMorning": "Vormittag",
   "book.dayAfternoon": "Nachmittag",
   "book.dayEvening": "Abend",
-  "book.noTimesDay":
-    "An diesem Tag sind keine Zeiten frei. Wählen Sie einen anderen Tag.",
-  "book.noTimesMonth":
-    "In diesem Monat sind keine Zeiten frei. Wählen Sie den nächsten Monat.",
-  "book.noTimes":
-    "In diesem Zeitraum sind keine Termine frei. Wählen Sie ein anderes Datum.",
+  "book.noTimesDay": "An diesem Tag ist kein Termin frei.",
+  "book.noTimesMonth": "Diesen Monat ist kein Termin frei.",
+  "book.noTimes": "Keine freien Termine in diesem Zeitraum",
   "book.rescheduleHelp":
     "Ihr bisheriger Termin bleibt reserviert, bis der Kalender die Änderung bestätigt.",
   "book.meetingChanged":
@@ -2425,21 +2418,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Erfasste CRM-Arbeit dieser abgeschlossenen Woche. Fehlende Datensätze belegen keine Inaktivität.",
   "brief.weekly.notRecorded": "Nicht erfasst",
   "brief.weekly.recordedFrom": "Erfasst ab {date}",
-  "brief.weekly.noneRecorded.deals":
-    "Im betrachteten Bereich gibt es keinen Deal. Diese Zahl ist daher kein Messergebnis.",
-  "brief.weekly.noneRecorded.tasks":
-    "Im betrachteten Bereich gibt es keine Aufgabe. Diese Zahl ist daher kein Messergebnis.",
-  "brief.weekly.noneRecorded.meetings":
-    "Im betrachteten Bereich gibt es keinen Termin. Diese Zahl ist daher kein Messergebnis.",
-  "brief.weekly.noneRecorded.leads":
-    "Im betrachteten Bereich gibt es keinen eingehenden Lead. Diese Zahl ist daher kein Messergebnis.",
-  "brief.weekly.noneRecorded.commitments":
-    "Im betrachteten Bereich gibt es keinen Wochenplan. Diese Zahl ist daher kein Messergebnis.",
+  "brief.weekly.noneRecorded.deals": "Keine Daten zu Deals",
+  "brief.weekly.noneRecorded.tasks": "Keine Daten zu Aufgaben",
+  "brief.weekly.noneRecorded.meetings": "Keine Termindaten",
+  "brief.weekly.noneRecorded.leads": "Keine Daten zu eingehenden Leads",
+  "brief.weekly.noneRecorded.commitments": "Kein Wochenplan hinterlegt",
   "brief.weekly.partialFrom":
     "Die Auswertung umfasst nur den Zeitraum ab {date}",
   "brief.weekly.partialValue": "{value} (teilweise)",
-  "brief.week.beforeHistory":
-    "Für diese Woche gibt es keine Zahlen, da sie vor den ersten Datensätzen liegt.",
+  "brief.week.beforeHistory": "Für diese Woche gibt es keine Daten.",
   "magic.approval.reviewChange": "Vorgeschlagene Änderung prüfen",
   "home.receipt.dateReverted":
     "Geschätztes Abschlussdatum zurückgenommen; {before} wiederhergestellt (zuvor {after})",
@@ -7900,8 +7887,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "teamweekly.agenda.copy": "Agenda kopieren",
   "teamweekly.agenda.copyFailed":
     "Die Agenda konnte nicht kopiert werden. Markiere die Liste und kopiere sie manuell.",
-  "teamweekly.agenda.empty":
-    "Für dieses Team konnte keine Woche eines Mitglieds geladen werden, daher gibt es keine Agenda.",
+  "teamweekly.agenda.empty": "Keine Tagesordnungspunkte",
   "teamweekly.agenda.summary_one":
     "{count} Punkt für Montag, beginnend mit {first}.",
   "teamweekly.agenda.summary_other":
@@ -7991,14 +7977,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "plan.empty": "Noch nichts im Plan.",
   "plan.none": "Für diese Woche gibt es noch keinen Plan.",
   "plan.start": "Woche planen",
-  "plan.readOnly":
-    "Schreibgeschützte Ansicht. Hier kannst du diese Woche nicht planen und keine Zusagen abschließen.",
+  "plan.readOnly": "Nur Lesezugriff",
   "plan.add": "Zusage hinzufügen",
   "plan.refusedTitle": "Einige Änderungen nicht gespeichert",
   "plan.saveRefused_one":
-    "1 Zusage konnte nicht gespeichert werden. Die Zusage ist weiterhin ausgewählt. Bitte versuche es erneut.",
+    "Eine Zusage wurde nicht gespeichert und bleibt ausgewählt.",
   "plan.saveRefused_other":
-    "{count} Zusagen konnten nicht gespeichert werden. Die Zusagen sind weiterhin ausgewählt. Bitte versuche es erneut.",
+    "{count} Zusagen wurden nicht gespeichert und bleiben ausgewählt.",
   "plan.save_one": "{count} Änderung speichern",
   "plan.save_other": "{count} Änderungen speichern",
   "plan.due": "fällig {day}",
@@ -8047,8 +8032,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.bridge": "Veränderung der Woche",
   "brief.weekly.bridge.opening": "Montag",
   "brief.weekly.bridge.closing": "Freitag",
-  "brief.weekly.bridge.noOpening":
-    "Für diese Woche gibt es keinen Ausgangswert, da kein Montags-Snapshot vorliegt.",
+  "brief.weekly.bridge.noOpening": "Der Stand vom Montag fehlt.",
   "brief.weekly.bridge.reconcile":
     "Die Balken ergeben in Summe nicht den Endwert. Vergleiche stattdessen die beiden Summen.",
   "brief.weekly.bar.created": "Neu erstellt",
@@ -8122,8 +8106,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.glance.eveningAnon": "Guten Abend",
   "brief.glance.night": "Noch bei der Arbeit, {name}",
   "brief.glance.nightAnon": "Noch bei der Arbeit",
-  "brief.glance.introWeekly":
-    "Prüfe die Ergebnisse und plane deine nächsten Schritte.",
   "worklist.source.failed_approval": "Freigegeben, aber nicht ausgeführt",
   "worklist.effectFailure.approval_lapsed":
     "Die Freigabe ist vor der Ausführung abgelaufen. Nichts wurde geändert. Fordere einen neuen Vorschlag an, um es erneut zu versuchen.",
@@ -9290,7 +9272,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.readOnly.lead":
     "Du kannst diesen Lead nur lesen, daher ist Senden gesperrt, bis du ihn ändern darfst.",
   "compose.met.failed":
-    "Das Treffen wurde nicht gespeichert, daher wurde nichts gesendet. Bitte versuche es erneut.",
+    "Termin nicht gespeichert. Die Einladung wurde nicht verschickt.",
   "sendPermission.stopWithReason": "Senden braucht deine Begründung",
   "sendPermission.refused": "Nachricht kann nicht gesendet werden",
   "sendPermission.sayWhy": "Kontaktgrund erfassen",
@@ -9434,7 +9416,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.sendConfirmTitle": "E-Mail senden",
   "compose.threadLeave": "Neue E-Mail",
   "compose.channelDraftUnavailable":
-    "KI-Entwürfe sind in diesem Kanal nicht verfügbar. Schreibe deine Antwort unten.",
+    "KI-Entwürfe sind in diesem Kanal nicht verfügbar.",
   "compose.draftKept":
     "Deine Änderungen bleiben erhalten. Erstelle einen neuen Entwurf, wenn du so weit bist.",
   "compose.threadFailed":
@@ -9486,8 +9468,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "directSend.opening": "Wird geöffnet…",
   "directSend.alreadySettled":
     "Darüber wurde bereits entschieden. Öffne die Prüfung, um das Ergebnis zu sehen.",
-  "directSend.couldNotOpen":
-    "Die Prüfung konnte nicht geöffnet werden. Bitte versuche es erneut.",
+  "directSend.couldNotOpen": "Prüfung konnte nicht geöffnet werden.",
   "directSend.title": "E-Mail mit Begründung senden?",
   "directSend.confirm": "E-Mail senden",
   "directSend.changed":
@@ -9589,17 +9570,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.sendAnyway.retry": "Erneut versuchen",
   "compose.sendAnyway.unreviewed":
     "Diese Nachricht wurde nicht gesendet. Dein Entwurf bleibt erhalten. Wende dich an einen Admin, um Margince zu aktualisieren, und sende dann erneut.",
-  "compose.draftUnavailable":
-    "KI-Entwürfe sind nicht verfügbar, da kein Modell konfiguriert ist. Die E-Mail lässt sich weiterhin selbst schreiben.",
-  "compose.draftUnsupportedHere":
-    "KI-Entwürfe sind auf dieser Seite nicht verfügbar. Die E-Mail lässt sich weiterhin selbst schreiben.",
+  "compose.draftUnavailable": "Kein KI-Modell eingerichtet.",
   "compose.sendUnavailable":
     "Senden ist nicht verfügbar, da kein Versanddienst konfiguriert ist.",
   "compose.mailboxNotSendCapable":
     "Dein Postfach ist nur zum Erfassen verbunden, ohne Berechtigung zum Senden. Verbinde das Postfach neu und erlaube das Senden. Ein Postfach, das vor Einführung des Versands verbunden wurde, lässt sich nicht nachträglich erweitern.",
   "compose.mailboxNotSendCapableGoto": "Postfach neu verbinden",
-  "compose.mailboxNotConnected":
-    "Es ist kein Postfach verbunden. Verbinde eines, um aus Margince zu senden.",
+  "compose.mailboxNotConnected": "Zum Senden ein Postfach verbinden.",
   "compose.mailboxNotConnectedGoto": "Postfach verbinden",
   "compose.relinkTitle": "Diese Aktivität neu verknüpfen",
   "compose.relinkTarget":
@@ -9618,8 +9595,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.missingBody": "Gib vor dem Senden eine Nachricht ein.",
   "compose.missingWhy": "Wähle den Kontaktgrund aus.",
   "compose.missingDeal": "Wähle den Deal, um den es in diesem Follow-up geht.",
-  "compose.actionFailed":
-    "Die Anfrage ist fehlgeschlagen. Bitte versuche es erneut.",
+  "compose.actionFailed": "Anfrage fehlgeschlagen.",
 
   "tasks.complete": "Erledigt",
   "tasks.completeNamed": "{subject} erledigen",
@@ -10649,8 +10625,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.loadFailed":
     "Die E-Mail-Einstellungen konnten nicht geladen werden. Lade die Seite erneut.",
   "delivery.morningLabel": "Morgenbericht",
-  "delivery.morningHelp":
-    "Sendet den täglichen Morgenbericht der Home-Seite zusätzlich per E-Mail.",
   "delivery.weeklyLabel": "Wochenrückblick",
   "delivery.weeklyHelp":
     "Sendet die letzte abgeschlossene Berichtswoche an deinem gewählten Arbeitstag.",
@@ -10663,20 +10637,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.workingStart": "Beginn meiner Arbeitszeit",
   "delivery.weekdayLabel": "Tag des Wochenrückblicks",
   "delivery.weekdayHelp":
-    "Der Tag, an dem der Wochenrückblick gesendet wird. Arbeitest du an dem Tag nicht, kommt er an deinem nächsten Arbeitstag.",
-  "delivery.quietLabel": "Ruhige Morgen",
-  "delivery.quietHelp":
-    "An einem Morgen, an dem nichts zu erledigen ist, kommt keine E-Mail, außer du wählst eine Statusübersicht.",
-  "delivery.onlyUseful": "Nur mit nützlichem Inhalt",
-  "delivery.quietAlso": "Auch eine Statusübersicht an ruhigen Morgen",
+    "An freien Tagen kommt die E-Mail am nächsten Arbeitstag.",
+  "delivery.quietLabel": "Wenn morgens nichts ansteht",
+  "delivery.onlyUseful": "Keine E-Mail",
+  "delivery.quietAlso": "Übersicht senden",
   "delivery.combineLabel": "Routine-E-Mails zusammenfassen",
-  "delivery.combineHelp":
-    "Eine Zusammenfassung pro Berichtstag verbindet verfügbare Wochenergebnisse, aktuelle Aufgaben und gewählte Sammel-Kategorien. Sofortige Freigaben bleiben separat.",
+  "delivery.combineHelp": "Sofortige Freigabeanfragen kommen einzeln.",
   "delivery.separate": "Separate Routine-E-Mails",
   "delivery.combined": "Verfügbare Inhalte zusammenfassen",
   "delivery.scopeLabel": "Umfang der Zusammenfassungen",
-  "delivery.scopeHelp":
-    "Wessen Arbeit die Zusammenfassungen zeigen: deine eigene, die eines Teams, das du prüfst, oder beides.",
   "delivery.scope.personal": "Meine Arbeit",
   "delivery.scope.team": "Gewähltes Team",
   "delivery.scope.combined": "Meine Arbeit und gewähltes Team",
@@ -12832,8 +12801,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Benachrichtigung wurde nicht als gelesen markiert",
   "notifications.unread": "Ungelesen",
   "notifications.byAgent": "Von einem Agenten",
-  "notifications.empty":
-    "Bisher ist nichts eingegangen. Was das Produkt dir mitteilt, erscheint hier.",
+  "notifications.empty": "Keine Benachrichtigungen",
   "notifications.title": "Zustellung nach Typ",
   "notifications.browser.label": "Browser-Benachrichtigungen",
   "notifications.browser.default":
@@ -12845,41 +12813,31 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.browser.unsupported":
     "Dieser Browser kann keine Benachrichtigungen zeigen. Eine fällige Erinnerung steht trotzdem oben auf deiner Home und in deiner Worklist.",
   "notifications.browser.allow": "Zulassen",
-  "reminder.notification.body":
-    "Deine Erinnerung ist fällig. Klicke, um die Aufgabe zu öffnen.",
+  "reminder.notification.body": "Jetzt fällig",
   "reminder.notification.untitled": "Erinnerung an eine Aufgabe",
-  "notifications.sub":
-    "Jede Benachrichtigung bleibt auch unter „Benachrichtigungen“ erhalten, egal was du hier wählst.",
   "notifications.saveFailedFor": "„{setting}“ wurde nicht gespeichert",
   "notifications.class.approval_pending.label":
     "Freigaben, die auf dich warten",
-  "notifications.class.approval_pending.help":
-    "Jemand braucht deine Entscheidung, damit seine Arbeit weitergehen kann.",
   "notifications.class.project_health.label": "Projektzustand von der KI",
   "notifications.class.project_health.help":
     "Die KI hat ein Projekt von dir als gefährdet, außer Plan oder wieder im Plan markiert, mit Grund und einer Möglichkeit, das rückgängig zu machen.",
-  "notifications.class.automation.label": "Ausgeführte Automatisierungen",
-  "notifications.class.automation.help":
-    "Eine Regel dieses Unternehmens wurde ausgelöst oder konnte nicht ausgelöst werden.",
-  "notifications.class.lead_sla.label": "Leads mit überschrittener Frist",
-  "notifications.class.lead_sla.help":
-    "Ein Lead, den niemand innerhalb der im Team vereinbarten Zeit beantwortet hat.",
+  "notifications.class.automation.label":
+    "Automatisierungen und Fehlermeldungen",
+  "notifications.class.lead_sla.label": "Erste Antwort an Lead überfällig",
   "notifications.class.capture.label": "E-Mail-Erfassung",
   "notifications.class.capture.help":
     "Probleme beim Lesen eines deiner Postfächer oder ein Rückstand, der sich nicht mehr bewegt.",
   "notifications.class.system.label": "Systembenachrichtigungen",
-  "notifications.class.system.help":
-    "Wartung, ein erreichtes Limit und alles andere, was die Installation dir mitteilen muss.",
   "notifications.class.coach.label": "Hinweise aus dem Team",
   "notifications.class.coach.help":
-    "Jemand aus deinem Team weist dich auf einen Deal, eine Antwort oder einen Rückstand von dir hin. Es gibt kein „Aus“, da diese Hinweise immer zugestellt werden.",
+    "Erinnerungen aus dem Team lassen sich nicht abschalten.",
   "notifications.delivery.off": "Aus",
   "notifications.delivery.in_app": "In der App",
   "notifications.delivery.email": "E-Mail",
   "notifications.delivery.digest": "Tägliche Zusammenfassung",
   "notifications.noMailTitle": "E-Mail ist nicht eingerichtet",
   "notifications.noMail":
-    "Diese Installation versendet keine Benachrichtigungen per E-Mail, daher erreichen E-Mail, tägliche Zusammenfassung und Zusammenfassungen per E-Mail kein Postfach. Jede Benachrichtigung erscheint weiter in der App.",
+    "Kein E-Mail-Versand. Benachrichtigungen erscheinen weiterhin in der App.",
   "notifications.noMailGuide": "E-Mail einrichten",
   "privacynotice.title": "Was wir über Sie gespeichert haben",
   "privacynotice.intro":
@@ -23292,8 +23250,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
   "deliveryReason.other":
     "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
-  "sched.retryNote":
-    "Neu planen führt nur dieselbe Prüfung noch einmal aus. Das Problem oben musst du trotzdem beheben.",
+  "sched.retryNote": "Behebe das Problem, bevor du den Versand neu planst.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
   "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
   "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",

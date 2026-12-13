@@ -284,6 +284,10 @@ it("sends an agreed time as an invitation without a video link when switched off
   );
   await user.click(screen.getByText(/^Details/));
   const location = screen.getByLabelText(en["scheduling.location"]);
+  expect((location as HTMLInputElement).placeholder).toBe(
+    en["scheduling.locationExample"],
+  );
+  expect(location.getAttribute("aria-describedby")).toBeNull();
   await user.clear(location);
   await user.type(location, "Office, Room 2");
   await user.click(

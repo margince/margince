@@ -126,7 +126,6 @@ export function RoutineDeliveryRows({
       <SettingRow
         label={t("delivery.quietLabel")}
         testId="delivery-quiet"
-        description={t("delivery.quietHelp")}
         control={(control) => (
           <Select
             {...control}
@@ -174,7 +173,6 @@ export function RoutineDeliveryRows({
           <SettingRow
             label={t("delivery.scopeLabel")}
             testId="delivery-scope"
-            description={t("delivery.scopeHelp")}
             control={(control) => (
               <Select
                 {...control}

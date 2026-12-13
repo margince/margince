@@ -35,9 +35,7 @@ it("keeps the refusal and drops the button once the week has closed under the sa
   foot({ editable: false, staged: 2, unsaved: 2 });
   expect(screen.getByText(en["plan.refusedTitle"])).toBeTruthy();
   expect(
-    screen.getByText(
-      "2 commitments were not saved. They are still checked. Retry.",
-    ),
+    screen.getByText(en["plan.saveRefused_other"].replace("{count}", "2")),
   ).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
 });

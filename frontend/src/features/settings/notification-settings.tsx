@@ -10,7 +10,7 @@ import { Button } from "../../design-system/button";
 import { Callout } from "../../design-system/callout";
 import { describedByIds } from "../../design-system/describedby";
 import { OffsiteLink } from "../../design-system/offsitelink";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { QueryGate } from "../../design-system/querystates";
 import { useSaveDraft } from "../../design-system/savepage";
@@ -83,16 +83,15 @@ function choicesFor(
 }
 
 /**
- * The label and the sentence under it, per class, in reading order: what waits
+ * The label and, where the label is not enough, the sentence under it, per class, in reading order: what waits
  * on the reader first, the product's housekeeping last. Keyed by the contract's
  * enum, so a new class fails this map rather than rendering a row with no words.
  */
 const CLASS_COPY: Readonly<
-  Record<NotificationClass, { label: MessageKey; help: MessageKey }>
+  Record<NotificationClass, { label: MessageKey; help?: MessageKey }>
 > = {
   approval_pending: {
     label: "notifications.class.approval_pending.label",
-    help: "notifications.class.approval_pending.help",
   },
   website_lead: {
     label: "notifications.class.website_lead.label",
@@ -116,11 +115,9 @@ const CLASS_COPY: Readonly<
   },
   lead_sla: {
     label: "notifications.class.lead_sla.label",
-    help: "notifications.class.lead_sla.help",
   },
   automation: {
     label: "notifications.class.automation.label",
-    help: "notifications.class.automation.help",
   },
   capture: {
     label: "notifications.class.capture.label",
@@ -128,7 +125,6 @@ const CLASS_COPY: Readonly<
   },
   system: {
     label: "notifications.class.system.label",
-    help: "notifications.class.system.help",
   },
 };
 
@@ -158,10 +154,11 @@ export function NotificationSettingsCard() {
 
   return (
     <Panel title={t("notifications.title")}>
-      <PanelBody>
-        <PanelIntro>{t("notifications.sub")}</PanelIntro>
-        {!mailSends && <NoMailCallout />}
-      </PanelBody>
+      {!mailSends && (
+        <PanelBody>
+          <NoMailCallout />
+        </PanelBody>
+      )}
       <SettingList bleed="settings">
         <BrowserNotificationsRow
           permission={useNotificationPermission()}
@@ -340,10 +337,11 @@ function DeliveryRow({
 }>) {
   const t = useT();
   const offered = choicesFor(row.class, mailSends, [row.delivery, delivery]);
+  const { label, help } = CLASS_COPY[row.class];
   return (
     <SettingRow
-      label={t(CLASS_COPY[row.class].label)}
-      description={t(CLASS_COPY[row.class].help)}
+      label={t(label)}
+      description={help && t(help)}
       testId={`notification-delivery-${row.class}`}
       control={(control) => (
         <Select

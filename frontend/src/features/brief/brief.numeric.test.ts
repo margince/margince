@@ -104,8 +104,7 @@ it("keeps a partly recorded figure's number with its start date", () => {
   expect(figureValue(figures.moved, "3", t)).toBe("3 (partial)");
   expect(figureReading(figures.leads, { value: "7 of 9" }, place)).toEqual({
     value: "Not recorded",
-    detail:
-      "No inbound lead was recorded in this scope, so this figure is not a measurement.",
+    detail: "No inbound lead data",
   });
   expect(figures.commitments).toEqual({ kind: "measured" });
 });
