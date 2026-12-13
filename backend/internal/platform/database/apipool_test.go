@@ -20,3 +20,11 @@ func TestTheAPIPoolRefusesASizeThatCannotHoldALeaseBesideItsTransaction(t *testi
 		}
 	}
 }
+
+func TestAPoolKeepsOneConnectionOutsideItsLeases(t *testing.T) {
+	for connections, want := range map[int32]int{1: 1, 2: 1, 3: 2, 10: 9} {
+		if got := LeaseSlots(connections); got != want {
+			t.Errorf("LeaseSlots(%d) = %d, want %d", connections, got, want)
+		}
+	}
+}

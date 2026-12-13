@@ -31,6 +31,40 @@ func WithSessionBudget(ctx context.Context, acquire func(context.Context) (func(
 	return context.WithValue(ctx, sessionBudgetKey{}, sessionBudget(acquire))
 }
 
+// leaseSlots holds one slot channel per pool, sized one below the pool's
+// connections. A lease holder then always finds a connection for the
+// transaction its work opens, however many leases run at once.
+type leaseSlots struct {
+	mu     sync.Mutex
+	byPool map[*pgxpool.Pool]chan struct{}
+}
+
+var poolLeaseSlots leaseSlots
+
+func (s *leaseSlots) take(ctx context.Context, pool *pgxpool.Pool) (func(), error) {
+	s.mu.Lock()
+	slots, ok := s.byPool[pool]
+	if !ok {
+		if s.byPool == nil {
+			s.byPool = map[*pgxpool.Pool]chan struct{}{}
+		}
+		slots = make(chan struct{}, LeaseSlots(pool.Config().MaxConns))
+		s.byPool[pool] = slots
+	}
+	s.mu.Unlock()
+	select {
+	case slots <- struct{}{}:
+		return func() { <-slots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// LeaseSlots is how many session leases a pool of connections holds at once.
+func LeaseSlots(connections int32) int {
+	return max(1, int(connections)-1)
+}
+
 type sessionKey struct {
 	name   string
 	shared bool
@@ -45,16 +79,23 @@ type SessionLease struct {
 	log     *slog.Logger
 }
 
-// TrySessionLease never waits for another execution's advisory lock.
+// TrySessionLease never waits for another execution's advisory lock. It
+// waits for a lease slot of the pool, which a running lease frees.
 func TrySessionLease(ctx context.Context, pool *pgxpool.Pool, key string, log *slog.Logger) (*SessionLease, bool, error) {
-	release := func() {}
+	budgetRelease := func() {}
 	if acquire, bounded := ctx.Value(sessionBudgetKey{}).(sessionBudget); bounded {
 		var err error
-		release, err = acquire(ctx)
+		budgetRelease, err = acquire(ctx)
 		if err != nil {
 			return nil, false, err
 		}
 	}
+	slotRelease, err := poolLeaseSlots.take(ctx, pool)
+	if err != nil {
+		budgetRelease()
+		return nil, false, err
+	}
+	release := func() { slotRelease(); budgetRelease() }
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
 		release()

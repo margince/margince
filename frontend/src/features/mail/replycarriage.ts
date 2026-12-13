@@ -32,7 +32,7 @@ export type ReplyCarriage = Readonly<{
  * whether the channel takes files at all. Mail and an unnamed provider get no
  * blocks. The dispatcher's `carriageRefusal` decides; this warns before Send.
  * A channel reply offers files only once the directory says its channel takes
- * them, so a read still out or refused never shows a paperclip that parks.
+ * them. A read still out or refused shows no paperclip, whose file would park.
  */
 export function useReplyCarriage(
   isChannelReply: boolean,
