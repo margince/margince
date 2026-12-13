@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
-import { listIsComplete } from "../features/worklist/worklistcounts";
-import { readingsDay } from "../testing/brief.fixtures";
+import { readingsDay } from "../../testing/brief.fixtures";
+import { listIsComplete } from "./worklistcounts";
 
 const whole = { ...readingsDay({}, []), counts: [], sources_unavailable: [] };
 

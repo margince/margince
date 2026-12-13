@@ -3,11 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  outstandingCounts,
-  pillCount,
-} from "../features/worklist/worklistcounts";
-import { day as worklistDay } from "../testing/worklist.testkit";
-import { categoryInView, viewFromAddress, viewOfFilter } from "./worklistviews";
+  categoryInView,
+  viewFromAddress,
+  viewOfFilter,
+} from "../../lib/worklistviews";
+import { day as worklistDay } from "../../testing/worklist.testkit";
+import { outstandingCounts, pillCount } from "./worklistcounts";
 
 // The client mirrors the server's view split (views.go). These hold the client's
 // rules; views_mirror_test.go holds the two sides to each other.
