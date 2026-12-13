@@ -86,6 +86,12 @@ func Decode(body []byte) (Event, error) {
 	switch name := w.EventName; {
 	case name == "follow" || name == "unfollow":
 		fillFollow(&ev, &w)
+	case strings.Contains(name, "_send_group_"):
+		// A group message has no 1:1 customer; filing it under one would send the
+		// reply to that person alone.
+		ev.Kind = KindOther
+		ev.OAID = string(w.OAID)
+		return ev, nil
 	case strings.HasPrefix(name, "user_send_"):
 		fillMessage(&ev, &w, Inbound, strings.TrimPrefix(name, "user_send_"))
 	case strings.HasPrefix(name, "oa_send_"):
