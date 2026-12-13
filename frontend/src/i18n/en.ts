@@ -3416,7 +3416,7 @@ export const en = {
   "deal.mail.receivedOn": "Received on {date}",
   "deal.mail.none": "No email on this deal yet",
   "deal.mail.viewAll": "View all activity",
-  "deal.closesProvisional": "provisional close date, not confirmed by a human",
+  "deal.closesProvisional": "Close date unconfirmed",
   "record.notShown": "Not shown",
   "reading.restricted": "Restricted",
   "format.notForecast": "Not forecast",
@@ -4632,8 +4632,7 @@ export const en = {
   "room.create.open": "Open a Deal Room",
   "room.create.confirm": "Open",
   "room.create.titleLabel": "Room title",
-  "room.create.titleHint":
-    "The heading the buyer sees. You can change it later.",
+  "room.create.titleHint": "Buyers see this title.",
   "room.create.defaultTitle": "{deal}",
   "room.create.copyLabel": "Copy from room",
   "room.create.copySearch": "Search rooms by title",
@@ -4723,9 +4722,9 @@ export const en = {
   "access.emailLabel": "Email",
   "access.capabilityLegend": "Permissions",
   "access.inviteNote":
-    "The link is shown for you to copy. If a mail relay is configured, it is also emailed, but delivery is not guaranteed.",
+    "Copy the link to share it. Email delivery is not guaranteed.",
   "access.issued.title": "Link for {name}",
-  "access.issued.mailed": "Sent to {email}. You can also copy it below.",
+  "access.issued.mailed": "Sent to {email}",
   "access.issued.notMailed":
     "The link was not mailed. Copy it and send it yourself.",
   "access.issued.mailedTitle": "Invitation email queued",
@@ -4737,8 +4736,7 @@ export const en = {
   "access.issued.oneTime":
     "Personal, one-time link. It works once, on one device. Each person needs their own invitation.",
   "access.issueLinkTitle": "Issue a new link for {name}",
-  "access.issueLinkBody":
-    "Their current link stops working. The new link is shown for you to copy.",
+  "access.issueLinkBody": "The new link replaces the old one immediately.",
   "access.revokeTitle": "Revoke access for {name}?",
   "access.neverSignedIn": "never signed in",
   "access.revokeBody":
@@ -5107,8 +5105,7 @@ export const en = {
     "Your role does not show this deal’s value, so the offer’s prices are hidden.",
   "offer.fromDeal.title": "Made from the deal’s products",
   "offer.fromDeal.stale": "The deal changed since this offer was created",
-  "offer.fromDeal.body":
-    "Change the products on the deal. The offer’s lines follow only when you refresh the draft.",
+  "offer.fromDeal.body": "Refresh the draft offer to update its items.",
   "offer.fromDeal.revise":
     "A sent offer stays as it was. Regenerate a revision to offer the new terms.",
   "offer.fromDeal.editDeal": "Edit deal products",
@@ -6896,7 +6893,7 @@ export const en = {
   "deal.strip.close.inDays_other": "in {days} days",
   "deal.strip.close.overdue_one": "{days} day overdue",
   "deal.strip.close.overdue_other": "{days} days overdue",
-  "deal.strip.close.provisional": "provisional, not confirmed by a human",
+  "deal.strip.close.provisional": "Unconfirmed",
   "deal.strip.close.waiting": "buyer asked to wait until {date}",
   "deal.standing.dims": "Deal readings",
   "deal.standing.momentum.activeSub": "last activity {date}",
@@ -7212,8 +7209,7 @@ export const en = {
 
   "deal.closedAmountKept":
     "A won or lost deal keeps its price. Reopen it first to remove it.",
-  "deal.arrFromOffer":
-    "Expected ARR comes from the accepted offer and is not edited here.",
+  "deal.arrFromOffer": "ARR from accepted offer",
   "deal.brief": "Deal brief",
   "deal.briefHint": "Customer need, scope and intended outcome.",
   "deal.briefMore": "Read more",
@@ -7638,8 +7634,7 @@ export const en = {
   "offer.diffChanged_other": "{count} lines changed",
   "offer.renderPdf": "Render PDF",
   "offer.viewPdf": "View PDF",
-  "offer.pdfUnavailable":
-    "PDF rendering is not available on this installation.",
+  "offer.pdfUnavailable": "PDF export is not set up",
 
   // The queue of staged actions a colleague has to decide. It is a DECISION here
   // and an `approval` on the wire, and those two are the only names it has: it
@@ -15737,7 +15732,7 @@ export const en = {
     "Access to this room has expired. Contact {steward} if you need it again.",
   "buyer.eyebrow": "Deal Room",
   "buyer.closed": "This room is closed. Its content is kept as a record.",
-  "room.previewBannerTitle": "You are previewing this room",
+  "room.previewBannerTitle": "Buyer preview · Read only",
   "buyer.closedNote": "This room is now read-only.",
   "buyer.readOnly": "Your access to this room is read-only.",
   "buyer.stewardUnknown": "your contact",
@@ -15787,12 +15782,11 @@ export const en = {
   "roomtab.setup.text": "Write a welcome",
   "roomtab.setup.editText": "Write welcome",
   "roomtab.setup.invite": "Invite a buyer",
-  "roomtab.setup.inviteHint": "Each buyer gets a personal link of their own.",
+  "roomtab.setup.inviteHint": "Each buyer gets a separate link.",
   "roomtab.setup.document": "Add a document",
-  "roomtab.setup.documentHint": "Pick a file from the deal under Documents.",
+  "roomtab.setup.documentHint": "Choose a file under Documents.",
   "roomtab.setup.thread": "Start a thread",
-  "roomtab.setup.threadHint":
-    "Under Conversation, ask one thing a buyer can answer in a line.",
+  "roomtab.setup.threadHint": "Ask a question under Conversation.",
   "roomtab.brief.title": "Room brief",
   "roomtab.brief.pending": "Reading the room…",
   "roomtab.brief.from": "From: {sources}",
@@ -18141,8 +18135,7 @@ export const en = {
   "product.taxCategoryFilterAll": "All tax categories",
   "product.translations": "Translations",
   "product.translationsTitle": "{name} in other languages",
-  "product.translationsHint":
-    "An offer in one of these languages names the product this way. A line already on an offer keeps the name it was added with.",
+  "product.translationsHint": "Existing offers keep the original product name.",
   "product.translationsEmpty": "No other languages yet.",
   "product.translationRemove": "Remove {language}",
   "product.translationLanguage": "Language",

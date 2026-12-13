@@ -3418,7 +3418,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.mail.receivedOn": "Đã nhận ngày {date}",
   "deal.mail.none": "Chưa có email nào về deal này",
   "deal.mail.viewAll": "Xem toàn bộ hoạt động",
-  "deal.closesProvisional": "ngày chốt dự kiến, chưa ai xác nhận",
+  "deal.closesProvisional": "Ngày chốt chưa được xác nhận",
   "record.notShown": "Không hiển thị",
   "reading.restricted": "Bị hạn chế",
   "format.notForecast": "Chưa dự báo",
@@ -4571,7 +4571,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "room.create.open": "Mở Deal Room",
   "room.create.confirm": "Mở",
   "room.create.titleLabel": "Tiêu đề Deal Room",
-  "room.create.titleHint": "Tiêu đề người mua nhìn thấy. Có thể đổi sau.",
+  "room.create.titleHint": "Bên mua sẽ thấy tiêu đề này.",
   "room.create.defaultTitle": "{deal}",
   "room.create.copyLabel": "Sao chép từ Deal Room",
   "room.create.copySearch": "Tìm Deal Room theo tiêu đề",
@@ -4659,10 +4659,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "access.emailLabel": "Địa chỉ email",
   "access.capabilityLegend": "Quyền",
   "access.inviteNote":
-    "Liên kết hiện ra để sao chép. Nếu đã cấu hình máy chủ chuyển tiếp thư, hệ thống cũng gửi liên kết qua email, nhưng không đảm bảo email đến nơi.",
+    "Sao chép liên kết để chia sẻ. Email mời có thể không đến nơi.",
   "access.issued.title": "Liên kết cho {name}",
-  "access.issued.mailed":
-    "Đã gửi tới {email}. Cũng có thể sao chép liên kết bên dưới.",
+  "access.issued.mailed": "Đã gửi đến {email}",
   "access.issued.notMailed":
     "Chưa gửi liên kết qua email. Sao chép rồi tự gửi.",
   "access.issued.mailedTitle": "Email mời đang chờ gửi",
@@ -4675,7 +4674,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Liên kết cá nhân, dùng một lần, trên một thiết bị. Mỗi người cần lời mời riêng.",
   "access.issueLinkTitle": "Cấp liên kết mới cho {name}",
   "access.issueLinkBody":
-    "Liên kết hiện tại của họ sẽ ngừng hoạt động. Liên kết mới hiện ra để sao chép.",
+    "Tạo liên kết mới sẽ vô hiệu hóa liên kết cũ ngay lập tức.",
   "access.revokeTitle": "Thu hồi quyền truy cập của {name}?",
   "access.neverSignedIn": "chưa từng đăng nhập",
   "access.revokeBody":
@@ -5047,8 +5046,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Vai trò của bạn không hiển thị giá trị của deal này, nên giá trong báo giá bị ẩn.",
   "offer.fromDeal.title": "Tạo từ sản phẩm của deal",
   "offer.fromDeal.stale": "Deal đã thay đổi kể từ khi tạo báo giá này",
-  "offer.fromDeal.body":
-    "Hãy sửa sản phẩm trên deal. Các mục của báo giá chỉ thay đổi khi bạn cập nhật bản nháp.",
+  "offer.fromDeal.body": "Cập nhật bản nháp báo giá để áp dụng thay đổi.",
   "offer.fromDeal.revise":
     "Báo giá đã gửi giữ nguyên. Hãy tạo phiên bản mới để báo các điều khoản mới.",
   "offer.fromDeal.editDeal": "Sửa sản phẩm của deal",
@@ -6760,7 +6758,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.strip.close.inDays_other": "còn {days} ngày",
   "deal.strip.close.overdue_one": "quá hạn {days} ngày",
   "deal.strip.close.overdue_other": "quá hạn {days} ngày",
-  "deal.strip.close.provisional": "tạm tính, chưa ai xác nhận",
+  "deal.strip.close.provisional": "Chưa xác nhận",
   "deal.strip.close.waiting": "bên mua đề nghị chờ đến {date}",
   "deal.standing.dims": "Các chỉ số của deal",
   "deal.standing.momentum.activeSub": "hoạt động gần nhất {date}",
@@ -7077,8 +7075,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "deal.closedAmountKept":
     "Deal đã thắng hoặc thua giữ nguyên giá. Hãy mở lại deal trước khi gỡ giá.",
-  "deal.arrFromOffer":
-    "ARR dự kiến lấy từ báo giá đã chấp nhận và không thể sửa ở đây.",
+  "deal.arrFromOffer": "ARR theo báo giá đã được chấp nhận",
   "deal.brief": "Tóm tắt deal",
   "deal.briefHint": "Nhu cầu khách hàng, phạm vi và kết quả mong muốn.",
   "deal.briefMore": "Xem thêm",
@@ -7507,7 +7504,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "offer.diffChanged_other": "Đã đổi {count} dòng",
   "offer.renderPdf": "Tạo PDF",
   "offer.viewPdf": "Xem PDF",
-  "offer.pdfUnavailable": "Bản cài đặt này không hỗ trợ tạo PDF.",
+  "offer.pdfUnavailable": "Chưa thiết lập xuất PDF",
 
   "decision.approveEdited": "Duyệt bản đã sửa",
   "decision.reject": "Từ chối",
@@ -15434,7 +15431,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Quyền truy cập Deal Room này đã hết hạn. Vui lòng liên hệ {steward} nếu quý khách cần truy cập lại.",
   "buyer.eyebrow": "Deal Room",
   "buyer.closed": "Deal Room này đã đóng. Nội dung vẫn được lưu lại làm hồ sơ.",
-  "room.previewBannerTitle": "Đang xem trước Deal Room này",
+  "room.previewBannerTitle": "Xem trước giao diện bên mua · Chỉ xem",
   "buyer.closedNote": "Deal Room này hiện chỉ đọc.",
   "buyer.readOnly": "Quý khách chỉ có quyền đọc Deal Room này.",
   "buyer.stewardUnknown": "người liên hệ",
@@ -15486,10 +15483,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "roomtab.setup.invite": "Mời người mua",
   "roomtab.setup.inviteHint": "Mỗi người mua nhận một liên kết riêng.",
   "roomtab.setup.document": "Thêm tài liệu",
-  "roomtab.setup.documentHint": "Chọn một tệp của deal trong mục Tài liệu.",
+  "roomtab.setup.documentHint": "Chọn tệp trong mục Tài liệu.",
   "roomtab.setup.thread": "Bắt đầu chủ đề",
-  "roomtab.setup.threadHint":
-    "Trong mục Trao đổi, hỏi một điều người mua trả lời được trong một dòng.",
+  "roomtab.setup.threadHint": "Đặt câu hỏi trong mục Trao đổi.",
   "roomtab.brief.title": "Tóm tắt phòng",
   "roomtab.brief.pending": "Đang đọc phòng…",
   "roomtab.brief.from": "Từ: {sources}",
@@ -17847,8 +17843,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "product.taxCategoryFilterAll": "Mọi loại thuế",
   "product.translations": "Bản dịch",
   "product.translationsTitle": "{name} bằng ngôn ngữ khác",
-  "product.translationsHint":
-    "Báo giá bằng một trong các ngôn ngữ này gọi sản phẩm theo tên ở đây. Dòng đã có trên báo giá giữ nguyên tên lúc được thêm.",
+  "product.translationsHint": "Báo giá đã lập vẫn dùng tên sản phẩm cũ.",
   "product.translationsEmpty": "Chưa có ngôn ngữ nào khác.",
   "product.translationRemove": "Gỡ {language}",
   "product.translationLanguage": "Ngôn ngữ",

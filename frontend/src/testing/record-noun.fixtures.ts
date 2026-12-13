@@ -146,6 +146,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "inquiry.assignment.taskOnly",
     // The room names a colleague who answers buyers, not a contact record.
     "room.stewardNeeded.body",
+    "roomtab.setup.inviteHint",
     // The signature belongs to a human member, not a contact record.
     "settings.signatureReviewIntro",
     "analytics.team.eventCredit",
@@ -683,7 +684,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "roomtab.manage.welcomeHint",
     "roomtab.setup.invite",
     "roomtab.setup.inviteHint",
-    "roomtab.setup.threadHint",
     "sched.held.consentWithdrawn",
     "sched.recipientsMore",
     "sched.recipientsUnknown",
@@ -792,7 +792,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "room.card.lastSeen",
     // "người mua" is the BUYER who walks into the room: a human being from
     // outside the company, not a contact record.
-    "room.create.titleHint",
     "senders.colSender",
     "senders.kind.contact",
     "senders.keepOutBody",

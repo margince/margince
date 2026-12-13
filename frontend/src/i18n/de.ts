@@ -3528,8 +3528,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.mail.receivedOn": "Erhalten am {date}",
   "deal.mail.none": "Noch keine E-Mail zu diesem Deal",
   "deal.mail.viewAll": "Alle Aktivitäten anzeigen",
-  "deal.closesProvisional":
-    "vorläufiges Abschlussdatum, von keinem Menschen bestätigt",
+  "deal.closesProvisional": "Abschlussdatum noch nicht bestätigt",
   "record.notShown": "Nicht angezeigt",
   "reading.restricted": "Eingeschränkt",
   "format.notForecast": "Nicht prognostiziert",
@@ -4714,8 +4713,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.create.open": "Deal Room eröffnen",
   "room.create.confirm": "Eröffnen",
   "room.create.titleLabel": "Titel des Raums",
-  "room.create.titleHint":
-    "Die Überschrift, die die Käuferseite sieht. Du kannst die Überschrift später ändern.",
+  "room.create.titleHint": "Diesen Titel sieht der Kunde.",
   "room.create.defaultTitle": "{deal}",
   "room.create.copyLabel": "Von Raum kopieren",
   "room.create.copySearch": "Räume nach Titel suchen",
@@ -4803,10 +4801,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "access.emailLabel": "E-Mail",
   "access.capabilityLegend": "Berechtigungen",
   "access.inviteNote":
-    "Der Link wird dir zum Kopieren angezeigt. Ist ein Mail-Relay eingerichtet, wird der Link zusätzlich per E-Mail gesendet. Die Zustellung ist aber nicht garantiert.",
+    "Kopiere den Link zum Weitergeben. Die Einladung per E-Mail kommt möglicherweise nicht an.",
   "access.issued.title": "Link für {name}",
-  "access.issued.mailed":
-    "An {email} gesendet. Du kannst den Link unten auch kopieren.",
+  "access.issued.mailed": "An {email} gesendet",
   "access.issued.notMailed":
     "Der Link wurde nicht per E-Mail gesendet. Kopiere den Link und sende ihn selbst.",
   "access.issued.mailedTitle": "Einladungs-E-Mail zum Versand vorgemerkt",
@@ -4818,8 +4815,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "access.issued.oneTime":
     "Persönlicher Einmallink. Der Link funktioniert einmal, auf einem Gerät. Jede Person braucht eine eigene Einladung.",
   "access.issueLinkTitle": "Neuen Link für {name} ausstellen",
-  "access.issueLinkBody":
-    "Der bisherige Link funktioniert dann nicht mehr. Der neue Link wird dir zum Kopieren angezeigt.",
+  "access.issueLinkBody": "Der bisherige Link wird sofort ungültig.",
   "access.revokeTitle": "Zugang für {name} entziehen?",
   "access.neverSignedIn": "nie angemeldet",
   "access.revokeBody":
@@ -5194,7 +5190,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "offer.fromDeal.title": "Aus den Produkten des Deals erstellt",
   "offer.fromDeal.stale": "Der Deal hat sich seit diesem Angebot geändert",
   "offer.fromDeal.body":
-    "Ändere die Produkte im Deal. Die Positionen des Angebots folgen erst, wenn du den Entwurf aktualisierst.",
+    "Aktualisiere den Angebotsentwurf, um die Änderungen zu übernehmen.",
   "offer.fromDeal.revise":
     "Ein gesendetes Angebot bleibt, wie es war. Erstelle eine neue Fassung, um die neuen Bedingungen anzubieten.",
   "offer.fromDeal.editDeal": "Produkte des Deals bearbeiten",
@@ -6947,7 +6943,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.strip.close.inDays_other": "in {days} Tagen",
   "deal.strip.close.overdue_one": "{days} Tag überfällig",
   "deal.strip.close.overdue_other": "{days} Tage überfällig",
-  "deal.strip.close.provisional": "vorläufig, von keinem Menschen bestätigt",
+  "deal.strip.close.provisional": "Unbestätigt",
   "deal.strip.close.waiting": "die Käuferseite bat, bis {date} zu warten",
   "deal.standing.dims": "Einschätzungen zum Deal",
   "deal.standing.momentum.activeSub": "letzte Aktivität {date}",
@@ -7277,8 +7273,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "deal.closedAmountKept":
     "Ein gewonnener oder verlorener Deal behält seinen Preis. Öffne ihn zuerst wieder, um ihn zu entfernen.",
-  "deal.arrFromOffer":
-    "Der erwartete ARR stammt aus dem angenommenen Angebot und wird hier nicht bearbeitet.",
+  "deal.arrFromOffer": "ARR laut angenommenem Angebot",
   "deal.brief": "Deal-Bericht",
   "deal.briefHint": "Bedarf des Kunden, Umfang und angestrebtes Ergebnis.",
   "deal.briefMore": "Mehr lesen",
@@ -7712,8 +7707,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "offer.diffChanged_other": "{count} Positionen geändert",
   "offer.renderPdf": "PDF erzeugen",
   "offer.viewPdf": "PDF anzeigen",
-  "offer.pdfUnavailable":
-    "Die PDF-Erzeugung ist auf dieser Installation nicht verfügbar.",
+  "offer.pdfUnavailable": "PDF-Export nicht eingerichtet",
 
   "decision.approveEdited": "Bearbeitet freigeben",
   "decision.reject": "Ablehnen",
@@ -15862,7 +15856,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.eyebrow": "Deal Room",
   "buyer.closed":
     "Dieser Raum ist geschlossen. Die Inhalte bleiben als Aufzeichnung erhalten.",
-  "room.previewBannerTitle": "Du siehst eine Vorschau dieses Raums",
+  "room.previewBannerTitle": "Vorschau aus Kundensicht · Schreibgeschützt",
   "buyer.closedNote": "Dieser Raum ist jetzt schreibgeschützt.",
   "buyer.readOnly": "Sie haben für diesen Raum nur Lesezugriff.",
   "buyer.stewardUnknown": "Ihre Ansprechperson",
@@ -15913,13 +15907,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "roomtab.setup.editText": "Begrüßung schreiben",
   "roomtab.setup.invite": "Käuferseite einladen",
   "roomtab.setup.inviteHint":
-    "Jede eingeladene Adresse bekommt einen eigenen, persönlichen Link.",
+    "Jede eingeladene Person erhält einen eigenen Link.",
   "roomtab.setup.document": "Dokument hinzufügen",
-  "roomtab.setup.documentHint":
-    "Wähle unter Dokumente eine Datei aus dem Deal.",
+  "roomtab.setup.documentHint": "Wähle unter „Dokumente“ eine Datei aus.",
   "roomtab.setup.thread": "Thread beginnen",
-  "roomtab.setup.threadHint":
-    "Stelle unter Unterhaltung eine Frage, die sich in einer Zeile beantworten lässt.",
+  "roomtab.setup.threadHint": "Stelle unter „Unterhaltung“ eine Frage.",
   "roomtab.brief.title": "Zusammenfassung des Raums",
   "roomtab.brief.pending": "Raum wird gelesen…",
   "roomtab.brief.from": "Aus: {sources}",
@@ -18355,7 +18347,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "product.translations": "Übersetzungen",
   "product.translationsTitle": "{name} in anderen Sprachen",
   "product.translationsHint":
-    "Ein Angebot in einer dieser Sprachen nennt das Produkt so. Eine Position, die schon auf einem Angebot steht, behält ihren Namen.",
+    "In bestehenden Angeboten bleibt der bisherige Produktname stehen.",
   "product.translationsEmpty": "Noch keine anderen Sprachen.",
   "product.translationRemove": "{language} entfernen",
   "product.translationLanguage": "Sprache",
