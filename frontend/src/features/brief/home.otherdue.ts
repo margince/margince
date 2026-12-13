@@ -10,15 +10,6 @@ import type { RowWords } from "./home.dealrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
-/**
- * Items due today or earlier, or with no date at all, are rows: the server's
- * `due_group` decides, the same one that counts them. Anything else is later.
- */
-export function dueToday(item: WorklistItem): boolean {
-  if (!item.due_at) return true;
-  return item.due_group === "overdue" || item.due_group === "today";
-}
-
 /** One piece of other work, by its source and its id. */
 export const rowKey = (item: WorklistItem) => `${item.source}:${item.id}`;
 

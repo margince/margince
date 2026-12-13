@@ -85,6 +85,8 @@ describe("Done on a Home row", () => {
       defaultOptions: { mutations: { retry: false } },
     });
     const key = homeDealsKeyFor("seat-a");
+    // Home is edited for the signed-in seat only.
+    client.setQueryData(["me"], { user: { id: "seat-a" } });
     const item = (id: string) => ({
       ...taskRow(id, "Deal"),
       source: "deal_at_risk" as const,

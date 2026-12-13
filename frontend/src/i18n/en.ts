@@ -27092,6 +27092,7 @@ export const en = {
   "home.workThrough_other": "Work through {count}",
   "home.drawer.left_one": "{count} left today",
   "home.drawer.left_other": "{count} left today",
+  "home.drawer.fullWorklist": "The full Worklist",
   "home.drawer.queue": "Queue",
   "home.drawer.allClear": "All clear for today",
   "home.drawer.nothingNow": "Nothing due now",

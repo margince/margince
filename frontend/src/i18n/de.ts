@@ -27596,6 +27596,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.workThrough_other": "{count} abarbeiten",
   "home.drawer.left_one": "{count} noch offen heute",
   "home.drawer.left_other": "{count} noch offen heute",
+  "home.drawer.fullWorklist": "Die ganze Worklist",
   "home.drawer.queue": "Warteschlange",
   "home.drawer.allClear": "Alles erledigt für heute",
   "home.drawer.nothingNow": "Gerade nichts fällig",

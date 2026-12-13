@@ -4,8 +4,10 @@
 import type { components } from "../../api/schema";
 import type { Locale } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { dueToday } from "../../lib/homerows";
+import { viewOfCategory } from "../../lib/worklistviews";
 import { isFullRow } from "./home.model";
-import { dueToday, rowKey } from "./home.otherdue";
+import { rowKey } from "./home.otherdue";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -25,9 +27,9 @@ export type QueueEntry =
       at?: string;
     }>;
 
-/** A decision is Other work that waits on an approval. */
+/** A decision is Other work in the category the Worklist files under Decisions, whatever its source. */
 export const isDecision = (entry: QueueEntry): boolean =>
-  entry.kind === "other" && entry.item.source === "approval";
+  entry.kind === "other" && viewOfCategory(entry.item.category) === "decisions";
 
 /**
  * The drawer's queue: the same items Home counts on "Work through". Deals in

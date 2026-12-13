@@ -26855,6 +26855,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.workThrough_other": "Xử lý {count} việc",
   "home.drawer.left_one": "Còn {count} việc hôm nay",
   "home.drawer.left_other": "Còn {count} việc hôm nay",
+  "home.drawer.fullWorklist": "Toàn bộ danh sách công việc",
   "home.drawer.queue": "Hàng chờ",
   "home.drawer.allClear": "Hôm nay đã xong hết",
   "home.drawer.nothingNow": "Chưa có việc đến hạn",

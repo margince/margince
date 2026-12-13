@@ -4,11 +4,9 @@
 import { ChevronLeft } from "lucide-react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
-import { approvalHref } from "../../lib/approvalhref";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { DealAction } from "./home.dealaction";
@@ -24,6 +22,7 @@ import {
 } from "./home.dealrow";
 import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
+import { useOtherVerbs } from "./home.otherverbs";
 import type { Commitment, QueueEntry } from "./home.queue";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -32,10 +31,11 @@ type Props = Readonly<{
   entry: QueueEntry;
   onBack: () => void;
   onOpenTask: (id: string) => void;
+  onOpenItem: (item: WorklistItem) => void;
 }>;
 
 /** The selected item: who and what, the sentence Margince wrote, its source, the main action. */
-export function HomeFocus({ entry, onBack, onOpenTask }: Props) {
+export function HomeFocus({ entry, onBack, onOpenTask, onOpenItem }: Props) {
   const t = useT();
   return (
     <div className="home-focus-body">
@@ -50,7 +50,7 @@ export function HomeFocus({ entry, onBack, onOpenTask }: Props) {
       {entry.kind === "deal" ? (
         <DealFocus entry={entry} onOpenTask={onOpenTask} />
       ) : (
-        <OtherFocus entry={entry} onOpenTask={onOpenTask} />
+        <OtherFocus entry={entry} onOpenItem={onOpenItem} />
       )}
     </div>
   );
@@ -126,17 +126,22 @@ function DealFocus({
 
 function OtherFocus({
   entry,
-  onOpenTask,
+  onOpenItem,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "other" }>;
-  onOpenTask: (id: string) => void;
+  onOpenItem: (item: WorklistItem) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const now = useNow(60_000);
   const { item } = entry;
   const due = useWhen()(item, now);
-  const decides = item.source === "approval" && item.actions.includes("decide");
+  const { action, aside } = useOtherVerbs(
+    item,
+    onOpenItem,
+    undefined,
+    "home-main",
+  );
   return (
     <>
       <div className="home-focus-meta">
@@ -152,22 +157,8 @@ function OtherFocus({
         <p className="home-focus-say">{item.detail ?? item.why?.text}</p>
       )}
       <div className="home-focus-go">
-        {decides ? (
-          <AppLink
-            className="btn btn-primary home-main"
-            href={approvalHref(item.id)}
-          >
-            {t("home.other.review")}
-          </AppLink>
-        ) : item.source === "task" ? (
-          <Button
-            variant="primary"
-            className="home-main"
-            onClick={() => onOpenTask(item.id)}
-          >
-            {t("home.other.open")}
-          </Button>
-        ) : null}
+        {action}
+        {aside}
       </div>
     </>
   );

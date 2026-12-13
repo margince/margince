@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { components } from "../../api/schema";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -33,6 +34,8 @@ import { Pending, Quiet } from "./brief.deferred";
 import "./brief.css";
 
 /** The Worklist screen the drawer holds for team and owner views, and for System. */
+type WorklistItem = components["schemas"]["WorklistItem"];
+
 export const loadWorklistScreen = () => import("../worklist/worklist");
 
 /** The reader's own day, drawn from Home's read; loaded when the browser is idle. */
@@ -54,7 +57,10 @@ const HomeDrawerTabs = lazy(
   Quiet,
 );
 
-const HomeDrawerBody = lazy<{ view: "today" | "decisions" }>(
+const HomeDrawerBody = lazy<{
+  view: "today" | "decisions";
+  onOpenItem: (item: WorklistItem) => void;
+}>(
   async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
   "complete",
   Pending,
@@ -117,7 +123,9 @@ export function HomeListReturnScope({
   );
 }
 
-export function BriefQueue() {
+export function BriefQueue({
+  onOpenItem,
+}: Readonly<{ onOpenItem?: (item: WorklistItem) => void }> = {}) {
   const t = useT();
   const titleId = useId();
   const body = useRef<HTMLDivElement>(null);
@@ -142,7 +150,12 @@ export function BriefQueue() {
   // The reader's own Today and Decisions are the new drawer. Someone else's work
   // (team, owner) and the System view keep the Worklist screen.
   const view = params.get(WORKLIST_VIEW_PARAM);
-  const ownDay = !params.get("queue_scope") && !owner && view !== "system";
+  // A filter the drawer has no tab for (a category such as customer_waiting)
+  // opens the Worklist screen with that filter. Decisions has its tab.
+  const filter = params.get("filter");
+  const drawerFilter = !filter || filter === "all" || filter === "decisions";
+  const ownDay =
+    !params.get("queue_scope") && !owner && view !== "system" && drawerFilter;
   return (
     <Modal
       open={drawerOpen(params)}
@@ -173,7 +186,14 @@ export function BriefQueue() {
         ref={body}
       >
         {ownDay ? (
-          <HomeDrawerBody view={view === "decisions" ? "decisions" : "today"} />
+          <HomeDrawerBody
+            view={
+              view === "decisions" || filter === "decisions"
+                ? "decisions"
+                : "today"
+            }
+            onOpenItem={onOpenItem ?? (() => {})}
+          />
         ) : (
           <WorklistReturnScope>
             <WorklistScreen embedded />

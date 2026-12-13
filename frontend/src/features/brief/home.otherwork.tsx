@@ -2,36 +2,28 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Flag } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { components } from "../../api/schema";
-import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { approvalHref } from "../../lib/approvalhref";
+import { dueToday } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
 import { itemTitle } from "../../lib/worklistcopy";
-import { usePutDown } from "../../lib/worklistputdown";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { useSectionView } from "./home.currency";
 import { kindWord } from "./home.kind";
-import { dueToday, earliest, rowKey, useWhen } from "./home.otherdue";
+import { earliest, rowKey, useWhen } from "./home.otherdue";
+import { useOtherVerbs } from "./home.otherverbs";
 import { HomeRow } from "./home.row";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
-/** Dismiss is the Worklist's "not mine": it leaves this list and no other. */
-const DISMISS = "not_mine";
-
 /**
- * The five things a row of Other work can do. Open and Review leave the row
- * where it is: one opens the item, the other opens the decision. Done, Snooze
- * and Dismiss are the Worklist's own write (usePutDown), so Home shares its
- * one-write-at-a-time lock, its refusal texts, its receipts with Undo and its
- * Done for each source. The write takes the row off Home's cached read.
+ * A row of Other work: its title, its sentence and the verbs it shares with the
+ * queue drawer's panel (home.otherverbs.tsx).
  */
 function OtherRow({
   item,
@@ -46,86 +38,19 @@ function OtherRow({
   const t = useT();
   const { locale } = useLocale();
   const now = useNow(60_000);
-  const write = usePutDown(item);
   const due = useWhen()(item, now);
-  const title = itemTitle(item, t, locale);
-  const { offered, put, writing } = write;
-  const busy = writing !== undefined;
-  // Released when the write answers, so only its flip to idle counts.
-  const latest = useRef({ item, onHold });
-  latest.current = { item, onHold };
-  useEffect(() => {
-    if (!busy) latest.current.onHold(latest.current.item, false);
-  }, [busy]);
-  const press = (...args: Parameters<typeof put>) => {
-    onHold(item, true);
-    put(...args);
-  };
-  const named = (verb: string) => t("home.row.verbFor", { verb, title });
-  const decides = item.source === "approval" && item.actions.includes("decide");
-  const completes = item.source === "task" && offered.includes("handled");
-  const action = decides ? (
-    <AppLink
-      className="btn btn-primary"
-      href={approvalHref(item.id)}
-      aria-label={named(t("home.other.review"))}
-    >
-      {t("home.other.review")}
-    </AppLink>
-  ) : completes ? (
-    <Button
-      variant="primary"
-      pending={writing?.disposition === "handled"}
-      aria-label={named(t("home.other.done"))}
-      onClick={() => press("handled")}
-    >
-      {t("home.other.done")}
-    </Button>
-  ) : (
-    <Button
-      variant="primary"
-      aria-label={named(t("home.other.open"))}
-      onClick={() => onOpen(item)}
-    >
-      {t("home.other.open")}
-    </Button>
-  );
+  const { action, aside } = useOtherVerbs(item, onOpen, onHold);
   return (
     <HomeRow
       mark="other"
-      title={title}
+      title={itemTitle(item, t, locale)}
       onTitle={() => onOpen(item)}
       context={t(kindWord(item))}
       sentence={item.detail ?? item.why?.text}
       due={due}
       urgent={item.overdue}
       action={action}
-      aside={
-        <>
-          {offered.includes("snooze") && (
-            <button
-              type="button"
-              className="link-button"
-              disabled={busy}
-              aria-label={named(t("home.other.snooze"))}
-              onClick={() => press("snooze")}
-            >
-              {t("home.other.snooze")}
-            </button>
-          )}
-          {offered.includes(DISMISS) && (
-            <button
-              type="button"
-              className="link-button"
-              disabled={busy}
-              aria-label={named(t("home.other.dismiss"))}
-              onClick={() => press(DISMISS)}
-            >
-              {t("home.other.dismiss")}
-            </button>
-          )}
-        </>
-      }
+      aside={aside}
     />
   );
 }

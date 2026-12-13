@@ -24,6 +24,8 @@ describe("Hide on a Home row", () => {
       defaultOptions: { mutations: { retry: false } },
     });
     const key = homeDealsKeyFor("seat-a");
+    // Home is edited for the signed-in seat only.
+    client.setQueryData(["me"], { user: { id: "seat-a" } });
     client.setQueryData(
       key,
       homeDeals(

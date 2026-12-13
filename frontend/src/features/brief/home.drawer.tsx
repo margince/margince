@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { components } from "../../api/schema";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -22,6 +23,8 @@ import {
 } from "./home.queue";
 import { HomeQueueList } from "./home.queuelist";
 import "./home.drawer.css";
+
+type WorklistItem = components["schemas"]["WorklistItem"];
 
 export type DrawerView = "today" | "decisions" | "system";
 
@@ -76,6 +79,19 @@ export function HomeDrawerTabs() {
   );
 }
 
+/** +1 or -1 for an arrow key meant for this drawer, else 0. */
+function arrowStep(event: KeyboardEvent, drawer: HTMLElement | null): number {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return 0;
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest(TYPING)) return 0;
+  const mine = drawer?.closest('[role="dialog"]');
+  const top = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+  if (!mine || mine !== top) return 0;
+  const inside = mine.contains(target);
+  if (!inside && target !== document.body) return 0;
+  return event.key === "ArrowDown" ? 1 : -1;
+}
+
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
 /**
@@ -85,7 +101,12 @@ const TYPING = "input, textarea, select, [contenteditable='true']";
  */
 export function HomeDrawerBody({
   view,
-}: Readonly<{ view: Exclude<DrawerView, "system"> }>) {
+  onOpenItem,
+}: Readonly<{
+  view: Exclude<DrawerView, "system">;
+  onOpenItem: (item: WorklistItem) => void;
+}>) {
+  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const { data, queue, now } = useQueue();
@@ -102,13 +123,14 @@ export function HomeDrawerBody({
   useEffect(() => {
     if (selected && picked !== selected.key) setPicked(selected.key);
   }, [selected, picked]);
-  // The drawer is modal, so the arrows act wherever focus is inside it.
+  // The arrows act only while the drawer is the top dialog: a key pressed in a
+  // dialog opened above it (a task, a decision) belongs to that dialog.
   useEffect(() => {
     const move = (event: KeyboardEvent) => {
-      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-      if ((event.target as HTMLElement).closest(TYPING)) return;
+      const step = arrowStep(event, root.current);
+      if (step === 0) return;
       const at = shown.findIndex((entry) => entry.key === selected?.key);
-      const next = shown[at + (event.key === "ArrowDown" ? 1 : -1)];
+      const next = shown[at + step];
       if (!next) return;
       event.preventDefault();
       setPicked(next.key);
@@ -126,7 +148,11 @@ export function HomeDrawerBody({
     setStep("detail");
   };
   return (
-    <div ref={root} className="home-drawer" data-step={step}>
+    <div
+      ref={root}
+      className="home-drawer"
+      data-step={selected ? step : "detail"}
+    >
       <HomeQueueList
         entries={shown}
         selectedKey={selected?.key}
@@ -139,6 +165,7 @@ export function HomeDrawerBody({
             entry={selected}
             onBack={() => setStep("queue")}
             onOpenTask={(id) => replaceDial(TASK_PARAM, id)}
+            onOpenItem={onOpenItem}
           />
         ) : (
           <HomeNothingDue
@@ -147,9 +174,18 @@ export function HomeDrawerBody({
           />
         )}
         <p className="home-drawer-foot t-caption">
-          {plural("home.drawer.left", queue.length, {
-            count: formatNumber(queue.length, locale),
-          })}
+          <span>
+            {plural("home.drawer.left", queue.length, {
+              count: formatNumber(queue.length, locale),
+            })}
+          </span>
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => replaceDial("queue_scope", "mine")}
+          >
+            {t("home.drawer.fullWorklist")}
+          </button>
         </p>
       </div>
     </div>

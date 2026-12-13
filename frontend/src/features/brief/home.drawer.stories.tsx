@@ -53,7 +53,12 @@ function Drawer() {
       />
       <section className="home-focus">
         {entry && (
-          <HomeFocus entry={entry} onBack={() => {}} onOpenTask={() => {}} />
+          <HomeFocus
+            entry={entry}
+            onBack={() => {}}
+            onOpenTask={() => {}}
+            onOpenItem={() => {}}
+          />
         )}
       </section>
     </div>

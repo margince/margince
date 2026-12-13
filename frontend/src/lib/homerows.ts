@@ -7,7 +7,8 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import type { components } from "../api/schema";
-import { type HomeDeals, homeDealsKey } from "./homedeals";
+import { type HomeDeals, homeDealsKeyFor } from "./homedeals";
+import { sessionOptions } from "./session";
 
 type Worklist = components["schemas"]["Worklist"];
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -62,7 +63,7 @@ function focusWithout(
  * Whether the server counts an Other work item as due today. It does when the
  * item has no date, or its due group is overdue or today.
  */
-function dueToday(item: WorklistItem): boolean {
+export function dueToday(item: WorklistItem): boolean {
   if (!item.due_at) return true;
   return item.due_group === "overdue" || item.due_group === "today";
 }
@@ -70,42 +71,71 @@ function dueToday(item: WorklistItem): boolean {
 /**
  * Home's read without the rows, matched by source and id. The counts follow
  * the rows that were due today, so the sentence and the button name only what
- * stays. The next read brings back any row that returns.
+ * stays. A task that is a deal's main action also takes that deal out of the
+ * day's work: the deal stays listed, but no longer counts for today, so the
+ * queue and the counts drop it. The next read brings back any row that returns.
  */
 export function homeWithoutRows(
   rows: readonly HomeRow[],
   home: HomeDeals,
 ): HomeDeals {
-  const gone = home.other_work.filter((item) =>
-    rows.some((row) => row.id === item.id && row.source === item.source),
+  const named = (item: { id: string }, source: string) =>
+    rows.some((row) => row.id === item.id && row.source === source);
+  const gone = home.other_work.filter((item) => named(item, item.source));
+  const settled = home.deals.filter(
+    (deal) =>
+      deal.counts_for_today &&
+      deal.action?.kind === "open_task" &&
+      !!deal.action.task_id &&
+      named({ id: deal.action.task_id }, "task"),
   );
-  if (gone.length === 0) return home;
+  if (gone.length === 0 && settled.length === 0) return home;
   const today = gone.filter(dueToday).length;
+  const own = (state: string) =>
+    settled.filter((deal) => deal.state === state).length;
+  const needYou = own("act_now") + own("review");
+  const suggested = own("suggested");
   return {
     ...home,
+    deals: home.deals.map((deal) =>
+      settled.includes(deal) ? { ...deal, counts_for_today: false } : deal,
+    ),
     other_work: home.other_work.filter((item) => !gone.includes(item)),
     counts: {
       ...home.counts,
+      deals_need_you: Math.max(0, home.counts.deals_need_you - needYou),
+      suggested: Math.max(0, home.counts.suggested - suggested),
       other_things: Math.max(0, home.counts.other_things - today),
-      work_through: Math.max(0, home.counts.work_through - today),
+      work_through: Math.max(
+        0,
+        home.counts.work_through - today - needYou - suggested,
+      ),
     },
   };
 }
 
 /**
- * Takes the rows out of every cached Home read and returns the call that reads
- * Home again; make it when the write answered, whether it succeeded or not.
+ * Takes the rows out of the signed-in seat's cached Home read and returns the
+ * call that reads Home again; make it when the write answered, whether it
+ * succeeded or not (a refused write so brings the rows back from the server).
  *
- * Only a query found before the wait is written, and only while the cache
- * still holds it. A sign-out in between so leaves nothing behind.
+ * Only that seat's read is written: another seat's cached Home, left from a
+ * session change in another tab, is not this reader's to edit. Only a query
+ * found before the wait is written, and only while the cache still holds it.
+ * A sign-out in between so leaves nothing behind.
  */
 export async function hideHomeRows(
   client: QueryClient,
   rows: readonly HomeRow[],
 ): Promise<() => void> {
+  const seat = client.getQueryData<{ user?: { id?: string } }>(
+    sessionOptions.queryKey,
+  )?.user?.id;
+  if (seat === undefined) return () => {};
+  const queryKey = homeDealsKeyFor(seat);
   const cache = client.getQueryCache();
-  const found = cache.findAll({ queryKey: homeDealsKey });
-  await client.cancelQueries({ queryKey: homeDealsKey });
+  const found = cache.findAll({ queryKey, exact: true });
+  await client.cancelQueries({ queryKey, exact: true });
   for (const query of found) {
     const data = query.state.data as HomeDeals | undefined;
     if (data && cache.get(query.queryHash) === query) {
@@ -116,6 +146,6 @@ export async function hideHomeRows(
     }
   }
   return () => {
-    void client.invalidateQueries({ queryKey: homeDealsKey });
+    void client.invalidateQueries({ queryKey, exact: true });
   };
 }

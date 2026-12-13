@@ -561,6 +561,9 @@ answer in `frontend/src/features/brief/home.queue.ts`.
 The team and owner views (`queue_scope`, `owner`, and the redirect from
 `#/worklist/<owner>`) and the System tab still show the Worklist screen inside
 the drawer, because the Home read has neither those views nor a list of system
-issues. The own-day Today and Decisions tabs no longer offer the optional
-reconnections; they remain in the team view. The single "Done for you" read
+issues. The own-day drawer shows no optional reconnections. They are in the full Worklist: the drawer's foot link "The full Worklist" sets `queue_scope=mine`, which opens the Worklist screen for the reader's own day, where the Optional reconnections panel sits. An address with a `filter` the drawer has no tab for (for example `filter=customer_waiting`) opens that same screen with the filter. Decisions is the Worklist's own category (`lib/worklistviews.ts`), so every decision source is in the tab.
+
+In the panel, a piece of other work has the verbs of its Home row: Review (an approval), Done (a task), Open, Snooze and Dismiss, as its dispositions allow, all through the shared write in `lib/worklistputdown.ts`. Open shows the item's detail, where a reply or a meeting outcome is done today. A task that is a deal's main action takes that deal out of the queue and the counts when the task is done, until the next read.
+
+The single "Done for you" read
 needs backend work and is not part of this change.

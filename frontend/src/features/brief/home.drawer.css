@@ -175,7 +175,10 @@
   margin: 0;
   padding: var(--space-3) var(--space-8);
   border-top: 1px solid var(--borderSubtle);
-  text-align: end;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 @media (max-width: 720px) {

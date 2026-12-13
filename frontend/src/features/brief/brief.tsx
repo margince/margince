@@ -36,6 +36,10 @@ import "./brief.css";
 
 export function BriefScreen() {
   const me = useMe();
+  // The row Home or the queue drawer opened, shown above whichever opened it.
+  const [item, setItem] = useState<WorklistItem | null>(null);
+  // Finishing a task also changes the advice on its deal and contact.
+  const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const [params, setParams] = useUrlParams();
   const address = shownAddress(addressFrom(params), me.data?.team_week);
   const review = useWeeklyReview(address.week, address.view === "weekly");
@@ -53,7 +57,12 @@ export function BriefScreen() {
       <LinkedApprovalDrawer />
       <div className="brief-frame arrive-stack">
         {morning ? (
-          <HomeMorning dials={dials} firstName={firstName} />
+          <HomeMorning
+            dials={dials}
+            firstName={firstName}
+            update={update}
+            onOpenItem={setItem}
+          />
         ) : (
           <>
             <BriefGlance
@@ -69,7 +78,14 @@ export function BriefScreen() {
           </>
         )}
       </div>
-      <BriefQueue />
+      <BriefQueue onOpenItem={setItem} />
+      {item && (
+        <FocusDetails
+          item={item}
+          update={update}
+          onClose={() => setItem(null)}
+        />
+      )}
     </div>
   );
 }
@@ -104,13 +120,17 @@ function DoneBlock() {
 function HomeMorning({
   dials,
   firstName,
-}: Readonly<{ dials: ReactNode; firstName: string | null }>) {
-  const [item, setItem] = useState<WorklistItem | null>(null);
+  update,
+  onOpenItem,
+}: Readonly<{
+  dials: ReactNode;
+  firstName: string | null;
+  update: ReturnType<typeof useTaskUpdate>;
+  onOpenItem: (item: WorklistItem) => void;
+}>) {
   const [taskId, setTaskId] = useState<string | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [params] = useUrlParams();
-  // Finishing a task also changes the advice on its deal and contact.
-  const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const canUpdateTask = useCanWrite("activity", "update");
   // A task named by the address, as a reminder notification opens it.
   const linkedTask = params.get(TASK_PARAM);
@@ -130,27 +150,19 @@ function HomeMorning({
         dials={dials}
         firstName={firstName}
         doneForYou={<DoneBlock />}
-        onOpenItem={setItem}
+        onOpenItem={onOpenItem}
         onOpenTask={setTaskId}
         onOpenMeeting={setMeetingId}
       />
       {openTask && (
         <TaskDetailModal
           activityId={openTask}
-          item={item?.id === openTask ? item : undefined}
           readOnly={!canUpdateTask}
           update={update}
           onClose={() => {
             setTaskId(null);
             if (linkedTask) replaceDial(TASK_PARAM, undefined);
           }}
-        />
-      )}
-      {item && (
-        <FocusDetails
-          item={item}
-          update={update}
-          onClose={() => setItem(null)}
         />
       )}
       {meetingId && (

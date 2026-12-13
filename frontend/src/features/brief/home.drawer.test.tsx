@@ -15,6 +15,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { hideHomeRows } from "../../lib/homerows";
+import { readingsDay } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { BriefScreen } from "./brief";
@@ -210,6 +211,7 @@ it("shows the System tab only when there are system issues, and Decisions as a c
         {
           ...taskRow("a1", "A decision"),
           source: "approval",
+          category: "decisions",
           actions: ["decide", "open"],
         },
       ],
@@ -249,4 +251,180 @@ it("drops a piece of other work from the queue and the count when it is put down
   await waitFor(() => expect(titles(queue)).toHaveLength(2));
   expect(within(queue).queryByText("Send the quote")).toBeNull();
   expect(screen.getByRole("button", { name: "Work through 2" })).toBeTruthy();
+});
+
+const decision = (id: string, source: string, title: string) =>
+  ({
+    ...taskRow(id, title),
+    source,
+    category: "decisions",
+    actions: ["open"],
+  }) as ReturnType<typeof taskRow>;
+
+it("files every decision source under Decisions and opens each one's own detail", async () => {
+  answer(
+    homeDeals(
+      [],
+      [
+        task("t1", "A task"),
+        decision("m1", "dedupe_candidate", "Two entries look alike"),
+        decision("q1", "domain_question", "Which domain is yours"),
+      ],
+    ),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(3);
+  expect(
+    screen.getByRole("button", { name: /^Decisions\s*,\s*2$/ }),
+  ).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*2$/ }));
+  await waitFor(() =>
+    expect(titles(queue)).toEqual(["Two entries look alike", "Which domain is yours"]),
+  );
+  for (const title of ["Two entries look alike", "Which domain is yours"]) {
+    await user.click(within(queue).getByText(title));
+    const panel = document.querySelector(".home-focus") as HTMLElement;
+    await user.click(
+      within(panel).getByRole("button", { name: new RegExp(`Open: ${title}`) }),
+    );
+    await waitFor(() =>
+      expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
+  }
+});
+
+it("offers the row's own verbs in the panel and puts a row down through the shared write", async () => {
+  let snoozed = false;
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals(
+          [],
+          [
+            ...(snoozed
+              ? []
+              : [
+                  {
+                    ...task("t1", "Send the quote"),
+                    dispositions: ["handled", "snooze", "not_mine"] as (
+                      | "handled"
+                      | "snooze"
+                      | "not_mine"
+                    )[],
+                  },
+                ]),
+            task("t2", "Book the room"),
+          ],
+        ),
+      ),
+    "PUT /activities/t1/disposition": () => {
+      snoozed = true;
+      return jsonResponse({});
+    },
+  });
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  const panel = () => document.querySelector(".home-focus") as HTMLElement;
+  expect(
+    within(panel()).getByRole("button", { name: /Snooze: Send the quote/ }),
+  ).toBeTruthy();
+  expect(
+    within(panel()).getByRole("button", { name: /Dismiss: Send the quote/ }),
+  ).toBeTruthy();
+  await user.click(
+    within(panel()).getByRole("button", { name: /Snooze: Send the quote/ }),
+  );
+  await waitFor(() =>
+    expect(
+      calls.some((c) => c.method === "PUT" && c.path.includes("/disposition")),
+    ).toBe(true),
+  );
+  await waitFor(() => expect(titles(queue)).toEqual(["Book the room"]));
+});
+
+it("leads a row whose verbs the panel lacks to the detail where they are, never to nothing", async () => {
+  answer(
+    homeDeals(
+      [],
+      [{ ...task("r1", "Reply to Anna"), source: "customer_waiting" }],
+    ),
+  );
+  render(<BriefScreen />);
+  const { user } = await openDrawer(1);
+  const panel = document.querySelector(".home-focus") as HTMLElement;
+  await user.click(
+    within(panel).getByRole("button", { name: /Open: Reply to Anna/ }),
+  );
+  await waitFor(() =>
+    expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
+  );
+});
+
+it("opens the full Worklist screen for a filter the drawer has no tab for", async () => {
+  stubApi({
+    "GET /home/deals": () => jsonResponse(homeDeals()),
+    "GET /worklist": () => jsonResponse(readingsDay({}, [])),
+  });
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1&filter=customer_waiting";
+  await screen.findByRole("dialog", { name: en["brief.queue.title"] });
+  expect(document.querySelector(".home-drawer")).toBeNull();
+  await waitFor(() =>
+    expect(document.querySelector(".brief-queue-body")).not.toBeNull(),
+  );
+});
+
+it("reaches the full Worklist, and its optional reconnections, from the drawer's foot", async () => {
+  stubApi({
+    "GET /home/deals": () => jsonResponse(homeDeals([dealRow("a", "act_now")])),
+    "GET /worklist": () => jsonResponse(readingsDay({}, [])),
+  });
+  render(<BriefScreen />);
+  const { user } = await openDrawer(1);
+  await user.click(
+    screen.getByRole("button", { name: en["home.drawer.fullWorklist"] }),
+  );
+  expect(window.location.hash).toContain("queue_scope=mine");
+  await waitFor(() =>
+    expect(document.querySelector(".home-drawer")).toBeNull(),
+  );
+});
+
+it("leaves the arrow keys to a dialog opened above the drawer", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { user } = await openDrawer(2);
+  const heading = () =>
+    within(document.querySelector(".home-focus") as HTMLElement)
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  expect(heading()).toContain("Deal a");
+  const nested = document.createElement("div");
+  nested.setAttribute("role", "dialog");
+  const button = document.createElement("button");
+  nested.appendChild(button);
+  document.body.appendChild(nested);
+  button.focus();
+  await user.keyboard("{ArrowDown}");
+  expect(heading()).toContain("Deal a");
+  nested.remove();
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(heading()).toContain("Deal b"));
+});
+
+it("shows the empty state in the queue step on a phone", async () => {
+  answer(homeDeals());
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  await screen.findByText(en["home.drawer.allClear"]);
+  expect(
+    document.querySelector(".home-drawer")?.getAttribute("data-step"),
+  ).toBe("detail");
 });
