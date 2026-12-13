@@ -132,8 +132,8 @@ function refusalSentence(
 
 // What undoing an entry of each of these verbs does to the record, said before
 // the press lands. The verbs are the audit trail's own. An archive is
-// confirmed without a sentence: the dialog's title and its change list say it,
-// and the plural wording that fills any other entry would read wrongly there.
+// confirmed without a sentence. The plural field wording that fills any other
+// entry would read wrongly there.
 const INVERSE_CONFIRM: Readonly<Record<string, MessageKey | null>> = {
   create: "history.undo.confirmCreateBody",
   archive: null,

@@ -293,10 +293,9 @@ describe("PageTitle", () => {
   // the page's one h1. This yields whole — no heading, no subtitle, no element
   // at all — or the document would offer two page titles for the same record.
   //
-  // No record screen carries a subtitle key today (the map names only
-  // `scheduled`, which has no record segment), so what the subtitle half
-  // pins is the structure. Give a record screen a subtitle and this is the case that
-  // says where it may not appear.
+  // No record screen carries a subtitle key today, so the subtitle half
+  // pins the structure. Give a record screen one and this case says where
+  // it may not appear.
   it("renders nothing at all on a record route", () => {
     const client = newClient();
     client.setQueryData(["contact", "ref", "p-anna"], "Anna Weber");
