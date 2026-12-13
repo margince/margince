@@ -277,6 +277,7 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		// Cached cards keep queue reads from starting model work.
 		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).
 		WithDealStandings(attentionDealStandings{cards: cards}).
+		WithHomeDeals(newHomeDealSource(pool, now)).
 		WithBaseMoney(AttentionBaseMoney{Pool: pool}).
 		WithWeeklyPlans(attentionWeeklyPlan{store: WeeklyPlanStore(pool), pool: pool}).WithNamedTeams(newTeammatesSeam(pool)).WithTeammates(newTeammatesSeam(pool)).WithFormerTeammates(newTeammatesSeam(pool)).
 		WithOverdueLoad(attentionOverdue{store: activities.NewStore(db)})

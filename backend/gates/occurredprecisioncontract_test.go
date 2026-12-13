@@ -52,6 +52,9 @@ const storedClock = "stored clock without a precision column, issue #8910"
 // place, each with the reason. Keyed "<spec> <schema path>.<property>" as the
 // census prints it.
 var precisionlessTimes = gatekit.Waive(map[string]string{
+	"api/crm.yaml HomeDeals.brief_generated_at":                           "when the reader's newest brief run was generated, a server instant and not an activity time",
+	"api/crm.yaml HomeSectionState.last_good_check_at":                    "when a failed source last answered a check, a server instant and not an activity time",
+	"api/crm.yaml HomeDealSentence.made_at":                               "when the stored standing was made, a server instant and not an activity time",
 	"api/crm.yaml EmailDelivery.sent_by_hand_at":                          "the provider-attested sent email instant; capture refuses DateOnly records before matching, so a day anchor never reaches this value",
 	"api/crm.yaml ChannelEndedSync.last_posted_at":                        "when the provider accepted the last outgoing card, a delivery instant rather than the source activity time",
 	"api/crm.yaml ActivityBusinessReply.window_closes_at":                 "the network's reply deadline, a day after the customer's last chat message, which a chat network dates to the second",

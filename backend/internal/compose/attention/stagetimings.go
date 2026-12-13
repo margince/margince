@@ -29,8 +29,10 @@ var stageBounds = []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 0.7
 const (
 	ReadWorklist = "worklist"
 	// ReadWorklistDone is the day a Done check assembles to find its rows.
-	ReadWorklistDone   = "worklist_done"
-	ReadAttention      = "attention"
+	ReadWorklistDone = "worklist_done"
+	ReadAttention    = "attention"
+	// ReadHomeDeals is the first-paint read of Home. It takes no read slot.
+	ReadHomeDeals      = "home_deals"
 	ReadTeamExceptions = "team_exceptions"
 	// ReadUnmetered is a stage timed outside every composed read.
 	ReadUnmetered = "unmetered"

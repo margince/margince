@@ -2590,6 +2590,7 @@ export const en = {
   "systemJob.task_due_date": "Due date question",
   "systemJob.employer_change": "Employer change question",
   "systemJob.deal_scout": "Deal Scout",
+  "systemJob.deal_standing": "Deal standing",
   "systemJob.overnight": "Overnight pass",
   "systemJob.project_health": "Project health check",
   "systemJob.tag_scout": "Tag suggestions",
@@ -9705,6 +9706,8 @@ export const en = {
     "Created because a new lead arrived for this contact. No lead was made; the task says what arrived and where from.",
   "tasks.origin.first_meeting_prep":
     "Created because a guest booked a first meeting on a booking page: Margince has no earlier meeting with them on record that still stands. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
+  "tasks.origin.holder_review":
+    "Created because a mail filed on a deal is held in your mailbox and the deal owner cannot open it. Share it with the deal, or say it is not about the deal.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":
@@ -12269,6 +12272,10 @@ export const en = {
   "jobs.kind.risk_verdict_sweep": "Deal risk check",
   "jobs.kind.signal_scan": "Signal scan",
   "jobs.kind.site_deep_read": "Company website read",
+  "jobs.kind.deal_standing_recompute": "Deal standing recompute",
+  "jobs.kind.deal_standing_sweep": "Deal standing daily check",
+  "jobs.kind.deal_standing_due_sweep": "Deal standing clock check",
+  "jobs.kind.deal_standing_backfill": "Deal standing backfill",
   "jobs.kind.standing_line_check": "How it stands check",
   "jobs.kind.stored_object_reap": "File storage cleanup",
   "jobs.kind.suppression_journal_export": "Erasure journal export",

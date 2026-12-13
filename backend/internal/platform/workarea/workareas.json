@@ -1390,6 +1390,7 @@
     "getHandoffAssignee": "leads",
     "getHiddenBacklog": "worklist",
     "getHiddenBacklogRows": "worklist",
+    "getHomeDeals": "worklist",
     "getImportFormat": "imports",
     "getImportRun": "imports",
     "getImportRunReport": "imports",

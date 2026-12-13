@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package dealstatus
+
+// The clock boundary of a stored standing.
+
+import (
+	"time"
+
+	"github.com/margince/margince/backend/internal/modules/activities"
+)
+
+// boundaryOf is the earliest later instant at which a clock rule changes this standing, or nil.
+// StateAt shows the state of the stored times.
+// The move, the pending item and the suggested time were chosen at f.now.
+// So each of these instants asks for a new recompute:
+//   - a booked meeting starts, or its day ends, and so is no longer next;
+//   - a meeting comes within meetingHorizon and so starts to count;
+//   - a counted request ages past the waiting horizon;
+//   - a suggested time passes, and the next working moment takes its place;
+//   - the day an item is due begins, and a later item turns Act now.
+func boundaryOf(f facts, x standingExtras, standing Standing, doc Stored, horizonDays int) *time.Time {
+	var next *time.Time
+	consider := func(at time.Time) {
+		if at.After(f.now) && (next == nil || at.Before(*next)) {
+			next = &at
+		}
+	}
+	if m := f.nextMeeting; m != nil {
+		if m.Precision == activities.PrecisionDay {
+			consider(dayEnd(meetingDay(*m, f.loc), f.loc))
+		} else {
+			consider(m.StartsAt)
+		}
+		consider(m.StartsAt.Add(-meetingHorizon))
+	}
+	if standing.State == StateSuggested && standing.DueAt != nil {
+		consider(*standing.DueAt)
+	}
+	for _, request := range x.requests {
+		consider(request.OccurredAt.AddDate(0, 0, horizonDays))
+	}
+	if standing.State == StateScheduled && standing.DueAt != nil {
+		consider(dayStart(*standing.DueAt, f.loc))
+	}
+	if doc.Pending != nil && doc.Pending.DueAt != nil {
+		consider(dayStart(*doc.Pending.DueAt, f.loc))
+	}
+	return utc(next)
+}
+
+// dayStart is the first instant of the day t falls on in loc.
+func dayStart(t time.Time, loc *time.Location) time.Time {
+	return dayEnd(t, loc).AddDate(0, 0, -1)
+}

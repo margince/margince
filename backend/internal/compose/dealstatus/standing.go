@@ -97,6 +97,9 @@ type Standing struct {
 	MoreRequests int
 	// MoreRequestsAtLeast says a read was cut at its cap, so MoreRequests is a floor.
 	MoreRequestsAtLeast bool
+	// RequestIDs are the open requests counted, the cited one included. A reader
+	// who may open only some of them counts only those.
+	RequestIDs []ids.UUID
 	// Readiness lists the separate pieces of readiness evidence, newest first,
 	// one per message. The detail of an Act now row shows them too.
 	Readiness []signals.Readiness
@@ -151,8 +154,9 @@ func standingOf(f facts, x standingExtras) Standing {
 	out := Standing{DealID: ids.UUID(f.deal.Id), State: StateWaiting, Owner: OwnerBuyer, Source: Source{Kind: SourceNone}}
 	pieces := distinctReadiness(x.readiness)
 	out.Readiness = pieces
-	obligations, openRequests := obligationsOf(f, x)
-	obligations, openRequests = mergeSameRequest(obligations, openRequests, x)
+	obligations, requestIDs := obligationsOf(f, x)
+	obligations, openRequests := mergeSameRequest(obligations, len(requestIDs), x)
+	out.RequestIDs = withoutFolded(requestIDs, obligations)
 	out.MoreRequestsAtLeast = x.cut
 	today, later, undated := byDueDay(obligations, dayEnd(f.now, f.loc))
 	sortObligations(today)
@@ -230,8 +234,8 @@ func (s *Standing) waiting(f facts, undated []obligation) {
 	}
 }
 
-// obligationsOf lists what the deal owes or waits on, with the count of open requests.
-func obligationsOf(f facts, x standingExtras) ([]obligation, int) {
+// obligationsOf lists what the deal owes or waits on, with the open requests it counts.
+func obligationsOf(f facts, x standingExtras) ([]obligation, []ids.UUID) {
 	var out []obligation
 	reminders := map[ids.UUID]activities.OpenTask{}
 	for _, task := range x.tasks {
@@ -278,16 +282,28 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, int) {
 		due := dayEnd(f.now, f.loc).Add(-time.Second)
 		out = append(out, obligation{kind: SourceFollowUp, id: met.ActivityID, due: &due, owner: OwnerSeller, at: &at})
 	}
-	if f.nextMeeting != nil {
-		start := f.nextMeeting.StartsAt
-		hasTime := f.nextMeeting.Precision != activities.PrecisionDay
-		if !hasTime {
-			end := dayEnd(meetingDay(*f.nextMeeting, f.loc), f.loc).Add(-time.Second)
-			start = end
-		}
-		out = append(out, obligation{kind: SourceMeeting, id: f.nextMeeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller})
+	if meeting, ok := meetingOwed(f); ok {
+		out = append(out, meeting)
 	}
-	return out, len(counted)
+	requestIDs := make([]ids.UUID, 0, len(counted))
+	for id := range counted {
+		requestIDs = append(requestIDs, id)
+	}
+	slices.SortFunc(requestIDs, func(a, b ids.UUID) int { return slices.Compare(a[:], b[:]) })
+	return out, requestIDs
+}
+
+// meetingOwed is the booked next meeting; a day-precise one is due at its day's end.
+func meetingOwed(f facts) (obligation, bool) {
+	if f.nextMeeting == nil {
+		return obligation{}, false
+	}
+	start := f.nextMeeting.StartsAt
+	hasTime := f.nextMeeting.Precision != activities.PrecisionDay
+	if !hasTime {
+		start = dayEnd(meetingDay(*f.nextMeeting, f.loc), f.loc).Add(-time.Second)
+	}
+	return obligation{kind: SourceMeeting, id: f.nextMeeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller}, true
 }
 
 // dayEnd is the first instant after the day t falls on in loc.

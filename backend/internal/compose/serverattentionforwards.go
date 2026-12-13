@@ -36,6 +36,11 @@ func (s Server) GetWorklist(w http.ResponseWriter, r *http.Request, params crmco
 	s.attentionHandlers.GetWorklist(w, r, params)
 }
 
+// GetHomeDeals forwards Home's first-paint read to the same assembled surface.
+func (s Server) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+	s.attentionHandlers.GetHomeDeals(w, r)
+}
+
 // GetResponseMetrics forwards the reading of how fast the workspace replies.
 func (s Server) GetResponseMetrics(
 	w http.ResponseWriter, r *http.Request, params crmcontracts.GetResponseMetricsParams,

@@ -2763,6 +2763,10 @@ func (stubs) RemoveFxRate(w nethttp.ResponseWriter, r *nethttp.Request, from str
 	httperr.NotImplemented(w, r, "RemoveFxRate")
 }
 
+func (stubs) GetHomeDeals(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "GetHomeDeals")
+}
+
 func (stubs) ListImportRuns(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListImportRunsParams) {
 	httperr.NotImplemented(w, r, "ListImportRuns")
 }

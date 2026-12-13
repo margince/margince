@@ -746,6 +746,7 @@ public.deal.source document
 public.deal.source_author_name exempt imported source attribution retains the original author identity
 public.deal.source_id exempt bounded imported identities keep the existing indexed wire contract
 public.deal.source_system document
+public.deal.standing_state exempt a closed set of five state codes that the standing rules write
 public.deal.status document
 public.deal.win_probability_set_by document
 public.deal.won_without_contract_detail document checked: refused past 500 runes

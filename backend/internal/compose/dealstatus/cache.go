@@ -49,7 +49,7 @@ func (s *Service) cached(ctx context.Context, userID ids.UserID, dealID ids.Deal
 		Fingerprint: row.Fingerprint, GeneratedAt: row.GeneratedAt,
 		GeneratedBy: crmcontracts.WrittenBy(row.GeneratedBy),
 	}
-	if !decodeStored(row.Payload, &out) {
+	if !decodeCard(row.Payload, &out) {
 		return stored{}, false, nil
 	}
 	return out, true, nil
@@ -74,7 +74,7 @@ func (s *Service) save(
 		}, standing)
 }
 
-func decodeStored(payload []byte, into *stored) bool {
+func decodeCard(payload []byte, into *stored) bool {
 	if err := json.Unmarshal(payload, into); err != nil {
 		return false
 	}

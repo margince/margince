@@ -2686,6 +2686,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.task_due_date": "Frage zum Fälligkeitsdatum",
   "systemJob.employer_change": "Frage zum Arbeitgeberwechsel",
   "systemJob.deal_scout": "Deal Scout",
+  "systemJob.deal_standing": "Dealstand",
   "systemJob.overnight": "Nächtlicher Durchlauf",
   "systemJob.project_health": "Projektzustand-Prüfung",
   "systemJob.tag_scout": "Tag-Vorschläge",
@@ -9775,6 +9776,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Erstellt, weil für diesen Kontakt ein neuer Lead eingegangen ist. Es wurde kein Lead erstellt; die Aufgabe nennt, was eingegangen ist und woher.",
   "tasks.origin.first_meeting_prep":
     "Erstellt, weil ein Gast über eine Buchungsseite ein erstes Treffen gebucht hat: In Margince ist kein früheres, noch gültiges Treffen mit ihm erfasst. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, solange sie offen ist, und eine Absage schließt sie.",
+  "tasks.origin.holder_review":
+    "Erstellt, weil eine Mail, die an einem Deal abgelegt ist, in deinem Postfach liegt und die Deal-Verantwortlichen sie nicht öffnen können. Teile sie mit dem Deal oder sage, dass sie nichts mit dem Deal zu tun hat.",
   "tasks.origin.lead_replied":
     "Erstellt, weil dieser Lead geschrieben oder einen Termin gebucht hat. Eine Antwort wandelt niemanden um: Qualifiziere den Lead, wenn er so weit ist.",
   "tasks.origin.assurance":
@@ -12365,6 +12368,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.risk_verdict_sweep": "Prüfung des Deal-Risikos",
   "jobs.kind.signal_scan": "Suche nach Signalen",
   "jobs.kind.site_deep_read": "Analyse der Unternehmenswebsite",
+  "jobs.kind.deal_standing_recompute": "Neuberechnung des Dealstands",
+  "jobs.kind.deal_standing_sweep": "Tägliche Prüfung der Dealstände",
+  "jobs.kind.deal_standing_due_sweep": "Zeitprüfung der Dealstände",
+  "jobs.kind.deal_standing_backfill": "Nachtrag der Dealstände",
   "jobs.kind.standing_line_check": "Prüfung von „Wie es steht“",
   "jobs.kind.stored_object_reap": "Bereinigung des Dateispeichers",
   "jobs.kind.suppression_journal_export": "Export des Löschjournals",

@@ -141,6 +141,7 @@ var taskSourceFamilies = map[string]taskSourcePolicy{
 	},
 	provenance.PrivacyRequestTaskSource: {currency: currentByItsWriter, dated: true, taskType: crmcontracts.TaskTypeDo},
 	provenance.FirstMeetingPrepSource:   {currency: currentUntilItsMeeting, dated: true, taskType: crmcontracts.TaskTypeDo},
+	provenance.HolderReviewTaskSource:   {currency: currentByItsWriter, undated: true, taskType: crmcontracts.TaskTypeReview},
 }
 
 // TaskSourceFamilies lists native task sources for the census gate.

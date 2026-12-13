@@ -220,6 +220,12 @@ func (s *Service) SaveMyWorkingHours(ctx context.Context, in WorkingHours) (Work
 				workingHoursImage(before), workingHoursImage(normalized)); err != nil {
 				return err
 			}
+			// The stored deal standings of this member's deals read the window.
+			if s.workingHoursChanged != nil {
+				if err := s.workingHoursChanged(ctx, tx, human); err != nil {
+					return err
+				}
+			}
 		}
 		if in.Timezone == "" {
 			return nil

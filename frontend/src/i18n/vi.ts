@@ -2612,6 +2612,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.task_due_date": "Câu hỏi về hạn",
   "systemJob.employer_change": "Câu hỏi về đổi nơi làm việc",
   "systemJob.deal_scout": "Trinh sát deal",
+  "systemJob.deal_standing": "Tình trạng deal",
   "systemJob.overnight": "Lượt chạy qua đêm",
   "systemJob.project_health": "Kiểm tra tình trạng dự án",
   "systemJob.tag_scout": "Gợi ý thẻ",
@@ -9498,6 +9499,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Việc này được tạo vì có một lead mới cho liên hệ này. Không lead nào được tạo; việc này ghi những gì đã đến và từ đâu.",
   "tasks.origin.first_meeting_prep":
     "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên qua một trang đặt lịch: Margince chưa ghi nhận cuộc họp nào trước đó với họ mà vẫn còn hiệu lực. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này khi việc còn mở, và hủy cuộc họp sẽ đóng việc này.",
+  "tasks.origin.holder_review":
+    "Việc này được tạo vì một thư gắn với deal nằm trong hộp thư của bạn và chủ deal không mở được thư đó. Hãy chia sẻ thư với deal, hoặc cho biết thư không liên quan đến deal.",
   "tasks.origin.lead_replied":
     "Việc này được tạo vì lead này đã gửi thư hoặc đặt lịch hẹn. Một câu trả lời không tự chuyển đổi ai: hãy xác nhận lead đủ điều kiện khi họ sẵn sàng.",
   "tasks.origin.assurance":
@@ -12004,6 +12007,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.risk_verdict_sweep": "Kiểm tra rủi ro deal",
   "jobs.kind.signal_scan": "Quét tín hiệu",
   "jobs.kind.site_deep_read": "Đọc trang web công ty",
+  "jobs.kind.deal_standing_recompute": "Tính lại tình trạng deal",
+  "jobs.kind.deal_standing_sweep": "Kiểm tra tình trạng deal hằng ngày",
+  "jobs.kind.deal_standing_due_sweep":
+    "Kiểm tra mốc thời gian của tình trạng deal",
+  "jobs.kind.deal_standing_backfill": "Bổ sung tình trạng deal",
   "jobs.kind.standing_line_check": "Kiểm tra tình hình",
   "jobs.kind.stored_object_reap": "Dọn dẹp kho tệp",
   "jobs.kind.suppression_journal_export": "Xuất sổ ghi xóa dữ liệu",
