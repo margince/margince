@@ -12,9 +12,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/calloutcome"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/calloutcome"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -147,28 +147,46 @@ func (r *outcomeRun) admit(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	owner := r.itemOwner()
-	isOwner := owner != nil && *owner == r.user
+	isOwner := r.isItemOwner()
 	if !isOwner && !assignedTo(open, r.user) {
 		return apperrors.ErrPermissionDenied
 	}
-	current, err := r.currentTask(ctx, open)
+	current, found, err := r.currentTask(ctx, open)
 	if err != nil {
 		return err
 	}
-	switch {
-	case r.in.taskID != nil && (current == nil || *current != *r.in.taskID):
-		return httperr.Validation("task_id", "not_current_task", "this is not the task Home shows for this row")
-	case r.in.taskID == nil && current == nil && len(open) > 0:
-		return httperr.Validation("task_id", "task_required", "choose the task this call answers")
+	if err := r.checkNamedTask(current, found, len(open)); err != nil {
+		return err
 	}
 	if err := r.admitContact(ctx); err != nil {
 		return err
 	}
-	if current == nil {
+	if !found {
 		return nil
 	}
-	task, err := r.o.activities.GetActivity(ctx, ids.From[ids.ActivityKind](*current), storekit.LiveOnly)
+	return r.loadTask(ctx, current, isOwner)
+}
+
+func (r *outcomeRun) isItemOwner() bool {
+	owner := r.itemOwner()
+	return owner != nil && *owner == r.user
+}
+
+// checkNamedTask refuses a task the screen names that is not the current one,
+// and a missing task name when open tasks exist but none is current.
+func (r *outcomeRun) checkNamedTask(current ids.UUID, found bool, openCount int) error {
+	switch {
+	case r.in.taskID != nil && (!found || current != *r.in.taskID):
+		return httperr.Validation("task_id", "not_current_task", "this is not the task Home shows for this row")
+	case r.in.taskID == nil && !found && openCount > 0:
+		return httperr.Validation("task_id", "task_required", "choose the task this call answers")
+	}
+	return nil
+}
+
+// loadTask reads the current task and checks that the user may record on it.
+func (r *outcomeRun) loadTask(ctx context.Context, current ids.UUID, isOwner bool) error {
+	task, err := r.o.activities.GetActivity(ctx, ids.From[ids.ActivityKind](current), storekit.LiveOnly)
 	if err != nil {
 		return err
 	}
@@ -196,45 +214,42 @@ func assignedTo(tasks []activities.OpenTask, user ids.UUID) bool {
 // its stored standing, which it first brings up to date when that standing does
 // not agree with the open tasks. A lead has no standing, so its soonest open
 // task is its current one.
-func (r *outcomeRun) currentTask(ctx context.Context, open []activities.OpenTask) (*ids.UUID, error) {
+func (r *outcomeRun) currentTask(ctx context.Context, open []activities.OpenTask) (ids.UUID, bool, error) {
 	if r.deal == nil {
 		if len(open) == 0 {
-			return nil, nil
+			return ids.UUID{}, false, nil
 		}
-		return new(open[0].ID), nil
+		return open[0].ID, true, nil
 	}
 	deal := ids.UUID(r.deal.Id)
-	current, err := r.o.currentTask(ctx, r.user, deal)
+	current, found, err := r.o.currentTask(ctx, r.user, deal)
 	if err != nil {
-		return nil, err
+		return ids.UUID{}, false, err
 	}
-	if agreesWith(current, open, r.in.taskID) {
-		return current, nil
+	if found && agreesWith(current, open, r.in.taskID) {
+		return current, true, nil
 	}
 	if err := r.o.restand(ctx, deal); err != nil {
-		return nil, err
+		return ids.UUID{}, false, err
 	}
-	current, err = r.o.currentTask(ctx, r.user, deal)
-	if err != nil || !isOpen(current, open) {
-		return nil, err
+	current, found, err = r.o.currentTask(ctx, r.user, deal)
+	if err != nil || !found || !isOpen(current, open) {
+		return ids.UUID{}, false, err
 	}
-	return current, nil
+	return current, true, nil
 }
 
 // agreesWith says whether the stored standing's task can be trusted as it stands.
-func agreesWith(current *ids.UUID, open []activities.OpenTask, named *ids.UUID) bool {
+func agreesWith(current ids.UUID, open []activities.OpenTask, named *ids.UUID) bool {
 	if !isOpen(current, open) {
 		return false
 	}
-	return named == nil || *named == *current
+	return named == nil || *named == current
 }
 
-func isOpen(task *ids.UUID, open []activities.OpenTask) bool {
-	if task == nil {
-		return false
-	}
+func isOpen(task ids.UUID, open []activities.OpenTask) bool {
 	for _, o := range open {
-		if o.ID == *task {
+		if o.ID == task {
 			return true
 		}
 	}

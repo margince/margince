@@ -271,31 +271,31 @@ func (h homeDealSource) colleagueTouches(
 
 // CurrentTaskTx is the task Home's row of the deal cites now. That is the task
 // the stored standing shows at this moment. Failing that, it is the dated task
-// a Suggested or Review state holds back. It answers nil when the row cites
+// a Suggested or Review state holds back. It answers false when the row cites
 // no task. It reads
 // the same stored standing, at the same moment and in the same zone, as the row.
-func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*ids.UUID, error) {
+func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (ids.UUID, bool, error) {
 	loc, err := dayrule.Zone(ctx, tx, occurredday.Personal, reader)
 	if err != nil {
-		return nil, err
+		return ids.UUID{}, false, err
 	}
 	stored, err := h.stored.ReadWithTimesAsTx(ctx, tx, []ids.UUID{deal})
 	if err != nil {
-		return nil, err
+		return ids.UUID{}, false, err
 	}
 	read, ok := stored[deal]
 	if !ok {
-		return nil, nil
+		return ids.UUID{}, false, nil
 	}
 	shown := dealstatus.StateAt(h.now().UTC(), loc, read.Stored)
 	if isTaskSource(shown.Source) {
-		return new(shown.Source.ActivityID), nil
+		return shown.Source.ActivityID, true, nil
 	}
 	if p := read.Pending; p != nil && p.Source.ActivityID != nil && (shown.State == dealstatus.StateSuggested || shown.State == dealstatus.StateReview) &&
 		(p.Source.Kind == dealstatus.SourceTask || p.Source.Kind == dealstatus.SourceFollowUp) {
-		return new(*p.Source.ActivityID), nil
+		return *p.Source.ActivityID, true, nil
 	}
-	return nil, nil
+	return ids.UUID{}, false, nil
 }
 
 func isTaskSource(s dealstatus.Source) bool {

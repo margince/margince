@@ -10,7 +10,6 @@ package compose
 
 import (
 	"context"
-	"github.com/margince/margince/backend/internal/compose/homeoutcome"
 	"net/http"
 	"time"
 
@@ -19,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/compose/homeoutcome"
 	"github.com/margince/margince/backend/internal/compose/loopfault"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"

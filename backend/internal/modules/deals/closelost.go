@@ -104,9 +104,13 @@ func (s *Store) closeAsLostTx(ctx context.Context, tx pgx.Tx, in CloseLostInput,
 	if err != nil || lost.IsZero() {
 		return false, err
 	}
-	code, err := lostReasonCode(ctx, tx, in)
+	known, err := lostReasonCode(ctx, tx, in)
 	if err != nil {
 		return false, err
+	}
+	var code *string
+	if known != "" {
+		code = &known
 	}
 	reason := in.Reason
 	evidence := map[string]any{
@@ -190,17 +194,16 @@ func lostStageOf(ctx context.Context, tx pgx.Tx, deal ids.DealID) (ids.StageID, 
 
 // lostReasonCode is the catalog key to record with the close. A key an admin
 // retired is left out, and the note alone says why.
-func lostReasonCode(ctx context.Context, tx pgx.Tx, in CloseLostInput) (*string, error) {
+func lostReasonCode(ctx context.Context, tx pgx.Tx, in CloseLostInput) (string, error) {
 	var active bool
 	err := tx.QueryRow(ctx, `SELECT active FROM deal_loss_reason WHERE key = $1`, in.ReasonCode).Scan(&active)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
-		return nil, nil
+		return "", nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("deals: reading the loss reason: %w", err)
+		return "", fmt.Errorf("deals: reading the loss reason: %w", err)
 	}
-	code := in.ReasonCode
-	return &code, nil
+	return in.ReasonCode, nil
 }
 
 // recordStageCorrection writes the correction row for a stage move Margince

@@ -20,9 +20,9 @@ func berlin(t *testing.T) *time.Location {
 	return loc
 }
 
-func weekdays(t *testing.T, startMinute, endMinute int) Hours {
+func weekdays(t *testing.T, startMinute int) Hours {
 	t.Helper()
-	return Hours{StartMinute: startMinute, EndMinute: endMinute, Days: []int{1, 2, 3, 4, 5}, Loc: berlin(t)}
+	return Hours{StartMinute: startMinute, EndMinute: 17 * 60, Days: []int{1, 2, 3, 4, 5}, Loc: berlin(t)}
 }
 
 func at(t *testing.T, value string) time.Time {
@@ -36,7 +36,7 @@ func at(t *testing.T, value string) time.Time {
 
 func TestNextAttemptInsideTheBuyersWindowFallsTwentyMinutesBeforeItEnds(t *testing.T) {
 	t.Parallel()
-	hours := weekdays(t, 9*60, 17*60)
+	hours := weekdays(t, 9*60)
 	now := at(t, "2026-12-09 10:12")
 	end := at(t, "2026-12-09 11:00")
 	got, err := NextAttempt(now, 1, hours, &end)
@@ -50,7 +50,7 @@ func TestNextAttemptInsideTheBuyersWindowFallsTwentyMinutesBeforeItEnds(t *testi
 
 func TestNextAttemptSaysTheWindowCannotBeMetWhenTheFloorCutsIt(t *testing.T) {
 	t.Parallel()
-	hours := weekdays(t, 9*60, 17*60)
+	hours := weekdays(t, 9*60)
 	end := at(t, "2026-12-09 11:00")
 	// The inside time is 10:40. It needs 15 minutes from now, so 10:25 is the last minute that fits.
 	for _, tc := range []struct {
@@ -77,7 +77,7 @@ func TestNextAttemptSaysTheWindowCannotBeMetWhenTheFloorCutsIt(t *testing.T) {
 
 func TestNextAttemptOnAFridayAfternoonCountsOnlyWorkingHours(t *testing.T) {
 	t.Parallel()
-	hours := weekdays(t, 8*60, 17*60)
+	hours := weekdays(t, 8*60)
 	got, err := NextAttempt(at(t, "2026-12-11 16:00"), 1, hours, nil)
 	if err != nil {
 		t.Fatalf("next attempt: %v", err)
@@ -90,7 +90,7 @@ func TestNextAttemptOnAFridayAfternoonCountsOnlyWorkingHours(t *testing.T) {
 
 func TestNextAttemptCountsFourWorkingHoursOnTheSameDay(t *testing.T) {
 	t.Parallel()
-	hours := weekdays(t, 9*60, 17*60)
+	hours := weekdays(t, 9*60)
 	got, err := NextAttempt(at(t, "2026-12-09 09:30"), 1, hours, nil)
 	if err != nil {
 		t.Fatalf("next attempt: %v", err)
@@ -102,7 +102,7 @@ func TestNextAttemptCountsFourWorkingHoursOnTheSameDay(t *testing.T) {
 
 func TestNextAttemptBeforeWorkStartsCountsFromTheStartOfWork(t *testing.T) {
 	t.Parallel()
-	hours := weekdays(t, 9*60, 17*60)
+	hours := weekdays(t, 9*60)
 	got, err := NextAttempt(at(t, "2026-12-12 07:00"), 1, hours, nil)
 	if err != nil {
 		t.Fatalf("next attempt: %v", err)
@@ -115,7 +115,7 @@ func TestNextAttemptBeforeWorkStartsCountsFromTheStartOfWork(t *testing.T) {
 
 func TestNextAttemptAfterTheSecondFallsOnTheNextWorkingDay(t *testing.T) {
 	t.Parallel()
-	hours := weekdays(t, 9*60, 17*60)
+	hours := weekdays(t, 9*60)
 	got, err := NextAttempt(at(t, "2026-12-11 15:00"), 2, hours, nil)
 	if err != nil {
 		t.Fatalf("next attempt: %v", err)
@@ -130,7 +130,7 @@ func TestNextAttemptAfterTheSecondFallsOnTheNextWorkingDay(t *testing.T) {
 
 func TestNextAttemptProposesTheEmailFromTheThirdUnreachedAttempt(t *testing.T) {
 	t.Parallel()
-	hours := weekdays(t, 9*60, 17*60)
+	hours := weekdays(t, 9*60)
 	for unreached, want := range map[int]bool{1: false, 2: false, 3: true, 4: true} {
 		got, err := NextAttempt(at(t, "2026-12-09 10:00"), unreached, hours, nil)
 		if err != nil {
@@ -144,7 +144,7 @@ func TestNextAttemptProposesTheEmailFromTheThirdUnreachedAttempt(t *testing.T) {
 
 func TestNextAttemptKeepsTheOrdinaryTimeWhenItFallsInsideTheWindow(t *testing.T) {
 	t.Parallel()
-	hours := weekdays(t, 9*60, 17*60)
+	hours := weekdays(t, 9*60)
 	now := at(t, "2026-12-09 09:30")
 	end := at(t, "2026-12-09 18:00")
 	got, err := NextAttempt(now, 1, hours, &end)

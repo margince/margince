@@ -45,8 +45,8 @@ const (
 // deal that is not on Home.
 type RowReader interface {
 	RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error)
-	// CurrentTaskTx is the task that row cites now, or nil.
-	CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*ids.UUID, error)
+	// CurrentTaskTx is the task that row cites now. It answers false when the row cites none.
+	CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (ids.UUID, bool, error)
 }
 
 // Deps is what the outcome write is built from. The stores are the modules'
@@ -201,14 +201,15 @@ func (o Service) rowOfDeal(ctx context.Context, reader, deal ids.UUID) (*crmcont
 }
 
 // currentTask is the task Home's row of the deal cites now, read in the open transaction.
-func (o Service) currentTask(ctx context.Context, reader, deal ids.UUID) (*ids.UUID, error) {
-	var task *ids.UUID
+func (o Service) currentTask(ctx context.Context, reader, deal ids.UUID) (ids.UUID, bool, error) {
+	var task ids.UUID
+	var found bool
 	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
 		var err error
-		task, err = o.rows.CurrentTaskTx(ctx, tx, reader, deal)
+		task, found, err = o.rows.CurrentTaskTx(ctx, tx, reader, deal)
 		return err
 	})
-	return task, err
+	return task, found, err
 }
 
 // countUnreached counts the calls that ended without the buyer and name the task as their source.

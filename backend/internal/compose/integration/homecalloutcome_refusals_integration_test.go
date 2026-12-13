@@ -69,7 +69,7 @@ func TestAWrongContactOfAnotherCompanyOrOfNoCompanyIsRefused(t *testing.T) {
 func TestAnUndoOfAnotherSellersCallDoesNothing(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	out := a.mustOutcome(a.onDeal("no_answer", nil))
 	colleague, _ := a.colleague()
 	if status, _ := a.undoAs(colleague, out.Receipt.CallId.String()); status != http.StatusNotFound {
@@ -86,10 +86,10 @@ func TestAnUndoOfAnotherSellersCallDoesNothing(t *testing.T) {
 func TestAConsumedReceiptUnderANewKeyDoesNothingToALaterOutcome(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	first := a.mustOutcome(a.onDeal("no_answer", nil))
 	a.undo(first.Receipt)
-	a.clock.set(utc(2027, time.January, 6, 9, 30))
+	a.clock.set(utc(6, 9, 30))
 	second := a.mustOutcome(a.onDeal("no_answer", nil))
 
 	status, again := a.undoAs(a.e, first.Receipt.CallId.String())
@@ -107,9 +107,9 @@ func TestAConsumedReceiptUnderANewKeyDoesNothingToALaterOutcome(t *testing.T) {
 func TestAnUndoWithTheSameKeyAndAnotherCallIsRefused(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	first := a.mustOutcome(a.onDeal("no_answer", nil))
-	a.clock.set(utc(2027, time.January, 6, 13, 30))
+	a.clock.set(utc(6, 13, 30))
 	second := a.mustOutcome(a.onDeal("no_answer", nil))
 	if status, _ := a.undoKeyed(a.e, second.Receipt.CallId.String(), "one-key"); status != http.StatusOK {
 		t.Fatalf("the first undo answered %d, want 200", status)
@@ -141,7 +141,7 @@ func TestAnUndoAfterALaterClosureLeavesThatClosureAlone(t *testing.T) {
 func TestAnUndoAfterAChangedAssigneeLeavesTheTaskAlone(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	out := a.mustOutcome(a.onDeal("no_answer", nil))
 	_, colleague := a.colleague()
 	if status := a.e.Call(t, "PATCH", "/v1/activities/"+a.task, AnyMap{"assignee_id": colleague}, nil, nil); status != http.StatusOK {
@@ -178,15 +178,15 @@ func TestAnOmittedTaskIdWithAnOpenTaskUsesItAndCreatesNoSecond(t *testing.T) {
 func TestATimedCallTaskLaterTodayStaysScheduledUntilItsInstant(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	out := a.mustOutcome(a.onDeal("no_answer", nil))
-	if !atInstant(out.NextAttemptAt, utc(2027, time.January, 6, 13, 0)) {
+	if !atInstant(out.NextAttemptAt, utc(6, 13, 0)) {
 		t.Fatalf("next attempt %v, want 13:00", out.NextAttemptAt)
 	}
 	if out.Deal == nil || out.Deal.State != crmcontracts.HomeDealRowStateScheduled {
 		t.Fatalf("the row is %+v at 09:00 with the call due at 13:00, want scheduled", out.Deal)
 	}
-	a.clock.set(utc(2027, time.January, 6, 13, 0))
+	a.clock.set(utc(6, 13, 0))
 	later := a.mustOutcome(a.onDeal("not_interested", nil))
 	if later.Deal == nil || later.Deal.State != crmcontracts.HomeDealRowStateActNow {
 		t.Errorf("the row is %+v at 13:00, want act_now", later.Deal)
@@ -212,7 +212,7 @@ func TestAClientCannotWriteTheReservedReceiptKeyOnAnActivity(t *testing.T) {
 func TestAnUndoRefusesAReceiptThatDoesNotMatchItsCall(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	moved := a.mustOutcome(a.onDeal("no_answer", nil))
 	var me crmcontracts.MeResponse
 	a.e.Call(t, "GET", "/v1/me", nil, nil, &me)

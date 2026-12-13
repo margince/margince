@@ -10,7 +10,6 @@ package integration
 import (
 	"context"
 	"testing"
-	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -49,7 +48,7 @@ const (
 func TestAnOutcomeWriteStaysUnderItsStatementCeiling(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	svc := compose.CallOutcomeServiceForTest(a.e.Pool, a.clock.now)
 	run := func() database.StatementCost {
 		ctx, meter := database.WithStatementMeter(a.asSeller())
@@ -64,7 +63,7 @@ func TestAnOutcomeWriteStaysUnderItsStatementCeiling(t *testing.T) {
 		return meter.Cost()
 	}
 	cold := run()
-	a.clock.set(utc(2027, time.January, 6, 13, 30))
+	a.clock.set(utc(6, 13, 30))
 	warm := run()
 	t.Logf("COST cold=%d warm=%d transactions=%d acquires=%d", cold.Statements, warm.Statements, warm.Transactions, warm.Acquires)
 	if cold.Statements > coldOutcomeStatements {

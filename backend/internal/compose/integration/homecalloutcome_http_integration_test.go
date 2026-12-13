@@ -57,8 +57,8 @@ type outcomeApp struct {
 	keys    int
 }
 
-func utc(year int, month time.Month, day, hour, minute int) time.Time {
-	return time.Date(year, month, day, hour, minute, 0, 0, time.UTC)
+func utc(day, hour, minute int) time.Time {
+	return time.Date(2027, time.January, day, hour, minute, 0, 0, time.UTC)
 }
 
 // newOutcomeApp sets the seller's day to 08:00 to 17:00 on weekdays in UTC.
@@ -213,12 +213,12 @@ func atInstant(got *time.Time, want time.Time) bool {
 func TestACallThatReachedNobodyInsideTheBuyersWindowIsRetriedTwentyMinutesBeforeItEnds(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 10, 12))
-	out := a.mustOutcome(a.onDeal("no_answer", AnyMap{"buyer_window_ends_at": utc(2027, time.January, 6, 11, 0).Format(time.RFC3339)}))
-	if !atInstant(out.NextAttemptAt, utc(2027, time.January, 6, 10, 40)) || out.WindowCannotBeMet {
+	a.clock.set(utc(6, 10, 12))
+	out := a.mustOutcome(a.onDeal("no_answer", AnyMap{"buyer_window_ends_at": utc(6, 11, 0).Format(time.RFC3339)}))
+	if !atInstant(out.NextAttemptAt, utc(6, 10, 40)) || out.WindowCannotBeMet {
 		t.Fatalf("next attempt %v (window missed %v), want 10:40", out.NextAttemptAt, out.WindowCannotBeMet)
 	}
-	if due := a.taskNow().DueAt; !atInstant(due, utc(2027, time.January, 6, 10, 40)) {
+	if due := a.taskNow().DueAt; !atInstant(due, utc(6, 10, 40)) {
 		t.Errorf("the task is due %v, want the next attempt 10:40", due)
 	}
 }
@@ -226,12 +226,12 @@ func TestACallThatReachedNobodyInsideTheBuyersWindowIsRetriedTwentyMinutesBefore
 func TestACallThatReachedNobodyTooCloseToTheWindowsEndSaysTheWindowCannotBeMet(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 10, 50))
-	out := a.mustOutcome(a.onDeal("voicemail", AnyMap{"buyer_window_ends_at": utc(2027, time.January, 6, 11, 0).Format(time.RFC3339)}))
+	a.clock.set(utc(6, 10, 50))
+	out := a.mustOutcome(a.onDeal("voicemail", AnyMap{"buyer_window_ends_at": utc(6, 11, 0).Format(time.RFC3339)}))
 	if !out.WindowCannotBeMet {
 		t.Fatal("a window that ends in ten minutes was reported as met")
 	}
-	if out.NextAttemptAt == nil || !out.NextAttemptAt.After(utc(2027, time.January, 6, 11, 0)) {
+	if out.NextAttemptAt == nil || !out.NextAttemptAt.After(utc(6, 11, 0)) {
 		t.Errorf("the next attempt %v is not the ordinary time after the window", out.NextAttemptAt)
 	}
 }
@@ -239,9 +239,9 @@ func TestACallThatReachedNobodyTooCloseToTheWindowsEndSaysTheWindowCannotBeMet(t
 func TestTheSecondAttemptAfterAFridayAfternoonCallFallsOnMondayInWorkingHours(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 8, 16, 0))
+	a.clock.set(utc(8, 16, 0))
 	out := a.mustOutcome(a.onDeal("no_answer", nil))
-	if !atInstant(out.NextAttemptAt, utc(2027, time.January, 11, 11, 0)) {
+	if !atInstant(out.NextAttemptAt, utc(11, 11, 0)) {
 		t.Fatalf("second attempt %v, want Monday 11:00: one working hour on Friday and three on Monday from 08:00", out.NextAttemptAt)
 	}
 }
@@ -249,20 +249,20 @@ func TestTheSecondAttemptAfterAFridayAfternoonCallFallsOnMondayInWorkingHours(t 
 func TestThreeUnreachedCallsCountOnOneTaskAndTheThirdProposesAnEmail(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	first := a.mustOutcome(a.onDeal("no_answer", nil))
-	a.clock.set(utc(2027, time.January, 6, 13, 30))
+	a.clock.set(utc(6, 13, 30))
 	second := a.mustOutcome(a.onDeal("voicemail", nil))
-	a.clock.set(utc(2027, time.January, 7, 8, 30))
+	a.clock.set(utc(7, 8, 30))
 	third := a.mustOutcome(a.onDeal("no_answer", nil))
 
 	if first.Attempts != 1 || second.Attempts != 2 || third.Attempts != 3 {
 		t.Fatalf("attempts %d, %d, %d, want 1, 2, 3", first.Attempts, second.Attempts, third.Attempts)
 	}
-	if !atInstant(first.NextAttemptAt, utc(2027, time.January, 6, 13, 0)) {
+	if !atInstant(first.NextAttemptAt, utc(6, 13, 0)) {
 		t.Errorf("second attempt %v, want four working hours after 09:00", first.NextAttemptAt)
 	}
-	if !atInstant(second.NextAttemptAt, utc(2027, time.January, 7, 8, 0)) {
+	if !atInstant(second.NextAttemptAt, utc(7, 8, 0)) {
 		t.Errorf("third attempt %v, want the start of the next working day", second.NextAttemptAt)
 	}
 	if first.ProposeEmail || second.ProposeEmail || !third.ProposeEmail {
@@ -450,7 +450,7 @@ func TestUndoRemovesTheCallAndRestoresTheTaskTime(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	before := a.taskNow().DueAt
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	out := a.mustOutcome(a.onDeal("no_answer", nil))
 	if due := a.taskNow().DueAt; sameInstant(due, before) {
 		t.Fatal("the outcome did not move the task")
@@ -471,9 +471,9 @@ func TestUndoRemovesTheCallAndRestoresTheTaskTime(t *testing.T) {
 func TestUndoOfAnEarlierCallKeepsTheTimeALaterCallSet(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	a.clock.set(utc(2027, time.January, 6, 9, 0))
+	a.clock.set(utc(6, 9, 0))
 	first := a.mustOutcome(a.onDeal("no_answer", nil))
-	a.clock.set(utc(2027, time.January, 6, 13, 30))
+	a.clock.set(utc(6, 13, 30))
 	second := a.mustOutcome(a.onDeal("no_answer", nil))
 
 	undone := a.undo(first.Receipt)
