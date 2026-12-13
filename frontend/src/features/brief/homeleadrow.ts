@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import type { PluralTranslator, Translator } from "../../i18n";
+import { formatSpan } from "../../format/now";
+import type { Locale, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
 import type { HomeMark, RowWords } from "../../lib/homedealrow";
@@ -10,10 +11,6 @@ import { whenText } from "../../lib/homedealrow";
 import { routeHash } from "../../lib/router";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 /** Where the lead opens. */
 export function leadHref(row: Pick<HomeLeadRow, "id">): string {
@@ -33,27 +30,19 @@ export function replyOverdue(row: HomeLeadRow, now: number): boolean {
 }
 
 /**
- * The reply timer: "42 min left" before the deadline and "overdue by 1 min"
- * after it, counted from `sla_deadline_at` as the server sent it.
+ * The reply timer: "42m left" before the deadline and "overdue by 1m" after
+ * it, counted from `sla_deadline_at` as the server sent it. The span is the
+ * shared countdown, in whole minutes under an hour.
  */
 export function replyTimerText(
   reply: NonNullable<HomeLeadRow["reply"]>,
   now: number,
-  plural: PluralTranslator,
+  t: Translator,
+  locale: Locale,
 ): string {
   const gap = Date.parse(reply.sla_deadline_at) - now;
-  const late = gap < 0;
-  const size = Math.abs(gap);
-  // A reply due in under a minute still reads as one minute, not zero.
-  const minutes = Math.max(1, Math.floor(size / MINUTE));
-  const [unit, count] =
-    size >= DAY
-      ? (["days", Math.floor(size / DAY)] as const)
-      : size >= HOUR
-        ? (["hours", Math.floor(size / HOUR)] as const)
-        : (["minutes", minutes] as const);
-  const base = `home.lead.${late ? "overdue" : "left"}.${unit}` as const;
-  return plural(base, count, { count: String(count) });
+  const span = formatSpan(Math.abs(gap), t, locale, { wholeMinutes: true });
+  return t(gap < 0 ? "home.lead.overdue" : "home.lead.left", { span });
 }
 
 /** The row's one sentence, from its state, or the task the lead waits on. */
@@ -86,10 +75,9 @@ export function leadSourceText(row: HomeLeadRow, t: Translator): string {
 export function leadDueText(
   row: HomeLeadRow,
   words: RowWords,
-  plural: PluralTranslator,
 ): string | undefined {
   if (row.state === "reply_due" && row.reply) {
-    return replyTimerText(row.reply, words.now, plural);
+    return replyTimerText(row.reply, words.now, words.t, words.locale);
   }
   const attempt = row.next_attempt;
   if (!attempt?.at) return undefined;
@@ -100,4 +88,30 @@ export function leadDueText(
 export function leadQueueAt(row: HomeLeadRow): string | undefined {
   if (row.state === "reply_due" && row.reply) return row.reply.sla_deadline_at;
   return row.next_attempt?.at ?? undefined;
+}
+
+/** The rows in Home's order, by the rank the server gave them. */
+export function leadsInHomeOrder(rows: readonly HomeLeadRow[]): HomeLeadRow[] {
+  return [...rows].sort((a, b) => a.rank - b.rank);
+}
+
+/**
+ * The time each lead takes in a queue ordered by deadline. A lead never moves
+ * ahead of the lead above it on Home, so the drawer shows leads as Home does.
+ */
+export function leadQueueTimes(
+  rows: readonly HomeLeadRow[],
+): Map<string, string | undefined> {
+  const times = new Map<string, string | undefined>();
+  let floor = Number.NEGATIVE_INFINITY;
+  for (const row of leadsInHomeOrder(rows)) {
+    const at = leadQueueAt(row);
+    if (!at) {
+      times.set(row.id, undefined);
+      continue;
+    }
+    floor = Math.max(floor, Date.parse(at));
+    times.set(row.id, new Date(floor).toISOString());
+  }
+  return times;
 }

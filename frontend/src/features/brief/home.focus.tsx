@@ -7,7 +7,7 @@ import { DealAction } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import {
   amountOf,
   colleagueNotes,
@@ -139,12 +139,11 @@ function LeadFocus({
   entry,
 }: Readonly<{ entry: Extract<QueueEntry, { kind: "lead" }> }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { lead } = entry;
-  const due = leadDueText(lead, { t, locale, zone, now }, plural);
+  const due = leadDueText(lead, { t, locale, zone, now });
   return (
     <>
       <div className="home-focus-meta">

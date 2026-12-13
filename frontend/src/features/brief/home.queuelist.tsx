@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { isUrgent, stateWord, whenText } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
@@ -18,9 +18,8 @@ function deadline(
   entry: QueueEntry,
   words: Parameters<typeof whenText>[2],
   whenOther: (item: WorklistItem, now: number) => string | undefined,
-  plural: ReturnType<typeof usePlural>,
 ): string | undefined {
-  if (entry.kind === "lead") return leadDueText(entry.lead, words, plural);
+  if (entry.kind === "lead") return leadDueText(entry.lead, words);
   if (entry.kind === "deal") {
     const due = entry.deal.due;
     return due ? whenText(due.at, due.has_time, words) : undefined;
@@ -75,12 +74,11 @@ export function HomeQueueList({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const whenOther = useWhen();
-  const plural = usePlural();
   const words = { t, locale, zone, now };
   return (
     <ul className="home-queue" aria-label={t("brief.queue.title")}>
       {entries.map((entry) => {
-        const when = deadline(entry, words, whenOther, plural);
+        const when = deadline(entry, words, whenOther);
         const urgent = isEntryUrgent(entry, now);
         const title = entryTitle(entry, t, locale);
         const about = entryAbout(entry, t);

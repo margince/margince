@@ -58,11 +58,15 @@ type HomeLead struct {
 	NextTaskHasTime bool
 	// ContactIDs are the contacts that hold this lead's address.
 	ContactIDs []ids.UUID
+	// Masked names the fields the reader's role withholds, which are blank here.
+	Masked []string
 }
 
 // HomeLeadsTx lists the leads Home shows the reader, under the reader's own
-// row scope. now is the instant the reply clock is judged at.
-func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) ([]HomeLead, error) {
+// row scope and field masks. now is the instant the reply clock is judged at.
+// onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on
+// the SDR team. Only such a seat is offered the unassigned leads.
+func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -89,6 +93,7 @@ func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now
 	if scope != "" {
 		where = "(" + scope + ")"
 	}
+	pool := homeLeadPool{policy: policy, mayTake: auth.Allows(ctx, leadEntity, principal.ActionUpdate), onTeam: onTeam, scope: where}
 	query := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
 			status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
@@ -99,7 +104,7 @@ func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
 			       WHERE ce.email = lead.email AND ce.archived_at IS NULL)
 		FROM lead
-		WHERE ` + where + ` AND ` + homeLeadWhere(policy, auth.Allows(ctx, leadEntity, principal.ActionUpdate), arg) + `
+		WHERE ` + where + ` AND ` + pool.where(arg) + `
 		ORDER BY id`
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
@@ -114,20 +119,61 @@ func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now
 		}
 		out = append(out, l)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, withholdHomeLeadFields(ctx, tx, out)
 }
 
-// homeLeadWhere is the open lead the reader owns, or the unassigned one whose
-// reply is overdue when the reader may take it. $1 is the reader. The
-// unassigned arm keeps the oldest homeLeadRows deadlines.
-func homeLeadWhere(policy leadSLAPolicy, mayTake bool, arg func(any) int) string {
+// The lead fields a mask names, as the wire spells them.
+const (
+	maskFullName    = "full_name"
+	maskCompany     = "company_name"
+	maskScore       = "score"
+	maskSource      = "source"
+	maskEmail       = "email"
+	maskPhone       = "phone"
+	maskTaskSubject = "next_task_subject"
+)
+
+// homeLeadWithheld blanks what each maskable lead field shows on a Home row.
+var homeLeadWithheld = map[string]func(*HomeLead){
+	maskFullName:    func(l *HomeLead) { l.Name = "" },
+	maskCompany:     func(l *HomeLead) { l.Company = nil },
+	maskScore:       func(l *HomeLead) { l.Score = 0 },
+	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
+	maskEmail:       func(l *HomeLead) { l.HasEmail = false },
+	maskPhone:       func(l *HomeLead) { l.HasPhone = false },
+	maskTaskSubject: func(l *HomeLead) { l.NextTaskSubject = nil },
+}
+
+// withholdHomeLeadFields applies the reader's field masks to the rows, as the
+// other record reads do, and names on each row what it withheld.
+func withholdHomeLeadFields(ctx context.Context, tx pgx.Tx, leads []HomeLead) error {
+	return auth.ApplyFieldMasks(ctx, tx, leadEntity, leads,
+		func(l HomeLead) ids.UUID { return l.ID }, homeLeadWithheld,
+		func(l *HomeLead, names []string) { l.Masked = names }, nil, nil)
+}
+
+// homeLeadPool decides which open leads a reader is offered. $1 is the reader.
+type homeLeadPool struct {
+	policy  leadSLAPolicy
+	mayTake bool
+	// onTeam holds for a reader on the SDR team, scope is the reader's row scope.
+	onTeam, scope string
+}
+
+// where is the open lead the reader owns. It is also the unassigned lead whose
+// reply is overdue, when the reader is on the SDR team and may take it. That arm
+// keeps the oldest homeLeadRows deadlines among the leads the reader may see.
+func (p homeLeadPool) where(arg func(any) int) string {
 	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged')`
 	pool := "FALSE"
-	if policy.enabled && mayTake {
+	if p.policy.enabled && p.mayTake {
 		start := "COALESCE(routed_at, created_at)"
 		pool = fmt.Sprintf(`(owner_id IS NULL AND id IN (SELECT id FROM lead WHERE `+open+` AND owner_id IS NULL AND %s
-			AND `+start+` + $%d * interval '1 minute' < $%d ORDER BY `+start+`, id LIMIT %d))`,
-			leadOwesAReplySQL, arg(policy.targetMinutes()), arg(policy.asOf), homeLeadRows)
+			AND `+start+` + $%d * interval '1 minute' < $%d AND `+p.scope+` AND `+p.onTeam+` ORDER BY `+start+`, id LIMIT %d))`,
+			leadOwesAReplySQL, arg(p.policy.targetMinutes()), arg(p.policy.asOf), homeLeadRows)
 	}
 	return `(` + open + ` AND (owner_id = $1 OR ` + pool + `))`
 }

@@ -57,14 +57,17 @@ it("shows a late first reply as overdue and a running one as time left", async (
           }),
           leadRow("soon", {
             name: "Soon Lead",
-            reply: { sla_deadline_at: minutesFromNow(42), state: "within_target" },
+            reply: {
+              sla_deadline_at: minutesFromNow(42),
+              state: "within_target",
+            },
           }),
         ),
       ),
   });
   render(<BriefScreen />);
-  expect(await screen.findByText("overdue by 1 h")).toBeTruthy();
-  expect(screen.getByText(/4[12] min left/)).toBeTruthy();
+  expect(await screen.findByText("overdue by 1h 1m")).toBeTruthy();
+  expect(screen.getByText(/4[12]m left/)).toBeTruthy();
 });
 
 it("marks an unassigned lead and offers the two take buttons", async () => {

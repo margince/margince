@@ -83,12 +83,14 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
 	}
 	owned := map[ids.UUID]bool{}
-	dealIDs := make([]ids.UUID, 0, len(dealsRead.Rows))
+	var shownContacts []ids.UUID
 	for _, row := range dealsRead.Rows {
 		owned[ids.UUID(row.Id)] = true
-		dealIDs = append(dealIDs, ids.UUID(row.Id))
+		if row.Contact != nil {
+			shownContacts = append(shownContacts, ids.UUID(row.Contact.Id))
+		}
 	}
-	leadRows, leadsErr := s.readHomeLeads(ctx, dealIDs)
+	leadRows, leadsErr := s.readHomeLeads(ctx, shownContacts)
 	if leadsErr != nil {
 		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
 	}

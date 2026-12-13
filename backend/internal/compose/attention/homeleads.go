@@ -23,16 +23,15 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// HomeLeadSource reads the leads Home lists for the reader. onDeals are the
-// deals Home lists, so a lead who is a contact on one is left out.
+// HomeLeadSource reads the leads Home lists for the reader.
 type HomeLeadSource interface {
-	HomeLeads(ctx context.Context, onDeals []ids.UUID) ([]contacts.HomeLead, error)
+	HomeLeads(ctx context.Context) ([]contacts.HomeLead, error)
 }
 
 var errHomeLeadsUnbound = errors.New("attention: the lead source of Home is not bound")
 
 // readHomeLeads asks the lead source, as a lane the page can lose.
-func (s *Service) readHomeLeads(ctx context.Context, onDeals []ids.UUID) ([]contacts.HomeLead, error) {
+func (s *Service) readHomeLeads(ctx context.Context, shown []ids.UUID) ([]contacts.HomeLead, error) {
 	if s.homeLeads == nil {
 		return nil, errHomeLeadsUnbound
 	}
@@ -40,10 +39,25 @@ func (s *Service) readHomeLeads(ctx context.Context, onDeals []ids.UUID) ([]cont
 	var leads []contacts.HomeLead
 	err := s.degradable(ctx, "home_leads", laneBudget, func(ctx context.Context) error {
 		var err error
-		leads, err = s.homeLeads.HomeLeads(ctx, onDeals)
+		leads, err = s.homeLeads.HomeLeads(ctx)
 		return err
 	})
-	return leads, err
+	return withoutShownContacts(leads, shown), err
+}
+
+// withoutShownContacts leaves out the leads whose address belongs to a contact
+// one of the deal rows shows. Such a lead appears under that deal only.
+func withoutShownContacts(leads []contacts.HomeLead, shown []ids.UUID) []contacts.HomeLead {
+	if len(shown) == 0 {
+		return leads
+	}
+	kept := leads[:0]
+	for _, lead := range leads {
+		if !slices.ContainsFunc(lead.ContactIDs, func(id ids.UUID) bool { return slices.Contains(shown, id) }) {
+			kept = append(kept, lead)
+		}
+	}
+	return kept
 }
 
 // WithHomeLeads binds the reader of Home's lead rows. Unbound, that section answers failed.

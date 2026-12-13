@@ -54,6 +54,17 @@ func (w *leadWorld) seller(user ids.UUID) context.Context {
 	return w.e.As(user, []ids.UUID{w.e.Team1}, perms)
 }
 
+// maskedSeller is seller with a role that always withholds the given lead fields.
+func (w *leadWorld) maskedSeller(user ids.UUID, fields ...string) context.Context {
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
+	perms.Objects["lead"] = principal.ObjectGrant{Read: true, Update: true}
+	for _, field := range fields {
+		perms.FieldMasks = append(perms.FieldMasks, principal.FieldMask{Object: "lead", Field: field, Condition: principal.MaskAlways})
+	}
+	return w.e.As(user, []ids.UUID{w.e.Team1}, perms)
+}
+
 // lead writes one open lead that arrived by mail minutesAgo minutes before now.
 func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) ids.UUID {
 	w.t.Helper()
@@ -177,23 +188,64 @@ func TestHomeLeadsNeverCapTheLeadsDueTodayAndFoldTheRest(t *testing.T) {
 	}
 }
 
-func TestHomeLeadsLeaveOutALeadWhoIsAContactOnTheSellersDeal(t *testing.T) {
+func TestHomeLeadsOfferThePoolToTheSDRTeamOnly(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	w.lead("Pool overdue", nil, 61, 50)
+	w.lead("Mine", &w.e.AdminUser, 10, 50)
+	// The admin seat reads and updates leads but sits in no team.
+	out := w.home(w.seller(w.e.AdminUser))
+	sameNames(t, leadNames(out.Leads.Rows), "Mine")
+	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Pool overdue")
+}
+
+func TestHomeLeadsReadThePoolWithinTheReadersRowScope(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	for i := range 3 {
+		w.lead(fmt.Sprintf("Pool %d", i), nil, 61+i, 50)
+	}
+	// Ownerless leads are visible at every tier, so the cap cannot starve a reader of them.
+	got := leadNames(w.home(w.seller(w.e.Rep2)).Leads.Rows)
+	if len(got) != 3 {
+		t.Errorf("pool leads = %v, want all 3", got)
+	}
+}
+
+func TestHomeLeadsWithholdWhatTheReadersRoleMasks(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	w.lead("Secret name", &w.e.Rep1, 10, 90)
+	out := w.home(w.maskedSeller(w.e.Rep1, "full_name", "score"))
+	if len(out.Leads.Rows) != 1 {
+		t.Fatalf("rows = %d, want 1", len(out.Leads.Rows))
+	}
+	row := out.Leads.Rows[0]
+	if row.Name == "Secret name" || row.Score != 0 {
+		t.Errorf("row = name %q score %d, want the masked name and score withheld", row.Name, row.Score)
+	}
+	if unmasked := w.home(w.seller(w.e.Rep1)).Leads.Rows[0]; unmasked.Name != "Secret name" || unmasked.Score != 90 {
+		t.Errorf("unmasked row = %q %d, want the name and score", unmasked.Name, unmasked.Score)
+	}
+}
+
+func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)
 	pipeline, open, _ := integration.DealFixture(t, w.e)
 	deal := w.e.SeedDeal(t, "Rollout", pipeline, open, &w.e.Rep1)
-	address := "also-a-buyer@example.test"
-	contact := w.e.SeedThreadContact(t, "Also a buyer", address)
+	address := "stakeholder@example.test"
+	contact := w.e.SeedThreadContact(t, "A stakeholder", address)
 	if _, err := w.e.Contacts.CreateRelationship(w.e.Admin(), contacts.CreateRelationshipInput{
 		Kind: "deal_stakeholder", ContactID: &contact, DealID: new(ids.From[ids.DealKind](deal)), Source: "manual",
 	}); err != nil {
 		t.Fatal(err)
 	}
 	// A lead made before the contact existed, which the lead doors would refuse today.
-	lead := w.lead("Also a buyer", &w.e.Rep1, 10, 50)
+	lead := w.lead("Stakeholder lead", &w.e.Rep1, 10, 50)
 	if _, err := w.owner.Exec(context.Background(), `UPDATE lead SET email = $2 WHERE id = $1`, lead, address); err != nil {
 		t.Fatal(err)
 	}
-	w.lead("Only a lead", &w.e.Rep1, 11, 50)
-	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Only a lead")
+	// The deal row shows no contact here, so the lead is not "under the deal".
+	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Stakeholder lead")
 }

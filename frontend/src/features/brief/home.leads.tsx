@@ -21,6 +21,7 @@ import {
   leadMark,
   leadSentence,
   leadSourceText,
+  leadsInHomeOrder,
   replyOverdue,
 } from "./homeleadrow";
 import { LeadScoreMark } from "./leadscoremark";
@@ -29,7 +30,6 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 
 function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
@@ -44,7 +44,7 @@ function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
       fresh={row.new_since_brief}
       sentence={leadSentence(row, t)}
       source={leadSourceText(row, t)}
-      due={leadDueText(row, words, plural)}
+      due={leadDueText(row, words)}
       urgent={replyOverdue(row, now)}
       aside={<LeadScoreMark score={row.score} />}
       action={<LeadAction row={row} />}
@@ -87,7 +87,7 @@ export function LeadsSection({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const rows = data?.leads.rows ?? [];
+  const rows = leadsInHomeOrder(data?.leads.rows ?? []);
   const folded = data?.leads.folded;
   const view = useSectionView(data?.sections.leads, rows.length, read);
   return (

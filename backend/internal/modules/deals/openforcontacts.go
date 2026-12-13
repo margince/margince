@@ -50,22 +50,6 @@ import (
 // same answer every other row-scoped read gives, and it is the right one here:
 // the alternative discloses the deal by the shape of the refusal.
 func OpenDealContacts(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID) (map[ids.UUID]bool, error) {
-	return readOpenDealContacts(ctx, tx, contacts, nil)
-}
-
-// OpenDealContactsOn is OpenDealContacts held to the named deals. Home asks it
-// which contacts sit on the deals it lists, so a lead who is one of them is
-// shown under that deal only.
-func OpenDealContactsOn(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, dealIDs []ids.UUID) (map[ids.UUID]bool, error) {
-	if len(dealIDs) == 0 {
-		return map[ids.UUID]bool{}, nil
-	}
-	return readOpenDealContacts(ctx, tx, contacts, dealIDs)
-}
-
-// readOpenDealContacts is both questions: every visible open deal, or only the
-// deals named in only.
-func readOpenDealContacts(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, only []ids.UUID) (map[ids.UUID]bool, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -75,10 +59,6 @@ func readOpenDealContacts(ctx context.Context, tx pgx.Tx, contacts []ids.Contact
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	contactsPos := arg(contacts)
-	named := predicateAlways
-	if only != nil {
-		named = fmt.Sprintf("r.deal_id = ANY($%d)", arg(only))
-	}
 	bound, err := edgeBound(ctx, "r", arg)
 	if err != nil {
 		return nil, err
@@ -99,8 +79,7 @@ func readOpenDealContacts(ctx context.Context, tx pgx.Tx, contacts []ids.Contact
 		   AND r.contact_id = ANY($%d)
 		   AND d.status = 'open'
 		   AND (%s)
-		   AND (%s)
-		   AND (%s)`, dealseat.CurrentSQL("r"), contactsPos, bound, visible, named), args...)
+		   AND (%s)`, dealseat.CurrentSQL("r"), contactsPos, bound, visible), args...)
 	if err != nil {
 		return nil, err
 	}
