@@ -10,11 +10,10 @@ import (
 )
 
 // DealStatusCard is the stored deal card: every field of DealStatusReading
-// except home_row. It is written by hand because crm.yaml spells the card's
-// fields out inside the DealStatusReading schema, so the contract diff sees the
-// GET /deals/{id}/status response as a strict superset of what it was, and no
-// operation references DealStatusCard, so the generator prunes it.
-// TestDealStatusCardMatchesReading keeps the two field lists identical.
+// except home_row. It is written by hand because no operation references it, so
+// the generator prunes it. crm.yaml spells its fields out inside
+// DealStatusReading, which keeps the status response a superset for the contract
+// diff. TestDealStatusCardMatchesReading keeps the two field lists identical.
 // The card holds no Money field: HomeDealRow, which does, stays on the reading.
 type DealStatusCard struct {
 	Blocker      *DealStatusCardSection `json:"blocker,omitempty"`
