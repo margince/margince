@@ -213,3 +213,24 @@ func TestOnlyAJobHealthReaderSeesAColleaguesPausedBookingPage(t *testing.T) {
 		t.Errorf("a reader without job health saw %+v", plain.System.Issues)
 	}
 }
+
+// A colleague's failed AI run reaches a reader of job health without the
+// record it was about, since that record may be hidden from the reader.
+func TestAColleaguesFailedAIRunReachesAJobHealthReaderWithoutItsSubject(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	run := e.WsScalar(t, `INSERT INTO ai_task_run (source, occurrence_key, kind, actor_scope, actor_user_id, state, queued_at, started_at, finished_at, summary, subject_label)
+		VALUES ('test', $1, 'site_triage', 'personal', $2, 'failed', now(), now(), now(), 'Hidden Deal GmbH failed', 'Hidden Deal GmbH') RETURNING id::text`,
+		ids.NewV7().String(), e.Rep1)
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(perms.Objects)
+	perms.Objects["job_health"] = principal.ObjectGrant{Read: true}
+
+	issue, ok := systemIssueIDs(homeSystemFor(e.As(e.Rep2, []ids.UUID{e.Team1}, perms), t, e))[run]
+	if !ok {
+		t.Fatalf("the colleague's failed run %s is not a System issue", run)
+	}
+	if issue.Kind != crmcontracts.HomeSystemIssueKindAiWork || issue.Title != nil {
+		t.Errorf("issue %+v, want an AI work issue with no title", issue)
+	}
+}

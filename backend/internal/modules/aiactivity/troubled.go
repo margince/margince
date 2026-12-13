@@ -80,7 +80,9 @@ LIMIT $3`
 var othersTroubledSQL = strings.ReplaceAll(troubledSQL, "actor_user_id = $1", "actor_user_id IS DISTINCT FROM $1")
 
 // OthersTroubled answers the failed and stalled runs of everyone but the caller,
-// by the same read as Troubled. Only a reader of job health may ask.
+// by the same read as Troubled. Only a reader of job health may ask. A
+// colleague's run comes back without its summary and subject label, because
+// both can name a record the reader may not see.
 func (s *Store) OthersTroubled(ctx context.Context, since time.Time, limit int) ([]TroubledRun, error) {
 	if err := auth.Require(ctx, "job_health", principal.ActionRead); err != nil {
 		return nil, err
@@ -89,7 +91,11 @@ func (s *Store) OthersTroubled(ctx context.Context, since time.Time, limit int) 
 	if err != nil {
 		return nil, err
 	}
-	return s.troubledBy(ctx, othersTroubledSQL, me, since, limit)
+	runs, err := s.troubledBy(ctx, othersTroubledSQL, me, since, limit)
+	for i := range runs {
+		runs[i].Summary, runs[i].SubjectLabel = nil, nil
+	}
+	return runs, err
 }
 
 // Troubled answers the calling contact's own failed and stalled runs — failed

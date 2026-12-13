@@ -391,7 +391,8 @@ const (
 	// Raised by 67 for the Home deals row cases.
 	// Raised by 51 for the System issues case: a seller keeps their own mailbox issue, only job health sees the rest.
 	// Raised by 60 for the workspace cases: a colleague's and a shared mailbox, and a colleague's booking page.
-	composeRootTestLines = 371_394
+	// Raised by 21 for the colleague AI run that reaches job health without its subject.
+	composeRootTestLines = 371_415
 )
 
 // A read under these floors stopped early or read the wrong place, and would
