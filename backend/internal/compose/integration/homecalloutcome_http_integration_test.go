@@ -10,6 +10,7 @@ package integration
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"sync"
 	"testing"
@@ -147,9 +148,7 @@ func (a *outcomeApp) mustOutcome(body AnyMap) crmcontracts.CallOutcomeResult {
 
 func (a *outcomeApp) onDeal(outcome string, more AnyMap) AnyMap {
 	body := AnyMap{"item": AnyMap{"kind": "deal", "id": a.deal}, "task_id": a.task, "outcome": outcome}
-	for k, v := range more {
-		body[k] = v
-	}
+	maps.Copy(body, more)
 	return body
 }
 

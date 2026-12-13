@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose"
@@ -30,7 +29,7 @@ func (a *outcomeApp) asSeller() context.Context {
 	if status := a.e.Call(a.t, "GET", "/v1/me", nil, nil, &me); status != 200 {
 		a.t.Fatalf("GET /v1/me = %d", status)
 	}
-	user := ids.UUID(uuid.UUID(me.User.Id))
+	user := ids.UUID(me.User.Id)
 	ctx := principal.WithCorrelationID(a.e.Ctx(context.Background()), ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, Permissions: AdminPerms,
@@ -79,4 +78,4 @@ func TestAnOutcomeWriteStaysUnderItsStatementCeiling(t *testing.T) {
 	}
 }
 
-func mustUUID(s string) openapi_types.UUID { return openapi_types.UUID(uuid.MustParse(s)) }
+func mustUUID(s string) openapi_types.UUID { return openapi_types.UUID(ids.MustParse(s)) }
