@@ -5,12 +5,15 @@ package contacts
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // StrengthsWithEvidence answers ContactStrength for a set of contacts in one
@@ -18,11 +21,14 @@ import (
 // contributing activity ids, newest first, up to the same cap.
 //
 // A contact the caller may not read, or an archived one, is absent from the
-// map; the single read answers it with ErrNotFound. The gates are those of
-// StrengthForContactsAsOf: the contact grant, then the contact row scope.
+// map; the single read answers it with ErrNotFound. Both reads keep only live
+// contacts inside the caller's contact row scope.
 func (s *Store) StrengthsWithEvidence(
 	ctx context.Context, contactIDs []ids.ContactID, now time.Time,
 ) (map[ids.ContactID]RelationshipStrength, error) {
+	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
+		return nil, err
+	}
 	out := map[ids.ContactID]RelationshipStrength{}
 	if len(contactIDs) == 0 {
 		return out, nil
@@ -40,7 +46,16 @@ func (s *Store) StrengthsWithEvidence(
 		if len(visible) == 0 {
 			return nil
 		}
-		return contributingForContacts(ctx, tx, visible, now, out)
+		cited, err := contributingActivities(ctx, tx, visible, now, nil)
+		if err != nil {
+			return err
+		}
+		for contactID, activityIDs := range cited {
+			rs := out[contactID]
+			rs.ContributingIDs = activityIDs
+			out[contactID] = rs
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -48,36 +63,44 @@ func (s *Store) StrengthsWithEvidence(
 	return out, nil
 }
 
-// contributingForContacts fills ContributingIDs of each contact in out. It
-// cites the newest activities the strength window counts, as strengthInputs does.
-func contributingForContacts(
+// contributingActivities cites, for each contact, the newest activities the
+// strength window counts, at most relStrengthEvidenceCap each, in the total
+// order occurred_at then id, newest first. The single read and the batch read
+// both use it, so they choose the same evidence. A project narrows it as the
+// fold is narrowed.
+func contributingActivities(
 	ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactID,
-	now time.Time, out map[ids.ContactID]RelationshipStrength,
-) error {
-	rows, err := tx.Query(ctx, `
+	now time.Time, within *ids.ProjectID,
+) (map[ids.ContactID][]ids.ActivityID, error) {
+	args := []any{contactIDs, now.AddDate(0, 0, -relStrengthWindowDays), relStrengthEvidenceCap, now}
+	narrowed := ""
+	if within != nil {
+		args = append(args, *within)
+		narrowed = " AND " + activityWithinProject("a", len(args))
+	}
+	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		SELECT ranked.contact_id, ranked.id FROM (
 			SELECT l.contact_id, a.id,
 			       row_number() OVER (PARTITION BY l.contact_id ORDER BY a.occurred_at DESC, a.id DESC) AS n
 			FROM activity a
 			JOIN activity_link l ON l.activity_id = a.id AND l.contact_id = ANY($1)
-			WHERE `+strengthAdmittedSQL("$4::timestamptz")+` AND `+occurredday.FromSQL("a", "$2")+`
+			WHERE %s AND %s%s
 		) ranked
 		WHERE ranked.n <= $3
 		ORDER BY ranked.contact_id, ranked.n`,
-		contactIDs, now.AddDate(0, 0, -relStrengthWindowDays), relStrengthEvidenceCap, now)
+		strengthAdmittedSQL("$4::timestamptz"), occurredday.FromSQL("a", "$2"), narrowed), args...)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
+	out := map[ids.ContactID][]ids.ActivityID{}
 	for rows.Next() {
 		var contactID ids.ContactID
 		var activityID ids.ActivityID
 		if err := rows.Scan(&contactID, &activityID); err != nil {
-			return err
+			return nil, err
 		}
-		rs := out[contactID]
-		rs.ContributingIDs = append(rs.ContributingIDs, activityID)
-		out[contactID] = rs
+		out[contactID] = append(out[contactID], activityID)
 	}
-	return rows.Err()
+	return out, rows.Err()
 }

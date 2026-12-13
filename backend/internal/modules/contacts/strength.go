@@ -21,7 +21,6 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -116,7 +115,7 @@ func (s *Store) ContactStrength(ctx context.Context, contactID ids.ContactID, no
 	}
 	var out RelationshipStrength
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := auth.EnsureVisible(ctx, tx, "contact", contactID.UUID); err != nil {
+		if err := auth.EnsureVisibleLive(ctx, tx, "contact", contactID.UUID); err != nil {
 			return err
 		}
 		return strengthInputs(ctx, tx, contactID, now, nil, &out)
@@ -137,7 +136,7 @@ func (s *Store) ContactStrengthTx(
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return RelationshipStrength{}, err
 	}
-	if err := auth.EnsureVisible(ctx, tx, "contact", contactID.UUID); err != nil {
+	if err := auth.EnsureVisibleLive(ctx, tx, "contact", contactID.UUID); err != nil {
 		return RelationshipStrength{}, err
 	}
 	var out RelationshipStrength
@@ -309,30 +308,12 @@ func strengthInputs(
 		*out = *rs
 	}
 
-	citeArgs := []any{contactID, now.AddDate(0, 0, -relStrengthWindowDays), relStrengthEvidenceCap, now}
-	contributingWithin := ""
-	if within != nil {
-		citeArgs = append(citeArgs, *within)
-		contributingWithin = " AND " + activityWithinProject("a", len(citeArgs))
-	}
-	rows, err := tx.Query(ctx, `
-		SELECT a.id FROM activity a
-		JOIN activity_link l ON l.activity_id = a.id AND l.contact_id = $1
-		WHERE `+strengthAdmittedSQL("$4::timestamptz")+` AND `+occurredday.FromSQL("a", "$2")+contributingWithin+`
-		ORDER BY a.occurred_at DESC
-		LIMIT $3`, citeArgs...)
+	cited, err := contributingActivities(ctx, tx, []ids.ContactID{contactID}, now, within)
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id ids.ActivityID
-		if err := rows.Scan(&id); err != nil {
-			return err
-		}
-		out.ContributingIDs = append(out.ContributingIDs, id)
-	}
-	return rows.Err()
+	out.ContributingIDs = cited[contactID]
+	return nil
 }
 
 // finish folds the gathered inputs through the §4 formula.
