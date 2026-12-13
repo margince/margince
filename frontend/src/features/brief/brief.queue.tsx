@@ -33,7 +33,7 @@ import { WorklistReturnScope } from "../worklist/worklist.return";
 import { Pending, Quiet } from "./brief.deferred";
 import "./brief.css";
 
-/** The Worklist screen the drawer holds for team and owner views, and for System. */
+/** The Worklist screen the drawer holds for team and owner views. */
 type WorklistItem = components["schemas"]["WorklistItem"];
 
 export const loadWorklistScreen = () => import("../worklist/worklist");
@@ -58,7 +58,7 @@ const HomeDrawerTabs = lazy(
 );
 
 const HomeDrawerBody = lazy<{
-  view: "today" | "decisions";
+  view: "today" | "decisions" | "system";
   onOpenItem: (item: WorklistItem) => void;
 }>(
   async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
@@ -147,15 +147,14 @@ export function BriefQueue({
     setSpan(next);
     writeStored(STORAGE_KEYS.worklistDrawerWide, next === "window" ? "1" : "0");
   };
-  // The reader's own Today and Decisions are the new drawer. Someone else's work
-  // (team, owner) and the System view keep the Worklist screen.
+  // The reader's own Today, Decisions and System are the new drawer. Someone
+  // else's work (team, owner) keeps the Worklist screen.
   const view = params.get(WORKLIST_VIEW_PARAM);
   // A filter the drawer has no tab for (a category such as customer_waiting)
   // opens the Worklist screen with that filter. Decisions has its tab.
   const filter = params.get("filter");
   const drawerFilter = !filter || filter === "all" || filter === "decisions";
-  const ownDay =
-    !params.get("queue_scope") && !owner && view !== "system" && drawerFilter;
+  const ownDay = !params.get("queue_scope") && !owner && drawerFilter;
   return (
     <Modal
       open={drawerOpen(params)}
@@ -188,9 +187,11 @@ export function BriefQueue({
         {ownDay ? (
           <HomeDrawerBody
             view={
-              view === "decisions" || filter === "decisions"
-                ? "decisions"
-                : "today"
+              view === "system"
+                ? "system"
+                : view === "decisions" || filter === "decisions"
+                  ? "decisions"
+                  : "today"
             }
             onOpenItem={onOpenItem ?? (() => {})}
           />

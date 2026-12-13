@@ -222,6 +222,18 @@ it("shows the System tab only when there are system issues, and Decisions as a c
           work_through: 2,
           system_issues: 1,
         },
+        system: {
+          visible: true,
+          state: { state: "loaded" },
+          issues: [
+            {
+              id: "i1",
+              kind: "capture",
+              occurrences: 1,
+              fix: { screen: "system_health" },
+            },
+          ],
+        },
       },
     ),
   );

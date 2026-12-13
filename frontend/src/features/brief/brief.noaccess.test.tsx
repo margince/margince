@@ -23,7 +23,7 @@ beforeEach(() => {
   globalThis.location.hash = "#/home";
 });
 
-const DEAL_READS = ["/brief", "/magic", "/deal-corrections/pending"];
+const DEAL_READS = ["/brief", "/magic", "/home/done"];
 
 function refused() {
   return jsonResponse(
@@ -42,7 +42,7 @@ it("never asks for what needs deal read, and draws no failed section, for a role
     "GET /me": () => jsonResponse(meFixture({ allow: withoutDeals })),
     "GET /brief": refused,
     "GET /magic": refused,
-    "GET /deal-corrections/pending": refused,
+    "GET /home/done": refused,
   });
   render(<BriefScreen />);
   // The greeting names the reader, so it shows only once /me has answered.

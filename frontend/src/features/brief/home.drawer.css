@@ -235,3 +235,9 @@
   margin: 0;
   padding: 0;
 }
+
+.home-system {
+  block-size: 100%;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+}

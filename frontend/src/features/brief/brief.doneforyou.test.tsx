@@ -11,7 +11,6 @@ import {
   stubApi,
   writes,
 } from "../../testing/brief.testkit";
-import { line, receipt } from "../../testing/magic.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import {
@@ -21,7 +20,6 @@ import {
 } from "./brief.doneforyou";
 
 type Bundle = components["schemas"]["MarginceChangeBundle"];
-type MagicReceipt = components["schemas"]["MagicReceipt"];
 
 afterEach(() => {
   cleanup();
@@ -63,38 +61,51 @@ function bundle(n: number, audits: string[]): Bundle {
   };
 }
 
+type Done = components["schemas"]["HomeDone"];
+
+// The read as the server sends it: each deal with the receipts of its listed
+// changes, and the listed changes no receipt holds counted as unloaded.
+function homeDone(
+  receipts: Receipt[],
+  bundles: Bundle[],
+  over: Partial<Done> = {},
+): Done {
+  const audit = (r: Receipt) => r.undo?.audit_log_id;
+  return {
+    as_of: "2026-09-13T08:00:00Z",
+    since: "2026-09-12T08:00:00Z",
+    base_currency: "EUR",
+    deals_total: bundles.length,
+    truncated: false,
+    deals: bundles.map((b) => {
+      const mine = receipts.filter(
+        (r) =>
+          r.subject?.id === b.deal_id &&
+          b.audit_log_ids.includes(audit(r) ?? ""),
+      );
+      return {
+        ...b,
+        receipts: mine,
+        unloaded: b.audit_log_ids.length - mine.length,
+      };
+    }),
+    maintenance: { count: 0, is_floor: false },
+    sources_unavailable: [],
+    ...over,
+  };
+}
+
 function routes(
   receipts: Receipt[],
   bundles: Bundle[],
   undo?: (body: unknown) => Response,
-  magic?: MagicReceipt,
+  over: Partial<Done> = {},
 ) {
   return stubApi({
     "GET /me": () =>
       jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
-    "GET /worklist/handled": () =>
-      jsonResponse({
-        as_of: "2026-09-13T08:00:00Z",
-        truncated: false,
-        receipts,
-      }),
-    "GET /deal-corrections/pending": () =>
-      jsonResponse({
-        as_of: "2026-09-13T08:00:00Z",
-        deals: bundles.length,
-        closed: bundles.length,
-        redated: 0,
-        revalued: 0,
-        probabilities: 0,
-        moved: 0,
-        opened: 0,
-        revived: 0,
-        base_currency: "EUR",
-        bundles,
-        truncated: false,
-      }),
+    "GET /home/done": () => jsonResponse(homeDone(receipts, bundles, over)),
     ...(undo ? { "POST /deal-corrections/undo": undo } : {}),
-    ...(magic ? { "GET /magic": () => jsonResponse(magic) } : {}),
   });
 }
 
@@ -106,7 +117,7 @@ it("shows five deals with their reasons, and every one in the review drawer", as
     six.map((n) => bundle(n, [auditId(n)])),
   );
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   const preview = await screen.findByRole("list", {
     name: en["brief.done.dealsLabel"],
   });
@@ -148,7 +159,7 @@ it("reads what changed, why and the customer's words apart", async () => {
     [bundle(1, [auditId(1)]), bundle(2, [auditId(2)]), bundle(3, [auditId(3)])],
   );
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   const first = (await screen.findByRole("link", { name: "Deal 1" })).closest(
     "li",
   );
@@ -179,7 +190,7 @@ it("keeps an older server's summary whole and claims no missing reason", async (
     [change(1, 0, { headline: undefined, reason: undefined })],
     [bundle(1, [auditId(1)])],
   );
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   const head = (await screen.findByRole("link", { name: "Deal 1" })).closest(
     "summary",
   );
@@ -208,7 +219,7 @@ it("undoes exactly the changes a deal lists, never one that arrived since", asyn
       }),
   );
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   await user.click(
     await screen.findByRole("button", { name: "Undo 2 changes" }),
   );
@@ -227,7 +238,7 @@ it("undoes exactly the changes a deal lists, never one that arrived since", asyn
 
 it("lists a deal the server counts even when no loaded page holds its changes", async () => {
   routes([], [bundle(1, [auditId(1, 0), auditId(1, 1)])]);
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   expect(
     await screen.findByRole("button", { name: "See 1 deal" }),
   ).toBeTruthy();
@@ -258,7 +269,7 @@ it("reviews all by sending only the shown changes the server still allows", asyn
       }),
   );
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   await user.click(
     await screen.findByRole("button", { name: "See all 2 deals" }),
   );
@@ -276,31 +287,42 @@ it("reviews all by sending only the shown changes the server still allows", asyn
   });
 });
 
-it("says the changes did not load and retries both reads when the count fails", async () => {
-  let summaryReads = 0;
+it("says the changes did not load and retries the read when it fails", async () => {
+  let reads = 0;
   stubApi({
     "GET /me": () =>
       jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
-    "GET /worklist/handled": () =>
-      jsonResponse({
-        as_of: "2026-09-13T08:00:00Z",
-        truncated: false,
-        receipts: [change(1)],
-      }),
-    "GET /deal-corrections/pending": () => {
-      summaryReads += 1;
+    "GET /home/done": () => {
+      reads += 1;
       return jsonResponse({ title: "unavailable" }, 503);
     },
   });
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   const retry = await screen.findByRole("button", { name: en["state.retry"] });
-  // No partial list stands in for the one the server could not count.
-  expect(screen.queryByText("reason 1.0")).toBeNull();
-  expect(screen.queryByText(/wait.? for your review/)).toBeNull();
-  const before = summaryReads;
+  const before = reads;
   await user.click(retry);
-  await waitFor(() => expect(summaryReads).toBeGreaterThan(before));
+  await waitFor(() => expect(reads).toBeGreaterThan(before));
+});
+
+it("counts the other changes as at least N when the read stopped at its bound", async () => {
+  routes([change(1)], [bundle(1, [auditId(1)])], undefined, {
+    maintenance: { count: 200, is_floor: true },
+  });
+  render(<DoneForYou />);
+  expect(await screen.findByText("200+ small changes")).toBeTruthy();
+  expect(screen.getByText("reason 1.0")).toBeTruthy();
+});
+
+it("names an unavailable source and does not draw the section as complete", async () => {
+  routes([], [], undefined, {
+    sources_unavailable: [{ source: "mail", reason: "failed" }],
+  });
+  render(<DoneForYou />);
+  expect(await screen.findByText(/Mail/)).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { name: en["brief.done.title"] }),
+  ).toBeTruthy();
 });
 
 it("names each deal a review-all left partly undone, linked to it", async () => {
@@ -332,7 +354,7 @@ it("names each deal a review-all left partly undone, linked to it", async () => 
       }),
   );
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   await user.click(
     await screen.findByRole("button", { name: "See all 2 deals" }),
   );
@@ -352,7 +374,7 @@ it("keeps the drawer's list and its Undo together until the reader asks for new 
   const bundles = [bundle(1, [auditId(1)]), bundle(2, [auditId(2)])];
   routes(receipts, bundles);
   const user = userEvent.setup();
-  const { client } = render(<DoneForYou completed={() => null} />);
+  const { client } = render(<DoneForYou />);
   await user.click(
     await screen.findByRole("button", { name: "See all 2 deals" }),
   );
@@ -375,7 +397,7 @@ it("starts with closed deal cards and opens only the selected deal", async () =>
     [bundle(1, [auditId(1)]), bundle(2, [auditId(2)])],
   );
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   const first = (await screen.findByRole("link", { name: "Deal 1" })).closest(
     "summary",
   );
@@ -394,7 +416,7 @@ it("starts with closed deal cards and opens only the selected deal", async () =>
 
 it("says what a change moved without naming the deal it sits under", async () => {
   routes([change(1)], [bundle(1, [auditId(1)])]);
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   const card = (await screen.findByRole("link", { name: "Deal 1" })).closest(
     "li",
   );
@@ -416,32 +438,11 @@ it("offers one Undo for every change on a deal and asks for no review", async ()
     can_accept: true,
     writable: true,
   };
-  const calls = stubApi({
-    "GET /me": () =>
-      jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
-    "GET /worklist/handled": () =>
-      jsonResponse({
-        as_of: "2026-09-13T08:00:00Z",
-        truncated: false,
-        receipts: [change(1, 0, { review }), change(1, 1, { review })],
-      }),
-    "GET /deal-corrections/pending": () =>
-      jsonResponse({
-        as_of: "2026-09-13T08:00:00Z",
-        deals: 1,
-        closed: 1,
-        redated: 0,
-        revalued: 0,
-        probabilities: 0,
-        moved: 0,
-        opened: 0,
-        revived: 0,
-        base_currency: "EUR",
-        bundles: [bundle(1, [auditId(1, 0), auditId(1, 1)])],
-        truncated: false,
-      }),
-  });
-  render(<DoneForYou completed={() => null} />);
+  const calls = routes(
+    [change(1, 0, { review }), change(1, 1, { review })],
+    [bundle(1, [auditId(1, 0), auditId(1, 1)])],
+  );
+  render(<DoneForYou />);
   expect(
     await screen.findByRole("button", { name: "Undo 2 changes" }),
   ).toBeTruthy();
@@ -467,7 +468,7 @@ it("undoes only the deals left ticked, and starts with every deal ticked", async
     undoneEach,
   );
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   await user.click(
     await screen.findByRole("button", { name: "See all 3 deals" }),
   );
@@ -533,7 +534,7 @@ it("still says what the last Undo of many did after a reload, until the reader c
       }),
   );
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   await user.click(
     await screen.findByRole("button", { name: "See all 2 deals" }),
   );
@@ -548,7 +549,7 @@ it("still says what the last Undo of many did after a reload, until the reader c
 
   // The reload: deal 1 still waits, deal 2 is gone from the list.
   routes([change(1)], [bundle(1, [auditId(1)])]);
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   await user.click(await screen.findByRole("button", { name: "See 1 deal" }));
   const drawer = await screen.findByRole("dialog");
   expect(within(drawer).getByText(/Undone on 1 deal\./)).toBeTruthy();
@@ -578,7 +579,7 @@ it("opens the list of all deals from the address, so Back from a deal reopens it
   );
   window.location.hash = `#/?${DONE_REVIEW_PARAM}=1`;
   const user = userEvent.setup();
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   const drawer = await screen.findByRole("dialog", {
     name: "2 deals Margince changed",
   });
@@ -594,7 +595,7 @@ it("opens the list of all deals from the address, so Back from a deal reopens it
 
 it("links Change history to the Worklist's Change history panel", async () => {
   routes([change(1)], [bundle(1, [auditId(1)])]);
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   const link = await screen.findByRole("link", {
     name: en["brief.done.history"],
   });
@@ -605,22 +606,11 @@ it("links Change history to the Worklist's Change history panel", async () => {
   expect(dials.get("queue_at")).toBe("history");
 });
 
-it("puts the small changes card straight under the heading, with no loose summary line", async () => {
-  stubApi({
-    "GET /magic": () =>
-      jsonResponse(
-        receipt({
-          done: [line({ summary: { key: "magic.action.create_contact" } })],
-        }),
-      ),
-  });
-  const { container } = render(
-    <DoneForYou completed={() => <span>Small changes card</span>} />,
+it("shows nothing when nothing changed and every source answered", async () => {
+  const calls = routes([], []);
+  render(<DoneForYou />);
+  await waitFor(() =>
+    expect(calls.some((call) => call.path === "/home/done")).toBe(true),
   );
-  const card = await screen.findByText("Small changes card");
-  expect(card.previousElementSibling).toBeNull();
-  expect(card.parentElement).toBe(
-    container.querySelector(".brief-done .overviewcard-body"),
-  );
-  expect(screen.queryByText(en["magic.action.create_contact"])).toBeNull();
+  expect(screen.queryByText(en["brief.done.title"])).toBeNull();
 });

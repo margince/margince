@@ -17,30 +17,42 @@ import {
 } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { ENTITY } from "../../lib/entity";
-import type { MarginceChangeBundle } from "../../lib/marginchanges";
+import type { HomeDoneDeal } from "../../lib/homedone";
+import { shownUndoable } from "../../lib/marginchanges";
+import { isOpenReceipt, receiptAuditId } from "../../lib/receiptstate";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ChangeRow } from "./brief.doneforyou.change";
-import { type DealChanges, undoableShown } from "./brief.doneforyou.groups";
+
+/**
+ * The deal's bundle for an Undo: the changes the server still allows and the
+ * list shows as open. An older server names no undoable subset.
+ */
+export function undoableBundle(deal: HomeDoneDeal): HomeDoneDeal | undefined {
+  const shown = new Set(
+    deal.receipts
+      .filter(isOpenReceipt)
+      .map(receiptAuditId)
+      .filter((id): id is string => id !== undefined),
+  );
+  const audits = shownUndoable(deal, shown);
+  return audits.length > 0 ? { ...deal, audit_log_ids: audits } : undefined;
+}
 
 export function DealCard({
-  group,
-  bundle,
+  deal,
   currency,
   open,
   onOpen,
   asOf,
-  onSettled,
   pick,
 }: Readonly<{
-  group: DealChanges;
-  bundle: MarginceChangeBundle | undefined;
-  /** The currency the summary counts deal values in. */
-  currency: string | undefined;
+  deal: HomeDoneDeal;
+  /** The currency the read counts deal values in. */
+  currency: string;
   open: boolean;
   onOpen: (open: boolean) => void;
   asOf: string | undefined;
-  onSettled: (id: string) => void;
   /** The tick that puts the deal in the Undo of many, where one is offered. */
   pick?: Readonly<{ on: boolean; onChange: (on: boolean) => void }>;
 }>) {
@@ -48,11 +60,11 @@ export function DealCard({
   const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const newest = group.receipts[0];
-  const total = group.receipts.length + group.unloaded;
+  const newest = deal.receipts[0];
+  const total = deal.receipts.length + deal.unloaded;
   const value =
-    bundle?.value_base_minor !== undefined && currency
-      ? formatMoneyWhole(bundle.value_base_minor, currency, locale)
+    deal.value_base_minor !== undefined
+      ? formatMoneyWhole(deal.value_base_minor, currency, locale)
       : undefined;
   return (
     <li>
@@ -72,13 +84,17 @@ export function DealCard({
                     label={
                       <span className="sr-only">
                         {t("brief.done.pick", {
-                          name: group.name ?? bundle?.deal_name ?? "",
+                          name: deal.deal_name,
                         })}
                       </span>
                     }
                   />
                 )}
-                <EntityRef kind="deal" id={group.dealId} name={group.name} />
+                <EntityRef
+                  kind="deal"
+                  id={deal.deal_id}
+                  name={deal.deal_name}
+                />
               </span>
               {!open && newest && (
                 <time
@@ -102,25 +118,20 @@ export function DealCard({
           }
         >
           <ol className="brief-done-changes" aria-label={t("brief.done.steps")}>
-            {group.receipts.map((receipt) => (
-              <ChangeRow
-                key={receipt.id}
-                receipt={receipt}
-                asOf={asOf}
-                onSettled={() => onSettled(receipt.id)}
-              />
+            {deal.receipts.map((receipt) => (
+              <ChangeRow key={receipt.id} receipt={receipt} asOf={asOf} />
             ))}
           </ol>
-          {group.unloaded > 0 && (
+          {deal.unloaded > 0 && (
             <p className="t-caption">
-              <AppLink href={routeHash(ENTITY.deal.route(group.dealId))}>
-                {plural("brief.done.viewChanges", group.unloaded, {
-                  count: formatNumber(group.unloaded, locale),
+              <AppLink href={routeHash(ENTITY.deal.route(deal.deal_id))}>
+                {plural("brief.done.viewChanges", deal.unloaded, {
+                  count: formatNumber(deal.unloaded, locale),
                 })}
               </AppLink>
             </p>
           )}
-          <DealVerbs group={group} bundle={bundle} onSettled={onSettled} />
+          <DealVerbs deal={deal} />
         </Disclosure>
       </Card>
     </li>
@@ -128,30 +139,19 @@ export function DealCard({
 }
 
 /** The deal's own Undo: every change listed above that the server allows. */
-function DealVerbs({
-  group,
-  bundle,
-  onSettled,
-}: Readonly<{
-  group: DealChanges;
-  bundle: MarginceChangeBundle | undefined;
-  onSettled: (id: string) => void;
-}>) {
+function DealVerbs({ deal }: Readonly<{ deal: HomeDoneDeal }>) {
   const plural = usePlural();
   const { locale } = useLocale();
-  const settleAll = () => {
-    for (const receipt of group.receipts) onSettled(receipt.id);
-  };
-  const audits = undoableShown(group, bundle);
-  if (!bundle || audits.length <= 1) return null;
+  const bundle = undoableBundle(deal);
+  const count = bundle?.audit_log_ids.length ?? 0;
+  if (!bundle || count <= 1) return null;
   return (
     <div className="brief-done-verbs">
       <BundleUndo
-        bundles={[{ ...bundle, audit_log_ids: audits }]}
-        label={plural("brief.done.undoChanges", audits.length, {
-          count: formatNumber(audits.length, locale),
+        bundles={[bundle]}
+        label={plural("brief.done.undoChanges", count, {
+          count: formatNumber(count, locale),
         })}
-        onDone={settleAll}
       />
     </div>
   );
