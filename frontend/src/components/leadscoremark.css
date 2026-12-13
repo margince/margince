@@ -7,7 +7,7 @@
 
 .lead-score-mark > i {
   width: 3px;
-  border-radius: 1px;
+  border-radius: 1px; /* ds:ignore a bar one pixel thinner than the smallest rung */
   background: var(--borderSubtle);
   opacity: 0.4;
 }

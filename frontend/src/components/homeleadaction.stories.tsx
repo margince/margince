@@ -6,10 +6,10 @@ import { leadRow } from "../testing/home.fixtures";
 import { StoryProviders } from "../testing/story-utils";
 import { LeadAction } from "./homeleadaction";
 
-// The one main action of a lead row: Reply or Call on a lead the seller owns,
-// and Take and reply or Take and call on an unassigned lead.
+// The one main action of a lead row. Reply or Call on a lead the seller owns.
+// Take and reply or Take and call on an unassigned lead.
 const meta: Meta<typeof LeadAction> = {
-  title: "Shell/Home/LeadAction",
+  title: "Shell/Home/Lead action",
   component: LeadAction,
   decorators: [
     (Story) => (

@@ -4,9 +4,9 @@
 package attention
 
 // The Leads section of GET /home/deals. The lead source answers the open leads
-// the reader owns and the unassigned leads whose first reply is overdue. This
-// file sorts them into the rows Home shows, in the order Home shows them, and
-// folds the leads that owe nothing today into one line.
+// the reader owns. It also answers the unassigned leads whose first reply is overdue. This
+// file sorts them into rows in the order Home shows them. It folds the leads
+// that owe nothing today into one line.
 
 import (
 	"cmp"
@@ -89,7 +89,7 @@ func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLe
 	switch {
 	case lead.OwesReply:
 		return crmcontracts.HomeLeadRowStateReplyDue, true
-	case lead.LastInboundAt != nil && (lead.LastOutboundAt == nil || lead.LastInboundAt.After(*lead.LastOutboundAt)):
+	case lead.LastInboundAt != nil && lead.LastOutboundAt != nil && lead.LastInboundAt.After(*lead.LastOutboundAt):
 		return crmcontracts.HomeLeadRowStateAnswered, true
 	case lead.NextTaskDueAt != nil && !deadline.DayPassed(day.asOf, *lead.NextTaskDueAt, day.loc):
 		return crmcontracts.HomeLeadRowStateAttemptDue, true
@@ -97,8 +97,8 @@ func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLe
 	return "", false
 }
 
-// compareHomeLeads orders the rows: leads waiting for a first reply by the
-// time left on it, then the attempts and answers due now, then by score.
+// compareHomeLeads orders the rows. Leads waiting for a first reply come first,
+// by the time left. Attempts and answers due now follow, then the score.
 func compareHomeLeads(a, b homeLeadEntry) int {
 	waitingA, waitingB := a.state == crmcontracts.HomeLeadRowStateReplyDue, b.state == crmcontracts.HomeLeadRowStateReplyDue
 	if waitingA != waitingB {
@@ -159,7 +159,7 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 	}
 	row.Source.Channel, row.Source.Origin = lead.Source, lead.Origin
 	if lead.Deadline != nil && lead.SLAState != nil {
-		row.Reply = &crmcontracts.HomeLeadReply{DeadlineAt: *lead.Deadline, State: crmcontracts.HomeLeadReplyState(*lead.SLAState)}
+		row.Reply = &crmcontracts.HomeLeadReply{SlaDeadlineAt: *lead.Deadline, State: crmcontracts.HomeLeadReplyState(*lead.SLAState)}
 	}
 	if lead.NextTaskDueAt != nil || lead.NextTaskSubject != nil {
 		row.NextAttempt = &crmcontracts.HomeLeadAttempt{At: lead.NextTaskDueAt, HasTime: lead.NextTaskHasTime, Subject: lead.NextTaskSubject}

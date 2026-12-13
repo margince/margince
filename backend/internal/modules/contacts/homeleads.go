@@ -4,8 +4,8 @@
 package contacts
 
 // The open leads Home lists for one reader: the leads they own, and the
-// unassigned leads whose first reply is overdue, which every seat that may
-// take a lead sees. One statement over the lead table, plus the one that
+// unassigned leads whose first reply is overdue. Every seat that may
+// take a lead sees those. One statement over the lead table, plus the one that
 // snapshots the mail seats the open-task rule reads.
 
 import (
@@ -89,18 +89,19 @@ func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now
 	if scope != "" {
 		where = "(" + scope + ")"
 	}
-	rows, err := tx.Query(ctx, `SELECT id, version,
-			COALESCE(NULLIF(full_name, ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
-			status, score, owner_id, source, `+leadOriginLabelSQL+`, created_at,
+	query := `SELECT id, version,
+			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
+			status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '',
-			`+leadOwesAReplySQL+`, routed_at, first_response_at,
-			`+homeLeadMailAtSQL("inbound")+`, `+homeLeadMailAtSQL("outbound")+`,
-			`+leadTaskSummarySQL(work)+`,
+			` + leadOwesAReplySQL + `, routed_at, first_response_at,
+			` + homeLeadMailAtSQL("inbound") + `, ` + homeLeadMailAtSQL("outbound") + `,
+			` + leadTaskSummarySQL(work) + `,
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
-			       WHERE ce.email = lower(lead.email) AND ce.archived_at IS NULL)
+			       WHERE ce.email = lead.email AND ce.archived_at IS NULL)
 		FROM lead
-		WHERE `+where+` AND `+homeLeadWhere(policy, auth.Allows(ctx, leadEntity, principal.ActionUpdate), arg)+`
-		ORDER BY id`, args...)
+		WHERE ` + where + ` AND ` + homeLeadWhere(policy, auth.Allows(ctx, leadEntity, principal.ActionUpdate), arg) + `
+		ORDER BY id`
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the leads Home lists: %w", err)
 	}

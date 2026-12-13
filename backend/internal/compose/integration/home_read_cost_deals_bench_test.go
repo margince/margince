@@ -31,8 +31,8 @@ import (
 var homeDealsParts = []string{"deal rows", "lead rows", "other work", "rest of read", "home deals read"}
 
 // homeDealsBudgets are the budgets of the new read at p95 for 300 owned deals.
-// The deal rows and the lead rows have their own, and the other work and the right column share
-// the seller lanes' and the right column's. The whole read has 300 ms.
+// The deal rows and the lead rows have their own budgets. The other work and the
+// right column share the seller lanes' budget. The whole read has 300 ms.
 var homeDealsBudgets = map[string]time.Duration{
 	"deal rows": 130 * time.Millisecond, "lead rows": 40 * time.Millisecond, "other work": 65 * time.Millisecond, "home deals read": homeReadCostTotal,
 }

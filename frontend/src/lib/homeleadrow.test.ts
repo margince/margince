@@ -15,7 +15,7 @@ const plural = (
 const NOW = Date.parse("2026-08-31T08:00:00Z");
 const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
 const reply = (minutes: number) => ({
-  deadline_at: at(minutes),
+  sla_deadline_at: at(minutes),
   state: "within_target" as const,
 });
 
@@ -37,7 +37,7 @@ describe("the reply timer", () => {
   it("never reads zero minutes", () => {
     expect(
       replyTimerText(
-        { ...reply(0), deadline_at: new Date(NOW + 20_000).toISOString() },
+        { ...reply(0), sla_deadline_at: new Date(NOW + 20_000).toISOString() },
         NOW,
         plural as never,
       ),

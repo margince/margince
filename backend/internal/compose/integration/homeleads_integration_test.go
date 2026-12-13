@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -38,7 +39,11 @@ type leadWorld struct {
 func newLeadWorld(t *testing.T) *leadWorld {
 	t.Helper()
 	e := integration.Setup(t)
-	return &leadWorld{t: t, e: e, owner: integration.OwnerConn(t), now: time.Now().UTC().Truncate(time.Second)}
+	e.WsExec(t, `INSERT INTO setting (key, value) VALUES
+		('contacts.first_response_enabled', 'true'::jsonb),
+		('contacts.first_response_target_minutes', to_jsonb(60::int))
+	 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`)
+	return &leadWorld{t: t, e: e, owner: integration.OwnerConn(t), now: clocktest.Now(t).UTC().Truncate(time.Second)}
 }
 
 // seller reads and updates leads as the user does, in the team scope.
@@ -172,22 +177,23 @@ func TestHomeLeadsNeverCapTheLeadsDueTodayAndFoldTheRest(t *testing.T) {
 	}
 }
 
-func TestHomeLeadsLeaveOutAPersonWhoIsAContactOnTheSellersDeal(t *testing.T) {
+func TestHomeLeadsLeaveOutALeadWhoIsAContactOnTheSellersDeal(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)
 	pipeline, open, _ := integration.DealFixture(t, w.e)
 	deal := w.e.SeedDeal(t, "Rollout", pipeline, open, &w.e.Rep1)
-	w.lead("Also a buyer", &w.e.Rep1, 10, 50)
-	w.lead("Only a lead", &w.e.Rep1, 11, 50)
-	var address string
-	if err := w.owner.QueryRow(context.Background(), `SELECT email FROM lead WHERE full_name = 'Also a buyer'`).Scan(&address); err != nil {
-		t.Fatal(err)
-	}
+	address := "also-a-buyer@example.test"
 	contact := w.e.SeedThreadContact(t, "Also a buyer", address)
 	if _, err := w.e.Contacts.CreateRelationship(w.e.Admin(), contacts.CreateRelationshipInput{
 		Kind: "deal_stakeholder", ContactID: &contact, DealID: new(ids.From[ids.DealKind](deal)), Source: "manual",
 	}); err != nil {
 		t.Fatal(err)
 	}
+	// A lead made before the contact existed, which the lead doors would refuse today.
+	lead := w.lead("Also a buyer", &w.e.Rep1, 10, 50)
+	if _, err := w.owner.Exec(context.Background(), `UPDATE lead SET email = $2 WHERE id = $1`, lead, address); err != nil {
+		t.Fatal(err)
+	}
+	w.lead("Only a lead", &w.e.Rep1, 11, 50)
 	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Only a lead")
 }

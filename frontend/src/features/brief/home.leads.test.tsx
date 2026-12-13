@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import {
@@ -52,11 +53,11 @@ it("shows a late first reply as overdue and a running one as time left", async (
         homeWith(
           leadRow("late", {
             name: "Late Lead",
-            reply: { deadline_at: minutesFromNow(-61), state: "breached" },
+            reply: { sla_deadline_at: minutesFromNow(-61), state: "breached" },
           }),
           leadRow("soon", {
             name: "Soon Lead",
-            reply: { deadline_at: minutesFromNow(42), state: "within_target" },
+            reply: { sla_deadline_at: minutesFromNow(42), state: "within_target" },
           }),
         ),
       ),
@@ -138,11 +139,11 @@ it("lists leads below deals and puts a first reply before a dated callback in th
     ]),
     [
       leadRow("a", {
-        reply: { deadline_at: minutesFromNow(5), state: "at_risk" },
+        reply: { sla_deadline_at: minutesFromNow(5), state: "at_risk" },
       }),
     ],
   );
-  const queue = buildQueue(day, Date.now(), "en", "UTC");
+  const queue = buildQueue(day, Date.now(), "en", browserZone());
   expect(queue.map((entry) => entry.key)).toEqual(["lead:a", "deal:d1"]);
 });
 

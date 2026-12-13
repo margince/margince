@@ -57671,7 +57671,7 @@ type HomeDeals struct {
 	Header HomeDealsHeader `json:"header"`
 
 	// Leads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
-	// which every seat that may take a lead sees. A person who is also a contact on an open
+	// which every seat that may take a lead sees. Someone who is also a contact on an open
 	// deal of the reader is on that deal's row and not here. Leads that owe an action today are
 	// `rows`, never cut. The rest are one `folded` line.
 	Leads HomeLeads `json:"leads"`
@@ -57838,9 +57838,9 @@ type HomeLeadChannels struct {
 
 // HomeLeadReply defines model for HomeLeadReply.
 type HomeLeadReply struct {
-	// DeadlineAt The lead's `sla_deadline_at`.
-	DeadlineAt time.Time          `json:"deadline_at"`
-	State      HomeLeadReplyState `json:"state"`
+	// SlaDeadlineAt When the first reply falls due.
+	SlaDeadlineAt time.Time          `json:"sla_deadline_at"`
+	State         HomeLeadReplyState `json:"state"`
 }
 
 // HomeLeadReplyState defines model for HomeLeadReply.State.
@@ -57890,7 +57890,7 @@ type HomeLeadRow struct {
 type HomeLeadRowState string
 
 // HomeLeads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
-// which every seat that may take a lead sees. A person who is also a contact on an open
+// which every seat that may take a lead sees. Someone who is also a contact on an open
 // deal of the reader is on that deal's row and not here. Leads that owe an action today are
 // `rows`, never cut. The rest are one `folded` line.
 type HomeLeads struct {

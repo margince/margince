@@ -29,7 +29,7 @@ export function leadMark(row: HomeLeadRow): HomeMark {
 
 /** Whether the first reply is overdue at `now`. */
 export function replyOverdue(row: HomeLeadRow, now: number): boolean {
-  return row.reply ? Date.parse(row.reply.deadline_at) < now : false;
+  return row.reply ? Date.parse(row.reply.sla_deadline_at) < now : false;
 }
 
 /**
@@ -41,7 +41,7 @@ export function replyTimerText(
   now: number,
   plural: PluralTranslator,
 ): string {
-  const gap = Date.parse(reply.deadline_at) - now;
+  const gap = Date.parse(reply.sla_deadline_at) - now;
   const late = gap < 0;
   const size = Math.abs(gap);
   // A reply due in under a minute still reads as one minute, not zero.
@@ -98,6 +98,6 @@ export function leadDueText(
 
 /** The deadline the drawer's queue orders this lead by. */
 export function leadQueueAt(row: HomeLeadRow): string | undefined {
-  if (row.state === "reply_due" && row.reply) return row.reply.deadline_at;
+  if (row.state === "reply_due" && row.reply) return row.reply.sla_deadline_at;
   return row.next_attempt?.at ?? undefined;
 }

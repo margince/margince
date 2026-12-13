@@ -17145,8 +17145,13 @@ export interface paths {
          * What Home shows on first paint, in one read, with no model call.
          * @description Every open deal the reader owns, or whose company the reader owns, as one finished row.
          *     A user who holds both roles gets the deal once. Beside the rows the answer carries the
-         *     other work, today's meetings, the header values and the counts, so the screen needs no
-         *     second request.
+         *     leads, the other work, today's meetings, the header values and the counts, so the screen
+         *     needs no second request.
+         *
+         *     `leads` holds the open leads the reader owns and the unassigned leads whose first reply
+         *     is overdue, which every seat that may take a lead sees. Someone who is also a contact on
+         *     one of the listed deals is on the deal only. Taking an unassigned lead is
+         *     `POST /records/lead/{id}/claim` with `If-Match` on the row's `version`.
          *
          *     The read writes nothing and calls no model. The sentence on each row comes from the fixed
          *     rules and says so in `sentence.made_by`. A deal's state is the stored standing read at
@@ -67426,7 +67431,7 @@ export interface components {
         };
         /**
          * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
-         *     which every seat that may take a lead sees. A person who is also a contact on an open
+         *     which every seat that may take a lead sees. Someone who is also a contact on an open
          *     deal of the reader is on that deal's row and not here. Leads that owe an action today are
          *     `rows`, never cut. The rest are one `folded` line.
          */
@@ -67483,9 +67488,9 @@ export interface components {
         HomeLeadReply: {
             /**
              * Format: date-time
-             * @description The lead's `sla_deadline_at`.
+             * @description When the first reply falls due.
              */
-            deadline_at: string;
+            sla_deadline_at: string;
             /** @enum {string} */
             state: "within_target" | "at_risk" | "breached";
         };

@@ -35,8 +35,8 @@ export function isHomeDealsKey(key: readonly unknown[]): boolean {
 
 // The longest a timer may wait; a browser fires one past 2^31 ms at once.
 const LONGEST_WAIT_MS = 60 * 60_000;
-// An unassigned lead on screen can be taken by a colleague, so Home reads again
-// within this long to drop it from the seats that did not take it.
+// A colleague can take an unassigned lead on screen. Home reads again within
+// this long to drop it from the seats that did not take it.
 const UNASSIGNED_RECHECK_MS = 60_000;
 // A row that comes due moves to Act now once the server reads it again. The
 // next read waits for the next due time, plus a little for the clock.
@@ -52,7 +52,7 @@ export function untilNextHomeDue(
     ...(data?.deals ?? []).map((row) => row.due?.at),
     ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
     ...(data?.leads.rows ?? []).flatMap((lead) => [
-      lead.reply?.deadline_at,
+      lead.reply?.sla_deadline_at,
       lead.next_attempt?.at,
     ]),
   ];

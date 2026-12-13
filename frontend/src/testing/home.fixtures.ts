@@ -55,7 +55,7 @@ export function leadRow(
     new_since_brief: false,
     score: 70,
     source: { channel: "webform", origin: null },
-    reply: { deadline_at: "2026-08-31T07:30:00Z", state: "within_target" },
+    reply: { sla_deadline_at: "2026-08-31T07:30:00Z", state: "within_target" },
     channels: { email: true, call: true },
     action: { kind: "email" },
     ...over,

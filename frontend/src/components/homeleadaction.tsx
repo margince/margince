@@ -6,10 +6,13 @@ import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api/client";
 import { Button } from "../design-system/atoms";
+import { ErrorLine } from "../design-system/errorline";
 import { useT } from "../i18n";
 import { useClaimRecord } from "../lib/claimrecord";
 import { homeDealsKey } from "../lib/homedeals";
 import type { HomeLeadRow } from "../lib/homeleadrow";
+import { labelFor } from "../lib/labelfor";
+import { leadKey } from "../lib/leadkeys";
 import { ACTION_PARAM, CALL_ACTION } from "../lib/leads.address";
 import { problemCodeOf, unwrap } from "../lib/problem";
 import { navigate } from "../lib/router";
@@ -25,13 +28,25 @@ function useReply(id: string): () => void {
   };
 }
 
+const TAKE_VERBS = {
+  email: "home.lead.verb.takeReply",
+  call: "home.lead.verb.takeCall",
+  open_lead: "home.lead.verb.take",
+} as const;
+
+const OWN_VERBS = {
+  email: "home.lead.verb.reply",
+  call: "home.lead.verb.call",
+  open_lead: "home.lead.verb.open",
+} as const;
+
 const callLead = (id: string) =>
   navigate({ screen: "leads", id }, new Map([[ACTION_PARAM, CALL_ACTION]]));
 
 /** Who owns the lead now, read once another seat has taken it first. */
 function useOwnerName(id: string, enabled: boolean): string | undefined {
   const owner = useQuery({
-    queryKey: ["lead", id, "taken-by"],
+    queryKey: leadKey(id),
     queryFn: async () =>
       unwrap(await api.GET("/leads/{id}", { params: { path: { id } } })),
     enabled,
@@ -44,8 +59,7 @@ function useOwnerName(id: string, enabled: boolean): string | undefined {
 /**
  * The lead's one main action, as its Home row draws it. An owned lead opens the
  * composer or the call. An unassigned lead is taken first, in one write that
- * fails for the second seat, and the composer or the call opens once it is
- * yours. A seat that lost the race sees who took the lead.
+ * fails for the second seat. The composer or the call opens once it is yours. A seat that lost the race sees who took the lead.
  */
 export function LeadAction({
   row,
@@ -79,22 +93,7 @@ export function LeadAction({
       </p>
     );
   }
-  const verb = row.unassigned
-    ? (
-        {
-          email: "home.lead.verb.takeReply",
-          call: "home.lead.verb.takeCall",
-          open_lead: "home.lead.verb.take",
-        } as const
-      )[kind]
-    : (
-        {
-          email: "home.lead.verb.reply",
-          call: "home.lead.verb.call",
-          open_lead: "home.lead.verb.open",
-        } as const
-      )[kind];
-  const label = t(verb);
+  const label = t(labelFor(row.unassigned ? TAKE_VERBS : OWN_VERBS, kind));
   const Icon = kind === "email" ? Mail : kind === "call" ? Phone : null;
   const press = () => {
     if (row.unassigned) take.mutate();
@@ -114,9 +113,7 @@ export function LeadAction({
         {label}
       </Button>
       {take.isError && !lost && (
-        <p className="home-row-held" role="alert">
-          {t("home.lead.takeFailed")}
-        </p>
+        <ErrorLine>{t("home.lead.takeFailed")}</ErrorLine>
       )}
     </>
   );

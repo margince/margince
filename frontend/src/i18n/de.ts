@@ -27514,12 +27514,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.lead.overdue.hours_other": "{count} Std. überfällig",
   "home.lead.overdue.days_one": "{count} Tag überfällig",
   "home.lead.overdue.days_other": "{count} Tage überfällig",
-  "home.lead.attemptDue": "Versuch fällig {when}",
   "home.lead.source.api": "API",
   "home.lead.source.automation": "Automatisierung",
   "home.lead.source.capture": "E-Mail",
   "home.lead.source.import": "Import",
-  "home.lead.source.manual": "Von Hand angelegt",
+  "home.lead.source.manual": "Von Hand erstellt",
   "home.lead.source.webform": "Website-Formular",
   "home.lead.source.other": "Lead",
   "home.lead.verb.reply": "Antworten",
@@ -27530,7 +27529,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.lead.verb.takeCall": "Übernehmen und anrufen",
   "home.lead.takenBy": "{name} hat diesen Lead zuerst übernommen.",
   "home.lead.takenByColleague":
-    "Ein Kollege hat diesen Lead zuerst übernommen.",
+    "Ein anderes Teammitglied hat diesen Lead zuerst übernommen.",
   "home.lead.takeFailed":
     "Der Lead konnte nicht übernommen werden. Versuche es noch einmal.",
   "home.queue.lead": "Lead",

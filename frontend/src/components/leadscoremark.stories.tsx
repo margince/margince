@@ -8,7 +8,7 @@ import { LeadScoreMark } from "./leadscoremark";
 // The three-bar mark for each band of the lead list: Hot, Warm, Cool, and a
 // score below the lowest band, which draws nothing.
 const meta: Meta<typeof LeadScoreMark> = {
-  title: "Shell/Home/LeadScoreMark",
+  title: "Shell/Home/Lead score mark",
   component: LeadScoreMark,
   decorators: [
     (Story) => (

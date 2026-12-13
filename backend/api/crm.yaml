@@ -26247,7 +26247,7 @@ paths:
         needs no second request.
 
         `leads` holds the open leads the reader owns and the unassigned leads whose first reply
-        is overdue, which every seat that may take a lead sees. A person who is also a contact on
+        is overdue, which every seat that may take a lead sees. Someone who is also a contact on
         one of the listed deals is on the deal only. Taking an unassigned lead is
         `POST /records/lead/{id}/claim` with `If-Match` on the row's `version`.
 
@@ -91491,7 +91491,7 @@ components:
       type: object
       description: |
         The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
-        which every seat that may take a lead sees. A person who is also a contact on an open
+        which every seat that may take a lead sees. Someone who is also a contact on an open
         deal of the reader is on that deal's row and not here. Leads that owe an action today are
         `rows`, never cut. The rest are one `folded` line.
       required: [rows]
@@ -91543,9 +91543,9 @@ components:
         action: { $ref: '#/components/schemas/HomeLeadAction' }
     HomeLeadReply:
       type: object
-      required: [deadline_at, state]
+      required: [sla_deadline_at, state]
       properties:
-        deadline_at: { type: string, format: date-time, description: 'The lead''s `sla_deadline_at`.' }
+        sla_deadline_at: { type: string, format: date-time, description: 'When the first reply falls due.' }
         state: { type: string, enum: [within_target, at_risk, breached], x-extensible-enum: true }
     HomeLeadAttempt:
       type: object

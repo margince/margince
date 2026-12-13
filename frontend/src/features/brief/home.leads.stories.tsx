@@ -7,9 +7,9 @@ import { StoryProviders } from "../../testing/story-utils";
 import { LeadsSection } from "./home.leads";
 import "./home.css";
 
-// The Leads section below Deals: a late first reply that any SDR may take, a
-// reply with time left, a due attempt, a lead who wrote back, and the folded
-// line for the leads that owe nothing today.
+// The Leads section below Deals. It shows a late first reply that any SDR may take.
+// It also shows a reply with time left, a due attempt and a lead who wrote back.
+// The folded line holds the leads that owe nothing today.
 const meta: Meta = {
   title: "Shell/Home/Leads",
   parameters: { layout: "padded" },
@@ -36,12 +36,12 @@ const rows = [
     unassigned: true,
     new_since_brief: true,
     score: 86,
-    reply: { deadline_at: late, state: "breached" },
+    reply: { sla_deadline_at: late, state: "breached" },
   }),
   leadRow("b", {
     name: "Priya Nair",
     score: 62,
-    reply: { deadline_at: soon, state: "at_risk" },
+    reply: { sla_deadline_at: soon, state: "at_risk" },
     channels: { email: false, call: true },
     action: { kind: "call" },
   }),

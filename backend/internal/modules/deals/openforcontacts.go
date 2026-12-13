@@ -50,7 +50,7 @@ import (
 // same answer every other row-scoped read gives, and it is the right one here:
 // the alternative discloses the deal by the shape of the refusal.
 func OpenDealContacts(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID) (map[ids.UUID]bool, error) {
-	return openDealContacts(ctx, tx, contacts, nil)
+	return readOpenDealContacts(ctx, tx, contacts, nil)
 }
 
 // OpenDealContactsOn is OpenDealContacts held to the named deals. Home asks it
@@ -60,12 +60,12 @@ func OpenDealContactsOn(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID
 	if len(dealIDs) == 0 {
 		return map[ids.UUID]bool{}, nil
 	}
-	return openDealContacts(ctx, tx, contacts, dealIDs)
+	return readOpenDealContacts(ctx, tx, contacts, dealIDs)
 }
 
-// openDealContacts is both questions: every visible open deal, or only the
+// readOpenDealContacts is both questions: every visible open deal, or only the
 // deals named in only.
-func openDealContacts(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, only []ids.UUID) (map[ids.UUID]bool, error) {
+func readOpenDealContacts(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, only []ids.UUID) (map[ids.UUID]bool, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}

@@ -27001,7 +27001,6 @@ export const en = {
   "home.lead.overdue.hours_other": "overdue by {count} h",
   "home.lead.overdue.days_one": "overdue by {count} day",
   "home.lead.overdue.days_other": "overdue by {count} days",
-  "home.lead.attemptDue": "Attempt due {when}",
   "home.lead.source.api": "API",
   "home.lead.source.automation": "Automation",
   "home.lead.source.capture": "Mail",

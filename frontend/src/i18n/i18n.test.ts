@@ -23,6 +23,10 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // A Vietnamese keyboard prints the Ctrl cap in English.
   "shell.shortcuts.ctrl",
   // A link's kind is the product's own name, or "Web".
+  // Vietnamese sellers say "lead", and the API is named by its acronym.
+  "home.lead.source.api",
+  "home.lead.source.other",
+  "home.queue.lead",
   "docs.kind.docs",
   "docs.kind.sheets",
   "docs.kind.slides",
