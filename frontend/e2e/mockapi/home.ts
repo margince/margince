@@ -38,7 +38,7 @@ function deal(
     more_requests_at_least: false,
     mail_coverage_partial: false,
     new_since_brief: false,
-    counts_for_today: state === "act_now" || state === "review",
+    counts_for_today: ["act_now", "suggested", "review"].includes(state),
     ...more,
   } as HomeDealRow;
 }
@@ -261,7 +261,14 @@ export const homeWalkDeals: HomeDeals = {
     suggested: 1,
     open_deals: 7,
     by_state: { act_now: 2, suggested: 1, review: 1, scheduled: 1, waiting: 2 },
+    system_issues: 1,
     work_through: 3 + 1 + worklist.queue.length,
   },
   deals: walkDeals,
+  other_work: worklist.queue.map((item) => ({
+    ...item,
+    due_at: "2026-12-11T15:00:00Z",
+    due_has_time: true,
+    due_group: "today",
+  })),
 } as unknown as HomeDeals;

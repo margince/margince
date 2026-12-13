@@ -1,6 +1,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+  test,
+} from "@playwright/test";
 import { HOME_DAY_TIMING } from "../src/features/brief/elementtiming";
 import { de } from "../src/i18n/de";
 import { type JourneyMark, journeyMarkName } from "../src/lib/journeymarks";
@@ -78,6 +84,7 @@ const EXPECTED = expectationFrom(process.env.BENCH_HOME_EXPECT ?? "work");
 const LOAD_BUDGET_MS = { "home:useful": 2_000, "home:complete": 2_500 };
 const RETURN_BUDGET_MS = 200;
 const INTERACTION_BUDGET_MS = 200;
+const DRAWER_BUDGET_MS = 100;
 const JOURNEY_TIMEOUT_MS = 15_000;
 const HOME_MARKS: JourneyMark[] = [
   "home:useful",
@@ -350,6 +357,31 @@ async function attachPhases(
 }
 
 /**
+ * Opening the queue drawer reads nothing: it works from the day Home already
+ * holds. Its first frame follows the press within DRAWER_BUDGET_MS.
+ */
+async function drawerOpening(page: Page, journey: string, requests: string[]) {
+  const reasons: string[] = [];
+  const reads = requests.filter((r) => /^GET \/(home\/deals|worklist)/.test(r));
+  if (reads.length > 0)
+    reasons.push(`opening the drawer read ${reads.join(", ")}`);
+  const marks = await journeyMarks(page, journey, [
+    "home:drawer-press",
+    "home:drawer",
+  ]);
+  const press = marks["home:drawer-press"];
+  const shown = marks["home:drawer"];
+  if (press === undefined || shown === undefined) {
+    reasons.push("the drawer marks are missing");
+    return { reasons };
+  }
+  const ms = Math.round(shown - press);
+  if (ms > DRAWER_BUDGET_MS)
+    reasons.push(`the drawer took ${ms} ms, over ${DRAWER_BUDGET_MS} ms`);
+  return { ms, reasons };
+}
+
+/**
  * The window regains focus, so Home's live reads refetch. The day's answer is
  * held until the queue button has answered a click.
  */
@@ -367,6 +399,7 @@ async function refreshHome(
   const probe = await probeClick(page, QUEUE_BUTTON, QUEUE_OPEN);
   const held = await holdHomeRead(page, phases?.intercept);
   let cacheAgeAdvancedMs = 0;
+  let drawer: { ms?: number; reasons: string[] } = { reasons: [] };
   try {
     const refetch = page.waitForRequest(
       (request) => readOf(new URL(request.url()), request.method()) === "deals",
@@ -375,8 +408,18 @@ async function refreshHome(
     cacheAgeAdvancedMs = await refocusStaleHome(page);
     await refetch;
     await held.ready;
+    const opening: string[] = [];
+    const onRequest = (request: Request) => {
+      opening.push(`${request.method()} ${new URL(request.url()).pathname}`);
+    };
+    page.on("request", onRequest);
     await queueButton(page, false).click();
     await expect(queueButton(page, true)).toBeVisible();
+    await expect(
+      page.locator(".home-queue, .home-focus").first(),
+    ).toBeVisible();
+    page.off("request", onRequest);
+    drawer = await drawerOpening(page, journey, opening);
   } finally {
     await held.release();
   }
@@ -395,9 +438,11 @@ async function refreshHome(
     clickAt !== undefined &&
     fetches.some((f) => f.start <= clickAt && clickAt <= f.end);
   if (!during) reasons.push("the click did not land during the refetch");
+  reasons.push(...drawer.reasons);
   const times: Record<string, number> = { "retained gap": gap };
   if (clickAt !== undefined && answeredAt !== undefined)
     times.interaction = Math.round(answeredAt - clickAt);
+  if (drawer.ms !== undefined) times.drawer = drawer.ms;
   const result: Journey = {
     outcome: reasons.length > 0 ? "degraded" : "complete",
     times,

@@ -27,7 +27,7 @@ import { DoneForYou } from "./brief.doneforyou";
 import { shownReceiptIds } from "./brief.doneforyou.groups";
 import { BriefGlance } from "./brief.glance";
 import { useWeeklyReview } from "./brief.queries";
-import { BriefQueue, loadWorklistScreen } from "./brief.queue";
+import { BriefQueue, loadHomeDrawer, loadWorklistScreen } from "./brief.queue";
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
@@ -116,7 +116,13 @@ function HomeMorning({
   const linkedTask = params.get(TASK_PARAM);
   const openTask = taskId ?? linkedTask;
   useEffect(() => {
-    warmWhenIdle([loadDetails, loadPane, loadApproval, loadWorklistScreen]);
+    warmWhenIdle([
+      loadDetails,
+      loadPane,
+      loadApproval,
+      loadWorklistScreen,
+      loadHomeDrawer,
+    ]);
   }, []);
   return (
     <>

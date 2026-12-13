@@ -33,7 +33,7 @@ export function dealRow(
     more_requests_at_least: false,
     mail_coverage_partial: false,
     new_since_brief: false,
-    counts_for_today: state === "act_now" || state === "review",
+    counts_for_today: ["act_now", "suggested", "review"].includes(state),
     ...over,
   } as HomeDealRow;
 }

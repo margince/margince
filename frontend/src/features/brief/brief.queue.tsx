@@ -29,11 +29,14 @@ import { drawerOpen, WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
 import { drawerScope } from "../worklist/worklist.address";
 import { worklistFilterFrom } from "../worklist/worklist.header";
 import { WorklistReturnScope } from "../worklist/worklist.return";
-import { Pending } from "./brief.deferred";
+import { Pending, Quiet } from "./brief.deferred";
 import "./brief.css";
 
-/** The Worklist screen the drawer holds, loaded when the drawer opens. */
+/** The Worklist screen the drawer holds for team and owner views, and for System. */
 export const loadWorklistScreen = () => import("../worklist/worklist");
+
+/** The reader's own day, drawn from Home's read; loaded when the browser is idle. */
+export const loadHomeDrawer = () => import("./home.drawer");
 
 const WorklistScreen = lazy<
   NonNullable<
@@ -41,6 +44,18 @@ const WorklistScreen = lazy<
   >
 >(
   async () => ({ default: (await loadWorklistScreen()).WorklistScreen }),
+  "complete",
+  Pending,
+);
+
+const HomeDrawerTabs = lazy(
+  async () => ({ default: (await loadHomeDrawer()).HomeDrawerTabs }),
+  "complete",
+  Quiet,
+);
+
+const HomeDrawerBody = lazy<{ view: "today" | "decisions" }>(
+  async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
   "complete",
   Pending,
 );
@@ -124,6 +139,10 @@ export function BriefQueue() {
     setSpan(next);
     writeStored(STORAGE_KEYS.worklistDrawerWide, next === "window" ? "1" : "0");
   };
+  // The reader's own Today and Decisions are the new drawer. Someone else's work
+  // (team, owner) and the System view keep the Worklist screen.
+  const view = params.get(WORKLIST_VIEW_PARAM);
+  const ownDay = !params.get("queue_scope") && !owner && view !== "system";
   return (
     <Modal
       open={drawerOpen(params)}
@@ -138,16 +157,28 @@ export function BriefQueue() {
           have to stay put while the rows move under them. Everything about how
           the band is spaced is the shared drawer's (atoms.css) — this head adds
           nothing, because a queue title is not a different kind of title. */}
-      <DrawerHead>
+      <DrawerHead className={ownDay ? "home-drawer-head" : undefined}>
+        {" "}
         <Heading size="large" id={titleId} className="t-h2 modal-title">
           {t("brief.queue.title")}
         </Heading>
-        <p className="t-caption">{t("brief.queue.lead")}</p>
+        {ownDay ? (
+          <HomeDrawerTabs />
+        ) : (
+          <p className="t-caption">{t("brief.queue.lead")}</p>
+        )}
       </DrawerHead>
-      <DrawerBody className="brief-queue-body" ref={body}>
-        <WorklistReturnScope>
-          <WorklistScreen embedded />
-        </WorklistReturnScope>
+      <DrawerBody
+        className={ownDay ? "home-drawer-host" : "brief-queue-body"}
+        ref={body}
+      >
+        {ownDay ? (
+          <HomeDrawerBody view={view === "decisions" ? "decisions" : "today"} />
+        ) : (
+          <WorklistReturnScope>
+            <WorklistScreen embedded />
+          </WorklistReturnScope>
+        )}
       </DrawerBody>
     </Modal>
   );

@@ -117,8 +117,8 @@ it("takes a review row in hand, and opens no column beside it", async () => {
   ).toBeNull();
 });
 
-it("keeps optional reconnections reachable in the real Home queue drawer", async () => {
-  window.location.hash = "#/home?queue=1";
+it("keeps optional reconnections reachable in the team view of the queue drawer", async () => {
+  window.location.hash = "#/home?queue=1&queue_scope=team";
   stubApi({
     "GET /worklist": () =>
       jsonResponse({
@@ -150,8 +150,8 @@ it("keeps optional reconnections reachable in the real Home queue drawer", async
   ).toBeVisible();
 });
 
-it("reads optional reconnections only when the reader opens them", async () => {
-  window.location.hash = "#/home?queue=1";
+it("reads optional reconnections in the team view only when the reader opens them", async () => {
+  window.location.hash = "#/home?queue=1&queue_scope=team";
   const asked: string[] = [];
   stubApi({
     "GET /worklist": (_body, query) => {

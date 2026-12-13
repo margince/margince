@@ -17,6 +17,7 @@ import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { markJourney } from "../../lib/journeymarks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
@@ -182,7 +183,7 @@ export function HomeTop({
   return (
     <header className="home-top">
       <div>
-        <p className="home-meta">
+        <div className="home-meta">
           <span>{formatDayLong(at.toISOString(), locale, zone)}</span>
           {prepared && (
             <span>
@@ -194,7 +195,7 @@ export function HomeTop({
             </span>
           )}
           {dials}
-        </p>
+        </div>
         <Heading size="large" as="h1" className="home-hello">
           {greetingText(firstName, hourInZone(at, zone), t)}
         </Heading>
@@ -211,7 +212,13 @@ export function HomeTop({
       <div className="home-tools">
         <NewTask />
         {total > 0 && (
-          <Button variant="primary" onClick={openQueue}>
+          <Button
+            variant="primary"
+            onClick={() => {
+              markJourney("home:drawer-press");
+              openQueue();
+            }}
+          >
             <ListChecks aria-hidden="true" />
             {plural("home.workThrough", total, {
               count: formatNumber(total, locale),

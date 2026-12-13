@@ -1,0 +1,229 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
+import type { HomeDealRow } from "../../lib/homedeals";
+import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
+import { BriefScreen } from "./brief";
+
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+const inMinutes = (minutes: number) =>
+  new Date(Date.now() + minutes * 60_000).toISOString();
+
+const due = (minutes: number): Partial<HomeDealRow> => ({
+  due: { at: inMinutes(minutes), has_time: true, owner: "buyer" },
+});
+
+const task = (id: string, title: string) => ({
+  ...taskRow(id, title),
+  actions: ["complete", "open"] as ("complete" | "open")[],
+});
+
+function answer(body: ReturnType<typeof homeDeals>) {
+  return stubApi({ "GET /home/deals": () => jsonResponse(body) });
+}
+
+async function openDrawer(count: number) {
+  const user = userEvent.setup();
+  const button = await screen.findByRole("button", {
+    name: `Work through ${count}`,
+  });
+  await user.click(button);
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  return { user, button, queue };
+}
+
+const titles = (queue: HTMLElement) =>
+  within(queue)
+    .getAllByRole("button")
+    .map((row) => row.querySelector("b")?.textContent);
+
+it("lists the earliest deadline first, then the rest in Home's order, and none of the waiting", async () => {
+  answer(
+    homeDeals(
+      [
+        dealRow("late", "act_now", { rank: 1, ...due(240) }),
+        dealRow("nodue", "suggested", { rank: 2 }),
+        dealRow("soon", "review", { rank: 3, ...due(30) }),
+        dealRow("wait", "waiting", { rank: 4, ...due(60) }),
+        dealRow("sched", "scheduled", { rank: 5, ...due(90) }),
+      ],
+      [task("t1", "Send the contract")],
+    ),
+  );
+  render(<BriefScreen />);
+  const { queue } = await openDrawer(4);
+  expect(titles(queue)).toEqual([
+    "Deal soon",
+    "Deal late",
+    "Deal nodue",
+    "Send the contract",
+  ]);
+  expect(within(queue).queryByText("€12,000")).toBeNull();
+});
+
+it("holds as many rows as the button counts and sends no read when it opens", async () => {
+  const calls = answer(
+    homeDeals(
+      [dealRow("a", "act_now", due(30)), dealRow("s", "suggested")],
+      [task("t1", "One"), task("t2", "Two")],
+    ),
+  );
+  render(<BriefScreen />);
+  await screen.findByRole("button", { name: "Work through 4" });
+  const queueReads = () =>
+    calls.filter(
+      (call) => call.path === "/home/deals" || call.path === "/worklist",
+    ).length;
+  expect(queueReads()).toBe(1);
+  const { queue } = await openDrawer(4);
+  expect(within(queue).getAllByRole("button")).toHaveLength(4);
+  expect(queueReads()).toBe(1);
+});
+
+it("leaves out a deal whose contact may be neither called nor mailed", async () => {
+  const body = homeDeals([
+    dealRow("a", "act_now"),
+    dealRow("held", "act_now", { counts_for_today: false }),
+  ]);
+  body.counts.deals_need_you = 1;
+  body.counts.work_through = 1;
+  answer(body);
+  render(<BriefScreen />);
+  const { queue } = await openDrawer(1);
+  expect(titles(queue)).toEqual(["Deal a"]);
+});
+
+it("moves in the queue with the arrow keys, but not inside a text field", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  expect(heading()).toContain("Deal a");
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(heading()).toContain("Deal b"));
+  const field = document.createElement("input");
+  queue.closest(".home-drawer")?.appendChild(field);
+  field.focus();
+  fireEvent.keyDown(field, { key: "ArrowUp" });
+  expect(heading()).toContain("Deal b");
+  field.remove();
+  await user.keyboard("{ArrowUp}");
+  await waitFor(() => expect(heading()).toContain("Deal a"));
+});
+
+it("sends nothing and finishes nothing when Enter is pressed on the panel's controls", async () => {
+  const calls = answer(homeDeals([], [task("t1", "Send the contract")]));
+  render(<BriefScreen />);
+  const { user } = await openDrawer(1);
+  const open = await waitFor(() => {
+    const main = screen
+      .getByRole("dialog")
+      .querySelector<HTMLElement>(".home-main");
+    if (!main) throw new Error("the panel has no main action");
+    return main;
+  });
+  open.focus();
+  await user.keyboard("{Enter}");
+  expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
+});
+
+it("closes with Escape and hands focus back to the button that opened it", async () => {
+  answer(homeDeals([dealRow("a", "act_now")]));
+  render(<BriefScreen />);
+  const { user, button } = await openDrawer(1);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(window.location.hash).not.toContain("queue=1"));
+  await waitFor(() => expect(document.activeElement).toBe(button));
+});
+
+it("says nothing is due now, and what comes next, rather than all clear", async () => {
+  answer(homeDeals([dealRow("w", "waiting", due(600))]));
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  expect(await screen.findByText(en["home.drawer.nothingNow"])).toBeTruthy();
+  expect(screen.getAllByText(/Deal w/).length).toBeGreaterThan(0);
+});
+
+it("says all clear only when every source answered", async () => {
+  answer(homeDeals());
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  expect(await screen.findByText(en["home.drawer.allClear"])).toBeTruthy();
+});
+
+it("never says all clear when a source could not be read", async () => {
+  answer(
+    homeDeals([], [], {
+      sections: {
+        deals: { state: "failed", failed_sources: ["mail"] },
+        other_work: { state: "loaded" },
+        meetings: { state: "loaded" },
+      },
+    }),
+  );
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  expect(await screen.findByText(en["home.drawer.nothingNow"])).toBeTruthy();
+  expect(screen.queryByText(en["home.drawer.allClear"])).toBeNull();
+});
+
+it("shows the System tab only when there are system issues, and Decisions as a cut", async () => {
+  answer(
+    homeDeals(
+      [],
+      [
+        task("t1", "A task"),
+        {
+          ...taskRow("a1", "A decision"),
+          source: "approval",
+          actions: ["decide", "open"],
+        },
+      ],
+      {
+        counts: {
+          ...homeDeals().counts,
+          other_things: 2,
+          work_through: 2,
+          system_issues: 1,
+        },
+      },
+    ),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  expect(screen.getByRole("button", { name: /^System\s*,\s*1$/ })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*1$/ }));
+  await waitFor(() => expect(titles(queue)).toEqual(["A decision"]));
+});

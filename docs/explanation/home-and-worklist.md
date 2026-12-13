@@ -533,8 +533,34 @@ loading, current, last checked (with the time of the last good check), partly
 available (with the failed sources named), and confirmed empty. The count
 sentence never says "all clear" while a section could not be read.
 
-The Worklist is unchanged. "Work through N" opens the Worklist drawer, which
-still holds the team and owner views (`queue_scope`, `owner`, and the redirect
-from `#/worklist/<owner>`). The drawer, its queue and the single "Done for you"
-read move to the second part of the work (#14862).
+## The Worklist drawer
 
+"Work through N" opens the Worklist drawer on the day Home already holds. The
+drawer makes no request of its own: its queue is built from the `GET /home/deals`
+answer in `frontend/src/features/brief/home.queue.ts`.
+
+- The queue lists the deals in the states Act now, Suggested and Review that
+  count for today, and the other work due today. Entries with a deadline come
+  first, earliest first. Entries without one follow in Home's order. Waiting and
+  Scheduled deals are not in it. A row shows no amount.
+- The focus panel (`home.focus.tsx`) shows the chosen entry: the sentence, the
+  source line, colleague notes and the one main action (`home.dealaction.tsx`,
+  the same component the Home row uses). The actions inside the panel belong to
+  #14864.
+- The tabs are Today, Decisions and, when the read counts system issues,
+  System. Decisions is a cut of the queue. The dial is `queue_view`.
+- Arrow Up and Arrow Down move the selection, except inside a text field.
+  Escape closes the drawer and focus returns to the button that opened it. On a
+  phone the queue and the panel are two steps.
+- An empty queue says "Nothing due now" and names the next commitment. It says
+  "All clear for today" only when every source answered.
+- `markJourney("home:drawer-press")` is set on the press and
+  `markJourney("home:drawer")` after the first frame. The bench asserts that
+  the gap is under 100 ms and that no `/home/deals` or `/worklist` read runs.
+
+The team and owner views (`queue_scope`, `owner`, and the redirect from
+`#/worklist/<owner>`) and the System tab still show the Worklist screen inside
+the drawer, because the Home read has neither those views nor a list of system
+issues. The own-day Today and Decisions tabs no longer offer the optional
+reconnections; they remain in the team view. The single "Done for you" read
+needs backend work and is not part of this change.
