@@ -505,3 +505,36 @@ Quiet relationships use the same scoped read and row renderer in a separate opti
 list. They join the work queue and Focus only when the reader pins them. A pin
 keeps the routine meaning and names the reader's choice; it adds no deadline or
 deal dependency. Existing tasks and waiting replies remove duplicate suggestions.
+
+## The new Home screen
+
+Home draws from one read, `GET /home/deals`, which answers the deals that need
+the reader, the other work due today, today's meetings, the header values and
+the counts. The read is in `frontend/src/lib/homedeals.ts`; its key sits under
+the Worklist's own key, so a disposition write that refreshes the Worklist
+refreshes Home too. The screen is in `frontend/src/features/brief/home.*`.
+
+Home has three parts.
+
+- The top: the greeting, one sentence that counts deals and other work and
+  jumps to each section, and one button, "Work through N".
+- The Deals section: a bar with one segment per deal (one per state from 40
+  deals), the state filters, and one row per deal. Rows in the states Act now,
+  Suggested and Review are full rows with one action. Rows in the states
+  Scheduled and Waiting are one line and open a read-only detail.
+- The Other work section: tasks, decisions and meetings that belong to no open
+  deal. Each row has its own effect on the existing disposition writes: Review
+  opens the decision, Done completes the task, Snooze holds it until tomorrow,
+  Dismiss marks it not mine, and Open opens the detail. Each effect shows its
+  own receipt with Undo.
+
+Every section shows one of the currency displays through `SurfaceState`:
+loading, current, last checked (with the time of the last good check), partly
+available (with the failed sources named), and confirmed empty. The count
+sentence never says "all clear" while a section could not be read.
+
+The Worklist is unchanged. "Work through N" opens the Worklist drawer, which
+still holds the team and owner views (`queue_scope`, `owner`, and the redirect
+from `#/worklist/<owner>`). The drawer, its queue and the single "Done for you"
+read move to the second part of the work (#14862).
+
