@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // slaNowKey carries the instant SLA state, response stamps and the age of
@@ -222,9 +223,10 @@ func recordFirstResponseTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, at
 }
 
 // CallMeetsFirstReply says whether a call that ended this way answers a lead.
-// A call that reached nobody, or ended in voicemail, does not. Any other call does.
+// It is the rule for any call that counts as contact: a call with no outcome,
+// a reached call and a put-through call. Voicemail, no answer and call back later do not.
 func CallMeetsFirstReply(callOutcome string) bool {
-	return callOutcome != callNotReached && callOutcome != callVoicemail
+	return relstrength.CallOutcomeCounts(callOutcome)
 }
 
 // isFirstResponseActivity decides whether a captured activity is a genuine

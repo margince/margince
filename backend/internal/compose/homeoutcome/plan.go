@@ -122,7 +122,7 @@ func (r *outcomeRun) planMeeting() error {
 
 func (r *outcomeRun) planNotInterested() error {
 	reason := r.in.text
-	if reason == "" {
+	if reason == "" && r.deal != nil {
 		reason = reasonNotAsking
 	}
 	if r.deal != nil && !r.in.confirmed {

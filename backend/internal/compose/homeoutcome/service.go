@@ -95,6 +95,7 @@ type callOutcomeInput struct {
 	windowEnd *time.Time
 	confirmed bool
 	openDeal  bool
+	reasonID  *ids.UUID
 }
 
 func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeInput {
@@ -109,6 +110,9 @@ func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeI
 	}
 	if body.TaskId != nil {
 		in.taskID = new(ids.UUID(*body.TaskId))
+	}
+	if body.ReasonId != nil {
+		in.reasonID = new(ids.UUID(*body.ReasonId))
 	}
 	if body.ContactId != nil {
 		in.contactID = new(ids.UUID(*body.ContactId))
@@ -144,8 +148,11 @@ func (o Service) Record(ctx context.Context, in callOutcomeInput) (crmcontracts.
 // admitOutcomeShape refuses a request that lacks what its outcome needs.
 func admitOutcomeShape(in callOutcomeInput) error {
 	switch in.outcome {
-	case crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer, crmcontracts.RecordCallOutcomeRequestOutcomeVoicemail,
-		crmcontracts.RecordCallOutcomeRequestOutcomeNotInterested:
+	case crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer, crmcontracts.RecordCallOutcomeRequestOutcomeVoicemail:
+	case crmcontracts.RecordCallOutcomeRequestOutcomeNotInterested:
+		if in.item.Kind == crmcontracts.CallOutcomeItemKindLead && in.reasonID == nil {
+			return httperr.Validation("reason_id", "required", "choose why the lead is closed")
+		}
 	case crmcontracts.RecordCallOutcomeRequestOutcomeCallBackLater, crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked:
 		if in.at == nil {
 			return httperr.Validation("at", "invalid_time", "enter the time that was agreed")

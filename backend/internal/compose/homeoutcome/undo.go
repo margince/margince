@@ -120,6 +120,9 @@ func (u *undoRun) undo(ctx context.Context, call crmcontracts.Activity) (crmcont
 	if err := u.reopenItem(ctx); err != nil {
 		return res, err
 	}
+	if err := u.releaseFirstResponse(ctx); err != nil {
+		return res, err
+	}
 	if err := u.restoreContact(ctx); err != nil {
 		return res, err
 	}
@@ -127,6 +130,20 @@ func (u *undoRun) undo(ctx context.Context, call crmcontracts.Activity) (crmcont
 		return res, err
 	}
 	return res, u.readBack(ctx, &res, true)
+}
+
+// releaseFirstResponse takes back the first reply the outcome stamped, unless a
+// remaining touch answers the lead. A lead that stayed closed is not touched.
+func (u *undoRun) releaseFirstResponse(ctx context.Context) error {
+	if !u.receipt.StampedFirstResponse || u.receipt.Item.Kind != crmcontracts.CallOutcomeItemKindLead {
+		return nil
+	}
+	id := ids.From[ids.LeadKind](ids.UUID(u.receipt.Item.Id))
+	lead, err := u.o.contacts.GetLead(ctx, id, storekit.IncludeArchived)
+	if err != nil || lead.ArchivedAt != nil {
+		return err
+	}
+	return u.o.contacts.ReleaseFirstResponse(ctx, id, u.o.now().UTC())
 }
 
 // readBack counts the attempts as they stand and reads the item's row.

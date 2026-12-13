@@ -133,6 +133,9 @@ func ensureReplayVisible(ctx context.Context, pool *pgxpool.Pool, probes map[str
 		//
 		// auth rejects any name outside its closed row-scoped set, so an
 		// unexpected value refuses the replay rather than reaching SQL.
+		if target.retired != nil && target.retired(body) {
+			return auth.EnsureVisible(ctx, tx, table, id)
+		}
 		return auth.EnsureVisibleLive(ctx, tx, table, id)
 	})
 }
@@ -330,4 +333,10 @@ func stringsAt(node any, segments []string) []string {
 		out = append(out, stringsAt(item, segments[1:])...)
 	}
 	return out
+}
+
+// leadLeftWithOutcome says the recorded answer closed or promoted its lead.
+func leadLeftWithOutcome(body string) bool {
+	status, err := stringAt(body, "lead.status")
+	return err == nil && (status == "disqualified" || status == "promoted")
 }

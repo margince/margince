@@ -68,8 +68,9 @@ func TestABookedMeetingOnALeadOpensOneContactWithOneDealAndTheLeadLeavesLeads(t 
 	if first != http.StatusOK || firstOut.Opened == nil {
 		t.Fatalf("status %d with %+v, want 200 and the opened contact and deal", first, firstOut.Opened)
 	}
-	if retry, _ := a.outcomeKeyed(body, "open-the-deal"); retry != http.StatusNotFound {
-		t.Fatalf("the retry answered %d, want 404 because the lead is gone", retry)
+	retry, retryOut := a.outcomeKeyed(body, "open-the-deal")
+	if retry != http.StatusOK || retryOut.Opened == nil || retryOut.Opened.DealId != firstOut.Opened.DealId {
+		t.Fatalf("the retry answered %d with %+v, want the first answer again", retry, retryOut.Opened)
 	}
 	if got := a.dealCount(); got != dealsBefore+1 {
 		t.Fatalf("%d deals after the press and its retry, want %d", got, dealsBefore+1)
@@ -97,8 +98,11 @@ func TestABookedMeetingOnALeadOpensOneContactWithOneDealAndTheLeadLeavesLeads(t 
 	if shown != 1 {
 		t.Errorf("the new deal is on Home %d times, want once", shown)
 	}
-	if status, _ := a.outcome(body); status == http.StatusOK {
-		t.Error("a second press under a new key opened another deal for a lead that is gone")
+	if status, _ := a.outcome(body); status != http.StatusNotFound {
+		t.Errorf("a second press under a new key answered %d, want 404 for a lead that is gone", status)
+	}
+	if got := a.dealCount(); got != dealsBefore+1 {
+		t.Errorf("%d deals after the second press, want %d", got, dealsBefore+1)
 	}
 }
 
@@ -145,7 +149,7 @@ func TestALeadClosedAsNotInterestedLeavesTheLeadsSection(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
-	a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget"})
+	a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.reasonID("No interest")})
 	for _, name := range a.homeLeadNames() {
 		if name == "Pat Prospect" {
 			t.Fatal("the closed lead is still in the Leads section")
@@ -175,5 +179,45 @@ func TestACallThatReachedNobodyLeavesTheFirstReplyTimerRunningAndAReachedCallMee
 	a.mustOutcome(a.leadMeeting(lead, nil))
 	if got := a.leadNow(lead); got.FirstResponseAt == nil {
 		t.Error("a reached call did not meet the first reply deadline")
+	}
+}
+
+// reasonID is the id of the lead disqualify reason with this label.
+func (a *outcomeApp) reasonID(label string) string {
+	a.t.Helper()
+	var list struct {
+		Data []crmcontracts.LeadDisqualifyReason `json:"data"`
+	}
+	if status := a.e.Call(a.t, "GET", "/v1/lead-disqualify-reasons", nil, nil, &list); status != http.StatusOK {
+		a.t.Fatalf("GET /v1/lead-disqualify-reasons = %d, want 200", status)
+	}
+	for _, reason := range list.Data {
+		if reason.Label == label {
+			return reason.Id.String()
+		}
+	}
+	a.t.Fatalf("no lead disqualify reason %q", label)
+	return ""
+}
+
+func TestNotInterestedOnALeadNeedsAnActiveReasonAndKeepsItOnTheLead(t *testing.T) {
+	t.Parallel()
+	a := newOutcomeApp(t)
+	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
+	item := AnyMap{"kind": "lead", "id": lead}
+	if status, _ := a.outcome(AnyMap{"item": item, "outcome": "not_interested"}); status != http.StatusUnprocessableEntity {
+		t.Errorf("no reason answered %d, want 422", status)
+	}
+	unknown := AnyMap{"item": item, "outcome": "not_interested", "reason_id": "00000000-0000-4000-8000-000000000000"}
+	if status, _ := a.outcome(unknown); status != http.StatusUnprocessableEntity {
+		t.Errorf("an unknown reason answered %d, want 422", status)
+	}
+	body := AnyMap{"item": item, "outcome": "not_interested", "reason_id": a.reasonID("No interest")}
+	status, out := a.outcomeKeyed(body, "close-it")
+	if status != http.StatusOK || out.Lead == nil || out.Lead.DisqualifyReasonId == nil || out.Lead.DisqualifyReasonId.String() != body["reason_id"] {
+		t.Fatalf("closing answered %d with %+v, want the lead closed with the reason", status, out.Lead)
+	}
+	if retry, again := a.outcomeKeyed(body, "close-it"); retry != http.StatusOK || again.Receipt == nil || again.Receipt.CallId != out.Receipt.CallId {
+		t.Errorf("the retry of a closed lead answered %d, want the first answer again", retry)
 	}
 }

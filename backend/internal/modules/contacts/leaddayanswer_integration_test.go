@@ -125,7 +125,7 @@ func TestMayAnswerSQLAgreesWithTheGoRule(t *testing.T) {
 		for _, kind := range []string{"email", "call", "meeting", touchNote} {
 			for _, source := range []string{activitySourceManual, "connector"} {
 				for _, capturedBy := range []string{humanCapturedPrefix + "x", "agent:x", "system:x"} {
-					for _, callOutcome := range []string{"", "reached", callNotReached, callVoicemail} {
+					for _, callOutcome := range []string{"", "reached", "put_through", "not_reached", "voicemail", "call_back_later"} {
 						for lead, hadInbound := range map[ids.LeadID]bool{wroteIn: true, cold: false} {
 							touch := leadResponseTouch{direction: direction, kind: kind, source: source, capturedBy: capturedBy, hadInbound: hadInbound, callOutcome: callOutcome}
 							var admits bool

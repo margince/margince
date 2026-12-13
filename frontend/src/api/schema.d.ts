@@ -17287,12 +17287,13 @@ export interface paths {
          *
          *     `meeting_booked` on a lead with `open_deal` true also turns the lead into a contact with a deal,
          *     through the lead qualification, in the same transaction. The lead leaves Leads, the contact
-         *     is the one the lead holds or a new one, and the deal carries the meeting task. The lead is
-         *     then closed to this write, so a retry of the same press, with or without the same
-         *     `Idempotency-Key`, answers 404 and makes no second contact or deal. That outcome has no
-         *     undo: its undo answers `nothing_to_undo`.
+         *     is the one the lead holds or a new one, and the deal carries the meeting task. A retry with the
+         *     same `Idempotency-Key` answers the first result again, as long as the caller can still see the
+         *     retired lead and the contact and deal it became. A press under a new key finds the lead gone,
+         *     answers 404 and makes no second contact or deal. That outcome has no undo: its undo answers
+         *     `nothing_to_undo`.
          *
-         *     `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
+         *     `not_interested` on a lead closes it with `reason_id` as its reason and `text` as the optional note. On a deal it only proposes:
          *     without `confirmed` it writes nothing and answers `status: confirmation_needed` with
          *     `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
          *     `text` as the reason and completes the task.
@@ -67402,6 +67403,11 @@ export interface components {
             buyer_window_ends_at?: string | null;
             /** @description True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it. */
             confirmed?: boolean;
+            /**
+             * Format: uuid
+             * @description An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+             */
+            reason_id?: string | null;
             /** @description Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same write, as the lead qualification does. Agents never reach this write. */
             open_deal?: boolean;
         };

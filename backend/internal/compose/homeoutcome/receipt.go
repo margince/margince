@@ -55,6 +55,9 @@ type storedReceipt struct {
 	CloseAuditID *string `json:"close_audit_id,omitempty"`
 	// LeadVersionAfter is the lead's version the close left.
 	LeadVersionAfter int64 `json:"lead_version_after,omitempty"`
+	// StampedFirstResponse is true when the outcome set or moved the lead's
+	// first-response stamp. The undo then re-derives it from the remaining touches.
+	StampedFirstResponse bool `json:"stamped_first_response,omitempty"`
 	// OpensDeal marks an outcome that turned the lead into a contact with a deal.
 	// That cannot be taken back here, so its undo changes nothing.
 	OpensDeal bool `json:"opens_deal,omitempty"`

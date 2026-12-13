@@ -67895,6 +67895,9 @@ type RecordCallOutcomeRequest struct {
 	OpenDeal *bool                           `json:"open_deal,omitempty"`
 	Outcome  RecordCallOutcomeRequestOutcome `json:"outcome"`
 
+	// ReasonId An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+	ReasonId *openapi_types.UUID `json:"reason_id,omitempty"`
+
 	// TaskId The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
 	TaskId *openapi_types.UUID `json:"task_id,omitempty"`
 

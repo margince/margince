@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
@@ -220,12 +221,6 @@ const (
 	touchCall     = "call"
 )
 
-// A call that reached nobody answers nothing. These are its two call_outcome values.
-const (
-	callNotReached = "not_reached"
-	callVoicemail  = "voicemail"
-)
-
 // humanCapturedPrefix is the captured_by namespace of a human author.
 var humanCapturedPrefix = string(principal.PrincipalHuman) + ":"
 
@@ -234,11 +229,11 @@ var humanCapturedPrefix = string(principal.PrincipalHuman) + ":"
 // or a note a rep typed. TestMayAnswerSQLAgreesWithTheGoRule holds the two together.
 func mayAnswerSQL(lead, alias string) string {
 	human := fmt.Sprintf(`%s.captured_by LIKE '%s%%'`, alias, humanCapturedPrefix)
-	return fmt.Sprintf(`(NOT (%[1]s.kind = '%[7]s' AND coalesce(%[1]s.call_outcome, '') IN ('%[8]s', '%[9]s'))
+	return fmt.Sprintf(`(NOT (%[1]s.kind = '%[7]s' AND NOT %[8]s)
 		AND ((%[1]s.direction = '%[2]s' AND (%[5]s OR %[6]s))
 		OR (%[1]s.kind = '%[3]s' AND %[1]s.source = '%[4]s' AND %[5]s)))`,
 		alias, touchOutbound, touchNote, activitySourceManual, human, inboundBeforeSQL(lead, alias),
-		touchCall, callNotReached, callVoicemail)
+		touchCall, relstrength.CallCountsSQL(alias))
 }
 
 // inboundBeforeSQL is a touch's hadInbound: the lead had written in before the

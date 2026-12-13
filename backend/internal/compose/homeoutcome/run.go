@@ -85,15 +85,17 @@ func (r *outcomeRun) changeAndLog(ctx context.Context) error {
 		if err := r.changeItem(ctx); err != nil {
 			return err
 		}
-		if err := r.logCall(ctx); err != nil {
+		if err := r.meetReplyDeadline(ctx); err != nil {
 			return err
 		}
-		if err := r.meetReplyDeadline(ctx); err != nil {
+		if err := r.logCall(ctx); err != nil {
 			return err
 		}
 		return r.openDeal(ctx)
 	}
 	r.receipt.LeadVersionAfter = leadVersion(*r.lead) + leadCloseVersionSteps
+	// Closing a lead stamps its first reply when it has none.
+	r.receipt.StampedFirstResponse = r.lead.FirstResponseAt == nil
 	if err := r.logCall(ctx); err != nil {
 		return err
 	}
@@ -107,7 +109,8 @@ func (r *outcomeRun) meetReplyDeadline(ctx context.Context) error {
 	if r.lead == nil || !contacts.CallMeetsFirstReply(r.plan.callOutcome) {
 		return nil
 	}
-	_, err := r.o.contacts.RecordLeadFirstResponse(ctx, ids.From[ids.LeadKind](ids.UUID(r.lead.Id)), r.now)
+	set, err := r.o.contacts.RecordLeadFirstResponse(ctx, ids.From[ids.LeadKind](ids.UUID(r.lead.Id)), r.now)
+	r.receipt.StampedFirstResponse = set
 	return err
 }
 

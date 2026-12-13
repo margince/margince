@@ -27178,6 +27178,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Gib einen Tag und eine Uhrzeit an, zum Beispiel 14:00.",
   "home.outcome.needText": "Schreibe, was vereinbart wurde.",
   "home.outcome.needReason": "Schreibe, warum der Kunde kein Interesse hat.",
+  "home.outcome.needLeadReason": "Wähle, warum der Lead geschlossen wird.",
   "home.outcome.needContact": "Wähle den richtigen Kontakt.",
   "home.outcome.noContacts":
     "Bei diesem Unternehmen ist kein anderer Kontakt hinterlegt.",

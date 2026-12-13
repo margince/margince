@@ -26674,6 +26674,7 @@ export const en = {
   "home.outcome.needTime": "Enter a day and a time, such as 14:00.",
   "home.outcome.needText": "Say what was agreed.",
   "home.outcome.needReason": "Say why the buyer is not interested.",
+  "home.outcome.needLeadReason": "Choose why the lead is closed.",
   "home.outcome.needContact": "Choose the right contact.",
   "home.outcome.noContacts": "No other contact is on file at this company.",
   "home.outcome.failed": "The outcome was not saved. Try again.",

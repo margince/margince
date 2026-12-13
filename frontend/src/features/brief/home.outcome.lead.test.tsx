@@ -33,6 +33,23 @@ type Answer = Readonly<{
 function stubLead({ status }: Answer) {
   let gone = false;
   const calls = stubApi({
+    "GET /lead-disqualify-reasons": () =>
+      jsonResponse({
+        data: [
+          {
+            id: "r1",
+            label: "No interest",
+            label_key: null,
+            sort_order: 10,
+            active: true,
+            system: true,
+            lead_count: 0,
+            version: 1,
+            created_at: "2026-01-01T00:00:00Z",
+            updated_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      }),
     "GET /home/deals": () =>
       jsonResponse(withLeads(homeDeals(), gone ? [] : [lead()])),
     "POST /home/call-outcomes": () => {
@@ -122,8 +139,17 @@ it("closes the lead on Not interested, takes it off Home and keeps the receipt",
   await user.click(
     screen.getByRole("button", { name: en["home.outcome.notInterested"] }),
   );
+  await user.click(
+    screen.getByRole("button", { name: en["home.outcome.record"] }),
+  );
+  expect(
+    await screen.findByText(en["home.outcome.needLeadReason"]),
+  ).toBeTruthy();
+  expect(posts(calls)).toHaveLength(0);
+  await user.click(screen.getByLabelText(`${en["lead.disqualify.reason"]} *`));
+  await user.click(await screen.findByRole("option", { name: "No interest" }));
   await user.type(
-    screen.getByLabelText(new RegExp(en["home.outcome.reason"])),
+    screen.getByLabelText(en["lead.disqualify.note"]),
     "No budget",
   );
   await user.click(
@@ -133,6 +159,7 @@ it("closes the lead on Not interested, takes it off Home and keeps the receipt",
   expect(posts(calls)[0]?.body).toMatchObject({
     item: { kind: "lead", id: "l1" },
     outcome: "not_interested",
+    reason_id: "r1",
     text: "No budget",
   });
   expect(posts(calls)[0]?.body).not.toHaveProperty("confirmed");

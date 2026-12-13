@@ -26472,6 +26472,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.outcome.needTime": "Nhập ngày và giờ, ví dụ 14:00.",
   "home.outcome.needText": "Hãy ghi điều đã thống nhất.",
   "home.outcome.needReason": "Hãy ghi lý do khách không quan tâm.",
+  "home.outcome.needLeadReason": "Hãy chọn lý do đóng lead.",
   "home.outcome.needContact": "Hãy chọn liên hệ đúng.",
   "home.outcome.noContacts": "Công ty này chưa có liên hệ nào khác.",
   "home.outcome.failed": "Chưa lưu được kết quả. Hãy thử lại.",
