@@ -14244,13 +14244,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Trong BotFather, lấy lại token bằng /token hoặc tạo token mới bằng /revoke, rồi dùng Thay token.",
   "connectors.problem.notConfigured":
-    "Bản cài đặt này không phục vụ tài khoản nhắn tin. Hãy nhờ quản trị viên hệ thống thiết lập.",
+    "Bản cài đặt này không phục vụ tài khoản nhắn tin. Liên hệ quản trị viên để thiết lập.",
   "connectors.problem.credentialStore":
-    "Bản cài đặt này không có nơi lưu token an toàn, nên không thể lưu hay xóa token. Hãy nhờ quản trị viên hệ thống thiết lập kho thông tin xác thực.",
+    "Bản cài đặt này không có nơi lưu token an toàn, nên không thể lưu hay xóa token. Liên hệ quản trị viên để thiết lập kho thông tin xác thực.",
   "connectors.problem.providerRejected":
     "Nhà cung cấp nhắn tin đã từ chối yêu cầu này và không có gì thay đổi. Với bot Telegram, hãy kiểm tra trong BotFather rằng bot không bị hạn chế hoặc bị xóa.",
   "connectors.problem.retryUnavailable":
-    "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Hãy hỏi quản trị viên hệ thống.",
+    "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Liên hệ quản trị viên.",
   "connectors.problem.tokenRejected":
     "Nhà cung cấp đã từ chối token này. Hãy kiểm tra bạn đã sao chép đủ và token chưa bị thu hồi. Với bot Telegram, BotFather cho xem token hiện tại bằng /token.",
   "connectors.problem.botAlreadyConnected":
@@ -14258,7 +14258,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.problem.signupExpired":
     "Không có lượt đăng ký WhatsApp nào đang chờ trong trình duyệt này. Lượt đăng ký kết thúc sau mười phút hoặc khi một số đã được kết nối. Hãy chọn lại Kết nối với Meta.",
   "connectors.problem.zaloDomainSettings":
-    "Bản cài đặt này không lưu cài đặt nên không thể phục vụ tệp xác minh tên miền Zalo. Hãy hỏi quản trị viên hệ thống.",
+    "Bản cài đặt này không lưu cài đặt nên không thể phục vụ tệp xác minh tên miền Zalo. Liên hệ quản trị viên.",
   "connectors.problem.zaloDomainFile":
     "Hiện không đọc được tệp xác minh tên miền Zalo. Hãy thử lại sau một phút.",
   "connectors.botTokenReason":
@@ -14318,11 +14318,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.webhookSetHelp":
     "Telegram từ chối việc lấy tin khi có webhook. Margince thử xóa webhook ở lần tiếp theo Telegram từ chối. Nếu webhook xuất hiện lại, một chương trình khác đang đặt nó: hãy dừng chương trình đó.",
   "connectors.telegramSetup.backlogNone":
-    "Không có tin nhắn nào chờ ở Telegram",
+    "Không có cập nhật nào chờ ở Telegram",
   "connectors.telegramSetup.backlog_one":
-    "{count} tin nhắn đang chờ ở Telegram",
+    "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlog_other":
-    "{count} tin nhắn đang chờ ở Telegram",
+    "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlogHelp":
     "Con số tăng khi Margince không đọc bot, hoặc khi tin nhắn đến nhanh hơn Margince đọc.",
   "connectors.telegramSetup.businessOn": "Business Mode đang bật",
@@ -14431,7 +14431,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.late":
     "Chưa có tin nhắn nào đến. Trong Meta, kiểm tra rằng trường messages đã được đăng ký và ứng dụng đã được xuất bản. Trước khi xuất bản, Meta chỉ gửi tin nhắn đến số thử nghiệm.",
   "addChannel.zalo.late":
-    "Chưa có tin nhắn nào đến. Trên trang Webhook của ứng dụng trong Zalo, kiểm tra rằng các sự kiện user_send đã bật. Nếu dòng tài khoản hiện Sự kiện bị từ chối, khóa bí mật của Official Account bị sai: chọn Thay thông tin xác thực.",
+    "Chưa có tin nhắn nào đến. Trên trang Webhook của ứng dụng trong Zalo, kiểm tra rằng các sự kiện user_send đã bật. Nếu dòng tài khoản hiện Sự kiện bị từ chối, khóa bí mật của Official Account có thể bị sai: kiểm tra lại, rồi chọn Thay thông tin xác thực.",
   "addChannel.preparing": "Đang khởi động…",
   "addChannel.preparingTitle": "Đang chuẩn bị nhận tin nhắn",
   "addChannel.filing": "Đang lưu…",
@@ -20330,6 +20330,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Lead mới từ trang web",
   "notifications.class.website_lead.help":
     "Lượt gửi biểu mẫu trên trang web cho lead hoặc liên hệ do bạn phụ trách.",
+  "notifications.class.customer_chat.label":
+    "Cuộc trò chuyện của khách giao cho bạn",
+  "notifications.class.customer_chat.help":
+    "Kế hoạch xử lý hội thoại đã giao cho bạn một cuộc trò chuyện WhatsApp, Zalo hoặc Telegram để trả lời.",
   "notifications.class.meeting_booking.label":
     "Lượt đặt lịch qua trang đặt lịch và liên kết nhóm",
   "notifications.class.meeting_booking.help":

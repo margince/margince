@@ -33,7 +33,6 @@ import { BotEntity } from "./connectors.botentity";
 import {
   botRetryable,
   botStopReason,
-  chatBotStopReason,
   messagingStatusLabel,
 } from "./connectors.botstatus";
 import { notPolledReason, pollStopped } from "./connectors.businesshealth";
@@ -96,24 +95,19 @@ export function useChannelConnections(refetchMs: number | false = 15000) {
   });
 }
 
-// What the row says about polling: the two times, and why a bot needs an
-// admin. A bot that polls but cannot file what it receives needs one too.
+// What the row says about polling: the two times, and why a silent bot is.
 function botRowHealth(
   polled: boolean,
   connection: ChannelConnection,
   t: ReturnType<typeof useT>,
   date: (instant: string) => string,
 ) {
-  const live = connection.status === "connected";
-  const silent = polled && live && pollStopped(connection);
-  const unfiled = polled && live && !silent && connection.failedEvents === true;
-  const stopReason = polled
-    ? botStopReason(connection.status)
-    : chatBotStopReason(connection.status);
+  const silent =
+    polled && connection.status === "connected" && pollStopped(connection);
+  const stopReason = polled ? botStopReason(connection.status) : undefined;
   let reason: string | undefined;
   if (stopReason) reason = t(stopReason);
   else if (silent) reason = notPolledReason(connection, t, date);
-  else if (unfiled) reason = t("connectors.telegramFailedEvents");
   const facts = [
     connection.address,
     polled && connection.lastPolledAt
@@ -129,7 +123,7 @@ function botRowHealth(
   ]
     .filter(Boolean)
     .join(" · ");
-  return { attention: silent || unfiled, reason, facts: facts || undefined };
+  return { silent, reason, facts: facts || undefined };
 }
 
 // One live bot as a row: which bot on the left, whether it is live on the
@@ -156,13 +150,13 @@ function BotConnectionRow({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const date = (instant: string) => formatDateTime(instant, locale, zone);
-  const { attention, reason, facts } = botRowHealth(
+  const { silent, reason, facts } = botRowHealth(
     provider === "telegram",
     connection,
     t,
     date,
   );
-  const tone = attention ? "warning" : statusTone(connection.status);
+  const tone = silent ? "warning" : statusTone(connection.status);
   const account = `@${connection.channelLabel}`;
   const tokenFirst = onEdit && connection.status === "reauth_required";
   const writing = useConnectionWriting(connection.id);
@@ -190,7 +184,7 @@ function BotConnectionRow({
         reason={reason}
         status={{
           tone: tone ?? "default",
-          label: attention
+          label: silent
             ? t("connectors.business.attention")
             : t(messagingStatusLabel(connection.status)),
         }}

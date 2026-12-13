@@ -346,9 +346,12 @@ const liveChatEndpointRow = "archived_at IS NULL AND status IN ($2, $3) AND even
 // with. S is the network's own sealed value.
 type liveChatEndpoint[S any] struct {
 	ConnectionID ids.UUID
-	Account      string
-	Channel      string
-	Secrets      S
+	// SeatID is the seat the account's messages file and its replies send
+	// through; nil until the account is approved.
+	SeatID  *ids.UUID
+	Account string
+	Channel string
+	Secrets S
 }
 
 // liveChatEndpoints returns every account of provider that still receives, with
@@ -365,11 +368,12 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 	ws := company.UUID
 	type row struct {
 		id                  ids.UUID
+		seat                *ids.UUID
 		account, channel, s string
 	}
 	var rows []row
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
-		res, err := tx.Query(ctx, `SELECT id, account_id, channel_id, events_credential_ref FROM channel_connection
+		res, err := tx.Query(ctx, `SELECT id, seat_id, account_id, channel_id, events_credential_ref FROM channel_connection
 			 WHERE `+liveChatEndpointRow+` ORDER BY created_at, id`, provider, channelStatusConnected, channelStatusReauthRequired)
 		if err != nil {
 			return err
@@ -377,7 +381,7 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 		defer res.Close()
 		for res.Next() {
 			var r row
-			if err := res.Scan(&r.id, &r.account, &r.channel, &r.s); err != nil {
+			if err := res.Scan(&r.id, &r.seat, &r.account, &r.channel, &r.s); err != nil {
 				return err
 			}
 			rows = append(rows, r)
@@ -398,7 +402,7 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 			log.WarnContext(ctx, provider+": the sealed webhook secrets of a connection cannot be read", "connection", r.id.String(), "err", err)
 			continue
 		}
-		out = append(out, liveChatEndpoint[S]{ConnectionID: r.id, Account: r.account, Channel: r.channel, Secrets: secrets})
+		out = append(out, liveChatEndpoint[S]{ConnectionID: r.id, SeatID: r.seat, Account: r.account, Channel: r.channel, Secrets: secrets})
 	}
 	return out, nil
 }

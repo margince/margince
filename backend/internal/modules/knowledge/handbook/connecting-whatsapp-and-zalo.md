@@ -81,7 +81,7 @@ To connect WhatsApp Business by hand, open **Settings → Integrations → Messa
 
 Margince asks Meta whether the number is in the account and whether the app gets the account's messages. Meta also checks that the access token and the app secret belong to the same app. Each answer shows as a ticked line. If Meta refuses a step, nothing is connected and the message says what to fix.
 
-On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. A number of your own receives messages only once the app is **Live** in Meta, so publish the app; Meta's test number works before that. Once a check with the **Verify token** reaches Margince, the step shows a ticked line with its time.
+On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. A number of your own receives messages only once the app is **Live** in Meta, so publish the app. The test number from Meta works before that. Once a check with the **Verify token** reaches Margince, the step shows a ticked line with its time.
 
 If you load the page again during this step, choose **Show verify token** to see the token again. An admin can choose **Check setup** in the account's **…** menu. It asks Meta again and never disconnects the number. If Meta refuses the access token, the row shows **Needs attention** until you replace credentials or Meta accepts the token in a later check. That clears it even when another step of the check fails. If the account is set to send its messages to another address, such as another Margince installation, the check says so.
 
@@ -89,7 +89,7 @@ If you load the page again during this step, choose **Show verify token** to see
 
 Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps.
 
-To return to them, choose **Setup guide** in the account's **…** menu. It opens these steps again at the connect step and asks Meta about the number at once. A webhook Meta checked in the last 24 hours shows as done, and **Enter the webhook in Meta again** shows its values. The step to choose the messages to receive stays in view, as the check by Meta does not cover it. Select **Show verification token** when you need the token again.
+To return to them, choose **Setup guide** in the account's **…** menu. It opens these steps again at the connect step and asks Meta about the number at once. A webhook Meta checked in the last 24 hours shows as done, and **Enter the webhook in Meta again** shows its values. The step to choose the messages to receive stays in view, as the check by Meta does not cover it. Select **Show verify token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
 
 ### How do I connect a Zalo OA?
@@ -98,7 +98,7 @@ To connect a Zalo OA, choose **Add customer channel**, then **Zalo Official Acco
 
 1. **Zalo app**: create an app in **Zalo for Developers** and link the OA. Copy the App ID and app secret key. Under **Official Account API**, turn on the groups for OA details, messages and **Quản lý người dùng**. Wait for Zalo to approve them. Add the domain Margince shows under **Domain verification** and choose the HTML file. In Margince, choose **Enter Zalo’s file**, paste its name and save, then choose **Verify** in Zalo.
 2. **Webhook**: save the webhook URL on the app's **Webhook** page. Search the events for `user_send`, then for `oa_send`, and turn on every one you find. Zalo has one event per kind of message, so with photo or file events off, those never reach Margince. Zalo then shows the OA secret key. Saving the URL sends a check. Once a check of the URL reaches Margince, the step shows a ticked line with its time.
-3. **Connect**: in **API Explorer**, choose the app, **Version 4** and **OA Access Token**, pick the OA and allow access. Copy the OA ID as well: OA Admin shows it in the OA's information. The OA administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
+3. **Connect**: in **API Explorer**, choose the app, **Version 4** and **OA Access Token**, pick the OA and allow access. Copy the OA ID as well: OA Admin shows it in the OA information. The OA administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
 
 Margince checks the tokens with Zalo before it saves them. In **Add customer channel**, one ticked line shows that Zalo accepted the tokens. A second names the OA they open, as Zalo shows it, or gives its OA ID when Zalo shows no name. Check that it is the right one.
 
@@ -198,7 +198,7 @@ Earlier chats stay in History when reply tasks are introduced or the account is 
 
 ### Who answers a new conversation?
 <!-- opens: settings/integrations -->
-Without a plan, a new conversation's reply task waits for a reader to press **Take it**, and a new customer's contact has no owner. An administrator then sees "Nobody is assigned new conversations" on the account's row, also while the plan is paused. To name who answers, open **Settings → Integrations → Messaging accounts**, find the account's row and choose **Conversation handling** in its **…** menu. Only an administrator can save a plan, and the change is kept in the audit log. Telegram Business, WhatsApp Business and Zalo OA accounts have a plan; a plain Telegram bot does not.
+Without a plan, a new conversation's reply task waits for a reader to press **Take it**, and a new customer's contact has no owner. An administrator then sees "Nobody is assigned new conversations" on the row of a connected account. While the plan is paused, the row says "Conversation handling is paused, so nobody is assigned new conversations". To name who answers, open **Settings → Integrations → Messaging accounts**, find the account's row and choose **Conversation handling** in its **…** menu. Only an administrator can save a plan, and the change is kept in the audit log. Telegram Business, WhatsApp Business and Zalo OA accounts have a plan; a plain Telegram bot does not.
 
 The plan works like **Inquiry handling** on a website form. The customer's owner comes first, as the steps below say; the mode decides who gets the rest:
 
@@ -214,7 +214,9 @@ When a customer writes, Margince fills in the conversation's own reply task. It 
 2. Else a colleague of the plan gets the task. In the first two modes, a customer with no owner gets that colleague as owner. This needs the plan's owner to still have the right to change contacts.
 3. If none of them can take it, the **Coordinator** gets the task, and the customer keeps the owner they had.
 
-Someone who left the reader team or the company gets no new work: the next step is tried. If nobody can take the task, it waits for **Take it** with no due date. A task the plan hands out is due at the end of the day the plan sets. The days count from the customer's message, in the plan's time zone.
+Whoever gets the task also gets a notice, **Customer chats handed to you**, which opens the customer. An away or greeting message the account sends by itself does not count as a reply, so the task stays open until someone answers. Margince reads that mark on Telegram Business.
+
+Someone who left the reader team or the company gets no new work: the next step is tried. If nobody can take the task, it waits for **Take it** with no due date, and the plan tries again each time the customer writes. A task the plan hands out is due at the end of the day the plan sets. The days count from the customer's message, in the plan's time zone. WhatsApp and Telegram take a reply for only 24 hours after that message, so the task is due no later than that.
 
 While the plan is off, **Save paused** keeps it without using it and **Turn on this handling** starts it. While it is on, **Save** keeps it on and **Pause this handling** stops it. The account's row says who takes new conversations, or that the plan is paused.
 Also called: assign Zalo chats, share out WhatsApp chats, owner for chat customers, conversation plan.

@@ -20350,6 +20350,7 @@ const (
 	NotificationClassAutomation      NotificationClass = "automation"
 	NotificationClassCapture         NotificationClass = "capture"
 	NotificationClassCoach           NotificationClass = "coach"
+	NotificationClassCustomerChat    NotificationClass = "customer_chat"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
 	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
@@ -20367,6 +20368,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassCapture:
 		return true
 	case NotificationClassCoach:
+		return true
+	case NotificationClassCustomerChat:
 		return true
 	case NotificationClassLeadSla:
 		return true

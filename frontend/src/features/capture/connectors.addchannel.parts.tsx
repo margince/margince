@@ -148,9 +148,10 @@ export function ArrivalSteps({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const at = "at" in arrival ? formatDateTime(arrival.at, locale, zone) : "";
-  // Counted on the browser's clock from when the step began to listen.
+  // The wait counts from when the step began to listen. The baseline reads the
+  // clock itself because the ticking now may be up to a tick old.
   const now = useNow(LATE_TICK_MS);
-  const since = useBaseline(arrival.state === "listening", () => now);
+  const since = useBaseline(arrival.state === "listening", Date.now);
   const waited = since === undefined ? 0 : now - since;
   const listeningCaption = waited >= ECHO_WAIT_MS ? `${send} ${late}` : send;
   return (

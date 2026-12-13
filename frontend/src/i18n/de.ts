@@ -14304,7 +14304,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.setup": "Einrichtungsanleitung",
   "connectors.business.webhookUrl": "Webhook-URL",
   "connectors.business.publicUrlMissing":
-    "Bitte die Systemadministration, eine öffentliche https-API-Adresse einzurichten, bevor du den Webhook abonnierst.",
+    "Bitte wende dich an die Systemadministration, damit sie eine öffentliche https-API-Adresse einrichtet, bevor du den Webhook abonnierst.",
   "connectors.business.metaTitle": "WhatsApp-Einrichtung in Meta abschließen",
   "connectors.business.metaOpen": "Webhook-Einstellungen in Meta öffnen",
   "connectors.business.metaDashboard": "Meta App Dashboard öffnen",
@@ -14442,7 +14442,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, bitte die Systemadministration, die Ursache im Serverprotokoll zu suchen.",
+    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, wende dich an die Systemadministration, damit sie die Ursache im Serverprotokoll sucht.",
   "connectors.whatsapp.signupNoCode":
     "Meta kam zurück, bevor die Anmeldung abgeschlossen war. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe jeden Schritt im Fenster von Meta ab.",
   "connectors.whatsapp.signupNoAccess":
@@ -14559,7 +14559,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.zalo.renewal.rateLimited":
     "Zalo hat Margince gebeten, mit der nächsten Token-Erneuerung zu warten. Margince versucht es jede halbe Stunde erneut.",
   "connectors.zalo.renewal.renewalFailed":
-    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bleibt der Hinweis, bitte die Systemadministration, das Serverprotokoll zu prüfen.",
+    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bleibt der Hinweis, wende dich an die Systemadministration, damit sie das Serverprotokoll prüft.",
   "connectors.zalo.heldBatches_one":
     "{count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds wartet darauf, dass das Teammitglied sagt, wer sie geschrieben hat.",
   "connectors.zalo.heldBatches_other":
@@ -14641,13 +14641,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramTokenReason":
     "Telegram hat das Token abgelehnt. Hole es in BotFather mit /token erneut oder erstelle mit /revoke ein neues. Wähle dann „Token ersetzen“.",
   "connectors.problem.notConfigured":
-    "Diese Installation bietet keine Nachrichtenkonten an. Bitte deinen Systembetreiber, sie einzurichten.",
+    "Diese Installation bietet keine Nachrichtenkonten an. Wende dich an die Systemadministration, damit sie sie einrichtet.",
   "connectors.problem.credentialStore":
-    "Diese Installation kann das Token nicht sicher aufbewahren, daher lässt es sich weder speichern noch entfernen. Bitte deinen Systembetreiber, den Speicher für Zugangsdaten einzurichten.",
+    "Diese Installation kann das Token nicht sicher aufbewahren, daher lässt es sich weder speichern noch entfernen. Wende dich an die Systemadministration, damit sie den Speicher für Zugangsdaten einrichtet.",
   "connectors.problem.providerRejected":
     "Der Nachrichtenanbieter hat die Anfrage abgelehnt, nichts wurde geändert. Prüfe bei einem Telegram-Bot in BotFather, dass der Bot nicht eingeschränkt oder gelöscht wurde.",
   "connectors.problem.retryUnavailable":
-    "Fehlgeschlagene Nachrichten lassen sich hier nicht erneut verarbeiten, weil die Hintergrundverarbeitung nicht eingerichtet ist. Wende dich an deinen Systembetreiber.",
+    "Fehlgeschlagene Nachrichten lassen sich hier nicht erneut verarbeiten, weil die Hintergrundverarbeitung nicht eingerichtet ist. Wende dich an die Systemadministration.",
   "connectors.problem.tokenRejected":
     "Der Anbieter hat dieses Token abgelehnt. Prüfe, dass du es vollständig kopiert hast und dass es nicht widerrufen wurde. Bei einem Telegram-Bot zeigt BotFather das aktuelle Token mit /token.",
   "connectors.problem.botAlreadyConnected":
@@ -14655,7 +14655,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.problem.signupExpired":
     "In diesem Browser wartet keine WhatsApp-Anmeldung. Eine Anmeldung endet nach zehn Minuten oder sobald eine Nummer verbunden ist. Wähle erneut „Mit Meta verbinden“.",
   "connectors.problem.zaloDomainSettings":
-    "Diese Installation speichert keine Einstellungen und kann die Zalo-Domaindatei daher nicht bereitstellen. Wende dich an deinen Systembetreiber.",
+    "Diese Installation speichert keine Einstellungen und kann die Zalo-Domaindatei daher nicht bereitstellen. Wende dich an die Systemadministration.",
   "connectors.problem.zaloDomainFile":
     "Die Zalo-Domaindatei kann gerade nicht gelesen werden. Versuche es in einer Minute erneut.",
   "connectors.botTokenReason":
@@ -14667,9 +14667,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.channelNotConnected":
     "Dieses Nachrichtenkonto ist nicht verbunden, daher konnte die Antwort nicht gesendet werden. Ein Admin verbindet es unter Einstellungen bei Anbindungen neu, danach sendest du die Antwort erneut.",
   "deliveryReason.channelNotReader":
-    "Du liest dieses Nachrichtenkonto nicht mehr, oder seine Antworten wurden ausgeschaltet. Frag einen Admin und schreibe die Antwort dann erneut.",
+    "Du liest dieses Nachrichtenkonto nicht mehr, oder seine Antworten wurden ausgeschaltet. Frage einen Admin und schreibe die Antwort dann erneut.",
   "deliveryReason.channelSenderInactive":
-    "Das Konto des Absenders darf keine Nachrichten mehr senden. Ein Admin kann es wiederherstellen.",
+    "Das Nutzerkonto, das die Antwort sendet, darf keine Nachrichten mehr senden. Ein Admin kann es wiederherstellen.",
   "deliveryReason.channelRetries":
     "Der Nachrichtenanbieter hat die Antwort nach mehreren Versuchen nicht angenommen. Prüfe das Konto unter Einstellungen bei Anbindungen und sende die Antwort dann erneut.",
   "health.code.messaging_token_refused":
@@ -14694,11 +14694,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.messagingFilingNext":
     "Wähle in der Zeile des Kontos unter Nachrichtenkonten „Fehlgeschlagene Ereignisse erneut versuchen“. Schlagen die Nachrichten wieder fehl, zeigt „Fehlgeschlagene Hintergrundläufe prüfen“ auf dieser Seite die fehlgeschlagene Arbeit.",
   "connectors.telegramNotPolled":
-    "Margince hat die Nachrichten dieses Bots seit {date} nicht gelesen. Sie warten bei Telegram, bis Margince wieder liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
+    "Margince hat die Nachrichten dieses Bots seit {date} nicht gelesen. Die Nachrichten warten bei Telegram, bis Margince wieder liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
   "connectors.telegramFirstPoll":
     "Margince hat die Nachrichten dieses Bots noch nicht gelesen. Das beginnt meist innerhalb weniger Sekunden.",
   "connectors.telegramNeverPolled":
-    "Margince hat die Nachrichten dieses Bots noch nicht gelesen. Sie warten bei Telegram, bis Margince liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
+    "Margince hat die Nachrichten dieses Bots noch nicht gelesen. Die Nachrichten warten bei Telegram, bis Margince liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
   "connectors.telegramLastPolled": "Zuletzt nach Nachrichten gesehen {date}",
   "connectors.telegramLastUpdate": "Letzte Nachricht {date}",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
@@ -14717,11 +14717,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.webhookSetHelp":
     "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince versucht, ihn zu entfernen, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beende dieses Programm.",
   "connectors.telegramSetup.backlogNone":
-    "Bei Telegram warten keine Nachrichten",
+    "Bei Telegram warten keine Aktualisierungen",
   "connectors.telegramSetup.backlog_one":
-    "{count} Nachricht wartet bei Telegram",
+    "{count} Aktualisierung wartet bei Telegram",
   "connectors.telegramSetup.backlog_other":
-    "{count} Nachrichten warten bei Telegram",
+    "{count} Aktualisierungen warten bei Telegram",
   "connectors.telegramSetup.backlogHelp":
     "Die Zahl wächst, solange Margince den Bot nicht liest oder Nachrichten schneller eintreffen, als Margince sie liest.",
   "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
@@ -14743,7 +14743,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.ownerEnter": "Diesen Bot-Namen eingeben",
   "connectors.tgbiz.ownerChoose": "Chats auswählen",
   "connectors.tgbiz.ownerChooseHelp":
-    "Der Bot sieht nur die hier gewählten Chats. Erlaube dem Bot auch zu antworten, damit das Team aus Margince antworten kann. Telegram sendet die Verknüpfung dann an Margince. Eine spätere Änderung an beidem braucht eine neue Freigabe.",
+    "Der Bot sieht nur die hier gewählten Chats. Erlaube dem Bot auch zu antworten, damit das Team aus Margince antworten kann. Telegram sendet die Verknüpfung dann an Margince. Eine spätere Änderung an einem der beiden braucht eine neue Freigabe.",
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint nach einer späteren Nachricht von diesem Konto. Nachrichten vor der Freigabe werden nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
@@ -14832,7 +14832,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.late":
     "Noch ist nichts angekommen. Prüfe in Meta, ob das Feld messages abonniert und die App veröffentlicht ist. Bis dahin sendet Meta nur Nachrichten an seine Testnummer.",
   "addChannel.zalo.late":
-    "Noch ist nichts angekommen. Prüfe auf der Webhook-Seite der App in Zalo, ob die user_send-Ereignisse eingeschaltet sind. Zeigt die Kontozeile „Zustellungen abgelehnt“, ist der geheime Schlüssel des Zalo OA falsch: Wähle „Zugangsdaten ersetzen“.",
+    "Noch ist nichts angekommen. Prüfe auf der Webhook-Seite der App in Zalo, ob die user_send-Ereignisse eingeschaltet sind. Zeigt die Kontozeile „Zustellungen abgelehnt“, ist der geheime Schlüssel des Zalo OA vielleicht falsch: Prüfe ihn und wähle dann „Zugangsdaten ersetzen“.",
   "addChannel.preparing": "Startet…",
   "addChannel.preparingTitle": "Empfang wird vorbereitet",
   "addChannel.filing": "Wird abgelegt…",
@@ -14947,7 +14947,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.webhookAgain": "Webhook erneut in Meta eintragen",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden. Ist hier schon eine andere Nummer dieser Meta-App verbunden, ist der Webhook bereits eingerichtet: Mach mit der Testnachricht weiter.",
+    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden. Ist hier schon eine andere Nummer dieser Meta-App verbunden, ist der Webhook bereits eingerichtet: Mache mit der Testnachricht weiter.",
   "addChannel.whatsapp.signupDone": "{number} ist mit Meta verbunden",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta hat die Callback-URL beim Abonnieren der Nummer bestätigt, daher ist kein Webhook einzufügen.",
@@ -20903,6 +20903,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.class.website_lead.label": "Neue Website-Anfragen",
   "notifications.class.website_lead.help":
     "Eine neue Formularanfrage zu einem Lead oder Kontakt in deiner Verantwortung.",
+  "notifications.class.customer_chat.label": "Dir zugewiesene Kundenchats",
+  "notifications.class.customer_chat.help":
+    "Ein Plan für Unterhaltungen hat dir einen WhatsApp-, Zalo- oder Telegram-Chat zum Beantworten gegeben.",
   "notifications.class.meeting_booking.label":
     "Buchungen über Buchungsseiten und Team-Links",
   "notifications.class.meeting_booking.help":
@@ -21062,9 +21065,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "chatplan.factUnavailable":
     "Die Gesprächsbearbeitung nennt ein Teammitglied, das nicht mehr verfügbar ist",
   "chatplan.gapNone":
-    "Neue Gespräche werden niemandem zugewiesen. Wählen Sie Gesprächsbearbeitung, um festzulegen, wer antwortet.",
+    "Neue Gespräche werden niemandem zugewiesen. Wähle Gesprächsbearbeitung, um festzulegen, wer antwortet.",
   "chatplan.gapPaused":
-    "Die Gesprächsbearbeitung ist pausiert, daher werden neue Gespräche niemandem zugewiesen. Wählen Sie Gesprächsbearbeitung, um sie einzuschalten.",
+    "Die Gesprächsbearbeitung ist pausiert, daher werden neue Gespräche niemandem zugewiesen. Wähle Gesprächsbearbeitung, um sie einzuschalten.",
   "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":

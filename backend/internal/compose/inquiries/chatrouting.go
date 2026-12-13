@@ -5,6 +5,7 @@ package inquiries
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -13,9 +14,13 @@ import (
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
 // ChatRouting hands a business account's new conversation to a reader of the
@@ -37,7 +42,7 @@ func NewChatRouting(db *database.DB, records *contacts.Store, channels *capture.
 var _ automation.ChatConversations = ChatRouting{}
 
 // ReplyAccount is activities.Store.BusinessReplyAccount.
-func (r ChatRouting) ReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID, error) {
+func (r ChatRouting) ReplyAccount(ctx context.Context, task ids.UUID) (account ids.UUID, waiting bool, err error) {
 	return r.replies.BusinessReplyAccount(ctx, task)
 }
 
@@ -131,11 +136,36 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 			return err
 		}
 	}
-	due, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt)
+	due, timed, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt, reply.Provider)
 	if err != nil {
 		return err
 	}
-	return r.replies.AssignBusinessReplyTx(ctx, tx, reply, holder, due)
+	if err := r.replies.AssignBusinessReplyTx(ctx, tx, reply, holder, due, timed); err != nil {
+		return err
+	}
+	return tellChatHolder(ctx, tx, reply, holder)
+}
+
+// tellChatHolder puts the handed-out chat in the holder's notifications, so it
+// does not wait unseen until they open the Worklist.
+func tellChatHolder(ctx context.Context, tx pgx.Tx, reply activities.BusinessReply, holder ids.UUID) error {
+	subject := systemtext.Sentence("notice.chat_reply_assigned.subject")
+	body := systemtext.Sentence("notice.chat_reply_assigned.body")
+	target := notices.Target{Type: string(datasource.EntityActivity), ID: reply.Task}
+	if !reply.Contact.IsZero() {
+		target = notices.Target{Type: string(datasource.EntityContact), ID: reply.Contact}
+	}
+	_, err := notices.NewStore(nil).CreateTx(ctx, tx, notices.NewNotice{
+		Recipient: ids.From[ids.UserKind](holder), Kind: notices.KindChatReplyAssigned,
+		Subject: systemtext.Canonical(subject, textlang.English), Body: systemtext.Canonical(body, textlang.English),
+		SystemText: &systemtext.Message{Version: 1, Subject: subject, Body: body},
+		DedupeKey:  fmt.Sprintf("chat-reply-assigned:%s:%s", reply.Task, holder),
+		Target:     target,
+	})
+	if err != nil {
+		return fmt.Errorf("telling the holder of a customer chat: %w", err)
+	}
+	return nil
 }
 
 const (

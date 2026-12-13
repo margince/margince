@@ -98,6 +98,10 @@ const CLASS_COPY: Readonly<
     label: "notifications.class.website_lead.label",
     help: "notifications.class.website_lead.help",
   },
+  customer_chat: {
+    label: "notifications.class.customer_chat.label",
+    help: "notifications.class.customer_chat.help",
+  },
   meeting_booking: {
     label: "notifications.class.meeting_booking.label",
     help: "notifications.class.meeting_booking.help",

@@ -169,6 +169,32 @@ func TestAReadersReplyGoesOutFromTheWhatsAppNumber(t *testing.T) {
 	}
 }
 
+// A reply Meta took and later reports failed reads as not delivered. The status
+// names the number's link, while the reply was recorded under the number's seat.
+func TestAWhatsAppReplyMetaReportsFailedReadsAsNotDelivered(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	api := newNetworkSendAPI(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.replyRegistry(api)})
+	startTelegramWorker(t, runner)
+	n := c.connectNumber(t, "7105")
+	c.deliverWA(t, n, waInboundAt(n.phoneID, "wamid.F1", "Is the order on its way?", clocktest.Now(t).Add(-time.Hour)))
+	awaitWA(t, sub)
+	asked, _ := c.waFiled(t, "wamid.F1")
+	c.grantConsent(t, asked.contact, "transactional")
+	sent := c.sendReply(t, asked.id, func() { awaitJobKind(t, sub, compose.SendEmailArgs{}.Kind()) })
+	c.assertReplySent(t, sent, asked.id, "out-1")
+
+	failed := waChange("messages", n.phoneID, "", "statuses",
+		`{"id":"out-1","status":"failed","timestamp":"1764000500","recipient_id":"491701234567","errors":[{"code":131026}]}`)
+	if status := c.deliverWA(t, n, failed); status != http.StatusOK {
+		t.Fatalf("the failed status answered %d, want 200", status)
+	}
+	if got := c.count(t, `SELECT count(*) FROM comms_outbound WHERE activity_id = $1 AND bounced_at IS NOT NULL`, sent.Id.String()); got != 1 {
+		t.Fatalf("%d bounced deliveries for the reply after Meta reported it failed, want 1", got)
+	}
+}
+
 // Past a day since the customer last wrote, Meta takes no free-form message.
 // Reply is offered disabled for that reason, and the send is refused unstaged.
 func TestAWhatsAppReplyPastTheDayWindowIsRefusedWithItsReason(t *testing.T) {

@@ -13,6 +13,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
@@ -68,5 +69,72 @@ func TestAChatPlanGivesACustomerAnOwnerOnlyWhileItsOwnerMayChangeContacts(t *tes
 				t.Fatalf("hand-out allowed to own the customer = %v, want [%t]", handOuts.mayOwnCustomer, tc.want)
 			}
 		})
+	}
+}
+
+// replyAccountOf answers every task with one account and whether it waits.
+type replyAccountOf struct {
+	ChatConversations
+	account ids.UUID
+	waiting bool
+}
+
+func (r replyAccountOf) ReplyAccount(context.Context, ids.UUID) (ids.UUID, bool, error) {
+	return r.account, r.waiting, nil
+}
+
+func TestAChatPlanOffersAReplyTaskWhenItOpensAndWhileItWaitsForAHolder(t *testing.T) {
+	t.Parallel()
+	opened, err := json.Marshal(crmcontracts.PublicEventActivityCaptured{Kind: "task", SourceSystem: new(provenance.BusinessReplyTaskSource)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	moved, err := json.Marshal(crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{SourceActivityId: new(openapi_types.UUID(ids.NewV7()))}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	renamed, err := json.Marshal(crmcontracts.PublicEventActivityUpdated{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name      string
+		eventType string
+		payload   json.RawMessage
+		waiting   bool
+		want      bool
+	}{
+		{"a new reply task", eventActivityCaptured, opened, true, true},
+		{"a later message on an unheld task", eventActivityUpdated, moved, true, true},
+		{"a later message on a held task", eventActivityUpdated, moved, false, false},
+		{"another change to an unheld task", eventActivityUpdated, renamed, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			ev := chatPlanFiring(t)
+			var policy crmcontracts.ChatConversationPolicy
+			if err := json.Unmarshal(ev.Params, &policy); err != nil {
+				t.Fatal(err)
+			}
+			ev.ID, ev.Type, ev.Payload = ids.NewV7(), tc.eventType, tc.payload
+			plan := chatConversation{ex: Executors{Conversations: replyAccountOf{account: ids.UUID(policy.ChatAccountId), waiting: tc.waiting}}}
+			if got, err := plan.Match(context.Background(), ev); err != nil || got != tc.want {
+				t.Fatalf("Match = %t, %v; want %t", got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestEachLaterMessageOffersTheTaskUnderItsOwnRun(t *testing.T) {
+	t.Parallel()
+	ev := chatPlanFiring(t)
+	ev.Type = eventActivityCaptured
+	opened := chatConversation{}.IdempotencyKey(ev)
+	ev.Type, ev.ID = eventActivityUpdated, ids.NewV7()
+	first := chatConversation{}.IdempotencyKey(ev)
+	ev.ID = ids.NewV7()
+	second := chatConversation{}.IdempotencyKey(ev)
+	if opened == first || first == second {
+		t.Fatalf("run keys %q, %q, %q share a claim", opened, first, second)
 	}
 }

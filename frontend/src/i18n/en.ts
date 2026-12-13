@@ -14581,9 +14581,9 @@ export const en = {
   "connectors.telegramSetup.webhookSet": "A webhook is set on this bot",
   "connectors.telegramSetup.webhookSetHelp":
     "Telegram refuses polling while a webhook is set. Margince tries to clear it the next time Telegram refuses a poll. If it comes back, another program sets it: stop that program.",
-  "connectors.telegramSetup.backlogNone": "No messages wait at Telegram",
-  "connectors.telegramSetup.backlog_one": "{count} message waits at Telegram",
-  "connectors.telegramSetup.backlog_other": "{count} messages wait at Telegram",
+  "connectors.telegramSetup.backlogNone": "No updates wait at Telegram",
+  "connectors.telegramSetup.backlog_one": "{count} update waits at Telegram",
+  "connectors.telegramSetup.backlog_other": "{count} updates wait at Telegram",
   "connectors.telegramSetup.backlogHelp":
     "The count grows while Margince does not read the bot, or when messages arrive faster than it reads them.",
   "connectors.telegramSetup.businessOn": "Business Mode is on",
@@ -14692,7 +14692,7 @@ export const en = {
   "addChannel.whatsapp.late":
     "Nothing has arrived yet. In Meta, check that the messages field is subscribed and that the app is published. Until it is published, Meta sends only messages to its test number.",
   "addChannel.zalo.late":
-    "Nothing has arrived yet. On the app’s Webhook page in Zalo, check that the user_send events are on. If the account row shows Deliveries refused, the Official Account secret key is wrong: choose Replace credentials.",
+    "Nothing has arrived yet. On the app’s Webhook page in Zalo, check that the user_send events are on. If the account row shows Deliveries refused, the Official Account secret key may be wrong: check it, then choose Replace credentials.",
   "addChannel.preparing": "Starting…",
   "addChannel.preparingTitle": "Getting ready to listen",
   "addChannel.filing": "Filing…",
@@ -20625,6 +20625,9 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
+  "notifications.class.customer_chat.label": "Customer chats handed to you",
+  "notifications.class.customer_chat.help":
+    "A conversation plan gave you a WhatsApp, Zalo or Telegram chat to answer.",
   "notifications.class.meeting_booking.label":
     "Bookings on booking pages and team links",
   "notifications.class.meeting_booking.help":
