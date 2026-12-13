@@ -175,7 +175,7 @@ func (d *deferredTx) rides(args []any, sqls ...string) bool {
 	if len(d.pending) == 0 || !carries(args) {
 		return false
 	}
-	return !d.holdsSavepoint() || allCached(d.Tx.Conn(), sqls)
+	return !d.holdsSavepoint() || allCached(d.Conn(), sqls)
 }
 
 // flush sends what is pending on its own, before an exchange that cannot

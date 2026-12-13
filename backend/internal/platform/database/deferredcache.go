@@ -65,7 +65,7 @@ func allCached(conn *pgx.Conn, sqls []string) bool {
 		if len(out) != 1 {
 			return false
 		}
-		description, isDescription := out[0].Interface().(*pgconn.StatementDescription)
+		description, isDescription := reflect.TypeAssert[*pgconn.StatementDescription](out[0])
 		if !isDescription || description == nil {
 			return false
 		}
