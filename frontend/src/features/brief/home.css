@@ -490,10 +490,12 @@
 
 /* Filters: the lighter chip, with the state's colour as a small mark. */
 .home-port .filterpills {
+  /* ds:ignore the dummy's tighter chip row; no role names it */
   gap: var(--space-1);
 }
 
 .home-port .filterpill {
+  /* ds:ignore the dummy's lighter chip; no role names it */
   padding-inline: var(--space-2);
   border-color: transparent;
   border-radius: var(--r-sm);
