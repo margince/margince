@@ -129,6 +129,9 @@ func BaseLanguageForRecord(ctx context.Context, tx pgx.Tx) textlang.Lang {
 	if !may {
 		return textlang.English
 	}
+	if admitted, ok := admittedBaseLanguage(ctx); ok {
+		return textlang.Lang(admitted)
+	}
 	lang, err := baseLanguageInSavepoint(ctx, tx)
 	if err != nil {
 		slog.WarnContext(ctx, "the installation's base language could not be read; English is used instead",
@@ -136,6 +139,27 @@ func BaseLanguageForRecord(ctx context.Context, tx pgx.Tx) textlang.Lang {
 		return textlang.English
 	}
 	return textlang.Lang(lang)
+}
+
+// WithBaseLanguageResolved reads the base language once and binds it to the
+// returned context, so every BaseLanguageForRecord below it in this
+// transaction costs no query. A request that went through admission already
+// holds it. A read that fails binds nothing, and each caller then falls back as before.
+func WithBaseLanguageResolved(ctx context.Context, tx pgx.Tx) context.Context {
+	if _, bound := admittedBaseLanguage(ctx); bound {
+		return ctx
+	}
+	readCtx, may := baseLanguageReader(ctx)
+	if !may {
+		return ctx
+	}
+	lang, err := baseLanguageInSavepoint(readCtx, tx)
+	if err != nil {
+		slog.WarnContext(ctx, "the installation's base language could not be read; English is used instead",
+			"reason", err)
+		return ctx
+	}
+	return withAdmittedBaseLanguage(ctx, lang)
 }
 
 // baseLanguageInSavepoint reads under a savepoint. A failed read aborts only

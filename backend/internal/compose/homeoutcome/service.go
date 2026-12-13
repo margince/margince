@@ -13,6 +13,7 @@ package homeoutcome
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -128,6 +130,7 @@ func (o Service) Record(ctx context.Context, in callOutcomeInput) (crmcontracts.
 		return out, err
 	}
 	err := database.WithWriteTx(ctx, o.pool, func(ctx context.Context) error {
+		ctx = o.withBaseLanguage(ctx)
 		run := &outcomeRun{o: o, in: in, user: actor.UserID, now: o.now().UTC()}
 		var err error
 		out, err = run.record(ctx)
@@ -218,4 +221,42 @@ func (o Service) countUnreached(ctx context.Context, taskID *ids.UUID) (int, err
 		return 0, nil
 	}
 	return o.activities.CountCallsOfTask(ctx, ids.From[ids.ActivityKind](*taskID), []string{callNotReached, callVoicemail})
+}
+
+// archivedOrNot turns a not found on a record the caller can see and that is
+// archived into the 409 every other write answers. Any other refusal stays.
+func (o Service) archivedOrNot(ctx context.Context, table string, id ids.UUID, refusal error) error {
+	if !errors.Is(refusal, apperrors.ErrNotFound) {
+		return refusal
+	}
+	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
+		return auth.ArchivedOrHidden(ctx, tx, table, id, refusal)
+	})
+	if errors.Is(err, apperrors.ErrArchived) {
+		return err
+	}
+	return refusal
+}
+
+// archivedNamed answers the 409 for a record the request names that is
+// archived, and nil for any other record, so the caller's own refusal follows.
+func (o Service) archivedNamed(ctx context.Context, table string, id ids.UUID) error {
+	if err := o.archivedOrNot(ctx, table, id, apperrors.ErrNotFound); errors.Is(err, apperrors.ErrArchived) {
+		return err
+	}
+	return nil
+}
+
+// withBaseLanguage reads the base language once for the whole write. The
+// standing recompute and the row read each ask for it, and each ask would
+// otherwise open a savepoint of its own.
+func (o Service) withBaseLanguage(ctx context.Context) context.Context {
+	bound := ctx
+	if err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
+		bound = identity.WithBaseLanguageResolved(ctx, tx)
+		return nil
+	}); err != nil {
+		return ctx
+	}
+	return bound
 }
