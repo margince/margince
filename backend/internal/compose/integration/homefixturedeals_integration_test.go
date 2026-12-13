@@ -63,9 +63,10 @@ func (h *homeFixture) rowOrder(t *testing.T, out crmcontracts.HomeDeals) []strin
 }
 
 // assertHomeOrder checks the rows above Waiting against the fixture's runs.
-// The Waiting rows must be the right set. Each one must come before any row
-// that is due later, with undated rows last, then before any with an older
-// event, with an undated event last. The issue gives no order among deals with nothing dated.
+// The Waiting rows must be the right set. Each one comes before any row due
+// later, with undated rows last. Within one due date, newer events come first
+// and an undated event comes last. The issue gives no order among deals with
+// nothing dated.
 func (h *homeFixture) assertHomeOrder(t *testing.T, out crmcontracts.HomeDeals, smallFirst, smallAfterActNow []string) {
 	t.Helper()
 	got, want := h.rowOrder(t, out), h.wantOrder(smallFirst, smallAfterActNow)
