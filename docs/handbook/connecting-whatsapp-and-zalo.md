@@ -81,7 +81,7 @@ To connect WhatsApp Business by hand, open **Settings → Integrations → Messa
 
 Margince asks Meta whether the number is in the account and whether the app gets the account's messages. Meta also checks that the access token and the app secret belong to the same app. Each answer shows as a ticked line. If Meta refuses a step, nothing is connected and the message says what to fix.
 
-On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. A number of your own receives messages only once the app is **Live** in Meta, so publish the app; Meta's test number works before that. Once a check with the **Verify token** reaches Margince, the step shows a ticked line with its time.
+On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. A number of your own receives messages only once the app is **Live** in Meta, so publish the app. The test number from Meta works before that. Once a check with the **Verify token** reaches Margince, the step shows a ticked line with its time.
 
 If you load the page again during this step, choose **Show verify token** to see the token again. An admin can choose **Check setup** in the account's **…** menu. It asks Meta again and never disconnects the number. If Meta refuses the access token, the row shows **Needs attention** until you replace credentials or Meta accepts the token in a later check. That clears it even when another step of the check fails. If the account is set to send its messages to another address, such as another Margince installation, the check says so.
 
@@ -98,7 +98,7 @@ To connect a Zalo OA, choose **Add customer channel**, then **Zalo Official Acco
 
 1. **Zalo app**: create an app in **Zalo for Developers** and link the OA. Copy the App ID and app secret key. Under **Official Account API**, turn on the groups for OA details, messages and **Quản lý người dùng**. Wait for Zalo to approve them. Add the domain Margince shows under **Domain verification** and choose the HTML file. In Margince, choose **Enter Zalo’s file**, paste its name and save, then choose **Verify** in Zalo.
 2. **Webhook**: save the webhook URL on the app's **Webhook** page. Search the events for `user_send`, then for `oa_send`, and turn on every one you find. Zalo has one event per kind of message, so with photo or file events off, those never reach Margince. Zalo then shows the OA secret key. Saving the URL sends a check. Once a check of the URL reaches Margince, the step shows a ticked line with its time.
-3. **Connect**: in **API Explorer**, choose the app, **Version 4** and **OA Access Token**, pick the OA and allow access. Copy the OA ID as well: OA Admin shows it in the OA's information. The OA administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
+3. **Connect**: in **API Explorer**, choose the app, **Version 4** and **OA Access Token**, pick the OA and allow access. Copy the OA ID as well: OA Admin shows it in the OA information. The OA administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
 
 Margince checks the tokens with Zalo before it saves them. In **Add customer channel**, one ticked line shows that Zalo accepted the tokens. A second names the OA they open, as Zalo shows it, or gives its OA ID when Zalo shows no name. Check that it is the right one.
 

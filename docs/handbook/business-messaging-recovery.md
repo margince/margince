@@ -52,7 +52,7 @@ Also called: capture off, capture paused.
 ### Why does a Telegram Business account say Bot stopped?
 **Bot stopped** means the company's Telegram bot is not reading messages, so nothing arrives from the account. When Telegram refused the bot's token, or another program reads the bot, the account's row says so. The bot's row in **Settings → Integrations → Messaging accounts** says why it stopped, and **Check setup** in the account's **…** menu checks the bot.
 
-When it says Margince has not read the bot's messages, ask your system operator to check the background worker; the account starts again once the bot is read again. For any other cause, fix it, then choose **Replace token** on the bot's row or in its **…** menu. The account starts again once Margince checks the token.
+When it says Margince has not read the bot's messages, ask your administrator to check the background worker. The account starts again once the bot is read again. For any other cause, fix it, then choose **Replace token** on the bot's row or in its **…** menu. The account starts again once Margince checks the token.
 Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 
 ### How do I replace expired credentials?

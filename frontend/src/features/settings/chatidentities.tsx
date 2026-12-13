@@ -152,7 +152,7 @@ function ChatIdentityRow({
   );
 }
 
-/** What the row asks of the person now: send the code, wait for it, or what
+/** What the row asks of the account holder now: send the code, wait for it, or what
  *  a confirmed account allows. */
 function describe(
   network: Network,
