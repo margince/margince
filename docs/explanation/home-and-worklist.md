@@ -26,7 +26,7 @@ The code:
 - `backend/internal/modules/notices/store.go` and `backend/internal/modules/automation/handlers_event.go`: stage change notices.
 - `frontend/src/lib/router.tsx` and `frontend/src/features/brief/brief.queue.tsx`: old addresses.
 
-The Worklist read takes a deprecated `shape=home`, which the web app no longer sends. The read assembles
+The Worklist read still takes `shape=home`. The contract flags it as old, and the web app no longer sends it. The read assembles
 and ranks the same lanes, and Focus, the summary, the counted candidates and the figures are the same as
 the queue's. It then carries only the day's meeting rows, and skips the page cut, the walk and the rows
 below the cut. Home reads `GET /home/deals`, which keeps no answer between reads.
