@@ -319,9 +319,14 @@ export function TelegramBusinessRows({
     },
   });
   const connections = query.data ?? [];
-  const firstPending = connections.find(
-    (connection) => connection.status === "pending_approval",
-  );
+  // One primary in the panel: a refused bot token leads, as the bot row's
+  // Replace token, so no account's Approve is filled beside it.
+  const firstPending =
+    bot.status === "reauth_required"
+      ? undefined
+      : connections.find(
+          (connection) => connection.status === "pending_approval",
+        );
   const closeDisconnect = () => {
     setDisconnecting(null);
     disconnect.reset();

@@ -89,7 +89,7 @@ If you load the page again during this step, choose **Show verify token** to see
 
 Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps.
 
-To return to them, choose **Setup guide** in the account's **…** menu. It opens these steps again at the connect step and asks Meta about the number at once. A webhook Meta checked in the last 24 hours shows as done, and **Enter the webhook in Meta again** shows its values. The step to choose the messages to receive stays in view, as the check by Meta does not cover it. Select **Show verification token** when you need the token again.
+To return to them, choose **Setup guide** in the account's **…** menu. It opens these steps again at the connect step and asks Meta about the number at once. A webhook Meta checked in the last 24 hours shows as done, and **Enter the webhook in Meta again** shows its values. The step to choose the messages to receive stays in view, as the check by Meta does not cover it. Select **Show verify token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
 
 ### How do I connect a Zalo OA?
@@ -198,7 +198,7 @@ Earlier chats stay in History when reply tasks are introduced or the account is 
 
 ### Who answers a new conversation?
 <!-- opens: settings/integrations -->
-Without a plan, a new conversation's reply task waits for a reader to press **Take it**, and a new customer's contact has no owner. An administrator then sees "Nobody is assigned new conversations" on the account's row, also while the plan is paused. To name who answers, open **Settings → Integrations → Messaging accounts**, find the account's row and choose **Conversation handling** in its **…** menu. Only an administrator can save a plan, and the change is kept in the audit log. Telegram Business, WhatsApp Business and Zalo OA accounts have a plan; a plain Telegram bot does not.
+Without a plan, a new conversation's reply task waits for a reader to press **Take it**, and a new customer's contact has no owner. An administrator then sees "Nobody is assigned new conversations" on the row of a connected account. While the plan is paused, the row says "Conversation handling is paused, so nobody is assigned new conversations". To name who answers, open **Settings → Integrations → Messaging accounts**, find the account's row and choose **Conversation handling** in its **…** menu. Only an administrator can save a plan, and the change is kept in the audit log. Telegram Business, WhatsApp Business and Zalo OA accounts have a plan; a plain Telegram bot does not.
 
 The plan works like **Inquiry handling** on a website form. The customer's owner comes first, as the steps below say; the mode decides who gets the rest:
 

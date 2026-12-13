@@ -14266,11 +14266,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.webhookSetHelp":
     "Telegram từ chối việc lấy tin khi có webhook. Margince thử xóa webhook ở lần tiếp theo Telegram từ chối. Nếu webhook xuất hiện lại, một chương trình khác đang đặt nó: hãy dừng chương trình đó.",
   "connectors.telegramSetup.backlogNone":
-    "Không có tin nhắn nào chờ ở Telegram",
+    "Không có cập nhật nào chờ ở Telegram",
   "connectors.telegramSetup.backlog_one":
-    "{count} tin nhắn đang chờ ở Telegram",
+    "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlog_other":
-    "{count} tin nhắn đang chờ ở Telegram",
+    "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlogHelp":
     "Con số tăng khi Margince không đọc bot, hoặc khi tin nhắn đến nhanh hơn Margince đọc.",
   "connectors.telegramSetup.businessOn": "Business Mode đang bật",
@@ -14379,7 +14379,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.late":
     "Chưa có tin nhắn nào đến. Trong Meta, kiểm tra rằng trường messages đã được đăng ký và ứng dụng đã được xuất bản. Trước khi xuất bản, Meta chỉ gửi tin nhắn đến số thử nghiệm.",
   "addChannel.zalo.late":
-    "Chưa có tin nhắn nào đến. Trên trang Webhook của ứng dụng trong Zalo, kiểm tra rằng các sự kiện user_send đã bật. Nếu dòng tài khoản hiện Sự kiện bị từ chối, khóa bí mật của Official Account bị sai: chọn Thay thông tin xác thực.",
+    "Chưa có tin nhắn nào đến. Trên trang Webhook của ứng dụng trong Zalo, kiểm tra rằng các sự kiện user_send đã bật. Nếu dòng tài khoản hiện Sự kiện bị từ chối, khóa bí mật của Official Account có thể bị sai: kiểm tra lại, rồi chọn Thay thông tin xác thực.",
   "addChannel.preparing": "Đang khởi động…",
   "addChannel.preparingTitle": "Đang chuẩn bị nhận tin nhắn",
   "addChannel.filing": "Đang lưu…",

@@ -182,12 +182,13 @@ function ChatCode({ code }: Readonly<{ code: string }>) {
 }
 
 /** One row per chat network: confirm your own account, or remove it. Until
- *  the accounts are read, no row offers a verb it may not have. */
+ *  the accounts are read, no row offers a verb it may not have. A failed
+ *  refresh keeps the rows, so a code being confirmed stays on screen. */
 export function ChatIdentityRows({ toast }: Readonly<{ toast: Toast }>) {
   const t = useT();
   const query = useChatIdentities();
   return (
-    <QueryStates query={query} pendingLabel={t("account.chatGroup")}>
+    <QueryStates query={query} pendingLabel={t("account.chatGroup")} keep>
       {NETWORKS.map((entry) => (
         <ChatIdentityRow
           key={entry.network}

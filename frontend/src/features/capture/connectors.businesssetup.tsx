@@ -225,7 +225,8 @@ export function ZaloWebhookSteps({
 }
 
 /** The webhook steps in Meta's app Configuration. `last` is what follows:
- *  the add-channel flow tests on its own step, so it passes nothing. */
+ *  the add-channel flow tests on its own step, so it passes nothing.
+ *  `fields` adds the steps Meta's webhook check does not cover. */
 export function WhatsAppWebhookSteps({
   webhookUrl,
   verifyToken,
@@ -283,13 +284,22 @@ export function WhatsAppWebhookSteps({
         </div>
       </ChecklistStep>
       {fields && <WhatsAppFieldsStep />}
-      <ChecklistStep
-        state="open"
-        title={t("connectors.business.metaPublish")}
-        caption={t("connectors.business.metaPublishHelp")}
-      />
+      {fields && <WhatsAppPublishStep />}
       {last}
     </Checklist>
+  );
+}
+
+/** Publishing the Meta app. A callback Meta checked says nothing of it, so
+ *  this step stays in view once the pasted values are done. */
+export function WhatsAppPublishStep() {
+  const t = useT();
+  return (
+    <ChecklistStep
+      state="open"
+      title={t("connectors.business.metaPublish")}
+      caption={t("connectors.business.metaPublishHelp")}
+    />
   );
 }
 

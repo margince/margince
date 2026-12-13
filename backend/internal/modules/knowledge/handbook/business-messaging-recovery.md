@@ -90,7 +90,7 @@ To retry failed business messages, first fix the cause shown in **System health*
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on and Margince has failed work on record for it. An account in **Waiting for approval** has no retry;
 - a WhatsApp or Zalo row that is connected or needs reconnect, while its capture is on and it has failed work on record. A **Disconnected** row or one in any other state has no retry.
 
-Such a row shows **Needs attention**. Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
+A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. The **Telegram bot** row can still show **Capturing** and offer retry. Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
 
 Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry. A row with failed work then says those events cannot be filed again, unless it first says how to reconnect. After **Resume capture**, **Retry failed events** still sends again colleague questions with no answer yet.
 

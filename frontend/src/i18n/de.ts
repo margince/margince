@@ -14664,11 +14664,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.webhookSetHelp":
     "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince versucht, ihn zu entfernen, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beende dieses Programm.",
   "connectors.telegramSetup.backlogNone":
-    "Bei Telegram warten keine Nachrichten",
+    "Bei Telegram warten keine Aktualisierungen",
   "connectors.telegramSetup.backlog_one":
-    "{count} Nachricht wartet bei Telegram",
+    "{count} Aktualisierung wartet bei Telegram",
   "connectors.telegramSetup.backlog_other":
-    "{count} Nachrichten warten bei Telegram",
+    "{count} Aktualisierungen warten bei Telegram",
   "connectors.telegramSetup.backlogHelp":
     "Die Zahl wächst, solange Margince den Bot nicht liest oder Nachrichten schneller eintreffen, als Margince sie liest.",
   "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
@@ -14690,7 +14690,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.ownerEnter": "Diesen Bot-Namen eingeben",
   "connectors.tgbiz.ownerChoose": "Chats auswählen",
   "connectors.tgbiz.ownerChooseHelp":
-    "Der Bot sieht nur die hier gewählten Chats. Erlaube dem Bot auch zu antworten, damit das Team aus Margince antworten kann. Telegram sendet die Verknüpfung dann an Margince. Eine spätere Änderung an beidem braucht eine neue Freigabe.",
+    "Der Bot sieht nur die hier gewählten Chats. Erlaube dem Bot auch zu antworten, damit das Team aus Margince antworten kann. Telegram sendet die Verknüpfung dann an Margince. Eine spätere Änderung an einem der beiden braucht eine neue Freigabe.",
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint nach einer späteren Nachricht von diesem Konto. Nachrichten vor der Freigabe werden nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
@@ -14779,7 +14779,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.late":
     "Noch ist nichts angekommen. Prüfe in Meta, ob das Feld messages abonniert und die App veröffentlicht ist. Bis dahin sendet Meta nur Nachrichten an seine Testnummer.",
   "addChannel.zalo.late":
-    "Noch ist nichts angekommen. Prüfe auf der Webhook-Seite der App in Zalo, ob die user_send-Ereignisse eingeschaltet sind. Zeigt die Kontozeile „Zustellungen abgelehnt“, ist der geheime Schlüssel des Zalo OA falsch: Wähle „Zugangsdaten ersetzen“.",
+    "Noch ist nichts angekommen. Prüfe auf der Webhook-Seite der App in Zalo, ob die user_send-Ereignisse eingeschaltet sind. Zeigt die Kontozeile „Zustellungen abgelehnt“, ist der geheime Schlüssel des Zalo OA vielleicht falsch: Prüfe ihn und wähle dann „Zugangsdaten ersetzen“.",
   "addChannel.preparing": "Startet…",
   "addChannel.preparingTitle": "Empfang wird vorbereitet",
   "addChannel.filing": "Wird abgelegt…",
