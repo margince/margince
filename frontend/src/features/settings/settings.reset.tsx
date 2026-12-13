@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { operations } from "../../api/schema";
+import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
@@ -9,8 +10,8 @@ import {
   ConfirmPhraseBox,
   phraseMatches,
 } from "../../design-system/confirmphrase";
+import { Disclosure } from "../../design-system/disclosure";
 import { Panel, PanelBody } from "../../design-system/panel";
-import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -79,36 +80,38 @@ export function ResetDataCard() {
   }
 
   return (
-    // A neutral panel: the danger is the danger Button and the typed confirm.
-    <Panel title={t("settings.dangerZone")}>
-      <SettingList bleed="settings">
+    // Untitled: the page heading already says "Reset data". The danger is the
+    // danger Button and the typed confirm.
+    <Panel>
+      <PanelBody className="form-stack">
+        <p>{t("settings.resetDataDesc")}</p>
         {/* This button and the dialog's confirm share the screen, so each is
             named for its own act. */}
-        <SettingRow
-          label={t("settings.resetDataLabel")}
-          description={t("settings.resetDataDesc")}
-          control={
-            <Button variant="danger" onClick={() => setOpen(true)}>
-              {t("settings.resetDataButton")}
-            </Button>
-          }
-        />
-      </SettingList>
-      {summary && (
-        <PanelBody className="form-stack">
+        <ActionRow>
+          <Button variant="danger" onClick={() => setOpen(true)}>
+            {t("settings.resetDataButton")}
+          </Button>
+        </ActionRow>
+        {summary && (
           <Callout
             tone="success"
             kind="outcome"
-            title={t("settings.resetDataResult", {
-              tables: formatNumber(summary.tables_cleared, locale),
-              jobs: formatNumber(summary.jobs_deleted, locale),
-              streams: formatNumber(summary.streams_purged, locale),
-              keys: formatNumber(summary.cache_keys_deleted, locale),
-              objects: formatNumber(summary.objects_deleted, locale),
-            })}
-          />
-        </PanelBody>
-      )}
+            title={t("settings.resetDataDone")}
+          >
+            <Disclosure summary={t("settings.resetDataDetails")}>
+              <p>
+                {t("settings.resetDataResult", {
+                  tables: formatNumber(summary.tables_cleared, locale),
+                  jobs: formatNumber(summary.jobs_deleted, locale),
+                  streams: formatNumber(summary.streams_purged, locale),
+                  keys: formatNumber(summary.cache_keys_deleted, locale),
+                  objects: formatNumber(summary.objects_deleted, locale),
+                })}
+              </p>
+            </Disclosure>
+          </Callout>
+        )}
+      </PanelBody>
       <ConfirmModal
         open={open}
         onClose={() => {

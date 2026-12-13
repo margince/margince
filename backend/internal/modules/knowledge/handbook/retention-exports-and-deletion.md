@@ -173,7 +173,7 @@ Margince does not destroy a record just because it is old. Each starting rule ar
 
 **Stored message originals** are the copies that capture keeps of every message it filed, apart from the timeline entry made from each one. On a large mailbox they take the most storage. An original is never destroyed while the law still says its mail must be kept. The timeline entry stays, so the same message cannot be captured again.
 
-If you delete every rule, the screen tells you what that means: "No retention policy yet. Nothing in this installation ages out." Four fixed time limits still run with no rule (below).
+If you delete every rule, the screen tells you what that means: "No retention policy. Records do not expire automatically." Four fixed time limits still run with no rule (below).
 
 ### What each retention window counts from
 Most records have two clocks, and a rule acts only once both are past its window. One clock is the date the record carries. The other is how long the record has been in Margince. So a record you import is not removed on the day it arrives because it was old somewhere else.
@@ -265,7 +265,7 @@ Only an **Admin** or **Ops** user can change retention. Everyone else cannot eve
 
 ## Privacy requests
 
-The list of privacy requests, **Settings → Privacy and retention → Requests → Privacy**, holds "Data subject requests with their statutory deadlines." Only admins can open it by default, because the list names whoever asked. An admin can give that access to someone else by itself, without letting them manage members.
+The list of privacy requests, **Settings → Privacy and retention → Requests → Privacy**, lists data subject requests with their statutory deadlines. Only admins can open it by default, because the list names whoever asked. An admin can give that access to someone else by itself, without letting them manage members.
 
 A request has a kind (**Access**, **Correction**, **Erasure** or **Restriction**), a subject, an assignee, a due date, and a resolution. Choose its subject in the list to open it. It moves through **In progress** and is closed by **Fulfill** or **Reject**. To close one you must write the answer: "Closing a request needs its answer." Fulfilling an erasure is the exception: it records its own answer. To give a request back, set **Assignee** to **Unassigned**.
 

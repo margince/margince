@@ -408,8 +408,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "users.mergeConfirm.body":
     "Quản trị viên đề nghị gộp hai tài khoản của bạn. Thư và hoạt động riêng của tài khoản bị bỏ sẽ chuyển sang tài khoản được giữ lại. Việc này không đăng nhập cho bạn.",
   "users.mergeConfirm.action": "Xác nhận gộp",
-  "users.mergeConfirm.done":
-    "Đã xác nhận. Quản trị viên có thể hoàn tất việc gộp. Bạn có thể đóng trang này.",
+  "users.mergeConfirm.done": "Đã xác nhận. Quản trị viên có thể gộp tài khoản.",
   "users.mergeConfirm.dead":
     "Liên kết này không còn hiệu lực. Có thể nó đã hết hạn, đã dùng hoặc đã được thay. Liên hệ quản trị viên để nhận liên kết mới.",
   "users.mergeConfirm.failed": "Chưa xác nhận được. Hãy thử lại sau ít phút.",
@@ -4184,7 +4183,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "consent.basis": "Căn cứ: {basis}",
   "consent.proofLog": "Nhật ký bằng chứng",
   "consent.proofEmpty":
-    "Chưa ghi nhận quyết định đồng ý nào cho mục đích này. Nhật ký trống nghĩa là chưa có sự kiện đồng ý nào được ghi nhận, không phải có sự kiện bị thiếu.",
+    "Chưa ghi nhận việc đồng ý hay từ chối cho mục đích này.",
   "consent.sourceUnknown": "chưa ghi nhận nguồn",
   "consent.sourceManual": "nhập thủ công",
   "consent.sourceApi": "ghi nhận qua API",
@@ -11108,8 +11107,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.tierAdvance":
     "Chuyển giai đoạn hoặc chốt deal, gắn hoạt động vào dự án: chạy ngay nếu công cụ AI có quyền đó.",
   "settings.purposes": "Mục đích xin sự đồng ý",
-  "settings.purposesSub":
-    "Các mục đích mà bản cài đặt này xin sự đồng ý, và mục đích nào cần xác nhận kép.",
   "settings.revoked": "Đã thu hồi",
   "settings.revoke": "Thu hồi",
   "settings.passportColName": "Tên",
@@ -11776,16 +11773,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.problem.permission": "Không có quyền",
   "import.problem.incomplete_identity": "Thiếu thông tin liên lạc",
   "import.problem.unusable_row": "Dòng không dùng được",
-  "settings.dangerZone": "Vùng nguy hiểm",
   "settings.resetDataDesc":
-    "Chỉ dành cho bản cài đặt ngoài production. Xóa toàn bộ hồ sơ và cấu hình; công ty và các thành viên được giữ lại và vẫn đang đăng nhập.",
+    "Không dùng trên hệ thống đang vận hành chính thức. Thao tác này xóa vĩnh viễn toàn bộ dữ liệu và tệp và đặt lại mọi cài đặt. Công ty và tài khoản người dùng vẫn được giữ lại. Mọi người vẫn đăng nhập.",
+  "settings.resetDataDone": "Đã đặt lại dữ liệu",
+  "settings.resetDataDetails": "Đã xóa những gì",
   "settings.resetDataButton": "Đặt lại dữ liệu",
-  "settings.resetDataLabel": "Đặt lại toàn bộ dữ liệu",
   "settings.resetDataConfirmButton": "Đặt lại toàn bộ dữ liệu",
   "settings.resetDataConfirmTitle": "Đặt lại toàn bộ dữ liệu?",
-  "settings.resetDataConfirmBody":
-    "Nhập tên công ty để xác nhận. Không thể hoàn tác.",
-  "settings.resetDataConfirmName": "Nhập tên công ty này:",
+  "settings.resetDataConfirmBody": "Không thể hoàn tác.",
+  "settings.resetDataConfirmName": "Nhập tên công ty để xác nhận",
   "settings.resetDataResult":
     "Đã xóa: bảng {tables}, dòng tác vụ {jobs}, luồng sự kiện {streams}, khóa bộ nhớ đệm {keys}, tệp đã lưu {objects}.",
 
@@ -12216,14 +12212,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.auditScopeTeam": "hồ sơ của nhóm",
   "settings.auditScopeAll": "mọi hồ sơ",
   "settings.privacy": "Yêu cầu về quyền riêng tư",
-  "settings.privacySub": "Yêu cầu của chủ thể dữ liệu kèm thời hạn luật định.",
 
   "privacy.purposesReadOnly":
     "Chỉ đọc. Vai trò hiện tại không có quyền thêm mục đích.",
   "privacy.addPurpose": "Thêm mục đích",
   "privacy.corrections": "Yêu cầu chỉnh sửa",
-  "privacy.correctionsSub":
-    "Người liên hệ đã nhập các nội dung này qua liên kết trong email. Hồ sơ gốc chưa thay đổi; bản sửa chỉ là yêu cầu cho đến khi được duyệt.",
+  "privacy.correctionsSub": "Thay đổi chỉ có hiệu lực sau khi được duyệt.",
   "privacy.correctionsEmpty": "Không có yêu cầu sửa nào đang chờ.",
   "privacy.correctionContact": "Liên hệ",
   "privacy.correctionChange": "Nội dung cần sửa",
@@ -12270,8 +12264,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notice.facetLabel": "Hiển thị nghĩa vụ",
   "notice.facetOwed": "Chưa hoàn tất",
   "notice.facetAll": "Tất cả",
-  "notice.emptyOwed":
-    "Không còn nghĩa vụ nào. Mọi liên hệ thu thập được đều đã được thông báo, hoặc nghĩa vụ đã được miễn.",
+  "notice.emptyOwed": "Không còn thông báo nào cần gửi",
   "notice.readOnlyForPrivacy":
     "Các nghĩa vụ này nêu tên liên hệ và cách thu thập thông tin của họ, nên chỉ ai có quyền truy cập yêu cầu về quyền riêng tư mới xem được.",
   "notice.loading": "Đang tải nghĩa vụ…",
@@ -12846,8 +12839,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thao tác này gỡ hẳn quy tắc cho {scope}, nên không còn gì trong phạm vi đó hết hạn nữa. Để tạm dừng quy tắc mà vẫn giữ thời hạn, hãy tắt “Đang bật”.",
   "retention.duplicateScope":
     "Đã có chính sách cho phạm vi này; mỗi phạm vi có tối đa 1 quy tắc. Sửa chính sách hiện có thay vì tạo mới.",
-  "retention.empty":
-    "Chưa có chính sách lưu trữ nào. Không có gì trong bản cài đặt này hết hạn.",
+  "retention.empty": "Chưa có chính sách lưu trữ. Hồ sơ không tự hết hạn.",
   "retention.effectSuppressed": "Tạm dừng do chế độ chỉ lưu trữ",
   "retention.effectDisabled": "Đã tắt",
   "retention.disabledWhy":
@@ -15685,10 +15677,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "prefs.subscribed": "Bật: quý khách đã yêu cầu",
   "prefs.alwaysOn": "Luôn bật",
   "confirm.title": "Thông tin của quý khách",
-  "confirm.intro":
-    "Dưới đây là toàn bộ thông tin đã ghi nhận về quý khách. Quý khách có thể sửa bất kỳ thông tin nào, hoặc yêu cầu xóa.",
+  "confirm.intro": "Quý khách có thể chỉnh sửa thông tin hoặc yêu cầu xóa.",
   "confirm.introNamed":
-    "{controller} đang lưu các thông tin dưới đây về quý khách. Quý khách có thể sửa bất kỳ thông tin nào, hoặc yêu cầu xóa.",
+    "Quý khách có thể chỉnh sửa thông tin cá nhân do {controller} lưu giữ hoặc yêu cầu xóa.",
   "confirm.card.title": "Thông tin đã ghi nhận",
   "confirm.field.fullName": "Họ tên",
   "confirm.field.title": "Chức danh",
@@ -23634,7 +23625,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "noticeDuty.askConfirm": "Đề nghị xác nhận thông tin",
   "noticeDuty.end": "Đóng mà không gửi…",
   "noticeDuty.sent":
-    "Đã gửi tới {address}. Việc này rời khỏi Danh sách công việc nhưng vẫn còn trong hàng đợi tuân thủ cho đến khi gửi thành công, và sẽ quay lại đây nếu thư bị trả về.",
+    "Đã gửi đến {address}. Yêu cầu vẫn nằm trong hàng đợi tuân thủ cho đến khi thư đến nơi. Nếu thư bị trả lại, yêu cầu sẽ xuất hiện lại trong Danh sách công việc của bạn.",
   "noticeDuty.notSent":
     "Chưa gửi: bản cài đặt này không thể gửi thư tới {address}.",
   "noticeDuty.ended": "Đã đóng mà không gửi và ghi nhận lý do.",

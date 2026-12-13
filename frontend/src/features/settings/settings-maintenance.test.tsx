@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { en as englishCopy } from "../../i18n/en";
 import { settingsHref } from "../../lib/settingsrouting";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
@@ -199,7 +200,7 @@ describe("ResetDataCard (danger zone)", () => {
     const dialog = await screen.findByRole("dialog");
     // The label names the phrase, so the admin can read or copy it.
     const input = within(dialog).getByLabelText(
-      "Type this company name: Acme Inc",
+      "Type the company name to confirm Acme Inc",
     );
     await waitFor(() => expect(input).toHaveFocus());
     const confirmButton = within(dialog).getByRole("button", {
@@ -257,6 +258,9 @@ describe("ResetDataCard (danger zone)", () => {
         "The typed confirmation does not match the company name.",
       ),
     ).toBeTruthy();
+    expect(
+      screen.queryByText(englishCopy["settings.resetDataDone"]),
+    ).toBeNull();
   });
 
   // The full response (Task 8's five extra counters) — an admin who triggers a
@@ -306,10 +310,47 @@ describe("ResetDataCard (danger zone)", () => {
     await confirmReset(user, "Acme Inc");
 
     expect(
-      await screen.findByText(
+      await screen.findByText(englishCopy["settings.resetDataDone"]),
+    ).toBeInTheDocument();
+    // The counters sit behind a collapsed disclosure.
+    const details = screen
+      .getByText(englishCopy["settings.resetDataDetails"])
+      .closest("summary");
+    if (details === null) {
+      throw new Error("the counters are not behind a disclosure");
+    }
+    expect(details).toHaveAttribute("aria-expanded", "false");
+    await user.click(details);
+    expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(
         // The whole line, not a prefix: dropping the trailing counters is
         // exactly the regression this guards, and a prefix match would pass.
         "Cleared: tables 84, job rows 12, event streams 12, cache keys 341, stored files 7.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("reports zero counters as zeros under the same title", async () => {
+    const user = userEvent.setup();
+    renderSettingsAsAdmin({
+      resetResponse: {
+        ...fullResetBody,
+        tables_cleared: 0,
+        jobs_deleted: 0,
+        streams_purged: 0,
+        cache_keys_deleted: 0,
+        objects_deleted: 0,
+      },
+    });
+    await confirmReset(user, "Acme Inc");
+
+    expect(
+      await screen.findByText(englishCopy["settings.resetDataDone"]),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Cleared: tables 0, job rows 0, event streams 0, cache keys 0, stored files 0.",
       ),
     ).toBeInTheDocument();
   });
@@ -402,5 +443,8 @@ describe("ResetDataCard (danger zone)", () => {
     ).toBeInTheDocument();
     // Read the card, not the page: the open dialog has a status line of its own.
     expect(within(card).queryByRole("status")).not.toBeInTheDocument();
+    expect(
+      within(card).queryByText(englishCopy["settings.resetDataDone"]),
+    ).not.toBeInTheDocument();
   });
 });

@@ -386,8 +386,7 @@ export const en = {
   "users.mergeConfirm.body":
     "An administrator asked to merge two accounts that belong to you. The private mail and activity of the account that goes away move to the account that stays. This does not sign you in.",
   "users.mergeConfirm.action": "Confirm the merge",
-  "users.mergeConfirm.done":
-    "Confirmed. The administrator can finish the merge now. You can close this page.",
+  "users.mergeConfirm.done": "Confirmed. An admin can finish the merge.",
   "users.mergeConfirm.dead":
     "This link is not valid any more. It may have expired, been used, or been replaced. Ask the administrator to send a new one.",
   "users.mergeConfirm.failed":
@@ -4230,8 +4229,7 @@ export const en = {
     "This history records consent for each purpose. Communication permission may also depend on other recorded grounds; the message is checked again before sending.",
   "consent.basis": "Basis: {basis}",
   "consent.proofLog": "Proof log",
-  "consent.proofEmpty":
-    "No consent decision recorded for this purpose. An empty log means no consent event was recorded, not that one is missing.",
+  "consent.proofEmpty": "No consent decision recorded for this purpose.",
   "consent.sourceUnknown": "source not recorded",
   "consent.sourceManual": "entered by hand",
   "consent.sourceApi": "recorded through the API",
@@ -11364,8 +11362,6 @@ export const en = {
   "settings.tierAdvance":
     "Advance or close a deal, or file activities under a project: runs immediately if the agent has that permission.",
   "settings.purposes": "Consent purposes",
-  "settings.purposesSub":
-    "What this installation asks consent for, and which purposes need double opt-in.",
   "settings.revoked": "Revoked",
   "settings.revoke": "Revoke",
   "settings.passportColName": "Name",
@@ -12037,16 +12033,15 @@ export const en = {
   "import.problem.permission": "No permission",
   "import.problem.incomplete_identity": "Missing contact channel",
   "import.problem.unusable_row": "Unusable row",
-  "settings.dangerZone": "Danger zone",
   "settings.resetDataDesc":
-    "Non-production installations only. Deletes all records and configuration; the company and its users are kept and stay signed in.",
+    "For non-production environments only. Deletes all records and files permanently. Resets all settings. The company and user accounts remain. Everyone stays signed in.",
+  "settings.resetDataDone": "Data reset",
+  "settings.resetDataDetails": "What was cleared",
   "settings.resetDataButton": "Reset data",
-  "settings.resetDataLabel": "Reset all data",
   "settings.resetDataConfirmButton": "Reset all data",
   "settings.resetDataConfirmTitle": "Reset all data?",
-  "settings.resetDataConfirmBody":
-    "Type the company name to confirm. This cannot be undone.",
-  "settings.resetDataConfirmName": "Type this company name:",
+  "settings.resetDataConfirmBody": "This cannot be undone.",
+  "settings.resetDataConfirmName": "Type the company name to confirm",
   "settings.resetDataResult":
     "Cleared: tables {tables}, job rows {jobs}, event streams {streams}, cache keys {keys}, stored files {objects}.",
 
@@ -12483,13 +12478,10 @@ export const en = {
   "settings.auditScopeTeam": "team records",
   "settings.auditScopeAll": "all records",
   "settings.privacy": "Privacy requests",
-  "settings.privacySub":
-    "Data subject requests with their statutory deadlines.",
 
   "privacy.addPurpose": "Add purpose",
   "privacy.corrections": "Correction requests",
-  "privacy.correctionsSub":
-    "Contacts entered these through the link they were emailed. None has changed the record yet; a correction is a request until someone accepts it.",
+  "privacy.correctionsSub": "Corrections take effect after approval.",
   "privacy.correctionsEmpty": "No corrections waiting.",
   "privacy.correctionContact": "Contact",
   "privacy.correctionChange": "Requested change",
@@ -12538,8 +12530,7 @@ export const en = {
   "notice.facetLabel": "Show duties",
   "notice.facetOwed": "Still owed",
   "notice.facetAll": "All",
-  "notice.emptyOwed":
-    "Nothing is owed. Every contact obtained has been told, or the duty was excused.",
+  "notice.emptyOwed": "No notices due",
   "notice.readOnlyForPrivacy":
     "These duties name contacts and how they were obtained, so only users with access to privacy requests can see them.",
   "notice.loading": "Loading duties…",
@@ -13102,7 +13093,7 @@ export const en = {
   "retention.duplicateScope":
     "A policy for this scope already exists; each scope has at most 1 rule. Edit the existing policy instead.",
   "retention.empty":
-    "No retention policy yet. Nothing in this installation ages out.",
+    "No retention policy. Records do not expire automatically.",
   "retention.effectSuppressed": "Paused by retain-only mode",
   "retention.effectDisabled": "Disabled",
   "retention.disabledWhy":
@@ -16002,10 +15993,9 @@ export const en = {
   // as it does in onboarding: short flat sentences, says what it will and will
   // not do, no em dashes.
   "confirm.title": "Your details",
-  "confirm.intro":
-    "Below is everything recorded about you. You can correct any of it, or request its removal.",
+  "confirm.intro": "You can correct your details or request deletion.",
   "confirm.introNamed":
-    "{controller} holds the details below about you. You can correct any of them, or request their removal.",
+    "You can correct the information {controller} holds about you or request deletion.",
   "confirm.card.title": "Recorded details",
   "confirm.field.fullName": "Name",
   "confirm.field.title": "Job title",
@@ -23832,7 +23822,7 @@ export const en = {
   "noticeDuty.askConfirm": "Ask them to confirm their details",
   "noticeDuty.end": "Close without sending…",
   "noticeDuty.sent":
-    "Sent to {address}. It leaves your Worklist but stays owed on the compliance queue until delivered, and comes back here if it bounces.",
+    "Sent to {address}. Stays open in the compliance queue until delivered. Bounces return to your Worklist.",
   "noticeDuty.notSent":
     "Not sent: this installation cannot send mail to {address}.",
   "noticeDuty.ended": "Closed without sending, with the reason on record.",

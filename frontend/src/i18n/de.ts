@@ -417,7 +417,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Admin möchte zwei Konten zusammenführen, die dir gehören. Private E-Mails und Aktivitäten des Kontos, das entfällt, wandern in das Konto, das bleibt. Das meldet dich nicht an.",
   "users.mergeConfirm.action": "Zusammenführung bestätigen",
   "users.mergeConfirm.done":
-    "Bestätigt. Der Admin kann die Zusammenführung jetzt abschließen. Du kannst diese Seite schließen.",
+    "Bestätigt. Ein Admin kann die Konten jetzt zusammenführen.",
   "users.mergeConfirm.dead":
     "Dieser Link gilt nicht mehr. Er ist vielleicht abgelaufen, schon benutzt oder ersetzt worden. Wende dich an den Admin, damit er einen neuen sendet.",
   "users.mergeConfirm.failed":
@@ -4322,7 +4322,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "consent.basis": "Grundlage: {basis}",
   "consent.proofLog": "Nachweisprotokoll",
   "consent.proofEmpty":
-    "Für diesen Zweck ist keine Entscheidung zur Einwilligung erfasst. Ein leeres Protokoll bedeutet, dass nichts zur Einwilligung erfasst wurde, nicht, dass ein Eintrag fehlt.",
+    "Für diesen Zweck ist weder eine Einwilligung noch eine Ablehnung erfasst.",
   "consent.sourceUnknown": "Quelle nicht erfasst",
   "consent.sourceManual": "von Hand erfasst",
   "consent.sourceApi": "über die API erfasst",
@@ -11437,8 +11437,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.tierAdvance":
     "Deal-Phase ändern oder Deal abschließen, Aktivitäten einem Projekt zuordnen: läuft sofort, wenn der Agent die Berechtigung hat.",
   "settings.purposes": "Einwilligungszwecke",
-  "settings.purposesSub":
-    "Wofür diese Installation Einwilligungen einholt und welche Zwecke ein Double-Opt-in brauchen.",
   "settings.revoked": "Widerrufen",
   "settings.revoke": "Widerrufen",
   "settings.passportColName": "Name",
@@ -12125,16 +12123,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.problem.permission": "Keine Berechtigung",
   "import.problem.incomplete_identity": "Kontaktmöglichkeit fehlt",
   "import.problem.unusable_row": "Unbrauchbare Zeile",
-  "settings.dangerZone": "Gefahrenbereich",
   "settings.resetDataDesc":
-    "Nur für nicht produktive Installationen. Alle Datensätze und Konfigurationen werden gelöscht. Das Unternehmen und seine Nutzenden bleiben erhalten und angemeldet.",
+    "Nur für Test- und Entwicklungsumgebungen. Alle Datensätze und Dateien werden endgültig gelöscht und alle Einstellungen zurückgesetzt. Das Unternehmen und die Benutzerkonten bleiben erhalten. Alle bleiben angemeldet.",
+  "settings.resetDataDone": "Daten zurückgesetzt",
+  "settings.resetDataDetails": "Was gelöscht wurde",
   "settings.resetDataButton": "Daten zurücksetzen",
-  "settings.resetDataLabel": "Alle Daten zurücksetzen",
   "settings.resetDataConfirmButton": "Alle Daten zurücksetzen",
   "settings.resetDataConfirmTitle": "Alle Daten zurücksetzen?",
-  "settings.resetDataConfirmBody":
-    "Gib zur Bestätigung den Namen des Unternehmens ein. Das kann nicht rückgängig gemacht werden.",
-  "settings.resetDataConfirmName": "Gib diesen Unternehmensnamen ein:",
+  "settings.resetDataConfirmBody": "Das lässt sich nicht rückgängig machen.",
+  "settings.resetDataConfirmName": "Gib zur Bestätigung den Firmennamen ein",
   "settings.resetDataResult":
     "Gelöscht: Tabellen {tables}, Job-Einträge {jobs}, Event-Streams {streams}, Cache-Schlüssel {keys}, gespeicherte Dateien {objects}.",
 
@@ -12575,14 +12572,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.auditScopeTeam": "Datensätze des Teams",
   "settings.auditScopeAll": "alle Datensätze",
   "settings.privacy": "Datenschutzanfragen",
-  "settings.privacySub": "Betroffenenanfragen mit ihren gesetzlichen Fristen.",
 
   "privacy.purposesReadOnly":
     "Nur Lesezugriff. Deiner Rolle fehlt die Berechtigung, Zwecke hinzuzufügen.",
   "privacy.addPurpose": "Zweck hinzufügen",
   "privacy.corrections": "Korrekturanfragen",
-  "privacy.correctionsSub":
-    "Kontakte haben diese Korrekturen über den Link eingegeben, den sie per E-Mail erhalten haben. Noch keine Korrektur hat den Datensatz geändert. Eine Korrektur bleibt eine Anfrage, bis jemand sie annimmt.",
+  "privacy.correctionsSub": "Korrekturen gelten erst nach der Freigabe.",
   "privacy.correctionsEmpty": "Keine Korrekturen offen.",
   "privacy.correctionContact": "Kontakt",
   "privacy.correctionChange": "Gewünschte Änderung",
@@ -12629,8 +12624,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notice.facetLabel": "Pflichten anzeigen",
   "notice.facetOwed": "Noch ausstehend",
   "notice.facetAll": "Alle",
-  "notice.emptyOwed":
-    "Nichts ausstehend. Jeder erhaltene Kontakt wurde informiert, oder die Pflicht wurde ohne Versand beendet.",
+  "notice.emptyOwed": "Keine Mitteilungen ausstehend",
   "notice.readOnlyForPrivacy":
     "Nur Nutzende mit Zugriff auf Datenschutzanfragen sehen diese Pflichten, da die Pflichten Kontakte nennen und angeben, wie diese erhalten wurden.",
   "notice.loading": "Pflichten werden geladen…",
@@ -13218,7 +13212,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "retention.duplicateScope":
     "Für diesen Bereich gibt es bereits eine Regel. Jeder Bereich hat höchstens 1 Regel. Bearbeite stattdessen die vorhandene Regel.",
   "retention.empty":
-    "Noch keine Aufbewahrungsregel. In dieser Installation verfällt nichts.",
+    "Keine Aufbewahrungsregel aktiv. Einträge verfallen nicht automatisch.",
   "retention.effectSuppressed": "Durch den Nur-Behalten-Modus pausiert",
   "retention.effectDisabled": "Deaktiviert",
   "retention.disabledWhy":
@@ -16125,9 +16119,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "prefs.alwaysOn": "Immer an",
   "confirm.title": "Ihre Angaben",
   "confirm.intro":
-    "Unten steht alles, was über Sie erfasst ist. Sie können jede Angabe korrigieren oder ihre Löschung beantragen.",
+    "Sie können Ihre Angaben berichtigen oder die Löschung beantragen.",
   "confirm.introNamed":
-    "{controller} hat die folgenden Angaben über Sie gespeichert. Sie können jede Angabe korrigieren oder ihre Löschung beantragen.",
+    "Sie können die bei {controller} gespeicherten Angaben berichtigen oder deren Löschung beantragen.",
   "confirm.card.title": "Erfasste Angaben",
   "confirm.field.fullName": "Name",
   "confirm.field.title": "Jobtitel",
@@ -24261,7 +24255,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "noticeDuty.askConfirm": "Bestätigung der Angaben anfordern",
   "noticeDuty.end": "Schließen, ohne zu senden…",
   "noticeDuty.sent":
-    "An {address} gesendet. Der Eintrag verschwindet aus deiner Worklist, bleibt in der Compliance-Warteschlange aber ausstehend, bis die Nachricht zugestellt ist. Kommt die Nachricht nicht an, erscheint der Eintrag wieder hier.",
+    "An {address} gesendet. Bis zur Zustellung bleibt der Vorgang in der Compliance-Warteschlange offen. Bei Unzustellbarkeit erscheint er wieder in deiner Worklist.",
   "noticeDuty.notSent":
     "Nicht gesendet: Diese Installation kann keine E-Mail an {address} senden.",
   "noticeDuty.ended": "Ohne Versand geschlossen. Der Grund ist vermerkt.",

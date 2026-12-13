@@ -296,6 +296,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "privacy.answerRemoved",
   ],
   vi: [
+    // Everyone stays signed in: the people of the installation, counted as humans.
+    "settings.resetDataDesc",
     // Everyone in the installation is meant, which is a count of human beings.
     "firstRun.platform.sub",
     // The sender of a web form is a human being who ticks the consent box.
@@ -792,7 +794,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "owner.rosterFailed",
     "privacy.assignee",
     "privacy.correctionNote",
-    "privacy.correctionsSub",
     "project.stakeholders.empty",
     // "người chịu trách nhiệm" is the deal's owner, a colleague, as deal.ownerKeep says it.
     "role.rep",
