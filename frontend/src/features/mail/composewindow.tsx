@@ -144,6 +144,7 @@ export function ComposeWindow({
     setSubject: fields.setSubject,
   });
   const carriage = useReplyCarriage(
+    isChannelReply,
     replyProvider(isChannelReply, thread.anchorActivity, dial.channel),
     attached.files,
     fields.body,
@@ -234,7 +235,7 @@ export function ComposeWindow({
     files: attached.files,
     carriageBlocked: carriage.blocks.length > 0,
     sourceBlocked,
-    anchorActivity: thread.anchorActivity,
+    anchor: thread,
     grounding,
     projectId,
     needsDeal: dealChoice.needsChoice,
@@ -412,7 +413,7 @@ export function ComposeWindow({
                 meeting={meeting}
                 fields={fields}
                 send={send}
-                anchorActivity={thread.anchorActivity}
+                anchor={thread}
                 dealChoice={dealChoice}
               />
             </InlineBlockers>

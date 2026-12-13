@@ -172,6 +172,8 @@ function BusinessAccountsBody({
     const channel = PROVIDER_CHANNEL[provider];
     flow.open(channel, { step: ACCOUNT_STEP[channel], account: account.id });
   };
+  const manages = (account: BusinessAccount) =>
+    canChange && ["connected", "reauth_required"].includes(account.status);
   const mark = <ProviderMark providerKey={card.mark} />;
   return (
     <>
@@ -202,9 +204,7 @@ function BusinessAccountsBody({
                 />
               )}
             {(query.data?.data ?? []).map((account, _, accounts) => {
-              const canManage =
-                canChange &&
-                ["connected", "reauth_required"].includes(account.status);
+              const canManage = manages(account);
               const teamName =
                 teams.find((team) => team.id === account.readerTeamId)?.name ??
                 t("sharedMailboxes.unknownTeam");
@@ -212,7 +212,10 @@ function BusinessAccountsBody({
                 <BusinessAccountRow
                   key={account.id}
                   account={account}
-                  fixPrimary={account === accounts.find(needsCredentials)}
+                  fixPrimary={
+                    account ===
+                    accounts.find((a) => manages(a) && needsCredentials(a))
+                  }
                   mark={mark}
                   now={now}
                   capture={canManage ? capture : undefined}
@@ -314,8 +317,13 @@ function BusinessAccountsBody({
 }
 
 // Refused deliveries and refused credentials are both fixed by new credentials.
+// A refused credential is fixed only by new ones, so Replace credentials leads.
 function needsCredentials(account: BusinessAccount): boolean {
-  return deliveriesRefused(account) || account.status === "reauth_required";
+  return (
+    deliveriesRefused(account) ||
+    account.status === "reauth_required" ||
+    account.lastErrorClass === "auth"
+  );
 }
 
 function BusinessAccountRow({

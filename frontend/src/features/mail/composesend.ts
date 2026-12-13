@@ -138,7 +138,7 @@ export function useComposeSend({
   files,
   carriageBlocked,
   sourceBlocked,
-  anchorActivity,
+  anchor: { anchorActivity, anchorUnresolved: anchorPending },
   grounding,
   projectId,
   needsDeal,
@@ -158,7 +158,11 @@ export function useComposeSend({
   files: readonly ChosenFile[];
   carriageBlocked: boolean;
   sourceBlocked?: boolean;
-  anchorActivity: Activity | undefined;
+  /** The answered message, and whether it is named but not read yet. */
+  anchor: Readonly<{
+    anchorActivity: Activity | undefined;
+    anchorUnresolved: boolean;
+  }>;
   /** What a new message is about; null on an anchored send. */
   grounding: SendGrounding | null;
   projectId: string;
@@ -267,7 +271,7 @@ export function useComposeSend({
     subject: fields.subject,
     body: fields.body,
     context: fields.context,
-    asksContext: asksWhy(anchorActivity),
+    asksContext: asksWhy(anchorActivity, false, anchorPending),
     needsDeal,
   });
   const links = composedLinks(
@@ -339,6 +343,7 @@ export function useComposeSend({
   // What this client already knows will stop the send. The mark beside Send
   // makes no passed claim while any of it stands.
   const blocked =
+    anchorPending ||
     Boolean(sourceBlocked) ||
     missing.length > 0 ||
     carriageBlocked ||

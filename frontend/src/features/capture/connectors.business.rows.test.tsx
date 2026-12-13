@@ -181,6 +181,40 @@ describe("an account's verbs", () => {
     expect(replace.closest(".overflow-menu-items")).toBeNull();
   });
 
+  it("puts Replace credentials on the row once the provider refused them", async () => {
+    mount("whatsapp", {
+      accounts: [{ ...number, lastErrorClass: "auth", failedEvents: false }],
+    });
+    const replace = await screen.findByRole("button", {
+      name: en["connectors.business.replaceCredentials"],
+    });
+    expect(replace.closest(".overflow-menu-items")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: en["connectors.business.retryEvents"],
+      }),
+    ).toBeNull();
+  });
+
+  it("makes primary the first Replace credentials the reader can press", async () => {
+    const stopped = {
+      ...number,
+      id: "wa-stopped",
+      displayPhoneNumber: "+49 170 7654321",
+      status: "error",
+      refusedDeliveries: 2,
+      refusedSince: RECEIVED,
+    };
+    mount("whatsapp", {
+      accounts: [stopped, { ...number, status: "reauth_required" }],
+    });
+    const replace = await screen.findAllByRole("button", {
+      name: en["connectors.business.replaceCredentials"],
+    });
+    expect(replace).toHaveLength(1);
+    expect(replace[0]).toHaveClass("btn-primary");
+  });
+
   it("keeps Resume capture in the menu of a paused account whose deliveries are refused", async () => {
     const writes = mount("whatsapp", {
       accounts: [

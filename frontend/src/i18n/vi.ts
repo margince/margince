@@ -13836,9 +13836,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaWebhookGuide": "Hướng dẫn webhook của Meta",
   "connectors.business.metaNavigate":
     "Chọn ứng dụng cho số WhatsApp này. Mở Use cases, Customize, rồi Step 2. Production setup và tìm Configure Webhooks. Trong giao diện cũ, mở WhatsApp, rồi Configuration, rồi Webhook.",
-  "connectors.business.metaPublish": "Xuất bản ứng dụng",
-  "connectors.business.metaPublishHelp":
-    "Số của riêng bạn chỉ nhận tin nhắn khi ứng dụng ở trạng thái Live trong Meta. Số thử nghiệm của Meta hoạt động trước đó: tin nhắn từ bất kỳ điện thoại nào cũng đến Margince, còn câu trả lời chỉ đến các điện thoại trong danh sách nhận tin của số đó.",
+  "connectors.business.metaTestNumber":
+    "Số thử nghiệm của Meta gửi được đến đâu",
+  "connectors.business.metaTestNumberHelp":
+    "Với số thử nghiệm của Meta, tin nhắn từ bất kỳ điện thoại nào cũng đến Margince, còn câu trả lời chỉ đến các điện thoại trong danh sách nhận tin của số đó.",
   "connectors.business.metaStepsLabel": "Các bước trong Meta",
   "connectors.business.zaloStepsLabel": "Các bước trong Zalo",
   "connectors.business.metaPaste": "Dán hai giá trị này vào Meta",
@@ -13892,7 +13893,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.disconnected": "Đã ngắt kết nối",
   "connectors.business.attention": "Cần xử lý",
   "connectors.business.permissionHelp":
-    "Nhà cung cấp từ chối quyền gửi tin nhắn. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
+    "Một quyền mà tài khoản này cần đã bị từ chối. Kiểm tra các quyền của ứng dụng. Với WhatsApp, cấp whatsapp_business_messaging trước khi thử lại câu hỏi cho đồng nghiệp.",
   "connectors.business.processingError":
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân, rồi chọn Thử lại sự kiện lỗi. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
   "connectors.business.processingErrorPaused":
@@ -14185,6 +14186,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số tin nhắn bot này nhận được không lưu được. Chọn Thử lại sự kiện lỗi để lưu lại.",
   "connectors.business.authError":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực, nhập thông tin hiện tại, rồi Thử lại sự kiện lỗi.",
+  "connectors.business.authErrorReplace":
+    "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực và nhập thông tin hiện tại.",
   "connectors.business.authErrorPaused":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực và nhập thông tin hiện tại. Không thể lưu lại các thao tác trò chuyện bị lỗi trước khi tạm dừng ghi nhận.",
   "deliveryReason.channelNotConnected":
@@ -14198,6 +14201,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.code.messaging_token_refused":
     "Tài khoản nhắn tin bị nhà cung cấp từ chối thông tin xác thực",
   "health.code.messaging_stopped": "Tài khoản nhắn tin đã ngừng nhận tin nhắn",
+  "health.code.messaging_permission_missing":
+    "Tài khoản nhắn tin thiếu quyền cần thiết",
   "health.code.messaging_deliveries_refused":
     "Tài khoản nhắn tin có lượt gửi không qua kiểm tra chữ ký",
   "health.code.messaging_filing_failed":
@@ -14275,6 +14280,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Telegram đã từ chối token của bot, nên không có gì đến từ tài khoản này. Trong BotFather, lấy lại token bằng /token hoặc tạo token mới bằng /revoke, rồi chọn Thay token ở bot phía trên.",
   "connectors.tgbiz.botRival":
     "Một chương trình khác đang đọc tin nhắn của bot, nên không có gì đến từ tài khoản này. Dừng chương trình đó, rồi chọn Thay token ở bot phía trên.",
+  "connectors.tgbiz.permissionRefused":
+    "Một thao tác cho tài khoản này bị từ chối vì thiếu quyền. Chủ tài khoản kiểm tra quyền của bot trong Chat Automation của Telegram, rồi bạn duyệt lại kết nối đã thay đổi.",
   "connectors.tgbiz.processingError":
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân, rồi chọn Thử lại sự kiện lỗi.",
   "connectors.whatsapp.tokenRefused":
@@ -14349,7 +14356,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.late":
     "Chưa có tin nhắn nào đến. Trong Telegram, kiểm tra rằng cuộc trò chuyện này nằm trong các cuộc trò chuyện đã chọn ở Chat Automation, và tài khoản của chủ sở hữu có Telegram Premium.",
   "addChannel.whatsapp.late":
-    "Chưa có tin nhắn nào đến. Trong Meta, kiểm tra rằng trường messages đã được đăng ký và ứng dụng đã được xuất bản. Trước khi xuất bản, Meta chỉ gửi tin nhắn đến số thử nghiệm.",
+    "Chưa có tin nhắn nào đến. Trong Meta, kiểm tra rằng trường messages đã được đăng ký.",
   "addChannel.zalo.late":
     "Chưa có tin nhắn nào đến. Trên trang Webhook của ứng dụng trong Zalo, kiểm tra rằng các sự kiện user_send đã bật. Nếu dòng tài khoản hiện Sự kiện bị từ chối, khóa bí mật của Official Account có thể bị sai: kiểm tra lại, rồi chọn Thay thông tin xác thực.",
   "addChannel.preparing": "Đang khởi động…",
