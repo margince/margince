@@ -1,22 +1,16 @@
-// SPDX-License-Identifier: BUSL-1.1
-// SPDX-FileCopyrightText: 2026 Gradion
-
-import type { components } from "../api/schema";
-import {
-  receiptGaps,
-  worklistGaps,
-} from "../features/brief/brief.completeness";
 import { greetingNameOf } from "../format/greetingname";
+import type { HomeDeals } from "../lib/homedeals";
 
 // The Home benchmark's verdicts (e2e/bench-home.spec.ts), kept apart from the
 // browser so each one is a plain function a unit test can ask. The marks say
 // when the screen thought it was done; these say whether it was.
 
-type Worklist = components["schemas"]["Worklist"];
-type MagicReceipt = components["schemas"]["MagicReceipt"];
-
-/** The reads Home's sections draw from. `me` is judged too: whose page it is. */
-export const HOME_READS = ["worklist", "handled", "brief", "magic"] as const;
+/**
+ * The reads Home's first paint draws from: the one read of its rows, counts
+ * and meetings. `me` is judged too: whose page it is. "Done for you" and the
+ * payments card load after first paint and are not part of this journey.
+ */
+export const HOME_READS = ["deals"] as const;
 export type HomeRead = (typeof HOME_READS)[number] | "me";
 
 export type Answer = {
@@ -28,46 +22,29 @@ export type Answer = {
 
 /**
  * What the reader's data holds, from `BENCH_HOME_EXPECT`. `work`: the day has
- * rows and a lead. `brief`: the morning brief has items. `handled`: receipts
- * exist. `none`: the reader's day is legitimately empty.
+ * rows. `none`: the reader's day is legitimately empty.
  */
-export type Expectation = { work: boolean; brief: boolean; handled: boolean };
+export type Expectation = { work: boolean };
 
 export function expectationFrom(spelled: string): Expectation {
   const words = new Set(spelled.split(",").map((word) => word.trim()));
   for (const word of words) {
-    if (!["work", "brief", "handled", "none"].includes(word)) {
-      throw new Error(
-        `BENCH_HOME_EXPECT names "${word}"; use work, brief, handled or none`,
-      );
+    if (!["work", "none"].includes(word)) {
+      throw new Error(`BENCH_HOME_EXPECT names "${word}"; use work or none`);
     }
   }
   if (words.has("none") && words.size > 1) {
     throw new Error("BENCH_HOME_EXPECT cannot name none beside anything else");
   }
-  return {
-    work: words.has("work"),
-    brief: words.has("brief"),
-    handled: words.has("handled"),
-  };
+  return { work: words.has("work") };
 }
 
 /** The Home read a request makes, or undefined for any other request. */
 export function readOf(url: URL, method: string): HomeRead | undefined {
-  if (method !== "GET" || url.searchParams.has("cursor")) return undefined;
+  if (method !== "GET") return undefined;
   switch (url.pathname) {
-    case "/v1/worklist":
-      return url.searchParams.get("scope") === "mine" &&
-        url.searchParams.get("filter") === "all" &&
-        !url.searchParams.has("owner")
-        ? "worklist"
-        : undefined;
-    case "/v1/worklist/handled":
-      return "handled";
-    case "/v1/brief":
-      return "brief";
-    case "/v1/magic":
-      return "magic";
+    case "/v1/home/deals":
+      return "deals";
     case "/v1/me":
       return "me";
     default:
@@ -88,35 +65,18 @@ function list(body: unknown, key: string): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-function isSourceList(value: unknown): boolean {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (entry) =>
-        typeof field(entry, "source") === "string" &&
-        typeof field(entry, "reason") === "string",
-    )
-  );
-}
-
-// Checks the fields Home and worklistGaps read. A gap there makes the answer
-// partial for this page; the rest of the contract is the api's own tests'.
-function isWorklist(body: unknown): body is Worklist {
-  const focus = field(body, "focus");
+// Checks the fields Home reads to draw. A gap there makes the answer partial
+// for this page; the rest of the contract is the api's own tests'.
+function isHomeDeals(body: unknown): body is HomeDeals {
   return (
     isRecord(body) &&
-    typeof body.scope === "string" &&
-    Array.isArray(body.queue) &&
-    Array.isArray(body.counts) &&
-    isRecord(body.summary) &&
-    isRecord(body.readings) &&
-    isSourceList(body.sources_unavailable) &&
-    (focus === undefined || Array.isArray(field(focus, "items")))
+    Array.isArray(body.deals) &&
+    Array.isArray(body.other_work) &&
+    Array.isArray(body.meetings) &&
+    isRecord(body.counts) &&
+    isRecord(body.sections) &&
+    isRecord(body.header)
   );
-}
-
-function isReceipt(body: unknown): body is MagicReceipt {
-  return isRecord(body) && isSourceList(body.sources_unavailable);
 }
 
 /** The signed-in reader `/v1/me` names, and the name Home greets them by. */
@@ -145,15 +105,6 @@ export function readerIdFrom(body: unknown): string | undefined {
   return typeof id === "string" ? id : undefined;
 }
 
-/** Sources a grant keeps from this reader: expected, and never degraded. */
-export function withheldSources(answers: readonly Answer[]): string[] {
-  return answers.flatMap((answer) =>
-    list(answer.body, "sources_unavailable")
-      .filter((entry) => field(entry, "reason") === "withheld")
-      .map((entry) => `${answer.read}:${String(field(entry, "source"))}`),
-  );
-}
-
 /**
  * Why the answers do not make a healthy Home for `reader`, or [] when they do.
  * Every answer counts, a retry included: a later good answer does not erase a
@@ -165,7 +116,7 @@ export function degradedReasons(
   reader: string,
 ): string[] {
   const reasons: string[] = [];
-  for (const read of HOME_READS) {
+  for (const read of [...HOME_READS, "me" as const]) {
     if (!answers.some((answer) => answer.read === read)) {
       reasons.push(`${read}: no answer`);
     }
@@ -181,25 +132,11 @@ function answerReasons(
   expected: Expectation,
   reader: string,
 ): string[] {
-  // No brief run yet is a page that offers to make one, unless one is expected.
-  if (read === "brief" && status === 204 && !expected.brief) return [];
   if (status !== 200) return [`${read}: answered ${status}`];
   if (body === undefined) return [`${read}: answered 200 with no JSON body`];
   switch (read) {
-    case "worklist":
-      return dayReasons(body, expected);
-    case "magic":
-      return isReceipt(body)
-        ? receiptGaps(body)
-        : ["magic: answered a partial receipt"];
-    case "brief":
-      return expected.brief && list(body, "items").length === 0
-        ? ["brief: no items for a reader whose brief has some"]
-        : [];
-    case "handled":
-      return expected.handled && list(body, "receipts").length === 0
-        ? ["handled: no receipts for a reader who has some"]
-        : [];
+    case "deals":
+      return dealsReasons(body, expected);
     case "me":
       return field(field(body, "user"), "id") === reader
         ? []
@@ -207,11 +144,33 @@ function answerReasons(
   }
 }
 
-function dayReasons(body: unknown, expected: Expectation): string[] {
-  if (!isWorklist(body)) return ["worklist: answered a partial day"];
-  const reasons = worklistGaps(body);
-  if (expected.work && body.focus?.items.length === 0)
-    reasons.push("worklist: no focus item for a reader who has work");
+/**
+ * The gaps in Home's one answer: a section that was not read in full, counts
+ * that do not add up to the button, and no rows for a reader who has work.
+ */
+export function dealsReasons(body: unknown, expected: Expectation): string[] {
+  if (!isHomeDeals(body)) return ["deals: answered a partial day"];
+  const reasons: string[] = [];
+  for (const [name, section] of Object.entries(body.sections)) {
+    if (section.state !== "loaded") {
+      const sources = (section.failed_sources ?? []).join(", ");
+      reasons.push(
+        `deals: the ${name} section was ${section.state}${sources ? ` (${sources})` : ""}`,
+      );
+    }
+  }
+  const { deals_need_you, suggested, other_things, work_through } = body.counts;
+  if (deals_need_you + suggested + other_things !== work_through) {
+    reasons.push(
+      "deals: the counts do not add up to the number on the Work through button",
+    );
+  }
+  if (
+    expected.work &&
+    list(body, "deals").length + list(body, "other_work").length === 0
+  ) {
+    reasons.push("deals: no rows for a reader who has work");
+  }
   return reasons;
 }
 
@@ -254,7 +213,6 @@ export type Journey = {
   outcome: Outcome;
   times: Record<string, number>;
   reasons: string[];
-  withheld: string[];
 };
 
 /**

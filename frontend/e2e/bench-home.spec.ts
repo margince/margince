@@ -23,21 +23,20 @@ import {
   vitalsP95,
   vitalsQuantile,
   vitalsReasons,
-  withheldSources,
 } from "../src/testing/homejourney.judge";
 import { nearestRank } from "../src/testing/quantile";
 import {
   AnswerLog,
   fixedProfile,
-  GLANCE,
-  holdWorklist,
+  HOME_TOP,
+  holdHomeRead,
+  homeFetches,
   journeyMarks,
   probeClick,
   recordVitals,
   settledVitals,
   startJourney,
   watchScreen,
-  worklistFetches,
 } from "./homejourney";
 import { HomePhaseLog } from "./homephases";
 import { refocusStaleHome } from "./homevisibility";
@@ -89,10 +88,11 @@ const HOME_MARKS: JourneyMark[] = [
 
 // CSS for what runs inside the page (the frame sampler, the click probe),
 // where a role query does not exist. "The day is on screen" is the lead card
-// of a day with work, or the clear-day plate of a reader who has none.
+// of a day with work, or the empty plate of a reader who has none. The rows
+// are the first deal or task row of Home's two sections.
 const DAY_ON_SCREEN = EXPECTED.work
-  ? "#brief-today .brief-triage-lead"
-  : "#brief-today .surfacestate-empty";
+  ? ".home-main .home-row"
+  : ".home-main .surfacestate-empty";
 const QUEUE_BUTTON = ".home-tools .btn-primary";
 const QUEUE_OPEN = '[role="dialog"]';
 const HOME_LINK = 'nav a[href="/#/home"]';
@@ -164,7 +164,7 @@ async function warmHome(
   page: Page,
 ): Promise<{ reader: Reader; log: AnswerLog; phases: HomePhaseLog | null }> {
   // The default buffer of 250 entries fills with the bundle's own files before
-  // the worklist request is made.
+  // the home read is made.
   await page.addInitScript(() =>
     performance.setResourceTimingBufferSize(5_000),
   );
@@ -219,7 +219,7 @@ async function screenReasons(page: Page, reader: Reader): Promise<string[]> {
   const reasons: string[] = [];
   if (!(await page.locator(DAY_ON_SCREEN).first().isVisible()))
     reasons.push("the day was not on screen");
-  const glance = (await page.locator(GLANCE).textContent()) ?? "";
+  const glance = (await page.locator(HOME_TOP).textContent()) ?? "";
   if (reader.greeting !== null && !glance.includes(reader.greeting))
     reasons.push("the greeting did not name the reader");
   return reasons;
@@ -228,7 +228,7 @@ async function screenReasons(page: Page, reader: Reader): Promise<string[]> {
 function judged(
   marks: Partial<Record<JourneyMark, number>>,
   settled: boolean,
-  answers: Answer[],
+  _answers: Answer[],
   reasons: string[],
   from: number,
 ): Journey {
@@ -246,7 +246,6 @@ function judged(
     outcome: outcomeOf(reached, settled, reasons),
     times,
     reasons,
-    withheld: withheldSources(answers),
   };
 }
 
@@ -366,12 +365,11 @@ async function refreshHome(
   const opened = await startJourney(page, journey);
   const screen = await watchScreen(page, DAY_ON_SCREEN, reader.greeting);
   const probe = await probeClick(page, QUEUE_BUTTON, QUEUE_OPEN);
-  const held = await holdWorklist(page, phases?.intercept);
+  const held = await holdHomeRead(page, phases?.intercept);
   let cacheAgeAdvancedMs = 0;
   try {
     const refetch = page.waitForRequest(
-      (request) =>
-        readOf(new URL(request.url()), request.method()) === "worklist",
+      (request) => readOf(new URL(request.url()), request.method()) === "deals",
       { timeout: JOURNEY_TIMEOUT_MS },
     );
     cacheAgeAdvancedMs = await refocusStaleHome(page);
@@ -385,7 +383,7 @@ async function refreshHome(
   const answers = await answersOf(log, journey);
   const { clickAt, answeredAt } = await probe.evaluate((p) => p.result());
   const frames = await screen.evaluate((s) => s.stop());
-  const fetches = await worklistFetches(page, opened);
+  const fetches = await homeFetches(page, opened);
   // The open queue covers the button, so it closes the way a reader closes it.
   await page.keyboard.press("Escape");
   await expect(queueButton(page, false)).toBeVisible();
@@ -404,7 +402,6 @@ async function refreshHome(
     outcome: reasons.length > 0 ? "degraded" : "complete",
     times,
     reasons,
-    withheld: withheldSources(answers),
   };
   const marks = await journeyMarks(page, journey, HOME_MARKS);
   await attachPhases(
@@ -437,11 +434,6 @@ function report(kind: string, journeys: readonly Journey[]) {
   );
   for (const [reason, count] of reasons)
     console.log(`${label} ${count}× ${reason}`);
-  const withheld = new Set(journeys.flatMap((j) => j.withheld));
-  if (withheld.size > 0)
-    console.log(
-      `${label} withheld by grant, not degraded: ${[...withheld].join(", ")}`,
-    );
 }
 
 function p95(journeys: readonly Journey[], metric: string): number {
