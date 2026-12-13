@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -118,6 +118,26 @@ describe("the technical profile card", () => {
       expect(await screen.findByText(note, { exact: false })).toBeTruthy();
     },
   );
+
+  it("does not say the lookup is not set up while the lanes are still being read", async () => {
+    let factsServed = false;
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () => {
+        factsServed = true;
+        return jsonResponse({ data: [] });
+      },
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        new Promise<Response>(() => {}),
+    });
+    renderCard();
+    await waitFor(() => expect(factsServed).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByText(translate("de", "co.tech.notSetUp"))).toBeNull();
+  });
 
   it("keeps the card when the lanes could not be read", async () => {
     installFetchStub({

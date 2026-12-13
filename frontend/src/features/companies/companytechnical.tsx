@@ -120,6 +120,7 @@ export function TechnicalProfilePanel({
               facts={rows.filter(isTechnicalFact)}
               lanes={lanes.data?.lanes ?? []}
               lanesFailed={lanes.isError}
+              lanesPending={lanes.isPending}
             />
           )}
         </QueryGate>
@@ -135,14 +136,27 @@ function TechnicalSections({
   facts,
   lanes,
   lanesFailed,
+  lanesPending,
 }: Readonly<{
   facts: readonly CompanyFact[];
   lanes: readonly TechnicalEnrichLane[];
   lanesFailed: boolean;
+  lanesPending: boolean;
 }>): ReactNode {
   const t = useT();
   if (facts.length === 0) {
     const notices = noticeLanes(lanes);
+    if (lanesPending) {
+      return (
+        <SurfaceState
+          state="loading"
+          emptyLabel={t("co.tech.notSetUp")}
+          loadingLabel={t("co.tech.title")}
+        >
+          {null}
+        </SurfaceState>
+      );
+    }
     if (lanesFailed) {
       return (
         <SurfaceState
