@@ -393,10 +393,10 @@ const (
 	// Raised by 2 for the deal standing sweep kinds in the attempt-cap check.
 	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 67 for the Home deals row cases.
-	// Raised by 64 for the System health messaging cases.
 	// Raised by 51 for the System issues case: a seller keeps their own mailbox issue, only job health sees the rest.
 	// Raised by 60 for the workspace cases: a colleague's and a shared mailbox, and a colleague's booking page.
 	// Raised by 21 for the colleague AI run that reaches job health without its subject.
+	// Raised by 64 for the System health messaging cases.
 	composeRootTestLines = 371_479
 )
 
