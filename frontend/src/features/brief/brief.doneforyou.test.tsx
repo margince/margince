@@ -64,8 +64,8 @@ function bundle(n: number, audits: string[]): Bundle {
 
 type Done = components["schemas"]["HomeDone"];
 
-// The read as the server sends it: each deal with the receipts of its listed
-// changes, and the listed changes no receipt holds counted as unloaded.
+// The read as the server sends it. Each deal carries the receipts of its
+// listed changes. Listed changes that no receipt holds count as unloaded.
 function homeDone(
   receipts: Receipt[],
   bundles: Bundle[],

@@ -26967,8 +26967,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.done.viewChanges_one": "{count} Änderung ansehen",
   "brief.done.viewChanges_other": "{count} Änderungen ansehen",
   "brief.done.showNew": "Neue Änderungen zeigen",
-  "brief.done.seeSome": "{count} von {total} Deals ansehen",
-  "brief.done.drawerSome":
+  "brief.done.seeSome_one": "{count} von {total} Deals ansehen",
+  "brief.done.seeSome_other": "{count} von {total} Deals ansehen",
+  "brief.done.drawerSome_one":
+    "{count} von {total} Deals, die Margince geändert hat",
+  "brief.done.drawerSome_other":
     "{count} von {total} Deals, die Margince geändert hat",
   "brief.done.history": "Änderungsverlauf",
   "brief.done.dealsLabel": "Deals, die Margince geändert hat",

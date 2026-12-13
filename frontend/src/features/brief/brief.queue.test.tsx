@@ -92,7 +92,7 @@ it("opens as wide as this browser last left it, and remembers each press", async
 // no third of its width to spend saying it twice.
 it("takes a review row in hand, and opens no column beside it", async () => {
   const user = userEvent.setup();
-  window.location.hash = "#/home?queue=1&queue_view=system";
+  window.location.hash = "#/home?queue=1&queue_scope=team&queue_view=system";
   const review: components["schemas"]["WorklistItem"] = {
     ...taskRow("privacy", "Review the disclosure"),
     source: "notice_case",

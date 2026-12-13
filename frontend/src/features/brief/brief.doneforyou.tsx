@@ -53,6 +53,7 @@ export function DoneForYou() {
 
 function DoneSection() {
   const t = useT();
+  const { locale } = useLocale();
   const query = useHomeDone();
   const data = query.data;
   const sources = useSourceNames(
@@ -157,7 +158,6 @@ export const DONE_REVIEW_PARAM = "done_review";
 
 /** The way into the drawer with the changed deals. */
 function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
-  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const triggerId = useId();
@@ -171,7 +171,7 @@ function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
         onClick={() => replaceDial(DONE_REVIEW_PARAM, "1")}
       >
         {data.truncated
-          ? t("brief.done.seeSome", {
+          ? plural("brief.done.seeSome", data.deals.length, {
               count: formatNumber(data.deals.length, locale),
               total: formatNumber(count, locale),
             })
@@ -226,7 +226,7 @@ function AllChangesDrawer({
       <DrawerHead>
         <Heading id={titleId} size="medium" as="h2" className="modal-title">
           {snap.truncated
-            ? t("brief.done.drawerSome", {
+            ? plural("brief.done.drawerSome", snap.deals.length, {
                 count: formatNumber(snap.deals.length, locale),
                 total: formatNumber(count, locale),
               })
