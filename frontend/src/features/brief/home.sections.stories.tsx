@@ -4,7 +4,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { HomeDeals } from "../../lib/homedeals";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { DealsSection } from "./home.deals";
 import { OtherWorkSection } from "./home.otherwork";
 import "./home.css";
@@ -16,6 +21,14 @@ import "./home.css";
 const meta: Meta = {
   title: "Shell/Home/Sections",
   parameters: { layout: "padded" },
+  // The Deals section reads the session and the day to find a row a mailed
+  // link selects; no story here selects one.
+  beforeEach: () => {
+    installFetchStub({
+      "GET /me": meRoute({}),
+      "GET /home/deals": () => jsonResponse(day),
+    });
+  },
   decorators: [
     (Story) => (
       <StoryProviders>
