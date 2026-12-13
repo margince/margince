@@ -9,9 +9,8 @@ import (
 )
 
 func TestDealStatusCardMatchesReading(t *testing.T) {
-	card, reading := reflect.TypeOf(DealStatusCard{}), reflect.TypeOf(DealStatusReading{})
-	for i := range reading.NumField() {
-		f := reading.Field(i)
+	card, reading := reflect.TypeFor[DealStatusCard](), reflect.TypeFor[DealStatusReading]()
+	for f := range reading.Fields() {
 		if f.Name == "HomeRow" {
 			continue
 		}
