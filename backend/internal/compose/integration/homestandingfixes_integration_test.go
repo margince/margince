@@ -224,8 +224,11 @@ func TestAColleaguesTaskAndReminderDoNotMakeThisSeatsDealActNow(t *testing.T) {
 	w.mail(e.Rep2, shared, "Please answer by 15:00.", activities.OwedVerdictAsksUs, monday.Add(8*time.Hour))
 	w.classify(monday.Add(9 * time.Hour))
 	now := monday.Add(10 * time.Hour)
-	if got := w.standing(w.reader(e.Rep1), now, mine); got.State != dealstatus.StateActNow {
-		t.Fatalf("the seat's own task made the deal %s, want Act now", got.State)
+	if got := w.standing(w.reader(e.Rep1), now, mine); got.State != dealstatus.StateScheduled {
+		t.Fatalf("the seat's own task due at 14:00 made the deal %s at 10:00, want Scheduled until its time", got.State)
+	}
+	if got := w.standing(w.reader(e.Rep1), due, mine); got.State != dealstatus.StateActNow {
+		t.Fatalf("the seat's own task made the deal %s at 14:00, want Act now", got.State)
 	}
 	if got := w.standing(w.reader(e.Rep1), now, shared); got.State == dealstatus.StateActNow {
 		t.Fatalf("a colleague's task and reminder made the deal %s %+v, want them left out", got.State, got.Source)

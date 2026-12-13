@@ -275,7 +275,7 @@ func (h *homeFixture) fillShapes() {
 	h.inbound(shapeDeadline, h.words.deadline, activities.OwedVerdictAsksUs, monday.Add(8*time.Hour+30*time.Minute))
 	h.inbound(shapeTwo, h.words.twoQuote, activities.OwedVerdictAsksUs, monday.Add(7*time.Hour))
 	h.inbound(shapeTwo, h.words.twoContract, activities.OwedVerdictAsksUs, monday.Add(7*time.Hour+10*time.Minute))
-	h.task(shapeToday, "Send the reference list", homeNow.Add(8*time.Hour+59*time.Minute), h.e.Rep1)
+	h.dayTask(shapeToday, "Send the reference list", monday.Add(24*time.Hour-time.Second), h.e.Rep1)
 	h.task(shapeTomorrow, "Book the site visit", homeNow.Add(27*time.Hour), h.e.Rep1)
 	h.inbound(shapeReviewA, h.words.review, "", monday.Add(6*time.Hour))
 	h.inbound(shapeReviewB, h.words.review, "", monday.Add(7*time.Hour+30*time.Minute))
@@ -388,6 +388,19 @@ func (h *homeFixture) task(shape, subject string, due time.Time, assignee ids.UU
 	seller := ids.From[ids.UserKind](assignee)
 	if _, _, err := h.e.Activities.LogActivity(h.e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: &subject, DueAt: &due, DueHasTime: true, Source: "manual", AssigneeID: &seller,
+		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: h.deal[shape]}},
+	}); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+// dayTask writes one open task of the seller's that names a day and no time of day.
+// It acts for the whole of that day, where a task with a time waits for its instant.
+func (h *homeFixture) dayTask(shape, subject string, due time.Time, assignee ids.UUID) {
+	h.t.Helper()
+	seller := ids.From[ids.UserKind](assignee)
+	if _, _, err := h.e.Activities.LogActivity(h.e.Admin(), activities.LogActivityInput{
+		Kind: "task", Subject: &subject, DueAt: &due, DueHasTime: false, Source: "manual", AssigneeID: &seller,
 		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: h.deal[shape]}},
 	}); err != nil {
 		h.t.Fatal(err)

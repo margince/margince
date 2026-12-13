@@ -35,6 +35,14 @@ func Passed(due *time.Time, now time.Time) bool {
 	return due != nil && due.Before(now)
 }
 
+// Arrived reports whether a due moment has been reached, the instant itself
+// included. It answers a different question from Passed: a timed task due at
+// 13:00 is not late at 13:00, and it is time to act on it from 13:00. A nil
+// due moment has not arrived.
+func Arrived(due *time.Time, now time.Time) bool {
+	return due != nil && !due.After(now)
+}
+
 // DayPassed reports whether the calendar day of a due moment, read in loc, is
 // before today's calendar day in loc. A day-level promise is late only once
 // its whole day is over, so the last fractional second of today still counts.

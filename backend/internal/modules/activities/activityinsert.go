@@ -18,6 +18,11 @@ import (
 )
 
 func insertLoggedActivityRow(ctx context.Context, tx pgx.Tx, in LogActivityInput, by string, assignee, host *ids.UserID) (ids.ActivityID, time.Time, error) {
+	if !in.productRaw {
+		if err := refuseReservedRaw(in.Raw); err != nil {
+			return ids.ActivityID{}, time.Time{}, err
+		}
+	}
 	// After every link is settled, inherited ones included.
 	if err := checkLoggedMark(ctx, in); err != nil {
 		return ids.ActivityID{}, time.Time{}, err

@@ -100,9 +100,17 @@ func (s *Store) closeAsLostTx(ctx context.Context, tx pgx.Tx, in CloseLostInput,
 	if err != nil || !due {
 		return false, err
 	}
-	lost, code, err := lostStageAndCode(ctx, tx, in)
+	lost, err := lostStageOf(ctx, tx, in.DealID)
 	if err != nil || lost.IsZero() {
 		return false, err
+	}
+	known, err := lostReasonCode(ctx, tx, in)
+	if err != nil {
+		return false, err
+	}
+	var code *string
+	if known != "" {
+		code = &known
 	}
 	reason := in.Reason
 	evidence := map[string]any{
@@ -166,31 +174,36 @@ func (s *Store) closeStillDue(ctx context.Context, tx pgx.Tx, in CloseLostInput)
 	return in.StillDue(ctx, tx)
 }
 
-// lostStageAndCode is the lost stage of the deal's pipeline and the catalog
-// key to record. A pipeline with no lost stage cannot close, and reports a zero
-// stage. A key an admin retired is left out, and the note alone says why.
-func lostStageAndCode(ctx context.Context, tx pgx.Tx, in CloseLostInput) (ids.StageID, *string, error) {
+// lostStageOf is the lost stage of the deal's pipeline. A pipeline with no
+// lost stage cannot close, and answers a zero stage. Both ways of closing a
+// deal as lost read it here.
+func lostStageOf(ctx context.Context, tx pgx.Tx, deal ids.DealID) (ids.StageID, error) {
 	var lost ids.StageID
 	err := tx.QueryRow(ctx, `
 		SELECT st.id FROM deal d JOIN stage st ON st.pipeline_id = d.pipeline_id
 		 WHERE d.id = $1 AND st.semantic = $2 AND st.archived_at IS NULL
-		 ORDER BY st.position LIMIT 1`, in.DealID, string(SemanticLost)).Scan(&lost)
+		 ORDER BY st.position LIMIT 1`, deal, string(SemanticLost)).Scan(&lost)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ids.StageID{}, nil, nil
+		return ids.StageID{}, nil
 	}
 	if err != nil {
-		return ids.StageID{}, nil, fmt.Errorf("deals: finding the lost stage: %w", err)
+		return ids.StageID{}, fmt.Errorf("deals: finding the lost stage: %w", err)
 	}
+	return lost, nil
+}
+
+// lostReasonCode is the catalog key to record with the close. A key an admin
+// retired is left out, and the note alone says why.
+func lostReasonCode(ctx context.Context, tx pgx.Tx, in CloseLostInput) (string, error) {
 	var active bool
-	err = tx.QueryRow(ctx, `SELECT active FROM deal_loss_reason WHERE key = $1`, in.ReasonCode).Scan(&active)
+	err := tx.QueryRow(ctx, `SELECT active FROM deal_loss_reason WHERE key = $1`, in.ReasonCode).Scan(&active)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
-		return lost, nil, nil
+		return "", nil
 	}
 	if err != nil {
-		return ids.StageID{}, nil, fmt.Errorf("deals: reading the loss reason: %w", err)
+		return "", fmt.Errorf("deals: reading the loss reason: %w", err)
 	}
-	code := in.ReasonCode
-	return lost, &code, nil
+	return in.ReasonCode, nil
 }
 
 // recordStageCorrection writes the correction row for a stage move Margince
