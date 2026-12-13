@@ -143,16 +143,33 @@ function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
   return formatDueCompact(at, true, locale, zone, undefined, new Date(now));
 }
 
+// What a mail, a call or a meeting that a request or an exchange rests on is
+// called on the source line, with and without the buyer's name.
+const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
+  email: ["home.source.mailFrom", "home.source.mailFromAnon"],
+  message: ["home.source.mailFrom", "home.source.mailFromAnon"],
+  call: ["home.source.callWith", "home.source.callWithAnon"],
+  meeting: ["home.source.meetingWith", "home.source.meetingWithAnon"],
+};
+
 /** The one source line: what it is, who, and when. */
 export function sourceText(
   row: HomeDealRow,
   words: RowWords,
 ): string | undefined {
   const { source } = row;
-  const named = NAMED_SOURCE[source.kind];
-  const key = named ? named[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
-  if (!key) return undefined;
   const { t } = words;
+  if (source.booked_at) {
+    return [
+      t("home.source.bookedByBuyer"),
+      sourceWhen(source.booked_at, words),
+    ].join(" · ");
+  }
+  const named = NAMED_SOURCE[source.kind];
+  const kinds = named && ACTIVITY_SOURCE[source.activity_kind ?? ""];
+  const pair = kinds ?? named;
+  const key = pair ? pair[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
+  if (!key) return undefined;
   const what = t(key, { name: source.party?.name ?? "" });
   const when = source.at ? sourceWhen(source.at, words) : "";
   return [what, when].filter(Boolean).join(" · ");

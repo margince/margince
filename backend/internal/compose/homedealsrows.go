@@ -299,6 +299,10 @@ func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSour
 		return src
 	}
 	src.At = &outline.OccurredAt
+	src.ActivityKind = &outline.Kind
+	if outline.BookedByBuyer {
+		src.BookedAt = &outline.CreatedAt
+	}
 	src.Ref = &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeActivity, Id: openapi_types.UUID(outline.ID)}
 	if outline.AuthorID != nil && !outline.Inbound {
 		src.Party = homeParty(f, outline.AuthorID)

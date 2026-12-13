@@ -40,3 +40,43 @@ describe("a buyer window that has passed", () => {
     expect(dueText(row(false), words)).toContain("home.due.buyer");
   });
 });
+
+describe("the source line", () => {
+  const withSource = (source: Record<string, unknown>) =>
+    dealRow("a", "act_now", {
+      source: {
+        kind: "request",
+        party: { id: "p", name: "Mira Weber" },
+        at: "2026-12-14T10:40:00Z",
+        ...source,
+      } as never,
+    });
+  it("names the mail, the call or the meeting", async () => {
+    const { sourceText } = await import("./homedealrow");
+    expect(sourceText(withSource({ activity_kind: "email" }), words)).toContain(
+      "home.source.mailFrom",
+    );
+    expect(sourceText(withSource({ activity_kind: "call" }), words)).toContain(
+      "home.source.callWith",
+    );
+    expect(
+      sourceText(
+        withSource({ kind: "exchange", activity_kind: "meeting" }),
+        words,
+      ),
+    ).toContain("home.source.meetingWith");
+    expect(sourceText(withSource({}), words)).toContain("home.source.request");
+  });
+  it("says a buyer booked the meeting, with the time of the booking", async () => {
+    const { sourceText } = await import("./homedealrow");
+    const text = sourceText(
+      withSource({
+        kind: "meeting",
+        activity_kind: "meeting",
+        booked_at: "2026-12-14T10:52:00Z",
+      }),
+      words,
+    );
+    expect(text).toContain("home.source.bookedByBuyer");
+  });
+});

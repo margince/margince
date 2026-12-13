@@ -67689,6 +67689,13 @@ export interface components {
             party?: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at?: string | null;
+            /** @description What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it. */
+            activity_kind?: string | null;
+            /**
+             * Format: date-time
+             * @description When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.
+             */
+            booked_at?: string | null;
             /** @description The record that opens the cited passage. Null when the reader may not open it. */
             ref?: components["schemas"]["AttentionSubject"];
         };

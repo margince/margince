@@ -328,3 +328,49 @@ func TestACanceledBookingLeavesATaskTheHostEditsWhileTheReopenWaits(t *testing.T
 		t.Fatal("the cancel reopened a task the host edited while it waited")
 	}
 }
+
+func (f *invitationFixture) buyerRequest(t *testing.T, subject string, contact ids.UUID) ids.UUID {
+	t.Helper()
+	mail, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
+		Kind: "email", Subject: &subject, Body: new("Can we talk before 11:00?"), Direction: new("inbound"), Source: "manual",
+		Links: []ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ids.UUID(mail.Id)
+}
+
+func (f *invitationFixture) settlementOf(t *testing.T, request ids.UUID) (verdict, by string) {
+	t.Helper()
+	err := f.env.owner.QueryRow(f.ctx, `SELECT verdict, decided_by FROM activity_request_settlement WHERE request_activity_id=$1`, request).Scan(&verdict, &by)
+	if err != nil && err != pgx.ErrNoRows {
+		t.Fatal(err)
+	}
+	return verdict, by
+}
+
+func TestABookingThroughThePageSettlesTheRequestsMadeBeforeIt(t *testing.T) {
+	t.Parallel()
+	f := newInvitationFixture(t)
+	contact := ids.UUID(f.request.ContactId)
+	asked := f.buyerRequest(t, "Call me back", contact)
+	meeting := f.bookThroughThePage(t, invitationIntent{})
+	later := f.buyerRequest(t, "One more thing", contact)
+
+	if verdict, by := f.settlementOf(t, asked); verdict != RequestSettled || by != RequestSettledByBooking {
+		t.Fatalf("the request made before the booking is %q by %q, want settled by the booking", verdict, by)
+	}
+	if verdict, _ := f.settlementOf(t, later); verdict != "" {
+		t.Fatalf("a request made after the booking was settled: %q", verdict)
+	}
+	if err := f.store.tx(f.ctx, func(tx pgx.Tx) error {
+		sources, err := HomeSourcesTx(f.ctx, tx, []ids.UUID{ids.UUID(meeting.Id)})
+		if got := sources[ids.UUID(meeting.Id)]; err != nil || !got.BookedByBuyer || got.CreatedAt.IsZero() {
+			t.Fatalf("the booked meeting reads as %+v (%v), want a booking by the buyer with its time", got, err)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+}

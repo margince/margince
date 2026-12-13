@@ -91817,6 +91817,13 @@ components:
         party:
           allOf: [{ $ref: '#/components/schemas/HomeDealParty' }]
         at: { type: [string, 'null'], format: date-time }
+        activity_kind:
+          type: [string, 'null']
+          description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
+        booked_at:
+          type: [string, 'null']
+          format: date-time
+          description: 'When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.'
         ref:
           description: The record that opens the cited passage. Null when the reader may not open it.
           allOf: [{ $ref: '#/components/schemas/AttentionSubject' }]
