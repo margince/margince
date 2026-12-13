@@ -82996,7 +82996,7 @@ type UploadAttachmentMultipartBody struct {
 	// after upload.
 	HoldForChatCapture *bool `json:"hold_for_chat_capture,omitempty"`
 
-	// ReuseIdentical When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy.
+	// ReuseIdentical When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included.
 	ReuseIdentical *bool `json:"reuse_identical,omitempty"`
 }
 

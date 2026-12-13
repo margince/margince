@@ -113141,7 +113141,7 @@ export interface operations {
                     entity_id: string;
                     /** Format: binary */
                     file: string;
-                    /** @description When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy. */
+                    /** @description When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included. */
                     reuse_identical?: boolean;
                     /**
                      * @description When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
@@ -113157,7 +113157,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`. */
+            /** @description The identical file the record already held, which may belong to a linked message rather than the record. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`. */
             200: {
                 headers: {
                     Location?: string;
