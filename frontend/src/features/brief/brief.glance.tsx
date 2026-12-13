@@ -166,7 +166,6 @@ export function GlanceFactsLine({
   briefedAt,
 }: Pick<GlanceFacts, "view" | "now" | "week" | "briefedAt">) {
   const at = useMinute(now);
-  const t = useT();
   return (
     <div className="glance-facts t-caption">
       <GlanceWhen view={view} now={at} week={week} />
@@ -197,7 +196,6 @@ function BriefedAt({ at, now }: Readonly<{ at: string; now: Date }>) {
 export function BriefGlance({
   firstName,
   now,
-  day,
   week,
   view,
   briefedAt,
