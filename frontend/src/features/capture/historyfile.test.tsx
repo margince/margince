@@ -292,6 +292,8 @@ describe("the dialog around the file path", () => {
       />,
     );
     await screen.findByRole("button", { name: en["backfill.skip"] });
+    const body = document.querySelector(".panel-body.form-stack");
+    expect(body?.firstElementChild?.tagName).not.toBe("P");
     expect(screen.queryByText(en["backfill.pstCta"])).toBeNull();
     cleanup();
     render(

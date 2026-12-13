@@ -67,12 +67,11 @@ const OUTCOME_COPY: Readonly<Record<string, `ext${string}`>> = {
   unknown: "extOpenchannel.outcome.unknown",
 };
 
-const OUTCOME_TONE: Readonly<Record<string, "success" | "warning" | "danger">> =
-  {
-    sent: "success",
-    refused: "danger",
-    unknown: "warning",
-  };
+const OUTCOME_TONE: Readonly<Record<string, "success" | "warning" | "danger">> = {
+  sent: "success",
+  refused: "danger",
+  unknown: "warning",
+};
 
 /**
  * `enabled` is the caller's read grant rather than a convenience: without it

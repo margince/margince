@@ -186,15 +186,20 @@ export function OwnDomainsCard() {
           </SettingList>
         </>
       )}
-      <PanelGroupHead title={t("ownDomains.curatedTitle")} level="h3" />
       <QueryGate query={query} pendingLabel={t("ownDomains.curatedTitle")}>
-        {(list) => (
-          <CuratedDomains
-            list={list.data}
-            refusal={refusal}
-            landing={() => addVerb.current}
-          />
-        )}
+        {(list) =>
+          // Nothing registered: no group, the card's add action is the answer.
+          list.data.length === 0 ? null : (
+            <>
+              <PanelGroupHead title={t("ownDomains.curatedTitle")} level="h3" />
+              <CuratedDomains
+                list={list.data}
+                refusal={refusal}
+                landing={() => addVerb.current}
+              />
+            </>
+          )
+        }
       </QueryGate>
       {!canManage && (
         <PanelBody>
@@ -217,9 +222,6 @@ function CuratedDomains({
   refusal: string | undefined;
   landing: () => HTMLElement | null;
 }>) {
-  // No further domain is registered: a fact about the installation, not a
-  // failed read, and the card's add action is the whole answer.
-  if (list.length === 0) return null;
   return (
     <SettingList bleed="records" testId="own-domains-list">
       {list.map((domain) => (

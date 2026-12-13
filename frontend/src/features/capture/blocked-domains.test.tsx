@@ -174,6 +174,9 @@ describe("BlockedDomainsCard", () => {
 
     const none = await screen.findByText(en["blockedDomains.none"]);
     expect(none).toBeVisible();
+    const body = none.closest(".panel-body");
+    expect(body?.querySelector("p")).toBeNull();
+    expect(body?.children).toHaveLength(1);
     expect(screen.queryByRole("table")).toBeNull();
   });
 

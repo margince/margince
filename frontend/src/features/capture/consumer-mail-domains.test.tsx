@@ -102,7 +102,8 @@ describe("ConsumerMailDomainsCard", () => {
       </Providers>,
     );
 
-    await screen.findByText(en["consumerMail.sub"]);
+    const intro = await screen.findByText(en["consumerMail.sub"]);
+    expect(intro.closest(".panel-body")?.children).toHaveLength(1);
     expect(screen.queryByText(en["consumerMail.addedTitle"])).toBeNull();
   });
 

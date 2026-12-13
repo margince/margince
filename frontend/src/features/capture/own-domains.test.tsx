@@ -172,6 +172,10 @@ describe("OwnDomainsCard", () => {
     // nothing worth naming, and an empty managed list draws no rows at all.
     await screen.findByRole("button", { name: en["ownDomains.addOpen"] });
     expect(screen.queryByTestId("own-domains-list")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: en["ownDomains.curatedTitle"] }),
+    ).toBeNull();
+    expect(document.querySelector(".panel-body:empty")).toBeNull();
     expect(screen.queryByTestId("own-domains-from-company")).toBeNull();
     expect(
       screen.queryByRole("heading", { name: en["ownDomains.companyTitle"] }),
