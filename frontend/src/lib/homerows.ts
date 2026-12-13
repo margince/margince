@@ -13,6 +13,7 @@ import {
   type HomeDeals,
   homeDealsKeyFor,
 } from "./homedeals";
+import { valueFor } from "./labelfor";
 import { sessionOptions } from "./session";
 
 type Worklist = components["schemas"]["Worklist"];
@@ -186,7 +187,9 @@ export function homeWithDeal(home: HomeDeals, row: HomeDealRow): HomeDeals {
   const moved = (state: HomeDealState) =>
     Math.max(
       0,
-      states[state] + Number(row.state === state) - Number(old.state === state),
+      valueFor(states, state, 0) +
+        Number(row.state === state) -
+        Number(old.state === state),
     );
   return {
     ...home,

@@ -19,17 +19,18 @@ import {
   isoOrBlank,
 } from "../../design-system/dateinput";
 import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { calendarDay, dueDayBounds } from "../../format/calendarday";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { unwrap } from "../../lib/problem";
+import { useViewerZone } from "../../lib/viewerzone";
 import {
   agreedMoment,
   type CallOutcome,
   type OutcomeEntry,
-} from "../../lib/homeoutcome";
-import { unwrap } from "../../lib/problem";
-import { useViewerZone } from "../../lib/viewerzone";
+} from "./home.outcome.write";
 
 /** The outcomes that ask for something before they are recorded. */
 export type FormKind = Extract<
@@ -87,7 +88,7 @@ function wordsProblem(
   if (kind === "not_interested" && said === "")
     return "home.outcome.needReason";
   if (kind === "wrong_contact" && contact === "")
-    return "home.outcome.needContact";
+    return "home.outcome.needPerson";
   return undefined;
 }
 
@@ -161,28 +162,15 @@ export function OutcomeForm(props: FormProps) {
         />
       )}
       {(kind === "follow_up_set" || kind === "not_interested") && (
-        <Field
-          label={
-            kind === "follow_up_set"
-              ? t("home.outcome.agreed")
-              : t("home.outcome.reason")
-          }
-          required
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-            />
-          )}
-        </Field>
+        <TextField kind={kind} value={text} onChange={setText} />
       )}
       {kind === "wrong_contact" && (
         <ContactField {...props} value={contact} onChange={setContact} />
       )}
       <ErrorLine id="home-outcome-problem">{problem}</ErrorLine>
-      {error ? <ErrorLine>{t("home.outcome.failed")}</ErrorLine> : null}
+      {error ? (
+        <WriteRefused titleKey="home.outcome.failed" error={error} />
+      ) : null}
       <div className="home-outcome-actions">
         <Button type="submit" variant="primary" pending={pending}>
           {t("home.outcome.record")}
@@ -192,6 +180,33 @@ export function OutcomeForm(props: FormProps) {
         </Button>
       </div>
     </form>
+  );
+}
+
+function TextField({
+  kind,
+  value,
+  onChange,
+}: Readonly<{
+  kind: FormKind;
+  value: string;
+  onChange: (text: string) => void;
+}>) {
+  const t = useT();
+  const label =
+    kind === "follow_up_set"
+      ? t("home.outcome.agreed")
+      : t("home.outcome.reason");
+  return (
+    <Field label={label} required>
+      {(control) => (
+        <TextInput
+          {...control}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -260,7 +275,7 @@ function ContactField({
     }));
   return (
     <>
-      <Field label={t("home.outcome.contact")} required>
+      <Field label={t("home.outcome.person")} required>
         {(control) => (
           <Select
             {...control}

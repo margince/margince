@@ -7,12 +7,12 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { api } from "../api/client";
-import type { components } from "../api/schema";
-import { dueInstant } from "../format/calendarday";
-import { homeWithDeal, patchHome } from "./homerows";
-import { unwrap } from "./problem";
-import { worklistKey } from "./workkeys";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import { dueInstant } from "../../format/calendarday";
+import { homeWithDeal, patchHome } from "../../lib/homerows";
+import { unwrap } from "../../lib/problem";
+import { worklistKey } from "../../lib/workkeys";
 
 type RecordRequest = components["schemas"]["RecordCallOutcomeRequest"];
 export type CallOutcome = RecordRequest["outcome"];

@@ -3,22 +3,24 @@
 
 import { useId, useState } from "react";
 import { Button } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import type { HomeDealRow } from "../../lib/homedeals";
+import { labelFor } from "../../lib/labelfor";
+import { useViewerId } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
+import { type FormKind, OutcomeForm } from "./home.outcome.forms";
+import { CloseAsk } from "./home.outcome.receipt";
+import { OUTCOME_WORD } from "./home.outcome.words";
 import {
   buyerWindowOf,
   type CallOutcome,
   type CallOutcomeResult,
   type OutcomeEntry,
   useRecordCallOutcome,
-} from "../../lib/homeoutcome";
-import { rememberOutcome } from "../../lib/homeoutcomelog";
-import { useViewerId } from "../../lib/session";
-import { useViewerZone } from "../../lib/viewerzone";
-import { type FormKind, OutcomeForm } from "./home.outcome.forms";
-import { CloseAsk } from "./home.outcome.receipt";
-import { OUTCOME_WORD } from "./home.outcome.words";
+} from "./home.outcome.write";
+import { rememberOutcome } from "./home.outcomelog";
 import "./home.outcome.css";
 
 type View = "list" | "reached" | FormKind;
@@ -52,9 +54,9 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
     });
   return (
     <section className="home-outcome" aria-labelledby={title}>
-      <h3 id={title} className="home-outcome-title t-caption">
+      <Heading size="small" as="h3" id={title} className="home-outcome-title">
         {t("home.outcome.title")}
-      </h3>
+      </Heading>
       {proposal ? (
         <CloseAsk
           name={deal.name}
@@ -68,7 +70,7 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
         <OutcomeButtons
           reached={view === "reached"}
           busy={record.isPending ? (record.variables?.outcome ?? true) : false}
-          failed={record.isError}
+          failed={record.error}
           onView={setView}
           onUnreached={(outcome) =>
             send({
@@ -113,14 +115,14 @@ function OutcomeButtons({
 }: Readonly<{
   reached: boolean;
   busy: CallOutcome | boolean;
-  failed: boolean;
+  failed: unknown;
   onView: (view: View) => void;
   onUnreached: (outcome: "no_answer" | "voicemail") => void;
 }>) {
   const t = useT();
   const open = (view: View, outcome: CallOutcome) => (
     <Button key={outcome} variant="ghost" onClick={() => onView(view)}>
-      {t(OUTCOME_WORD[outcome])}
+      {t(labelFor(OUTCOME_WORD, outcome))}
     </Button>
   );
   const unreached = (outcome: "no_answer" | "voicemail") => (
@@ -131,7 +133,7 @@ function OutcomeButtons({
       disabled={busy !== false}
       onClick={() => onUnreached(outcome)}
     >
-      {t(OUTCOME_WORD[outcome])}
+      {t(labelFor(OUTCOME_WORD, outcome))}
     </Button>
   );
   return (
@@ -154,7 +156,9 @@ function OutcomeButtons({
           </Button>
         </>
       )}
-      {failed && <ErrorLine>{t("home.outcome.failed")}</ErrorLine>}
+      {failed ? (
+        <WriteRefused titleKey="home.outcome.failed" error={failed} />
+      ) : null}
     </div>
   );
 }

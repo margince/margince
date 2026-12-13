@@ -4,20 +4,22 @@
 import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
+import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { dealHref, whenText } from "../../lib/homedealrow";
-import { useUndoCallOutcome } from "../../lib/homeoutcome";
+import { labelFor } from "../../lib/labelfor";
+import { useViewerId } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
+import { OUTCOME_WORD } from "./home.outcome.words";
+import { useUndoCallOutcome } from "./home.outcome.write";
 import {
   forgetOutcome,
   type LoggedOutcome,
   useLoggedOutcomes,
-} from "../../lib/homeoutcomelog";
-import { useViewerId } from "../../lib/session";
-import { useViewerZone } from "../../lib/viewerzone";
-import { OUTCOME_WORD } from "./home.outcome.words";
+} from "./home.outcomelog";
 
 /** The proposal to close a deal as lost, which nothing writes until it is confirmed. */
 export function CloseAsk({
@@ -39,7 +41,9 @@ export function CloseAsk({
   return (
     <div className="home-outcome-form">
       <p>{t("home.outcome.closeAsk", { name, reason })}</p>
-      {error ? <ErrorLine>{t("home.outcome.failed")}</ErrorLine> : null}
+      {error ? (
+        <WriteRefused titleKey="home.outcome.failed" error={error} />
+      ) : null}
       <div className="home-outcome-actions">
         <Button variant="danger" pending={pending} onClick={onClose}>
           {t("home.outcome.close")}
@@ -59,6 +63,7 @@ export function CloseAsk({
 export function HomeOutcomeLog() {
   const t = useT();
   const plural = usePlural();
+  const { locale } = useLocale();
   const entries = useLoggedOutcomes();
   const [open, setOpen] = useState(false);
   const [newest, ...earlier] = entries;
@@ -74,7 +79,7 @@ export function HomeOutcomeLog() {
           onClick={() => setOpen(!open)}
         >
           {plural("home.outcome.earlier", earlier.length, {
-            count: String(earlier.length),
+            count: formatNumber(earlier.length, locale),
           })}
         </button>
       )}
@@ -101,7 +106,7 @@ export function OutcomeReceipt({
   const seat = useViewerId();
   const zone = useViewerZone();
   const undo = useUndoCallOutcome();
-  const outcome = t(OUTCOME_WORD[entry.outcome]);
+  const outcome = t(labelFor(OUTCOME_WORD, entry.outcome));
   const name = entry.deal_name;
   return (
     <div className="home-outcome-receipt">
@@ -147,7 +152,7 @@ function Extras({ entry }: Readonly<{ entry: LoggedOutcome }>) {
     <>
       {" "}
       {plural("home.outcome.tries", entry.attempts, {
-        count: String(entry.attempts),
+        count: formatNumber(entry.attempts, locale),
       })}
       {entry.window_missed
         ? ` ${t("home.outcome.windowMissed")}`

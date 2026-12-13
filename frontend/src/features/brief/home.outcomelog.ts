@@ -6,17 +6,17 @@
 // the call's id and the words that name it in the list.
 
 import { useSyncExternalStore } from "react";
-import { calendarDay } from "../format/calendarday";
-import type { CallOutcome } from "./homeoutcome";
-import { useViewerId } from "./session";
+import { calendarDay } from "../../format/calendarday";
+import { useViewerId } from "../../lib/session";
 import {
   readStored,
   readStoredJson,
   STORAGE_KEYS,
   watchStored,
   writeStored,
-} from "./storage";
-import { useViewerZone } from "./viewerzone";
+} from "../../lib/storage";
+import { useViewerZone } from "../../lib/viewerzone";
+import type { CallOutcome } from "./home.outcome.write";
 
 const KEY = STORAGE_KEYS.homeCallOutcomes;
 
