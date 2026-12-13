@@ -13,6 +13,7 @@ import {
   type FocusStep,
 } from "../../design-system/focuscard";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { setAsideSnooze, useSetAsideWords } from "../../lib/setasidewords";
@@ -34,6 +35,7 @@ import type { DealStandingHead } from "./deal360/dealhowitstands";
 import { dealVerdictTone, verdictSourceCount } from "./deal360/dealstanding";
 import { ReminderDone, reminderToComplete } from "./dealmoveverb";
 import { useDealSignals } from "./dealsignals";
+import { homeRowHead } from "./dealstatus.homerow";
 import { useDealMoveSetAside, useDealStatusCard } from "./dealstatus.queries";
 import { basisWords, verdictLabel } from "./dealstatus.words";
 import "./dealstatus.css";
@@ -102,15 +104,22 @@ export function DealStatusCardPanel({
   });
   const card = status.data?.story ? status.data : undefined;
   const move = useDealMoveFocus(deal.id, card, viewOnly, onOpenEmail);
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
   // `story` is required on the wire, so a loaded card without one is not the
   // shape the contract promises; saying so beats a verdict nobody reached.
-  const head = card
+  const read = card
     ? cardHead(card, deal, t, onOpenEmail)
     : unreadHead(
         deal,
         t,
         status.isSuccess ? t("deal360.unreadable") : undefined,
       );
+  // Home's row for this deal, in place of the card's own verdict line.
+  const head = card?.home_row
+    ? homeRowHead(card.home_row, read, { t, locale, zone, now })
+    : read;
   const focus = status.isPending ? (
     <FocusCardSkeleton />
   ) : (

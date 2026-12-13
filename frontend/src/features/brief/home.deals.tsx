@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel } from "../../design-system/panel";
@@ -26,6 +26,7 @@ import {
   whenText,
 } from "./home.dealrow";
 import { HomeDealDetail } from "./home.detail";
+import { useLinkedDeal } from "./home.focuslink";
 import {
   barSegments,
   DEAL_STATES,
@@ -67,12 +68,14 @@ function DealBar({
 function DealRow({
   row,
   fresh,
+  selected,
   onOpen,
   onDetail,
   onOpenTask,
 }: Readonly<{
   row: HomeDealRow;
   fresh: boolean;
+  selected: boolean;
   onOpen: (id: string) => void;
   onDetail: (row: HomeDealRow) => void;
   onOpenTask: (taskId: string) => void;
@@ -88,6 +91,7 @@ function DealRow({
     title: row.name,
     sentence: row.sentence.text,
     amount,
+    selected,
   } as const;
   if (!isFullRow(row.state)) {
     return (
@@ -172,6 +176,14 @@ export function DealsSection({
   const [filter, setFilter] = useState<DealFilter>("all");
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [detail, setDetail] = useState<HomeDealRow | null>(null);
+  const selected = useLinkedDeal();
+  useEffect(() => {
+    if (selected) {
+      document
+        .querySelector('.home-row-title[aria-current="true"]')
+        ?.scrollIntoView?.({ block: "center" });
+    }
+  }, [selected]);
   const deals = data?.deals ?? [];
   const view = useSectionView(data?.sections.deals, deals.length, read);
   const counts = stateCounts(deals);
@@ -235,6 +247,7 @@ export function DealsSection({
               key={row.id}
               row={row}
               fresh={row.new_since_brief && !opened.has(row.id)}
+              selected={row.id === selected}
               onOpen={open}
               onDetail={(deal) => {
                 open(deal.id);

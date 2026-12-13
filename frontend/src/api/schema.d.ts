@@ -43100,6 +43100,13 @@ export interface components {
             verdict?: components["schemas"]["DealStatusCardVerdict"];
             /** @description The one move to make, with the verb to perform it. */
             next?: components["schemas"]["DealStatusCardMove"];
+            /**
+             * @description The row Home shows for this deal, built by the same code: the same state,
+             *     sentence, source, due time, action and task id. Absent for a deal that is not
+             *     open or that the reader may not read. The overview heads with it in place of the
+             *     card's own verdict line.
+             */
+            home_row?: components["schemas"]["HomeDealRow"];
             /** @description Current request evidence supporting reply_to; absent for historical review. */
             request_basis?: components["schemas"]["WorkEvidenceBasis"];
             /**
@@ -67167,8 +67174,11 @@ export interface components {
             state: "act_now" | "suggested" | "review" | "scheduled" | "waiting";
             /** @description The place of this row in the order of the whole list, from 0. */
             rank: number;
-            /** @enum {string} */
-            reader_role: "deal_owner" | "account_owner" | "both";
+            /**
+             * @description `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
+             * @enum {string}
+             */
+            reader_role: "deal_owner" | "account_owner" | "both" | "viewer";
             sentence: components["schemas"]["HomeDealSentence"];
             source: components["schemas"]["HomeDealSource"];
             due?: components["schemas"]["HomeDealDue"];

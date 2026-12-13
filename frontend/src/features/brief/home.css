@@ -172,6 +172,10 @@ div.home-main,
   padding: var(--space-3) var(--space-4);
 }
 
+.home-row-selected.panel-row {
+  background: var(--groundHover);
+}
+
 .home-row-quiet.panel-row {
   align-items: center;
   padding-top: var(--space-1);

@@ -66,3 +66,28 @@ export function useLinkedFocus(open: (item: WorklistItem) => void): void {
     );
   }, [key, data, open, navigateReplacing, replaceDial]);
 }
+
+/**
+ * The Home address dial that selects one deal row. The morning mail links each
+ * deal it names with it (mailcopy.HomeDealFragment).
+ */
+export const DEAL_PARAM = "deal";
+
+/**
+ * The deal row a mailed link selects. A deal Home no longer lists is a deal
+ * that closed or moved to another owner since the mail, so the link opens its
+ * record in its current state.
+ */
+export function useLinkedDeal(): string | undefined {
+  const [params] = useUrlParams();
+  const { navigateReplacing } = useAddressWriters();
+  const id = params.get(DEAL_PARAM) ?? undefined;
+  const data = useHomeDeals().data;
+  const listed = !!id && !!data?.deals.some((row) => row.id === id);
+  useEffect(() => {
+    if (!id || !data || listed) return;
+    const route = recordRoute("deal", id);
+    if (route) navigateReplacing(route);
+  }, [id, data, listed, navigateReplacing]);
+  return listed ? id : undefined;
+}
