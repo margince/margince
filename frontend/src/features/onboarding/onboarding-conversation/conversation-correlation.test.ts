@@ -60,7 +60,7 @@ describe("read-run correlation", () => {
         entry: {
           kind: "narration",
           id: "recap",
-          i18nKey: "ob.conv.recap.back",
+          i18nKey: "ob.conv.recap.voiceSkipped",
         },
       }),
     ).toBe(state);

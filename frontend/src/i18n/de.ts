@@ -3334,10 +3334,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "In dieser Installation ist keine Erweiterung namens „{name}“ aktiviert.",
 
   "search.bestMatch": "Bester Treffer",
-  "search.prompt": "Gib oben in der Suchleiste ein, was du suchst.",
   "search.summary": "Treffer für „{q}“, der beste zuerst.",
-  "search.emptyHint":
-    "Prüfe die Schreibweise oder suche nach einem Teil eines Namens, eines Unternehmensnamens oder einer E-Mail-Adresse.",
   "search.empty": "Keine Treffer für „{q}“.",
   "search.timedOut":
     "{kind} konnten für dieses Wort nicht rechtzeitig durchsucht werden. Füge ein weiteres Wort hinzu, um sie zu durchsuchen.",
@@ -11439,7 +11436,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.skip": "Nicht jetzt",
   "firstRun.ai.connectAnyway": "Trotzdem verbinden",
   "ob.gate.noModelSub":
-    "Noch ist kein KI-Anbieter eingerichtet, daher kann Margince deine Website nicht lesen. Gib die Angaben zu deinem Unternehmen selbst ein oder füge jetzt einen Schlüssel hinzu.",
+    "Trage die Firmendaten selbst ein oder verbinde einen KI-Anbieter für die Website-Analyse.",
   "ob.gate.addModel": "KI-Schlüssel hinzufügen",
   "aiSetup.title": "KI einrichten",
   "aiSetup.intro":
@@ -13487,8 +13484,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Basiert auf {count} öffentlichen Seite. Du kannst jeden Wert bearbeiten. Unveränderte Werte behalten ihre Belege.",
   "ob.confirmWebsite_other":
     "Basiert auf {count} öffentlichen Seiten. Du kannst jeden Wert bearbeiten. Unveränderte Werte behalten ihre Belege.",
-  "ob.confirmManual":
-    "Diese Antworten stammen von dir und werden als menschliche Angaben gespeichert.",
   "ob.legalTitle": "Rechtsträger auswählen",
   "ob.legalSub":
     "Das Impressum nennt mehrere Rechtsträger. Wähle deinen aus, um seine Angaben einzutragen.",
@@ -13502,8 +13497,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // liest. Eine hier hineingeschriebene Summe kann nur falsch werden.
   "ob.s1.kick": "Bestätigung",
   "ob.s1.title": "Unternehmensangaben prüfen",
-  "ob.s1.sub":
-    "Ausgefüllt sind nur Angaben, die die Website belegt. Korrigiere, was nicht stimmt.",
   "ob.s1.identityLabel": "Rechtsträger",
   "ob.s1.offerLabel": "Produkte und Angebot",
   "ob.s1.customerLabel": "Kunden",
@@ -15254,20 +15247,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.s4.scope4Rest": "Das CRM funktioniert weiter, erfasst aber nichts mehr.",
   "ob.s4.notNow": "Nicht jetzt",
 
-  "ob.conv.read.started": "Ich analysiere {host} und berichte, was ich finde.",
+  "ob.conv.read.started": "{host} wird ausgewertet …",
   "ob.conv.read.pages": "Bisher analysierte Seiten: {pages}.",
   "ob.conv.read.learnedField": "{field} gelernt: {value}",
-  "ob.conv.read.extracting":
-    "Die Seiten wurden abgerufen. Nun werden die Informationen extrahiert, die die Website über das Unternehmen enthält.",
   "ob.conv.read.warning": "Hinweis: {warning}",
   "ob.conv.read.failed":
     "Die Website konnte nicht analysiert werden. Probiere eine andere URL aus oder gib die Angaben manuell ein.",
   "ob.conv.read.pollFailed":
     "Die Verbindung ist während der Analyse abgebrochen. Die bisher gefundenen Angaben bleiben erhalten.",
   "ob.conv.read.deferred":
-    "Die Analyse ist pausiert. Ich setze die Analyse automatisch fort.",
-  "ob.conv.company.confirmed":
-    "Unternehmensprofil bestätigt. Jeder gespeicherte Wert hält seine Quelle fest.",
+    "Pausiert. Der Vorgang wird automatisch fortgesetzt.",
   "ob.conv.manual.chosen": "Ich gebe es manuell ein.",
   "ob.conv.voice.skipped": "Vorerst überspringen",
   "ob.conv.voice.uploadAdded": "{name} hinzugefügt.",
@@ -15279,8 +15268,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.voice.speakerContinue": "Diese Person verwenden",
   "ob.conv.voice.continueFailedStatus":
     "Dein Material bleibt erhalten. Bitte versuche es jetzt erneut oder mache weiter und schließe den Aufbau später ab.",
-  "ob.conv.voice.continueDeferredStatus":
-    "Nichts zu tun. Mache weiter. Der Aufbau wird automatisch abgeschlossen.",
   "ob.conv.voice.composer": "Füge hier einen Text ein, den du geschrieben hast",
   "ob.conv.voice.dropHint":
     "Du kannst Dateien auch an jeder Stelle in diesem Gespräch ablegen: .txt, .md, .pdf, .docx oder ein Transkript als .vtt, .srt oder .json. Jede Datei muss beim Senden knapp unter {limit} bleiben. Text mit vielen Anführungszeichen oder Zeilenumbrüchen erreicht das früher.",
@@ -15288,12 +15275,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ich kann {name} nicht lesen. Unterstützte Formate: .txt, .md, .pdf, .docx, .vtt, .srt, .json.",
   "ob.conv.voice.fileUnreadable":
     "Ich konnte {name} nicht öffnen. Ist die Datei passwortgeschützt oder beschädigt, füge stattdessen ihren Text ein.",
-  "ob.conv.voice.fileEmpty":
-    "Es wurde nichts gezählt, da {name} keine Wörter enthält.",
-  "ob.conv.voice.reactionTranscript":
-    "Behaltene Wörter: {kept} von {total}. Nur deine Beiträge zählen. Gesprochenes trägt am meisten zum Schreibstil bei.",
-  "ob.conv.voice.reactionDocument":
-    "Gezählte Wörter: {words}. Alle Wörter in dieser Datei stammen von dir.",
+  "ob.conv.voice.fileEmpty": "{name} enthält keinen Text.",
   "ob.conv.voice.refusalUnattributed":
     "{name} sieht nach einem Gespräch aus. Es wurde nichts gezählt, da ich nicht erkennen kann, welche Wörter von dir stammen.",
   "ob.conv.voice.refusalSpeaker":
@@ -15314,17 +15296,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.voice.buildPollFailed":
     "Die Verbindung ist während des Aufbaus abgebrochen. Deine Texte bleiben erhalten. Bitte versuche den Aufbau erneut.",
   "ob.conv.voice.statusBuilding": "Stilprofil wird aufgebaut…",
-  "ob.conv.voice.resultTitle": "Das ist dein Stilprofil.",
+  "ob.conv.voice.resultTitle": "Dein Stilprofil",
   "ob.conv.voice.resultLoading": "Ergebnisse des Aufbaus werden geladen…",
   "ob.conv.voice.resultEmpty":
-    "Der Aufbau ist abgeschlossen, zeigt aber noch keine Ergebnisse. Prüfe den Aufbau in den Einstellungen.",
-  "ob.conv.voice.candidateNote":
-    "Diese Version muss von dir geprüft werden, bevor sie aktiv wird. Gib die Version in den Einstellungen frei.",
+    "Keine Vorschau verfügbar. Prüfe dein Stilprofil in den Einstellungen.",
+  "ob.conv.voice.candidateNote": "Erst in den Einstellungen freigeben.",
   "ob.conv.voice.artifactTitle": "Stilkorpus",
-  "ob.conv.voice.artifactBody":
-    "Nur deine eigenen Wörter zählen. Alle Zahlen stammen vom Server, nachdem nach Sprechenden gefiltert wurde.",
-  "ob.conv.voice.artifactEmpty":
-    "Noch nichts gesammelt. Hänge ein Transkript oder einen selbst geschriebenen Text an.",
   "ob.conv.voice.meterWords": "Eigene Wörter: {words} von {target}",
   "ob.conv.voice.meterBand": "Qualität: {band}",
   "ob.conv.voice.manifestKept_one": "{kept} von {total} Wort behalten",
@@ -15337,19 +15314,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Warte, bis deine Schreibproben hinzugefügt sind.",
   "ob.conv.voice.registerMix": "Register: {mix}",
   "ob.conv.voice.stageTitle": "Fortschritt des Aufbaus",
-  "ob.conv.corpus.words": "Eigene Wörter jetzt in deinem Korpus: {words}.",
-  "ob.conv.corpus.band": "Qualität des Stilkorpus jetzt: {band}.",
   "ob.conv.build.snapshot": "Dein Korpus wird fixiert.",
   "ob.conv.build.extract": "Deine Schreibmuster werden erfasst.",
-  "ob.conv.build.evaluate":
-    "Entwürfe werden mit zurückgehaltenen Proben getestet.",
   "ob.conv.build.activate": "Dein Stilprofil wird aktiviert.",
   "ob.conv.build.succeeded": "Dein Stilprofil ist fertig.",
   "ob.conv.build.deferred":
-    "Der Aufbau ist geplant und startet automatisch, sobald KI-Kontingent verfügbar ist.",
+    "Sobald wieder KI-Kontingent frei ist, geht es automatisch weiter.",
   "ob.conv.build.failed":
-    "Der Aufbau konnte nicht abgeschlossen werden. Deine Texte bleiben erhalten. Du kannst den Aufbau jederzeit erneut starten.",
-  "ob.conv.done": "Einrichtung abgeschlossen. Dein CRM ist bereit.",
+    "Stilprofil konnte nicht erstellt werden. Deine Textproben sind gespeichert.",
+  "ob.conv.done": "Einrichtung abgeschlossen",
   "ob.conv.clarify.question": "{question}",
   "ob.conv.clarify.optionDetail": "{detail}",
   "ob.conv.clarify.dismiss": "Überspringen. Ich lege es selbst fest.",
@@ -15359,14 +15332,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.clarify.applyFailed":
     "Diese Auswahl konnte nicht gespeichert werden: {detail} Wähle die Option erneut aus.",
   "ob.conv.clarify.applyMissing":
-    "Der Server hat diese Auswahl nicht bestätigt. Wähle die Option erneut aus.",
-  "ob.conv.loadFailed":
-    "Deine Einrichtung konnte nicht geprüft werden. Bitte versuche es erneut.",
+    "Auswahl nicht gespeichert. Wähle sie erneut aus.",
+  "ob.conv.loadFailed": "Einrichtung konnte nicht geprüft werden.",
   "ob.conv.retry": "Erneut versuchen",
-  "ob.conv.connect.persistFailed":
-    "Der Abschluss der Einrichtung konnte nicht gespeichert werden. Bitte versuche es erneut.",
-  "ob.conv.review.title":
-    "Das ist alles, was ich gefunden habe. Korrigiere, was nicht stimmt.",
+  "ob.conv.connect.persistFailed": "Einrichtung fehlgeschlagen.",
+  "ob.conv.review.title": "Firmendaten prüfen",
   "ob.conv.review.showLess": "Weniger anzeigen",
   "ob.conv.review.continue": "Weiter",
   "ob.conv.review.progressLabel": "Ausgefüllte Pflichtfelder",
@@ -15375,8 +15345,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.review.requiredRemaining_other":
     "Noch {count} Felder nötig, um fortzufahren",
   "ob.conv.review.requiredDone": "Nichts weiter nötig. Du kannst fortfahren.",
-  "ob.conv.review.confirmQuestionOpen":
-    "Es steht noch eine Entscheidung aus. Beantworte sie, um fortzufahren.",
+  "ob.conv.review.confirmQuestionOpen": "Es sind noch Fragen offen.",
   "ob.conv.triage.stateRequired": "erforderlich, noch leer",
   "ob.conv.triage.stateEmpty": "leer",
   "ob.conv.triage.stateTyped": "von dir eingetragen",
@@ -15384,14 +15353,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.triage.stateStoredBadge": "Aus deinem Profil",
   "ob.conv.triage.stateQuoted": "aus deinem Impressum übernommen",
   "ob.conv.triage.stateQuotedBadge": "Aus deinem Impressum übernommen",
-  "ob.conv.triage.emptyHint":
-    "Hier steht noch nichts. Trage den Wert manuell ein.",
   "ob.conv.triage.legalNotPublished":
     "Nicht im Impressum deiner Website angegeben. Trage den Wert manuell ein.",
   "ob.conv.triage.legalNotChecked":
     "Ich habe auf deiner Website kein Impressum gefunden. Trage den Wert manuell ein.",
-  "ob.conv.triage.legalUnpicked":
-    "Dein Impressum nennt mehr als einen Rechtsträger. Wähle deinen aus, dann trage ich den Wert ein.",
+  "ob.conv.triage.legalUnpicked": "Welches Unternehmen ist deins?",
   "ob.conv.triage.omittedLabel": "Ausgelassen, nicht geraten",
   "ob.conv.triage.omittedField": "{field}: {reason}",
   "ob.conv.triage.mapLabel": "Zu einem Abschnitt springen",
@@ -15422,8 +15388,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.connect.dialogDone": "Fertig",
   "ob.conv.connect.savedCta": "Gespeichert",
   "ob.conv.connect.dialogHeadlineImap": "E-Mail-Host verbinden",
-  "ob.conv.connect.unsupportedCard":
-    "Diese Installation bietet {name} nicht an.",
+  "ob.conv.connect.unsupportedCard": "{name} ist nicht verfügbar.",
   "ob.conv.connect.linkedinSaved": "Profil gespeichert",
   "ob.conv.connect.linkedinSkippedNote":
     "Übersprungen: später in den Einstellungen hinzufügen",
@@ -15432,8 +15397,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.connect.rosterFailedBody":
     "Der Verbindungsstatus konnte nicht geladen werden. Bitte versuche es erneut, bevor du einen Anbieter auswählst.",
   "ob.conv.voice.sceneTitle": "Deinen Schreibstil trainieren",
-  "ob.conv.voice.sceneSub":
-    "Margince entwirft jede E-Mail in deinen eigenen Worten.",
   "ob.conv.voice.heroBody":
     "Margince lernt Ton, Rhythmus und Formulierungen nur aus deinen eigenen Texten.",
   "ob.conv.voice.whyToggle": "Warum Schreibproben hinzufügen",
@@ -15462,15 +15425,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{words} Wörter: genug für den Aufbau. Mehr Wörter verbessern das Stilprofil.",
   "ob.conv.voice.footReady":
     "Das Training dauert etwa eine Minute. Vor dem Speichern wird ein Beispiel angezeigt.",
-  "ob.conv.voice.footFloor":
-    "Mindestens {min} Wörter. Darunter kopiert das Modell Formulierungen.",
+  "ob.conv.voice.footFloor": "Mindestens {min} Wörter",
   "ob.conv.voice.buildingTitle": "Dein Schreibstil wird gelernt",
   "ob.conv.voice.buildingMeta_one": "{words} Wörter, {sources} Quelle",
   "ob.conv.voice.buildingMeta_other": "{words} Wörter, {sources} Quellen",
-  "ob.conv.voice.resultSub":
-    "Lies das Beispiel. Wenn das Beispiel passt, bestätige das Stilprofil. Wenn nicht, füge weitere Quellen hinzu, dann baue ich das Stilprofil neu auf.",
   "ob.conv.voice.resultSubNoSample":
-    "Dieser Aufbau hat keinen Beispielentwurf geliefert. Das hat der Aufbau gelernt. Füge weitere Texte hinzu, dann baue ich das Stilprofil neu auf.",
+    "Noch kein Entwurf. Füge eine weitere Textprobe hinzu.",
   "ob.conv.voice.resultContinue": "Das bin ich",
   "ob.conv.voice.revise": "Nicht ganz ich: weitere Texte hinzufügen",
   "ob.conv.voice.distilling": "Wird analysiert",
@@ -15508,24 +15468,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Analyse hat noch keinen Entwurf zum Bestätigen. Prüfe erneut, wenn die Analyse abgeschlossen ist, oder starte eine neue Analyse.",
   "ob.conv.review.confirmCheckFailed":
     "Diese Analyse ist bestätigt, aber das daraus erstellte Unternehmen konnte nicht geladen werden. Bitte versuche es gleich erneut.",
-  "ob.conv.artifact.empty":
-    "Noch nichts analysiert. Gib eine Website ein, um diesen Bereich mit belegten Befunden zu füllen.",
   "ob.conv.results.continue": "Weiter",
-  "ob.conv.recap.back":
-    "Willkommen zurück. Hier ist der aktuelle Stand der Einrichtung.",
   "ob.conv.recap.company": "Dein Unternehmensprofil für {name} ist bestätigt.",
   "ob.conv.recap.companyUnsaved":
     "Deine Unternehmensangaben sind noch nicht gespeichert. Vervollständige sie in den Einstellungen.",
-  "ob.conv.recap.voiceBuilt":
-    "Dein Stilprofil ist aufgebaut. Entwürfe verwenden deinen Schreibstil.",
   "ob.conv.recap.voiceSkipped":
     "Du hast das Stilprofil übersprungen. Entwürfe verwenden einen neutralen Standardstil.",
-  "ob.conv.recap.corpus":
-    "Dein Korpus enthält bereits {words} deiner eigenen Wörter.",
-  "ob.conv.recap.readTerminal":
-    "Ich habe die Analyse von {host} abgeschlossen. Belegte Befunde: {count}, unten angezeigt.",
-  "ob.conv.recap.readReading":
-    "Ich analysiere {host} noch. Bisher analysierte Seiten: {pages}.",
   "ob.conv.recap.readFailed":
     "Die frühere Analyse von {host} konnte nicht abgeschlossen werden. Gib erneut eine Website ein oder trage die Angaben manuell ein.",
   "ob.conv.recap.readDeferred":
@@ -15616,8 +15564,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.gate.submit": "Website analysieren",
   "ob.gate.altPrompt": "Keine Website?",
   "ob.gate.altAction": "Angaben manuell eingeben",
-  "ob.gate.invalidUrl":
-    "Das ist keine gültige Webadresse. Gib sie im Format deinunternehmen.de ein.",
+  "ob.gate.invalidUrl": "Gib eine Webadresse ein, zum Beispiel example.com.",
   // Ein String für zwei Fehler, die für den Leser gleich aussehen: die
   // Anfrage kam nie an, oder das Lesen begann und wurde nicht fertig.
   // {detail} ist die Erklärung des Servers und kann leer sein — der Satz muss
@@ -15636,11 +15583,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // 18", nie ein Balken mit bekanntem Ende, denn die Gesamtzahl zu erfinden
   // hieße, Daten zu erfinden.
   "ob.scan.title": "{host} wird analysiert",
-  "ob.scan.sub":
-    "Jeder Fakt behält die Seite, von der er stammt, damit sich jede Aussage prüfen lässt.",
   "ob.scan.doneTitle": "{host} analysiert",
-  "ob.scan.doneSub":
-    "Fakten: {facts}, Profilfelder: {fields}, jeweils mit Quellseite. Die Prüfung wird geöffnet.",
   "ob.scan.phaseCrawling": "Seiten werden abgerufen",
   "ob.scan.phaseExtracting": "Angebot des Unternehmens wird ermittelt",
   "ob.scan.phaseQueued": "Geplant",
@@ -15677,17 +15620,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.live.coverageStopped": "Vorzeitig beendet",
   "ob.live.coverageCapped": "Limit erreicht",
   "ob.live.stoppedPageCap":
-    "Einige Seiten wurden nicht geöffnet, da das Seitenlimit für eine Analyse erreicht wurde.",
+    "Seitenlimit erreicht. Einige Seiten wurden nicht gelesen.",
   "ob.live.stoppedByteCap":
-    "Einige Seiten wurden nicht geöffnet, da das Größenlimit für eine Analyse erreicht wurde.",
+    "Datenlimit erreicht. Einige Seiten wurden nicht gelesen.",
   "ob.live.stoppedBudget":
-    "Einige Seiten wurden nicht geöffnet, da das KI-Kontingent erreicht wurde.",
+    "KI-Kontingent aufgebraucht. Einige Seiten wurden nicht gelesen.",
   "ob.live.stoppedDeadline":
-    "Einige Seiten wurden nicht geöffnet, da das Zeitlimit für eine Analyse erreicht wurde.",
+    "Zeitlimit erreicht. Einige Seiten wurden nicht gelesen.",
   "ob.live.coverageSkipped": "Übersprungen",
   "ob.live.coverageFailed": "Nicht lesbar",
-  "ob.live.coverageClean":
-    "Jede Seite hat geantwortet. Nichts wurde übersprungen, nichts ist fehlgeschlagen.",
 
   // --- Fakten: einen speichern, und die Obergrenze dafür ----------------
   "ob.facts.rowSave": "Fakt speichern: {fact}",
@@ -15722,7 +15663,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.backread.running": "Postfachverlauf wird importiert",
   "ob.backread.runningNote":
     "Der Import läuft weiter, während du arbeitest, und setzt dort fort, wo er angehalten hat.",
-  "ob.backread.queued": "Geplant. Startet in Kürze.",
+  "ob.backread.queued": "In der Warteschlange",
   "ob.backread.progress": "{scanned} von etwa {total} Nachrichten",
   "ob.backread.progressNoTotal": "Nachrichten bisher: {scanned}",
   "ob.backread.tallyMessages": "gelesene Nachrichten",
@@ -15739,7 +15680,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.backread.cancelledPartial":
     "Import beendet. Bereits erfasste Datensätze bleiben erhalten und warten in der Worklist auf Prüfung.",
   "ob.backread.cancelFailed":
-    "Der Import konnte nicht beendet werden: {detail} Der Import läuft währenddessen weiter. Bitte versuche es erneut.",
+    "Abbruch fehlgeschlagen. Der Import läuft weiter. {detail}",
   "ob.backread.detailUnavailable": "Ein unerwarteter Fehler ist aufgetreten.",
   "ob.backread.cancel": "Import beenden",
 
@@ -17371,8 +17312,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.tab.capture": "E-Mail-Erfassung",
   "settings.tab.knowledge": "Wissen",
   "corpusAsk.title": "Deine Dokumente befragen",
-  "corpusAsk.sub":
-    "Frage in eigenen Worten. Antworten stammen nur aus einer Dokumentensammlung, Fragen außerhalb der Sammlung werden abgelehnt, und jeder Satz zitiert seine Textstelle.",
+  "corpusAsk.sub": "Antworten stützen sich nur auf diese Sammlung.",
   "corpusAsk.whichSet": "Dokumentensammlung",
   "corpusAsk.question": "Deine Frage",
   "corpusAsk.submit": "Fragen",
@@ -17412,8 +17352,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "corpusAsk.notCovered.body":
     "{name} wurde vollständig durchsucht und enthält nichts, das nah genug ist, um die Frage zu beantworten. Die Sammlung deckt ab:",
   "knowledge.title": "Dokumentensammlungen",
-  "knowledge.sub":
-    "Dokumentensammlungen, die dieses Unternehmen befragen kann. Antworten stützen sich nur auf abgelegte Dokumente, und Fragen, die diese nicht abdecken, werden abgelehnt.",
   "knowledge.withheld":
     "Du hast keinen Zugriff auf die Liste der Dokumentensammlungen.",
   "knowledge.empty": "Noch keine Dokumentensammlungen.",
@@ -17448,21 +17386,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "knowledge.archiveConfirm.body":
     "Die Sammlung und ihre Dokumente sind nicht mehr durchsuchbar. Es wird nichts gelöscht, und „Archivierte Sammlungen zeigen“ holt sie zurück.",
   "knowledge.archiveShipped":
-    "Diese Sammlung kann nicht archiviert werden, da sie mit Margince ausgeliefert wird.",
+    "Vorgegebene Sammlungen lassen sich nicht archivieren.",
   "knowledge.uploadShipped":
-    "Nur Margince fügt dieser Sammlung Dokumente hinzu, da sie mit Margince ausgeliefert wird.",
+    "Vorgegebenen Sammlungen kannst du keine Dateien hinzufügen.",
   "knowledge.deleteDocument": "Löschen",
   "knowledge.deleteConfirm.title": "{name} löschen?",
   "knowledge.deleteConfirm.body":
     "Die Datei, ihr extrahierter Text und ihr Suchindex werden endgültig gelöscht.",
-  "knowledge.deleteShipped":
-    "Diese Seite kann nicht gelöscht werden, da sie mit Margince ausgeliefert wird.",
+  "knowledge.deleteShipped": "Vorgegebene Seiten lassen sich nicht löschen.",
   "knowledge.ingest.queued": "Geplant",
   "knowledge.ingest.running": "Wird importiert…",
   "knowledge.ingest.failed": "Konnte nicht gelesen werden",
   "knowledge.upload.label": "Dokument hinzufügen",
-  "knowledge.upload.hint":
-    "Reiner Text, Markdown, CSV oder JSON. PDF- und Word-Dateien werden nicht unterstützt und abgelehnt.",
+  "knowledge.upload.hint": "Nur Textdateien, Markdown, CSV oder JSON",
   "knowledge.upload.empty": "Textdatei hier ablegen oder auswählen",
   "knowledge.upload.submit_other": "{count} Dokumente hinzufügen",
   "knowledge.upload.refusedTitle_one": "1 Datei wurde nicht hinzugefügt",
@@ -17856,8 +17792,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.bandSharp": "präzise",
   "settings.voice.version": "Version {n}",
   "settings.voice.derivedLabel": "Abgeleiteter Schreibstil",
-  "settings.voice.derivedEmpty":
-    "Noch nicht aufgebaut. Füge Proben hinzu und starte den Aufbau, um den abgeleiteten Schreibstil zu sehen.",
   "settings.voice.personalityLabel": "Vorgaben",
   "settings.voice.personalityPlaceholder":
     "Notizen dazu, wie du klingen möchtest. Der Text bleibt, wie du ihn schreibst. Das Modell überschreibt deine Notizen nie.",
@@ -17918,22 +17852,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.seeSamples": "Alle Schreibproben",
   "settings.voice.heroLabel": "Deine Voice DNA",
   "settings.voice.heroPending": "Margince kennt deinen Schreibstil noch nicht",
-  "settings.voice.heroPendingBody":
-    "Füge eigene Texte hinzu und erstelle das Profil. Danach klingt jeder Entwurf nach dir.",
   "settings.voice.strength": "Stärke: {band}",
   "settings.voice.toSharp_one": "Noch {count} Wort bis zum präzisen Profil",
   "settings.voice.toSharp_other": "Noch {count} Wörter bis zum präzisen Profil",
   "settings.voice.atSharp":
     "Dein Profil ist präzise. Neue Texte halten es aktuell.",
   "settings.voice.movesTitle": "Deine typischen Züge",
-  "settings.voice.movesIntro":
-    "Sätze aus deinen eigenen Texten, und was jeder davon bewirkt.",
-  "settings.voice.draftsTitle": "So schreibt es wie du",
-  "settings.voice.draftsIntro":
-    "Probeentwürfe aus der letzten Version. Von hier wird nie etwas gesendet.",
+  "settings.voice.draftsTitle": "Beispielentwürfe",
+  "settings.voice.draftsIntro": "Beispiele werden nicht verschickt.",
   "settings.voice.sharpenTitle": "Schärfen",
-  "settings.voice.sharpenIntro":
-    "Je mehr eigene Texte es liest, desto näher kommt es dir.",
   "settings.voice.rulesTitle": "Deine Regeln",
   "settings.voice.rulesIntro":
     "Margince überschreibt diese Regeln nie, und jeder Entwurf folgt ihnen. Wo sie den Teamregeln widersprechen, gelten die Teamregeln.",
@@ -17952,11 +17879,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "voice.insights.samplesLabel": "Beispielentwürfe in deinem Schreibstil",
   "voice.insights.draftOnly": "Nur Entwurf, wird nie gesendet",
   "voice.insights.disclosure":
-    "KI-gestützte Entwürfe. Jeder Versand bleibt eine menschliche Entscheidung.",
+    "KI-Entwurf. Du entscheidest, ob du ihn verschickst.",
   "voice.insights.nextBestLabel": "Zur Verbesserung:",
   "voice.candidate.title": "Schreibstil v{n} bereit zur Prüfung",
   "voice.candidate.whatItIs":
-    "Das hat der Aufbau aus deinen Schreibproben gelernt. Für Entwürfe wird diese Version erst genutzt, wenn du sie auswählst.",
+    "Erst nach der Auswahl gilt diese Version für neue Entwürfe.",
   "voice.candidate.reviewLabel":
     "Was diese Version über deinen Schreibstil sagt",
   "voice.candidate.concernsLabel": "Warum diese Version eine Prüfung braucht",
@@ -17990,11 +17917,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "voice.candidate.reject": "Aktuellen Schreibstil behalten",
   "voice.candidate.discard": "Version verwerfen",
   "voice.history.label": "Versionen und Lernen",
-  "voice.history.empty":
-    "Noch keine Versionen. Baue zuerst dein Stilprofil auf.",
   "voice.history.deltasLabel": "Was sich ge\u00e4ndert hat",
-  "voice.history.deltasEmpty":
-    "Noch nichts zu vergleichen. Änderungen erscheinen ab dem zweiten Aufbau.",
   "voice.history.deltaRow": "v{from} \u2192 v{to}",
   "voice.history.learning":
     "Lernt fortlaufend: erstellte Entwürfe {drafted}, vor dem Senden bearbeitet {edited}, abgelehnt {rejected}.",
@@ -18083,8 +18006,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Transkripte von Anrufen oder Terminen (.vtt, .srt, .json oder ein Textexport). Margince fragt, wer davon du bist, und behält nur deine Redebeiträge.",
   "settings.voice.worksNot":
     "Lass Texte anderer und KI-Entwürfe weg. Daraus entsteht ein anderer Schreibstil.",
-  "settings.voice.floorNote":
-    "Ein erster Aufbau braucht mindestens {min} Wörter. Darunter kopiert das Modell Formulierungen.",
+  "settings.voice.floorNote": "Mindestens {min} Wörter",
   "settings.voice.floorLabel":
     "Fortschritt bis zum ersten Aufbau ({min} Wörter)",
   "settings.voice.floorProgress":
@@ -18123,24 +18045,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.buildsTitle": "Aufbau des Stilprofils",
   "settings.voice.buildRowLabel": "Aus Proben aufbauen",
   "settings.voice.building": "Wird aufgebaut…",
-  "settings.voice.buildRunning":
-    "Das Stilprofil wird aufgebaut. Das dauert etwa eine Minute und läuft weiter, wenn du die Seite verlässt.",
   "settings.voice.rebuild": "Voice DNA neu aufbauen",
   "settings.voice.buildFirst": "Voice DNA aufbauen",
   "settings.voice.firstBuildHint":
     "Den ersten Aufbau startest du im Tab „Dein Schreibstil“.",
   "settings.voice.firstBuildGo": "„Dein Schreibstil“ öffnen",
-  "settings.voice.buildNeedsWords":
-    "Ein erster Aufbau braucht noch etwa {n} Wörter. Darunter gibt es nicht genug Text, um daraus zu lernen.",
+  "settings.voice.buildNeedsWords": "Noch etwa {n} Wörter nötig",
   "settings.voice.buildProvisional":
     "Genug für einen Aufbau. Etwa {n} weitere Wörter ergeben ein vollständigeres Bild deines Schreibstils.",
   "settings.voice.buildStatus.succeeded": "Voice DNA aktualisiert",
   "settings.voice.buildStatus.failed":
-    "Aufbau nicht abgeschlossen. Bitte versuche es erneut.",
-  "settings.voice.buildStatus.deferred":
-    "Geplant. Diese Seite aktualisiert sich, wenn der Aufbau abgeschlossen ist.",
-  "settings.voice.buildStatus.pending":
-    "Aufbau läuft noch. Diese Seite aktualisiert sich, wenn der Aufbau abgeschlossen ist.",
+    "Stilprofil konnte nicht erstellt werden.",
+  "settings.voice.buildStatus.deferred": "In der Warteschlange",
+  "settings.voice.buildStatus.pending": "Stilprofil wird erstellt …",
   "roles.title": "Rollen",
   "roles.sub":
     "Eine Rolle legt fest, was ihre Mitglieder mit jedem Datensatztyp und jeder Einstellung tun dürfen und wessen Datensätze sie ändern dürfen. Margince bringt vorgegebene Rollen mit. Eine neue Rolle beginnt als Kopie einer bestehenden Rolle.",
@@ -19612,7 +19529,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "linkedinImport.importedCount_other": "{count} importiert",
   "ob.conv.connect.whereTitle": "Wo liegt dein Arbeitskonto?",
   "ob.conv.connect.whereHint":
-    "Wähle den Dienst, den dein Unternehmen nutzt. E-Mail und Kalender kommen aus demselben Konto.",
+    "E-Mail und Kalender laufen über dasselbe Konto.",
   "ob.conv.connect.tileGoogleDesc": "Gmail und Google Kalender",
   "ob.conv.connect.tileMicrosoftDesc": "Outlook-E-Mail und Outlook-Kalender",
   "ob.conv.connect.tileImap": "Anderer E-Mail-Anbieter",
@@ -19674,8 +19591,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.connect.postureIntro":
     "Wer die E-Mails lesen kann, die Margince aus diesem Postfach erfasst. Gespeichert, sobald du wählst, noch vor dem Import, damit ältere E-Mails derselben Regel folgen.",
   "ob.conv.connect.importTitle": "Ältere E-Mails importieren",
-  "ob.conv.connect.importIntro":
-    "Baut deine Kontakte und deinen Verlauf aus vorhandenen E-Mails auf. Nichts startet, bevor du wählst.",
   "ob.conv.connect.connectedCaption":
     "E-Mail und Kalender verbunden. Du kannst all das in den Einstellungen unter {page} ändern.",
   "ob.conv.connect.connectedCaptionMailOnly":
@@ -19683,8 +19598,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.conv.connect.continueNoImport": "Ohne Import weiter",
   "ob.conv.connect.importAndContinue": "{period} importieren und weiter",
   "ob.conv.connect.alsoTitle": "Jetzt auch sinnvoll",
-  "ob.conv.connect.alsoSub":
-    "Optional. All das kannst du später in den Einstellungen ändern.",
   "ob.conv.connect.linkedinRow": "Dein LinkedIn-Profil",
   "ob.conv.connect.linkedinAdd": "Profil hinzufügen",
   "ob.conv.connect.linkedinChange": "Ändern",
@@ -24789,7 +24702,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "ob.conv.scene.settleEyebrow": "Deine Entscheidung ist gefragt",
   "ob.conv.review.boardSub":
-    "Jede Zeile nennt ihre Herkunft. Geschrieben wird erst, wenn du bestätigst.",
+    "Erst nach deiner Bestätigung werden die Angaben gespeichert.",
   "ob.conv.manual.boardTitle": "Angaben manuell eingeben",
   "ob.conv.scene.writes": "Schreibt",
   "ob.core.idle": "Core · inaktiv",

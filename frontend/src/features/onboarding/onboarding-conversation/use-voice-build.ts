@@ -66,6 +66,8 @@ export function useVoiceBuild({
   const [buildId, setBuildId] = useState<string | null>(null);
   const prevSnapshot = useRef<VoiceBuildSnapshot | null>(null);
 
+  // Every stage reaches the machine, worded or not: a deferred build that
+  // resumes straight into a stage with no line must still leave vo.result.
   const queue = useNarrationQueue({
     onEmit: (event) => {
       // diffVoiceBuild only says stages, under `<buildId>:stage:<stage>` ids
@@ -74,6 +76,12 @@ export function useVoiceBuild({
       const stage = BUILD_STAGES.find((known) => known === stagePart);
       if (runId !== undefined && stage !== undefined) {
         dispatch({ type: "BUILD_STAGE", buildId: runId, stage });
+      }
+    },
+    onStage: (event) => {
+      const [runId] = event.id.split(":");
+      if (runId !== undefined) {
+        dispatch({ type: "BUILD_STAGE", buildId: runId, stage: event.stage });
       }
     },
   });

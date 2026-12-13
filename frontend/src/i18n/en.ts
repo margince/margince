@@ -3225,10 +3225,7 @@ export const en = {
   // the catalogue by gen-composition (see i18n/index.tsx).
 
   "search.bestMatch": "Best match",
-  "search.prompt": "Type what you are looking for in the search bar above.",
   "search.summary": "Matches for “{q}”, best match first.",
-  "search.emptyHint":
-    "Check the spelling, or search for part of a name, a company or an email address.",
   "search.empty": "No matches for “{q}”.",
   "search.timedOut":
     "{kind} could not be searched for this word in time. Add another word to search them.",
@@ -11365,7 +11362,7 @@ export const en = {
   "firstRun.ai.skip": "Not now",
   "firstRun.ai.connectAnyway": "Connect anyway",
   "ob.gate.noModelSub":
-    "No AI provider is set up yet, so Margince cannot read your website. Enter your company details yourself, or add a key now.",
+    "Enter company details manually or connect an AI provider to read the website.",
   "ob.gate.addModel": "Add an AI key",
   "aiSetup.title": "Set up AI",
   "aiSetup.intro":
@@ -13364,8 +13361,6 @@ export const en = {
     "Based on {count} public page. Edit any value; unedited values keep their evidence.",
   "ob.confirmWebsite_other":
     "Based on {count} public pages. Edit any value; unedited values keep their evidence.",
-  "ob.confirmManual":
-    "These answers came from you and are stored as human assertions.",
   "ob.legalTitle": "Select legal entity",
   "ob.legalSub":
     "The legal notice names several entities. Select yours to fill in its details.",
@@ -13379,8 +13374,6 @@ export const en = {
   // written into a string here can only ever disagree with the real one.
   "ob.s1.kick": "Confirm",
   "ob.s1.title": "Review company details",
-  "ob.s1.sub":
-    "Only details supported by the website are filled in. Correct anything that is wrong.",
   "ob.s1.identityLabel": "Legal company",
   "ob.s1.offerLabel": "Products and offer",
   "ob.s1.customerLabel": "Customer",
@@ -15109,20 +15102,15 @@ export const en = {
   "ob.s4.scope4Rest": "The CRM keeps working but stops capturing.",
   "ob.s4.notNow": "Not now",
 
-  "ob.conv.read.started": "Reading {host}. I will report what I find.",
+  "ob.conv.read.started": "Reading {host}…",
   "ob.conv.read.pages": "Pages read so far: {pages}.",
   "ob.conv.read.learnedField": "Learned {field}: {value}",
-  "ob.conv.read.extracting":
-    "Crawl finished. Extracting what the site says about the business.",
   "ob.conv.read.warning": "Note: {warning}",
   "ob.conv.read.failed":
     "I could not read that site. Try another URL, or enter the details manually.",
-  "ob.conv.read.deferred":
-    "The read is paused. I will resume it automatically.",
+  "ob.conv.read.deferred": "Paused. Resumes automatically.",
   "ob.conv.read.pollFailed":
     "The connection dropped during reading. What I found is kept.",
-  "ob.conv.company.confirmed":
-    "Company profile confirmed. Every stored value records its source.",
   "ob.conv.manual.chosen": "I will enter it manually.",
   "ob.conv.voice.skipped": "Skip for now",
   "ob.conv.voice.uploadAdded": "Added {name}.",
@@ -15134,8 +15122,6 @@ export const en = {
   "ob.conv.voice.speakerContinue": "Use this speaker",
   "ob.conv.voice.continueFailedStatus":
     "Your material is kept. Retry now, or continue and finish this later.",
-  "ob.conv.voice.continueDeferredStatus":
-    "No action needed. Continue; the build finishes automatically.",
   "ob.conv.voice.composer": "Paste the text you wrote here",
   "ob.conv.voice.dropHint":
     "You can also drop files anywhere in this conversation: .txt, .md, .pdf, .docx or a .vtt, .srt or .json transcript. Each file must stay just under {limit} as sent. Text with many quotation marks or line breaks reaches that sooner.",
@@ -15143,12 +15129,7 @@ export const en = {
     "I cannot read {name}. Supported formats: .txt, .md, .pdf, .docx, .vtt, .srt, .json.",
   "ob.conv.voice.fileUnreadable":
     "I could not open {name}. If it is password-protected or damaged, paste its text instead.",
-  "ob.conv.voice.fileEmpty":
-    "There are no words in {name}, so nothing was counted.",
-  "ob.conv.voice.reactionTranscript":
-    "Words kept: {kept} of {total}. Only your turns count; speech improves the voice most.",
-  "ob.conv.voice.reactionDocument":
-    "Words counted: {words}. All words in this file are yours.",
+  "ob.conv.voice.fileEmpty": "No text in {name}",
   "ob.conv.voice.refusalUnattributed":
     "{name} looks like a conversation, but I cannot tell which words are yours, so none were counted.",
   "ob.conv.voice.refusalSpeaker":
@@ -15168,17 +15149,12 @@ export const en = {
   "ob.conv.voice.buildPollFailed":
     "The connection dropped during the build. Your texts are kept; retry the build.",
   "ob.conv.voice.statusBuilding": "Building voice profile…",
-  "ob.conv.voice.resultTitle": "This is your voice profile.",
+  "ob.conv.voice.resultTitle": "Your writing profile",
   "ob.conv.voice.resultLoading": "Loading build results…",
   "ob.conv.voice.resultEmpty":
-    "The build finished but has nothing to show yet. Review it in Settings.",
-  "ob.conv.voice.candidateNote":
-    "This version needs your review before it goes live. Approve it in Settings.",
+    "No preview. Check your writing profile in Settings.",
+  "ob.conv.voice.candidateNote": "Approve in Settings before use.",
   "ob.conv.voice.artifactTitle": "Voice corpus",
-  "ob.conv.voice.artifactBody":
-    "Only your own words count. All numbers come from the server after speaker filtering.",
-  "ob.conv.voice.artifactEmpty":
-    "Nothing collected yet. Attach a transcript or a text you wrote.",
   "ob.conv.voice.meterWords": "Own words: {words} of {target}",
   "ob.conv.voice.meterBand": "Quality: {band}",
   "ob.conv.voice.manifestKept_one": "Kept {kept} of {total} word",
@@ -15190,18 +15166,14 @@ export const en = {
   "ob.conv.voice.waitForSamples": "Wait until your samples are added.",
   "ob.conv.voice.registerMix": "Registers: {mix}",
   "ob.conv.voice.stageTitle": "Build progress",
-  "ob.conv.corpus.words": "Own words in your corpus now: {words}.",
-  "ob.conv.corpus.band": "Corpus quality moved to {band}.",
   "ob.conv.build.snapshot": "Locking in your corpus.",
   "ob.conv.build.extract": "Extracting your writing patterns.",
-  "ob.conv.build.evaluate": "Testing drafts against held-out samples.",
   "ob.conv.build.activate": "Activating your voice profile.",
   "ob.conv.build.succeeded": "Your voice profile is ready.",
-  "ob.conv.build.deferred":
-    "The build is queued until AI allowance is available. It runs automatically.",
+  "ob.conv.build.deferred": "Waiting for AI allowance. Resumes automatically.",
   "ob.conv.build.failed":
-    "The build did not finish. Your texts are kept; retry at any time.",
-  "ob.conv.done": "Setup complete. Your CRM is ready.",
+    "Could not create your writing profile. Your samples are saved.",
+  "ob.conv.done": "Setup complete",
   "ob.conv.clarify.question": "{question}",
   "ob.conv.clarify.optionDetail": "{detail}",
   "ob.conv.clarify.dismiss": "Skip. I will set it myself.",
@@ -15210,13 +15182,11 @@ export const en = {
   "ob.conv.clarify.applyFailed":
     "I could not record that choice: {detail} Select it again.",
   "ob.conv.clarify.applyMissing":
-    "The server did not confirm that choice. Select it again.",
-  "ob.conv.loadFailed": "I could not check your setup. Retry.",
+    "Could not save that choice. Select it again.",
+  "ob.conv.loadFailed": "Could not check setup.",
   "ob.conv.retry": "Retry",
-  "ob.conv.connect.persistFailed":
-    "I could not save the setup completion. Retry.",
-  "ob.conv.review.title":
-    "This is everything I found. Correct anything that is wrong.",
+  "ob.conv.connect.persistFailed": "Could not finish setup.",
+  "ob.conv.review.title": "Review company details",
   "ob.conv.review.showLess": "Show less",
   "ob.conv.review.continue": "Continue",
   "ob.conv.review.progressLabel": "Required fields completed",
@@ -15225,8 +15195,7 @@ export const en = {
   "ob.conv.review.requiredRemaining_other":
     "{count} fields needed before you can continue",
   "ob.conv.review.requiredDone": "Nothing more needed. You can continue.",
-  "ob.conv.review.confirmQuestionOpen":
-    "A decision is still open. Answer it to continue.",
+  "ob.conv.review.confirmQuestionOpen": "A question still needs an answer.",
   "ob.conv.triage.stateRequired": "required, still empty",
   "ob.conv.triage.stateEmpty": "empty",
   "ob.conv.triage.stateTyped": "entered by you",
@@ -15242,7 +15211,6 @@ export const en = {
   // empty: the same line serves the manual path, where nothing ever read the
   // site, and a read-backed board, where the wire says nothing about why any
   // one field came back missing. Naming a cause here would invent one.
-  "ob.conv.triage.emptyHint": "Nothing here yet. Add it manually.",
   "ob.conv.triage.legalNotPublished":
     "Not stated on your legal notice or imprint page. Add it manually.",
   "ob.conv.triage.legalNotChecked":
@@ -15250,8 +15218,7 @@ export const en = {
   // Several companies stand on the one imprint. The value IS on the page, so
   // saying it is not stated would be false; what is missing is the human's
   // decision about which company this installation belongs to.
-  "ob.conv.triage.legalUnpicked":
-    "Your imprint names more than one company. Select yours and I will fill this in.",
+  "ob.conv.triage.legalUnpicked": "Which company is yours?",
   // The omission notice on an empty row, once a read has actually run: the
   // field is named as withheld rather than left blank, and the reason is only
   // ever one the read can support for THAT field. The read's crawl-wide
@@ -15287,14 +15254,13 @@ export const en = {
   "ob.conv.connect.dialogDone": "Done",
   "ob.conv.connect.savedCta": "Saved",
   "ob.conv.connect.dialogHeadlineImap": "Connect mail host",
-  "ob.conv.connect.unsupportedCard": "This installation does not serve {name}.",
+  "ob.conv.connect.unsupportedCard": "{name} unavailable",
   "ob.conv.connect.linkedinSaved": "Profile saved",
   "ob.conv.connect.linkedinSkippedNote": "Skipped: add it later in Settings",
   "ob.conv.connect.rosterFailedTitle": "Mailboxes could not be checked",
   "ob.conv.connect.rosterFailedBody":
     "Connection status did not load. Retry before selecting a provider.",
   "ob.conv.voice.sceneTitle": "Train your writing voice",
-  "ob.conv.voice.sceneSub": "Margince drafts every email in your own words.",
   "ob.conv.voice.heroBody":
     "It learns your tone, rhythm and phrasing only from your own writing.",
   "ob.conv.voice.whyToggle": "Why add samples",
@@ -15323,15 +15289,12 @@ export const en = {
     "{words} words: enough to build. More words improve it.",
   "ob.conv.voice.footReady":
     "Training takes about a minute. A sample is shown before anything is saved.",
-  "ob.conv.voice.footFloor":
-    "{min} words minimum. Below that the model copies phrasing.",
+  "ob.conv.voice.footFloor": "At least {min} words",
   "ob.conv.voice.buildingTitle": "Learning your voice",
   "ob.conv.voice.buildingMeta_one": "{words} words, {sources} source",
   "ob.conv.voice.buildingMeta_other": "{words} words, {sources} sources",
-  "ob.conv.voice.resultSub":
-    "Read the sample. If it fits, confirm. If not, add more sources and I rebuild.",
   "ob.conv.voice.resultSubNoSample":
-    "This build returned no sample draft. This is what it learned; add more writing and I will rebuild.",
+    "No draft yet. Add another writing sample.",
   "ob.conv.voice.resultContinue": "That is me",
   "ob.conv.voice.revise": "Not quite me: add more writing",
   "ob.conv.voice.distilling": "Analyzing",
@@ -15368,23 +15331,12 @@ export const en = {
     "This read has no draft to confirm yet. Check again when it finishes, or start a new read.",
   "ob.conv.review.confirmCheckFailed":
     "This read is confirmed, but I could not load the company it created. Retry shortly.",
-  "ob.conv.artifact.empty":
-    "Nothing read yet. Enter a website to fill this panel with sourced findings.",
   "ob.conv.results.continue": "Continue",
-  "ob.conv.recap.back": "Welcome back. This is where setup stands.",
   "ob.conv.recap.company": "Your company profile for {name} is confirmed.",
   "ob.conv.recap.companyUnsaved":
     "Your company details are not saved yet. Complete them in Settings.",
-  "ob.conv.recap.voiceBuilt":
-    "Your voice profile is built. Drafts use your voice.",
   "ob.conv.recap.voiceSkipped":
     "You skipped the voice profile. Drafts use a neutral starter voice.",
-  "ob.conv.recap.corpus":
-    "Your corpus already holds {words} of your own words.",
-  "ob.conv.recap.readTerminal":
-    "I finished reading {host}: {count} sourced findings, shown below.",
-  "ob.conv.recap.readReading":
-    "I am still reading {host}. Pages so far: {pages}.",
   "ob.conv.recap.readFailed":
     "My earlier read of {host} did not finish. Enter a website again, or enter the details manually.",
   "ob.conv.recap.readDeferred":
@@ -15481,8 +15433,7 @@ export const en = {
   "ob.gate.submit": "Read website",
   "ob.gate.altPrompt": "No website?",
   "ob.gate.altAction": "Enter details manually",
-  "ob.gate.invalidUrl":
-    "This is not a valid web address. Enter it as yourcompany.com.",
+  "ob.gate.invalidUrl": "Enter a website such as example.com.",
   // One string for two failures that look identical to the reader: the request
   // to start never landed, or the read started and did not finish. {detail} is
   // the server's own guidance and may be empty, so the sentence has to stand
@@ -15500,11 +15451,7 @@ export const en = {
   // number here is an open count — never "14 of 18", never a bar with a known
   // end, because inventing the total would be inventing data.
   "ob.scan.title": "Reading {host}",
-  "ob.scan.sub":
-    "Every fact keeps the page it came from, so each claim can be checked.",
   "ob.scan.doneTitle": "Read {host}",
-  "ob.scan.doneSub":
-    "{facts} facts and {fields} profile fields, each with its source page. Opening the review.",
   "ob.scan.phaseCrawling": "Fetching pages",
   "ob.scan.phaseExtracting": "Identifying what the company sells",
   "ob.scan.phaseQueued": "Queued",
@@ -15543,18 +15490,12 @@ export const en = {
   // The same bound, said without alarm: a page or byte cap is the size this
   // read was configured for, not something that went wrong.
   "ob.live.coverageCapped": "Limit reached",
-  "ob.live.stoppedPageCap":
-    "The page limit for one read was reached, so some pages were not opened.",
-  "ob.live.stoppedByteCap":
-    "The size limit for one read was reached, so some pages were not opened.",
-  "ob.live.stoppedBudget":
-    "The AI allowance was reached, so some pages were not opened.",
-  "ob.live.stoppedDeadline":
-    "The time limit for one read was reached, so some pages were not opened.",
+  "ob.live.stoppedPageCap": "Some pages skipped. Page limit reached.",
+  "ob.live.stoppedByteCap": "Some pages skipped. Size limit reached.",
+  "ob.live.stoppedBudget": "Some pages skipped. AI allowance used up.",
+  "ob.live.stoppedDeadline": "Some pages skipped. Time limit reached.",
   "ob.live.coverageSkipped": "Skipped",
   "ob.live.coverageFailed": "Could not read",
-  "ob.live.coverageClean":
-    "Every page returned. Nothing was skipped and nothing failed.",
 
   // --- facts: saving one, and the ceiling on how many -------------------
   "ob.facts.rowSave": "Save fact: {fact}",
@@ -15583,7 +15524,7 @@ export const en = {
   "ob.backread.running": "Importing mailbox history",
   "ob.backread.runningNote":
     "The import continues while you work and resumes where it stopped.",
-  "ob.backread.queued": "Queued. Starts shortly.",
+  "ob.backread.queued": "Queued",
   "ob.backread.progress": "{scanned} of about {total} messages",
   "ob.backread.progressNoTotal": "{scanned} messages so far",
   "ob.backread.tallyMessages": "messages read",
@@ -15600,7 +15541,7 @@ export const en = {
   "ob.backread.cancelledPartial":
     "Import stopped. Records already captured stay and wait for review in the Worklist.",
   "ob.backread.cancelFailed":
-    "The import could not be stopped: {detail} It keeps running meanwhile. Retry.",
+    "Import still running. Could not stop it. {detail}",
   "ob.backread.detailUnavailable": "An unexpected error occurred.",
   "ob.backread.cancel": "Stop import",
 
@@ -17214,8 +17155,7 @@ export const en = {
   "settings.tab.capture": "Mail capture",
   "settings.tab.knowledge": "Knowledge",
   "corpusAsk.title": "Ask your documents",
-  "corpusAsk.sub":
-    "Ask in your own words. Answers come only from one document set, questions the set does not cover are refused, and every sentence cites its passage.",
+  "corpusAsk.sub": "Answers use only this collection.",
   "corpusAsk.whichSet": "Document set",
   "corpusAsk.question": "Your question",
   "corpusAsk.submit": "Ask",
@@ -17252,8 +17192,6 @@ export const en = {
   "corpusAsk.notCovered.body":
     "{name} was searched in full and has nothing close enough to answer this. It covers:",
   "knowledge.title": "Document sets",
-  "knowledge.sub":
-    "Document collections this company can query. Answers use only filed documents, and questions they do not cover are refused.",
   "knowledge.withheld": "You do not have access to the list of document sets.",
   "knowledge.empty": "No document sets yet.",
   "knowledge.documentCount_one": "{count} document",
@@ -17286,22 +17224,18 @@ export const en = {
   "knowledge.archiveConfirm.title": "Archive {name}?",
   "knowledge.archiveConfirm.body":
     "The set and its documents are no longer searchable. Nothing is deleted, and Show archived sets brings it back.",
-  "knowledge.archiveShipped":
-    "This set ships with Margince, so it cannot be archived.",
-  "knowledge.uploadShipped":
-    "This set ships with Margince, so only Margince adds documents to it.",
+  "knowledge.archiveShipped": "Built-in collections cannot be archived.",
+  "knowledge.uploadShipped": "You cannot add files to built-in collections.",
   "knowledge.deleteDocument": "Delete",
   "knowledge.deleteConfirm.title": "Delete {name}?",
   "knowledge.deleteConfirm.body":
     "The file, its extracted text and its search index are permanently deleted.",
-  "knowledge.deleteShipped":
-    "This page ships with Margince, so it cannot be deleted.",
+  "knowledge.deleteShipped": "Built-in pages cannot be deleted.",
   "knowledge.ingest.queued": "Queued",
   "knowledge.ingest.running": "Importing…",
   "knowledge.ingest.failed": "Could not be read",
   "knowledge.upload.label": "Add document",
-  "knowledge.upload.hint":
-    "Plain text, Markdown, CSV or JSON. PDF and Word files are not supported and are refused.",
+  "knowledge.upload.hint": "Plain text, Markdown, CSV or JSON only",
   "knowledge.upload.empty": "Drop a text file here, or select one",
   "knowledge.upload.submit_other": "Add {count} documents",
   "knowledge.upload.refusedTitle_one": "1 file was not added",
@@ -17671,8 +17605,6 @@ export const en = {
   "settings.voice.bandSharp": "sharp",
   "settings.voice.version": "version {n}",
   "settings.voice.derivedLabel": "Derived voice",
-  "settings.voice.derivedEmpty":
-    "Not built yet. Add samples and build to see the derived voice.",
   "settings.voice.personalityLabel": "Preferences",
   "settings.voice.personalityPlaceholder":
     "Notes on how you want to sound. Kept as written; the model never overwrites them.",
@@ -17732,22 +17664,15 @@ export const en = {
   "settings.voice.seeSamples": "See all samples",
   "settings.voice.heroLabel": "Your Voice DNA",
   "settings.voice.heroPending": "Margince has not learned your voice",
-  "settings.voice.heroPendingBody":
-    "Add some of your own writing and build it. Every draft then sounds like you.",
   "settings.voice.strength": "Voice strength: {band}",
   "settings.voice.toSharp_one": "{count} word to a sharp voice",
   "settings.voice.toSharp_other": "{count} words to a sharp voice",
   "settings.voice.atSharp":
     "Your voice is sharp. New writing keeps it current.",
   "settings.voice.movesTitle": "Your signature moves",
-  "settings.voice.movesIntro":
-    "Lines Margince found in your own writing, and what each one does.",
-  "settings.voice.draftsTitle": "See it write like you",
-  "settings.voice.draftsIntro":
-    "Sample drafts from the last build. Nothing here is ever sent.",
+  "settings.voice.draftsTitle": "Sample drafts",
+  "settings.voice.draftsIntro": "Samples are not sent.",
   "settings.voice.sharpenTitle": "Make it sharper",
-  "settings.voice.sharpenIntro":
-    "The more of your own writing it reads, the closer it gets.",
   "settings.voice.rulesTitle": "Your rules",
   "settings.voice.rulesIntro":
     "Margince never overwrites these. They steer every draft. Where they disagree with the team rules, the team rules win.",
@@ -17765,12 +17690,10 @@ export const en = {
   "voice.insights.movesLabel": "Your signature phrases",
   "voice.insights.samplesLabel": "Sample drafts in your voice",
   "voice.insights.draftOnly": "Draft only, never sent",
-  "voice.insights.disclosure":
-    "AI-assisted drafts. Every send remains a human decision.",
+  "voice.insights.disclosure": "AI draft. You decide whether to send it.",
   "voice.insights.nextBestLabel": "To improve:",
   "voice.candidate.title": "Voice v{n} ready for review",
-  "voice.candidate.whatItIs":
-    "What the build learned from your samples. It is not used for drafts until you select it.",
+  "voice.candidate.whatItIs": "Select this version to use it for drafts.",
   "voice.candidate.reviewLabel": "What this version says about your writing",
   "voice.candidate.concernsLabel": "Why this version needs review",
   "voice.candidate.applyHint":
@@ -17803,10 +17726,7 @@ export const en = {
   "voice.candidate.reject": "Keep current voice",
   "voice.candidate.discard": "Discard this version",
   "voice.history.label": "Versions and learning",
-  "voice.history.empty": "No versions yet. Build your voice first.",
   "voice.history.deltasLabel": "What changed",
-  "voice.history.deltasEmpty":
-    "Nothing to compare yet. Changes appear from the second build on.",
   "voice.history.deltaRow": "v{from} \u2192 v{to}",
   "voice.history.learning":
     "Learning continuously: drafts served {drafted}, edited before sending {edited}, rejected {rejected}.",
@@ -17894,8 +17814,7 @@ export const en = {
     "Call or meeting transcripts (.vtt, .srt, .json or a text export). Margince asks which speaker is you and keeps only your turns.",
   "settings.voice.worksNot":
     "Leave out text others wrote and AI drafts. They teach a different voice.",
-  "settings.voice.floorNote":
-    "A first build needs at least {min} words. Below that the model copies phrasing.",
+  "settings.voice.floorNote": "At least {min} words",
   "settings.voice.floorLabel": "Progress to first build ({min} words)",
   "settings.voice.floorProgress": "{words} of {min} words for a first build",
   "settings.voice.speakerQuestion":
@@ -17930,23 +17849,18 @@ export const en = {
   "settings.voice.buildsTitle": "Builds",
   "settings.voice.buildRowLabel": "Build from samples",
   "settings.voice.building": "Building…",
-  "settings.voice.buildRunning":
-    "Building voice. This takes about a minute and continues if you leave this page.",
   "settings.voice.rebuild": "Rebuild Voice DNA",
   "settings.voice.buildFirst": "Build Voice DNA",
   "settings.voice.firstBuildHint":
     "Your first build starts on the Your voice tab.",
   "settings.voice.firstBuildGo": "Go to Your voice",
-  "settings.voice.buildNeedsWords":
-    "A first build needs about {n} more words. Below that there is not enough writing to learn from.",
+  "settings.voice.buildNeedsWords": "About {n} more words needed",
   "settings.voice.buildProvisional":
     "Enough to build. About {n} more words give a fuller picture of your writing.",
   "settings.voice.buildStatus.succeeded": "Voice DNA updated",
-  "settings.voice.buildStatus.failed": "Build did not finish. Retry.",
-  "settings.voice.buildStatus.deferred":
-    "Queued. This page updates when the build finishes.",
-  "settings.voice.buildStatus.pending":
-    "Still building. This page updates when the build finishes.",
+  "settings.voice.buildStatus.failed": "Could not create your writing profile.",
+  "settings.voice.buildStatus.deferred": "Queued",
+  "settings.voice.buildStatus.pending": "Creating your writing profile…",
   "roles.title": "Roles",
   "roles.sub":
     "A role decides what its members may do with each kind of record and setting, and whose records they may change. Built-in roles come with Margince; a new role starts as a copy of one.",
@@ -19371,7 +19285,7 @@ export const en = {
   "linkedinImport.importedCount_other": "{count} imported",
   "ob.conv.connect.whereTitle": "Where is your work account?",
   "ob.conv.connect.whereHint":
-    "Select the service your company uses. Mail and calendar come from the same account.",
+    "Email and calendar connect through the same account.",
   "ob.conv.connect.tileGoogleDesc": "Gmail and Google Calendar",
   "ob.conv.connect.tileMicrosoftDesc": "Outlook mail and Outlook Calendar",
   "ob.conv.connect.tileImap": "Other mail provider",
@@ -19431,8 +19345,6 @@ export const en = {
   "ob.conv.connect.postureIntro":
     "Who can read the mail Margince captures from this mailbox. Saved as soon as you choose, before the import, so past mail follows the same rule.",
   "ob.conv.connect.importTitle": "Import past mail",
-  "ob.conv.connect.importIntro":
-    "Builds your contacts and history from mail you already have. Nothing starts until you choose.",
   "ob.conv.connect.connectedCaption":
     "Mail and calendar connected. You can change all of this in Settings under {page}.",
   "ob.conv.connect.connectedCaptionMailOnly":
@@ -19440,8 +19352,6 @@ export const en = {
   "ob.conv.connect.continueNoImport": "Continue without importing",
   "ob.conv.connect.importAndContinue": "Import {period} and continue",
   "ob.conv.connect.alsoTitle": "Also worth doing now",
-  "ob.conv.connect.alsoSub":
-    "Optional. All of these can be changed later in Settings.",
   "ob.conv.connect.linkedinRow": "Your LinkedIn profile",
   "ob.conv.connect.linkedinAdd": "Add profile",
   "ob.conv.connect.linkedinChange": "Change",
@@ -24370,8 +24280,7 @@ export const en = {
   "worklist.batch.unnamedCause": "A process",
 
   "ob.conv.scene.settleEyebrow": "Your decision needed",
-  "ob.conv.review.boardSub":
-    "Every line says where it came from. Nothing is written until you confirm.",
+  "ob.conv.review.boardSub": "Nothing is saved until you confirm.",
   "ob.conv.manual.boardTitle": "Enter details manually",
   "ob.conv.scene.writes": "Writes",
   "ob.core.idle": "Core · idle",

@@ -3229,10 +3229,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản cài đặt này không bật tiện ích mở rộng nào tên “{name}”.",
 
   "search.bestMatch": "Kết quả phù hợp nhất",
-  "search.prompt": "Nhập nội dung cần tìm vào thanh tìm kiếm ở trên.",
   "search.summary": "Kết quả cho “{q}”, kết quả phù hợp nhất ở trên cùng.",
-  "search.emptyHint":
-    "Kiểm tra chính tả, hoặc tìm một phần của tên, công ty hoặc địa chỉ email.",
   "search.empty": "Không có kết quả cho “{q}”.",
   "search.timedOut":
     "Không kịp tìm {kind} cho từ này. Hãy thêm một từ khác để tìm lại.",
@@ -11107,7 +11104,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.skip": "Để sau",
   "firstRun.ai.connectAnyway": "Vẫn kết nối",
   "ob.gate.noModelSub":
-    "Chưa thiết lập nhà cung cấp AI nên Margince chưa đọc được trang web của bạn. Hãy tự nhập thông tin công ty, hoặc thêm khóa ngay.",
+    "Nhập thông tin công ty hoặc kết nối dịch vụ AI để lấy thông tin từ trang web.",
   "ob.gate.addModel": "Thêm khóa AI",
   "aiSetup.title": "Thiết lập AI",
   "aiSetup.intro":
@@ -13113,8 +13110,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Dựa trên {count} trang công khai. Có thể sửa mọi giá trị; giá trị chưa sửa vẫn giữ bằng chứng.",
   "ob.confirmWebsite_other":
     "Dựa trên {count} trang công khai. Có thể sửa mọi giá trị; giá trị chưa sửa vẫn giữ bằng chứng.",
-  "ob.confirmManual":
-    "Những câu trả lời này do bạn cung cấp và được lưu dưới dạng khẳng định của con người.",
   "ob.legalTitle": "Chọn pháp nhân",
   "ob.legalSub":
     "Trang thông tin pháp lý nêu nhiều pháp nhân. Chọn pháp nhân của bạn để điền chi tiết.",
@@ -13128,8 +13123,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // written into a string here can only ever disagree with the real one.
   "ob.s1.kick": "Xác nhận",
   "ob.s1.title": "Xem lại chi tiết công ty",
-  "ob.s1.sub":
-    "Chỉ điền những chi tiết có căn cứ trên trang web. Sửa mọi chi tiết không chính xác.",
   "ob.s1.identityLabel": "Pháp nhân",
   "ob.s1.offerLabel": "Sản phẩm và dịch vụ",
   "ob.s1.customerLabel": "Khách hàng",
@@ -14845,19 +14838,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.s4.scope4Rest": "CRM vẫn hoạt động nhưng ngừng thu thập.",
   "ob.s4.notNow": "Để sau",
 
-  "ob.conv.read.started": "Đang đọc {host}. Tôi sẽ báo lại những gì tìm thấy.",
+  "ob.conv.read.started": "Đang lấy thông tin từ {host}…",
   "ob.conv.read.pages": "Số trang đã đọc đến giờ: {pages}.",
   "ob.conv.read.learnedField": "Đã biết {field}: {value}",
-  "ob.conv.read.extracting":
-    "Đã quét xong. Đang trích xuất thông tin về hoạt động kinh doanh từ trang web.",
   "ob.conv.read.warning": "Lưu ý: {warning}",
   "ob.conv.read.failed":
     "Tôi không thể đọc trang web đó. Thử URL khác, hoặc tự nhập thông tin.",
-  "ob.conv.read.deferred": "Đang tạm dừng đọc. Tôi sẽ tự động đọc tiếp.",
+  "ob.conv.read.deferred": "Đã tạm dừng. Hệ thống sẽ tự chạy tiếp.",
   "ob.conv.read.pollFailed":
     "Mất kết nối trong lúc đọc. Các thông tin đã tìm thấy vẫn được giữ lại.",
-  "ob.conv.company.confirmed":
-    "Đã xác nhận hồ sơ công ty. Mỗi giá trị đã lưu đều ghi lại nguồn.",
   "ob.conv.manual.chosen": "Tôi sẽ tự nhập.",
   "ob.conv.voice.skipped": "Tạm bỏ qua",
   "ob.conv.voice.uploadAdded": "Đã thêm {name}.",
@@ -14869,8 +14858,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.voice.speakerContinue": "Dùng người nói này",
   "ob.conv.voice.continueFailedStatus":
     "Nội dung đã thêm vẫn được giữ. Thử lại ngay, hoặc tiếp tục và hoàn tất phần này sau.",
-  "ob.conv.voice.continueDeferredStatus":
-    "Không cần làm gì. Có thể tiếp tục; hồ sơ giọng văn sẽ tự dựng xong.",
   "ob.conv.voice.composer": "Dán văn bản bạn đã viết vào đây",
   "ob.conv.voice.dropHint":
     "Cũng có thể thả tệp vào bất cứ đâu trong cuộc trò chuyện này: .txt, .md, .pdf, .docx hoặc bản chép lời .vtt, .srt hay .json. Mỗi tệp khi gửi phải dưới {limit} một chút. Văn bản có nhiều dấu ngoặc kép hoặc ngắt dòng sẽ chạm giới hạn này sớm hơn.",
@@ -14878,12 +14865,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tôi không thể đọc {name}. Định dạng hỗ trợ: .txt, .md, .pdf, .docx, .vtt, .srt, .json.",
   "ob.conv.voice.fileUnreadable":
     "Tôi không thể mở {name}. Nếu tệp có mật khẩu hoặc bị hỏng, hãy dán văn bản trong tệp thay vì tải tệp lên.",
-  "ob.conv.voice.fileEmpty":
-    "Không có từ nào trong {name}, nên không tính được gì.",
-  "ob.conv.voice.reactionTranscript":
-    "Số từ giữ lại: {kept} trên {total}. Chỉ lượt nói của bạn được tính; lời nói giúp cải thiện giọng văn nhiều nhất.",
-  "ob.conv.voice.reactionDocument":
-    "Số từ đã tính: {words}. Mọi từ trong tệp này đều là của bạn.",
+  "ob.conv.voice.fileEmpty": "Không tìm thấy văn bản trong {name}.",
   "ob.conv.voice.refusalUnattributed":
     "{name} có vẻ là một cuộc hội thoại, nhưng tôi không thể xác định lời nào là của bạn, nên không tính từ nào.",
   "ob.conv.voice.refusalSpeaker":
@@ -14903,17 +14885,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.voice.buildPollFailed":
     "Mất kết nối trong lúc dựng. Các văn bản vẫn được giữ; thử dựng lại.",
   "ob.conv.voice.statusBuilding": "Đang dựng hồ sơ giọng văn…",
-  "ob.conv.voice.resultTitle": "Đây là hồ sơ giọng văn của bạn.",
+  "ob.conv.voice.resultTitle": "Hồ sơ văn phong của bạn",
   "ob.conv.voice.resultLoading": "Đang tải kết quả dựng…",
   "ob.conv.voice.resultEmpty":
-    "Đã dựng xong nhưng chưa có gì để hiển thị. Xem lại trong Cài đặt.",
-  "ob.conv.voice.candidateNote":
-    "Phiên bản này cần bạn xem lại trước khi áp dụng. Duyệt trong Cài đặt.",
+    "Không có bản xem trước. Hãy kiểm tra hồ sơ văn phong trong Cài đặt.",
+  "ob.conv.voice.candidateNote": "Cần duyệt trong phần Cài đặt trước khi dùng.",
   "ob.conv.voice.artifactTitle": "Kho văn mẫu",
-  "ob.conv.voice.artifactBody":
-    "Chỉ lời của chính bạn được tính. Mọi con số đều lấy từ máy chủ sau khi lọc theo người nói.",
-  "ob.conv.voice.artifactEmpty":
-    "Chưa thu thập được gì. Đính kèm một bản chép lời hoặc văn bản bạn đã viết.",
   "ob.conv.voice.meterWords": "Số từ của bạn: {words} trên {target}",
   "ob.conv.voice.meterBand": "Chất lượng: {band}",
   "ob.conv.voice.manifestKept_one": "Đã giữ {kept} trên {total} từ",
@@ -14925,20 +14902,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.voice.waitForSamples": "Hãy đợi văn mẫu được thêm xong.",
   "ob.conv.voice.registerMix": "Văn phong: {mix}",
   "ob.conv.voice.stageTitle": "Tiến độ dựng",
-  "ob.conv.corpus.words":
-    "Số từ của chính bạn hiện có trong kho văn mẫu: {words}.",
-  "ob.conv.corpus.band": "Chất lượng kho văn mẫu đã chuyển sang mức {band}.",
   "ob.conv.build.snapshot": "Đang cố định kho văn mẫu.",
   "ob.conv.build.extract": "Đang trích xuất lối viết đặc trưng.",
-  "ob.conv.build.evaluate":
-    "Đang thử bản nháp trên các văn mẫu dành riêng để kiểm tra.",
   "ob.conv.build.activate": "Đang kích hoạt hồ sơ giọng văn.",
   "ob.conv.build.succeeded": "Hồ sơ giọng văn đã sẵn sàng.",
-  "ob.conv.build.deferred":
-    "Đang chờ có hạn mức AI để dựng. Việc dựng sẽ tự động bắt đầu.",
+  "ob.conv.build.deferred": "Hệ thống sẽ tự tiếp tục khi có hạn mức AI mới.",
   "ob.conv.build.failed":
-    "Lần dựng chưa hoàn tất. Các văn bản vẫn được giữ; có thể thử lại bất cứ lúc nào.",
-  "ob.conv.done": "Đã hoàn tất thiết lập. CRM đã sẵn sàng.",
+    "Chưa tạo được hồ sơ văn phong. Các bài viết mẫu vẫn được lưu.",
+  "ob.conv.done": "Đã thiết lập xong",
   "ob.conv.clarify.question": "{question}",
   "ob.conv.clarify.optionDetail": "{detail}",
   "ob.conv.clarify.dismiss": "Bỏ qua. Tôi sẽ tự điền.",
@@ -14946,14 +14917,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.review.skipped": "Đã bỏ qua: {fields}. Có thể sửa bất cứ lúc nào.",
   "ob.conv.clarify.applyFailed":
     "Tôi không thể ghi nhận lựa chọn đó: {detail} Chọn lại.",
-  "ob.conv.clarify.applyMissing":
-    "Máy chủ chưa xác nhận lựa chọn đó. Chọn lại.",
-  "ob.conv.loadFailed": "Tôi không thể kiểm tra thiết lập. Thử lại.",
+  "ob.conv.clarify.applyMissing": "Chưa lưu được lựa chọn. Hãy chọn lại.",
+  "ob.conv.loadFailed": "Không kiểm tra được phần thiết lập.",
   "ob.conv.retry": "Thử lại",
-  "ob.conv.connect.persistFailed":
-    "Tôi không thể lưu trạng thái hoàn tất thiết lập. Thử lại.",
-  "ob.conv.review.title":
-    "Đây là toàn bộ thông tin đã tìm thấy. Sửa lại những chỗ chưa đúng.",
+  "ob.conv.connect.persistFailed": "Chưa hoàn tất được phần thiết lập.",
+  "ob.conv.review.title": "Kiểm tra thông tin công ty",
   "ob.conv.review.showLess": "Thu gọn",
   "ob.conv.review.continue": "Tiếp tục",
   "ob.conv.review.progressLabel": "Trường bắt buộc đã điền",
@@ -14962,8 +14930,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.review.requiredRemaining_other":
     "Cần điền thêm {count} trường để tiếp tục",
   "ob.conv.review.requiredDone": "Đã đủ thông tin cần thiết. Có thể tiếp tục.",
-  "ob.conv.review.confirmQuestionOpen":
-    "Vẫn còn một mục chưa quyết định. Trả lời để tiếp tục.",
+  "ob.conv.review.confirmQuestionOpen": "Còn câu hỏi cần trả lời.",
   "ob.conv.triage.stateRequired": "bắt buộc, vẫn trống",
   "ob.conv.triage.stateEmpty": "trống",
   "ob.conv.triage.stateTyped": "do bạn nhập",
@@ -14971,13 +14938,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.triage.stateStoredBadge": "Từ hồ sơ của bạn",
   "ob.conv.triage.stateQuoted": "đọc từ trang thông tin pháp lý",
   "ob.conv.triage.stateQuotedBadge": "Đọc từ trang thông tin pháp lý",
-  "ob.conv.triage.emptyHint": "Chưa có gì ở đây. Nhập thủ công.",
   "ob.conv.triage.legalNotPublished":
     "Không nêu trên trang thông tin pháp lý hay trang thông tin doanh nghiệp. Nhập thủ công.",
   "ob.conv.triage.legalNotChecked":
     "Tôi không tìm thấy trang thông tin pháp lý hay trang thông tin doanh nghiệp trên trang web. Nhập thủ công.",
-  "ob.conv.triage.legalUnpicked":
-    "Trang thông tin doanh nghiệp nêu nhiều hơn một công ty. Chọn đúng công ty của bạn, tôi sẽ điền phần này.",
+  "ob.conv.triage.legalUnpicked": "Đâu là công ty của bạn?",
   "ob.conv.triage.omittedLabel": "Bỏ trống, không đoán",
   "ob.conv.triage.omittedField": "{field}: {reason}",
   "ob.conv.triage.mapLabel": "Đi tới mục",
@@ -15008,14 +14973,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.connect.dialogDone": "Xong",
   "ob.conv.connect.savedCta": "Đã lưu",
   "ob.conv.connect.dialogHeadlineImap": "Kết nối máy chủ thư",
-  "ob.conv.connect.unsupportedCard": "Bản cài đặt này không hỗ trợ {name}.",
+  "ob.conv.connect.unsupportedCard": "{name} không khả dụng.",
   "ob.conv.connect.linkedinSaved": "Đã lưu hồ sơ",
   "ob.conv.connect.linkedinSkippedNote": "Đã bỏ qua: bổ sung sau trong Cài đặt",
   "ob.conv.connect.rosterFailedTitle": "Không thể kiểm tra hộp thư",
   "ob.conv.connect.rosterFailedBody":
     "Không thể tải trạng thái kết nối. Thử lại trước khi chọn nhà cung cấp.",
   "ob.conv.voice.sceneTitle": "Huấn luyện giọng văn",
-  "ob.conv.voice.sceneSub": "Margince soạn mọi email bằng chính lời của bạn.",
   "ob.conv.voice.heroBody":
     "Margince chỉ học giọng điệu, nhịp văn và cách diễn đạt từ chính văn bản bạn viết.",
   "ob.conv.voice.whyToggle": "Vì sao cần thêm văn mẫu",
@@ -15044,15 +15008,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{words} từ: đủ để dựng. Thêm từ sẽ giúp kết quả tốt hơn.",
   "ob.conv.voice.footReady":
     "Huấn luyện mất khoảng một phút. Bản mẫu sẽ hiển thị trước khi lưu bất cứ nội dung nào.",
-  "ob.conv.voice.footFloor":
-    "Tối thiểu {min} từ. Dưới mức đó, mô hình sẽ chép lại cách diễn đạt.",
+  "ob.conv.voice.footFloor": "Tối thiểu {min} từ",
   "ob.conv.voice.buildingTitle": "Đang học giọng văn",
   "ob.conv.voice.buildingMeta_one": "{words} từ, {sources} nguồn",
   "ob.conv.voice.buildingMeta_other": "{words} từ, {sources} nguồn",
-  "ob.conv.voice.resultSub":
-    "Đọc bản mẫu. Nếu phù hợp, hãy xác nhận. Nếu chưa, thêm nguồn để tôi dựng lại.",
   "ob.conv.voice.resultSubNoSample":
-    "Lần dựng này không trả về bản nháp mẫu. Đây là những gì hệ thống đã học được. Bổ sung thêm văn bản để tôi dựng lại.",
+    "Chưa có bản nháp. Hãy thêm một bài viết mẫu.",
   "ob.conv.voice.resultContinue": "Đúng giọng của tôi",
   "ob.conv.voice.revise": "Chưa giống tôi: thêm văn bản",
   "ob.conv.voice.distilling": "Đang phân tích",
@@ -15089,22 +15050,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Lần đọc này chưa có bản nháp để xác nhận. Kiểm tra lại khi đọc xong, hoặc bắt đầu một lần đọc mới.",
   "ob.conv.review.confirmCheckFailed":
     "Lần đọc này đã được xác nhận, nhưng tôi không thể tải công ty được tạo từ lần đọc này. Thử lại sau ít phút.",
-  "ob.conv.artifact.empty":
-    "Chưa đọc gì. Nhập địa chỉ trang web để hiển thị tại đây các thông tin tìm được kèm nguồn.",
   "ob.conv.results.continue": "Tiếp tục",
-  "ob.conv.recap.back": "Chào mừng trở lại. Đây là tiến độ thiết lập.",
   "ob.conv.recap.company": "Đã xác nhận hồ sơ công ty {name}.",
   "ob.conv.recap.companyUnsaved":
     "Chưa lưu chi tiết công ty. Hoàn tất trong Cài đặt.",
-  "ob.conv.recap.voiceBuilt":
-    "Hồ sơ giọng văn đã dựng xong. Bản nháp dùng giọng văn này.",
   "ob.conv.recap.voiceSkipped":
     "Đã bỏ qua hồ sơ giọng văn. Bản nháp dùng giọng văn khởi đầu trung tính.",
-  "ob.conv.recap.corpus": "Kho văn mẫu đã có {words} từ của chính bạn.",
-  "ob.conv.recap.readTerminal":
-    "Tôi đã đọc xong {host}: {count} phát hiện có nguồn, hiển thị bên dưới.",
-  "ob.conv.recap.readReading":
-    "Tôi vẫn đang đọc {host}. Số trang đến giờ: {pages}.",
   "ob.conv.recap.readFailed":
     "Lần đọc {host} trước đó chưa hoàn tất. Nhập lại một trang web, hoặc tự nhập thông tin.",
   "ob.conv.recap.readDeferred":
@@ -15192,8 +15143,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.gate.submit": "Đọc trang web",
   "ob.gate.altPrompt": "Không có trang web?",
   "ob.gate.altAction": "Tự nhập thông tin",
-  "ob.gate.invalidUrl":
-    "Địa chỉ web không hợp lệ. Nhập theo dạng congtycuaban.com.",
+  "ob.gate.invalidUrl": "Nhập địa chỉ trang web, ví dụ example.com.",
   // One string for two failures that look identical to the reader: the request
   // to start never landed, or the read started and did not finish. {detail} is
   // the server's own guidance and may be empty, so the sentence has to stand
@@ -15211,11 +15161,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // number here is an open count — never "14 of 18", never a bar with a known
   // end, because inventing the total would be inventing data.
   "ob.scan.title": "Đang đọc {host}",
-  "ob.scan.sub":
-    "Mỗi dữ kiện đều giữ trang nguồn, nên có thể kiểm tra từng thông tin.",
   "ob.scan.doneTitle": "Đã đọc {host}",
-  "ob.scan.doneSub":
-    "{facts} dữ kiện và {fields} trường hồ sơ, mỗi mục kèm trang nguồn. Đang mở phần xem lại.",
   "ob.scan.phaseCrawling": "Đang tải trang",
   "ob.scan.phaseExtracting": "Đang xác định công ty bán gì",
   "ob.scan.phaseQueued": "Đang chờ xử lý",
@@ -15251,16 +15197,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.live.coverageStopped": "Đã dừng sớm",
   "ob.live.coverageCapped": "Đã chạm giới hạn",
   "ob.live.stoppedPageCap":
-    "Đã chạm giới hạn số trang của một lần đọc, nên một số trang chưa được mở.",
+    "Một số trang chưa được đọc vì đã đạt giới hạn số trang.",
   "ob.live.stoppedByteCap":
-    "Đã chạm giới hạn dung lượng của một lần đọc, nên một số trang chưa được mở.",
-  "ob.live.stoppedBudget": "Đã chạm hạn mức AI, nên một số trang chưa được mở.",
+    "Chưa đọc hết trang web vì vượt giới hạn dung lượng.",
+  "ob.live.stoppedBudget": "Chưa đọc hết trang web vì đã hết hạn mức AI.",
   "ob.live.stoppedDeadline":
-    "Đã chạm giới hạn thời gian của một lần đọc, nên một số trang chưa được mở.",
+    "Đã hết thời gian trước khi đọc xong toàn bộ trang web.",
   "ob.live.coverageSkipped": "Đã bỏ qua",
   "ob.live.coverageFailed": "Không thể đọc",
-  "ob.live.coverageClean":
-    "Đã tải đủ mọi trang. Không trang nào bị bỏ qua hay bị lỗi.",
 
   // --- facts: saving one, and the ceiling on how many -------------------
   "ob.facts.rowSave": "Lưu dữ kiện: {fact}",
@@ -15291,7 +15235,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.backread.running": "Đang nhập lịch sử hộp thư",
   "ob.backread.runningNote":
     "Đợt nhập vẫn chạy trong lúc bạn làm việc và tiếp tục từ chỗ đã dừng.",
-  "ob.backread.queued": "Đang chờ xử lý. Sắp bắt đầu.",
+  "ob.backread.queued": "Đang chờ xử lý",
   "ob.backread.progress": "{scanned} trên khoảng {total} thư",
   "ob.backread.progressNoTotal": "{scanned} thư cho đến nay",
   "ob.backread.tallyMessages": "thư đã đọc",
@@ -15308,7 +15252,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.backread.cancelledPartial":
     "Đã dừng nhập. Các hồ sơ đã thu thập vẫn được giữ và chờ xem lại trong Danh sách công việc.",
   "ob.backread.cancelFailed":
-    "Không thể dừng việc nhập: {detail} Việc nhập vẫn đang chạy. Thử lại.",
+    "Không dừng được quá trình nhập. Dữ liệu vẫn đang được nhập. {detail}",
   "ob.backread.detailUnavailable": "Đã xảy ra lỗi ngoài dự kiến.",
   "ob.backread.cancel": "Dừng nhập",
 
@@ -16890,8 +16834,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.tab.capture": "Đồng bộ email",
   "settings.tab.knowledge": "Tài liệu",
   "corpusAsk.title": "Hỏi đáp từ tài liệu",
-  "corpusAsk.sub":
-    "Đặt câu hỏi theo cách diễn đạt của bạn. Câu trả lời chỉ lấy từ một bộ tài liệu, câu hỏi nằm ngoài bộ tài liệu sẽ bị từ chối, và mỗi câu đều trích dẫn đoạn nguồn.",
+  "corpusAsk.sub": "Câu trả lời chỉ dựa trên bộ tài liệu này.",
   "corpusAsk.whichSet": "Bộ tài liệu",
   "corpusAsk.question": "Câu hỏi",
   "corpusAsk.submit": "Hỏi",
@@ -16927,8 +16870,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "corpusAsk.notCovered.body":
     "Đã tìm toàn bộ {name} và không có nội dung nào đủ gần để trả lời câu này. Bộ tài liệu này bao gồm:",
   "knowledge.title": "Bộ tài liệu",
-  "knowledge.sub":
-    "Các bộ tài liệu mà công ty có thể tra cứu. Hệ thống chỉ trả lời dựa trên tài liệu đã lưu và từ chối các câu hỏi ngoài phạm vi.",
   "knowledge.withheld": "Bạn không có quyền xem danh sách bộ tài liệu.",
   "knowledge.empty": "Chưa có bộ tài liệu nào.",
   "knowledge.documentCount_one": "{count} tài liệu",
@@ -16962,20 +16903,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "knowledge.archiveConfirm.body":
     "Bộ tài liệu và các tài liệu trong đó sẽ không còn tìm kiếm được. Không có gì bị xóa, và mục Hiện bộ đã chuyển vào kho lưu trữ sẽ đưa bộ này trở lại.",
   "knowledge.archiveShipped":
-    "Bộ tài liệu này đi kèm Margince nên không thể chuyển vào kho lưu trữ.",
-  "knowledge.uploadShipped":
-    "Bộ tài liệu này đi kèm Margince nên chỉ Margince thêm được tài liệu vào.",
+    "Không thể chuyển bộ tài liệu có sẵn vào kho lưu trữ.",
+  "knowledge.uploadShipped": "Không thể thêm tệp vào bộ tài liệu có sẵn.",
   "knowledge.deleteDocument": "Xóa",
   "knowledge.deleteConfirm.title": "Xóa {name}?",
   "knowledge.deleteConfirm.body":
     "Tệp, văn bản trích xuất và chỉ mục tìm kiếm của tệp sẽ bị xóa vĩnh viễn.",
-  "knowledge.deleteShipped": "Trang này đi kèm Margince nên không thể xóa.",
+  "knowledge.deleteShipped": "Không thể xóa trang có sẵn.",
   "knowledge.ingest.queued": "Đang chờ xử lý",
   "knowledge.ingest.running": "Đang nhập…",
   "knowledge.ingest.failed": "Không thể đọc",
   "knowledge.upload.label": "Thêm tài liệu",
-  "knowledge.upload.hint":
-    "Văn bản thuần, Markdown, CSV hoặc JSON. Không hỗ trợ tệp PDF và Word; các tệp này sẽ bị từ chối.",
+  "knowledge.upload.hint": "Chỉ nhận văn bản thuần, Markdown, CSV hoặc JSON",
   "knowledge.upload.empty": "Thả tệp văn bản vào đây, hoặc chọn một tệp",
   "knowledge.upload.submit_other": "Thêm {count} tài liệu",
   "knowledge.upload.refusedTitle_one": "Không thể thêm 1 tệp",
@@ -17356,8 +17295,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.bandSharp": "sắc nét",
   "settings.voice.version": "phiên bản {n}",
   "settings.voice.derivedLabel": "Giọng văn rút ra",
-  "settings.voice.derivedEmpty":
-    "Chưa dựng. Thêm văn mẫu rồi dựng để xem giọng văn rút ra.",
   "settings.voice.personalityLabel": "Tùy chọn",
   "settings.voice.personalityPlaceholder":
     "Ghi chú về giọng văn bạn muốn. Giữ nguyên như đã viết; mô hình không bao giờ ghi đè ghi chú này.",
@@ -17416,22 +17353,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.seeSamples": "Xem mọi văn mẫu",
   "settings.voice.heroLabel": "Voice DNA của bạn",
   "settings.voice.heroPending": "Margince chưa học giọng văn của bạn",
-  "settings.voice.heroPendingBody":
-    "Thêm bài viết của chính bạn rồi dựng hồ sơ. Sau đó mọi bản nháp đều giống văn bạn.",
   "settings.voice.strength": "Độ mạnh: {band}",
   "settings.voice.toSharp_one": "Còn {count} từ nữa để giọng văn sắc nét",
   "settings.voice.toSharp_other": "Còn {count} từ nữa để giọng văn sắc nét",
   "settings.voice.atSharp":
     "Giọng văn đã sắc nét. Bài viết mới giữ nó luôn cập nhật.",
   "settings.voice.movesTitle": "Nét đặc trưng của bạn",
-  "settings.voice.movesIntro":
-    "Những câu Margince tìm thấy trong bài viết của bạn, và tác dụng của từng câu.",
-  "settings.voice.draftsTitle": "Xem nó viết giống bạn",
-  "settings.voice.draftsIntro":
-    "Bản nháp mẫu từ bản dựng gần nhất. Không có gì ở đây được gửi đi.",
+  "settings.voice.draftsTitle": "Bản nháp mẫu",
+  "settings.voice.draftsIntro": "Thư mẫu sẽ không được gửi.",
   "settings.voice.sharpenTitle": "Làm sắc nét hơn",
-  "settings.voice.sharpenIntro":
-    "Càng đọc nhiều bài viết của bạn, nó càng giống bạn.",
   "settings.voice.rulesTitle": "Quy tắc của bạn",
   "settings.voice.rulesIntro":
     "Margince không bao giờ ghi đè. Chúng định hướng mọi bản nháp. Khi chúng mâu thuẫn với quy tắc của nhóm, quy tắc của nhóm được ưu tiên.",
@@ -17450,11 +17380,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "voice.insights.samplesLabel": "Bản nháp mẫu theo giọng văn",
   "voice.insights.draftOnly": "Chỉ là bản nháp, không gửi đi",
   "voice.insights.disclosure":
-    "Bản nháp có AI hỗ trợ. Mỗi lần gửi vẫn do con người quyết định.",
+    "AI chỉ soạn nháp. Bạn quyết định có gửi hay không.",
   "voice.insights.nextBestLabel": "Để cải thiện:",
   "voice.candidate.title": "Giọng văn v{n} sẵn sàng để xem lại",
-  "voice.candidate.whatItIs":
-    "Những gì bản dựng học được từ văn mẫu. Phiên bản này chỉ được dùng để soạn nháp sau khi bạn chọn.",
+  "voice.candidate.whatItIs": "Chọn phiên bản này để áp dụng cho bản nháp mới.",
   "voice.candidate.reviewLabel": "Nhận định của phiên bản này về cách viết",
   "voice.candidate.concernsLabel": "Vì sao phiên bản này cần xem lại",
   "voice.candidate.applyHint":
@@ -17487,10 +17416,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "voice.candidate.reject": "Giữ giọng văn hiện tại",
   "voice.candidate.discard": "Bỏ phiên bản này",
   "voice.history.label": "Phiên bản và học hỏi",
-  "voice.history.empty": "Chưa có phiên bản nào. Dựng giọng văn trước.",
   "voice.history.deltasLabel": "Những gì đã thay đổi",
-  "voice.history.deltasEmpty":
-    "Chưa có gì để so sánh. Thay đổi sẽ xuất hiện từ bản dựng thứ hai.",
   "voice.history.deltaRow": "v{from} → v{to}",
   "voice.history.learning":
     "Học liên tục: bản nháp đã cung cấp {drafted}, sửa trước khi gửi {edited}, bị từ chối {rejected}.",
@@ -17577,8 +17503,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản chép lời cuộc gọi hoặc cuộc họp (.vtt, .srt, .json hoặc bản xuất văn bản). Margince hỏi bạn là người nói nào và chỉ giữ lượt nói của bạn.",
   "settings.voice.worksNot":
     "Không dùng văn bản do người khác viết hoặc bản nháp do AI tạo, vì chúng sẽ làm lệch phong cách viết của bạn.",
-  "settings.voice.floorNote":
-    "Cần tối thiểu {min} từ cho lần tạo đầu tiên. Dưới mức đó, hệ thống sẽ sao chép cách diễn đạt thay vì học giọng văn của bạn.",
+  "settings.voice.floorNote": "Tối thiểu {min} từ",
   "settings.voice.floorLabel": "Tiến độ tới lần dựng đầu tiên ({min} từ)",
   "settings.voice.floorProgress": "{words} trên {min} từ cho lần dựng đầu tiên",
   "settings.voice.speakerQuestion":
@@ -17613,23 +17538,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.buildsTitle": "Bản dựng",
   "settings.voice.buildRowLabel": "Dựng từ văn mẫu",
   "settings.voice.building": "Đang dựng…",
-  "settings.voice.buildRunning":
-    "Đang dựng giọng văn. Mất khoảng một phút và vẫn tiếp tục nếu bạn rời trang này.",
   "settings.voice.rebuild": "Dựng lại Voice DNA",
   "settings.voice.buildFirst": "Dựng Voice DNA",
   "settings.voice.firstBuildHint":
     "Bản dựng đầu tiên bắt đầu ở thẻ Giọng văn của bạn.",
   "settings.voice.firstBuildGo": "Mở Giọng văn của bạn",
-  "settings.voice.buildNeedsWords":
-    "Lần dựng đầu tiên cần thêm khoảng {n} từ. Dưới mức đó, chưa đủ văn bản để học.",
+  "settings.voice.buildNeedsWords": "Cần thêm khoảng {n} từ",
   "settings.voice.buildProvisional":
     "Đã đủ để dựng. Thêm khoảng {n} từ nữa sẽ cho hình dung đầy đủ hơn về cách bạn viết.",
   "settings.voice.buildStatus.succeeded": "Đã cập nhật Voice DNA",
-  "settings.voice.buildStatus.failed": "Không thể hoàn tất bản dựng. Thử lại.",
-  "settings.voice.buildStatus.deferred":
-    "Đang chờ xử lý. Trang này sẽ cập nhật khi dựng xong.",
-  "settings.voice.buildStatus.pending":
-    "Vẫn đang dựng. Trang này sẽ cập nhật khi dựng xong.",
+  "settings.voice.buildStatus.failed": "Chưa tạo được hồ sơ văn phong.",
+  "settings.voice.buildStatus.deferred": "Đang chờ xử lý",
+  "settings.voice.buildStatus.pending": "Đang tạo hồ sơ văn phong…",
   "roles.title": "Vai trò",
   "roles.sub":
     "Vai trò quyết định thành viên được làm gì với từng loại hồ sơ và cài đặt, và được thay đổi hồ sơ của ai. Các vai trò có sẵn đi kèm Margince; vai trò mới bắt đầu là bản sao của một vai trò.",
@@ -19069,7 +18989,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "linkedinImport.importedCount_other": "Đã nhập {count}",
   "ob.conv.connect.whereTitle": "Tài khoản công việc của bạn ở đâu?",
   "ob.conv.connect.whereHint":
-    "Chọn dịch vụ công ty bạn đang dùng. Thư và lịch đến từ cùng một tài khoản.",
+    "Email và lịch được kết nối qua cùng một tài khoản.",
   "ob.conv.connect.tileGoogleDesc": "Gmail và Lịch Google",
   "ob.conv.connect.tileMicrosoftDesc": "Thư Outlook và Lịch Outlook",
   "ob.conv.connect.tileImap": "Nhà cung cấp thư khác",
@@ -19128,8 +19048,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.connect.postureIntro":
     "Ai có thể đọc thư mà Margince thu thập từ hộp thư này. Được lưu ngay khi bạn chọn, trước khi nhập, để thư cũ theo cùng quy tắc.",
   "ob.conv.connect.importTitle": "Nhập thư cũ",
-  "ob.conv.connect.importIntro":
-    "Tạo danh bạ và lịch sử từ thư bạn đã có. Không có gì bắt đầu cho đến khi bạn chọn.",
   "ob.conv.connect.connectedCaption":
     "Đã kết nối thư và lịch. Bạn có thể thay đổi tất cả trong Cài đặt, mục {page}.",
   "ob.conv.connect.connectedCaptionMailOnly":
@@ -19137,8 +19055,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.connect.continueNoImport": "Tiếp tục mà không nhập",
   "ob.conv.connect.importAndContinue": "Nhập {period} và tiếp tục",
   "ob.conv.connect.alsoTitle": "Cũng nên làm ngay",
-  "ob.conv.connect.alsoSub":
-    "Không bắt buộc. Tất cả có thể đổi sau trong Cài đặt.",
   "ob.conv.connect.linkedinRow": "Hồ sơ LinkedIn của bạn",
   "ob.conv.connect.linkedinAdd": "Thêm hồ sơ",
   "ob.conv.connect.linkedinChange": "Thay đổi",
@@ -24121,8 +24037,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.batch.unnamedCause": "Một tiến trình",
 
   "ob.conv.scene.settleEyebrow": "Cần bạn quyết định",
-  "ob.conv.review.boardSub":
-    "Mỗi dòng đều nêu nguồn. Chưa ghi gì cho đến khi bạn xác nhận.",
+  "ob.conv.review.boardSub": "Chỉ lưu sau khi xác nhận.",
   "ob.conv.manual.boardTitle": "Tự nhập thông tin",
   "ob.conv.scene.writes": "Ghi vào",
   "ob.core.idle": "Core · đang nghỉ",

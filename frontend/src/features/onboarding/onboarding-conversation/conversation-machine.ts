@@ -63,10 +63,11 @@ const readTerminalKeys: Record<"failed" | "deferred", MessageKey> = {
   deferred: "ob.conv.read.deferred",
 };
 
-const buildStageKeys: Record<BuildStage, MessageKey> = {
+// The evaluation stage has no bubble: the stage checklist beside it already
+// shows it, and the next stage's line follows within the same poll.
+const buildStageKeys: Partial<Record<BuildStage, MessageKey>> = {
   snapshot: "ob.conv.build.snapshot",
   extract: "ob.conv.build.extract",
-  evaluate: "ob.conv.build.evaluate",
   activate: "ob.conv.build.activate",
 };
 
@@ -288,14 +289,7 @@ function applyEvent(
         { kind: "user", id: "manual:chosen", i18nKey: "ob.conv.manual.chosen" },
       ]);
     case "COMPANY_CONFIRMED":
-      return withEntries(state, { act: "basis", phase: "bs.ask" }, [
-        {
-          kind: "outcome",
-          id: "company:confirmed",
-          i18nKey: "ob.conv.company.confirmed",
-          tone: "success",
-        },
-      ]);
+      return withEntries(state, { act: "basis", phase: "bs.ask" });
     // Restore out of co.confirmed: the routing the live confirmation takes,
     // to the point the wizard state recorded, without its outcome entry.
     case "RESUME":
@@ -377,9 +371,10 @@ function applyEvent(
         lastBuildStatus: null,
         lastBuildDetail: null,
       });
-    case "BUILD_STAGE":
+    case "BUILD_STAGE": {
       // A stage from vo.result means a deferred build resumed on its own:
       // re-enter vo.building and clear the deferred status.
+      const stageKey = buildStageKeys[event.stage];
       return withEntries(
         state,
         {
@@ -388,14 +383,17 @@ function applyEvent(
           lastBuildStatus: null,
           lastBuildDetail: null,
         },
-        [
-          {
-            kind: "narration",
-            id: `stage:${event.stage}`,
-            i18nKey: buildStageKeys[event.stage],
-          },
-        ],
+        stageKey === undefined
+          ? []
+          : [
+              {
+                kind: "narration",
+                id: `stage:${event.stage}`,
+                i18nKey: stageKey,
+              },
+            ],
       );
+    }
     case "BUILD_TERMINAL":
       return withEntries(
         state,

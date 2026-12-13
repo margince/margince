@@ -145,7 +145,6 @@ function ImportThenWayOn({
         titleAction={<Badge>{t("ob.deck.optional")}</Badge>}
       >
         <PanelBody>
-          <p className="t-sub">{t("ob.conv.connect.importIntro")}</p>
           <BackreadPanel choice={choice} />
         </PanelBody>
       </Panel>

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
 import {
   DEFAULT_PACE_MS,
-  diffCorpus,
   diffSiteRead,
   diffVoiceBuild,
   type NarrationEvent,
@@ -15,7 +14,6 @@ import {
 
 type CompanySiteRead = components["schemas"]["CompanySiteRead"];
 type ColdStartField = components["schemas"]["ColdStartField"];
-type VoiceCorpusSummary = components["schemas"]["VoiceCorpusSummary"];
 
 // The diffs are the honesty layer: every narration event must trace back to
 // a server snapshot delta, and terminal copy belongs to the reducer alone —
@@ -58,7 +56,7 @@ function read(overrides: Partial<CompanySiteRead>): CompanySiteRead {
 }
 
 describe("diffSiteRead", () => {
-  it("narrates page growth, new fields, and the crawl-to-extract handover", () => {
+  it("narrates page growth and new fields, and says nothing for the crawl-to-extract handover", () => {
     const prev = read({
       pages_read: 2,
       phase: "crawling",
@@ -81,11 +79,6 @@ describe("diffSiteRead", () => {
         id: `${READ_ID}:pages`,
         i18nKey: "ob.conv.read.pages",
         params: { pages: "5" },
-      },
-      {
-        kind: "say",
-        id: `${READ_ID}:phase:extracting`,
-        i18nKey: "ob.conv.read.extracting",
       },
       {
         kind: "say",
@@ -222,6 +215,21 @@ describe("diffVoiceBuild", () => {
     ).toEqual([]);
   });
 
+  it("moves into the evaluation stage as a stage event with no line of its own", () => {
+    expect(
+      diffVoiceBuild(snap("running", "extract"), snap("running", "evaluate")),
+    ).toEqual([{ kind: "stage", id: "b1:stage:evaluate", stage: "evaluate" }]);
+    expect(
+      diffVoiceBuild(snap("running", "evaluate"), snap("running", "activate")),
+    ).toEqual([
+      {
+        kind: "say",
+        id: "b1:stage:activate",
+        i18nKey: "ob.conv.build.activate",
+      },
+    ]);
+  });
+
   it("signals a flush on a fresh terminal, never narrating terminal copy", () => {
     expect(
       diffVoiceBuild(
@@ -266,43 +274,6 @@ describe("diffVoiceBuild", () => {
         i18nKey: "ob.conv.build.snapshot",
       },
     ]);
-  });
-});
-
-describe("diffCorpus", () => {
-  const summary = (
-    total_words: number,
-    quality_band: VoiceCorpusSummary["quality_band"],
-  ): VoiceCorpusSummary => ({
-    total_words,
-    target_words: 30000,
-    maturity: "collecting",
-    quality_band,
-    source_count: 1,
-    register_words: {},
-  });
-
-  it("narrates word growth and band changes, band as an i18n label key", () => {
-    expect(
-      diffCorpus(summary(400, "thin"), summary(1240, "good"), "en"),
-    ).toEqual([
-      {
-        kind: "say",
-        // Stable counter id: the latest total replaces the earlier bubble.
-        id: "words",
-        i18nKey: "ob.conv.corpus.words",
-        params: { words: "1,240" },
-      },
-      {
-        kind: "say",
-        id: "band:good",
-        i18nKey: "ob.conv.corpus.band",
-        paramKeys: { band: "settings.voice.bandGood" },
-      },
-    ]);
-    expect(
-      diffCorpus(summary(1240, "good"), summary(1240, "good"), "en"),
-    ).toEqual([]);
   });
 });
 

@@ -293,20 +293,16 @@ function ArtifactBody(props: CompanyActArtifactProps) {
   return <DossierBody {...props} />;
 }
 
-// Between scenes there is nothing to stage: before a read there is nothing
-// sourced, and a finished read's proposal is still on its way for a beat.
-// Both waits say so instead of showing the reader a dossier they are about
-// to leave.
+// Between scenes there is nothing to stage. Before a read there is only the
+// way to edit directly. A finished read's proposal is still on its way for a
+// beat, and that wait says so.
 function DossierBody(props: CompanyActArtifactProps) {
   const t = useT();
   if (props.read === null) {
     return (
-      <>
-        <p className="ob-conv-artifact-empty">{t("ob.conv.artifact.empty")}</p>
-        <Button variant="ghost" onClick={() => props.onSwitchMode("edit")}>
-          {t("ob.conv.review.editDirectly")}
-        </Button>
-      </>
+      <Button variant="ghost" onClick={() => props.onSwitchMode("edit")}>
+        {t("ob.conv.review.editDirectly")}
+      </Button>
     );
   }
   return (

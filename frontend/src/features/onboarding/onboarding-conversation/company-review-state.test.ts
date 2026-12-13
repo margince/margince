@@ -186,9 +186,8 @@ describe("rowFor's empty hint over the read's legal candidates", () => {
     const row = rowFor("legal_name", cleared, new Map(), stubT, pages, [
       candidate,
     ]);
-    expect(row.emptyHintKey).toBe("ob.conv.triage.emptyHint");
-    // The generic hint is a placeholder where a value would stand, never a
-    // reason: with no gap to name, the row has no omission to state either.
+    expect(row.emptyHintKey).toBeNull();
+    // With no gap to name, the row has no hint and no omission to state.
     expect(row.omissionReasonKey).toBeNull();
   });
 
@@ -201,7 +200,7 @@ describe("rowFor's empty hint over the read's legal candidates", () => {
     ]);
     expect(row.state).toBe("required");
     expect(row.omissionReasonKey).toBeNull();
-    expect(row.emptyHintKey).toBe("ob.conv.triage.emptyHint");
+    expect(row.emptyHintKey).toBeNull();
   });
 
   // A row is an omission notice, so it must not restate a decision as an open
@@ -224,7 +223,7 @@ describe("rowFor's empty hint over the read's legal candidates", () => {
       { name: "Gradion Holding GmbH", source_url: candidate.source_url },
     ]);
     expect(row.omissionReasonKey).toBeNull();
-    expect(row.emptyHintKey).toBe("ob.conv.triage.emptyHint");
+    expect(row.emptyHintKey).toBeNull();
   });
 
   it("carries the gap as the row's own omission reason when the read can name one", () => {
