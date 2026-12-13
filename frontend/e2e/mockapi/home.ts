@@ -154,3 +154,64 @@ export const homeDeals: HomeDeals = {
     meetings: { state: "loaded" },
   },
 } as unknown as HomeDeals;
+
+const walkDeal = (
+  id: string,
+  name: string,
+  state: HomeDealRow["state"],
+  rank: number,
+  amountMajor: number,
+  more: Partial<HomeDealRow>,
+) =>
+  deal(id, name, `${name} Co`, state, rank, {
+    amount: { amount_minor: amountMajor * 100, currency: "EUR" },
+    sentence: { text: `${name} needs a decision.`, ...made },
+    ...more,
+  });
+
+const walkCall = {
+  contact,
+  action: {
+    kind: "call",
+    label: { verb: "Call", object: "Ruth Keller" },
+  },
+} as Partial<HomeDealRow>;
+
+const walkDeals: HomeDealRow[] = [
+  walkDeal("w1", "Nordwind pilot", "act_now", 1, 240_000, walkCall),
+  walkDeal("w2", "Kessler lenses", "act_now", 2, 118_000, walkCall),
+  walkDeal("w3", "Ostra rollout", "suggested", 3, 96_000, walkCall),
+  walkDeal("w4", "Peltier audit", "review", 4, 74_000, {
+    action: {
+      kind: "open_task",
+      label: { verb: "Review" },
+      task_id: "t-review",
+    },
+  }),
+  walkDeal("w5", "Tavola kickoff", "scheduled", 5, 60_000, {
+    due: { at: "2026-07-09T09:00:00Z", has_time: true, owner: "seller" },
+  }),
+  walkDeal("w6", "Halden framework", "waiting", 6, 44_000, {}),
+  walkDeal("w7", "Castell renewal", "waiting", 7, 30_000, {}),
+];
+
+/** The click dummy's seven deals, for the product run of the Home walk. */
+export const homeWalkDeals: HomeDeals = {
+  ...homeDeals,
+  header: {
+    open_deals: 7,
+    amount_total_minor: 66_200_000,
+    currency: "EUR",
+    masked_amounts_left_out: false,
+    unpriced_deals: 0,
+  },
+  counts: {
+    ...homeDeals.counts,
+    deals_need_you: 3,
+    suggested: 1,
+    open_deals: 7,
+    by_state: { act_now: 2, suggested: 1, review: 1, scheduled: 1, waiting: 2 },
+    work_through: 3 + 1 + worklist.queue.length,
+  },
+  deals: walkDeals,
+} as unknown as HomeDeals;

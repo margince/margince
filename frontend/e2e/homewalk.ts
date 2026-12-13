@@ -183,7 +183,7 @@ export const homeWalk: HomeWalkStep[] = [
     async run(page, a, info) {
       await a.open(page, desktop);
       await expect(a.sectionMeta(page, "Deals")).toHaveText(
-        "7 open · €662,000",
+        /^7 open( deals)? · €662,000(\.00)?$/,
       );
       const deals = a.section(page, "Deals");
       for (const label of [
