@@ -12704,6 +12704,17 @@
     },
     {
       "method": "GET",
+      "path": "/home/done",
+      "operation_id": "getHomeDone",
+      "tags": [
+        "Brief"
+      ],
+      "group": "business",
+      "area": "worklist",
+      "state": "covered"
+    },
+    {
+      "method": "GET",
       "path": "/imports",
       "operation_id": "listImportRuns",
       "tags": [

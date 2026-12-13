@@ -190,6 +190,25 @@ func keepReadersOwn(ctx context.Context, rows []ranked) []ranked {
 	return kept
 }
 
+// withSystemRows adds, in the order of rows, the System health rows the reader's
+// own cut left out. A failing rule or AI task is nobody's row, so "mine" drops
+// it, and the System tab of Home lists exactly those. Each lane has already
+// read under the reader's own access, so this widens nothing they could not read.
+func withSystemRows(kept, rows []ranked) []ranked {
+	type key struct{ source, id string }
+	have := make(map[key]bool, len(kept))
+	for _, row := range kept {
+		have[key{string(row.item.Source), row.item.Id}] = true
+	}
+	out := make([]ranked, 0, len(kept))
+	for _, row := range rows {
+		if have[key{string(row.item.Source), row.item.Id}] || destinationOf(row) == destinationSystemHealth {
+			out = append(out, row)
+		}
+	}
+	return out
+}
+
 // keepOwnedBy keeps only the rows POSITIVELY attributable to one named contact.
 //
 // Like Mine, this scope requires positive attribution. The distinction is the
@@ -315,7 +334,11 @@ func (s *Service) narrowToScope(
 	case !owner.IsZero():
 		return keepOwnedBy(rows, owner), scopeNote{}
 	case mineOnly(scope):
-		return keepReadersOwn(ctx, rows), scopeNote{}
+		kept := keepReadersOwn(ctx, rows)
+		if s.homeSystemRows {
+			kept = withSystemRows(kept, rows)
+		}
+		return kept, scopeNote{}
 	case scope == scopeUnassigned:
 		return keepUnowned(rows), scopeNote{}
 	case scope == scopeTeam:
