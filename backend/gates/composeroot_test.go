@@ -67,8 +67,8 @@ const (
 	// delivery job insert path the staging seam already binds.
 	// Mailbox suggestions and monthly revenue bind module readers and privacy in compose.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
-	// Raised by 1 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 1 for the deal standing jobs, whose args types the job contract places here.
+	// Raised by 1 for the Telegram poll waiting out a short outage without spending a try.
 	composeRootProductionFiles = 1_413
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
@@ -283,10 +283,10 @@ const (
 	// Raised by 16 for the proposer that files a buyer's ask from a call.
 	// Raised by 19 for the settlement pass reading a call's ask as the lead of its evidence.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 183 for the deal standing jobs, whose args types and workers the job contract places here.
 	// Raised by 49 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 8 for the sealed settings queueing a replaced credential in the
 	// write that stops naming it.
-	// Raised by 183 for the deal standing jobs, whose args types and workers the job contract places here.
 	composeRootProductionLines = 235_441
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -383,8 +383,8 @@ const (
 	// Raised by 91 for the same settlement pass case.
 	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
-	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 2 for the deal standing sweep kinds in the attempt-cap check.
+	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
 	composeRootTestLines = 371_216
 )
 
