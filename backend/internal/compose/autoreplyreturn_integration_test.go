@@ -11,6 +11,7 @@ package compose
 
 import (
 	"context"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"strings"
 	"testing"
 	"time"
@@ -68,8 +69,8 @@ func TestAnOutOfOfficeReplyMovesThePlannedAttemptToTheReturnDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tomorrow := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Hour)
-	back := time.Now().UTC().AddDate(0, 0, 14).Truncate(24 * time.Hour)
+	tomorrow := clocktest.Now(t).UTC().Add(24 * time.Hour).Truncate(time.Hour)
+	back := clocktest.Now(t).UTC().AddDate(0, 0, 14).Truncate(24 * time.Hour)
 	integration.SeedIDRow(t, integration.OwnerConn(t), `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction, source_id, counterparty_email)
 		VALUES ($1, 'email', 'Hello', now(), 'manual', 'human:x', 'outbound', 'sent1@myco.test', 'mira@buyer.example')`)
 	planned := seedAttempt(t, e, ids.UUID(mira.Id), tomorrow, true)
@@ -79,7 +80,7 @@ func TestAnOutOfOfficeReplyMovesThePlannedAttemptToTheReturnDay(t *testing.T) {
 
 	sink := newBounceSink(e.Pool, nil)
 	report := connector.AutoReplyReport{
-		From: "Mira@Buyer.example", SentAt: time.Now().UTC(), ReturnsOn: back, Answers: []string{"forged@nowhere"},
+		From: "Mira@Buyer.example", SentAt: clocktest.Now(t).UTC(), ReturnsOn: back, Answers: []string{"forged@nowhere"},
 	}
 	if err := sink.RecordAutoReply(connectorOf(e), report); err != nil {
 		t.Fatal(err)

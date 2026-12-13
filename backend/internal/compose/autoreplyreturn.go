@@ -4,13 +4,11 @@
 package compose
 
 // An out-of-office reply is a fact about the buyer's calendar. The next call
-// attempt the seller planned for that person moves to the day they are back.
-// The reply never reaches the timeline, so it moves nothing else: no deal goes
-// to Review or Act now because of it.
+// attempt the seller planned for that buyer moves to the day they are back.
+// The reply never reaches the timeline, so no deal goes to Review or Act now.
 //
-// It acts only on a reply that answers mail we sent to that address, so a
-// forged reply moves nothing. It is best effort: capture finishes whatever
-// happens here, because a failed move must never block mail ingestion.
+// It acts only on a reply that answers mail we sent to that address. It is best
+// effort: a failed move must never block the capture of mail.
 
 import (
 	"context"

@@ -143,8 +143,8 @@ function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
   return formatDueCompact(at, true, locale, zone, undefined, new Date(now));
 }
 
-// What a mail, a call or a meeting that a request or an exchange rests on is
-// called on the source line, with and without the buyer's name.
+// The source line names the mail, call or meeting a request or exchange rests
+// on. Each has a form with the buyer's name and one without.
 const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   email: ["home.source.mailFrom", "home.source.mailFromAnon"],
   message: ["home.source.mailFrom", "home.source.mailFromAnon"],

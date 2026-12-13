@@ -81,7 +81,7 @@ func datesIn(text string, sentAt time.Time) []foundDate {
 		}
 		day := time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC)
 		// An unwritten year is the next time that day comes round.
-		if year == "" && day.Before(sentAt.UTC().Truncate(24*time.Hour)) {
+		if year == "" && day.Before(time.Date(sentAt.UTC().Year(), sentAt.UTC().Month(), sentAt.UTC().Day(), 0, 0, 0, 0, time.UTC)) {
 			day = day.AddDate(1, 0, 0)
 		}
 		if day.Month() == time.Month(m) {

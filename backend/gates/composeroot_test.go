@@ -429,7 +429,8 @@ const (
 	// Raised by 144 for the German Home cases: the morning mail and work-next copy in German.
 	// Raised by 179 test lines for the chat thread door cases, which drive the unexported unit core.
 	// Raised by 23 for the case that holds the transcript copy to the Vietnamese word for a task.
-	composeRootTestLines = 373_207
+	// Raised by 52 for the out-of-office reply cases: a forged and a read-only seat move nothing.
+	composeRootTestLines = 373_259
 )
 
 // A read under these floors stopped early or read the wrong place, and would

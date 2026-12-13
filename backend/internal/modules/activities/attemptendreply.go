@@ -3,15 +3,12 @@
 
 package activities
 
-// A buyer's reply ends the waiting state a call outcome set. After "No answer"
-// the seller has a next try planned for 14:00. When the buyer writes at 11:00
-// the planned try is no longer the plan, so it is closed with the mail as its
-// evidence. A new attempt later starts a new task, and the attempt count, which
-// counts the calls of one task, starts again at zero.
+// A buyer's reply ends the waiting state a call outcome set. The planned try is
+// closed with the mail as its evidence. A later attempt starts a new task, so
+// the attempt count, which counts the calls of one task, starts at zero.
 //
-// It runs in the transaction of the capture, through the ordinary task update,
-// so the version, the audit row and the event come with it. It is best effort
-// inside a savepoint: a refusal here must never fail the capture of the mail.
+// It runs in the capture's transaction, through the ordinary task update. It is
+// best effort inside a savepoint: a refusal must never fail the capture.
 
 import (
 	"context"
@@ -24,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
-// endAttemptsOnReplyTx closes the planned attempts of the people and records an
+// endAttemptsOnReplyTx closes the planned attempts of the buyers and records an
 // inbound buyer mail is filed on.
 func (s *Store) endAttemptsOnReplyTx(ctx context.Context, tx pgx.Tx, mail crmcontracts.Activity) {
 	if mail.Kind != crmcontracts.ActivityKindEmail && mail.Kind != crmcontracts.ActivityKindMessage {
@@ -55,7 +52,7 @@ func (s *Store) endAttemptsOnReply(ctx context.Context, tx pgx.Tx, mail ids.Acti
 		   AND EXISTS (SELECT 1 FROM activity c
 		        WHERE c.kind = 'call' AND c.source_activity_id = t.id AND c.archived_at IS NULL
 		          AND c.call_outcome IN ('not_reached', 'voicemail', 'call_back_later')
-		          AND c.occurred_at < m.occurred_at)
+		          AND c.occurred_at < m.occurred_at) -- occurred_at raw: an instant comparison of two logged events, no day entry is a call
 		   AND EXISTS (SELECT 1 FROM activity_link tl JOIN activity_link ml ON ml.activity_id = m.id
 		        WHERE tl.activity_id = t.id
 		          AND ((tl.deal_id IS NOT NULL AND tl.deal_id = ml.deal_id)

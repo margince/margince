@@ -6,7 +6,7 @@
 package briefs
 
 // Noise is not buyer activity. The seller's own mail, a system's mail and a
-// call nobody answered leave a deal's momentum where it was; the buyer's own
+// call nobody answered leave a deal's momentum where it was. The buyer's own
 // mail and a call that reached them move it.
 
 import (
