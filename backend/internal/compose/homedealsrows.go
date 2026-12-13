@@ -52,8 +52,9 @@ func homeWithheld(f homeFacts) map[ids.UUID]ids.UUID {
 	return out
 }
 
-// actionContactOf is the contact a deal's action is about: the one the move
-// names, then the one the cited passage concerns, then the first the standing names.
+// homeActionContact is the contact a deal's action is about. It is the one
+// the move names, else the one the cited passage concerns, else the first the
+// standing names.
 func homeActionContact(f homeFacts, read dealstatus.StoredRead, source dealstatus.Source) *ids.UUID {
 	if read.Move != nil && len(read.Move.Contacts) > 0 {
 		return &read.Move.Contacts[0]
@@ -95,8 +96,8 @@ func homeKeysOf[V any](m map[ids.UUID]V) []ids.UUID {
 	return out
 }
 
-// personsNamed lists the colleagues a row may name.
-func homePersonsNamed(f homeFacts) []ids.UUID {
+// homePartiesNamed lists the colleagues a row may name.
+func homePartiesNamed(f homeFacts) []ids.UUID {
 	set := map[ids.UUID]bool{}
 	add := func(id *ids.UUID) {
 		if id != nil {
@@ -123,7 +124,7 @@ func homePersonsNamed(f homeFacts) []ids.UUID {
 // colleagueOf is the colleague who wrote an exchange. A mail counts only when it
 // went out, because a buyer's mail has no colleague behind it.
 func homeColleagueBy(a crmcontracts.Activity, _ ids.UUID) (ids.UUID, bool) {
-	if a.Kind == crmcontracts.ActivityKindEmail && (a.Direction == nil || *a.Direction != crmcontracts.ActivityDirectionOutbound) {
+	if ours, _ := activities.WroteItOurSide(a); a.Kind == crmcontracts.ActivityKindEmail && !ours {
 		return ids.UUID{}, false
 	}
 	if a.Author != nil && a.Author.UserId != nil {
@@ -137,7 +138,7 @@ func homeColleagueBy(a crmcontracts.Activity, _ ids.UUID) (ids.UUID, bool) {
 	return ids.UUID{}, false
 }
 
-func homePerson(f homeFacts, id *ids.UUID) *crmcontracts.HomeDealPerson {
+func homeParty(f homeFacts, id *ids.UUID) *crmcontracts.HomeDealParty {
 	if id == nil {
 		return nil
 	}
@@ -145,7 +146,7 @@ func homePerson(f homeFacts, id *ids.UUID) *crmcontracts.HomeDealPerson {
 	if !ok || name == "" {
 		return nil
 	}
-	return &crmcontracts.HomeDealPerson{Id: openapi_types.UUID(*id), Name: name}
+	return &crmcontracts.HomeDealParty{Id: openapi_types.UUID(*id), Name: name}
 }
 
 // buildHomeRows makes the rows in the order Home lists them, and the header's
@@ -228,7 +229,7 @@ func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
 	if owner {
 		row.Action = action
 	} else if d.OwnerID != nil {
-		row.Colleague = &crmcontracts.HomeDealColleague{Answering: homePerson(f, d.OwnerID)}
+		row.Colleague = &crmcontracts.HomeDealColleague{Answering: homeParty(f, d.OwnerID)}
 	}
 	row.Colleague = homeColleagueOf(f, d, read, row.Colleague)
 	return row
@@ -245,11 +246,11 @@ func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSour
 	}
 	src.At = &outline.OccurredAt
 	src.Ref = &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeActivity, Id: openapi_types.UUID(outline.ID)}
-	if outline.AuthorID != nil && (outline.Direction == nil || *outline.Direction != string(crmcontracts.ActivityDirectionInbound)) {
-		src.Person = homePerson(f, outline.AuthorID)
+	if outline.AuthorID != nil && !outline.Inbound {
+		src.Party = homeParty(f, outline.AuthorID)
 	} else if outline.ContactID != nil {
 		if c, found := f.contacts[*outline.ContactID]; found {
-			src.Person = &crmcontracts.HomeDealPerson{Id: openapi_types.UUID(c.ID), Name: c.Name}
+			src.Party = &crmcontracts.HomeDealParty{Id: openapi_types.UUID(c.ID), Name: c.Name}
 		}
 	}
 	return src
@@ -265,7 +266,7 @@ func homeColleagueOf(f homeFacts, d deals.HomeDeal, read dealstatus.StoredRead, 
 	}
 	if a, ok := f.touches[d.ID]; ok {
 		if by, found := homeColleagueBy(a, f.reader); found && by != f.reader {
-			if who := homePerson(f, &by); who != nil {
+			if who := homeParty(f, &by); who != nil {
 				ensure().LastContact = &crmcontracts.HomeColleagueContact{By: *who, Kind: string(a.Kind), At: a.OccurredAt}
 			}
 		}
@@ -277,7 +278,7 @@ func homeColleagueOf(f homeFacts, d deals.HomeDeal, read dealstatus.StoredRead, 
 		holder, held = activities.HomeHolder{HolderID: d.OwnerID, At: at}, true
 	}
 	if held {
-		if who := homePerson(f, holder.HolderID); who != nil {
+		if who := homeParty(f, holder.HolderID); who != nil {
 			ensure().Holder = &crmcontracts.HomeColleagueHolder{By: *who, At: holder.At}
 		}
 	}
@@ -357,9 +358,10 @@ func homeContactOf(c contacts.HomeContact, guard consent.ChannelGuards, guarded 
 	out := &crmcontracts.HomeDealContact{
 		Id: openapi_types.UUID(c.ID), Name: c.Name, HasPhone: c.HasPhone, HasEmail: c.HasEmail, Missing: []string{},
 	}
-	out.Email = channelPermission(guard.Email, c.HasEmail, guarded, false)
-	out.Call = channelPermission(guard.Phone, c.HasPhone, guarded, true)
+	out.Email = channelPermission(guard.Email, c.HasEmail, "")
+	out.Call = channelPermission(guard.Phone, c.HasPhone, consent.ReasonNoCallPath)
 	if !guarded {
+		out.Email, out.Call = unreadPermission(), unreadPermission()
 		out.Missing = append(out.Missing, "consent_unread")
 	}
 	if !c.HasPhone {
@@ -377,20 +379,22 @@ func homeContactOf(c contacts.HomeContact, guard consent.ChannelGuards, guarded 
 
 // channelPermission turns a verdict and the means into what a row shows. The
 // phone purpose is dormant and always answers `no_call_path`. That is no
-// objection of the contact, so it does not remove a call that a number allows.
-func channelPermission(g consent.ChannelGuard, hasMeans, guarded, phone bool) crmcontracts.HomeChannelPermission {
-	verdict := crmcontracts.HomeChannelPermissionVerdictUnknown
-	if !guarded {
-		return crmcontracts.HomeChannelPermission{Verdict: verdict}
-	}
-	verdict = crmcontracts.HomeChannelPermissionVerdict(g.Verdict)
-	blocked := verdict == crmcontracts.HomeChannelPermissionVerdictBlocked && !(phone && g.ReasonCode == consent.ReasonNoCallPath)
+// objection of the contact, so the phone passes it as noObjection and a number
+// still allows a call.
+func channelPermission(g consent.ChannelGuard, hasMeans bool, noObjection string) crmcontracts.HomeChannelPermission {
+	verdict := crmcontracts.HomeChannelPermissionVerdict(g.Verdict)
+	blocked := verdict == crmcontracts.HomeChannelPermissionVerdictBlocked && (noObjection == "" || g.ReasonCode != noObjection)
 	out := crmcontracts.HomeChannelPermission{
 		Verdict: verdict, Permitted: hasMeans && !blocked,
 		ConsentRecorded: verdict != crmcontracts.HomeChannelPermissionVerdictUnknown,
 	}
-	if g.ReasonCode != "" && guarded {
+	if g.ReasonCode != "" {
 		out.ReasonCode = &g.ReasonCode
 	}
 	return out
+}
+
+// unreadPermission is what a channel shows when no guard was read. Nothing is permitted.
+func unreadPermission() crmcontracts.HomeChannelPermission {
+	return crmcontracts.HomeChannelPermission{Verdict: crmcontracts.HomeChannelPermissionVerdictUnknown}
 }

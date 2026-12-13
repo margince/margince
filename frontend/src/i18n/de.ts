@@ -9776,6 +9776,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Erstellt, weil für diesen Kontakt ein neuer Lead eingegangen ist. Es wurde kein Lead erstellt; die Aufgabe nennt, was eingegangen ist und woher.",
   "tasks.origin.first_meeting_prep":
     "Erstellt, weil ein Gast über eine Buchungsseite ein erstes Treffen gebucht hat: In Margince ist kein früheres, noch gültiges Treffen mit ihm erfasst. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, solange sie offen ist, und eine Absage schließt sie.",
+  "tasks.origin.holder_review":
+    "Erstellt, weil eine Mail, die an einem Deal abgelegt ist, in deinem Postfach liegt und die Deal-Verantwortlichen sie nicht öffnen können. Gib sie für den Deal frei oder sag, dass sie nichts mit dem Deal zu tun hat.",
   "tasks.origin.lead_replied":
     "Erstellt, weil dieser Lead geschrieben oder einen Termin gebucht hat. Eine Antwort wandelt niemanden um: Qualifiziere den Lead, wenn er so weit ist.",
   "tasks.origin.assurance":

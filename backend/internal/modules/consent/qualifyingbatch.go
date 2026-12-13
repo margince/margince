@@ -19,14 +19,12 @@ type qualifyingBatch struct {
 	found map[ids.UUID]bool
 }
 
-// queueQualifyingEvents queues latestQualifyingEvent's three arms for a list of
-// contacts onto batch: a recorded statement or inquiry, a message the contact
-// wrote, and a meeting they were in. The arms run the same SQL fragments as the
-// single read (recordedQualificationSQL, activityEvidenceSQL, authorIsTheSubject's
-// record half, capturedMeetingSQL), asked about the contact as a whole with no
-// address, which is what the contact page asks. Each contact's window is its own
-// country's reply window (packRulesFor). The answers are in found once the batch
-// has been sent and closed.
+// queueQualifyingEvents queues the three arms of latestQualifyingEvent for a
+// list of contacts onto batch. They are a recorded statement or inquiry, a
+// message the contact wrote and a meeting they were in. The arms run the SQL
+// fragments of the single read, asked about the contact with no address, as
+// the contact page does. Each contact's window is its own country's reply
+// window (packRulesFor). The answers are in found once the batch has run.
 func queueQualifyingEvents(
 	ctx context.Context, tx pgx.Tx, batch *pgx.Batch, contactIDs []ids.UUID,
 	countries map[ids.UUID]RecipientCountry, asOf time.Time,
@@ -77,7 +75,7 @@ func queueQualifyingEvents(
 		JOIN activity_link l ON l.activity_id = a.id
 		JOIN activity_participant p ON p.activity_id = a.id AND p.role = 'from' AND p.contact_id = l.contact_id
 		`+windows+` ON w.contact_id = l.contact_id
-		WHERE a.direction = 'inbound' AND a.archived_at IS NULL AND $3::timestamptz IS NOT NULL
+		WHERE `+liveInboundSQL+` AND $3::timestamptz IS NOT NULL
 		  AND `+occurredday.FromSQL("a", "w.since")+`
 		  AND `+visible, args...).Query(collect)
 

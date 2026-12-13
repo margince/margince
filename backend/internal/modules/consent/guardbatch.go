@@ -7,12 +7,8 @@ package consent
 // fixed number of statements. The contact page's guard answers per contact and
 // per purpose; a list cannot afford that.
 //
-// This reads the same tables with the same rules as the contact page's guard:
-// a withdrawn answer, a live suppression that binds the purpose (stopBindingContact),
-// an unconfirmed double opt-in, the phone purpose's own refusal and a qualifying
-// event inside the contact's reply window. The qualifying-event arms run the
-// same SQL fragments as the single read. TestTheChannelGuardsAgreeWithTheContactGuard
-// holds the batch to the single read.
+// It reads the same tables with the same rules as the contact page's guard.
+// TestTheChannelGuardsAgreeWithTheContactGuard holds the batch to it.
 
 import (
 	"context"
@@ -144,7 +140,39 @@ func readGuardFacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, purpo
 	addresses := map[ids.UUID][]string{}
 	countries := map[ids.UUID]RecipientCountry{}
 	first := &pgx.Batch{}
-	first.Queue(`
+	queueAnswerReads(first, contactIDs, facts.answers, addresses)
+	if needEvents {
+		queueCountryRead(first, contactIDs, countries)
+	}
+	if err := tx.SendBatch(ctx, first).Close(); err != nil {
+		return guardFacts{}, fmt.Errorf("consent: read the answers of a list of contacts: %w", err)
+	}
+
+	second := &pgx.Batch{}
+	var every []string
+	for _, list := range addresses {
+		every = append(every, list...)
+	}
+	stopRows := queueStopRead(ctx, second, contactIDs, every)
+	var events qualifyingBatch
+	if needEvents {
+		var err error
+		if events, err = queueQualifyingEvents(ctx, tx, second, contactIDs, countries, asOf); err != nil {
+			return guardFacts{}, err
+		}
+	}
+	if err := tx.SendBatch(ctx, second).Close(); err != nil {
+		return guardFacts{}, fmt.Errorf("consent: read the stops of a list of contacts: %w", err)
+	}
+	for _, contact := range contactIDs {
+		facts.events[contact] = events.found[contact]
+		facts.contactStops[contact], facts.addressStops[contact] = stopsOfContact(ctx, contact, addresses[contact], *stopRows)
+	}
+	return facts, nil
+}
+
+func queueAnswerReads(batch *pgx.Batch, contactIDs []ids.UUID, answers map[answerKey]recordedAnswer, addresses map[ids.UUID][]string) {
+	batch.Queue(`
 		SELECT pc.contact_id, pc.purpose_id::text, pc.state,
 		       pc.state = 'granted' AND (NOT cp.requires_double_opt_in OR EXISTS (
 		         SELECT 1 FROM consent_event ce
@@ -159,11 +187,11 @@ func readGuardFacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, purpo
 			if err := rows.Scan(&key.contact, &key.purpose, &answer.state, &answer.confirmed); err != nil {
 				return err
 			}
-			facts.answers[key] = answer
+			answers[key] = answer
 		}
 		return nil
 	})
-	first.Queue(`SELECT contact_id, email FROM contact_email WHERE contact_id = ANY($1) AND archived_at IS NULL ORDER BY contact_id, id`,
+	batch.Queue(`SELECT contact_id, email FROM contact_email WHERE contact_id = ANY($1) AND archived_at IS NULL ORDER BY contact_id, id`,
 		contactIDs).Query(func(rows pgx.Rows) error {
 		for rows.Next() {
 			var contact ids.UUID
@@ -175,38 +203,36 @@ func readGuardFacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, purpo
 		}
 		return nil
 	})
-	if needEvents {
-		first.Queue(contactCountrySQL(`c.id = ANY($1)`), contactIDs).Query(func(rows pgx.Rows) error {
-			for rows.Next() {
-				var id ids.UUID
-				var own, employer *string
-				if err := rows.Scan(&id, &own, &employer); err != nil {
-					return err
-				}
-				countries[id] = contactCountryOf(own, employer)
-			}
-			return nil
-		})
-	}
-	if err := tx.SendBatch(ctx, first).Close(); err != nil {
-		return guardFacts{}, fmt.Errorf("consent: read the answers of a list of contacts: %w", err)
-	}
+}
 
-	second := &pgx.Batch{}
-	var every []string
-	for _, list := range addresses {
-		every = append(every, list...)
-	}
-	lowered, hashes := storekit.StopAddressArgs(ctx, every...)
-	type stopRow struct {
-		id, kind      string
-		contact       *ids.UUID
-		address, hash *string
-		purpose       *ids.UUID
-		recordedAt    time.Time
-	}
+func queueCountryRead(batch *pgx.Batch, contactIDs []ids.UUID, countries map[ids.UUID]RecipientCountry) {
+	batch.Queue(contactCountrySQL(`c.id = ANY($1)`), contactIDs).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var id ids.UUID
+			var own, employer *string
+			if err := rows.Scan(&id, &own, &employer); err != nil {
+				return err
+			}
+			countries[id] = contactCountryOf(own, employer)
+		}
+		return nil
+	})
+}
+
+type stopRow struct {
+	id, kind      string
+	contact       *ids.UUID
+	address, hash *string
+	purpose       *ids.UUID
+	recordedAt    time.Time
+}
+
+// queueStopRead queues the live stops held against the contacts or against
+// any of their addresses. The rows are in the returned slice once the batch ran.
+func queueStopRead(ctx context.Context, batch *pgx.Batch, contactIDs []ids.UUID, addresses []string) *[]stopRow {
 	var stopRows []stopRow
-	second.Queue(`
+	lowered, hashes := storekit.StopAddressArgs(ctx, addresses...)
+	batch.Queue(`
 		SELECT s.id::text, s.contact_id, s.address, s.address_hash, s.kind, s.purpose_id, s.recorded_at
 		FROM communication_suppression s
 		WHERE s.revoked_at IS NULL
@@ -221,37 +247,30 @@ func readGuardFacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, purpo
 		}
 		return nil
 	})
-	var events qualifyingBatch
-	if needEvents {
-		var err error
-		if events, err = queueQualifyingEvents(ctx, tx, second, contactIDs, countries, asOf); err != nil {
-			return guardFacts{}, err
+	return &stopRows
+}
+
+// stopsOfContact sorts the stop rows into those held against the contact and,
+// per live address, those that reach that address.
+func stopsOfContact(ctx context.Context, contact ids.UUID, emails []string, stopRows []stopRow) ([]liveStop, [][]liveStop) {
+	var held []stopRowView
+	for _, r := range stopRows {
+		if r.contact != nil && *r.contact == contact {
+			held = append(held, stopRowView{r.id, r.kind, r.purpose, r.recordedAt})
 		}
 	}
-	if err := tx.SendBatch(ctx, second).Close(); err != nil {
-		return guardFacts{}, fmt.Errorf("consent: read the stops of a list of contacts: %w", err)
-	}
-	for _, contact := range contactIDs {
-		facts.events[contact] = events.found[contact]
-		var held []stopRowView
+	var perAddress [][]liveStop
+	for _, email := range emails {
+		lo, ha := storekit.StopAddressArgs(ctx, email)
+		var reach []stopRowView
 		for _, r := range stopRows {
-			if r.contact != nil && *r.contact == contact {
-				held = append(held, stopRowView{r.id, r.kind, r.purpose, r.recordedAt})
+			if (r.address != nil && slices.Contains(lo, strings.ToLower(*r.address))) || (r.hash != nil && slices.Contains(ha, *r.hash)) {
+				reach = append(reach, stopRowView{r.id, r.kind, r.purpose, r.recordedAt})
 			}
 		}
-		facts.contactStops[contact] = groupStops(held)
-		for _, email := range addresses[contact] {
-			lo, ha := storekit.StopAddressArgs(ctx, email)
-			var reach []stopRowView
-			for _, r := range stopRows {
-				if (r.address != nil && slices.Contains(lo, strings.ToLower(*r.address))) || (r.hash != nil && slices.Contains(ha, *r.hash)) {
-					reach = append(reach, stopRowView{r.id, r.kind, r.purpose, r.recordedAt})
-				}
-			}
-			facts.addressStops[contact] = append(facts.addressStops[contact], groupStops(reach))
-		}
+		perAddress = append(perAddress, groupStops(reach))
 	}
-	return facts, nil
+	return groupStops(held), perAddress
 }
 
 type stopRowView struct {

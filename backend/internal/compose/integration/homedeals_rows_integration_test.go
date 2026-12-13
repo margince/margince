@@ -10,6 +10,7 @@ package integration_test
 import (
 	"context"
 	"fmt"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"log/slog"
 	"maps"
 	"strings"
@@ -287,7 +288,7 @@ func TestHomeDealsKeepsEveryDealRowWhenALaneFails(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	out := homeDealsAt(t, e, integration.AccountRepPerms, time.Now())
+	out := homeDealsAt(t, e, integration.AccountRepPerms, clocktest.Now(t))
 	rows := homeRowsOf(out)
 	if _, ok := rows[a]; !ok {
 		t.Error("deal one is missing")

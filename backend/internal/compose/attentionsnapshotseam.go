@@ -20,8 +20,8 @@ import (
 type attentionSnapshots struct{ pool *pgxpool.Pool }
 
 func (a attentionSnapshots) InSnapshot(ctx context.Context, read string, fn func(context.Context) error) error {
-	// Home's first paint takes no read slot: it is one short snapshot, and a
-	// slot taken by three heavy reads would keep a seller from their own deals.
+	// Home's first paint takes no read slot. It is one short snapshot.
+	// Three heavy reads in the slots would keep a seller from their deals.
 	if read == attention.ReadHomeDeals {
 		return a.readSnapshot(dayrule.WithZonesOncePerRead(ctx), read, fn)
 	}

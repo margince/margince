@@ -73,7 +73,8 @@ func (s *Service) HomeDeals(ctx context.Context) (crmcontracts.HomeDeals, error)
 
 func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, error) {
 	asOf := s.now().UTC()
-	loc, err := s.location(ctx)
+	// The reader's own day, as their own list measures it.
+	loc, err := s.forReader().location(ctx)
 	if err != nil {
 		return crmcontracts.HomeDeals{}, err
 	}

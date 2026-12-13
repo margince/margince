@@ -16,11 +16,10 @@ import (
 // stopBindingContact is the stop that holds a contact as a whole for a purpose.
 //
 // A stop held against the contact binds. A stop held against an address binds
-// the contact only when it binds every live address the contact has: a hard
-// bounce on a stale mailbox does not make a contact with another mailbox
-// unreachable, but a contact whose only address is stopped is. perAddress holds
-// the stops that reach each live address, one entry per address. The contact
-// page, the Home batch and the send path's contact-wide question all use it.
+// the contact only when every live address the contact has is stopped. A hard
+// bounce on a stale mailbox leaves a contact with another mailbox reachable.
+// perAddress holds the stops that reach each live address, one entry per
+// address. The contact page, the Home batch and the send path all use it.
 func stopBindingContact(contactStops []liveStop, perAddress [][]liveStop, purpose PurposeRow) (liveStop, bool, error) {
 	if stop, binds, err := stopBindingPurpose(contactStops, purpose); err != nil || binds {
 		return stop, binds, err

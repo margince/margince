@@ -4,14 +4,14 @@
 package dealstanding
 
 // A newer exchange on an open deal that the deal owner may not open has a
-// holder, and the holder is asked once to share it or to say it is not about
-// the deal. The question is opened and closed here, where the standing of the
-// deal is recomputed, because every change that matters already queues that
-// recompute: a capture, a share, a relink, a decline and the closing of the
-// deal.
+// holder. The holder is asked once to share it or to say it is not about the
+// deal. The question opens and closes where the standing of the deal is
+// recomputed. A capture, a share, a relink, a decline and the closing of the
+// deal already queue that recompute.
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -41,7 +41,7 @@ func NewHolderReviews(seat dealstatus.SeatContext, targets ReviewTargets, lookup
 	return &HolderReviews{seat: seat, targets: targets, lookups: lookups, tasks: tasks}
 }
 
-// heldMail is a hidden mail with the person who is asked about it.
+// heldMail is a hidden mail with the colleague who is asked about it.
 type heldMail struct{ message, holder ids.UUID }
 
 // ReconcileTx opens the reviews the deals call for, and settles each open
@@ -82,8 +82,8 @@ func (r *HolderReviews) ReconcileTx(ctx context.Context, tx pgx.Tx, dealIDs []id
 	return nil
 }
 
-// stillCalledFor says that some open deal of the mail still hides it from its
-// owner and that the review's holder is still the one to ask.
+// stillCalledFor says the mail is still hidden from the owner of an open deal.
+// It also says the review's holder is still the one to ask.
 func (r *HolderReviews) stillCalledFor(ctx context.Context, tx pgx.Tx, review activities.HolderReview, held *heldMailOfDeals) (bool, error) {
 	dealIDs, err := r.lookups.OpenDealsOfActivityTx(ctx, tx, review.Message)
 	if err != nil || len(dealIDs) == 0 {
@@ -98,20 +98,11 @@ func (r *HolderReviews) stillCalledFor(ctx context.Context, tx pgx.Tx, review ac
 		if err != nil {
 			return false, err
 		}
-		if slicesContainsMail(mails, heldMail{message: review.Message, holder: review.Holder}) {
+		if slices.Contains(mails, heldMail{message: review.Message, holder: review.Holder}) {
 			return true, nil
 		}
 	}
 	return false, nil
-}
-
-func slicesContainsMail(mails []heldMail, want heldMail) bool {
-	for _, mail := range mails {
-		if mail == want {
-			return true
-		}
-	}
-	return false
 }
 
 // heldMailOfDeals reads each deal once per pass.

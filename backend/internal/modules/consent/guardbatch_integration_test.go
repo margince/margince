@@ -6,6 +6,7 @@
 package consent
 
 import (
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"testing"
 	"time"
 
@@ -32,7 +33,7 @@ func (e *qualifyingEnv) stopAddress(t *testing.T, address string) {
 
 func (e *qualifyingEnv) singleGuard(t *testing.T) (string, string) {
 	t.Helper()
-	now := time.Now()
+	now := clocktest.Now(t)
 	v := e.verdictAt(t, now.Add(-defaultReplyWindow), now)
 	return v.State, string(v.ReasonCode)
 }
@@ -42,7 +43,7 @@ func (e *qualifyingEnv) batchGuard(t *testing.T) ChannelGuard {
 	var got ChannelGuards
 	var found bool
 	if err := e.store.db.Tx(e.ctx, func(tx pgx.Tx) error {
-		m, err := ContactChannelGuardsTx(e.ctx, tx, []ids.UUID{e.contact.UUID}, time.Now())
+		m, err := ContactChannelGuardsTx(e.ctx, tx, []ids.UUID{e.contact.UUID}, clocktest.Now(t))
 		got, found = m[e.contact.UUID]
 		return err
 	}); err != nil {
@@ -83,17 +84,17 @@ func TestTheChannelGuardsAgreeWithTheContactGuard(t *testing.T) {
 			e.stopAddress(t, "dana.second@example.test")
 		}, VerdictBlocked},
 		{"a recent message from the contact", func(t *testing.T, e *qualifyingEnv) {
-			e.inbound(t, time.Now().Add(-24*time.Hour))
+			e.inbound(t, clocktest.Now(t).Add(-24*time.Hour))
 		}, VerdictAllowed},
 		{"an old message from the contact", func(t *testing.T, e *qualifyingEnv) {
-			e.inbound(t, time.Now().Add(-400*24*time.Hour))
+			e.inbound(t, clocktest.Now(t).Add(-400*24*time.Hour))
 		}, VerdictUnknown},
 		{"a captured meeting", func(t *testing.T, e *qualifyingEnv) {
 			e.attendedMeeting(t, -24*time.Hour, "connector:gcal", "", "")
 		}, VerdictAllowed},
 		{"a statement on record", func(t *testing.T, e *qualifyingEnv) {
 			if _, err := e.store.RecordQualifyingEvent(e.ctx, e.contact, RecordQualifyingEventInput{
-				Kind: KindRequestedBySubject, Note: "asked on the phone", OccurredAt: time.Now().Add(-time.Hour),
+				Kind: KindRequestedBySubject, Note: "asked on the phone", OccurredAt: clocktest.Now(t).Add(-time.Hour),
 			}); err != nil {
 				t.Fatal(err)
 			}

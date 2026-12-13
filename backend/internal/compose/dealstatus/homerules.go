@@ -3,9 +3,9 @@
 
 package dealstatus
 
-// What Home needs from a stored standing beyond its state: the fixed sentence
-// the row says, the order of the list, and the day an item is due. The state
-// itself stays with standingOf and StateAt.
+// What Home needs from a stored standing beyond its state. That is the fixed
+// sentence the row says, the order of the list and the day an item is due.
+// The state itself stays with standingOf and StateAt.
 
 import (
 	"cmp"
@@ -13,6 +13,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
@@ -21,8 +22,8 @@ var homeWords = struct {
 	Request, RequestOverdue, Task, TaskOverdue, FollowUp, FollowUpOverdue     langcopy.Phrase
 	Meeting, Check, Readiness, Exchange, Waiting, Held, Scheduled, ActNowNone langcopy.Phrase
 }{
-	Request:         langcopy.Phrase{En: "The buyer's request is due %s.", De: "Die Anfrage des Käufers ist %s fällig.", Vi: "Yêu cầu của bên mua đến hạn %s."},
-	RequestOverdue:  langcopy.Phrase{En: "The buyer's request is overdue.", De: "Die Anfrage des Käufers ist überfällig.", Vi: "Yêu cầu của bên mua đã quá hạn."},
+	Request:         langcopy.Phrase{En: "The buyer's request is due %s.", De: "Die Anfrage der Käuferseite ist %s fällig.", Vi: "Yêu cầu của bên mua đến hạn %s."},
+	RequestOverdue:  langcopy.Phrase{En: "The buyer's request is overdue.", De: "Die Anfrage der Käuferseite ist überfällig.", Vi: "Yêu cầu của bên mua đã quá hạn."},
 	Task:            langcopy.Phrase{En: "An open task is due %s.", De: "Eine offene Aufgabe ist %s fällig.", Vi: "Một việc cần làm đến hạn %s."},
 	TaskOverdue:     langcopy.Phrase{En: "An open task is overdue.", De: "Eine offene Aufgabe ist überfällig.", Vi: "Một việc cần làm đã quá hạn."},
 	FollowUp:        langcopy.Phrase{En: "Your follow-up is due %s.", De: "Ihr Nachfassen ist %s fällig.", Vi: "Việc theo dõi của bạn đến hạn %s."},
@@ -32,7 +33,7 @@ var homeWords = struct {
 	Readiness:       langcopy.Phrase{En: "The buyer shows readiness to buy in %d separate messages. A call is suggested.", De: "Die Käuferseite zeigt in %d getrennten Nachrichten Kaufbereitschaft. Ein Anruf wird vorgeschlagen.", Vi: "Bên mua thể hiện sẵn sàng mua trong %d tin nhắn riêng biệt. Nên gọi điện."},
 	Exchange:        langcopy.Phrase{En: "Something new arrived on this deal that you have not seen.", De: "Zu diesem Deal ist etwas Neues eingegangen, das Sie noch nicht gesehen haben.", Vi: "Có điều mới trong deal này mà bạn chưa xem."},
 	Waiting:         langcopy.Phrase{En: "Waiting for the buyer.", De: "Die Käuferseite ist am Zug.", Vi: "Đang chờ bên mua."},
-	Held:            langcopy.Phrase{En: "A colleague holds a newer exchange on this deal.", De: "Ein Kollege hält einen neueren Austausch zu diesem Deal.", Vi: "Một đồng nghiệp giữ trao đổi mới hơn trong deal này."},
+	Held:            langcopy.Phrase{En: "A colleague holds a newer exchange on this deal.", De: "Ein Teammitglied hält einen neueren Austausch zu diesem Deal.", Vi: "Một đồng nghiệp giữ trao đổi mới hơn trong deal này."},
 	Scheduled:       langcopy.Phrase{En: "Next date: %s.", De: "Nächster Termin: %s.", Vi: "Mốc tiếp theo: %s."},
 	ActNowNone:      langcopy.Phrase{En: "This deal needs you today.", De: "Dieser Deal braucht Sie heute.", Vi: "Deal này cần bạn hôm nay."},
 }
@@ -46,7 +47,7 @@ func HomeSentence(language string, now time.Time, loc *time.Location, shown Show
 		return said.Say(homeWords.Held)
 	}
 	when := func() string { return said.until(daysUntil(now, loc, shown.DueAt)) }
-	overdue := shown.DueAt != nil && dayStart(*shown.DueAt, loc).Before(dayStart(now, loc))
+	overdue := shown.DueAt != nil && deadline.DayPassed(*shown.DueAt, now, loc)
 	pick := func(due, late langcopy.Phrase) string {
 		if overdue {
 			return said.Say(late)

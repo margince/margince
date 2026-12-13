@@ -6,12 +6,13 @@
 package integration_test
 
 // A newer exchange on an open deal that the deal owner may not open has a
-// holder, who is asked once to share it or to say it is not about the deal.
-// The pass is the recompute of the deal's standing, which every capture, share,
-// relink, decline and closing already queues.
+// holder. The holder is asked once to share it or to say it is not about the
+// deal. The pass is the recompute of the deal's standing. Every capture,
+// share, relink, decline and closing already queues it.
 
 import (
 	"context"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"io"
 	"log/slog"
 	"strings"
@@ -58,7 +59,7 @@ type holderReviewEnv struct {
 func newHolderReviewEnv(t *testing.T, owner func(*integration.Env) ids.UUID) *holderReviewEnv {
 	t.Helper()
 	e := integration.Setup(t)
-	now := time.Now().UTC()
+	now := clocktest.Now(t).UTC()
 	unseated := map[ids.UUID]bool{}
 	seat := func(_ context.Context, _ pgx.Tx, user ids.UUID) (context.Context, bool, error) {
 		if unseated[user] {
@@ -87,8 +88,8 @@ func (h *holderReviewEnv) recompute(t *testing.T) {
 	}
 }
 
-// capture files a mail on the deal the way a mailbox import leaves it: one
-// import row per holder, with the first holder's mailbox holding it back.
+// capture files a mail on the deal the way a mailbox import does. Each holder
+// gets one import row, and the first holder's mailbox holds the mail back.
 func (h *holderReviewEnv) capture(t *testing.T, thread string, ago time.Duration, holders ...ids.UUID) ids.ActivityID {
 	t.Helper()
 	at := h.now.Add(-ago)
@@ -176,7 +177,7 @@ func TestCaptureRunningTwiceOpensTheReviewOnce(t *testing.T) {
 	}
 }
 
-func TestAMailThePersonHoldsWhoOwnsTheDealOpensNoReview(t *testing.T) {
+func TestAMailItsHolderHoldsWhoOwnsTheDealOpensNoReview(t *testing.T) {
 	t.Parallel()
 	h := newHolderReviewEnv(t, func(e *integration.Env) ids.UUID { return e.Rep2 })
 	h.capture(t, "thread-a", time.Hour, h.e.Rep2)

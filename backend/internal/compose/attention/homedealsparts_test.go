@@ -64,12 +64,15 @@ func TestTheCountsAreOnePassOverTheRowsOfTheAnswer(t *testing.T) {
 	later := now.AddDate(0, 0, 3)
 	other := []crmcontracts.WorklistItem{{Id: "undated"}, {Id: "today", DueAt: &now}, {Id: "later", DueAt: &later}}
 	c := homeCounts(rows, other, 2, now, time.UTC)
-	if c.DealsNeedYou != 3 || c.Suggested != 1 || c.OpenDeals != 5 || c.OtherThings != 2 || c.SystemIssues != 2 || c.NewSinceBrief != 1 {
+	if c.DealsNeedYou != 2 || c.Suggested != 1 || c.OpenDeals != 5 || c.OtherThings != 2 || c.SystemIssues != 2 || c.NewSinceBrief != 1 {
 		t.Errorf("counts = %+v", c)
 	}
-	// The deal with no permitted channel is in "deals need you" but not in the work for today.
-	if c.WorkThrough != 2+1+2 {
-		t.Errorf("work through = %d, want act now and review that count, suggested and other things", c.WorkThrough)
+	// The Act now deal with no permitted channel is in by_state and in no other count.
+	if c.ByState.ActNow != 2 || c.ByState.Review != 1 || c.ByState.Suggested != 1 {
+		t.Errorf("by_state = %+v, want every row", c.ByState)
+	}
+	if c.WorkThrough != c.DealsNeedYou+c.Suggested+c.OtherThings {
+		t.Errorf("work through = %d, want %d + %d + %d", c.WorkThrough, c.DealsNeedYou, c.Suggested, c.OtherThings)
 	}
 }
 

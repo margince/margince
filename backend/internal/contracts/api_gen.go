@@ -57191,15 +57191,15 @@ type HomeChannelPermissionVerdict string
 
 // HomeColleagueContact defines model for HomeColleagueContact.
 type HomeColleagueContact struct {
-	At   time.Time      `json:"at"`
-	By   HomeDealPerson `json:"by"`
-	Kind string         `json:"kind"`
+	At   time.Time     `json:"at"`
+	By   HomeDealParty `json:"by"`
+	Kind string        `json:"kind"`
 }
 
 // HomeColleagueHolder defines model for HomeColleagueHolder.
 type HomeColleagueHolder struct {
-	At time.Time      `json:"at"`
-	By HomeDealPerson `json:"by"`
+	At time.Time     `json:"at"`
+	By HomeDealParty `json:"by"`
 }
 
 // HomeDealAction defines model for HomeDealAction.
@@ -57221,8 +57221,8 @@ type HomeDealActionKind string
 
 // HomeDealColleague defines model for HomeDealColleague.
 type HomeDealColleague struct {
-	// Answering Set when the reader is not the deal owner. This person answers the signal and the reader's row has no button.
-	Answering *HomeDealPerson `json:"answering,omitempty"`
+	// Answering Set when the reader is not the deal owner. This colleague answers the signal and the reader's row has no button.
+	Answering *HomeDealParty `json:"answering,omitempty"`
 
 	// Holder A colleague who holds a newer exchange on the deal that the reader may not open. Name and time only, never the content.
 	Holder      *HomeColleagueHolder  `json:"holder,omitempty"`
@@ -57254,8 +57254,8 @@ type HomeDealDue struct {
 // HomeDealDueOwner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
 type HomeDealDueOwner string
 
-// HomeDealPerson defines model for HomeDealPerson.
-type HomeDealPerson struct {
+// HomeDealParty defines model for HomeDealParty.
+type HomeDealParty struct {
 	Id   openapi_types.UUID `json:"id"`
 	Name string             `json:"name"`
 }
@@ -57322,9 +57322,9 @@ type HomeDealSentenceMadeBy string
 
 // HomeDealSource defines model for HomeDealSource.
 type HomeDealSource struct {
-	At     *time.Time         `json:"at,omitempty"`
-	Kind   HomeDealSourceKind `json:"kind"`
-	Person *HomeDealPerson    `json:"person,omitempty"`
+	At    *time.Time         `json:"at,omitempty"`
+	Kind  HomeDealSourceKind `json:"kind"`
+	Party *HomeDealParty     `json:"party,omitempty"`
 
 	// Ref The record that opens the cited passage. Null when the reader may not open it.
 	Ref *AttentionSubject `json:"ref,omitempty"`
@@ -57361,7 +57361,7 @@ type HomeDeals struct {
 type HomeDealsCounts struct {
 	ByState HomeDealsStateCounts `json:"by_state"`
 
-	// DealsNeedYou Deals in Act now plus deals in Review.
+	// DealsNeedYou Deals in Act now plus deals in Review that count for today. A deal with no permitted channel is left out.
 	DealsNeedYou  int `json:"deals_need_you" minimum:"0"`
 	NewSinceBrief int `json:"new_since_brief" minimum:"0"`
 	OpenDeals     int `json:"open_deals" minimum:"0"`
@@ -57369,7 +57369,7 @@ type HomeDealsCounts struct {
 	// OtherThings Other work that is due today. Work due on a later day and system issues are not in it.
 	OtherThings int `json:"other_things" minimum:"0"`
 
-	// Suggested Deals in Suggested, counted on their own.
+	// Suggested Deals in Suggested that count for today, counted on their own.
 	Suggested    int `json:"suggested" minimum:"0"`
 	SystemIssues int `json:"system_issues" minimum:"0"`
 
@@ -149206,8 +149206,6 @@ func (siw *ServerInterfaceWrapper) RemoveFxRate(w http.ResponseWriter, r *http.R
 func (siw *ServerInterfaceWrapper) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
-
-	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
 
 	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
 

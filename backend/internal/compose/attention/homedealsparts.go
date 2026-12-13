@@ -3,9 +3,9 @@
 
 package attention
 
-// The parts of GET /home/deals that sort and count: which ranked rows are other
-// work, which are today's meetings, what each section says about itself, and the
-// counts, all from the same rows.
+// The parts of GET /home/deals that sort and count. They cover other work,
+// today's meetings, what each section says about itself and the counts. All of
+// them read the same rows.
 
 import (
 	"errors"
@@ -13,7 +13,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/homecache"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -38,8 +37,8 @@ func nonNil[T any](rows []T) []T {
 	return rows
 }
 
-// ownedByDealRow says a ranked row is about an open deal that already has a row
-// in the Deals section, so it shows inside that row and never again.
+// ownedByDealRow says a ranked row is about an open deal with a Deals row.
+// It shows inside that row and nowhere else.
 func ownedByDealRow(item crmcontracts.WorklistItem, owned map[ids.UUID]bool) bool {
 	return item.Subject != nil && item.Subject.Type == subjectDeal && owned[ids.UUID(item.Subject.Id)]
 }
@@ -91,7 +90,7 @@ func dueOnHomeDay(item crmcontracts.WorklistItem, asOf time.Time, loc *time.Loca
 	if item.DueAt == nil {
 		return true
 	}
-	return item.DueAt.Before(storekit.StartOfDay(asOf, loc).AddDate(0, 0, 1))
+	return !deadline.DayPassed(asOf, *item.DueAt, loc)
 }
 
 // hasLaterWork says the day holds work dated after today, which is why an empty
@@ -142,8 +141,7 @@ func homeCounts(
 			c.OtherThings++
 		}
 	}
-	c.DealsNeedYou = c.ByState.ActNow + c.ByState.Review
-	c.Suggested = c.ByState.Suggested
+	c.DealsNeedYou, c.Suggested = needs, suggested
 	c.WorkThrough = needs + suggested + c.OtherThings
 	return c
 }

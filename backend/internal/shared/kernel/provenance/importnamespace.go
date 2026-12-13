@@ -77,8 +77,8 @@ const (
 // or cancel that follows finds it again.
 const FirstMeetingPrepSource = "first_meeting_prep"
 
-// HolderReviewTaskSource names the task that asks the person holding a mail to
-// share it with the deal it is filed on, or to say it is not about that deal.
+// HolderReviewTaskSource names the task that asks a mail holder to share the
+// mail with its deal or to say it is not about that deal.
 // Its source_id is the message and the holder, so one pair opens one task.
 const HolderReviewTaskSource = "holder_review"
 

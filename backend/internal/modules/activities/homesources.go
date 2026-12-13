@@ -24,7 +24,8 @@ type HomeSource struct {
 	ID         ids.UUID
 	Kind       string
 	OccurredAt time.Time
-	Direction  *string
+	// Inbound is true when the exchange came from the other side.
+	Inbound bool
 	// AuthorID is the colleague who wrote it, when a colleague did.
 	AuthorID *ids.UUID
 	// ContactID is the first contact the activity is filed under.
@@ -52,7 +53,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	if content != "" {
 		where += " AND " + content
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, a.direction, a.source_author_id,
+	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
 			(SELECT l.contact_id FROM activity_link l WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL
 			  ORDER BY l.created_at, l.id LIMIT 1)
 		FROM activity a WHERE `+where, args...)
@@ -62,7 +63,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	defer rows.Close()
 	for rows.Next() {
 		var s HomeSource
-		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Direction, &s.AuthorID, &s.ContactID); err != nil {
+		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.ContactID); err != nil {
 			return nil, err
 		}
 		out[s.ID] = s
@@ -115,7 +116,7 @@ func HomeWithheldSourcesTx(ctx context.Context, tx pgx.Tx, sources map[ids.UUID]
 // HomeReviewHoldersTx names, for each deal, the colleague asked to share the
 // newest mail the reader may not open, and when that mail arrived. The open
 // review task decides who that is, so a Home row and the task never name two
-// people. A reader who holds the mail, or may open it, is told nothing.
+// colleagues. A reader who holds the mail, or may open it, is told nothing.
 func HomeReviewHoldersTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, reader ids.UUID) (map[ids.UUID]HomeHolder, error) {
 	out := map[ids.UUID]HomeHolder{}
 	if len(dealIDs) == 0 {

@@ -41,7 +41,7 @@ type HomeDeal struct {
 // company, under the reader's own row scope. A company the reader may not read
 // is named by neither id nor name. base is the installation's base currency.
 func (s *Store) HomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string) ([]HomeDeal, error) {
-	if err := auth.Require(ctx, dealTable, principal.ActionRead); err != nil {
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return nil, err
 	}
 	var args []any

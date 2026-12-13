@@ -226,8 +226,7 @@ func importContributionsTx(ctx context.Context, tx pgx.Tx, activityID ids.Activi
 
 // deriveAudienceTx reads every contribution and returns the strictest, with
 // the reason of whichever contributor set it. ok is false when the row has no
-// import rows at all, which means it is not a captured row and not this
-// function's to decide.
+// import rows. Then it is not a captured row and not this function's to decide.
 func deriveAudienceTx(
 	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,
 ) (audience string, reason string, ok bool, err error) {

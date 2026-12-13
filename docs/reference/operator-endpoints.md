@@ -187,11 +187,6 @@ Served next to `/v1`:
     / sum(increase(margince_home_cache_reads_total{read="worklist"}[1d]))
   ```
 
-  The gauge `margince_home_holder_reviews` counts the review tasks of deal mail that the deal owner
-  may not open. Its `state` label is `open` while the holder of the mail has not answered, and
-  `settled` once the holder shared the mail, took it off the deal, or the deal closed. Each api
-  replica reads the same task rows, so read it with `max`, never `sum`.
-
   The connection pool section reports the own pool of this process. It publishes every value pgx
   works out, as gauges and counters:
 

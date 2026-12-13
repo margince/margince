@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/mailcoverage"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -29,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -101,7 +103,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID) (a
 	if err != nil {
 		return attention.HomeDealsRead{}, err
 	}
-	if f.loc, err = identity.ZoneAppliedTx(ctx, tx); err != nil {
+	if f.loc, err = dayrule.Zone(ctx, tx, occurredday.Personal, reader); err != nil {
 		return attention.HomeDealsRead{}, err
 	}
 	f.language = string(identity.ReaderLanguageForRecord(ctx, tx))
@@ -173,7 +175,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		return err
 	})
 	part("names", func() (err error) {
-		f.users, err = h.names.Labels(ctx, entityUser, homePersonsNamed(*f))
+		f.users, err = h.names.Labels(ctx, entityUser, homePartiesNamed(*f))
 		return err
 	})
 }

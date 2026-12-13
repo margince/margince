@@ -17142,7 +17142,7 @@ export interface paths {
         /**
          * What Home shows on first paint, in one read, with no model call.
          * @description Every open deal the reader owns, or whose company the reader owns, as one finished row.
-         *     A person who holds both roles gets the deal once. Beside the rows the answer carries the
+         *     A user who holds both roles gets the deal once. Beside the rows the answer carries the
          *     other work, today's meetings, the header values and the counts, so the screen needs no
          *     second request.
          *
@@ -66980,9 +66980,9 @@ export interface components {
         };
         /** @description Every count is computed once, from the rows of this answer. */
         HomeDealsCounts: {
-            /** @description Deals in Act now plus deals in Review. */
+            /** @description Deals in Act now plus deals in Review that count for today. A deal with no permitted channel is left out. */
             deals_need_you: number;
-            /** @description Deals in Suggested, counted on their own. */
+            /** @description Deals in Suggested that count for today, counted on their own. */
             suggested: number;
             open_deals: number;
             /** @description Other work that is due today. Work due on a later day and system issues are not in it. */
@@ -67074,13 +67074,13 @@ export interface components {
         HomeDealSource: {
             /** @enum {string} */
             kind: "request" | "task" | "meeting" | "follow_up" | "readiness" | "review" | "exchange" | "none";
-            person?: components["schemas"]["HomeDealPerson"];
+            party?: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at?: string | null;
             /** @description The record that opens the cited passage. Null when the reader may not open it. */
             ref?: components["schemas"]["AttentionSubject"];
         };
-        HomeDealPerson: {
+        HomeDealParty: {
             /** Format: uuid */
             id: string;
             name: string;
@@ -67130,20 +67130,20 @@ export interface components {
             consent_recorded: boolean;
         };
         HomeDealColleague: {
-            /** @description Set when the reader is not the deal owner. This person answers the signal and the reader's row has no button. */
-            answering?: components["schemas"]["HomeDealPerson"];
+            /** @description Set when the reader is not the deal owner. This colleague answers the signal and the reader's row has no button. */
+            answering?: components["schemas"]["HomeDealParty"];
             last_contact?: components["schemas"]["HomeColleagueContact"];
             /** @description A colleague who holds a newer exchange on the deal that the reader may not open. Name and time only, never the content. */
             holder?: components["schemas"]["HomeColleagueHolder"];
         };
         HomeColleagueContact: {
-            by: components["schemas"]["HomeDealPerson"];
+            by: components["schemas"]["HomeDealParty"];
             kind: string;
             /** Format: date-time */
             at: string;
         };
         HomeColleagueHolder: {
-            by: components["schemas"]["HomeDealPerson"];
+            by: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at: string;
         };

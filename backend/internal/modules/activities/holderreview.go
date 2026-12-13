@@ -4,10 +4,10 @@
 package activities
 
 // A newer exchange on an open deal that the deal owner may not open has a
-// holder: the person whose mailbox keeps it back. The holder gets one review
-// task, to share the mail or to say it is not about the deal. The task carries
-// no word of the mail. It is visible to the holder alone, so the deal owner
-// never reads it, and its subject is a fixed sentence.
+// holder, the colleague whose mailbox keeps it back. The holder gets one review
+// task to share the mail or to say it is not about the deal. The task carries
+// no word of the mail. Only the holder sees it, and its subject is a fixed
+// sentence.
 //
 // This file reads what is hidden, picks the holder, and opens and closes the
 // task. Which deals to look at, and as whose seat, is compose's call.
@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -44,10 +45,10 @@ type HiddenDealMail struct {
 	At      time.Time
 }
 
-// HiddenNewerMailTx lists the live mail filed on deal that the seat in owner
-// may not open and that is newer than the newest mail on the deal it may open.
-// A mail marked unrelated to the deal, or judged personal, is not listed. Only
-// the system reads it, because it names mail the seat cannot see.
+// HiddenNewerMailTx lists the live mail on deal that the seat in owner may not
+// open. It lists only mail newer than the newest mail the seat may open.
+// A mail marked unrelated to the deal, or judged personal, is left out.
+// Only the system reads it, because it names mail the seat cannot see.
 func HiddenNewerMailTx(ctx context.Context, tx pgx.Tx, owner context.Context, deal ids.UUID, asOf time.Time) ([]HiddenDealMail, error) { //nolint:revive // owner is the seat whose reading is asked
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, err
@@ -60,14 +61,14 @@ func HiddenNewerMailTx(ctx context.Context, tx pgx.Tx, owner context.Context, de
 		return nil, err
 	}
 	since, until := arg(asOf.AddDate(0, 0, -holderReviewHorizonDays)), arg(asOf)
-	// The content gate is rendered once, in the CTE: the newest mail the owner
-	// opens and the mail it does not both read that one column.
+	// The content gate is rendered once, in the CTE. Both the newest mail the
+	// owner opens and the mail it does not read that one column.
 	rows, err := tx.Query(ctx, `
 		WITH deal_mail AS (
 		  SELECT a.id, a.occurred_at, (`+opens+`) AS owner_opens FROM activity a
 		    JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = `+dealSQL+`
 		   WHERE a.kind = 'email' AND a.archived_at IS NULL AND a.restricted_at IS NULL
-		     AND a.occurred_at >= $`+fmt.Sprint(since)+` AND a.occurred_at <= $`+fmt.Sprint(until)+`
+		     AND `+occurredday.FromSQL("a", fmt.Sprintf("$%d", since))+` AND `+occurredday.HappenedSQL("a", fmt.Sprintf("$%d", until))+`
 		     AND `+relstrength.DealEvidenceSQL("a", dealSQL)+`)
 		SELECT id, occurred_at FROM deal_mail
 		 WHERE NOT owner_opens
@@ -79,15 +80,15 @@ func HiddenNewerMailTx(ctx context.Context, tx pgx.Tx, owner context.Context, de
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[HiddenDealMail])
 }
 
-// ReviewHolderTx names the one person who is asked about a hidden mail, or
-// reports none. Only a person who may open the mail, who is a live seat that
-// may take work, and who is not skipped below can hold it.
+// ReviewHolderTx names the one colleague asked about a hidden mail, or none.
+// The holder may open the mail, is a live seat that may take work, and is not
+// skipped below.
 //
 // A mailbox of a seat holds the mail. When several seats imported it, the one
 // whose import asks the most of the audience goes first, because only that
 // seat can lift the hold. Among equals the one whose mailbox received it first
 // goes first, and then the lower seat id. Mail that reached only shared
-// mailboxes goes to the person storekit.SharedMailWorkOwnerSQL names, who
+// mailboxes goes to the colleague storekit.SharedMailWorkOwnerSQL names, who
 // already reads it. A seat that cannot open the mail is never chosen.
 func ReviewHolderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) (ids.UUID, bool, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
@@ -233,7 +234,7 @@ func (s *Store) SettleHolderReviewTx(ctx context.Context, tx pgx.Tx, review Hold
 }
 
 // HolderReviewCounts counts the review tasks the workspace has open and has
-// settled. A task a person archived counts as settled.
+// settled. A task a user archived counts as settled.
 func HolderReviewCounts(ctx context.Context, tx pgx.Tx) (open, settled int64, err error) {
 	err = tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE NOT is_done AND archived_at IS NULL),
 		count(*) FILTER (WHERE is_done OR archived_at IS NOT NULL)

@@ -23,6 +23,7 @@ reports on the process, not the fleet.
 | `margince_job_discarded` | `kind` | all its runs used up; will never run unless someone steps in |
 | `margince_job_cancelled` | `kind` | stopped by request, before all its runs were used. Counted separately from discarded because the operator does something else about it. The sweep pair counts either as a missed pass |
 | `margince_job_oldest_queued_age_seconds` | `queue` | how long the oldest job that can run and that no worker holds has waited |
+| `margince_home_holder_reviews` | `state` | review tasks of deal mail the deal owner may not open. `open` until the holder answers, then `settled`. Each api replica reads the same rows, so use `max`, never `sum` |
 | `margince_sweep_workspaces` | `sweep` | 1 when that fleet pass has a row still on record, so it has run while the table still keeps it |
 | `margince_sweep_workspaces_failed` | `sweep` | 1 when the newest row of that fleet pass that ended is discarded or cancelled. A next run that is `pending` or running is not an outcome, so it never counts as the result of the pass |
 | `margince_sweep_units` | `sweep`, `unit` | the same reading one level down, for the dispatchers that fan out per **connection** or per **build**: units with a child still on record |
