@@ -31,6 +31,8 @@ type businessMessage struct {
 	updateID, messageID, chatID, fromID int64
 	connection, chatType, text          string
 	at                                  int64
+	// offline marks an away or greeting message Telegram sent for the account.
+	offline bool
 }
 
 func (m businessMessage) body(t *testing.T) json.RawMessage {
@@ -41,17 +43,18 @@ func (m businessMessage) body(t *testing.T) json.RawMessage {
 	if m.at == 0 {
 		m.at = telegramProviderDate
 	}
-	raw, err := json.Marshal(map[string]any{
-		"update_id": m.updateID,
-		"business_message": map[string]any{
-			"business_connection_id": m.connection,
-			"message_id":             m.messageID,
-			"chat":                   map[string]any{"id": m.chatID, "type": m.chatType, "first_name": "Cora", "username": "cora"},
-			"from":                   map[string]any{"id": m.fromID, "first_name": "Cora", "username": "cora"},
-			"date":                   m.at,
-			"text":                   m.text,
-		},
-	})
+	message := map[string]any{
+		"business_connection_id": m.connection,
+		"message_id":             m.messageID,
+		"chat":                   map[string]any{"id": m.chatID, "type": m.chatType, "first_name": "Cora", "username": "cora"},
+		"from":                   map[string]any{"id": m.fromID, "first_name": "Cora", "username": "cora"},
+		"date":                   m.at,
+		"text":                   m.text,
+	}
+	if m.offline {
+		message["is_from_offline"] = true
+	}
+	raw, err := json.Marshal(map[string]any{"update_id": m.updateID, "business_message": message})
 	if err != nil {
 		t.Fatalf("rendering the business message: %v", err)
 	}
@@ -213,6 +216,32 @@ func TestACustomerMessageAndTheOwnersReplyFileInOneThreadOnOneContact(t *testing
 	if n := c.activitiesOnBot(t); n != 2 {
 		t.Errorf("%d activities after a redelivery, want 2", n)
 	}
+}
+
+// An away message Telegram sends for the account answers nobody, so the reply
+// task stays open until a person replies.
+func TestAnAwayMessageLeavesTheReplyTaskOpen(t *testing.T) {
+	t.Parallel()
+	c := setupTelegramConnected(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	c.link(t, 880001, "bc-mia", "connected")
+	in := businessMessage{updateID: 7101, messageID: 21, chatID: 990002, fromID: 990002, connection: "bc-mia", text: "Are you open tonight?"}
+	away := businessMessage{updateID: 7102, messageID: 22, chatID: 990002, fromID: 880001, connection: "bc-mia", text: "We are away until 9.", offline: true}
+	reply := businessMessage{updateID: 7103, messageID: 23, chatID: 990002, fromID: 880001, connection: "bc-mia", text: "Yes, until 11."}
+
+	c.deliverMessage(t, sub, in)
+	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
+	c.deliverMessage(t, sub, away)
+	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
+	c.assertNativeReplyWork(t, false)
+	if n := c.count(t, `SELECT count(*) FROM activity WHERE source_id = $1 AND sender_is_machine`, away.sourceID(880001)); n != 1 {
+		t.Fatalf("%d away messages marked as sent by a machine, want 1", n)
+	}
+
+	c.deliverMessage(t, sub, reply)
+	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
+	c.assertNativeReplyWork(t, true)
 }
 
 func TestAMessageOnALinkThatIsNotConnectedStoresNothing(t *testing.T) {
