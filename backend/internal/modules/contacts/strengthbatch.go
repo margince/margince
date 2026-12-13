@@ -18,9 +18,8 @@ import (
 // contributing activity ids, newest first, up to the same cap.
 //
 // A contact the caller may not read, or an archived one, is absent from the
-// map. The single read answers it with ErrNotFound, and the caller treats both
-// as no strength. The gates are StrengthForContactsAsOf's: the contact grant,
-// then the contact row scope.
+// map; the single read answers it with ErrNotFound. The gates are those of
+// StrengthForContactsAsOf: the contact grant, then the contact row scope.
 func (s *Store) StrengthsWithEvidence(
 	ctx context.Context, contactIDs []ids.ContactID, now time.Time,
 ) (map[ids.ContactID]RelationshipStrength, error) {
@@ -49,9 +48,8 @@ func (s *Store) StrengthsWithEvidence(
 	return out, nil
 }
 
-// contributingForContacts fills ContributingIDs of each contact in out with the
-// newest activities the §4 window counts for it, the set strengthInputs cites
-// for one contact.
+// contributingForContacts fills ContributingIDs of each contact in out. It
+// cites the newest activities the strength window counts, as strengthInputs does.
 func contributingForContacts(
 	ctx context.Context, tx pgx.Tx, contactIDs []ids.ContactID,
 	now time.Time, out map[ids.ContactID]RelationshipStrength,

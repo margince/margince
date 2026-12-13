@@ -209,18 +209,16 @@ func briefCandidates(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.T
 
 // briefEvidenceRows gathers each candidate's overnight activities (the
 // momentum evidence) and stakeholder contacts, after the candidate rows
-// are drained (one connection, one active query). Two statements read every
-// candidate at once, whatever their number.
+// are drained. Two statements read every candidate at once.
 //
-// It reports whether the seat evidence was READABLE, because that is not the
-// same as a deal having no stakeholders. A refused caller gets a floored warmth
-// factor on every deal, which reorders the queue; the caller has to be told, or
-// they read an order that is wrong rather than one that is short.
+// It reports whether the seat evidence was readable, which differs from a deal
+// having no stakeholders. A refused caller gets a floored warmth factor on
+// every deal, which reorders the queue, so the caller has to be told.
 func briefEvidenceRows(
 	ctx context.Context, tx pgx.Tx, lastView *time.Time, asOf time.Time,
 	facts map[ids.UUID]briefDealFacts, order []ids.UUID, stakeholders map[ids.UUID][]ids.UUID,
 ) (seatsReadable bool, err error) {
-	// The seat edge's admission is resolved ONCE: it is a property of the
+	// The seat edge's admission is resolved once: it is a property of the
 	// caller, not of the deal being read. A refused caller runs no stakeholder
 	// query at all.
 	edgeArgs, edgeBound, mayReadSeats, err := seatEvidenceBound(ctx)
