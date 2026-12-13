@@ -56,6 +56,21 @@ export type HomeRowProps = Readonly<{
   fresh?: boolean;
 }>;
 
+/** The state word and the "New" mark, kept side by side; they wrap together. */
+function RowFlags({
+  stateLabel,
+  fresh,
+}: Readonly<{ stateLabel?: string; fresh?: boolean }>) {
+  const t = useT();
+  if (!stateLabel && !fresh) return null;
+  return (
+    <span className="home-row-flags">
+      {stateLabel && <span className="home-row-state">{stateLabel}</span>}
+      {fresh && <span className="home-row-new">{t("home.row.new")}</span>}
+    </span>
+  );
+}
+
 /**
  * The one row of Home's three sections: the person and deal, one reason, one
  * labelled due time, one source and one action, with the amount where there is
@@ -103,8 +118,7 @@ export function HomeRow({
           {sentence && quiet && (
             <span className="home-row-say home-row-say-inline">{sentence}</span>
           )}
-          {stateLabel && <span className="home-row-state">{stateLabel}</span>}
-          {fresh && <span className="home-row-new">{t("home.row.new")}</span>}
+          <RowFlags stateLabel={stateLabel} fresh={fresh} />
         </div>
         {sentence && !quiet && <p className="home-row-say">{sentence}</p>}
         {source && <p className="home-row-source">{source}</p>}

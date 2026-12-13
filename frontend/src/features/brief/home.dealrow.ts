@@ -49,7 +49,15 @@ export function whenText(
   if (sameDay) {
     return hasTime ? formatTimeOfDay(at, locale, zone) : t("home.due.today");
   }
-  return formatDueCompact(at, hasTime, locale, zone, undefined, new Date(now));
+  // Date and time stay on one line.
+  return formatDueCompact(
+    at,
+    hasTime,
+    locale,
+    zone,
+    undefined,
+    new Date(now),
+  ).replace(/ /g, "\u00a0");
 }
 
 /** "Mira asked: before 11:00", "Your follow-up: 15 Dec", "Margince checks again: 14 Dec". */

@@ -27044,6 +27044,9 @@ export const en = {
     "{count} open deal · {total}, hidden amounts not included",
   "home.deals.metaMasked_other":
     "{count} open deals · {total}, hidden amounts not included",
+  "home.deals.unpriced_one": "{count} deal without an exchange rate left out",
+  "home.deals.unpriced_other":
+    "{count} deals without an exchange rate left out",
   "home.deals.openPipeline": "Go to pipeline",
   "home.deals.filter": "State",
   "home.deals.all": "All",

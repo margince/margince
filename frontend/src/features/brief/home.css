@@ -21,7 +21,7 @@
   font: var(--fontBodySmall);
 }
 
-h1.home-hello {
+.heading.home-hello[data-size] {
   margin: 0;
   font: var(--fontVoiceGreeting);
 }
@@ -182,6 +182,13 @@ h1.home-hello {
 
 .home-row-context {
   color: var(--textSecondary);
+}
+
+.home-row-flags {
+  display: inline-flex;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  white-space: nowrap;
 }
 
 .home-row-state {

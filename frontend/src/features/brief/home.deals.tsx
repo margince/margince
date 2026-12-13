@@ -148,7 +148,7 @@ function headerMeta(
   locale: ReturnType<typeof useLocale>["locale"],
 ): string {
   const total = formatMoney(header.amount_total_minor, header.currency, locale);
-  return header.masked_amounts_left_out
+  const meta = header.masked_amounts_left_out
     ? plural("home.deals.metaMasked", header.open_deals, {
         count: formatNumber(header.open_deals, locale),
         total,
@@ -157,6 +157,21 @@ function headerMeta(
         count: formatNumber(header.open_deals, locale),
         total,
       });
+  const unpriced = unpricedDeals(header);
+  return unpriced > 0
+    ? `${meta} · ${plural("home.deals.unpriced", unpriced, {
+        count: formatNumber(unpriced, locale),
+      })}`
+    : meta;
+}
+
+/**
+ * Deals whose amount is visible but has no rate into the base currency. The
+ * field arrives with the contract's next revision and is absent before it.
+ */
+function unpricedDeals(header: HomeDeals["header"]): number {
+  const { unpriced_deals } = header as { unpriced_deals?: number };
+  return unpriced_deals ?? 0;
 }
 
 /**

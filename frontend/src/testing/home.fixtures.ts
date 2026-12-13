@@ -62,7 +62,7 @@ export function homeDeals(
       open_deals: deals.length,
       other_things: otherWork.length,
       system_issues: 0,
-      work_through: needYou + otherWork.length,
+      work_through: needYou + by("suggested") + otherWork.length,
       new_since_brief: 0,
       by_state: {
         act_now: by("act_now"),

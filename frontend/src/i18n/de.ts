@@ -27548,6 +27548,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} offener Deal · {total}, ohne verborgene Beträge",
   "home.deals.metaMasked_other":
     "{count} offene Deals · {total}, ohne verborgene Beträge",
+  "home.deals.unpriced_one": "{count} Deal ohne Wechselkurs nicht eingerechnet",
+  "home.deals.unpriced_other":
+    "{count} Deals ohne Wechselkurs nicht eingerechnet",
   "home.deals.openPipeline": "Pipeline öffnen",
   "home.deals.filter": "Status",
   "home.deals.all": "Alle",

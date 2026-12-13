@@ -2,7 +2,12 @@
 import { focusManager } from "@tanstack/react-query";
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readStored, STORAGE_KEYS, writeStored } from "./lib/storage";
+import {
+  readStored,
+  removeStored,
+  STORAGE_KEYS,
+  writeStored,
+} from "./lib/storage";
 import {
   memoryStorage,
   renderApp,
@@ -171,6 +176,44 @@ it("forgets the session when a later probe is refused", async () => {
   focusManager.setFocused(true);
   await waitFor(() => expect(probes).toBeGreaterThan(1));
   await waitFor(() => expect(readStored(STORAGE_KEYS.sessionSeen)).toBeNull());
+});
+
+it("asks for nothing of Home once the session mark is erased before the probe answers", async () => {
+  returningFinished();
+  const { seen, release } = server(
+    { "/me": () => json({ title: "unauthorized" }, 401) },
+    ["/me"],
+  );
+  renderApp();
+  await waitFor(() => expect(asked(seen, "/me")).toBeDefined());
+  removeStored(STORAGE_KEYS.sessionSeen);
+  release("/me");
+  await waitFor(() => expect(readStored(STORAGE_KEYS.sessionSeen)).toBeNull());
+  expect(asked(seen, "/home/deals")).toBeUndefined();
+});
+
+it("stops Home's read in flight when the next probe refuses the session", async () => {
+  returningFinished();
+  let probes = 0;
+  const { seen } = server(
+    {
+      "/me": () =>
+        ++probes === 1
+          ? json(meFixture({ roles: ["rep"], allow: { deal: ["read"] } }))
+          : json({ title: "unauthorized" }, 401),
+    },
+    ["/home/deals"],
+  );
+  renderApp();
+  await waitFor(() => expect(asked(seen, "/home/deals")).toBeDefined());
+  removeStored(STORAGE_KEYS.sessionSeen);
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+  await waitFor(() => expect(probes).toBeGreaterThan(1));
+  await waitFor(() =>
+    expect(asked(seen, "/home/deals")?.signal?.aborted).toBe(true),
+  );
+  expect(seen.filter((s) => s.path === "/home/deals")).toHaveLength(1);
 });
 
 describe("a returning browser that never saw its reader finish onboarding", () => {

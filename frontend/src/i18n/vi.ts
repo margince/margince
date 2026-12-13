@@ -26807,6 +26807,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{count} deal đang mở · {total}, không gồm số tiền bị ẩn",
   "home.deals.metaMasked_other":
     "{count} deal đang mở · {total}, không gồm số tiền bị ẩn",
+  "home.deals.unpriced_one": "{count} deal không có tỷ giá nên không được tính",
+  "home.deals.unpriced_other":
+    "{count} deal không có tỷ giá nên không được tính",
   "home.deals.openPipeline": "Mở pipeline",
   "home.deals.filter": "Trạng thái",
   "home.deals.all": "Tất cả",
