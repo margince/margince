@@ -28,7 +28,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/slack"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -473,15 +472,11 @@ func TestImportantChangesBlocksANarrowedSourceAndAChangedChannelAudience(t *test
 	r.mu.Lock()
 	r.widened = true
 	r.mu.Unlock()
+	// Only a member's review clears a changed audience, so the flush ends
+	// without an error for a retry and records why it waits.
 	err := r.flush(t)
-	if len(r.updatesPosted()) != 0 {
-		t.Fatalf("a changed channel audience still posted: err=%v posts=%q", err, r.updatesPosted())
-	}
-	if err != nil {
-		if !errors.Is(err, apperrors.ErrConflict) {
-			t.Fatalf("a changed audience failed for the wrong reason: %v", err)
-		}
-		return
+	if len(r.updatesPosted()) != 0 || err != nil {
+		t.Fatalf("a changed channel audience: err=%v posts=%q; want no error and no post", err, r.updatesPosted())
 	}
 	var reason *string
 	if err := r.e.owner.QueryRow(context.Background(), `SELECT last_post_error FROM chat_link WHERE id=$1`, r.e.link).Scan(&reason); err != nil {
