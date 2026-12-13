@@ -13,6 +13,7 @@ import {
 } from "../../lib/storage";
 import { readingsDay, taskRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { BriefQueue, WorklistRedirect } from "./brief.queue";
 
 afterEach(() => {
@@ -187,4 +188,32 @@ it("reads optional reconnections in the team view only when the reader opens the
     await within(drawer).findByText("No recent contact with Quiet buyer"),
   ).toBeVisible();
   expect(asked.filter((value) => value === "include")).toHaveLength(1);
+});
+
+it("moves the focus panel to a row when it is pressed in the wide drawer", async () => {
+  const user = userEvent.setup();
+  writeStored(STORAGE_KEYS.worklistDrawerWide, "1");
+  window.location.hash = "#/home?queue=1";
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals(
+          [
+            dealRow("a", "act_now", { name: "Pilot rollout" }),
+            dealRow("b", "review", { name: "Quarterly audit", rank: 2 }),
+          ],
+          [],
+        ),
+      ),
+  });
+  render(<BriefQueue />);
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  const [row] = await within(drawer).findAllByRole("button", {
+    name: /Quarterly audit/,
+  });
+  if (!row) throw new Error("the queue shows no Quarterly audit row");
+  await user.click(row);
+  expect(row.getAttribute("aria-current")).toBe("true");
 });
