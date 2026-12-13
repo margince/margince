@@ -123,3 +123,45 @@ func TestAnOutOfOfficeReplyMovesThePlannedAttemptToTheReturnDay(t *testing.T) {
 		t.Fatalf("the out-of-office reply left %d mail rows on the timeline", n)
 	}
 }
+
+func TestAVersionConflictOnTheMoveDoesNotFailTheCaptureOrStopTheOthers(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	mira, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
+		FullName: "Mira Buyer", Source: "manual",
+		Emails: []contacts.ContactEmailInput{{Email: miraAddress, EmailType: "work", IsPrimary: true}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	soon := clocktest.Now(t).UTC().Add(24 * time.Hour).Truncate(time.Hour)
+	back := clocktest.Now(t).UTC().AddDate(0, 0, 14).Truncate(24 * time.Hour)
+	owner := integration.OwnerConn(t)
+	integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction, source_id, counterparty_email)
+		VALUES ($1, 'email', 'Hello', now(), 'manual', 'human:x', 'outbound', 'sent2@myco.test', 'mira@buyer.example')`)
+	first := seedAttempt(t, e, ids.UUID(mira.Id), soon, true)
+	second := seedAttempt(t, e, ids.UUID(mira.Id), soon.Add(time.Hour), true)
+	third := seedAttempt(t, e, ids.UUID(mira.Id), soon.Add(2*time.Hour), true)
+	for _, ddl := range []string{
+		`CREATE FUNCTION bump_the_second() RETURNS trigger LANGUAGE plpgsql AS $$
+			BEGIN UPDATE activity SET version = version + 1 WHERE id = '` + second.String() + `'; RETURN NEW; END $$`,
+		`CREATE TRIGGER bump_the_second AFTER UPDATE ON activity FOR EACH ROW WHEN (NEW.id = '` + first.String() + `') EXECUTE FUNCTION bump_the_second()`,
+	} {
+		if _, err := owner.Exec(context.Background(), ddl); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report := connector.AutoReplyReport{From: miraAddress, SentAt: clocktest.Now(t).UTC(), ReturnsOn: back, Answers: []string{"sent2@myco.test"}}
+	if err := newBounceSink(e.Pool, nil).RecordAutoReply(connectorOf(e), report); err != nil {
+		t.Fatalf("a version conflict on one attempt failed the capture: %v", err)
+	}
+	if at, _ := dueOf(t, first); !at.Equal(back) {
+		t.Errorf("the first attempt is due %v, want the return day", at)
+	}
+	if at, _ := dueOf(t, second); !at.Equal(soon.Add(time.Hour)) {
+		t.Errorf("the attempt with the version conflict moved to %v", at)
+	}
+	if at, _ := dueOf(t, third); !at.Equal(back) {
+		t.Errorf("the attempt after the conflict is due %v, want the return day", at)
+	}
+}

@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package dealstanding
+
+// One notice when new buyer activity moves a deal into Act now or Review. It
+// goes to the deal's owner, whose own Home row shows the move. The key is the
+// deal and the activity. A second capture of the same mail raises nothing, and
+// neither does a rewrite of the standing on the same evidence.
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/modules/notices"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
+
+// buyerActivityWindow is how recent a capture must be to count as the cause of
+// a move. The standing consumer runs within seconds of the capture.
+const buyerActivityWindow = 15 * time.Minute
+
+// BuyerNotices raises the notice of a deal that buyer activity moved.
+type BuyerNotices struct {
+	store *notices.Store
+	now   func() time.Time
+	log   *slog.Logger
+}
+
+// NewBuyerNotices binds the notice store.
+func NewBuyerNotices(store *notices.Store, log *slog.Logger) *BuyerNotices {
+	return &BuyerNotices{store: store, now: time.Now, log: log}
+}
+
+// WithClock sets the clock the window is read against.
+func (b *BuyerNotices) WithClock(now func() time.Time) *BuyerNotices {
+	moved := *b
+	moved.now = now
+	return &moved
+}
+
+func asksForAction(state *string) bool {
+	return state != nil && (*state == string(dealstatus.StateActNow) || *state == string(dealstatus.StateReview))
+}
+
+// OnMove is the callback of dealstatus.StoredStandings.WithMoves. It is best
+// effort inside a savepoint: a refused notice never fails the recompute.
+func (b *BuyerNotices) OnMove(ctx context.Context, tx pgx.Tx, move dealstatus.StandingMove) error {
+	if asksForAction(move.Before) || !asksForAction(&move.After) {
+		return nil
+	}
+	savepoint, err := tx.Begin(ctx)
+	if err != nil {
+		return nil
+	}
+	if err := b.raise(ctx, savepoint, move); err != nil {
+		b.log.WarnContext(ctx, "a buyer's activity could not raise its notice", "deal", move.Deal, "error", err)
+		if rollback := savepoint.Rollback(ctx); rollback != nil {
+			b.log.WarnContext(ctx, "the savepoint of a buyer notice could not be rolled back", "error", rollback)
+		}
+		return nil
+	}
+	if err := savepoint.Commit(ctx); err != nil {
+		b.log.WarnContext(ctx, "a buyer notice could not be kept", "deal", move.Deal, "error", err)
+	}
+	return nil
+}
+
+func (b *BuyerNotices) raise(ctx context.Context, tx pgx.Tx, move dealstatus.StandingMove) error {
+	now := b.now()
+	var activity ids.UUID
+	var name string
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	deal, since, asOf := arg(move.Deal), arg(now.Add(-buyerActivityWindow)), arg(now)
+	content, err := auth.ActivityContentClause(ctx, "a", arg)
+	if err != nil {
+		return err
+	}
+	if content == "" {
+		content = "true"
+	}
+	err = tx.QueryRow(ctx, fmt.Sprintf(`
+		SELECT a.id, d.name FROM deal d
+		  JOIN activity_link l ON l.deal_id = d.id
+		  JOIN activity a ON a.id = l.activity_id
+		 WHERE d.id = $%d AND a.archived_at IS NULL AND a.restricted_at IS NULL AND (%s)
+		   AND a.created_at > $%d AND `+relstrength.BuyerActivitySQL("a", fmt.Sprintf("$%d::timestamptz", asOf))+`
+		 ORDER BY a.created_at DESC, a.id DESC LIMIT 1`, deal, content, since), args...).Scan(&activity, &name)
+	if err == pgx.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("reading the buyer activity that moved a deal: %w", err)
+	}
+	subject := systemtext.Sentence("notice.buyer_activity.subject", systemtext.Text(name))
+	body := systemtext.Sentence("notice.buyer_activity.body")
+	_, err = b.store.CreateTx(ctx, tx, notices.NewNotice{
+		Recipient: ids.From[ids.UserKind](move.Owner), Kind: notices.KindBuyerActivity,
+		Subject: systemtext.Canonical(subject, textlang.English), Body: systemtext.Canonical(body, textlang.English),
+		SystemText: &systemtext.Message{Version: 1, Subject: subject, Body: body},
+		DedupeKey:  fmt.Sprintf("buyer-activity:%s:%s", move.Deal, activity),
+		Target:     notices.Target{Type: "deal", ID: move.Deal},
+	})
+	return err
+}

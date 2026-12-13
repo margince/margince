@@ -430,14 +430,15 @@ const (
 	// Raised by 179 test lines for the chat thread door cases, which drive the unexported unit core.
 	// Raised by 23 for the case that holds the transcript copy to the Vietnamese word for a task.
 	// Raised by 52 for the out-of-office reply cases: a forged and a read-only seat move nothing.
-	composeRootTestLines = 373_259
+	// Raised by 94 for the out-of-office cases: a forged reply, a read-only seat and a version conflict.
+	composeRootTestLines = 373_301
 )
 
 // A read under these floors stopped early or read the wrong place, and would
 // pass every ceiling. They sit near 90% of the package; lower them with the
 // ceilings when code moves out.
 const (
-	composeRootFloorFiles = 2960
+	composeRootFloorFiles = 2_960
 	composeRootFloorLines = 530_000
 )
 

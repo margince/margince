@@ -53,13 +53,13 @@ type StandingTarget struct {
 	Live bool
 }
 
-// SetStandingTx stores a standing, and reports whether the stored document
+// SetStandingTx stores a standing, and reports the state it replaced and whether the stored document
 // changed. A document equal to the stored one leaves the audit trail alone and
 // only moves the boundary and the computed time. An archived deal is left as it
 // is.
-func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredStanding) (bool, error) {
+func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredStanding) (bool, *string, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
-		return false, err
+		return false, nil, err
 	}
 	var (
 		changed    bool
@@ -82,13 +82,13 @@ func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredSta
 		standing.EventAt, standing.Version, standing.ComputedAt, standing.BoundaryAt).
 		Scan(&changed, &priorState)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return false, nil, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("store a deal's standing: %w", err)
+		return false, nil, fmt.Errorf("store a deal's standing: %w", err)
 	}
 	if !changed {
-		return false, nil
+		return false, nil, nil
 	}
 	// The row names the change in its evidence and carries no image.
 	// The History tab prints images, so it does not list this as an edit.
@@ -96,9 +96,9 @@ func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredSta
 		"standing_state_before": priorState, "standing_state": standing.State,
 		"standing_version": standing.Version, "standing_due_at": standing.DueAt,
 	}); err != nil {
-		return false, err
+		return false, nil, err
 	}
-	return true, nil
+	return true, priorState, nil
 }
 
 // ClearStandingTx removes the stored standing of deals that no longer have one

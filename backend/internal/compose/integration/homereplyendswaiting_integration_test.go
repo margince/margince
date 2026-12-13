@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
@@ -45,5 +46,47 @@ func TestABuyersReplyClosesThePlannedAttemptAndTheSellersOwnMailDoesNot(t *testi
 	a.mail("inbound", now.Add(-time.Hour))
 	if task := a.taskNow(); task.IsDone == nil || !*task.IsDone {
 		t.Fatal("the buyer's reply left the planned attempt open")
+	}
+}
+
+func TestALeadInAWaitingStateReturnsWhenTheLeadReplies(t *testing.T) {
+	t.Parallel()
+	a := newOutcomeApp(t)
+	now := clocktest.Now(a.t).UTC()
+	a.clock.set(now.Add(-3 * time.Hour))
+	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
+	out := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "no_answer"})
+	if out.Attempts != 1 {
+		t.Fatalf("after No answer the lead has %d attempts, want 1", out.Attempts)
+	}
+	open := func() int {
+		var page struct {
+			Data []crmcontracts.Activity `json:"data"`
+		}
+		path := "/v1/activities?kind=task&entity_type=lead&entity_id=" + lead
+		if status := a.e.Call(a.t, "GET", path, nil, nil, &page); status != http.StatusOK {
+			a.t.Fatalf("GET %s = %d, want 200", path, status)
+		}
+		n := 0
+		for _, task := range page.Data {
+			if task.IsDone == nil || !*task.IsDone {
+				n++
+			}
+		}
+		return n
+	}
+	if open() != 1 {
+		t.Fatalf("the lead has %d planned attempts, want 1", open())
+	}
+	body := AnyMap{
+		"kind": "email", "direction": "inbound", "subject": "Re: hello", "body": "Yes, call me.", "source": "manual",
+		"occurred_at": now.Add(-time.Hour).Format(time.RFC3339),
+		"links":       []AnyMap{{"entity_type": "lead", "entity_id": lead}},
+	}
+	if status := a.e.Call(a.t, "POST", "/v1/activities", body, nil, nil); status != http.StatusCreated {
+		t.Fatalf("POST /activities = %d, want 201", status)
+	}
+	if open() != 0 {
+		t.Fatalf("the lead's reply left %d planned attempts open", open())
 	}
 }
