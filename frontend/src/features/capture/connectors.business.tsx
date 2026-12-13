@@ -12,6 +12,7 @@ import {
   PanelIntro,
   usePanelFocusAfterWrite,
 } from "../../design-system/panel";
+import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
@@ -75,9 +76,10 @@ import {
 } from "./connectors.channelrows";
 import {
   ConversationHandlingDialog,
+  handlingGap,
   type PlanAccount,
   planOpener,
-  useHandlingFact,
+  useHandlingLine,
   withHandling,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
@@ -170,7 +172,7 @@ function BusinessAccountsBody({
     const channel = PROVIDER_CHANNEL[provider];
     flow.open(channel, { step: ACCOUNT_STEP[channel], account: account.id });
   };
-  const Mark = card.mark;
+  const mark = <ProviderMark providerKey={card.mark} />;
   return (
     <>
       <PanelBody>
@@ -180,13 +182,13 @@ function BusinessAccountsBody({
         <ProviderList headingLevel="h4">
           <QueryStates query={query} pendingLabel={title} keep>
             {query.data?.notConfigured && (
-              <ChannelUnavailableRow mark={<Mark />} name={t(card.empty)} />
+              <ChannelUnavailableRow mark={mark} name={t(card.empty)} />
             )}
             {query.data &&
               !query.data.notConfigured &&
               query.data.data.length === 0 && (
                 <ChannelSetUpRow
-                  mark={<Mark />}
+                  mark={mark}
                   name={t(card.empty)}
                   facts={t(card.emptyFact)}
                   onSetUp={
@@ -199,7 +201,7 @@ function BusinessAccountsBody({
                   }
                 />
               )}
-            {(query.data?.data ?? []).map((account) => {
+            {(query.data?.data ?? []).map((account, _, accounts) => {
               const canManage =
                 canChange &&
                 ["connected", "reauth_required"].includes(account.status);
@@ -210,7 +212,8 @@ function BusinessAccountsBody({
                 <BusinessAccountRow
                   key={account.id}
                   account={account}
-                  mark={<Mark />}
+                  fixPrimary={account === accounts.find(needsCredentials)}
+                  mark={mark}
                   now={now}
                   capture={canManage ? capture : undefined}
                   onSetup={() => openSetup(account)}
@@ -310,6 +313,11 @@ function BusinessAccountsBody({
   );
 }
 
+// Refused deliveries and refused credentials are both fixed by new credentials.
+function needsCredentials(account: BusinessAccount): boolean {
+  return deliveriesRefused(account) || account.status === "reauth_required";
+}
+
 function BusinessAccountRow({
   account,
   mark,
@@ -327,6 +335,7 @@ function BusinessAccountRow({
   onRetry,
   retryOutcome,
   onCredentials,
+  fixPrimary,
 }: Readonly<{
   account: BusinessAccount;
   mark: ReactNode;
@@ -351,6 +360,8 @@ function BusinessAccountRow({
   onRetry?: () => void;
   retryOutcome: ReactNode;
   onCredentials?: () => void;
+  /** The panel's first broken row draws its fix as the primary. */
+  fixPrimary: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -374,9 +385,7 @@ function BusinessAccountRow({
   const mediaFailure = mediaFailureReason(account, plural, count, date);
   const status = businessAccountState(account, health);
   const writing = useConnectionWriting(account.id);
-  const credentialsFirst =
-    onCredentials &&
-    (deliveriesRefused(account) || account.status === "reauth_required");
+  const credentialsFirst = onCredentials && needsCredentials(account);
   const capturing = account.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: account.name });
   const { row: captureRow, focus: captureFocus } = useCaptureFocus(
@@ -384,11 +393,15 @@ function BusinessAccountRow({
     menuLabel,
   );
   const [checking, setChecking] = useState(false);
-  const handling = useHandlingFact(account.id, onPlan !== undefined);
+  const handling = useHandlingLine(account.id, onPlan !== undefined);
   let action: ReactNode;
   if (credentialsFirst) {
     action = (
-      <Button aria-haspopup="dialog" onClick={onCredentials}>
+      <Button
+        aria-haspopup="dialog"
+        variant={fixPrimary ? "primary" : undefined}
+        onClick={onCredentials}
+      >
         {t("connectors.business.replaceCredentials")}
       </Button>
     );
@@ -415,11 +428,12 @@ function BusinessAccountRow({
               labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
             ),
           }),
-          handling,
+          handling.fact,
         )}
-        reason={progressReason(
-          businessAccountProgressLines(account, t, date, health),
-        )}
+        reason={progressReason([
+          ...businessAccountProgressLines(account, t, date, health),
+          ...handlingGap(account.status, handling),
+        ])}
         action={action}
         menu={
           <MessagingRowMenu

@@ -314,22 +314,26 @@ const RECEIVED_AT = "2026-03-04T09:30:00Z";
 function FirstMessageStates() {
   const t = useT();
   const send = t("addChannel.bot.send", { username: bot.channelLabel });
+  const late = t("addChannel.bot.late");
   return (
     <>
-      <ArrivalSteps arrival={{ state: "starting" }} send={send} />
-      <ArrivalSteps arrival={{ state: "listening" }} send={send} />
+      <ArrivalSteps arrival={{ state: "starting" }} send={send} late={late} />
+      <ArrivalSteps arrival={{ state: "listening" }} send={send} late={late} />
       <ArrivalSteps
         arrival={{ state: "received", at: RECEIVED_AT }}
         send={send}
+        late={late}
       />
       <ArrivalSteps
         arrival={{ state: "filed", at: RECEIVED_AT }}
         send={send}
+        late={late}
         filedNote={t("captureActivity.outcome.captured")}
       />
       <ArrivalSteps
         arrival={{ state: "failed", at: RECEIVED_AT }}
         send={send}
+        late={late}
         failure={t("captureActivity.outcome.fault")}
       />
     </>
@@ -365,6 +369,7 @@ function AppReplyStates() {
           key={echo.state === "arrived" ? `arrived-${echo.failed}` : echo.state}
           arrival={filed}
           send={send}
+          late={t("addChannel.whatsapp.late")}
           after={
             <ReplyEchoStep
               echo={echo}

@@ -91,6 +91,7 @@ export function AccountFirstMessage({
           )
         }
         send={send(account?.name ?? "")}
+        late={t(LATE_COPY[provider])}
         failure={failure}
       />
       <ErrorLine error={query.isError && query.error} />
@@ -103,6 +104,12 @@ export function AccountFirstMessage({
     </>
   );
 }
+
+/** What stops a test message reaching the account, worded per provider. */
+const LATE_COPY: Readonly<Record<BusinessProvider, MessageKey>> = {
+  whatsapp: "addChannel.whatsapp.late",
+  "zalo-oa": "addChannel.zalo.late",
+};
 
 /** Where each provider's app reply is typed, and what stops it coming back. */
 const ECHO_COPY: Readonly<

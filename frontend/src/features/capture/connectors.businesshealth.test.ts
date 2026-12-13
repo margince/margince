@@ -40,7 +40,7 @@ describe("business connection evidence", () => {
         lastReceivedAt: "2026-11-01T10:00:00Z",
         lastErrorClass: "auth",
       }),
-    ).toEqual({ tone: "warning", label: "connectors.statusReauth" });
+    ).toEqual({ tone: "warning", label: "connectors.business.attention" });
   });
 
   it.each([
@@ -112,7 +112,7 @@ it("keeps credential guidance visible while capture is off", () => {
     translate("en", key, params);
   expect(businessAccountState(paused)).toEqual({
     tone: "warning",
-    label: "connectors.statusReauth",
+    label: "connectors.business.attention",
   });
   expect(businessAccountProgress(paused, say, () => "unused")).toContain(
     en["connectors.business.reauthHelp"],

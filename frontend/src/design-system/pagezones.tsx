@@ -150,11 +150,10 @@ export function PageZones({
  * page that LOADS with its pane open, or with it folded, draws that state
  * rather than animating into it.
  *
- * One frame rather than none, because the pane's state does not arrive with
- * the first render: `usePageAside` claims the pane in an effect, so the screen
- * re-renders with the remembered answer immediately after mount. React flushes
- * that update before the frame callback below runs, which is what makes this
- * the arming point rather than a race with it.
+ * One frame rather than none, because a screen may settle its pane in an
+ * effect and re-render immediately after mount. React flushes that update
+ * before the frame callback below runs, which is what makes this the arming
+ * point rather than a race with it.
  */
 function useArmedAfterMount(): boolean {
   const [armed, setArmed] = useState(false);

@@ -24,30 +24,33 @@ type BusinessReply struct {
 	Task, Message ids.UUID
 	Version       int64
 	ReceivedAt    time.Time
+	// Provider is the network the customer wrote on, whose reply window bounds the due date.
+	Provider string
 	// Contact is the customer the task is filed on first, zero when none.
 	Contact ids.UUID
 }
 
 // BusinessReplyAccount is the business account whose conversation a reply task
-// answers, or zero for any other activity.
-func (s *Store) BusinessReplyAccount(ctx context.Context, task ids.UUID) (ids.UUID, error) {
+// answers, or zero for any other activity. Waiting says the task is open and
+// nobody holds it yet.
+func (s *Store) BusinessReplyAccount(ctx context.Context, task ids.UUID) (account ids.UUID, waiting bool, err error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		return ids.Nil, err
+		return ids.Nil, false, err
 	}
-	var account *ids.UUID
-	err := s.tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT business_chat_link_id FROM activity
+	var link *ids.UUID
+	err = s.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT business_chat_link_id, NOT is_done AND assignee_id IS NULL FROM activity
 			WHERE id = @reply_task AND kind = 'task' AND archived_at IS NULL
 			  AND source_system = '`+provenance.BusinessReplyTaskSource+`'`,
-			pgx.StrictNamedArgs{replyTaskArg: task}).Scan(&account)
+			pgx.StrictNamedArgs{replyTaskArg: task}).Scan(&link, &waiting)
 	})
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && account == nil {
-		return ids.Nil, nil
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && link == nil {
+		return ids.Nil, false, nil
 	}
 	if err != nil {
-		return ids.Nil, fmt.Errorf("activities: reading a reply task's account: %w", err)
+		return ids.Nil, false, fmt.Errorf("activities: reading a reply task's account: %w", err)
 	}
-	return *account, nil
+	return *link, waiting, nil
 }
 
 // LockBusinessReplyTx takes the account lock SettleBusinessChat takes, so the
@@ -62,7 +65,7 @@ func (s *Store) LockBusinessReplyTx(ctx context.Context, tx pgx.Tx, account, tas
 	}
 	reply := BusinessReply{Task: task}
 	var contact *ids.UUID
-	err := tx.QueryRow(ctx, `SELECT task.version, source.id, source.occurred_at, customer.contact_id
+	err := tx.QueryRow(ctx, `SELECT task.version, source.id, source.occurred_at, coalesce(source.channel_provider, ''), customer.contact_id
 		FROM activity task JOIN activity source ON source.id = task.source_activity_id
 		LEFT JOIN LATERAL (SELECT filing.contact_id FROM activity_link filing
 		   WHERE filing.activity_id = task.id AND filing.contact_id IS NOT NULL
@@ -72,7 +75,7 @@ func (s *Store) LockBusinessReplyTx(ctx context.Context, tx pgx.Tx, account, tas
 		  AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NULL
 		FOR UPDATE OF task`,
 		pgx.StrictNamedArgs{replyTaskArg: task, businessChatLinkArg: account}).
-		Scan(&reply.Version, &reply.Message, &reply.ReceivedAt, &contact)
+		Scan(&reply.Version, &reply.Message, &reply.ReceivedAt, &reply.Provider, &contact)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return BusinessReply{}, false, nil
 	}
@@ -120,10 +123,11 @@ func (s *Store) BusinessReplyTakersTx(ctx context.Context, tx pgx.Tx, reply Busi
 
 // AssignBusinessReplyTx gives a locked reply task its holder and due date. The
 // caller is the system acting for the account's plan, not a colleague passing
-// the task on.
-func (s *Store) AssignBusinessReplyTx(ctx context.Context, tx pgx.Tx, reply BusinessReply, holder ids.UUID, due time.Time) error {
+// the task on. A timed due date also reminds the holder when it comes, as any
+// timed task does.
+func (s *Store) AssignBusinessReplyTx(ctx context.Context, tx pgx.Tx, reply BusinessReply, holder ids.UUID, due time.Time, timed bool) error {
 	_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](reply.Task), UpdateActivityInput{
-		AssigneeID: new(ids.From[ids.UserKind](holder)), DueAt: &due, IfVersion: &reply.Version, handsOutReply: true,
+		AssigneeID: new(ids.From[ids.UserKind](holder)), DueAt: &due, DueHasTime: &timed, IfVersion: &reply.Version, handsOutReply: true,
 	})
 	return err
 }

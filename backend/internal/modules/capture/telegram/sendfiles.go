@@ -280,6 +280,10 @@ type formField struct{ name, value string }
 // to a multipart part.
 func uploadFields(m OutboundChannelMessage, method string) ([]formField, error) {
 	fields := []formField{{"chat_id", strconv.FormatInt(m.ChatID, 10)}}
+	if m.BusinessConnectionID != "" {
+		// Without it the bot sends the files as itself, not as the business account.
+		fields = append(fields, formField{"business_connection_id", m.BusinessConnectionID})
+	}
 	if method == methodSendDocument {
 		fields = append(fields, formField{mediaKindDocument, attachRef(0)})
 		if m.Text != "" {

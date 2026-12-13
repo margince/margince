@@ -4,7 +4,6 @@
 The handbook page [connecting-mail-and-calendars.md](../handbook/connecting-mail-and-calendars.md) covers what an admin
 does on the screen. This page is for those who run Margince. It says what the installation needs, what each step does on
 the server, how to check it, and what each failure means. The REST surface is the contract (`backend/api/crm.yaml`).
-
 How messages come in: [capture-connectors.md](../explanation/capture-connectors.md). How replies go out: [outbound-messaging.md](../explanation/outbound-messaging.md).
 
 > **One company per installation**, so nothing here picks a tenant: `channel_connection` has no tenant column, and
@@ -94,8 +93,9 @@ entry itself when another write takes the unique index first.
 | Badge | Status | Meaning |
 |---|---|---|
 | **Capturing** | `connected` | Live. Polled on every turn of the dispatcher. |
-| **Needs reconnect** | `reauth_required` | Telegram refused the sealed token. No retry can repair it. |
-| **Sync error** | `error` | Another reader holds the updates of this bot. Find it and stop it: a second installation, a staging stack, or some other integration. |
+| **Needs attention** | `connected` | Polling has stopped. The row says when Margince last read the bot; check that the worker runs. |
+| **Needs attention** | `reauth_required` | Telegram refused the sealed token. No retry can repair it. |
+| **Needs attention** | `error` | Another reader holds the updates of this bot. Find it and stop it: a second installation, a staging stack, or some other integration. |
 | **Disconnected** | `disconnected` | Archived, and not in the list. |
 
 Margince does not poll either stopped status again. The scan for due rows picks only `connected` rows,

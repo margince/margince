@@ -92,7 +92,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 	trusted := map[string]number{}
 	for _, endpoint := range endpoints {
 		if whatsapp.VerifySignature(endpoint.AppSecret, body, signature) == nil {
-			trusted[endpoint.PhoneNumberID] = number{connection: endpoint.ConnectionID, waba: endpoint.WABAID}
+			trusted[endpoint.PhoneNumberID] = number{connection: endpoint.ConnectionID, seat: endpoint.SeatID, waba: endpoint.WABAID}
 		}
 	}
 	if len(trusted) == 0 {
@@ -161,7 +161,9 @@ func (r *Receiver) countRefusals(ctx context.Context, items []whatsapp.Item, tru
 // number is a connected number whose app secret verified a delivery.
 type number struct {
 	connection ids.UUID
-	waba       string
+	// seat is the id the number's replies are recorded under; nil before approval.
+	seat *ids.UUID
+	waba string
 }
 
 // partition splits items three ways: the messages of a trusted number, that
@@ -201,13 +203,14 @@ func (r *Receiver) recordFailures(ctx context.Context, statuses []whatsapp.Item,
 			if status.State != whatsapp.StatusFailed {
 				continue
 			}
-			if status.MessageID == "" || status.RecipientID == "" {
+			seat := trusted[item.PhoneNumberID].seat
+			if status.MessageID == "" || status.RecipientID == "" || seat == nil {
 				// A retry carries the same incomplete status, so it is skipped, not retried.
-				r.Log.WarnContext(ctx, "whatsapp: a failed status names no message or customer and marks nothing")
+				r.Log.WarnContext(ctx, "whatsapp: a failed status names no message, customer or approved number and marks nothing")
 				continue
 			}
 			marked, err := r.Undelivered.RecordChatUndelivered(ctx, comms.ChatUndelivered{
-				Connection: trusted[item.PhoneNumberID].connection, Provider: whatsapp.Provider,
+				Connection: *seat, Provider: whatsapp.Provider,
 				ProviderMessageID: status.MessageID, Recipient: status.RecipientID,
 				Cause: whatsapp.StatusFailure(status.ErrorCodes),
 			})
