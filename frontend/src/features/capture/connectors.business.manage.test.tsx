@@ -171,21 +171,26 @@ const handlingOf = (
   },
 });
 
+// The reason line breaks between its sentences, so a line is found inside it.
+const reasonLine = (line: string) => (_: string, element: Element | null) =>
+  element?.classList.contains("provider-row-reason") === true &&
+  (element.textContent ?? "").includes(line);
+
 describe("the row's conversation handling line", () => {
-  it("says a number has none", async () => {
+  it("says nobody is assigned on a number that has none", async () => {
     mount("whatsapp", { accounts: [liveNumber] });
     expect(
-      await screen.findByText(new RegExp(en["chatplan.factNone"])),
+      await screen.findByText(reasonLine(en["chatplan.gapNone"])),
     ).toBeVisible();
   });
 
-  it("says a handling is paused", async () => {
+  it("says nobody is assigned while a handling is paused", async () => {
     mount("zalo-oa", {
       accounts: [{ ...liveNumber, name: "Demo OA" }],
       handling: handlingOf("paused", "one_colleague", ["u-1"]),
     });
     expect(
-      await screen.findByText(new RegExp(en["chatplan.factPaused"])),
+      await screen.findByText(reasonLine(en["chatplan.gapPaused"])),
     ).toBeVisible();
   });
 

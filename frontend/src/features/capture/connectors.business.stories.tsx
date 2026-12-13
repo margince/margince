@@ -67,7 +67,7 @@ export const Accounts: Story = {
     );
   },
 };
-// Meta refused one number's token at Check setup: Needs reconnect, with Replace
+// Meta refused one number's token at Check setup: Needs attention, with Replace
 // credentials as the row's action. The other holds failed work, so its menu
 // offers Retry failed events.
 export const TokenRefusedAndFailedWork: Story = {
@@ -121,8 +121,8 @@ export const TokenRefusedAndFailedWork: Story = {
 };
 // A number that has had messages, all filed: Capturing, with the last message's
 // time, no test hint, and who answers its new conversations.
-export const Capturing: Story = {
-  render: () => {
+function capturingStory(planStatus: "enabled" | "paused") {
+  return () => {
     stubWithSession(
       {
         "GET /users": () =>
@@ -144,7 +144,7 @@ export const Capturing: Story = {
             automation: {
               id: "plan-live",
               name: "WhatsApp handling",
-              status: "enabled",
+              status: planStatus,
               version: 1,
               params: {
                 mode: "one_colleague",
@@ -185,8 +185,13 @@ export const Capturing: Story = {
         <BusinessAccountsPanel provider="whatsapp" />
       </StoryProviders>
     );
-  },
-};
+  };
+}
+
+export const Capturing: Story = { render: capturingStory("enabled") };
+
+// The same number with its plan paused: the row says nobody is assigned.
+export const HandlingPaused: Story = { render: capturingStory("paused") };
 
 // No account yet: the card's one row is Set up.
 export const Empty: Story = {

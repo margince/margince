@@ -14304,13 +14304,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.setup": "Einrichtungsanleitung",
   "connectors.business.webhookUrl": "Webhook-URL",
   "connectors.business.publicUrlMissing":
-    "Lass die öffentliche API-Adresse einrichten, bevor du den Webhook abonnierst.",
+    "Bitte wende dich an die Systemadministration, damit sie eine öffentliche https-API-Adresse einrichtet, bevor du den Webhook abonnierst.",
   "connectors.business.metaTitle": "WhatsApp-Einrichtung in Meta abschließen",
   "connectors.business.metaOpen": "Webhook-Einstellungen in Meta öffnen",
   "connectors.business.metaDashboard": "Meta App Dashboard öffnen",
   "connectors.business.metaWebhookGuide": "Webhook-Anleitung von Meta",
   "connectors.business.metaNavigate":
-    "Wähle die App für diese WhatsApp-Nummer. Öffne Use cases, Customize, dann Step 2. Production setup und suche Configure Webhooks. In der älteren Ansicht öffne WhatsApp, dann Configuration, dann Webhook. Mit der Testnummer von Meta erreicht eine Nachricht von jedem Handy Margince. Eine Antwort erreicht nur die Handys auf der Empfängerliste der Testnummer. Für eine eigene Nummer veröffentliche die App zuerst in Meta.",
+    "Wähle die App für diese WhatsApp-Nummer. Öffne Use cases, Customize, dann Step 2. Production setup und suche Configure Webhooks. In der älteren Ansicht öffne WhatsApp, dann Configuration, dann Webhook.",
+  "connectors.business.metaPublish": "Die App veröffentlichen",
+  "connectors.business.metaPublishHelp":
+    "Eine eigene Nummer erhält Nachrichten erst, wenn die App in Meta auf Live steht. Die Testnummer von Meta funktioniert schon vorher: Eine Nachricht von jedem Handy erreicht Margince, eine Antwort nur die Handys auf ihrer Empfängerliste.",
+  "connectors.business.metaStepsLabel": "Schritte in Meta",
+  "connectors.business.zaloStepsLabel": "Schritte in Zalo",
   "connectors.business.metaPaste": "Diese beiden Werte in Meta einfügen",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Callback-URL kopieren",
@@ -14350,7 +14355,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Sende eine Kundentestnachricht und antworte in der Anbieter-App. Prüfe, ob beide einmal beim richtigen Kontakt im Verlauf erscheinen.",
   "connectors.business.historyLimit":
     "Die Erfassung beginnt nach der Einrichtung. Alte Chats werden nicht importiert. Ein stilles Konto belegt keine funktionierende Erfassung.",
-  "connectors.business.showVerifyToken": "Bestätigungscode anzeigen",
+  "connectors.business.showVerifyToken": "Verify token anzeigen",
   "connectors.business.replaceCredentials": "Zugangsdaten ersetzen",
   "connectors.business.replaceHelpWhatsApp":
     "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft sie zuerst bei Meta und speichert nichts, was Meta ablehnt. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
@@ -14360,7 +14365,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.receiving": "Erfassung läuft",
   "connectors.business.captureOff": "Pausiert",
   "connectors.business.captureOffReason":
-    "Solange die Erfassung aus ist, bleiben neue Nachrichten in der Messaging-App. Der Verlauf bleibt verfügbar.",
+    "Solange das Konto pausiert ist, bleiben neue Nachrichten in der Messaging-App. Der Verlauf bleibt verfügbar.",
   "connectors.business.disconnected": "Getrennt",
   "connectors.business.attention": "Handlung erforderlich",
   "connectors.business.permissionHelp":
@@ -14437,7 +14442,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, findet, wer Margince betreibt, die Ursache im Serverprotokoll.",
+    "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, wende dich an die Systemadministration, damit sie die Ursache im Serverprotokoll sucht.",
   "connectors.whatsapp.signupNoCode":
     "Meta kam zurück, bevor die Anmeldung abgeschlossen war. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut und schließe jeden Schritt im Fenster von Meta ab.",
   "connectors.whatsapp.signupNoAccess":
@@ -14554,7 +14559,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.zalo.renewal.rateLimited":
     "Zalo hat Margince gebeten, mit der nächsten Token-Erneuerung zu warten. Margince versucht es jede halbe Stunde erneut.",
   "connectors.zalo.renewal.renewalFailed":
-    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bitte wende dich an die Systemadministration, wenn der Hinweis bleibt.",
+    "Die letzte Token-Erneuerung ist gescheitert, bevor Zalo die Tokens erneuert hat, daher gelten die Tokens weiter. Margince versucht es jede halbe Stunde erneut. Bleibt der Hinweis, wende dich an die Systemadministration, damit sie das Serverprotokoll prüft.",
   "connectors.zalo.heldBatches_one":
     "{count} Gruppe weitergeleiteter Nachrichten eines Teammitglieds wartet darauf, dass das Teammitglied sagt, wer sie geschrieben hat.",
   "connectors.zalo.heldBatches_other":
@@ -14571,6 +14576,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.zalo.check.freshHelp":
     "Die Tokens wurden vor wenigen Minuten erneuert, daher hat Margince sie geprüft, ohne sie noch einmal zu erneuern.",
   "connectors.zalo.check.account": "Zalo OA: {name}",
+  "connectors.zalo.check.label": "Was Zalo bestätigt hat",
   "connectors.zalo.check.accountHelp":
     "Die Tokens, die Margince hält, öffnen dieses Konto.",
   "connectors.business.disconnectTitle": "{name} trennen?",
@@ -14591,12 +14597,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.businessLocked": "Richte zuerst den Telegram-Bot ein.",
   "connectors.channel.businessGroup": "Konten von Telegram Business",
   "connectors.channel.whatsappIntro":
-    "Nachrichten an eine WhatsApp-Nummer des Unternehmens erscheinen im Verlauf. Antworten bleiben in WhatsApp.",
+    "Nachrichten an eine WhatsApp-Nummer des Unternehmens erscheinen im Verlauf. Das Team antwortet aus Margince oder in WhatsApp.",
   "connectors.channel.whatsappNumber": "WhatsApp-Nummer",
   "connectors.channel.whatsappFact":
     "Verbinde die Nummer, an die Kunden schreiben.",
   "connectors.channel.zaloIntro":
-    "Nachrichten an den Zalo OA des Unternehmens erscheinen im Verlauf. Antworten bleiben in Zalo.",
+    "Nachrichten an den Zalo OA des Unternehmens erscheinen im Verlauf. Das Team antwortet aus Margince oder in Zalo.",
   "connectors.channel.zaloName": "Zalo OA",
   "connectors.channel.zaloFact":
     "Verbinde den Zalo OA, an den Kunden schreiben.",
@@ -14615,7 +14621,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nachrichten an den Bot werden für diesen Rechtsträger erfasst, und Antworten über ihn gehen in seinem Namen hinaus. Bereits erfasste Nachrichten behalten ihren Rechtsträger.",
   "connectors.botEntitySaved": "{name} spricht jetzt für {entity}",
   "connectors.telegramEditToken": "Token ersetzen",
-  "connectors.telegramDisconnectTitle": "Diesen Bot trennen?",
   "connectors.telegramDisconnectBody":
     "Dadurch wird das gespeicherte Token gelöscht und der Bot nicht mehr abgefragt. Erfassung und Versand stoppen sofort. Erfasste Datensätze bleiben im CRM.",
   "connectors.telegramDisconnectUnlinks":
@@ -14634,40 +14639,38 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramRivalReason":
     "Telegram lehnt Margince ab. Ein anderes Programm liest die Nachrichten dieses Bots. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
   "connectors.telegramTokenReason":
-    "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
-  "connectors.telegramNotPolling": "Fragt nicht ab",
+    "Telegram hat das Token abgelehnt. Hole es in BotFather mit /token erneut oder erstelle mit /revoke ein neues. Wähle dann „Token ersetzen“.",
   "connectors.telegramNotPolled":
-    "Margince hat diesen Bot seit {date} nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage wieder läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
+    "Margince hat die Nachrichten dieses Bots seit {date} nicht gelesen. Die Nachrichten warten bei Telegram, bis Margince wieder liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
   "connectors.telegramFirstPoll":
-    "Margince hat diesen Bot noch nicht abgefragt. Die erste Abfrage kommt meist innerhalb weniger Sekunden.",
+    "Margince hat die Nachrichten dieses Bots noch nicht gelesen. Das beginnt meist innerhalb weniger Sekunden.",
   "connectors.telegramNeverPolled":
-    "Margince hat diesen Bot noch nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
-  "connectors.telegramLastPolled": "Zuletzt abgefragt {date}",
+    "Margince hat die Nachrichten dieses Bots noch nicht gelesen. Die Nachrichten warten bei Telegram, bis Margince liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
+  "connectors.telegramLastPolled": "Zuletzt nach Nachrichten gesehen {date}",
   "connectors.telegramLastUpdate": "Letzte Nachricht {date}",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
-  "connectors.telegramSetup.title": "Einrichtung von @{username} prüfen",
   "connectors.telegramSetup.label": "Was Telegram über diesen Bot meldet",
   "connectors.telegramSetup.checking": "Wird bei Telegram geprüft…",
-  "connectors.telegramSetup.checkAgain": "Erneut prüfen",
   "connectors.telegramSetup.changesNothing":
     "Die Prüfung fragt nur Telegram, liest keine Nachrichten und ändert nichts.",
   "connectors.telegramSetup.tokenOk":
     "Telegram akzeptiert das Token von @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram hat das Token abgelehnt",
   "connectors.telegramSetup.tokenRefusedHelp":
-    "Erstelle in BotFather mit /token ein neues Token und wähle dann „Token ersetzen“.",
+    "Hole das Token in BotFather mit /token erneut oder erstelle mit /revoke ein neues. Wähle dann „Token ersetzen“.",
   "connectors.telegramSetup.webhookNone": "Kein Webhook blockiert den Abruf",
   "connectors.telegramSetup.webhookSet":
     "Für diesen Bot ist ein Webhook gesetzt",
   "connectors.telegramSetup.webhookSetHelp":
     "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince versucht, ihn zu entfernen, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beende dieses Programm.",
   "connectors.telegramSetup.backlogNone":
-    "Bei Telegram warten keine Nachrichten",
-  "connectors.telegramSetup.backlog_one": "{count} Update wartet bei Telegram",
+    "Bei Telegram warten keine Aktualisierungen",
+  "connectors.telegramSetup.backlog_one":
+    "{count} Aktualisierung wartet bei Telegram",
   "connectors.telegramSetup.backlog_other":
-    "{count} Updates warten bei Telegram",
+    "{count} Aktualisierungen warten bei Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Die Zahl wächst, wenn niemand sie abholt oder sie schneller eintreffen, als der Dienst sie abholt.",
+    "Die Zahl wächst, solange Margince den Bot nicht liest oder Nachrichten schneller eintreffen, als Margince sie liest.",
   "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
   "connectors.telegramSetup.businessOff": "Business Mode ist deaktiviert",
   "connectors.telegramSetup.businessOffHelp":
@@ -14683,11 +14686,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wer das Konto besitzt, macht in Telegram Folgendes:",
   "connectors.tgbiz.ownerOpen": "Chat-Automatisierung öffnen",
   "connectors.tgbiz.ownerOpenHelp":
-    "Einstellungen, dann Bearbeiten, dann Chat-Automatisierung. In älteren Apps: Einstellungen, dann Telegram Business, dann Chatbots.",
+    "Chat-Automatisierung braucht Telegram Premium im Konto des Inhabers. Einstellungen, dann Bearbeiten, dann Chat-Automatisierung. In älteren Apps: Einstellungen, dann Telegram Business, dann Chatbots.",
   "connectors.tgbiz.ownerEnter": "Diesen Bot-Namen eingeben",
   "connectors.tgbiz.ownerChoose": "Chats auswählen",
   "connectors.tgbiz.ownerChooseHelp":
-    "Der Bot sieht nur die hier gewählten Chats. Telegram sendet die Verknüpfung dann an Margince.",
+    "Der Bot sieht nur die hier gewählten Chats. Erlaube dem Bot auch zu antworten, damit das Team aus Margince antworten kann. Telegram sendet die Verknüpfung dann an Margince. Eine spätere Änderung an einem der beiden braucht eine neue Freigabe.",
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint nach einer späteren Nachricht von diesem Konto. Nachrichten vor der Freigabe werden nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
@@ -14695,7 +14698,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft. „Einrichtung prüfen“ zeigt, wann Margince Telegram zuletzt nach neuen Nachrichten gefragt hat.",
   "connectors.tgbiz.botTokenRefused":
-    "Telegram hat das Token des Bots abgelehnt, daher kommt von diesem Konto nichts an. Erstelle in BotFather mit /token ein neues und wähle dann beim Bot oben „Token ersetzen“.",
+    "Telegram hat das Token des Bots abgelehnt, daher kommt von diesem Konto nichts an. Hole es in BotFather mit /token erneut oder erstelle mit /revoke ein neues. Wähle dann beim Bot oben „Token ersetzen“.",
   "connectors.tgbiz.botRival":
     "Ein anderes Programm liest die Nachrichten des Bots, daher kommt von diesem Konto nichts an. Beende es und wähle dann beim Bot oben „Token ersetzen“.",
   "connectors.tgbiz.processingError":
@@ -14769,6 +14772,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.step.zaloApp": "Zalo-App",
   "addChannel.testTitle": "Testnachricht senden",
   "addChannel.listening": "Wartet auf Nachricht…",
+  "addChannel.bot.late":
+    "Noch ist nichts angekommen. Prüfe, ob du dem Bot selbst geschrieben hast. Schließe dann diesen Dialog und wähle in der Zeile des Bots „Einrichtung prüfen“.",
+  "addChannel.account.late":
+    "Noch ist nichts angekommen. Prüfe in Telegram, ob dieser Chat unter Chat-Automatisierung ausgewählt ist und ob das Konto des Inhabers Telegram Premium hat.",
+  "addChannel.whatsapp.late":
+    "Noch ist nichts angekommen. Prüfe in Meta, ob das Feld messages abonniert und die App veröffentlicht ist. Bis dahin sendet Meta nur Nachrichten an seine Testnummer.",
+  "addChannel.zalo.late":
+    "Noch ist nichts angekommen. Prüfe auf der Webhook-Seite der App in Zalo, ob die user_send-Ereignisse eingeschaltet sind. Zeigt die Kontozeile „Zustellungen abgelehnt“, ist der geheime Schlüssel des Zalo OA vielleicht falsch: Prüfe ihn und wähle dann „Zugangsdaten ersetzen“.",
   "addChannel.preparing": "Startet…",
   "addChannel.preparingTitle": "Empfang wird vorbereitet",
   "addChannel.filing": "Wird abgelegt…",
@@ -14800,6 +14811,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kunden schreiben an den Telegram-Bot des Unternehmens. Mitglieder, die den Kontakt öffnen können, lesen die Nachrichten und antworten in Margince.",
   "addChannel.bot.tokenHelp":
     "Erstelle in BotFather mit /newbot einen Bot und füge dann das Token ein, das er ausgibt.",
+  "addChannel.bot.botFatherLink": "BotFather öffnen",
   "addChannel.bot.paste": "Bot-Token einfügen",
   "addChannel.bot.connected": "Bot @{username} ist verbunden",
   "addChannel.bot.connectFirst": "Verbinde zuerst den Bot",
@@ -14810,7 +14822,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Rolle kann die Capture-Aktivität der Unternehmenskanäle nicht lesen, daher wird die Testnachricht hier nicht bestätigt. Prüfe den Verlauf des Kontakts, der sie gesendet hat.",
   "addChannel.account.name": "Telegram Business",
   "addChannel.account.choice":
-    "Kunden schreiben an das Telegram-Konto eines Teammitglieds oder des Unternehmens, das der Bot über Chat-Automatisierung liest. Ein Team deiner Wahl liest die Nachrichten und antwortet in Telegram.",
+    "Kunden schreiben an das Telegram-Konto eines Teammitglieds oder des Unternehmens, das der Bot über Chat-Automatisierung liest. Ein Team deiner Wahl liest die Nachrichten und antwortet aus Margince oder in Telegram.",
   "addChannel.account.order":
     "Verbinde den Bot hier, bevor das Konto in Telegram verknüpft wird, damit Margince die Verknüpfung sieht.",
   "addChannel.account.readyFirst": "Behebe zuerst, was fehlt",
@@ -14820,9 +14832,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.botMissingHelp":
     "Ein Konto wird mit dem Bot des Unternehmens verknüpft. Verbinde zuerst den Bot.",
   "addChannel.account.connectBot": "Bot verbinden",
-  "addChannel.account.botStopped": "Bot @{username} liest keine Nachrichten",
+  "addChannel.account.botStopped": "Bot @{username} gestoppt",
   "addChannel.account.botFirstPoll":
-    "Bot @{username} ist verbunden und wartet auf die erste Abfrage",
+    "Bot @{username} ist verbunden. Margince beginnt in wenigen Sekunden, seine Nachrichten zu lesen",
   "addChannel.account.businessUnchecked":
     "Business Mode wird geprüft, sobald der Bot verbunden ist",
   "addChannel.account.businessUnread": "Business Mode wurde nicht geprüft",
@@ -14844,7 +14856,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.send":
     "Schreibe von einem zweiten Telegram-Konto an {owner}.",
   "addChannel.whatsapp.choice":
-    "Kunden schreiben an deine WhatsApp Business-Nummer, und ein Team deiner Wahl liest die Nachrichten. Bei einer Nummer, die in der WhatsApp Business App bleibt, antwortet das Team dort.",
+    "Kunden schreiben an deine WhatsApp Business-Nummer, und ein Team deiner Wahl liest die Nachrichten und antwortet aus Margince. Bei einer Nummer, die in der WhatsApp Business App bleibt, kann das Team auch dort antworten.",
   "addChannel.whatsapp.metaHelp":
     "„Mit Meta verbinden“ ist der kürzere Weg: Meta sendet die Nachrichten an Margince, daher ist kein Webhook einzufügen. Meta kehrt auf diese Seite zurück, wo du die Nummer wählst.",
   "addChannel.whatsapp.metaMissing":
@@ -14882,21 +14894,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.webhookAgain": "Webhook erneut in Meta eintragen",
   "addChannel.whatsapp.waitVerify": "Warten auf eine Prüfung der Callback-URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden.",
+    "Es liegt keine aktuelle Prüfung zum Anzeigen vor. Wähle in Meta Verify and save. Die Prüfung von Meta erreicht Margince in wenigen Sekunden. Ist hier schon eine andere Nummer dieser Meta-App verbunden, ist der Webhook bereits eingerichtet: Mache mit der Testnachricht weiter.",
   "addChannel.whatsapp.signupDone": "{number} ist mit Meta verbunden",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta hat die Callback-URL beim Abonnieren der Nummer bestätigt, daher ist kein Webhook einzufügen.",
   "addChannel.zalo.choice":
-    "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet in OA Admin.",
+    "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet aus Margince oder in OA Admin.",
   "addChannel.zalo.guideLink": "Einrichtungsanleitung von Zalo",
   "addChannel.zalo.explorerLink": "Zalo API Explorer öffnen",
   "addChannel.zalo.consoleLink": "Zalo for Developers öffnen",
   "addChannel.zalo.tokenGuide": "Anleitung von Zalo zu Tokens",
   "addChannel.zalo.console3":
-    "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
+    "Wähle diese App, dann Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken. Kopiere auch die ID des Zalo OA: OA Admin zeigt sie in den Informationen des Zalo OA.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
   "addChannel.zalo.consoleCreateHelp":
-    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Benutzerverwaltung (Quản lý người dùng) ein und warte, bis Zalo sie freigibt. Dann kann Margince den Namen jedes Kontakts lesen.",
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel. Schalte unter OA API die Gruppen für OA-Details, Nachrichten und Benutzerverwaltung (Quản lý người dùng) ein und warte, bis Zalo sie freigibt. Ohne Benutzerverwaltung kann Margince den Namen eines Kunden nicht lesen.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
@@ -19800,7 +19812,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.chatHelp":
     "Bestätige, dass du von deinem eigenen {network}-Konto weiterleitest. Eine Kundennachricht, die du von dort an ein {network}-Konto des Unternehmens weiterleitest, wird dann für diesen Kunden abgelegt, nie für dich.",
   "account.chatCode":
-    "Sende diesen Code innerhalb von 10 Minuten als Nachricht von deinem {network}-Konto an ein {network}-Konto des Unternehmens: {code}",
+    "Sende diesen Code innerhalb von 10 Minuten als Nachricht von deinem {network}-Konto an ein {network}-Konto des Unternehmens.",
+  "account.chatCodeLabel": "Code",
+  "account.chatCodeCopy": "Code kopieren",
+  "account.chatCodeCopied": "Code kopiert",
+  "account.chatCodeCopyFailed":
+    "Der Browser hat das Kopieren nicht erlaubt. Markiere den Code und kopiere ihn von Hand.",
   "account.chatWaiting":
     "Ein Code wartet. Sende ihn von deinem {network}-Konto an ein {network}-Konto des Unternehmens, oder starte neu für einen neuen Code.",
   "account.chatConfirmed": "Für die Weiterleitung bestätigt: {account}",
@@ -20994,8 +21011,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Neue Gespräche gehen an die Verantwortlichen des Kunden, sonst prüft {name} sie zuerst",
   "chatplan.factUnavailable":
     "Die Gesprächsbearbeitung nennt ein Teammitglied, das nicht mehr verfügbar ist",
-  "chatplan.factPaused": "Gesprächsbearbeitung pausiert",
-  "chatplan.factNone": "Keine Gesprächsbearbeitung",
+  "chatplan.gapNone":
+    "Neue Gespräche werden niemandem zugewiesen. Wähle Gesprächsbearbeitung, um festzulegen, wer antwortet.",
+  "chatplan.gapPaused":
+    "Die Gesprächsbearbeitung ist pausiert, daher werden neue Gespräche niemandem zugewiesen. Wähle Gesprächsbearbeitung, um sie einzuschalten.",
   "chatplan.notSaved": "Gesprächsbearbeitung nicht gespeichert",
   "inquiry.enable": "Diese Bearbeitung einschalten",
   "inquiry.futureOnly":
@@ -27387,7 +27406,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.meta.step1Link": "Meta App Dashboard öffnen",
   "oauthApp.drawer.meta.signupTitle": "Embedded-Signup-Konfiguration erstellen",
   "oauthApp.drawer.meta.signupBody":
-    "Erstelle unter Facebook Login for Business → Konfigurationen eine WhatsApp-Embedded-Signup-Konfiguration mit whatsapp_business_management und whatsapp_business_messaging. Notiere ihre Konfigurations-ID.",
+    "Erstelle unter Facebook Login for Business → Konfigurationen eine WhatsApp-Embedded-Signup-Konfiguration mit whatsapp_business_management und whatsapp_business_messaging. Notiere ihre Konfigurations-ID. Bevor sich andere Unternehmen anmelden können, muss die App-Prüfung von Meta beide Berechtigungen freigeben.",
   "oauthApp.drawer.meta.pasteBody":
     "Füge App-ID, App-Secret und Konfigurations-ID ein. Das Secret wird nach dem Speichern versiegelt.",
   "oauthApp.configId": "Konfigurations-ID",

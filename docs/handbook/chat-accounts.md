@@ -7,7 +7,7 @@ The code you enter here only tells Margince who forwarded a customer message to 
 ### How do I confirm my chat account?
 To confirm your own chat account in Margince, open **Settings**, then **Account**. The rows are on the **Verify your chat accounts for forwarding** card.
 1. Find the row for your network: **Your WhatsApp account**, **Your Telegram account** or **Your Zalo account**. Click **Confirm with a code** on it.
-2. Margince shows a short code. It works for 10 minutes.
+2. Margince shows a short code. It works for 10 minutes. Choose **Copy code** to copy it.
 3. Send that code as a message from your own account to a company account on the same network.
 
 Margince files nothing for that message. While the code waits, the row says so and offers **Remove** to start again. Once the code arrives, the row reads **Confirmed for forwarding** with most of your account number hidden. Click **Remove** to take it off.

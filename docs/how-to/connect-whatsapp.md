@@ -203,7 +203,7 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
    Webhook**. With Meta's test number, a message from any phone reaches the webhook, and a reply only the phones on
    its recipient list. Publish the app before using your own number; until then Meta sends only test webhooks.
 2. Copy **Callback URL** and **Verify token** into the corresponding Meta fields, then choose **Verify and save**
-   in Meta. For a saved account, select **Show verification token** in the guide. If the callback URL is missing,
+   in Meta. For a saved account, select **Show verify token** in the guide. If the callback URL is missing,
    configure the public HTTPS address first. Meta calls the callback with `hub.challenge` and receives the challenge
    as plain text when the token belongs to a connected number. A mismatched token answers `403`.
 3. Subscribe to `messages` for incoming customer messages. It also carries edits, revokes, reactions and delivery

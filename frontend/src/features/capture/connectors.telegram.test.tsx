@@ -105,7 +105,7 @@ describe("the workspace bot rows", () => {
     await openActions(user, "acme_support_bot");
     await user.click(await menuItem("Disconnect"));
     const dialog = await screen.findByRole("dialog", {
-      name: englishCopy["connectors.telegramDisconnectTitle"],
+      name: "Disconnect @acme_support_bot?",
     });
     expect(dialog).toBeVisible();
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -381,7 +381,7 @@ describe("the workspace bot rows", () => {
     expect(within(row).getByText(/acme_new_bot/)).toBeVisible();
     expect(within(row).queryByText(/acme_sales_bot/)).toBeNull();
     // The old bot's polling times are not the new bot's.
-    expect(within(row).queryByText(/Last polled/)).toBeNull();
+    expect(within(row).queryByText(/Last checked for messages/)).toBeNull();
     expect(within(row).queryByText(/Last update/)).toBeNull();
   });
 

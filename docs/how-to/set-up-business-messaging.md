@@ -31,7 +31,7 @@ Follow [WhatsApp setup](connect-whatsapp.md), [Telegram setup](connect-telegram.
 
 ## State the supported boundaries
 
-Staff reply in the provider app. Business capture does not offer customer sending from Margince. Old chats are not imported. Telegram media are placeholders; WhatsApp and Zalo files are downloaded within the inbound limits. Company-account deletion notifications keep an already-filed CRM copy.
+Staff reply from Margince or in the provider app. Old chats are not imported. Telegram media are placeholders; WhatsApp and Zalo files are downloaded within the inbound limits. Company-account deletion notifications keep an already-filed CRM copy.
 
 Zalo supplies no forward marker. A verified colleague's unquoted submissions to the company OA wait for an author. That chat is a submission channel for the colleague. A contact card must carry a usable customer account ID for automatic Zalo filing. Qualify real cards before advertising that workflow.
 

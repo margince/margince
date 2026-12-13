@@ -41,7 +41,7 @@ export function RetryEventsOutcome({
   if (retry.isError) return <ErrorLine error={retry.error} />;
   if (!retry.data) return null;
   return (
-    <p>
+    <p className="t-caption" role="status">
       {plural("connectors.business.retryResult", retry.data.retried, {
         count: formatNumber(retry.data.retried, locale),
       })}

@@ -13911,13 +13911,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.setup": "Hướng dẫn thiết lập",
   "connectors.business.webhookUrl": "URL webhook",
   "connectors.business.publicUrlMissing":
-    "Liên hệ bộ phận vận hành để cấu hình địa chỉ API công khai trước khi đăng ký webhook.",
+    "Liên hệ bên vận hành hệ thống để cấu hình địa chỉ API https công khai trước khi đăng ký webhook.",
   "connectors.business.metaTitle": "Hoàn tất thiết lập WhatsApp trong Meta",
   "connectors.business.metaOpen": "Mở cài đặt webhook trong Meta",
   "connectors.business.metaDashboard": "Mở Meta App Dashboard",
   "connectors.business.metaWebhookGuide": "Hướng dẫn webhook của Meta",
   "connectors.business.metaNavigate":
-    "Chọn ứng dụng cho số WhatsApp này. Mở Use cases, Customize, rồi Step 2. Production setup và tìm Configure Webhooks. Trong giao diện cũ, mở WhatsApp, rồi Configuration, rồi Webhook. Với số thử nghiệm của Meta, tin nhắn từ bất kỳ điện thoại nào cũng đến được Margince. Câu trả lời chỉ đến được các điện thoại có trong danh sách nhận tin của số thử nghiệm. Số của riêng bạn cần xuất bản ứng dụng trong Meta trước.",
+    "Chọn ứng dụng cho số WhatsApp này. Mở Use cases, Customize, rồi Step 2. Production setup và tìm Configure Webhooks. Trong giao diện cũ, mở WhatsApp, rồi Configuration, rồi Webhook.",
+  "connectors.business.metaPublish": "Xuất bản ứng dụng",
+  "connectors.business.metaPublishHelp":
+    "Số của riêng bạn chỉ nhận tin nhắn khi ứng dụng ở trạng thái Live trong Meta. Số thử nghiệm của Meta hoạt động trước đó: tin nhắn từ bất kỳ điện thoại nào cũng đến Margince, còn câu trả lời chỉ đến các điện thoại trong danh sách nhận tin của số đó.",
+  "connectors.business.metaStepsLabel": "Các bước trong Meta",
+  "connectors.business.zaloStepsLabel": "Các bước trong Zalo",
   "connectors.business.metaPaste": "Dán hai giá trị này vào Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Sao chép URL gọi lại",
@@ -13955,7 +13960,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Gửi tin nhắn thử từ khách hàng và trả lời trong ứng dụng của nhà cung cấp. Kiểm tra cả hai xuất hiện một lần trong Lịch sử của đúng liên hệ.",
   "connectors.business.historyLimit":
     "Thu thập bắt đầu sau khi thiết lập. Không nhập các cuộc trò chuyện cũ. Tài khoản không có tin nhắn chưa chứng minh kết nối hoạt động tốt.",
-  "connectors.business.showVerifyToken": "Hiện mã xác minh",
+  "connectors.business.showVerifyToken": "Hiện Verify token",
   "connectors.business.replaceCredentials": "Thay thông tin xác thực",
   "connectors.business.replaceHelpWhatsApp":
     "Nhập thông tin xác thực mới cho cùng tài khoản. Margince kiểm tra với Meta trước và không lưu gì Meta từ chối. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
@@ -13965,7 +13970,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.receiving": "Đang thu thập",
   "connectors.business.captureOff": "Tạm dừng",
   "connectors.business.captureOffReason":
-    "Khi tắt ghi nhận, tin nhắn mới chỉ nằm trong ứng dụng nhắn tin. Lịch sử vẫn khả dụng.",
+    "Khi tài khoản tạm dừng, tin nhắn mới chỉ nằm trong ứng dụng nhắn tin. Lịch sử vẫn khả dụng.",
   "connectors.business.disconnected": "Đã ngắt kết nối",
   "connectors.business.attention": "Cần xử lý",
   "connectors.business.permissionHelp":
@@ -14042,7 +14047,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupDenied":
     "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
   "connectors.whatsapp.signupFailed":
-    "Margince không thể hoàn tất đăng ký. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu vẫn lỗi, bên vận hành Margince tìm nguyên nhân trong nhật ký máy chủ.",
+    "Margince không thể hoàn tất đăng ký. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu vẫn lỗi, liên hệ bên vận hành hệ thống để tìm nguyên nhân trong nhật ký máy chủ.",
   "connectors.whatsapp.signupNoCode":
     "Meta đã quay lại trước khi đăng ký hoàn tất. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại và hoàn tất mọi bước trong cửa sổ của Meta.",
   "connectors.whatsapp.signupNoAccess":
@@ -14160,7 +14165,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.zalo.renewal.rateLimited":
     "Zalo yêu cầu Margince chờ trước lần gia hạn mã truy cập tiếp theo. Margince thử lại mỗi nửa giờ.",
   "connectors.zalo.renewal.renewalFailed":
-    "Lần gia hạn mã truy cập gần nhất thất bại trước khi Zalo gia hạn, nên cặp mã vẫn dùng được. Margince thử lại mỗi nửa giờ. Nếu lỗi vẫn còn, hãy liên hệ quản trị viên để xem nhật ký máy chủ.",
+    "Lần gia hạn mã truy cập gần nhất thất bại trước khi Zalo gia hạn, nên cặp mã vẫn dùng được. Margince thử lại mỗi nửa giờ. Nếu lỗi vẫn còn, liên hệ bên vận hành hệ thống để xem nhật ký máy chủ.",
   "connectors.zalo.heldBatches_one":
     "{count} nhóm tin chuyển tiếp của đồng nghiệp đang chờ đồng nghiệp cho biết khách hàng là ai.",
   "connectors.zalo.heldBatches_other":
@@ -14177,6 +14182,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.zalo.check.freshHelp":
     "Cặp mã vừa được gia hạn vài phút trước, nên Margince kiểm tra mà không gia hạn lại.",
   "connectors.zalo.check.account": "Tài khoản Official Account: {name}",
+  "connectors.zalo.check.label": "Những gì Zalo đã xác nhận",
   "connectors.zalo.check.accountHelp":
     "Cặp mã Margince đang giữ mở tài khoản này.",
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
@@ -14197,11 +14203,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.businessLocked": "Hãy thiết lập bot Telegram trước.",
   "connectors.channel.businessGroup": "Tài khoản Telegram Business",
   "connectors.channel.whatsappIntro":
-    "Tin nhắn gửi đến số WhatsApp của công ty xuất hiện trong Lịch sử. Trả lời vẫn ở trong WhatsApp.",
+    "Tin nhắn gửi đến số WhatsApp của công ty xuất hiện trong Lịch sử. Nhóm trả lời từ Margince hoặc trong WhatsApp.",
   "connectors.channel.whatsappNumber": "Số WhatsApp",
   "connectors.channel.whatsappFact": "Kết nối số mà khách hàng nhắn đến.",
   "connectors.channel.zaloIntro":
-    "Tin nhắn gửi đến Official Account của công ty xuất hiện trong Lịch sử. Trả lời vẫn ở trong Zalo.",
+    "Tin nhắn gửi đến Official Account của công ty xuất hiện trong Lịch sử. Nhóm trả lời từ Margince hoặc trong Zalo.",
   "connectors.channel.zaloName": "Official Account",
   "connectors.channel.zaloFact":
     "Kết nối Official Account mà khách hàng nhắn đến.",
@@ -14218,7 +14224,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nhắn gửi tới bot được ghi nhận cho pháp nhân này, và câu trả lời qua bot được gửi thay mặt pháp nhân đó. Tin nhắn đã lưu giữ nguyên pháp nhân của chúng.",
   "connectors.botEntitySaved": "{name} giờ đại diện cho {entity}",
   "connectors.telegramEditToken": "Thay token",
-  "connectors.telegramDisconnectTitle": "Ngắt kết nối bot này?",
   "connectors.telegramDisconnectBody":
     "Thao tác này xóa token đã lưu và ngừng kiểm tra tin nhắn của bot. Việc thu thập và gửi sẽ dừng ngay; các hồ sơ đã thu thập vẫn ở trong CRM.",
   "connectors.telegramDisconnectUnlinks":
@@ -14237,40 +14242,37 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramRivalReason":
     "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một tập lệnh dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
   "connectors.telegramTokenReason":
-    "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
-  "connectors.telegramNotPolling": "Không truy vấn",
+    "Telegram đã từ chối token. Trong BotFather, lấy lại token bằng /token hoặc tạo token mới bằng /revoke, rồi dùng Thay token.",
   "connectors.telegramNotPolled":
-    "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Liên hệ người vận hành hệ thống để kiểm tra worker.",
+    "Margince chưa đọc tin nhắn của bot này từ {date}. Tin nhắn chờ ở Telegram cho đến khi Margince đọc lại. Liên hệ người vận hành hệ thống để kiểm tra tác vụ nền của Margince có đang chạy.",
   "connectors.telegramFirstPoll":
-    "Margince chưa truy vấn bot này. Lần truy vấn đầu tiên thường đến trong vài giây.",
+    "Margince chưa đọc tin nhắn của bot này. Việc đọc thường bắt đầu trong vài giây.",
   "connectors.telegramNeverPolled":
-    "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Liên hệ người vận hành hệ thống để kiểm tra worker.",
-  "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",
+    "Margince chưa đọc tin nhắn của bot này lần nào. Tin nhắn chờ ở Telegram cho đến khi Margince đọc. Liên hệ người vận hành hệ thống để kiểm tra tác vụ nền của Margince có đang chạy.",
+  "connectors.telegramLastPolled": "Kiểm tra tin nhắn lần cuối {date}",
   "connectors.telegramLastUpdate": "Tin nhắn mới nhất {date}",
   "connectors.telegramSetup.check": "Kiểm tra thiết lập",
-  "connectors.telegramSetup.title": "Kiểm tra thiết lập của @{username}",
   "connectors.telegramSetup.label": "Những gì Telegram cho biết về bot này",
   "connectors.telegramSetup.checking": "Đang kiểm tra với Telegram…",
-  "connectors.telegramSetup.checkAgain": "Kiểm tra lại",
   "connectors.telegramSetup.changesNothing":
     "Lần kiểm tra chỉ hỏi Telegram. Nó không đọc tin nhắn và không thay đổi gì.",
   "connectors.telegramSetup.tokenOk":
     "Telegram chấp nhận token của @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram đã từ chối token",
   "connectors.telegramSetup.tokenRefusedHelp":
-    "Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
+    "Trong BotFather, lấy lại token bằng /token hoặc tạo token mới bằng /revoke, rồi dùng Thay token.",
   "connectors.telegramSetup.webhookNone": "Không có webhook chặn việc lấy tin",
   "connectors.telegramSetup.webhookSet": "Bot này đang có webhook",
   "connectors.telegramSetup.webhookSetHelp":
     "Telegram từ chối việc lấy tin khi có webhook. Margince thử xóa webhook ở lần tiếp theo Telegram từ chối. Nếu webhook xuất hiện lại, một chương trình khác đang đặt nó: hãy dừng chương trình đó.",
   "connectors.telegramSetup.backlogNone":
-    "Không có tin nhắn nào chờ ở Telegram",
+    "Không có cập nhật nào chờ ở Telegram",
   "connectors.telegramSetup.backlog_one":
     "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlog_other":
     "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Con số tăng khi không có gì lấy tin, hoặc tin đến nhanh hơn tác vụ nền lấy.",
+    "Con số tăng khi Margince không đọc bot, hoặc khi tin nhắn đến nhanh hơn Margince đọc.",
   "connectors.telegramSetup.businessOn": "Business Mode đang bật",
   "connectors.telegramSetup.businessOff": "Business Mode đang tắt",
   "connectors.telegramSetup.businessOffHelp":
@@ -14286,11 +14288,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chủ tài khoản làm các bước sau trong Telegram:",
   "connectors.tgbiz.ownerOpen": "Mở Chat Automation",
   "connectors.tgbiz.ownerOpenHelp":
-    "Cài đặt, rồi Chỉnh sửa, rồi Chat Automation. Ứng dụng cũ: Cài đặt, rồi Telegram Business, rồi Chatbots.",
+    "Chat Automation cần Telegram Premium trên tài khoản của chủ sở hữu. Cài đặt, rồi Chỉnh sửa, rồi Chat Automation. Ứng dụng cũ: Cài đặt, rồi Telegram Business, rồi Chatbots.",
   "connectors.tgbiz.ownerEnter": "Nhập tên bot này",
   "connectors.tgbiz.ownerChoose": "Chọn cuộc trò chuyện",
   "connectors.tgbiz.ownerChooseHelp":
-    "Bot chỉ xem được các cuộc trò chuyện đã chọn ở đây. Sau đó Telegram gửi liên kết đến Margince.",
+    "Bot chỉ xem được các cuộc trò chuyện đã chọn ở đây. Hãy cho phép bot trả lời để nhóm có thể trả lời từ Margince. Sau đó Telegram gửi liên kết đến Margince. Thay đổi một trong hai về sau cần duyệt lại.",
   "connectors.tgbiz.emptyNote":
     "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây. Tài khoản đã liên kết trước khi kết nối bot sẽ xuất hiện sau khi tài khoản đó gửi thêm tin nhắn. Tin nhắn trước khi được duyệt không được lưu.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
@@ -14298,7 +14300,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động. Kiểm tra thiết lập cho biết lần cuối Margince hỏi Telegram về tin nhắn mới.",
   "connectors.tgbiz.botTokenRefused":
-    "Telegram đã từ chối token của bot, nên không có gì đến từ tài khoản này. Tạo token mới trong BotFather bằng /token, rồi chọn Thay token ở bot phía trên.",
+    "Telegram đã từ chối token của bot, nên không có gì đến từ tài khoản này. Trong BotFather, lấy lại token bằng /token hoặc tạo token mới bằng /revoke, rồi chọn Thay token ở bot phía trên.",
   "connectors.tgbiz.botRival":
     "Một chương trình khác đang đọc tin nhắn của bot, nên không có gì đến từ tài khoản này. Dừng chương trình đó, rồi chọn Thay token ở bot phía trên.",
   "connectors.tgbiz.processingError":
@@ -14370,6 +14372,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.step.zaloApp": "Ứng dụng Zalo",
   "addChannel.testTitle": "Gửi tin nhắn thử",
   "addChannel.listening": "Đang chờ tin nhắn…",
+  "addChannel.bot.late":
+    "Chưa có tin nhắn nào đến. Kiểm tra rằng bạn đã nhắn cho chính bot, rồi đóng hộp thoại này và chọn Kiểm tra thiết lập ở dòng của bot.",
+  "addChannel.account.late":
+    "Chưa có tin nhắn nào đến. Trong Telegram, kiểm tra rằng cuộc trò chuyện này nằm trong các cuộc trò chuyện đã chọn ở Chat Automation, và tài khoản của chủ sở hữu có Telegram Premium.",
+  "addChannel.whatsapp.late":
+    "Chưa có tin nhắn nào đến. Trong Meta, kiểm tra rằng trường messages đã được đăng ký và ứng dụng đã được xuất bản. Trước khi xuất bản, Meta chỉ gửi tin nhắn đến số thử nghiệm.",
+  "addChannel.zalo.late":
+    "Chưa có tin nhắn nào đến. Trên trang Webhook của ứng dụng trong Zalo, kiểm tra rằng các sự kiện user_send đã bật. Nếu dòng tài khoản hiện Sự kiện bị từ chối, khóa bí mật của Official Account có thể bị sai: kiểm tra lại, rồi chọn Thay thông tin xác thực.",
   "addChannel.preparing": "Đang khởi động…",
   "addChannel.preparingTitle": "Đang chuẩn bị nhận tin nhắn",
   "addChannel.filing": "Đang lưu…",
@@ -14400,6 +14410,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn và trả lời trong Margince.",
   "addChannel.bot.tokenHelp":
     "Tạo bot trong BotFather bằng /newbot, rồi dán token BotFather cấp.",
+  "addChannel.bot.botFatherLink": "Mở BotFather",
   "addChannel.bot.paste": "Dán token bot",
   "addChannel.bot.connected": "Bot @{username} đã kết nối",
   "addChannel.bot.connectFirst": "Kết nối bot trước",
@@ -14409,7 +14420,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Vai trò này không đọc được hoạt động thu thập của các kênh công ty, nên tin nhắn thử không được xác nhận tại đây. Kiểm tra Lịch sử của liên hệ đã gửi tin.",
   "addChannel.account.name": "Telegram Business",
   "addChannel.account.choice":
-    "Khách hàng nhắn đến tài khoản Telegram của một nhân viên hoặc của công ty, bot đọc tài khoản đó qua Chat Automation. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong Telegram.",
+    "Khách hàng nhắn đến tài khoản Telegram của một nhân viên hoặc của công ty, bot đọc tài khoản đó qua Chat Automation. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời từ Margince hoặc trong Telegram.",
   "addChannel.account.order":
     "Kết nối bot tại đây trước khi chủ tài khoản liên kết, để Margince thấy liên kết.",
   "addChannel.account.readyFirst": "Bổ sung phần còn thiếu trước",
@@ -14418,9 +14429,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.botMissingHelp":
     "Tài khoản liên kết với bot của công ty. Kết nối bot trước.",
   "addChannel.account.connectBot": "Kết nối bot",
-  "addChannel.account.botStopped": "Bot @{username} không đọc tin nhắn",
+  "addChannel.account.botStopped": "Bot @{username} đã dừng",
   "addChannel.account.botFirstPoll":
-    "Bot @{username} đã kết nối và đang chờ lần truy vấn đầu tiên",
+    "Bot @{username} đã kết nối. Margince bắt đầu đọc tin nhắn của bot trong vài giây",
   "addChannel.account.businessUnchecked":
     "Business Mode được kiểm tra khi bot đã kết nối",
   "addChannel.account.businessUnread": "Chưa kiểm tra được Business Mode",
@@ -14441,7 +14452,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.send":
     "Từ một tài khoản Telegram khác, nhắn đến {owner}.",
   "addChannel.whatsapp.choice":
-    "Khách hàng nhắn đến số WhatsApp Business của bạn, nhóm bạn chọn sẽ đọc tin nhắn. Với số vẫn dùng trong ứng dụng WhatsApp Business, nhân viên trả lời ngay trong ứng dụng đó.",
+    "Khách hàng nhắn đến số WhatsApp Business của bạn, nhóm bạn chọn sẽ đọc tin nhắn và trả lời từ Margince. Với số vẫn dùng trong ứng dụng WhatsApp Business, nhân viên cũng có thể trả lời ngay trong ứng dụng đó.",
   "addChannel.whatsapp.metaHelp":
     "Kết nối với Meta là cách ngắn hơn: Meta gửi tin nhắn đến Margince nên không cần dán webhook. Meta quay lại trang này để bạn chọn số.",
   "addChannel.whatsapp.metaMissing":
@@ -14479,21 +14490,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.webhookAgain": "Nhập lại webhook trong Meta",
   "addChannel.whatsapp.waitVerify": "Đang chờ lượt kiểm tra Callback URL",
   "addChannel.whatsapp.waitVerifyHelp":
-    "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây.",
+    "Không có lượt kiểm tra gần đây nào để hiển thị. Chọn Verify and save trong Meta. Lượt kiểm tra của Meta đến Margince trong vài giây. Nếu một số khác của ứng dụng Meta này đã kết nối ở đây, webhook đã được thiết lập: hãy chuyển sang tin nhắn thử.",
   "addChannel.whatsapp.signupDone": "Đã kết nối {number} với Meta",
   "addChannel.whatsapp.signupDoneHelp":
     "Meta đã xác minh Callback URL khi đăng ký số này nên không cần dán webhook.",
   "addChannel.zalo.choice":
-    "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
+    "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời từ Margince hoặc trong OA Admin.",
   "addChannel.zalo.guideLink": "Hướng dẫn thiết lập của Zalo",
   "addChannel.zalo.explorerLink": "Mở API Explorer của Zalo",
   "addChannel.zalo.consoleLink": "Mở Zalo for Developers",
   "addChannel.zalo.tokenGuide": "Hướng dẫn của Zalo về token",
   "addChannel.zalo.console3":
-    "Chọn Version 4 và OA Access Token, chọn Official Account rồi cho phép truy cập. Sao chép mã truy cập và mã làm mới.",
+    "Chọn ứng dụng này, rồi Version 4 và OA Access Token, chọn Official Account rồi cho phép truy cập. Sao chép mã truy cập và mã làm mới. Sao chép cả ID của Official Account: OA Admin hiển thị ID trong thông tin của Official Account.",
   "addChannel.zalo.consoleCreate": "Tạo ứng dụng và liên kết Official Account",
   "addChannel.zalo.consoleCreateHelp":
-    "Trên trang của ứng dụng, sao chép App ID và khóa bí mật ứng dụng. Trong Official Account API, bật Quản lý người dùng và chờ Zalo duyệt, để Margince đọc được tên của từng khách hàng.",
+    "Trên trang của ứng dụng, sao chép App ID và khóa bí mật ứng dụng. Trong Official Account API, bật các nhóm thông tin OA, tin nhắn và Quản lý người dùng, rồi chờ Zalo duyệt. Không có Quản lý người dùng, Margince không đọc được tên khách hàng.",
   "addChannel.zalo.consoleTokens": "Lấy mã trong API Explorer",
   "addChannel.zalo.consoleDomain": "Xác thực tên miền này",
   "addChannel.zalo.consoleDomainHelp":
@@ -19253,7 +19264,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.chatHelp":
     "Xác nhận rằng bạn chuyển tiếp từ tài khoản {network} của chính bạn. Tin nhắn của khách mà bạn chuyển tiếp từ đó đến tài khoản {network} của công ty sẽ được lưu cho khách đó, không bao giờ cho bạn.",
   "account.chatCode":
-    "Trong 10 phút, hãy gửi mã này bằng tin nhắn từ tài khoản {network} của bạn đến tài khoản {network} của công ty: {code}",
+    "Trong 10 phút, hãy gửi mã này bằng tin nhắn từ tài khoản {network} của bạn đến tài khoản {network} của công ty.",
+  "account.chatCodeLabel": "Mã",
+  "account.chatCodeCopy": "Sao chép mã",
+  "account.chatCodeCopied": "Đã sao chép mã",
+  "account.chatCodeCopyFailed":
+    "Trình duyệt không cho phép sao chép. Hãy chọn mã và sao chép thủ công.",
   "account.chatWaiting":
     "Đang chờ mã. Hãy gửi mã từ tài khoản {network} của bạn đến tài khoản {network} của công ty, hoặc bắt đầu lại để nhận mã mới.",
   "account.chatConfirmed": "Đã xác nhận để chuyển tiếp: {account}",
@@ -20419,8 +20435,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Cuộc trò chuyện mới giao cho đồng nghiệp phụ trách khách hàng, nếu không thì {name} xem trước",
   "chatplan.factUnavailable":
     "Cách xử lý cuộc trò chuyện có đồng nghiệp không còn khả dụng",
-  "chatplan.factPaused": "Cách xử lý cuộc trò chuyện đang tạm dừng",
-  "chatplan.factNone": "Chưa có cách xử lý cuộc trò chuyện",
+  "chatplan.gapNone":
+    "Cuộc trò chuyện mới chưa được giao cho ai. Chọn Xử lý cuộc trò chuyện để chỉ định ai trả lời.",
+  "chatplan.gapPaused":
+    "Xử lý cuộc trò chuyện đang tạm dừng nên cuộc trò chuyện mới chưa được giao cho ai. Chọn Xử lý cuộc trò chuyện để bật lại.",
   "chatplan.notSaved": "Chưa lưu cách xử lý cuộc trò chuyện",
   "inquiry.enable": "Bật cách xử lý này",
   "inquiry.futureOnly":
@@ -26649,7 +26667,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.meta.step1Link": "Mở Meta App Dashboard",
   "oauthApp.drawer.meta.signupTitle": "Tạo cấu hình Embedded Signup",
   "oauthApp.drawer.meta.signupBody":
-    "Trong phần đăng nhập doanh nghiệp → Cấu hình, tạo cấu hình WhatsApp Embedded Signup với whatsapp_business_management và whatsapp_business_messaging. Ghi lại ID cấu hình.",
+    "Trong phần đăng nhập doanh nghiệp → Cấu hình, tạo cấu hình WhatsApp Embedded Signup với whatsapp_business_management và whatsapp_business_messaging. Ghi lại ID cấu hình. Trước khi doanh nghiệp khác có thể đăng nhập, bước xét duyệt ứng dụng của Meta phải phê duyệt cả hai quyền.",
   "oauthApp.drawer.meta.pasteBody":
     "Dán ID ứng dụng, mã bí mật ứng dụng và ID cấu hình. Mã bí mật được niêm phong sau khi lưu.",
   "oauthApp.configId": "ID cấu hình",

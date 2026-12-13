@@ -215,7 +215,7 @@ function CheckAgain({ check }: Readonly<{ check: SetupCheck }>) {
   const checkAgain = useCheckAgain(check);
   return (
     <Button pending={check.isFetching} onClick={checkAgain}>
-      {t("connectors.telegramSetup.checkAgain")}
+      {t("connectors.check.again")}
     </Button>
   );
 }

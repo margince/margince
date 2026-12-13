@@ -66,7 +66,7 @@ When several services are connected, the card warns "Several services are connec
 
 When Dispact is the service, the **Dispact bot** row sits in the same card. It offers **Set up** while no bot is connected; after that, its **…** menu holds **Replace token** and **Disconnect**. When Dispact refuses the token, **Replace token** is the row's own button instead. The **Replace token** form also takes the bot's **Events secret**, and keeps the saved one when you leave that field empty. For Slack or Teams, the app and channel links follow under the card.
 
-**Customer messaging** has a card for Telegram, one for WhatsApp Business and one for Zalo OA. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
+**Customer messaging** has a card for Telegram, one for WhatsApp Business and one for Zalo OA. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step), and for Telegram, [the company's Telegram bot](connecting-mail-and-calendars.md#the-companys-telegram-bot).
 
 To stop filing new messages and creating reply tasks for one account, choose **Pause capture** in the **…** menu on its row. The row then shows **Paused** and a **Resume capture** button, and a short message confirms "Capture paused". The account stays connected, and the same team can still read its History. When you resume capture, Margince starts with new messages. Messages sent while capture was off stay in the messaging app.
 
