@@ -26243,8 +26243,13 @@ paths:
       description: |
         Every open deal the reader owns, or whose company the reader owns, as one finished row.
         A user who holds both roles gets the deal once. Beside the rows the answer carries the
-        other work, today's meetings, the header values and the counts, so the screen needs no
-        second request.
+        leads, the other work, today's meetings, the header values and the counts, so the screen
+        needs no second request.
+
+        `leads` holds the open leads the reader owns and the unassigned leads whose first reply
+        is overdue, which every seat that may take a lead sees. A person who is also a contact on
+        one of the listed deals is on the deal only. Taking an unassigned lead is
+        `POST /records/lead/{id}/claim` with `If-Match` on the row's `version`.
 
         The read writes nothing and calls no model. The sentence on each row comes from the fixed
         rules and says so in `sentence.made_by`. A deal's state is the stored standing read at
@@ -91151,7 +91156,7 @@ components:
       description: |
         The first paint of Home: the reader's deals as finished rows, the other work, today's
         meetings, the header values, the counts and the state of each section.
-      required: [as_of, header, counts, deals, other_work, meetings, system, sections]
+      required: [as_of, header, counts, deals, leads, other_work, meetings, system, sections]
       properties:
         as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
         brief_generated_at:
@@ -91164,6 +91169,7 @@ components:
           type: array
           description: Every open deal of the reader, in the order Home shows them. No row is cut.
           items: { $ref: '#/components/schemas/HomeDealRow' }
+        leads: { $ref: '#/components/schemas/HomeLeads' }
         other_work:
           type: array
           description: Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows.
@@ -91291,11 +91297,12 @@ components:
     HomeDealsCounts:
       type: object
       description: Every count is computed once, from the rows of this answer.
-      required: [deals_need_you, suggested, open_deals, other_things, system_issues, work_through, new_since_brief, by_state]
+      required: [deals_need_you, suggested, open_deals, leads_need_you, other_things, system_issues, work_through, new_since_brief, by_state]
       properties:
         deals_need_you: { type: integer, minimum: 0, description: 'Deals in Act now plus deals in Review that count for today. A deal with no permitted channel is left out.' }
         suggested: { type: integer, minimum: 0, description: 'Deals in Suggested that count for today, counted on their own.' }
         open_deals: { type: integer, minimum: 0 }
+        leads_need_you: { type: integer, minimum: 0, description: 'Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`.' }
         other_things: { type: integer, minimum: 0, description: 'Other work that is due today. Work due on a later day and system issues are not in it.' }
         system_issues: { type: integer, minimum: 0, description: 'The length of `system.issues`. Zero for a reader who may not see System health.' }
         work_through:
@@ -91315,9 +91322,10 @@ components:
         waiting: { type: integer, minimum: 0 }
     HomeDealsSections:
       type: object
-      required: [deals, other_work, meetings]
+      required: [deals, leads, other_work, meetings]
       properties:
         deals: { $ref: '#/components/schemas/HomeSectionState' }
+        leads: { $ref: '#/components/schemas/HomeSectionState' }
         other_work: { $ref: '#/components/schemas/HomeSectionState' }
         meetings: { $ref: '#/components/schemas/HomeSectionState' }
     HomeSectionState:
@@ -91479,6 +91487,85 @@ components:
           description: Null until the overnight score is stored for deals.
         new_since_brief: { type: boolean }
         counts_for_today: { type: boolean, description: 'False for a deal whose contact may be neither called nor mailed.' }
+    HomeLeads:
+      type: object
+      description: |
+        The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+        which every seat that may take a lead sees. A person who is also a contact on an open
+        deal of the reader is on that deal's row and not here. Leads that owe an action today are
+        `rows`, never cut. The rest are one `folded` line.
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          description: 'Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.'
+          items: { $ref: '#/components/schemas/HomeLeadRow' }
+        folded:
+          description: The leads with no action due today. Absent when there are none.
+          allOf: [{ $ref: '#/components/schemas/HomeLeadsFolded' }]
+    HomeLeadsFolded:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer, minimum: 1 }
+        next_due_at: { type: [string, 'null'], format: date-time, description: 'The earliest open task among them. Null when none has one.' }
+    HomeLeadRow:
+      type: object
+      description: One open lead as a finished row.
+      required: [id, version, name, state, rank, unassigned, new_since_brief, score, source, channels, action]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int64, description: 'The lead version, sent as `If-Match` when the reader takes an unassigned lead.' }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        state:
+          type: string
+          enum: [reply_due, answered, attempt_due]
+          x-extensible-enum: true
+          description: '`reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.'
+        rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the section, from 0.' }
+        unassigned: { type: boolean, description: 'True for an unassigned lead whose first reply is overdue. The reader may take it.' }
+        new_since_brief: { type: boolean }
+        score: { type: integer, minimum: 0, maximum: 100, description: 'The lead score. The screen reads the band from it.' }
+        source:
+          type: object
+          required: [channel]
+          properties:
+            channel: { type: string, description: 'The channel the lead arrived by.' }
+            origin: { type: [string, 'null'], description: 'The label of the lead origin, when one is set.' }
+        reply:
+          description: The first-reply clock. Null once the lead has been answered or when no target is set.
+          allOf: [{ $ref: '#/components/schemas/HomeLeadReply' }]
+        next_attempt:
+          description: The earliest open task of the lead.
+          allOf: [{ $ref: '#/components/schemas/HomeLeadAttempt' }]
+        channels: { $ref: '#/components/schemas/HomeLeadChannels' }
+        action: { $ref: '#/components/schemas/HomeLeadAction' }
+    HomeLeadReply:
+      type: object
+      required: [deadline_at, state]
+      properties:
+        deadline_at: { type: string, format: date-time, description: 'The lead''s `sla_deadline_at`.' }
+        state: { type: string, enum: [within_target, at_risk, breached], x-extensible-enum: true }
+    HomeLeadAttempt:
+      type: object
+      required: [at, has_time]
+      properties:
+        at: { type: [string, 'null'], format: date-time }
+        has_time: { type: boolean }
+        subject: { type: [string, 'null'] }
+    HomeLeadChannels:
+      type: object
+      description: Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
+      required: [email, call]
+      properties:
+        email: { type: boolean }
+        call: { type: boolean }
+    HomeLeadAction:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [email, call, open_lead], x-extensible-enum: true, description: 'The one main action. `open_lead` when neither means is on file.' }
     HomeDealSentence:
       type: object
       required: [text, made_by, made_at]

@@ -83,9 +83,16 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
 	}
 	owned := map[ids.UUID]bool{}
+	dealIDs := make([]ids.UUID, 0, len(dealsRead.Rows))
 	for _, row := range dealsRead.Rows {
 		owned[ids.UUID(row.Id)] = true
+		dealIDs = append(dealIDs, ids.UUID(row.Id))
 	}
+	leadRows, leadsErr := s.readHomeLeads(ctx, dealIDs)
+	if leadsErr != nil {
+		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
+	}
+	leads := homeLeadSection(leadRows, homeLeadDay{asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt})
 	day, dayErr := s.readHomeDay(ctx)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned)
 	entitled := mayReadSystemIssues(ctx)
@@ -98,7 +105,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	}
 	systemFailed := failedSystemSources(day, workspaceFailed)
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
-	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), asOf, loc)
+	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), len(leads.Rows), asOf, loc)
 	out := crmcontracts.HomeDeals{
 		AsOf:             asOf,
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
@@ -108,12 +115,14 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		},
 		Counts:    counts,
 		Deals:     nonNil(dealsRead.Rows),
+		Leads:     leads,
 		OtherWork: nonNil(other),
 		Meetings:  nonNil(meetings),
 		System:    system,
 	}
 	out.Sections = crmcontracts.HomeDealsSections{
 		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, false),
+		Leads:     sectionOf(len(leads.Rows), leadsErr, nil, false),
 		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc)),
 		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
 	}

@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package integration_test
+
+// The cost of the lead part of GET /home/deals in statements and exchanges, for
+// a seller who owns 2 and 100 open leads while 100 more wait unassigned and
+// overdue. The count must stay inside the budget and must not grow with the
+// number of leads.
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// The lead part may run at most this many statements, as the issue's budget says.
+const homeLeadStatementBudget = 4
+
+// leadPartCost reads Home as the seller and returns what the lead rows stage cost.
+func (w *leadWorld) leadPartCost(t *testing.T) attention.StageCost {
+	t.Helper()
+	svc := compose.NewAttentionService(w.e.Pool, approvals.NewService(w.e.DB()), func() time.Time { return w.now })
+	ctx := w.seller(w.e.Rep1)
+	if _, err := svc.HomeDeals(ctx); err != nil {
+		t.Fatal(err)
+	}
+	database.ForgetInstallationProofs()
+	ctx, _ = database.WithStatementMeter(ctx)
+	ctx, log := attention.WithStageCostLog(ctx)
+	if _, err := svc.HomeDeals(ctx); err != nil {
+		t.Fatal(err)
+	}
+	cost, ok := log.Costs()[attention.StageKey{Read: attention.ReadHomeDeals, Stage: "home_lead_rows"}]
+	if !ok {
+		t.Fatalf("the read has no home_lead_rows stage: %v", log.Costs())
+	}
+	return cost
+}
+
+// grownLeads seeds n owned leads, each with an open task, and 100 overdue pool leads.
+func (w *leadWorld) grownLeads(t *testing.T, owned int) {
+	t.Helper()
+	due := w.now.Add(time.Hour)
+	for i := range owned {
+		id := w.lead(fmt.Sprintf("Owned %03d", i), &w.e.Rep1, 10+i%40, i%100)
+		if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
+			Kind: "task", Subject: new("Call"), DueAt: &due, AssigneeID: new(ids.From[ids.UserKind](w.e.Rep1)),
+			Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: id}},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := range 100 {
+		w.lead(fmt.Sprintf("Pool %03d", i), nil, 70+i, 50)
+	}
+}
+
+func TestHomeLeadRowsStayInsideTheStatementBudgetWhateverTheNumberOfLeads(t *testing.T) {
+	t.Parallel()
+	costs := map[int]attention.StageCost{}
+	for _, n := range []int{2, 100} {
+		w := newLeadWorld(t)
+		w.grownLeads(t, n)
+		costs[n] = w.leadPartCost(t)
+		t.Logf("%d owned leads and 100 pool leads: %d statements, %d exchanges", n, costs[n].Statements, costs[n].Exchanges)
+		if costs[n].Statements > homeLeadStatementBudget {
+			t.Errorf("%d owned leads: %d statements, budget %d", n, costs[n].Statements, homeLeadStatementBudget)
+		}
+	}
+	if costs[100].Statements > costs[2].Statements || costs[100].Exchanges > costs[2].Exchanges {
+		t.Errorf("the cost grows with the leads: 2 owned = %+v, 100 owned = %+v", costs[2], costs[100])
+	}
+}

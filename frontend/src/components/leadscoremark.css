@@ -1,0 +1,30 @@
+.lead-score-mark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.lead-score-mark > i {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--borderSubtle);
+  opacity: 0.4;
+}
+
+.lead-score-mark > i:nth-child(1) {
+  height: 4px;
+}
+
+.lead-score-mark > i:nth-child(2) {
+  height: 7px;
+}
+
+.lead-score-mark > i:nth-child(3) {
+  height: 10px;
+}
+
+.lead-score-mark > i[data-on] {
+  background: var(--textSecondary);
+  opacity: 1;
+}

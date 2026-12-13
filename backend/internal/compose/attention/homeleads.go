@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+// The Leads section of GET /home/deals. The lead source answers the open leads
+// the reader owns and the unassigned leads whose first reply is overdue. This
+// file sorts them into the rows Home shows, in the order Home shows them, and
+// folds the leads that owe nothing today into one line.
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"slices"
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// HomeLeadSource reads the leads Home lists for the reader. onDeals are the
+// deals Home lists, so a lead who is a contact on one is left out.
+type HomeLeadSource interface {
+	HomeLeads(ctx context.Context, onDeals []ids.UUID) ([]contacts.HomeLead, error)
+}
+
+var errHomeLeadsUnbound = errors.New("attention: the lead source of Home is not bound")
+
+// readHomeLeads asks the lead source, as a lane the page can lose.
+func (s *Service) readHomeLeads(ctx context.Context, onDeals []ids.UUID) ([]contacts.HomeLead, error) {
+	if s.homeLeads == nil {
+		return nil, errHomeLeadsUnbound
+	}
+	defer timeStage(ctx, "home_lead_rows")()
+	var leads []contacts.HomeLead
+	err := s.degradable(ctx, "home_leads", laneBudget, func(ctx context.Context) error {
+		var err error
+		leads, err = s.homeLeads.HomeLeads(ctx, onDeals)
+		return err
+	})
+	return leads, err
+}
+
+// WithHomeLeads binds the reader of Home's lead rows. Unbound, that section answers failed.
+func (s *Service) WithHomeLeads(src HomeLeadSource) *Service {
+	s.homeLeads = src
+	return s
+}
+
+// homeLeadDay is the reader's day the lead rows are judged against.
+type homeLeadDay struct {
+	asOf  time.Time
+	loc   *time.Location
+	brief *time.Time
+}
+
+// homeLeadSection sorts the leads into Home's rows and the folded line.
+func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.HomeLeads {
+	var shown []homeLeadEntry
+	var folded []contacts.HomeLead
+	for _, lead := range leads {
+		if state, ok := homeLeadState(lead, day); ok {
+			shown = append(shown, homeLeadEntry{lead: lead, state: state})
+			continue
+		}
+		folded = append(folded, lead)
+	}
+	slices.SortFunc(shown, compareHomeLeads)
+	out := crmcontracts.HomeLeads{Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded)}
+	for rank, entry := range shown {
+		out.Rows = append(out.Rows, homeLeadRow(entry, rank, day))
+	}
+	return out
+}
+
+type homeLeadEntry struct {
+	lead  contacts.HomeLead
+	state crmcontracts.HomeLeadRowState
+}
+
+// homeLeadState says whether the lead owes an action today, and which one.
+// A lead that was answered, whose attempt is not due, is folded.
+func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLeadRowState, bool) {
+	switch {
+	case lead.OwesReply:
+		return crmcontracts.HomeLeadRowStateReplyDue, true
+	case lead.LastInboundAt != nil && (lead.LastOutboundAt == nil || lead.LastInboundAt.After(*lead.LastOutboundAt)):
+		return crmcontracts.HomeLeadRowStateAnswered, true
+	case lead.NextTaskDueAt != nil && !deadline.DayPassed(day.asOf, *lead.NextTaskDueAt, day.loc):
+		return crmcontracts.HomeLeadRowStateAttemptDue, true
+	}
+	return "", false
+}
+
+// compareHomeLeads orders the rows: leads waiting for a first reply by the
+// time left on it, then the attempts and answers due now, then by score.
+func compareHomeLeads(a, b homeLeadEntry) int {
+	waitingA, waitingB := a.state == crmcontracts.HomeLeadRowStateReplyDue, b.state == crmcontracts.HomeLeadRowStateReplyDue
+	if waitingA != waitingB {
+		if waitingA {
+			return -1
+		}
+		return 1
+	}
+	if waitingA {
+		if c := compareTimes(a.lead.Deadline, b.lead.Deadline); c != 0 {
+			return c
+		}
+	} else if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
+		return c
+	}
+	return cmp.Or(
+		cmp.Compare(b.lead.Score, a.lead.Score),
+		a.lead.CreatedAt.Compare(b.lead.CreatedAt),
+		slices.Compare(a.lead.ID[:], b.lead.ID[:]),
+	)
+}
+
+// compareTimes puts the earlier instant first and a missing one last.
+func compareTimes(a, b *time.Time) int {
+	switch {
+	case a == nil && b == nil:
+		return 0
+	case a == nil:
+		return 1
+	case b == nil:
+		return -1
+	}
+	return a.Compare(*b)
+}
+
+func homeLeadFold(folded []contacts.HomeLead) *crmcontracts.HomeLeadsFolded {
+	if len(folded) == 0 {
+		return nil
+	}
+	out := &crmcontracts.HomeLeadsFolded{Count: len(folded)}
+	for _, lead := range folded {
+		if lead.NextTaskDueAt != nil && (out.NextDueAt == nil || lead.NextTaskDueAt.Before(*out.NextDueAt)) {
+			due := *lead.NextTaskDueAt
+			out.NextDueAt = &due
+		}
+	}
+	return out
+}
+
+func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.HomeLeadRow {
+	lead := entry.lead
+	row := crmcontracts.HomeLeadRow{
+		Id: openapi_types.UUID(lead.ID), Version: lead.Version, Name: lead.Name, Company: lead.Company,
+		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: lead.Score,
+		NewSinceBrief: day.brief != nil && lead.CreatedAt.After(*day.brief),
+		Channels:      crmcontracts.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
+		Action:        crmcontracts.HomeLeadAction{Kind: homeLeadAction(lead)},
+	}
+	row.Source.Channel, row.Source.Origin = lead.Source, lead.Origin
+	if lead.Deadline != nil && lead.SLAState != nil {
+		row.Reply = &crmcontracts.HomeLeadReply{DeadlineAt: *lead.Deadline, State: crmcontracts.HomeLeadReplyState(*lead.SLAState)}
+	}
+	if lead.NextTaskDueAt != nil || lead.NextTaskSubject != nil {
+		row.NextAttempt = &crmcontracts.HomeLeadAttempt{At: lead.NextTaskDueAt, HasTime: lead.NextTaskHasTime, Subject: lead.NextTaskSubject}
+	}
+	return row
+}
+
+// homeLeadAction is the one main action: write when an address is on file,
+// else call, else open the lead.
+func homeLeadAction(lead contacts.HomeLead) crmcontracts.HomeLeadActionKind {
+	switch {
+	case lead.HasEmail:
+		return crmcontracts.HomeLeadActionKindEmail
+	case lead.HasPhone:
+		return crmcontracts.HomeLeadActionKindCall
+	}
+	return crmcontracts.HomeLeadActionKindOpenLead
+}

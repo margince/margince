@@ -45,6 +45,8 @@ export type HomeRowProps = Readonly<{
   quiet?: boolean;
   /** Changed because of a new signal and not yet opened. */
   fresh?: boolean;
+  /** A word that sits beside the state and the "New" mark, such as "Unassigned". */
+  flag?: string;
   /** The row a link selected, as the morning email's does. */
   selected?: boolean;
 }>;
@@ -53,12 +55,14 @@ export type HomeRowProps = Readonly<{
 function RowFlags({
   stateLabel,
   fresh,
-}: Readonly<{ stateLabel?: string; fresh?: boolean }>) {
+  flag,
+}: Readonly<{ stateLabel?: string; fresh?: boolean; flag?: string }>) {
   const t = useT();
-  if (!stateLabel && !fresh) return null;
+  if (!stateLabel && !fresh && !flag) return null;
   return (
     <span className="home-row-flags">
       {stateLabel && <span className="home-row-state">{stateLabel}</span>}
+      {flag && <span className="home-row-new">{flag}</span>}
       {fresh && <span className="home-row-new">{t("home.row.new")}</span>}
     </span>
   );
@@ -89,6 +93,7 @@ export function HomeRow({
   held,
   quiet,
   fresh,
+  flag,
   selected,
 }: HomeRowProps) {
   const t = useT();
@@ -131,7 +136,7 @@ export function HomeRow({
           {sentence && quiet && (
             <span className="home-row-say home-row-say-inline">{sentence}</span>
           )}
-          <RowFlags stateLabel={stateLabel} fresh={fresh} />
+          <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
         {sentence && !quiet && <p className="home-row-say">{sentence}</p>}
         {source && <p className="home-row-source">{source}</p>}

@@ -67150,6 +67150,7 @@ export interface components {
             counts: components["schemas"]["HomeDealsCounts"];
             /** @description Every open deal of the reader, in the order Home shows them. No row is cut. */
             deals: components["schemas"]["HomeDealRow"][];
+            leads: components["schemas"]["HomeLeads"];
             /** @description Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows. */
             other_work: components["schemas"]["WorklistItem"][];
             /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
@@ -67263,6 +67264,8 @@ export interface components {
             /** @description Deals in Suggested that count for today, counted on their own. */
             suggested: number;
             open_deals: number;
+            /** @description Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`. */
+            leads_need_you: number;
             /** @description Other work that is due today. Work due on a later day and system issues are not in it. */
             other_things: number;
             /** @description The length of `system.issues`. Zero for a reader who may not see System health. */
@@ -67281,6 +67284,7 @@ export interface components {
         };
         HomeDealsSections: {
             deals: components["schemas"]["HomeSectionState"];
+            leads: components["schemas"]["HomeSectionState"];
             other_work: components["schemas"]["HomeSectionState"];
             meetings: components["schemas"]["HomeSectionState"];
         };
@@ -67419,6 +67423,89 @@ export interface components {
             new_since_brief: boolean;
             /** @description False for a deal whose contact may be neither called nor mailed. */
             counts_for_today: boolean;
+        };
+        /**
+         * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+         *     which every seat that may take a lead sees. A person who is also a contact on an open
+         *     deal of the reader is on that deal's row and not here. Leads that owe an action today are
+         *     `rows`, never cut. The rest are one `folded` line.
+         */
+        HomeLeads: {
+            /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
+            rows: components["schemas"]["HomeLeadRow"][];
+            /** @description The leads with no action due today. Absent when there are none. */
+            folded?: components["schemas"]["HomeLeadsFolded"];
+        };
+        HomeLeadsFolded: {
+            count: number;
+            /**
+             * Format: date-time
+             * @description The earliest open task among them. Null when none has one.
+             */
+            next_due_at?: string | null;
+        };
+        /** @description One open lead as a finished row. */
+        HomeLeadRow: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description The lead version, sent as `If-Match` when the reader takes an unassigned lead.
+             */
+            version: number;
+            name: string;
+            company?: string | null;
+            /**
+             * @description `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+             * @enum {string}
+             */
+            state: "reply_due" | "answered" | "attempt_due";
+            /** @description The place of this row in the order of the section, from 0. */
+            rank: number;
+            /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
+            unassigned: boolean;
+            new_since_brief: boolean;
+            /** @description The lead score. The screen reads the band from it. */
+            score: number;
+            source: {
+                /** @description The channel the lead arrived by. */
+                channel: string;
+                /** @description The label of the lead origin, when one is set. */
+                origin?: string | null;
+            };
+            /** @description The first-reply clock. Null once the lead has been answered or when no target is set. */
+            reply?: components["schemas"]["HomeLeadReply"];
+            /** @description The earliest open task of the lead. */
+            next_attempt?: components["schemas"]["HomeLeadAttempt"];
+            channels: components["schemas"]["HomeLeadChannels"];
+            action: components["schemas"]["HomeLeadAction"];
+        };
+        HomeLeadReply: {
+            /**
+             * Format: date-time
+             * @description The lead's `sla_deadline_at`.
+             */
+            deadline_at: string;
+            /** @enum {string} */
+            state: "within_target" | "at_risk" | "breached";
+        };
+        HomeLeadAttempt: {
+            /** Format: date-time */
+            at: string | null;
+            has_time: boolean;
+            subject?: string | null;
+        };
+        /** @description Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls. */
+        HomeLeadChannels: {
+            email: boolean;
+            call: boolean;
+        };
+        HomeLeadAction: {
+            /**
+             * @description The one main action. `open_lead` when neither means is on file.
+             * @enum {string}
+             */
+            kind: "email" | "call" | "open_lead";
         };
         HomeDealSentence: {
             text: string;

@@ -4,10 +4,12 @@
 import { ChevronLeft } from "lucide-react";
 import type { components } from "../../api/schema";
 import { DealAction } from "../../components/homedealaction";
+import { LeadAction } from "../../components/homeleadaction";
+import { LeadScoreMark } from "../../components/leadscoremark";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import {
   amountOf,
   colleagueNotes,
@@ -18,6 +20,13 @@ import {
   stateWord,
   whenText,
 } from "../../lib/homedealrow";
+import {
+  leadDueText,
+  leadHref,
+  leadSentence,
+  leadSourceText,
+  replyOverdue,
+} from "../../lib/homeleadrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
@@ -47,9 +56,11 @@ export function HomeFocus({ entry, onBack, onOpenTask, onOpenItem }: Props) {
         <ChevronLeft aria-hidden="true" />
         {t("home.drawer.queue")}
       </button>
-      {entry.kind === "deal" ? (
+      {entry.kind === "deal" && (
         <DealFocus entry={entry} onOpenTask={onOpenTask} />
-      ) : (
+      )}
+      {entry.kind === "lead" && <LeadFocus entry={entry} />}
+      {entry.kind === "other" && (
         <OtherFocus entry={entry} onOpenItem={onOpenItem} />
       )}
     </div>
@@ -119,6 +130,51 @@ function DealFocus({
           onOpenTask={onOpenTask}
         />
         {held && <p className="home-row-held">{held}</p>}
+      </div>
+    </>
+  );
+}
+
+function LeadFocus({
+  entry,
+}: Readonly<{ entry: Extract<QueueEntry, { kind: "lead" }> }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const { lead } = entry;
+  const due = leadDueText(lead, { t, locale, zone, now }, plural);
+  return (
+    <>
+      <div className="home-focus-meta">
+        <span className="home-focus-who">
+          {lead.company}
+          {lead.unassigned && (
+            <span className="home-row-new">{t("home.lead.unassigned")}</span>
+          )}
+          {lead.new_since_brief && (
+            <span className="home-row-new">{t("home.row.new")}</span>
+          )}
+        </span>
+        {due && (
+          <span data-urgent={replyOverdue(lead, now) ? "" : undefined}>
+            {due}
+          </span>
+        )}
+      </div>
+      <div className="home-focus-title">
+        <Heading size="large" as="h2">
+          {lead.name}
+        </Heading>
+        <LeadScoreMark score={lead.score} />
+      </div>
+      <p className="home-focus-say">{leadSentence(lead, t)}</p>
+      <p className="home-focus-source t-caption">
+        <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
+      </p>
+      <div className="home-focus-go">
+        <LeadAction row={lead} className="home-main" />
       </div>
     </>
   );

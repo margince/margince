@@ -28,13 +28,13 @@ import (
 )
 
 // homeDealsParts are the rows the new read adds to a seller's table.
-var homeDealsParts = []string{"deal rows", "other work", "rest of read", "home deals read"}
+var homeDealsParts = []string{"deal rows", "lead rows", "other work", "rest of read", "home deals read"}
 
 // homeDealsBudgets are the budgets of the new read at p95 for 300 owned deals.
-// The deal rows have their own, and the other work and the right column share
+// The deal rows and the lead rows have their own, and the other work and the right column share
 // the seller lanes' and the right column's. The whole read has 300 ms.
 var homeDealsBudgets = map[string]time.Duration{
-	"deal rows": 130 * time.Millisecond, "other work": 65 * time.Millisecond, "home deals read": homeReadCostTotal,
+	"deal rows": 130 * time.Millisecond, "lead rows": 40 * time.Millisecond, "other work": 65 * time.Millisecond, "home deals read": homeReadCostTotal,
 }
 
 // storeCostStandings stores every open deal's standing, as the nightly backfill
@@ -83,17 +83,18 @@ func measureHomeDeals(ctx context.Context, t *testing.T, m *costMeter) map[strin
 		cost := stmts.Cost()
 		costs := log.Costs()
 		rows := costs[attention.StageKey{Read: attention.ReadHomeDeals, Stage: "home_deal_rows"}]
+		leadRows := costs[attention.StageKey{Read: attention.ReadHomeDeals, Stage: "home_lead_rows"}]
 		var otherTook time.Duration
 		var otherStatements, otherExchanges int64
 		for key, c := range costs {
-			if key.Read == attention.ReadHomeDeals && key.Stage != "home_deal_rows" && key.Stage != attention.OutsideStages {
+			if key.Read == attention.ReadHomeDeals && key.Stage != "home_deal_rows" && key.Stage != "home_lead_rows" && key.Stage != attention.OutsideStages {
 				otherTook += stageTook(c)
 				otherStatements += c.Statements
 				otherExchanges += c.Exchanges
 			}
 		}
-		times := map[string]time.Duration{"deal rows": stageTook(rows), "other work": otherTook, "home deals read": took}
-		times["rest of read"] = took - times["deal rows"] - times["other work"]
+		times := map[string]time.Duration{"deal rows": stageTook(rows), "lead rows": stageTook(leadRows), "other work": otherTook, "home deals read": took}
+		times["rest of read"] = took - times["deal rows"] - times["lead rows"] - times["other work"]
 		for _, name := range homeDealsParts {
 			r := out[name]
 			r.Times = append(r.Times, times[name])
@@ -105,6 +106,9 @@ func measureHomeDeals(ctx context.Context, t *testing.T, m *costMeter) map[strin
 		rowsPart := out["deal rows"]
 		rowsPart.Statements, rowsPart.Exchanges = rows.Statements, rows.Exchanges
 		out["deal rows"] = rowsPart
+		leadPart := out["lead rows"]
+		leadPart.Statements, leadPart.Exchanges = leadRows.Statements, leadRows.Exchanges
+		out["lead rows"] = leadPart
 		otherPart := out["other work"]
 		otherPart.Statements, otherPart.Exchanges = otherStatements, otherExchanges
 		out["other work"] = otherPart

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { HomeDealRow, HomeDeals } from "../lib/homedeals";
+import type { HomeLeadRow } from "../lib/homeleadrow";
 import { taskRow } from "./brief.fixtures";
 
 type WorklistItem = HomeDeals["other_work"][number];
@@ -38,6 +39,46 @@ export function dealRow(
   } as HomeDealRow;
 }
 
+/** One lead row, waiting for its first reply unless said otherwise. */
+export function leadRow(
+  id: string,
+  over: Partial<HomeLeadRow> = {},
+): HomeLeadRow {
+  return {
+    id,
+    version: 1,
+    name: `Lead ${id}`,
+    company: `Company ${id}`,
+    state: "reply_due",
+    rank: 0,
+    unassigned: false,
+    new_since_brief: false,
+    score: 70,
+    source: { channel: "webform", origin: null },
+    reply: { deadline_at: "2026-08-31T07:30:00Z", state: "within_target" },
+    channels: { email: true, call: true },
+    action: { kind: "email" },
+    ...over,
+  };
+}
+
+/** A day with its lead rows, counts and the folded line made to agree. */
+export function withLeads(
+  day: HomeDeals,
+  rows: HomeLeadRow[],
+  folded?: HomeDeals["leads"]["folded"],
+): HomeDeals {
+  return {
+    ...day,
+    leads: { rows, folded },
+    counts: {
+      ...day.counts,
+      leads_need_you: rows.length,
+      work_through: day.counts.work_through + rows.length,
+    },
+  };
+}
+
 /** Home's one read, with counts that add up to the rows given. */
 export function homeDeals(
   deals: HomeDealRow[] = [],
@@ -61,6 +102,7 @@ export function homeDeals(
       deals_need_you: needYou,
       suggested: by("suggested"),
       open_deals: deals.length,
+      leads_need_you: 0,
       other_things: otherWork.length,
       system_issues: 0,
       work_through: needYou + by("suggested") + otherWork.length,
@@ -74,9 +116,15 @@ export function homeDeals(
       },
     },
     deals,
+    leads: { rows: [] },
     other_work: otherWork,
     meetings: [],
-    sections: { deals: LOADED, other_work: LOADED, meetings: LOADED },
+    sections: {
+      deals: LOADED,
+      leads: LOADED,
+      other_work: LOADED,
+      meetings: LOADED,
+    },
     system: { visible: true, issues: [], state: LOADED },
     ...over,
   };
