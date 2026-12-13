@@ -141,8 +141,8 @@ func TestBothReadsAnswerAnArchivedContact(t *testing.T) {
 	now := clocktest.Now(t).UTC()
 	live := e.seedVisibleContact(t, "Live")
 	gone := e.seedVisibleContact(t, "Archived")
-	e.seedInteraction(t, live, now.Add(-24*time.Hour), "outbound")
-	e.seedInteraction(t, gone, now.Add(-24*time.Hour), "outbound")
+	e.seedInteraction(t, live, now.Add(-24*time.Hour), "inbound")
+	e.seedInteraction(t, gone, now.Add(-24*time.Hour), "inbound")
 	e.exec(t, `UPDATE contact SET archived_at = now() WHERE id = $1`, gone)
 	if _, err := e.store.ContactStrength(e.as(), gone, now); err != nil {
 		t.Fatalf("the single read of an archived contact answered %v, want its strength", err)

@@ -152,7 +152,9 @@ func TestHomeLeadsOrderWaitingFirstThenDueAttemptsThenScore(t *testing.T) {
 	w.lead("Cold with 5 minutes left", &w.e.Rep1, 55, 10)
 	w.lead("Hot with 30 minutes left", &w.e.Rep1, 30, 95)
 	w.lead("Overdue", &w.e.Rep1, 90, 20)
-	due := w.now.Add(time.Hour)
+	// Due now, not later. An hour ahead crosses midnight in the seller's zone
+	// for an hour each day, and a task due tomorrow is rightly not on Home.
+	due := w.now
 	for name, score := range map[string]int{"Attempt low": 30, "Attempt high": 90} {
 		id := w.lead(name, &w.e.Rep1, 600, score)
 		w.answer(id)
