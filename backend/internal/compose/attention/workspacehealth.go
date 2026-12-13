@@ -28,7 +28,8 @@ type WorkspaceHealthStores struct {
 	Now      func() time.Time
 }
 
-// OthersCapture lists the connections that need care, other than the reader's own.
+// OthersCapture lists the connections that need care, other than the reader's own,
+// and the messaging accounts that wait for an admin.
 func (w WorkspaceHealthStores) OthersCapture(ctx context.Context) ([]WorkspaceCapture, error) {
 	me, ok := principal.Actor(ctx)
 	if !ok {
@@ -49,6 +50,14 @@ func (w WorkspaceHealthStores) OthersCapture(ctx context.Context) ([]WorkspaceCa
 				item.AccountLabel = *c.Connection.AccountLabel
 			}
 			out = append(out, item)
+		}
+		// A messaging account is the workspace's, so none is the reader's own.
+		accounts, err := capture.MessagingAccountConcernsTx(ctx, tx, w.Now())
+		if err != nil {
+			return err
+		}
+		for _, c := range accounts {
+			out = append(out, WorkspaceCapture{ConnectionID: c.ConnectionID, AccountLabel: c.AccountLabel, Since: c.Since})
 		}
 		return nil
 	})

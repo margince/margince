@@ -14581,6 +14581,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Einige Nachrichten, die dieser Bot erhalten hat, konnten nicht abgelegt werden. Wähle „Fehlgeschlagene Ereignisse erneut versuchen“, um sie erneut abzulegen.",
   "connectors.business.authError":
     "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“, gib aktuelle ein und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
+  "connectors.business.authErrorReplace":
+    "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“ und gib aktuelle ein.",
   "connectors.business.authErrorPaused":
     "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“ und gib aktuelle ein. Chat-Nachrichten, die vor dem Pausieren der Erfassung fehlgeschlagen sind, lassen sich nicht mehr verarbeiten.",
   "deliveryReason.channelNotConnected":
@@ -14595,6 +14597,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nachrichtenkonten, deren Zugangsdaten der Anbieter abgelehnt hat",
   "health.code.messaging_stopped":
     "Nachrichtenkonten, die keine Nachrichten mehr empfangen",
+  "health.code.messaging_permission_missing":
+    "Nachrichtenkonten, denen eine Berechtigung des Anbieters fehlt",
   "health.code.messaging_deliveries_refused":
     "Nachrichtenkonten, deren Zustellungen die Signaturprüfung nicht bestehen",
   "health.code.messaging_filing_failed":

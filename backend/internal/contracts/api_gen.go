@@ -75148,6 +75148,9 @@ type TelegramBusinessConnection struct {
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time `json:"connectedAt"`
 
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none.
+	FailedEvents *bool `json:"failedEvents,omitempty"`
+
 	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.
 	HeldForApproval *int               `json:"heldForApproval,omitempty" minimum:"0"`
 	Id              openapi_types.UUID `json:"id"`
@@ -79039,6 +79042,9 @@ type WhatsAppConnection struct {
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
 	DisplayPhoneNumber string `json:"displayPhoneNumber"`
 
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none.
+	FailedEvents *bool `json:"failedEvents,omitempty"`
+
 	// FailedMediaDownloads Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
 	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
 
@@ -81212,6 +81218,9 @@ type ZaloOAConnection struct {
 
 	// ExpiredColleagueBatches Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.
 	ExpiredColleagueBatches *int `json:"expiredColleagueBatches,omitempty" minimum:"0"`
+
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none.
+	FailedEvents *bool `json:"failedEvents,omitempty"`
 
 	// FailedMediaDownloads Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
 	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`

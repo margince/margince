@@ -48,6 +48,7 @@ export const healthCodes: Readonly<Record<string, MessageKey>> = {
   capture_connection_capture_silent: CAPTURE_CONCERNS.capture_silent,
   messaging_token_refused: "health.code.messaging_token_refused",
   messaging_stopped: "health.code.messaging_stopped",
+  messaging_permission_missing: "health.code.messaging_permission_missing",
   messaging_deliveries_refused: "health.code.messaging_deliveries_refused",
   messaging_filing_failed: "health.code.messaging_filing_failed",
   messaging_awaiting_approval: "health.code.messaging_awaiting_approval",

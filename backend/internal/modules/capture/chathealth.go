@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -27,6 +28,11 @@ type ChatHealth struct {
 	LastReceivedAt  *time.Time
 	LastProcessedAt *time.Time
 	LastErrorClass  *string
+	// FailedEvents reports work that failed since capture last resumed: what
+	// Retry failed events replays. A class alone cannot say so, because a
+	// refused credential outranks the failed work and a provider still retried
+	// has none.
+	FailedEvents bool
 	// RefusedDeliveries counts deliveries naming the account that no saved secret
 	// signed, since RefusedSince. A stored delivery sets it back to zero.
 	RefusedDeliveries int
@@ -43,7 +49,7 @@ type ChatHealth struct {
 // scanTargets lines up with chatHealthColumns, column for column.
 func (h *ChatHealth) scanTargets() []any {
 	return []any{
-		&h.CaptureEnabled, &h.LastReceivedAt, &h.LastProcessedAt, &h.LastErrorClass,
+		&h.CaptureEnabled, &h.LastReceivedAt, &h.LastProcessedAt, &h.LastErrorClass, &h.FailedEvents,
 		&h.RefusedDeliveries, &h.RefusedSince, &h.LastRefusedAt,
 		&h.FailedMediaDownloads, &h.FailedMediaSince, &h.LastFailedMedia,
 	}
@@ -54,6 +60,7 @@ var chatHealthColumns = `, capture_enabled,
  (SELECT last_success_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  CASE WHEN ` + chatErrorNeedsAdminSQL(seatErrorClassSQL) + ` THEN ` + seatErrorClassSQL + `
  WHEN ` + retainedChatWorkSQL + ` THEN 'retained_events' ELSE ` + seatErrorClassSQL + ` END,
+ ` + retainedChatWorkSQL + `,
  coalesce((SELECT refused_deliveries FROM capture_sync_state WHERE connection_id = channel_connection.seat_id), 0),
  (SELECT refused_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_refused_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
@@ -63,11 +70,23 @@ var chatHealthColumns = `, capture_enabled,
 
 const seatErrorClassSQL = `(SELECT last_error_class FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
 
-// chatErrorNeedsAdminSQL holds when class names a fault an admin fixes. A
-// limited or unreachable provider is retried by itself. Once the retries end,
-// the work waiting for Retry failed events is the fault to report.
+// transientChatClasses are the provider failures retried by themselves. Once
+// the retries end, the work waiting for Retry failed events is the fault to
+// report.
+var transientChatClasses = []errorClass{classRateLimited, classUnreachable}
+
+// chatErrorNeedsAdminSQL holds when class names a fault an admin fixes.
 func chatErrorNeedsAdminSQL(class string) string {
-	return class + ` IS NOT NULL AND ` + class + ` NOT IN ('` + string(classRateLimited) + `', '` + string(classUnreachable) + `')`
+	quoted := make([]string, len(transientChatClasses))
+	for i, c := range transientChatClasses {
+		quoted[i] = `'` + string(c) + `'`
+	}
+	return class + ` IS NOT NULL AND ` + class + ` NOT IN (` + strings.Join(quoted, ", ") + `)`
+}
+
+// chatErrorNeedsAdmin is chatErrorNeedsAdminSQL for a class already read.
+func chatErrorNeedsAdmin(class string) bool {
+	return class != "" && !slices.Contains(transientChatClasses, errorClass(class))
 }
 
 // retainedChatWorkSQL reports work of a channel_connection row that failed

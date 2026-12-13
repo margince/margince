@@ -12,6 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -20,6 +21,7 @@ import (
 const (
 	MessagingTokenRefused      = "token_refused"
 	MessagingStopped           = "stopped"
+	MessagingPermissionMissing = "permission_missing"
 	MessagingDeliveriesRefused = "deliveries_refused"
 	MessagingFilingFailed      = "filing_failed"
 	MessagingAwaitingApproval  = "awaiting_approval"
@@ -29,30 +31,73 @@ const (
 // MessagingConcernKinds orders the concerns as System health lists them, most
 // urgent first.
 var MessagingConcernKinds = []string{
-	MessagingTokenRefused, MessagingStopped, MessagingDeliveriesRefused,
+	MessagingTokenRefused, MessagingStopped, MessagingPermissionMissing, MessagingDeliveriesRefused,
 	MessagingFilingFailed, MessagingAwaitingApproval, MessagingPollingStopped,
 }
 
-// messagingConcernSQL names the one concern an account counts under, or NULL
-// for a healthy one. It takes the cause the account's row shows. The rows read
-// approval, the token and a stop first. A business account's failed work comes
-// before refused deliveries, and a bot's silence before its failed work. A
-// paused account's failed work is not counted: Retry is closed to it.
-var messagingConcernSQL = `CASE
- WHEN channel_connection.status = '` + channelStatusPendingApproval + `' THEN '` + MessagingAwaitingApproval + `'
- WHEN channel_connection.status = '` + channelStatusReauthRequired + `' THEN '` + MessagingTokenRefused + `'
- WHEN channel_connection.status = '` + channelStatusError + `' THEN '` + MessagingStopped + `'
- WHEN channel_connection.capture_enabled AND (` + chatErrorNeedsAdminSQL("sync.last_error_class") + `
-  OR (channel_connection.provider <> '` + ProviderTelegram + `' AND ` + retainedChatWorkSQL + `)) THEN '` + MessagingFilingFailed + `'
- WHEN coalesce(sync.refused_deliveries, 0) > 0 THEN '` + MessagingDeliveriesRefused + `'
- WHEN channel_connection.provider = '` + ProviderTelegram + `' AND channel_connection.status = '` + channelStatusConnected + `'
-  AND coalesce(channel_connection.last_polled_at, channel_connection.updated_at) < @stale_before THEN '` + MessagingPollingStopped + `'
- WHEN channel_connection.capture_enabled AND ` + retainedChatWorkSQL + ` THEN '` + MessagingFilingFailed + `'
- END`
+// MessagingConcern is one live messaging account that waits for an admin.
+type MessagingConcern struct {
+	ConnectionID ids.UUID
+	Provider     string
+	AccountLabel string
+	Concern      string
+	// Since is when the account's last failure began; nil for a concern no
+	// failure started, such as a wait for approval.
+	Since *time.Time
+}
 
-// MessagingConcernsTx counts the live messaging accounts that wait for an
-// admin, by concern. It reads account state only, never a message.
-func MessagingConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]int, error) {
+// messagingAccount is what an account's concern is read from.
+type messagingAccount struct {
+	Provider, Status  string
+	CaptureEnabled    bool
+	ErrorClass        *string
+	RetainedWork      bool
+	RefusedDeliveries int
+	LastPolledAt      time.Time
+}
+
+// messagingConcernOf names the one concern an account counts under, or "" for
+// a healthy one. It takes the cause the account's row shows. Approval, the
+// token and a stop come first, then a refused credential or permission, which
+// Retry never fixes. A business account's failed work comes before refused
+// deliveries, and a bot's silence before its failed work. A paused account's
+// failed work is not counted: Retry is closed to it.
+func messagingConcernOf(a messagingAccount, staleBefore time.Time) string {
+	switch a.Status {
+	case channelStatusPendingApproval:
+		return MessagingAwaitingApproval
+	case channelStatusReauthRequired:
+		return MessagingTokenRefused
+	case channelStatusError:
+		return MessagingStopped
+	}
+	class := ""
+	if a.ErrorClass != nil {
+		class = *a.ErrorClass
+	}
+	switch errorClass(class) {
+	case classAuth:
+		return MessagingTokenRefused
+	case classForbidden:
+		return MessagingPermissionMissing
+	}
+	switch {
+	case a.CaptureEnabled && (chatErrorNeedsAdmin(class) || (a.Provider != ProviderTelegram && a.RetainedWork)):
+		return MessagingFilingFailed
+	case a.RefusedDeliveries > 0:
+		return MessagingDeliveriesRefused
+	case a.Provider == ProviderTelegram && a.Status == channelStatusConnected && a.LastPolledAt.Before(staleBefore):
+		return MessagingPollingStopped
+	case a.CaptureEnabled && a.RetainedWork:
+		return MessagingFilingFailed
+	}
+	return ""
+}
+
+// MessagingAccountConcernsTx lists the live messaging accounts that wait for
+// an admin. System health counts them and Home lists them, so the two agree.
+// It reads account state only, never a message.
+func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) ([]MessagingConcern, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() {
 		return nil, apperrors.ErrPermissionDenied
@@ -60,24 +105,44 @@ func MessagingConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (map[str
 	if err := auth.Require(ctx, "job_health", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT concern, count(*) FROM (
- SELECT `+messagingConcernSQL+` AS concern FROM channel_connection
+	rows, err := tx.Query(ctx, `SELECT channel_connection.id, channel_connection.provider, channel_connection.channel_label,
+ channel_connection.status, channel_connection.capture_enabled, sync.last_error_class, `+retainedChatWorkSQL+`,
+ coalesce(sync.refused_deliveries, 0), coalesce(channel_connection.last_polled_at, channel_connection.updated_at), sync.failing_since
+ FROM channel_connection
  LEFT JOIN capture_sync_state sync ON sync.connection_id = channel_connection.seat_id
- WHERE channel_connection.archived_at IS NULL AND channel_connection.status <> '`+channelStatusDisconnected+`') accounts
- WHERE concern IS NOT NULL GROUP BY concern`,
-		pgx.StrictNamedArgs{"stale_before": now.Add(-pollStoppedAfter)})
+ WHERE channel_connection.archived_at IS NULL AND channel_connection.status <> '`+channelStatusDisconnected+`'
+ ORDER BY channel_connection.created_at, channel_connection.id`)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading messaging account health: %w", err)
 	}
 	defer rows.Close()
-	counts := map[string]int{}
+	staleBefore := now.Add(-pollStoppedAfter)
+	out := []MessagingConcern{}
 	for rows.Next() {
-		var concern string
-		var n int
-		if err := rows.Scan(&concern, &n); err != nil {
+		var c MessagingConcern
+		var a messagingAccount
+		if err := rows.Scan(&c.ConnectionID, &a.Provider, &c.AccountLabel, &a.Status, &a.CaptureEnabled, &a.ErrorClass,
+			&a.RetainedWork, &a.RefusedDeliveries, &a.LastPolledAt, &c.Since); err != nil {
 			return nil, fmt.Errorf("capture: reading messaging account health: %w", err)
 		}
-		counts[concern] = n
+		if c.Concern = messagingConcernOf(a, staleBefore); c.Concern != "" {
+			c.Provider = a.Provider
+			out = append(out, c)
+		}
 	}
-	return counts, rows.Err()
+	return out, rows.Err()
+}
+
+// MessagingConcernsTx counts the accounts MessagingAccountConcernsTx lists, by
+// concern.
+func MessagingConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (map[string]int, error) {
+	concerns, err := MessagingAccountConcernsTx(ctx, tx, now)
+	if err != nil {
+		return nil, err
+	}
+	counts := map[string]int{}
+	for _, c := range concerns {
+		counts[c.Concern]++
+	}
+	return counts, nil
 }

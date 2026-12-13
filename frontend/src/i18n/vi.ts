@@ -14187,6 +14187,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số tin nhắn bot này nhận được không lưu được. Chọn Thử lại sự kiện lỗi để lưu lại.",
   "connectors.business.authError":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực, nhập thông tin hiện tại, rồi Thử lại sự kiện lỗi.",
+  "connectors.business.authErrorReplace":
+    "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực và nhập thông tin hiện tại.",
   "connectors.business.authErrorPaused":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực và nhập thông tin hiện tại. Không thể lưu lại các thao tác trò chuyện bị lỗi trước khi tạm dừng ghi nhận.",
   "deliveryReason.channelNotConnected":
@@ -14200,6 +14202,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.code.messaging_token_refused":
     "Tài khoản nhắn tin bị nhà cung cấp từ chối thông tin xác thực",
   "health.code.messaging_stopped": "Tài khoản nhắn tin đã ngừng nhận tin nhắn",
+  "health.code.messaging_permission_missing":
+    "Tài khoản nhắn tin thiếu quyền từ nhà cung cấp",
   "health.code.messaging_deliveries_refused":
     "Tài khoản nhắn tin có lượt gửi không qua kiểm tra chữ ký",
   "health.code.messaging_filing_failed":

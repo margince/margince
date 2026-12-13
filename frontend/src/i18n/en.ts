@@ -14450,6 +14450,8 @@ export const en = {
     "Some messages this bot received could not be filed. Choose Retry failed events to file them again.",
   "connectors.business.authError":
     "The provider refused the saved credentials. Choose Replace credentials and enter current ones, then Retry failed events.",
+  "connectors.business.authErrorReplace":
+    "The provider refused the saved credentials. Choose Replace credentials and enter current ones.",
   "connectors.business.authErrorPaused":
     "The provider refused the saved credentials. Choose Replace credentials and enter current ones. Chat work that failed before capture was paused cannot be filed again.",
   "deliveryReason.channelNotConnected":
@@ -14464,6 +14466,8 @@ export const en = {
     "Messaging accounts whose credentials the provider refused",
   "health.code.messaging_stopped":
     "Messaging accounts that stopped receiving messages",
+  "health.code.messaging_permission_missing":
+    "Messaging accounts missing a permission from the provider",
   "health.code.messaging_deliveries_refused":
     "Messaging accounts whose deliveries fail the signature check",
   "health.code.messaging_filing_failed":

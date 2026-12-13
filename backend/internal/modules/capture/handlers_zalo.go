@@ -198,7 +198,7 @@ func (h ChannelHandlers) CheckZaloOAConnectionSetup(w http.ResponseWriter, r *ht
 func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.ZaloOAConnection {
 	out := crmcontracts.ZaloOAConnection{
 		Id:             openapi_types.UUID(c.ID),
-		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
+		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass, FailedEvents: &c.FailedEvents,
 		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt, LastEchoAt: c.LastEchoAt,
 		FailedMediaDownloads: &c.FailedMediaDownloads, FailedMediaSince: c.FailedMediaSince, LastFailedMediaActivityId: optionalUUID(c.LastFailedMedia),
 		OaId:           c.OAID,
