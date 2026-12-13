@@ -74,11 +74,7 @@ export function mcpAppView(name: string, outDir: string): UserConfig {
         output: { codeSplitting: false },
       },
     },
-    plugins: [
-      mcpAppCopy(name),
-      thirdPartyNotices({ inline: true }),
-      inlineViews(),
-    ],
+    plugins: [mcpAppCopy(), thirdPartyNotices({ inline: true }), inlineViews()],
   };
 }
 

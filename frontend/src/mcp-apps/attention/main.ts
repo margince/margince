@@ -144,6 +144,7 @@ function slippingCard(answer: Record<string, unknown>): HTMLElement {
   const list = el("ol", "attention-list");
   deals.forEach((deal, index) => {
     const name = asText(deal.name) || say("mcpApps.att.unnamedDeal");
+    const asked = asText(deal.name) || "Unnamed deal";
     const amount = asFiniteNumber(deal.amount_minor);
     const rank = asFiniteNumber(deal.rank) ?? index + 1;
     list.appendChild(
@@ -160,7 +161,7 @@ function slippingCard(answer: Record<string, unknown>): HTMLElement {
           ? {}
           : { bar: share(amount / stake.total, "flat") }),
         urgent: rank === 1,
-        question: `Catch me up on the deal “${name}” (${asText(deal.deal_id)}): what happened, and what is my next step?`,
+        question: `Catch me up on the deal “${asked}” (${asText(deal.deal_id)}): what happened, and what is my next step?`,
       }),
     );
   });
@@ -242,12 +243,13 @@ function atRiskCard(answer: Record<string, unknown>): HTMLElement {
   const list = el("ol", "attention-list");
   deals.forEach((deal) => {
     const name = asText(deal.name) || say("mcpApps.att.unnamedDeal");
+    const asked = asText(deal.name) || "Unnamed deal";
     list.appendChild(
       row({
         marker: dealTile(name),
         name,
         reasons: asList(deal.risks).map(asRecord).map(riskLine),
-        question: `Catch me up on the deal “${name}” (${asText(deal.deal_id)}): who does my team know there, and how can my team widen its reach there?`,
+        question: `Catch me up on the deal “${asked}” (${asText(deal.deal_id)}): who does my team know there, and how can my team widen its reach there?`,
       }),
     );
   });
@@ -316,6 +318,7 @@ function promiseRow(
   zone: string,
 ): HTMLElement {
   const subject = asText(promise.subject) || say("mcpApps.att.aCommitment");
+  const asked = asText(promise.subject) || "A commitment";
   const owner = asText(promise.assignee_name);
   const status = el("span", "meta attention-status");
   status.append(dueBadge(promise, zone), " ");
@@ -338,7 +341,7 @@ function promiseRow(
     name: subject,
     reasons,
     urgent: asText(promise.state) === "overdue",
-    question: `Catch me up on the commitment “${subject}”${about.length > 0 ? ` to ${about.join(", ")}` : ""} (${promiseRef(promise)}): where does it stand, and what should happen next?`,
+    question: `Catch me up on the commitment “${asked}”${about.length > 0 ? ` to ${about.join(", ")}` : ""} (${promiseRef(promise)}): where does it stand, and what should happen next?`,
   });
 }
 

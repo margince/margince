@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { MCP_APP_PREFIXES } from "../../src/mcp-apps/copy-prefixes.ts";
 import { catalogKeys, cutCatalog, mcpAppKeys } from "./mcp-app-copy.ts";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -41,20 +42,12 @@ describe("cutting a catalog", () => {
   });
 });
 
-describe("the keys a view names", () => {
-  const catalog = [
-    "mcpApps.a",
-    "reporting.won",
-    "reporting.won_one",
-    "nav.leads",
-  ];
-
-  it("are the app-only keys and the others a literal names, a plural base included", () => {
-    const view = [{ path: "view.ts", code: 'say("reporting.won");' }];
-    expect([...mcpAppKeys(view, catalog)]).toEqual([
+describe("the keys a view carries", () => {
+  it("are the keys in the shared prefix families", () => {
+    const catalog = ["mcpApps.a", "review.x", "nav.leads", "mcpAppsNot"];
+    expect([...mcpAppKeys(catalog, ["mcpApps.", "review."])]).toEqual([
       "mcpApps.a",
-      "reporting.won",
-      "reporting.won_one",
+      "review.x",
     ]);
   });
 });
@@ -62,15 +55,17 @@ describe("the keys a view names", () => {
 describe("the real catalogs", () => {
   const read = (locale: string) =>
     readFileSync(resolve(ROOT, "src/i18n", `${locale}.ts`), "utf8");
-  const view = [{ path: "v.ts", code: 'say("reporting.movement.won");' }];
-  const keys = mcpAppKeys(view, catalogKeys(read("en")));
+  const keys = mcpAppKeys(catalogKeys(read("en")), MCP_APP_PREFIXES);
 
-  it.each(["en", "de", "vi"])("cut %s to the view's keys alone", (locale) => {
-    const cut = cutCatalog(read(locale), keys);
-    expect(catalogKeys(cut)).toHaveLength(keys.size);
-    expect(keys.has("mcpApps.nothingToShow")).toBe(true);
-    expect(keys.has("reporting.movement.won")).toBe(true);
-    expect(cut).not.toContain('"tools.name.archive_record"');
-    expect(cut).not.toContain('"nav.leads"');
-  });
+  it.each(["en", "de", "vi"])(
+    "cut %s to the shared families alone",
+    (locale) => {
+      const cut = cutCatalog(read(locale), keys);
+      expect(catalogKeys(cut)).toHaveLength(keys.size);
+      expect(keys.has("mcpApps.nothingToShow")).toBe(true);
+      expect(keys.has("reporting.movement.won")).toBe(true);
+      expect(cut).not.toContain('"tools.name.archive_record"');
+      expect(cut).not.toContain('"nav.leads"');
+    },
+  );
 });

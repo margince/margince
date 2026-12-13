@@ -397,7 +397,7 @@
   "approval.preview.archiveTemplate": "Diese Vorlage archivieren und aus der Vorlagenauswahl entfernen, auch als Standardvorlage. Bestehende Angebote behalten ihren Vorlagenverweis.",
   "approval.preview.archiveOffer": "Dieses Angebot archivieren und aus der aktiven Angebotsliste ausblenden. Seine Positionen bleiben gespeichert.",
   "approval.preview.importScopeUnavailable": "Dieser Importvorschlag enthält keine vollständigen Änderungen je Zeile. Öffne Datenimport und prüfe die Quelle und den Testlauf, bevor du den Import startest.",
-  "approval.preview.machineAddress": "Anfragen automatisierter Quellen lassen sich nicht freigeben.",
+  "approval.preview.machineAddress": "Anfragen automatischer Absendeadressen lassen sich nicht freigeben.",
   "approval.preview.confirmationOnly": "Diese Bestätigung erfassen und den wartenden Automatisierungslauf abschließen. Es wird keine Datensatzänderung und kein Nachrichtenversand freigegeben.",
   "approval.preview.confirmationQuestion": "Zu bestätigende Frage",
   "approval.preview.confirmationReason": "Grund für die Bestätigung",

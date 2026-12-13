@@ -20,7 +20,7 @@ import {
   type Warning,
 } from "../types";
 import { ABSENT, compactMoney, day } from "../values";
-import { inSentence, say, sayCount } from "../words";
+import { inSentence, say, sayCount, type WordKey } from "../words";
 import "../view.css";
 
 /** render draws the card, keeping the reader's place across a redraw. */
@@ -77,10 +77,9 @@ function readingsCard(answer: Record<string, unknown>): HTMLElement {
   const currency = answer.base_currency;
   const amount = (key: string) => asFiniteNumber(answer[key]) ?? 0;
   const shown = (key: string) => compactMoney(answer[key], currency);
-  const period = say("mcpApps.fc.period", {
-    from: day(answer.period_start),
-    to: day(answer.period_end),
-  });
+  const from = day(answer.period_start);
+  const to = day(answer.period_end);
+  const period = say("mcpApps.fc.period", { from, to });
   const card = panel(say("mcpApps.fc.title"), {
     level: "h1",
     action: badge(period),
@@ -135,7 +134,7 @@ function readingsCard(answer: Record<string, unknown>): HTMLElement {
   body.appendChild(
     rowAction(say("mcpApps.fc.whatMoved"), () =>
       askAssistant(
-        `What moved my forecast for ${period}? Read the movement between its last two snapshots and name the deals behind it.`,
+        `What moved my forecast for ${from} to ${to}? Read the movement between its last two snapshots and name the deals behind it.`,
       ),
     ),
   );
@@ -310,8 +309,54 @@ function readinessWords(readiness: string): {
 
 /** words turns a stored name such as stage_weight into reading words. */
 function words(name: string): string {
-  const text = name.replaceAll("_", " ");
+  return upperFirst(name.replaceAll("_", " "));
+}
+
+function upperFirst(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The app's own words for the check types, severities, sources and source
+ *  states the server names. A value not listed reads through `words`. */
+const FINDING_TYPE: Readonly<Record<string, WordKey>> = {
+  unlinked_signal: "review.unlinkedSignal",
+  close_past: "review.closePast",
+  close_unconfirmed: "review.closeUnconfirmed",
+  close_pushed: "review.closePushed",
+  amount_vs_offer: "review.amountVsOffer",
+  amount_vs_contract: "review.amountVsContract",
+  no_next_step: "review.noNextStep",
+  no_economic_buyer: "review.noEconomicBuyer",
+  buyer_silent: "review.buyerSilent",
+  commit_unpriced: "review.commitUnpriced",
+  stage_exit_unmet: "review.stageExitUnmet",
+  forecast_call_moved: "review.forecastCallMoved",
+  duplicate_motion: "review.duplicateMotion",
+};
+const SEVERITY: Readonly<Record<string, WordKey>> = {
+  low: "review.severityLow",
+  medium: "review.severityMedium",
+  high: "review.severityHigh",
+};
+const SOURCE: Readonly<Record<string, WordKey>> = {
+  mail: "review.source.mail",
+  calendar: "review.source.calendar",
+  documents: "review.source.documents",
+  contracts: "review.source.contracts",
+  offers: "review.source.offers",
+  incumbent: "review.source.incumbent",
+};
+const SOURCE_STATE: Readonly<Record<string, WordKey>> = {
+  checked: "analytics.covChecked",
+  stale: "analytics.covStale",
+  unavailable: "analytics.covUnavailable",
+  permission_limited: "analytics.covPermissionLimited",
+  not_connected: "analytics.covNotConnected",
+};
+
+function known(table: Readonly<Record<string, WordKey>>, wire: string): string {
+  const key = Object.hasOwn(table, wire) ? table[wire] : undefined;
+  return key === undefined ? words(wire) : say(key);
 }
 
 /** findingsCard lists what the inputs still need, most material first. */
@@ -326,9 +371,9 @@ function findingsCard(answer: Record<string, unknown>): HTMLElement {
   const list = el("ul", "context-lines");
   for (const finding of findings.slice(0, 5)) {
     const item = el("li", "context-line");
-    const severity = words(asText(finding.severity));
+    const severity = known(SEVERITY, asText(finding.severity));
     item.append(
-      el("p", "context-line-text", words(asText(finding.type))),
+      el("p", "context-line-text", known(FINDING_TYPE, asText(finding.type))),
       el(
         "p",
         "meta",
@@ -370,13 +415,17 @@ function sourcesCard(answer: Record<string, unknown>): HTMLElement | null {
     const through = day(source.checked_through);
     const item = el("li", "context-line");
     item.append(
-      el("p", "context-line-text", words(asText(source.source))),
+      el(
+        "p",
+        "context-line-text",
+        upperFirst(known(SOURCE, asText(source.source))),
+      ),
       el(
         "p",
         "meta",
         asText(source.state) === "checked" && through !== ABSENT
           ? say("mcpApps.fc.checkedThrough", { date: through })
-          : words(asText(source.state)),
+          : known(SOURCE_STATE, asText(source.state)),
       ),
     );
     list.appendChild(item);

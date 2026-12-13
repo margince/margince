@@ -988,7 +988,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.preview.importScopeUnavailable":
     "Dieser Importvorschlag enthält keine vollständigen Änderungen je Zeile. Öffne Datenimport und prüfe die Quelle und den Testlauf, bevor du den Import startest.",
   "approval.preview.machineAddress":
-    "Anfragen automatisierter Quellen lassen sich nicht freigeben.",
+    "Anfragen automatischer Absendeadressen lassen sich nicht freigeben.",
   "approval.preview.confirmationOnly":
     "Diese Bestätigung erfassen und den wartenden Automatisierungslauf abschließen. Es wird keine Datensatzänderung und kein Nachrichtenversand freigegeben.",
   "approval.preview.confirmationQuestion": "Zu bestätigende Frage",

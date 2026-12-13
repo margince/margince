@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { de } from "../../i18n/de";
+import { en } from "../../i18n/en";
 import { expectReadable } from "../readable.testkit";
 import { compactMoney } from "../values";
 import { speak } from "../words.testkit";
@@ -318,6 +320,40 @@ describe("the forecast card's counts and empty states", () => {
       [...root.querySelectorAll(".context-line .meta")].map(
         (n) => n.textContent,
       ),
-    ).toEqual(["Checked through 2026-11-30", "Failed", "Stale"]);
+    ).toEqual([
+      "Checked through 2026-11-30",
+      "Failed",
+      en["analytics.covStale"],
+    ]);
   });
 });
+
+describe("the forecast card's server words in the host's language", () => {
+  it("draws known check types, severities, sources and states in German", () => {
+    speak("de-DE");
+    const lines = (data: unknown) =>
+      [...mount(data).querySelectorAll(".context-line")].map(
+        (line) => line.textContent,
+      );
+    expect(lines({ data: [{ type: "close_past", severity: "high" }] })).toEqual(
+      [`${de["review.closePast"]}${de["review.severityHigh"]}`],
+    );
+    expect(
+      lines({
+        sources: [
+          { source: "mail", state: "stale" },
+          { source: "calendar", state: "unavailable" },
+          { source: "offers", state: "constructor" },
+        ],
+      }),
+    ).toEqual([
+      `${upperFirst(de["review.source.mail"])}${de["analytics.covStale"]}`,
+      `${upperFirst(de["review.source.calendar"])}${de["analytics.covUnavailable"]}`,
+      `${upperFirst(de["review.source.offers"])}Constructor`,
+    ]);
+    expect(de["analytics.covStale"]).not.toBe(de["analytics.covUnavailable"]);
+  });
+});
+
+const upperFirst = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);

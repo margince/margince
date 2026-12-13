@@ -1,30 +1,14 @@
 import ts from "typescript";
 import { parseSource } from "./source-tree.ts";
 
-/** The catalog prefix of copy that exists only for the embedded views. */
-export const MCP_APP_PREFIX = "mcpApps.";
-
-/**
- * The catalog keys a view carries: every `mcpApps.` key, and every other
- * catalog key a module of the view names in a string literal. A plural base
- * stands for its `_one` and `_other` forms.
- */
+/** The catalog keys a view carries: those in one of the shared prefix families. */
 export function mcpAppKeys(
-  modules: Iterable<{ path: string; code: string }>,
   catalogKeys: Iterable<string>,
+  prefixes: readonly string[],
 ): ReadonlySet<string> {
-  const literals = new Set<string>();
-  const visit = (node: ts.Node): void => {
-    if (ts.isStringLiteralLike(node)) literals.add(node.text);
-    ts.forEachChild(node, visit);
-  };
-  for (const { path, code } of modules) visit(parseSource(path, code));
   return new Set(
-    [...catalogKeys].filter(
-      (key) =>
-        key.startsWith(MCP_APP_PREFIX) ||
-        literals.has(key) ||
-        literals.has(key.replace(/_(one|other)$/, "")),
+    [...catalogKeys].filter((key) =>
+      prefixes.some((prefix) => key.startsWith(prefix)),
     ),
   );
 }
