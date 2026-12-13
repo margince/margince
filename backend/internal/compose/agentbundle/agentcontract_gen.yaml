@@ -23,6 +23,9 @@ info:
     name: Gradion
     email: lars@gradion.com
   x-api-deprecation-notices:
+    GET /v1/attention:
+      release: ""
+      announced_at: ""
     GET /v1/companies/{id}/brief:
       release: ""
       announced_at: ""
@@ -16303,10 +16306,8 @@ paths:
       security: [{bearerAuth: []}]
       summary: 'The rep''s day as ONE ranked queue: every actionable item, ordered by what to do next.'
       description: |-
-        The Worklist. `/attention` answers "which producers have rows?" and leaves the
-        reader to compare fourteen lanes; this answers "what comes next, why does
-        it matter, and can it be done here?": one list, ordered, with the reason for the
-        order on every row.
+        The Worklist. It answers "what comes next, why does it matter, and can it be
+        done here?": one list, ordered, with the reason for the order on every row.
       parameters:
         - name: scope
           in: query
@@ -59624,11 +59625,10 @@ components:
         as_of: {type: string, format: date-time, description: 'The instant every source below was read at.'}
         served_stale:
           type: boolean
+          deprecated: true
           description: |-
-            True when this answer is Home's kept answer past its five-minute freshness,
-            or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
-            fresh read would apply. A client asks again a few seconds later for the fresh
-            answer. Absent or false means the answer is fresh.
+            Deprecated. Home no longer keeps answers, so this is always false. A client may
+            ignore it.
         scope:
           type: string
           enum: [mine, unassigned, team, all]

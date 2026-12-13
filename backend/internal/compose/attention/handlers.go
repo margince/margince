@@ -26,6 +26,19 @@ type Handlers struct {
 // NewHandlers binds the route to the assembler.
 func NewHandlers(svc *Service) Handlers { return Handlers{svc: svc} }
 
+// GetAttention answers the day: what needs deciding, what is planned, and what
+// already ran. A deal suggestion waits on its company owner, so this read shows
+// the reader only their own. The route is deprecated; it forwards to the same
+// assembly it always read, now without a kept answer.
+func (h Handlers) GetAttention(w http.ResponseWriter, r *http.Request) {
+	out, err := h.svc.withReadersSuggestions().Assemble(r.Context())
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
 // GetTeamBoard answers what each teammate is carrying.
 //
 // The optional team parameter selects a named live roster: whose team it is comes from the principal, so a reader cannot

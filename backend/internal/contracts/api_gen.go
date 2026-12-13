@@ -79497,8 +79497,7 @@ type WorkingHours struct {
 // cannot compare the position of one lane with another to work out that an item
 // several screens down matters more.
 //
-// `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
-// does, widened: a source the caller may not read is named as `withheld`, and one
+// `sources_unavailable` carries a completeness guarantee: a source the caller may not read is named as `withheld`, and one
 // that failed to answer is named as `failed`. Both keep the summary from claiming a
 // clear day it did not actually see.
 //
@@ -79681,10 +79680,9 @@ type Worklist struct {
 	// whole.
 	ScopeTruncated *bool `json:"scope_truncated,omitempty"`
 
-	// ServedStale True when this answer is Home's kept answer past its five-minute freshness,
-	// or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
-	// fresh read would apply. A client asks again a few seconds later for the fresh
-	// answer. Absent or false means the answer is fresh.
+	// ServedStale Deprecated. Home no longer keeps answers, so this is always false. A client may
+	// ignore it.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	ServedStale *bool `json:"served_stale,omitempty"`
 
 	// SourcesUnavailable Sources that could not be included, and why. Empty is the honest common case.
