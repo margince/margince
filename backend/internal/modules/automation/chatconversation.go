@@ -86,16 +86,17 @@ func ParseChatConversationPolicy(raw json.RawMessage) (crmcontracts.ChatConversa
 // ChatConversationDueAt is when a reply task handed out under policy falls
 // due: the end of the plan's day, as for a website inquiry. It comes no later
 // than provider still takes a reply, since a later answer goes only by app.
-func ChatConversationDueAt(policy crmcontracts.ChatConversationPolicy, received time.Time, provider string) (time.Time, error) {
+// Timed says the reply window set it, so the task shows its time of day.
+func ChatConversationDueAt(policy crmcontracts.ChatConversationPolicy, received time.Time, provider string) (at time.Time, timed bool, err error) {
 	raw, err := json.Marshal(policy)
 	if err != nil {
-		return time.Time{}, err
+		return time.Time{}, false, err
 	}
 	planEnd, err := taskDueAt(raw, received, 1)
 	if window := connector.BusinessReplyWindow(provider); err == nil && window > 0 && received.Add(window).Before(planEnd) {
-		planEnd = received.Add(window)
+		return received.Add(window), true, nil
 	}
-	return planEnd, err
+	return planEnd, false, err
 }
 
 func chatConversationCatalogEntry() CatalogEntry {

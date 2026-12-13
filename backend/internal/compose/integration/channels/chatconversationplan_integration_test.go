@@ -207,7 +207,7 @@ func (p *planEnv) expectHeldBy(t *testing.T, c conversation, holder ids.UUID, po
 	if c.holder == nil || *c.holder != holder {
 		t.Fatalf("reply task held by %v, want %s", c.holder, holder)
 	}
-	due, err := automation.ChatConversationDueAt(policy, c.receivedAt, zalo.Provider)
+	due, _, err := automation.ChatConversationDueAt(policy, c.receivedAt, zalo.Provider)
 	if err != nil || c.due == nil || !c.due.Equal(due) {
 		t.Fatalf("reply task due %v, want %v (%v)", c.due, due, err)
 	}

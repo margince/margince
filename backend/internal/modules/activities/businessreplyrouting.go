@@ -123,10 +123,11 @@ func (s *Store) BusinessReplyTakersTx(ctx context.Context, tx pgx.Tx, reply Busi
 
 // AssignBusinessReplyTx gives a locked reply task its holder and due date. The
 // caller is the system acting for the account's plan, not a colleague passing
-// the task on.
-func (s *Store) AssignBusinessReplyTx(ctx context.Context, tx pgx.Tx, reply BusinessReply, holder ids.UUID, due time.Time) error {
+// the task on. A timed due date also reminds the holder when it comes, as any
+// timed task does.
+func (s *Store) AssignBusinessReplyTx(ctx context.Context, tx pgx.Tx, reply BusinessReply, holder ids.UUID, due time.Time, timed bool) error {
 	_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](reply.Task), UpdateActivityInput{
-		AssigneeID: new(ids.From[ids.UserKind](holder)), DueAt: &due, IfVersion: &reply.Version, handsOutReply: true,
+		AssigneeID: new(ids.From[ids.UserKind](holder)), DueAt: &due, DueHasTime: &timed, IfVersion: &reply.Version, handsOutReply: true,
 	})
 	return err
 }

@@ -136,11 +136,11 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 			return err
 		}
 	}
-	due, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt, reply.Provider)
+	due, timed, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt, reply.Provider)
 	if err != nil {
 		return err
 	}
-	if err := r.replies.AssignBusinessReplyTx(ctx, tx, reply, holder, due); err != nil {
+	if err := r.replies.AssignBusinessReplyTx(ctx, tx, reply, holder, due, timed); err != nil {
 		return err
 	}
 	return tellChatHolder(ctx, tx, reply, holder)
