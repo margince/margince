@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go backend/internal/modules/capture/healthmessaging.go -->
 # Fix business messaging
 
 A saved business account needs provider setup and a running worker before messages reach **History**. Receiving an event and filing it are separate facts; neither proves that every message was sent to Margince.
@@ -55,6 +55,19 @@ Also called: capture off, capture paused.
 When it says Margince has not read the bot's messages, ask your administrator to check the background worker. The account starts again once the bot is read again. For any other cause, fix it, then choose **Replace token** on the bot's row or in its **…** menu. The account starts again once Margince checks the token.
 Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 
+### What does System health say about messaging accounts?
+<!-- opens: settings/system-health -->
+**System health** lists each kind of messaging account problem an admin must fix, with how many accounts have it. An account counts once, under the cause its row shows:
+- **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials.
+- **Messaging accounts that stopped receiving messages**: the account stopped, for example because another program reads the Telegram bot.
+- **Messaging accounts whose deliveries fail the signature check**: see **Deliveries refused** above.
+- **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries, or a question to a colleague could not be sent. Choose **Retry failed events** on the account's row. A paused account is not counted here, because it offers no retry.
+- **Messaging accounts waiting for an admin’s approval**.
+- **Telegram bots that stopped checking for messages**: the bot has not checked for messages for a while, which most often means the background worker stopped.
+
+Each one's button, **Open Messaging accounts**, opens **Settings → Integrations → Messaging accounts**. The account's row there says why and what fixes it. Once fixed, the warning goes at the next check.
+Also called: messaging health, chat account warning, System health messaging.
+
 ### How do I replace expired credentials?
 <!-- opens: settings/integrations -->
 To renew WhatsApp or Zalo access, open the **…** menu on the account's row in **Settings → Integrations → Messaging accounts** and choose **Replace credentials**. When access needs renewing, the row shows **Needs attention** and says why, such as "Meta refused this number’s access token" for WhatsApp. On that row, **Replace credentials** is the row's own button. A WhatsApp row moves there when **Check setup** finds that Meta refuses the token. A later check that finds it accepted clears that reason, unless the account changed while Meta checked; then check again. Enter new credentials for the same account and confirm.
@@ -90,7 +103,11 @@ To retry failed business messages, first fix the cause shown in **System health*
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on and Margince has failed work on record for it. An account in **Waiting for approval** has no retry;
 - a WhatsApp or Zalo row that is connected or needs reconnect, while its capture is on and it has failed work on record. A **Disconnected** row or one in any other state has no retry.
 
-A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. The **Telegram bot** row can still show **Capturing** and offer retry. Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
+A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. When the provider limited requests or could not be reached, that row says so instead, and Margince tries again by itself. Once those tries end, the row asks for **Retry failed events**.
+
+A connected **Telegram bot** row whose own messages could not be filed shows **Needs attention** too, and says to choose **Retry failed events**. A linked Telegram Business account's failed work shows on that account's row, so the bot row can still show **Capturing** and offer retry.
+
+Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
 
 Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry. A row with failed work then says those events cannot be filed again, unless it first says how to reconnect. After **Resume capture**, **Retry failed events** still sends again colleague questions with no answer yet.
 
@@ -100,6 +117,10 @@ Also called: retry WhatsApp capture, recover a failed Zalo job.
 ### Can Margince recover messages missed during an outage?
 Margince can retry events it retained. Events that never reached Margince depend on the provider's remaining delivery retries. There is no chat-history import to fill a gap after those retries end. Tell the admin when the problem started and check those conversations in the provider app. Record missing customer information on the contact before using its History for your work.
 Also called: missing chat messages, recover old messages, worker outage.
+
+### Why does a Dispact bot say Needs attention?
+When the service refuses a team chat bot's token, Margince stops reading it. Its row in **Settings → Integrations → Messaging accounts** says so. Create a new token in the service, then choose **Replace token** on the row.
+Also called: Dispact token refused, chat bot stopped.
 
 ### How do I replace a Telegram bot?
 Replacing the token of the same Telegram bot keeps its business links. Switching to a different bot removes the old bot's business links. Each owner must link the new bot in Telegram, and an admin must approve the account again. Messages before approval are not kept. Test the customer's message and the owner's reply from the Telegram app after approval.

@@ -48,6 +48,19 @@ export function botRetryable(status: ChannelConnection["status"]): boolean {
   return RETRYABLE_STATUSES.has(status);
 }
 
+// A chat link bot (Dispact, Slack, Teams) is parked as `reauth_required` when
+// its service refuses the token; it has no other stop.
+const CHAT_BOT_STOP_REASON: typeof TELEGRAM_STOP_REASON = {
+  reauth_required: "connectors.botTokenReason",
+};
+
+/** Why a stopped chat link bot stopped, and what fixes it. */
+export function chatBotStopReason(
+  status: ChannelConnection["status"],
+): MessageKey | undefined {
+  return CHAT_BOT_STOP_REASON[status];
+}
+
 /** Why a stopped Telegram bot stopped, and what fixes it. */
 export function botStopReason(
   status: ChannelConnection["status"],

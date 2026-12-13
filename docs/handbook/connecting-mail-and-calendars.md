@@ -265,7 +265,7 @@ Also called: remove the Telegram bot, stop Telegram capture, unlink Telegram.
 
 ### Why does my Telegram bot show Needs attention?
 The line under **Needs attention** says why. When Telegram refused the stored token, get it again in BotFather with `/token`, or make a new one with `/revoke`.
-When another program reads the same bot's messages, the line says so. Telegram allows only one reader per bot.
+When another program reads the same bot's messages, the line says so. Telegram allows only one reader per bot. When messages the bot received could not be filed, the row shows **Needs attention**. Choose **Retry failed events** in its **…** menu. [System health](business-messaging-recovery.md#what-does-system-health-say-about-messaging-accounts) counts the bot until you choose Retry and they are queued again.
 
 Find that program and stop it. It may be a second Margince, a test installation, or another tool using the same token.
 Margince does not try again on its own. Once the other reader is gone, choose **Replace token** and enter the valid token again. To see what Telegram says about the bot, [check its setup](business-messaging-recovery.md#how-do-i-check-the-telegram-bots-setup).

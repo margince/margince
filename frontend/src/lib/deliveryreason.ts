@@ -50,6 +50,16 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   undelivered: "deliveryReason.undelivered",
 };
 
+// The codes whose sentence names a mailbox. A chat reply goes out through a
+// messaging account, so it gets the same cause in that account's words.
+const CHANNEL_REASON_KEYS: Readonly<Record<string, MessageKey>> = {
+  no_mailbox: "deliveryReason.channelNotConnected",
+  mailbox_cannot_send: "deliveryReason.channelNotConnected",
+  shared_mailbox_gone: "deliveryReason.channelNotReader",
+  sender_inactive: "deliveryReason.channelSenderInactive",
+  retries_exhausted: "deliveryReason.channelRetries",
+};
+
 /**
  * Why a message did not arrive, as a plain sentence in the reader's language.
  * An unknown or missing code gets one neutral sentence, never the stored text,
@@ -61,8 +71,11 @@ export function deliveryReasonSentence(
   code: string | null | undefined,
   channelProvider?: string,
 ): string {
-  if (code === "connection_rejected" && channelProvider) {
-    return t(channelCredentialKey(channelProvider));
+  if (code && channelProvider) {
+    if (code === "connection_rejected")
+      return t(channelCredentialKey(channelProvider));
+    const channelKey = CHANNEL_REASON_KEYS[code];
+    if (channelKey) return t(channelKey);
   }
   return t((code && REASON_KEYS[code]) || "deliveryReason.other");
 }

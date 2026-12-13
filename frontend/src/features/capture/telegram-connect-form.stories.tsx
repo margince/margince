@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -115,7 +116,7 @@ export const WorkspaceAlreadyBound: Story = {
   play: async () => {
     // state: the refusal appears once the token is submitted
     await fillAndSubmit("Connect");
-    await screen.findByText(/already connected to this workspace/i);
+    await screen.findByText(en["connectors.problem.botAlreadyConnected"]);
   },
 };
 

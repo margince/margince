@@ -14557,6 +14557,61 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Telegram lehnt Margince ab. Ein anderes Programm liest die Nachrichten dieses Bots. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
   "connectors.telegramTokenReason":
     "Telegram hat das Token abgelehnt. Hole es in BotFather mit /token erneut oder erstelle mit /revoke ein neues. Wähle dann „Token ersetzen“.",
+  "connectors.problem.notConfigured":
+    "Diese Installation bietet keine Nachrichtenkonten an. Wende dich an die Systemadministration, damit sie sie einrichtet.",
+  "connectors.problem.credentialStore":
+    "Diese Installation kann das Token nicht sicher aufbewahren, daher lässt es sich weder speichern noch entfernen. Wende dich an die Systemadministration, damit sie den Speicher für Zugangsdaten einrichtet.",
+  "connectors.problem.providerRejected":
+    "Der Nachrichtenanbieter hat die Anfrage abgelehnt, nichts wurde geändert. Prüfe bei einem Telegram-Bot in BotFather, dass der Bot nicht eingeschränkt oder gelöscht wurde.",
+  "connectors.problem.retryUnavailable":
+    "Fehlgeschlagene Nachrichten lassen sich hier nicht erneut verarbeiten, weil die Hintergrundverarbeitung nicht eingerichtet ist. Wende dich an die Systemadministration.",
+  "connectors.problem.tokenRejected":
+    "Dieses Token wurde abgelehnt. Prüfe, dass du es vollständig kopiert hast und dass es nicht widerrufen wurde. Bei einem Telegram-Bot zeigt BotFather das aktuelle Token mit /token.",
+  "connectors.problem.botAlreadyConnected":
+    "Es ist bereits ein anderer Bot verbunden. Trenne ihn zuerst oder wähle bei ihm „Token ersetzen“, um zu diesem Bot zu wechseln.",
+  "connectors.problem.signupExpired":
+    "In diesem Browser wartet keine WhatsApp-Anmeldung. Eine Anmeldung endet nach zehn Minuten oder sobald eine Nummer verbunden ist. Wähle erneut „Mit Meta verbinden“.",
+  "connectors.problem.zaloDomainSettings":
+    "Diese Installation speichert keine Einstellungen und kann die Zalo-Domaindatei daher nicht bereitstellen. Wende dich an die Systemadministration.",
+  "connectors.problem.zaloDomainFile":
+    "Die Zalo-Domaindatei kann gerade nicht gelesen werden. Versuche es in einer Minute erneut.",
+  "connectors.botTokenReason":
+    "Der Dienst hat das Token dieser Verbindung abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle im Dienst ein neues Token und wähle dann „Token ersetzen“.",
+  "connectors.telegramFailedEvents":
+    "Einige Nachrichten, die dieser Bot erhalten hat, konnten nicht abgelegt werden. Wähle „Fehlgeschlagene Ereignisse erneut versuchen“, um sie erneut abzulegen.",
+  "connectors.business.authError":
+    "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“, gib aktuelle ein und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
+  "connectors.business.authErrorPaused":
+    "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“ und gib aktuelle ein. Chat-Nachrichten, die vor dem Pausieren der Erfassung fehlgeschlagen sind, lassen sich nicht mehr verarbeiten.",
+  "deliveryReason.channelNotConnected":
+    "Dieses Nachrichtenkonto ist nicht verbunden, daher konnte die Antwort nicht gesendet werden. Ein Admin verbindet es unter Einstellungen bei Anbindungen neu, danach sendest du die Antwort erneut.",
+  "deliveryReason.channelNotReader":
+    "Du liest dieses Nachrichtenkonto nicht mehr, oder seine Antworten wurden ausgeschaltet. Frage einen Admin und schreibe die Antwort dann erneut.",
+  "deliveryReason.channelSenderInactive":
+    "Das Nutzerkonto, das die Antwort sendet, darf keine Nachrichten mehr senden. Ein Admin kann es wiederherstellen.",
+  "deliveryReason.channelRetries":
+    "Der Nachrichtenanbieter hat die Antwort nach mehreren Versuchen nicht angenommen. Prüfe das Konto unter Einstellungen bei Anbindungen und sende die Antwort dann erneut.",
+  "health.code.messaging_token_refused":
+    "Nachrichtenkonten, deren Zugangsdaten der Anbieter abgelehnt hat",
+  "health.code.messaging_stopped":
+    "Nachrichtenkonten, die keine Nachrichten mehr empfangen",
+  "health.code.messaging_deliveries_refused":
+    "Nachrichtenkonten, deren Zustellungen die Signaturprüfung nicht bestehen",
+  "health.code.messaging_filing_failed":
+    "Nachrichtenkonten mit Nachrichten, die nicht abgelegt werden konnten",
+  "health.code.messaging_awaiting_approval":
+    "Nachrichtenkonten, die auf die Freigabe durch einen Admin warten",
+  "health.code.messaging_polling_stopped":
+    "Telegram-Bots, die nicht mehr nach Nachrichten sehen",
+  "health.recovery.messaging":
+    "Öffne Nachrichtenkonten unter Einstellungen → Anbindungen. Die Zeile des Kontos nennt die Ursache und die Lösung.",
+  "health.openMessagingAccounts": "Nachrichtenkonten öffnen",
+  "health.effect.messaging":
+    "Kundennachrichten dieser Konten fehlen im CRM womöglich, bis ein Admin das Konto in Ordnung bringt.",
+  "health.messagingNext":
+    "Ein Admin behebt das in der Zeile des Kontos unter Nachrichtenkonten.",
+  "health.messagingFilingNext":
+    "Wähle in der Zeile des Kontos unter Nachrichtenkonten „Fehlgeschlagene Ereignisse erneut versuchen“.",
   "connectors.telegramNotPolled":
     "Margince hat die Nachrichten dieses Bots seit {date} nicht gelesen. Die Nachrichten warten bei Telegram, bis Margince wieder liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
   "connectors.telegramFirstPoll":
@@ -14991,7 +15046,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.recordAlreadyLinked":
     "Dieser Datensatz hat schon einen Kanal.",
   "channelLink.refused.providerUnreachable":
-    "Der Chat war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
+    "Der Nachrichtenanbieter war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
   "channelLink.refused.conversationAlreadyChosen":
     "Diese Verknüpfung verfolgt schon eine Unterhaltung. Um einer anderen zu folgen, hebe die Verknüpfung des Kanals auf und verknüpfe ihn neu.",
   "channelLink.refused.conversationsUnsupported":
