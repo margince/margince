@@ -37,6 +37,7 @@ function everyClass(): Preference[] {
   return [
     { class: "approval_pending", delivery: "email", chosen: false },
     { class: "website_lead", delivery: "in_app", chosen: false },
+    { class: "customer_chat", delivery: "in_app", chosen: false },
     { class: "meeting_booking", delivery: "email", chosen: false },
     { class: "automation", delivery: "in_app", chosen: false },
     { class: "lead_sla", delivery: "in_app", chosen: false },
@@ -122,7 +123,7 @@ describe("NotificationSettingsCard", () => {
     vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
     render(<NotificationSettingsCard />);
 
-    expect(await screen.findAllByRole("combobox")).toHaveLength(9);
+    expect(await screen.findAllByRole("combobox")).toHaveLength(10);
   });
 
   // The server's order is its own; the reader meets what waits on them first.
@@ -137,6 +138,7 @@ describe("NotificationSettingsCard", () => {
     expect(rows).toEqual([
       "notification-delivery-approval_pending",
       "notification-delivery-website_lead",
+      "notification-delivery-customer_chat",
       "notification-delivery-meeting_booking",
       "notification-delivery-project_health",
       "notification-delivery-coach",

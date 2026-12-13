@@ -20572,6 +20572,9 @@ export const en = {
   "notifications.class.website_lead.label": "New website leads",
   "notifications.class.website_lead.help":
     "An accepted website form post on a lead or contact you own.",
+  "notifications.class.customer_chat.label": "Customer chats handed to you",
+  "notifications.class.customer_chat.help":
+    "A conversation plan gave you a WhatsApp, Zalo or Telegram chat to answer.",
   "notifications.class.meeting_booking.label":
     "Bookings on booking pages and team links",
   "notifications.class.meeting_booking.help":

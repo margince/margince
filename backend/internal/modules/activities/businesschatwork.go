@@ -36,6 +36,9 @@ type businessChatMessage struct {
 	keys      []string
 	direction string
 	at        time.Time
+	// automatic is a message the provider sent on its own, such as an away
+	// message; it answers nobody, so it closes no reply work.
+	automatic bool
 }
 
 type businessChatTask struct {
@@ -60,14 +63,14 @@ func (s *Store) settleBusinessChatAsOf(ctx context.Context, link, message ids.UU
 		msg := businessChatMessage{link: link, id: message}
 		// The share lock waits out a disconnect in flight, which closes the
 		// account's work, so no task opens after it on an account that ended.
-		err := tx.QueryRow(ctx, `SELECT msg.business_chat_customer_keys, msg.direction, msg.occurred_at
+		err := tx.QueryRow(ctx, `SELECT msg.business_chat_customer_keys, msg.direction, msg.occurred_at, msg.sender_is_machine
 			FROM activity msg JOIN channel_connection account ON account.id = msg.business_chat_link_id
 			WHERE msg.id = @id AND msg.business_chat_link_id = @chat_link AND msg.kind = 'message'
 			  AND msg.created_at >= coalesce(account.approved_at, account.created_at)
 			  AND msg.archived_at IS NULL AND msg.restricted_at IS NULL
 			  AND account.archived_at IS NULL AND account.status IN ('connected', 'reauth_required')
 			FOR SHARE OF account`,
-			pgx.StrictNamedArgs{"id": message, businessChatLinkArg: link}).Scan(&msg.keys, &msg.direction, &msg.at)
+			pgx.StrictNamedArgs{"id": message, businessChatLinkArg: link}).Scan(&msg.keys, &msg.direction, &msg.at, &msg.automatic)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -94,7 +97,7 @@ func (s *Store) settleBusinessChatTx(ctx context.Context, tx pgx.Tx, msg busines
 		return err
 	}
 	if msg.direction == connector.DirectionOutbound {
-		if task.id.IsZero() || task.done || !msg.follows(task) {
+		if msg.automatic || task.id.IsZero() || task.done || !msg.follows(task) {
 			return nil
 		}
 		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](task.id), UpdateActivityInput{
@@ -192,6 +195,7 @@ func businessChatAnswered(ctx context.Context, tx pgx.Tx, msg businessChatMessag
 		SELECT 1 FROM activity response JOIN channel_connection account ON account.id = response.business_chat_link_id
 		WHERE response.business_chat_link_id = @chat_link AND response.business_chat_customer_keys && @customer_keys
 		  AND `+relstrength.WeWroteSQL("response")+` AND response.kind = 'message' AND `+replyWentSQL("response")+`
+		  AND NOT response.sender_is_machine
 		  AND response.archived_at IS NULL AND response.restricted_at IS NULL
 		  AND response.created_at >= coalesce(account.approved_at, account.created_at)
 		  AND (response.occurred_at, response.id) > (@at, @inbound))`,

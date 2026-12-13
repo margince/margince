@@ -214,7 +214,9 @@ When a customer writes, Margince fills in the conversation's own reply task. It 
 2. Else a colleague of the plan gets the task. In the first two modes, a customer with no owner gets that colleague as owner. This needs the plan's owner to still have the right to change contacts.
 3. If none of them can take it, the **Coordinator** gets the task, and the customer keeps the owner they had.
 
-Someone who left the reader team or the company gets no new work: the next step is tried. If nobody can take the task, it waits for **Take it** with no due date. A task the plan hands out is due at the end of the day the plan sets. The days count from the customer's message, in the plan's time zone.
+Whoever gets the task also gets a notice, **Customer chats handed to you**, which opens the customer. An away or greeting message the account sends by itself does not count as a reply, so the task stays open until someone answers. Margince reads that mark on Telegram Business.
+
+Someone who left the reader team or the company gets no new work: the next step is tried. If nobody can take the task, it waits for **Take it** with no due date, and the plan tries again each time the customer writes. A task the plan hands out is due at the end of the day the plan sets. The days count from the customer's message, in the plan's time zone. WhatsApp and Telegram take a reply for only 24 hours after that message, so the task is due no later than that.
 
 While the plan is off, **Save paused** keeps it without using it and **Turn on this handling** starts it. While it is on, **Save** keeps it on and **Pause this handling** stops it. The account's row says who takes new conversations, or that the plan is paused.
 Also called: assign Zalo chats, share out WhatsApp chats, owner for chat customers, conversation plan.

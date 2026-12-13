@@ -133,6 +133,7 @@ var taskSourceWriters = map[string][]string{
 var openTaskReadersElsewhere = map[string]string{
 	"modules/activities/businesschatwork.go:loadBusinessChatTasks":     "Locks a conversation's reply tasks to settle provider messages and consolidate aliases. It serves no queue.",
 	"modules/activities/businessreplyrouting.go:LockBusinessReplyTx":   "Locks one reply task a conversation plan hands out, current or stale, while nobody holds it. It surfaces no open work.",
+	"modules/activities/businessreplyrouting.go:BusinessReplyAccount":  "Tells a conversation plan which account a reply task answers and whether nobody holds it yet, so the plan offers it. It lists no work.",
 	"modules/activities/businessreplyrouting.go:BusinessReplyTakersTx": "Counts the reply tasks each reader of an account holds, to spread a plan's new conversations evenly. It lists no work.",
 	"modules/activities/businesschatwork.go:CloseBusinessReplyWorkTx":  "Closes every open reply task of a business account that is ending, current or not. It surfaces no open work.",
 	"platform/auth/taskwritegrant.go:openAssignedTaskSQL":              "Asks who gave the caller the open tasks they hold, to widen what the caller may change on those records. It lists no work and answers no worklist.",
