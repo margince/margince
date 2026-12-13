@@ -55,6 +55,7 @@ var probedRequiredIDBodies = map[string]bool{
 	"MeetingProposalRequest":            true,
 	"LinkLeadCompanyRequest":            true,
 	"CreateOutcomeReviewRequest":        true,
+	"UndoCallOutcomeRequest":            true,
 	"CreateDealRequest":                 true,
 	"AddDealRoomDocumentRequest":        true,
 	"AddAttachmentLinkRequest":          true,

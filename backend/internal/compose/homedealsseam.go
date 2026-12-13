@@ -120,17 +120,46 @@ func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontr
 
 // read builds the rows of the reader's deals, or of the one deal named in only.
 func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID) (attention.HomeDealsRead, error) {
-	f := homeFacts{reader: reader, now: h.now().UTC()}
-	base, err := identity.BaseCurrencyOf(ctx, tx)
+	f, base, failed, err := h.facts(ctx, tx, reader, only, false)
 	if err != nil {
 		return attention.HomeDealsRead{}, err
 	}
+	rows, total, masked, unpriced := buildHomeRows(f)
+	return attention.HomeDealsRead{
+		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
+		BriefGeneratedAt: f.brief, Failed: failed,
+	}, nil
+}
+
+// RowTx reads the one deal's row as the list shows it, in the caller's
+// transaction. It answers nil for a deal the reader does not list. The row's
+// rank is 0. The reader's screen keeps the place in the whole list.
+// It leaves out three parts that need the whole list or the reader's brief.
+// They are the new-since-brief flag, the partial mail coverage flag and the
+// colleague's newest touch. The screen keeps those of the row it already holds.
+func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
+	f, _, _, err := h.facts(ctx, tx, reader, &deal, true)
+	if err != nil || len(f.deals) == 0 {
+		return nil, err
+	}
+	row := homeRowOf(f, f.deals[0])
+	return &row, nil
+}
+
+// facts reads everything the rows are built from: every deal the reader lists,
+// or only the one named. Lean leaves out the parts RowTx does not show.
+func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID, lean bool) (homeFacts, string, []string, error) {
+	f := homeFacts{reader: reader, now: h.now().UTC()}
+	base, err := identity.BaseCurrencyOf(ctx, tx)
+	if err != nil {
+		return f, "", nil, err
+	}
 	if f.loc, err = dayrule.Zone(ctx, tx, occurredday.Personal, reader); err != nil {
-		return attention.HomeDealsRead{}, err
+		return f, "", nil, err
 	}
 	f.language = string(identity.ReaderLanguageForRecord(ctx, tx))
 	if f.deals, err = h.listHomeDeals(ctx, tx, reader, base, only); err != nil {
-		return attention.HomeDealsRead{}, err
+		return f, "", nil, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
 	for _, d := range f.deals {
@@ -138,16 +167,12 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 	}
 	if len(dealIDs) > 0 {
 		if f.stored, err = h.stored.ReadWithTimesAsTx(ctx, tx, dealIDs); err != nil {
-			return attention.HomeDealsRead{}, err
+			return f, "", nil, err
 		}
 	}
 	var failed []string
-	h.readOptional(ctx, tx, dealIDs, &f, &failed)
-	rows, total, masked, unpriced := buildHomeRows(f)
-	return attention.HomeDealsRead{
-		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
-		BriefGeneratedAt: f.brief, Failed: failed,
-	}, nil
+	h.readOptional(ctx, tx, dealIDs, &f, &failed, lean)
+	return f, base, failed, nil
 }
 
 func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]deals.HomeDeal, error) {
@@ -163,7 +188,7 @@ func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids
 
 // readOptional reads what makes a row richer. Each part runs in its own
 // savepoint, so one that fails costs its own fields and no deal row.
-func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, f *homeFacts, failed *[]string) {
+func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, f *homeFacts, failed *[]string, lean bool) {
 	part := func(name string, fn func() error) {
 		err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) error { return fn() })
 		if err != nil {
@@ -171,16 +196,18 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 			*failed = append(*failed, name)
 		}
 	}
-	part("brief", func() (err error) {
-		f.brief, err = briefs.NewestGeneratedAtTx(ctx, tx, f.reader)
-		return err
-	})
-	part("mail_coverage", func() error {
-		state := mailcoverage.Read(ctx, h.coverage, nil, f.now).State
-		f.partial = state == crmcontracts.MailCaptureCoverageStatePartial ||
-			state == crmcontracts.MailCaptureCoverageStateUnavailable
-		return nil
-	})
+	if !lean {
+		part("brief", func() (err error) {
+			f.brief, err = briefs.NewestGeneratedAtTx(ctx, tx, f.reader)
+			return err
+		})
+		part("mail_coverage", func() error {
+			state := mailcoverage.Read(ctx, h.coverage, nil, f.now).State
+			f.partial = state == crmcontracts.MailCaptureCoverageStatePartial ||
+				state == crmcontracts.MailCaptureCoverageStateUnavailable
+			return nil
+		})
+	}
 	if len(dealIDs) == 0 {
 		return
 	}
@@ -195,10 +222,12 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader)
 		return err
 	})
-	part("colleague_contact", func() (err error) {
-		f.touches, err = h.colleagueTouches(ctx, tx, dealIDs, f.now, f.reader)
-		return err
-	})
+	if !lean {
+		part("colleague_contact", func() (err error) {
+			f.touches, err = h.colleagueTouches(ctx, tx, dealIDs, f.now, f.reader)
+			return err
+		})
+	}
 	part("contacts", func() (err error) {
 		f.contacts, err = contacts.HomeContactsTx(ctx, tx, homeContactsNamed(*f))
 		return err
@@ -238,4 +267,37 @@ func (h homeDealSource) colleagueTouches(
 		}
 	}
 	return out, nil
+}
+
+// CurrentTaskTx is the task Home's row of the deal cites now. That is the task
+// the stored standing shows at this moment. Failing that, it is the dated task
+// a Suggested or Review state holds back. It answers false when the row cites
+// no task. It reads
+// the same stored standing, at the same moment and in the same zone, as the row.
+func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (ids.UUID, bool, error) {
+	loc, err := dayrule.Zone(ctx, tx, occurredday.Personal, reader)
+	if err != nil {
+		return ids.UUID{}, false, err
+	}
+	stored, err := h.stored.ReadWithTimesAsTx(ctx, tx, []ids.UUID{deal})
+	if err != nil {
+		return ids.UUID{}, false, err
+	}
+	read, ok := stored[deal]
+	if !ok {
+		return ids.UUID{}, false, nil
+	}
+	shown := dealstatus.StateAt(h.now().UTC(), loc, read.Stored)
+	if isTaskSource(shown.Source) {
+		return shown.Source.ActivityID, true, nil
+	}
+	if p := read.Pending; p != nil && p.Source.ActivityID != nil && (shown.State == dealstatus.StateSuggested || shown.State == dealstatus.StateReview) &&
+		(p.Source.Kind == dealstatus.SourceTask || p.Source.Kind == dealstatus.SourceFollowUp) {
+		return *p.Source.ActivityID, true, nil
+	}
+	return ids.UUID{}, false, nil
+}
+
+func isTaskSource(s dealstatus.Source) bool {
+	return !s.ActivityID.IsZero() && (s.Kind == dealstatus.SourceTask || s.Kind == dealstatus.SourceFollowUp)
 }

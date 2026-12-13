@@ -17205,6 +17205,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home/call-outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record how a call on a Home row ended, in one write.
+         * @description One press on Home's outcome list. The write logs one call, moves the one open task of the
+         *     row and changes the deal or lead, all in one transaction, and answers the changed row so
+         *     the screen needs no second read. It builds no Home. Send the same `Idempotency-Key` on a
+         *     retry and it makes one call.
+         *
+         *     `no_answer` and `voicemail` count an unreached attempt. The next attempt is four working
+         *     hours after the first, and on the next working day after the second and every later
+         *     one, on the reader's own working hours. The third unreached attempt sets
+         *     `propose_email`. When the buyer named a window and the next attempt would fall after it,
+         *     the next attempt is 20 minutes before the window ends, and never sooner than 15 minutes
+         *     from now. When that is not possible `window_cannot_be_met` is true and the task keeps the
+         *     ordinary time for the seller to change.
+         *
+         *     `call_back_later`, `meeting_booked` and `follow_up_set` need `at`. With
+         *     `at_has_time` true the moment is the agreed time and may not lie in the past. With it
+         *     false `at` names a day, read in the reader's zone, and the task is due at the end of that
+         *     day. A moment that is missing or in the past answers 422 `invalid_time`. `follow_up_set`
+         *     needs `text`, the action agreed, and puts it on the existing task. It creates a task only
+         *     when the row has none.
+         *
+         *     `wrong_contact` needs `contact_id`, and the contact must work at the company of the deal or
+         *     lead. The chosen contact replaces the contact link of the task, and the call is logged on
+         *     that contact.
+         *
+         *     The server finds the row's open task itself, in the same transaction, from the standing Home
+         *     draws. A `task_id` that is not that task answers 422 `not_current_task`. Only the seller who
+         *     owns the deal, or the assignee of the task, may record. A caller who is neither answers 403.
+         *     With no `task_id` the write uses that task, answers 422 `task_required` when the row has
+         *     open tasks that Home does not cite, and makes a task only when the row has none.
+         *
+         *     `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
+         *     without `confirmed` it writes nothing and answers `status: confirmation_needed` with
+         *     `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
+         *     `text` as the reason and completes the task.
+         *
+         *     The answer holds `receipt`. Send its `call_id` to `POST /home/call-outcomes/undo` to take the
+         *     outcome back.
+         */
+        post: operations["recordCallOutcome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/call-outcomes/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a recorded call outcome back and recompute the row from today's facts.
+         * @description Takes the call back by its id. The server keeps what the outcome changed on the call itself and
+         *     checks that the caller is the seller who recorded it. It puts back only what is exactly as the
+         *     outcome left it: the task at the version the outcome wrote, the deal while the close it wrote
+         *     is its newest stage move, the lead at the version the close wrote. Whatever a colleague or a
+         *     later outcome changed stays. A call that is already taken back, or that was never an outcome,
+         *     answers `nothing_to_undo` with the current row and writes nothing. A call of another seller
+         *     answers 404.
+         */
+        post: operations["undoCallOutcome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/worklist/pins": {
         parameters: {
             query?: never;
@@ -67219,6 +67301,80 @@ export interface components {
              */
             empty_reason?: "nothing_due" | "work_outside_today" | "source_unreadable" | null;
         };
+        /** @description The deal or lead a call outcome is about. */
+        CallOutcomeItem: {
+            /** @enum {string} */
+            kind: "deal" | "lead";
+            /** Format: uuid */
+            id: string;
+        };
+        RecordCallOutcomeRequest: {
+            item: components["schemas"]["CallOutcomeItem"];
+            /**
+             * Format: uuid
+             * @description The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
+             */
+            task_id?: string | null;
+            /** @enum {string} */
+            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_contact" | "meeting_booked" | "follow_up_set" | "not_interested";
+            /**
+             * Format: date-time
+             * @description The agreed time or day. Needed by `call_back_later`, `meeting_booked` and `follow_up_set`.
+             */
+            at?: string | null;
+            /** @description True when `at` names a time of day. False when it names a day, read in the reader's zone. */
+            at_has_time?: boolean;
+            /** @description What was agreed (`follow_up_set`), or the reason (`not_interested`), or a note on any other outcome. */
+            text?: string | null;
+            /**
+             * Format: uuid
+             * @description The right contact for `wrong_contact`. On the other outcomes the contact the call was with.
+             */
+            contact_id?: string | null;
+            /**
+             * Format: date-time
+             * @description When the window the buyer named ends. Only `no_answer` and `voicemail` read it.
+             */
+            buyer_window_ends_at?: string | null;
+            /** @description True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it. */
+            confirmed?: boolean;
+        };
+        /** @description The name of the logged call. The server keeps what the outcome changed on that call, so an undo names only the call and nothing the screen sends can widen it. */
+        CallOutcomeReceipt: {
+            /** Format: uuid */
+            call_id: string;
+            item: components["schemas"]["CallOutcomeItem"];
+            /** @enum {string} */
+            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_contact" | "meeting_booked" | "follow_up_set" | "not_interested";
+        };
+        UndoCallOutcomeRequest: {
+            /**
+             * Format: uuid
+             * @description The call the outcome logged. Only the seller who recorded the outcome can take it back, once, and only what nobody has changed since.
+             */
+            call_id: string;
+        };
+        CallOutcomeResult: {
+            /** @enum {string} */
+            status: "recorded" | "confirmation_needed" | "undone" | "nothing_to_undo";
+            item: components["schemas"]["CallOutcomeItem"];
+            /** @description The changed deal as GET /home/deals shows it. Its `rank` is 0, because the place in the day's order is the screen's to keep. Null for a lead. */
+            deal?: components["schemas"]["HomeDealRow"];
+            /** @description The lead after the outcome. Null for a deal. */
+            lead?: components["schemas"]["Lead"];
+            /** @description Unreached calls counted on the task after this write. */
+            attempts: number;
+            /** Format: date-time */
+            next_attempt_at?: string | null;
+            next_attempt_has_time?: boolean;
+            /** @description True from the third unreached attempt. */
+            propose_email: boolean;
+            window_cannot_be_met: boolean;
+            close_proposal?: {
+                reason: string;
+            } | null;
+            receipt?: components["schemas"]["CallOutcomeReceipt"];
+        };
         /** @description One open deal as a finished row. Nothing in it needs a second request. */
         HomeDealRow: {
             /** Format: uuid */
@@ -98993,6 +99149,122 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    recordCallOutcome: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Client-supplied key making a mutation safe to retry: an update exactly as much as a
+                 *     create (API-CC-6). **Scope:** the key is unique within
+                 *     `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+                 *     returns the original status + body. A connected agent's principal is its connection, so a
+                 *     retry on a refreshed token replays too. An agent tool that runs this route takes the same
+                 *     key as its `idempotency_key`. Reusing the same key with a *different* request body
+                 *     returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+                 *     do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+                 *     means the first request under the key is still running and carries `Retry-After`;
+                 *     resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+                 *     request under the key failed after it had started, so check whether it took effect before
+                 *     retrying under a new key.
+                 *     A request the server stopped for time answers `503 code: request_timed_out` with
+                 *     `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+                 *     If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+                 *     **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+                 *     answer lost": without it the blind retry answers `409 version_skew`, because the first
+                 *     attempt already bumped the version.
+                 *     **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+                 *     retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+                 *     (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+                 *     what makes an operation replay-safe**: an operation that omits it ignores the header rather
+                 *     than half-honoring it, so read this contract, not the client, to know which calls are safe
+                 *     to retry blind.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCallOutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description The outcome, or the proposal that needs a confirmation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOutcomeResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
+        };
+    };
+    undoCallOutcome: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Client-supplied key making a mutation safe to retry: an update exactly as much as a
+                 *     create (API-CC-6). **Scope:** the key is unique within
+                 *     `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+                 *     returns the original status + body. A connected agent's principal is its connection, so a
+                 *     retry on a refreshed token replays too. An agent tool that runs this route takes the same
+                 *     key as its `idempotency_key`. Reusing the same key with a *different* request body
+                 *     returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+                 *     do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+                 *     means the first request under the key is still running and carries `Retry-After`;
+                 *     resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+                 *     request under the key failed after it had started, so check whether it took effect before
+                 *     retrying under a new key.
+                 *     A request the server stopped for time answers `503 code: request_timed_out` with
+                 *     `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+                 *     If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+                 *     **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+                 *     answer lost": without it the blind retry answers `409 version_skew`, because the first
+                 *     attempt already bumped the version.
+                 *     **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+                 *     retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+                 *     (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+                 *     what makes an operation replay-safe**: an operation that omits it ignores the header rather
+                 *     than half-honoring it, so read this contract, not the client, to know which calls are safe
+                 *     to retry blind.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoCallOutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description The row after the undo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOutcomeResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     pinWorklistRow: {

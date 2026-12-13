@@ -934,6 +934,8 @@ var Declared = map[string][]string{
 	"POST /v1/forecast/shares":                                                 {},
 	"POST /v1/fx-rates":                                                        {},
 	"POST /v1/fx-rates/propose-refresh":                                        {},
+	"POST /v1/home/call-outcomes":                                              {},
+	"POST /v1/home/call-outcomes/undo":                                         {},
 	"POST /v1/imports":                                                         {},
 	"POST /v1/imports/sources":                                                 {},
 	"POST /v1/imports/{id}/approve":                                            {},
