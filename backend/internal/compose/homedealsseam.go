@@ -115,9 +115,9 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID) (a
 	}
 	var failed []string
 	h.readOptional(ctx, tx, dealIDs, &f, &failed)
-	rows, total, masked := buildHomeRows(f)
+	rows, total, masked, unpriced := buildHomeRows(f)
 	return attention.HomeDealsRead{
-		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked,
+		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
 		BriefGeneratedAt: f.brief, Failed: failed,
 	}, nil
 }

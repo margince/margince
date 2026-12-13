@@ -30,6 +30,9 @@ type HomeDealsRead struct {
 	TotalMinor int64
 	// MaskedLeftOut says an amount a mask withholds is not in TotalMinor.
 	MaskedLeftOut bool
+	// Unpriced counts the deals with a visible amount that has no rate into the
+	// base currency. They are not in TotalMinor.
+	Unpriced int
 	// BriefGeneratedAt is when the reader's newest brief run was generated.
 	BriefGeneratedAt *time.Time
 	// Failed names the optional sources that did not answer. Rows are still whole.
@@ -90,7 +93,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
 		Header: crmcontracts.HomeDealsHeader{
 			OpenDeals: len(dealsRead.Rows), AmountTotalMinor: dealsRead.TotalMinor,
-			Currency: dealsRead.Currency, MaskedAmountsLeftOut: dealsRead.MaskedLeftOut,
+			Currency: dealsRead.Currency, MaskedAmountsLeftOut: dealsRead.MaskedLeftOut, UnpricedDeals: dealsRead.Unpriced,
 		},
 		Counts:    counts,
 		Deals:     nonNil(dealsRead.Rows),

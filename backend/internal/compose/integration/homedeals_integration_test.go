@@ -150,3 +150,21 @@ func TestHomeDealsLeavesAMaskedAmountOutOfTheSum(t *testing.T) {
 		t.Errorf("the masked deal shows its amount: %+v", row.Amount)
 	}
 }
+
+func TestHomeDealsCountsADealItCannotPriceAndLeavesItOutOfTheSum(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	priced := e.SeedDeal(t, "Priced", pipeline, open, &e.Rep1)
+	unpriced := e.SeedDeal(t, "No rate", pipeline, open, &e.Rep1)
+	e.WsExec(t, `UPDATE deal SET amount_minor = 250000, currency = 'EUR' WHERE id = $1`, priced)
+	e.WsExec(t, `UPDATE deal SET amount_minor = 900000, currency = 'ZAR' WHERE id = $1`, unpriced)
+
+	out := homeDealsFor(t, e, integration.AccountRepPerms)
+	if out.Header.UnpricedDeals != 1 {
+		t.Errorf("the header counts %d unpriced deals, want 1", out.Header.UnpricedDeals)
+	}
+	if out.Header.AmountTotalMinor != 250000 {
+		t.Errorf("the sum is %d, want only the priced deal's 250000", out.Header.AmountTotalMinor)
+	}
+}

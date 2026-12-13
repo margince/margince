@@ -149,7 +149,7 @@ func homePerson(f homeFacts, id *ids.UUID) *crmcontracts.HomeDealPerson {
 
 // buildHomeRows makes the rows in the order Home lists them, and the header's
 // sum of the amounts the reader may see.
-func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, masked bool) {
+func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, masked bool, unpriced int) {
 	entries := make([]dealstatus.HomeEntry, 0, len(f.deals))
 	byID := make(map[ids.UUID]crmcontracts.HomeDealRow, len(f.deals))
 	for _, d := range f.deals {
@@ -157,8 +157,13 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 		entries = append(entries, dealstatus.HomeEntry{DealID: d.ID, Shown: shown})
 		byID[d.ID] = homeRowOf(f, d)
 		masked = masked || d.AmountMasked
-		if d.BaseMinor != nil {
+		switch {
+		case d.BaseMinor != nil:
 			total += *d.BaseMinor
+		case d.AmountMinor != nil:
+			// A visible amount the estate cannot price is left out of the sum and
+			// counted, as the Worklist's readings do. It is never added as zero.
+			unpriced++
 		}
 	}
 	dealstatus.OrderHome(entries, f.now, f.loc)
@@ -168,7 +173,7 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 		row.Rank = i
 		rows = append(rows, row)
 	}
-	return rows, total, masked
+	return rows, total, masked, unpriced
 }
 
 func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
