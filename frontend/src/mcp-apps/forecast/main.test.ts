@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectReadable } from "../readable.testkit";
 import { compactMoney } from "../values";
+import { speak } from "../words.testkit";
 import { checksFixture, movementFixture, readingsFixture } from "./fixture";
 
 const asked: string[] = [];
@@ -30,6 +31,10 @@ const bars = (root: HTMLElement) =>
     figure: b.querySelector(".view-bar-figure")?.textContent,
     width: b.querySelector<HTMLElement>(".view-share span")?.style.width,
   }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   asked.length = 0;
@@ -82,9 +87,7 @@ describe("the forecast card for a movement", () => {
   it("states the change and its causes as shares of the opening, biggest first", () => {
     const root = mount(movementFixture.data);
     expectReadable(root);
-    expect(root.querySelector("h1")?.textContent).toBe(
-      "What moved the forecast",
-    );
+    expect(root.querySelector("h1")?.textContent).toBe("Forecast changes");
     expect(lead(root)).toBe("+12%since the opening snapshot");
     expect(root.querySelector(".view-hero-sentence")?.textContent).toBe(
       "New deals moved it most.",
@@ -119,7 +122,7 @@ describe("the forecast card for the input checks", () => {
       "Ready, with exceptions",
     );
     expect(root.querySelector(".intro")?.textContent).toBe(
-      "The checks passed, with a few deals to look at. The check read 14 deals.",
+      "The check read 14 deals.",
     );
   });
 });
@@ -208,5 +211,113 @@ describe("an answer the card does not know", () => {
     expect(mount({ something: "else" }).querySelector("h1")?.textContent).toBe(
       "Nothing to show",
     );
+  });
+});
+
+describe("the forecast card in the host's language", () => {
+  it("draws the checks card in German, with the deal count and the stale warning", () => {
+    speak("de-DE");
+    const root = mount({
+      ...(checksFixture.data as object),
+      readiness: "ready",
+      freshness: { state: "out_of_date", changed_deals: 1 },
+    });
+    expect(root.querySelector("h1")?.textContent).toBe(
+      "Die Grundlagen des Forecasts",
+    );
+    expect(root.querySelector(".panel-head .badge")?.textContent).toBe(
+      "Veraltet",
+    );
+    expect(root.querySelector(".intro")?.textContent).toContain("(1 Deal)");
+    expect(root.querySelector(".intro")?.textContent).toContain(
+      "Die Prüfung hat 14 Deals gelesen.",
+    );
+  });
+
+  it("draws the movement card in Vietnamese and keeps the prompt in English", () => {
+    speak("vi");
+    const root = mount(readingsFixture.data);
+    expect(root.querySelector("h1")?.textContent).toBe("Dự báo");
+    root.querySelector<HTMLButtonElement>(".row-action")?.click();
+    expect(asked[0]).toMatch(/^What moved my forecast for /);
+  });
+
+  it("says the forecast is unchanged when no cause moved it", () => {
+    const root = mount({ ...(movementFixture.data as object), buckets: [] });
+    expect(root.querySelector(".view-hero-sentence")?.textContent).toBe(
+      "Forecast unchanged",
+    );
+  });
+});
+
+describe("the forecast card's counts and empty states", () => {
+  const verdictOnly = { readiness: "ready", freshness: { state: "current" } };
+
+  it("counts zero deals, and states nothing about a count the answer lacks", () => {
+    expect(
+      mount({ ...verdictOnly, eligible_deals: 0 }).querySelector(".intro")
+        ?.textContent,
+    ).toBe("The check read 0 deals.");
+    expect(
+      mount({ ...verdictOnly, eligible_deals: 1 }).querySelector(".intro")
+        ?.textContent,
+    ).toBe("The check read 1 deal.");
+    const missing = mount(verdictOnly);
+    expect(missing.querySelector(".intro")).toBeNull();
+    expect(missing.querySelector(".panel-body")).toBeNull();
+    expect(missing.querySelector(".panel-head .badge")?.textContent).toBe(
+      "Ready",
+    );
+  });
+
+  it("keeps an incomplete check as its own outcome", () => {
+    const root = mount({ readiness: "unknown", eligible_deals: 3 });
+    expect(root.querySelector(".panel-head .badge")?.textContent).toBe(
+      "Not checked",
+    );
+    expect(root.querySelector(".intro")?.textContent).toBe(
+      "Check incomplete The check read 3 deals.",
+    );
+  });
+
+  it("keeps the heading and the count when no finding is open, with no body", () => {
+    const root = mount({ data: [] });
+    expect(root.querySelector("h1")?.textContent).toBe("Items to review");
+    expect(root.querySelector(".panel-head .badge")?.textContent).toBe(
+      "0 findings",
+    );
+    expect(root.querySelector(".panel-body")).toBeNull();
+  });
+
+  it("omits the Sources card when there is no source and no date", () => {
+    const root = mount({ sources: [] });
+    expect(root.querySelector("h1")?.textContent).toBe("Nothing to show");
+    expect(root.textContent).not.toContain("Sources");
+  });
+
+  it("keeps the Sources card when the check has a date and no source", () => {
+    const root = mount({ sources: [], as_of: "2026-12-01T00:00:00Z" });
+    expect(root.querySelector("h1")?.textContent).toBe("Sources");
+    expect(root.querySelector(".panel-body")).toBeNull();
+  });
+
+  it("keeps distinct source states distinct", () => {
+    const root = mount({
+      as_of: "2026-12-01T00:00:00Z",
+      sources: [
+        {
+          source: "crm_deals",
+          state: "checked",
+          checked_through: "2026-11-30T00:00:00Z",
+        },
+        { source: "billing", state: "failed" },
+        { source: "calendar", state: "stale" },
+      ],
+    });
+    expect(
+      [...root.querySelectorAll(".context-line .meta")].map(
+        (n) => n.textContent,
+      ),
+    ).toEqual(["Checked through 2026-11-30", "Failed", "Stale"]);
   });
 });

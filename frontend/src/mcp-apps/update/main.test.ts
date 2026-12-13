@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectReadable } from "../readable.testkit";
+import { speak } from "../words.testkit";
 import { updateFixture } from "./fixture";
 import { render } from "./main";
 
@@ -26,9 +27,7 @@ describe("the update card", () => {
     const root = document.createElement("main");
     render(root, { record_type: "contact", id: "x", fields: {} }, []);
     expect(root.querySelector("h1")?.textContent).toBe("Updated a contact");
-    expect(root.querySelector(".intro")?.textContent).toBe(
-      "The change is saved in Margince.",
-    );
+    expect(root.querySelector(".intro")?.textContent).toBe("Saved");
   });
 
   it("names the record and the owner it handed over, before and after", () => {
@@ -76,6 +75,29 @@ describe("the update card", () => {
     expect(root.querySelector("h1")?.textContent).toBe("Nothing was changed");
     expect(root.querySelector(".intro")?.textContent).toBe(
       "A lead cannot be its own parent.",
+    );
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("the update card in the host's language", () => {
+  it("names the kind of record in German and Vietnamese", () => {
+    const empty = { record_type: "contact", id: "x", fields: {} };
+    speak("de-AT");
+    const german = document.createElement("main");
+    render(german, empty, []);
+    expect(german.querySelector("h1")?.textContent).toBe(
+      "Kontakt aktualisiert",
+    );
+    expect(german.querySelector(".intro")?.textContent).toBe("Gespeichert");
+    speak("vi");
+    const vietnamese = document.createElement("main");
+    render(vietnamese, empty, []);
+    expect(vietnamese.querySelector("h1")?.textContent).toBe(
+      "Đã cập nhật liên hệ",
     );
   });
 });

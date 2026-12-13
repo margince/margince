@@ -1,0 +1,156 @@
+// The words of the forecast card. Each row is English, German, Vietnamese.
+
+export const FORECAST = {
+  "fc.title": ["The forecast", "Der Forecast", "Dự báo"],
+  "fc.period": ["{from} to {to}", "{from} bis {to}", "{from} đến {to}"],
+  "fc.weighted": ["weighted", "gewichtet", "đã tính trọng số"],
+  "fc.sentence": [
+    "{won} is won and {open} is still open, across {deals}.",
+    "{won} gewonnen, {open} noch offen, bei {deals}.",
+    "{won} đã thắng và {open} còn mở, trên {deals}.",
+  ],
+  "fc.won": ["Won", "Gewonnen", "Đã thắng"],
+  "fc.lost": ["Lost", "Verloren", "Đã thua"],
+  "fc.likely": ["Likely", "Wahrscheinlich", "Có khả năng"],
+  "fc.open": ["Open", "Offen", "Đang mở"],
+  "fc.scopeLimited": [
+    "Deals you cannot open are left out of these totals.",
+    "Deals, die du nicht öffnen kannst, fehlen in diesen Summen.",
+    "Các giao dịch bạn không thể mở không được tính vào tổng này.",
+  ],
+  "fc.noAmount": [
+    "{n} of {total} deals have no amount yet.",
+    "Bei {n} von {total} Deals fehlt noch ein Betrag.",
+    "{n} trong {total} giao dịch chưa có giá trị.",
+  ],
+  "fc.whatMoved": ["What moved it", "Was sich bewegt hat", "Điều gì thay đổi"],
+  "fc.new": ["New deals", "Neue Deals", "Giao dịch mới"],
+  "fc.pulledIn": [
+    "Pulled into the period",
+    "In den Zeitraum vorgezogen",
+    "Kéo vào kỳ này",
+  ],
+  "fc.pushedOut": [
+    "Pushed out of the period",
+    "Aus dem Zeitraum verschoben",
+    "Đẩy ra khỏi kỳ này",
+  ],
+  "fc.amount": ["Value changes", "Wertänderungen", "Thay đổi giá trị"],
+  "fc.category": [
+    "Forecast category changes",
+    "Änderungen der Forecast-Kategorie",
+    "Thay đổi nhóm dự báo",
+  ],
+  "fc.stageWeight": [
+    "Stage weight changes",
+    "Änderungen der Phasengewichtung",
+    "Thay đổi trọng số giai đoạn",
+  ],
+  "fc.excluded": [
+    "Left out after review",
+    "Nach Prüfung ausgeschlossen",
+    "Bị loại sau khi xem xét",
+  ],
+  "fc.reinstated": [
+    "Counted again after review",
+    "Nach Prüfung wieder gezählt",
+    "Được tính lại sau khi xem xét",
+  ],
+  "fc.notChecked": ["Not checked", "Nicht geprüft", "Chưa kiểm tra"],
+  "fc.reopened": [
+    "Reopened or archived",
+    "Wieder geöffnet oder archiviert",
+    "Mở lại hoặc đã lưu trữ",
+  ],
+  "fc.fx": [
+    "Exchange rate changes",
+    "Wechselkursänderungen",
+    "Thay đổi tỷ giá",
+  ],
+  "fc.definition": [
+    "Definition changes",
+    "Änderungen der Definition",
+    "Thay đổi định nghĩa",
+  ],
+  "fc.model": [
+    "Model re-scoring",
+    "Neubewertung durch das Modell",
+    "Mô hình chấm điểm lại",
+  ],
+  "fc.otherChanges": ["Other changes", "Sonstige Änderungen", "Thay đổi khác"],
+  "fc.bucket": ["{label} ({deals})", "{label} ({deals})", "{label} ({deals})"],
+  "fc.changes": [
+    "Forecast changes",
+    "Änderungen am Forecast",
+    "Biến động dự báo",
+  ],
+  "fc.unchanged": [
+    "Forecast unchanged",
+    "Forecast unverändert",
+    "Dự báo không thay đổi",
+  ],
+  "fc.sinceOpening": [
+    "since the opening snapshot",
+    "seit dem Ausgangsstand",
+    "so với bản chụp đầu kỳ",
+  ],
+  "fc.mostMoved": [
+    "{label} moved it most.",
+    "{label} hat am meisten bewegt.",
+    "{label} thay đổi nhiều nhất.",
+  ],
+  "fc.dealsMoved": ["deals moved", "Deals bewegt", "giao dịch thay đổi"],
+  "fc.nameDeals": ["Name the deals", "Deals nennen", "Nêu tên các giao dịch"],
+  "fc.inputs": [
+    "The forecast’s inputs",
+    "Die Grundlagen des Forecasts",
+    "Dữ liệu đầu vào của dự báo",
+  ],
+  "fc.outOfDate": ["Out of date", "Veraltet", "Đã cũ"],
+  "fc.stale": [
+    "Records changed after the last check read them{changed}, so its result, {verdict}, may no longer hold.",
+    "Datensätze haben sich geändert, nachdem die letzte Prüfung sie gelesen hat{changed}. Ihr Ergebnis ({verdict}) gilt womöglich nicht mehr.",
+    "Hồ sơ đã thay đổi sau lần kiểm tra gần nhất{changed}, nên kết quả ({verdict}) có thể không còn đúng.",
+  ],
+  "fc.ready": ["Ready", "Bereit", "Sẵn sàng"],
+  "fc.readyExceptions": [
+    "Ready, with exceptions",
+    "Bereit, mit Ausnahmen",
+    "Sẵn sàng, có ngoại lệ",
+  ],
+  "fc.needsReview": ["Needs review", "Prüfung nötig", "Cần xem xét"],
+  "fc.incomplete": [
+    "Check incomplete",
+    "Prüfung unvollständig",
+    "Chưa kiểm tra xong",
+  ],
+  "fc.checkRead.one": [
+    "The check read {n} deal.",
+    "Die Prüfung hat {n} Deal gelesen.",
+    "Lần kiểm tra đã đọc {n} giao dịch.",
+  ],
+  "fc.checkRead.other": [
+    "The check read {n} deals.",
+    "Die Prüfung hat {n} Deals gelesen.",
+    "Lần kiểm tra đã đọc {n} giao dịch.",
+  ],
+  "fc.items": ["Items to review", "Offene Punkte", "Nội dung cần kiểm tra"],
+  "fc.finding.one": ["{n} finding", "{n} Befund", "{n} phát hiện"],
+  "fc.finding.other": ["{n} findings", "{n} Befunde", "{n} phát hiện"],
+  "fc.atStake": [
+    "{severity}, {amount} at stake",
+    "{severity}, {amount} auf dem Spiel",
+    "{severity}, {amount} đang có nguy cơ",
+  ],
+  "fc.walk": [
+    "Walk me through them",
+    "Geh sie mit mir durch",
+    "Hướng dẫn tôi từng mục",
+  ],
+  "fc.sources": ["Sources", "Quellen", "Nguồn dữ liệu"],
+  "fc.checkedThrough": [
+    "Checked through {date}",
+    "Geprüft bis {date}",
+    "Đã kiểm tra đến {date}",
+  ],
+} as const;

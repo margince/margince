@@ -21,6 +21,7 @@ import {
   type Warning,
 } from "../types";
 import { ABSENT, day } from "../values";
+import { nounWord, say, sayCount } from "../words";
 import "../view.css";
 
 /** render draws the card, keeping the reader's place across a redraw. */
@@ -34,7 +35,7 @@ function draw(
 ): void {
   root.replaceChildren();
   if (call.refusal !== null) {
-    root.appendChild(refusalPanel("Nothing to show", call.refusal));
+    root.appendChild(refusalPanel(say("nothingToShow"), call.refusal));
     return;
   }
   const answer = asRecord(data);
@@ -45,7 +46,7 @@ function draw(
   } else if (Array.isArray(answer.items)) {
     root.appendChild(briefCard(answer));
   } else {
-    root.appendChild(refusalPanel("Nothing to show", null));
+    root.appendChild(refusalPanel(say("nothingToShow"), null));
   }
 }
 
@@ -74,12 +75,12 @@ function textOf(value: unknown): string {
 function meetingCard(answer: Record<string, unknown>): HTMLElement {
   const plan = asRecord(asRecord(answer.brief).plan);
   const prepared = asText(plan.readiness) === "prepared";
-  const card = panel("Before the meeting", {
+  const card = panel(say("ctx.before"), {
     level: "h1",
     ...("readiness" in plan
       ? {
           action: badge(
-            prepared ? "Prepared" : "Outline",
+            prepared ? say("ctx.prepared") : say("ctx.outline"),
             prepared ? "success" : "default",
           ),
         }
@@ -87,33 +88,28 @@ function meetingCard(answer: Record<string, unknown>): HTMLElement {
   });
   const body = panelBody();
   const objective = textOf(plan.objective);
-  body.appendChild(
-    el(
-      "p",
-      "intro",
-      objective === "" ? "What to know before you go in." : objective,
-    ),
-  );
+  if (objective !== "") body.appendChild(el("p", "intro", objective));
   const opening = textOf(plan.opening);
-  if (opening !== "") body.appendChild(part("Open with", [line(opening)]));
+  if (opening !== "")
+    body.appendChild(part(say("ctx.openWith"), [line(opening)]));
   const questions = asList(plan.questions)
     .map(asRecord)
     .filter((q) => asText(q.ask) !== "")
     .map((q) => line(asText(q.ask), asText(q.why)));
-  if (questions.length > 0) body.appendChild(part("Ask", questions));
+  if (questions.length > 0) body.appendChild(part(say("ctx.ask"), questions));
   const asks = asList(plan.likely_asks)
     .map(asRecord)
     .filter((a) => asText(a.question) !== "")
     .map((a) => line(asText(a.question), asText(a.prepare)));
-  if (asks.length > 0) body.appendChild(part("They may ask", asks));
+  if (asks.length > 0) body.appendChild(part(say("ctx.mayAsk"), asks));
   const risk = asRecord(plan.top_risk);
   if (asText(risk.say) !== "") {
     const avoid = asText(risk.avoid);
     body.appendChild(
-      part("The risk", [
+      part(say("ctx.risk"), [
         line(
           textOf(risk.text) || asText(risk.say),
-          avoid === "" ? "" : `Avoid: ${avoid}`,
+          avoid === "" ? "" : say("ctx.avoid", { what: avoid }),
         ),
       ]),
     );
@@ -122,11 +118,12 @@ function meetingCard(answer: Record<string, unknown>): HTMLElement {
     .map((f) => asText(asRecord(f).summary))
     .filter((s) => s !== "")
     .map((s) => line(s));
-  if (focus.length > 0) body.appendChild(part("Still open", focus));
+  if (focus.length > 0) body.appendChild(part(say("ctx.stillOpen"), focus));
   const recent = sectionLines(asRecord(answer.briefing), "recent_touches");
-  if (recent.length > 0) body.appendChild(part("Lately", recent.slice(0, 3)));
+  if (recent.length > 0)
+    body.appendChild(part(say("ctx.lately"), recent.slice(0, 3)));
   body.appendChild(
-    rowAction("Draft my opening", () =>
+    rowAction(say("ctx.draft"), () =>
       askAssistant(
         "Draft what to say in the first two minutes of this meeting, in my own voice, from the brief you just read.",
       ),
@@ -161,19 +158,21 @@ function itemLines(section: Record<string, unknown>): HTMLElement[] {
 function sectionTitle(name: string): string {
   switch (name) {
     case "recent_touches":
-      return "Lately";
+      return say("ctx.lately");
     case "open_tasks":
-      return "Still to do";
+      return say("ctx.stillToDo");
     case "who_knows":
-      return "Who knows them";
+      return say("ctx.whoKnows");
     case "also_present":
-      return "Also there";
+      return say("ctx.alsoThere");
     case "unresolved_attendees":
-      return "Not yet in the CRM";
+      return say("ctx.notInCrm");
     default:
       return name.startsWith("related_")
-        ? `Related ${name.slice("related_".length).replaceAll("_", " ")}`
-        : "More";
+        ? say("ctx.related", {
+            what: name.slice("related_".length).replaceAll("_", " "),
+          })
+        : say("ctx.more");
   }
 }
 
@@ -196,18 +195,21 @@ function catchUpCard(answer: Record<string, unknown>): HTMLElement {
   const sections = asList(answer.sections).map(asRecord);
   const count = (name: string) =>
     asList(sections.find((s) => asText(s.name) === name)?.items).length;
-  const card = panel("The story so far", { level: "h1", action: badge(noun) });
+  const card = panel(say("ctx.history"), {
+    level: "h1",
+    action: badge(nounWord(noun)),
+  });
   const body = panelBody();
   const touches = count("recent_touches");
   const tasks = count("open_tasks");
   body.appendChild(
     hero({
       figure: String(touches),
-      caption: touches === 1 ? "recent touch" : "recent touches",
+      caption: sayCount("ctx.touch", touches),
       sentence:
         tasks === 0
-          ? `Nothing is still to do on this ${noun}.`
-          : `${tasks} ${tasks === 1 ? "thing is" : "things are"} still to do on this ${noun}.`,
+          ? say("ctx.nothingToDo", { noun })
+          : sayCount("ctx.thingsToDo", tasks, { noun }),
     }),
   );
   for (const section of sections) {
@@ -217,7 +219,7 @@ function catchUpCard(answer: Record<string, unknown>): HTMLElement {
     }
   }
   body.appendChild(
-    rowAction("What to do next", () =>
+    rowAction(say("ctx.nextSteps"), () =>
       askAssistant(
         `From what you just read about this ${noun}, what is the one thing for me to do next, and why?`,
       ),
@@ -232,36 +234,40 @@ function briefCard(answer: Record<string, unknown>): HTMLElement {
   const count = (state: string) =>
     items.filter((i) => asText(i.state) === state).length;
   const fresh = count("new");
-  const card = panel("This morning’s brief", {
+  const card = panel(say("ctx.briefTitle"), {
     level: "h1",
     action: badge(day(answer.local_day)),
   });
   const body = panelBody();
   if (items.length === 0) {
-    body.appendChild(el("p", "intro", "Nothing is on the brief today."));
+    body.appendChild(el("p", "intro", say("ctx.emptyBrief")));
     card.appendChild(body);
     return card;
   }
   const parts: Part[] = [
-    { label: "To look at", value: fresh, tone: "accent" },
-    { label: "Done", value: count("acted"), tone: "success" },
-    { label: "Snoozed", value: count("snoozed"), tone: "neutral" },
-    { label: "Dismissed", value: count("dismissed"), tone: "neutral" },
+    { label: say("ctx.toLook"), value: fresh, tone: "accent" },
+    { label: say("ctx.done"), value: count("acted"), tone: "success" },
+    { label: say("ctx.snoozed"), value: count("snoozed"), tone: "neutral" },
+    {
+      label: say("ctx.dismissed"),
+      value: count("dismissed"),
+      tone: "neutral",
+    },
   ];
   const candidates = asFiniteNumber(answer.candidate_count);
   body.appendChild(
     hero({
       figure: String(fresh),
-      caption: fresh === 1 ? "deal to look at" : "deals to look at",
+      caption: sayCount("ctx.dealToLook", fresh),
       sentence:
         candidates === null
-          ? "Ranked by what each deal is worth and how soon it needs you."
-          : `Picked from ${candidates} open ${candidates === 1 ? "deal" : "deals"}, ranked by what each is worth and how soon it needs you.`,
-      beside: ring(parts, String(items.length), "on the brief"),
+          ? say("ctx.ranked")
+          : sayCount("ctx.picked", candidates),
+      beside: ring(parts, String(items.length), say("ctx.onBrief")),
     }),
   );
   body.appendChild(
-    rowAction("Walk me through it", () =>
+    rowAction(say("ctx.walk"), () =>
       askAssistant(
         "Walk me through this morning’s brief, top deal first: what each one needs from me today, with its link.",
       ),

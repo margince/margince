@@ -7,14 +7,15 @@ import { viewRenderer } from "../parts";
 import {
   changesOf,
   changeTable,
+  nounPhrase,
   recordLine,
   recordName,
   recordNoun,
   refusalPanel,
   savedPanel,
-  withArticle,
 } from "../summary";
 import { asRecord, asText, type ToolCall, type Warning } from "../types";
+import { say } from "../words";
 import "../view.css";
 
 /** render draws the card, keeping the reader's place across a redraw. */
@@ -30,7 +31,7 @@ function draw(
   root.appendChild(
     call.refusal === null
       ? updatedPanel(asRecord(data))
-      : refusalPanel("Nothing was changed", call.refusal),
+      : refusalPanel(say("nothingChanged"), call.refusal),
   );
 }
 
@@ -40,11 +41,8 @@ function updatedPanel(updated: Record<string, unknown>): HTMLElement {
   const noun = recordNoun(asText(updated.record_type), fields);
   const name = recordName(fields);
   const rows = changeTable(changesOf(updated.changes), { before: true });
-  const said = rows ?? el("p", "intro", "The change is saved in Margince.");
-  if (name === "") return savedPanel(`Updated ${withArticle(noun)}`, said);
-  return savedPanel(
-    `Updated ${withArticle(noun)}`,
-    recordLine(name, asText(updated.id), noun),
-    said,
-  );
+  const said = rows ?? el("p", "intro", say("saved"));
+  const title = say("updated", { noun: nounPhrase(noun) });
+  if (name === "") return savedPanel(title, said);
+  return savedPanel(title, recordLine(name, asText(updated.id), noun), said);
 }

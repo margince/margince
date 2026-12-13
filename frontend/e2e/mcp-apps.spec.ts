@@ -334,9 +334,7 @@ test("the duplicate card asks its host for exactly the tools it declares and rea
   await card
     .getByRole("button", { name: "Merge into the existing record" })
     .click();
-  await expect(
-    card.getByText("Merged into the record already on file."),
-  ).toBeVisible();
+  await expect(card.getByText("Records merged")).toBeVisible();
 
   const calls = await page.evaluate(
     () => (window as unknown as { calls: { name: string }[] }).calls,

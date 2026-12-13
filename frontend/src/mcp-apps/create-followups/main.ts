@@ -25,12 +25,12 @@ import {
   changeTable,
   inWords,
   nameField,
+  nounPhrase,
   recordLine,
   recordName,
   recordNoun,
   refusalPanel,
   savedPanel,
-  withArticle,
 } from "../summary";
 import {
   asList,
@@ -40,6 +40,7 @@ import {
   type Warning,
 } from "../types";
 import { ABSENT } from "../values";
+import { say } from "../words";
 import { tagOfferPanel } from "./tag-offer";
 import "../view.css";
 
@@ -98,7 +99,7 @@ function candidatesOf(data: Record<string, unknown>): Candidate[] {
 function evidenceTable(candidate: Candidate): HTMLElement {
   const table = el("table", "evidence");
   const head = el("tr");
-  for (const label of ["", "New record", "Already on file"]) {
+  for (const label of ["", say("fu.newRecord"), say("fu.onFile")]) {
     head.appendChild(el("th", undefined, label));
   }
   table.appendChild(el("thead")).appendChild(head);
@@ -134,7 +135,7 @@ function draw(
 ): void {
   root.replaceChildren();
   if (call.refusal !== null) {
-    root.appendChild(refusalPanel("Nothing was created", call.refusal));
+    root.appendChild(refusalPanel(say("nothingCreated"), call.refusal));
     return;
   }
   const created = asRecord(data);
@@ -150,7 +151,7 @@ function draw(
   const name = recordName(asRecord(created.fields));
   const outcomes = outcomesOf(root);
 
-  const card = panel("Next steps for this record", { level: "h1" });
+  const card = panel(say("fu.nextSteps"), { level: "h1" });
   for (const candidate of candidates) {
     const body = panelBody();
     body.append(
@@ -158,8 +159,8 @@ function draw(
         "p",
         "intro",
         name === ""
-          ? "This record looks like one already on file."
-          : `${name} looks like a record already on file.`,
+          ? say("fu.possibleDuplicate")
+          : say("fu.possibleDuplicateNamed", { name }),
       ),
       evidenceTable(candidate),
       choices(candidate, candidates, recordType, createdID, outcomes, again),
@@ -177,7 +178,7 @@ function createdPanel(created: Record<string, unknown>): HTMLElement {
   const skip = nameField(fields);
   const lines = [
     skip === undefined
-      ? el("p", "intro", "Saved in Margince.")
+      ? el("p", "intro", say("savedInMargince"))
       : recordLine(recordName(fields), asText(created.id), noun),
   ];
   const rows = changeTable(changesOf(created.changes), {
@@ -185,7 +186,7 @@ function createdPanel(created: Record<string, unknown>): HTMLElement {
     before: false,
   });
   if (rows !== null) lines.push(rows);
-  return savedPanel(`Created ${withArticle(noun)}`, ...lines);
+  return savedPanel(say("created", { noun: nounPhrase(noun) }), ...lines);
 }
 
 function choices(
@@ -212,12 +213,12 @@ function choices(
     return settled(outcome.reason);
   }
   if (outcome?.kind === "merged") {
-    return settled("Merged into the record already on file.");
+    return settled(say("fu.merged"));
   }
   if (outcome?.kind === "dismissed") {
     return settled(
-      "Marked as not the same.",
-      button("Undo", "ghost", () =>
+      say("fu.keptBoth"),
+      button(say("undo"), "ghost", () =>
         run(
           settle,
           "resolve_duplicates",
@@ -234,7 +235,7 @@ function choices(
     if (mergeable) {
       row.appendChild(
         button(
-          "Merge into the existing record",
+          say("fu.merge"),
           "primary",
           () =>
             run(
@@ -253,7 +254,7 @@ function choices(
     }
     row.appendChild(
       button(
-        "Not the same",
+        say("fu.notSame"),
         "ghost",
         () =>
           run(
@@ -267,7 +268,7 @@ function choices(
     );
   } else {
     row.appendChild(
-      button("Ask the assistant to decide", "primary", () =>
+      button(say("askToDecide"), "primary", () =>
         askAssistant(
           mergeable
             ? `Merge the ${recordType} ${createdID} into ${candidate.otherID}, or tell me why you would not.`

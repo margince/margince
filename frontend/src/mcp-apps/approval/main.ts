@@ -10,6 +10,7 @@ import { decide, decisionCard, outcomesOf, proposalOf } from "../decision";
 import { viewRenderer } from "../parts";
 import { refusalPanel } from "../summary";
 import type { ToolCall, Warning } from "../types";
+import { say } from "../words";
 import "../view.css";
 
 declareActions(actions.approval);
@@ -26,7 +27,7 @@ function draw(
   root.replaceChildren();
   const proposal = proposalOf(data);
   if (proposal === null) {
-    root.appendChild(refusalPanel("No approval to show", call.refusal));
+    root.appendChild(refusalPanel(say("noApproval"), call.refusal));
     return;
   }
   const outcomes = outcomesOf(root);

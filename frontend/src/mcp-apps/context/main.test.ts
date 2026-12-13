@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectReadable } from "../readable.testkit";
+import { speak } from "../words.testkit";
 import { briefFixture, catchUpFixture, meetingFixture } from "./fixture";
 
 const asked: string[] = [];
@@ -26,6 +27,10 @@ const parts = (root: HTMLElement) =>
     title: p.querySelector(".t-eyebrow")?.textContent,
     lines: [...p.querySelectorAll(".context-line")].map((l) => l.textContent),
   }));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   asked.length = 0;
@@ -121,7 +126,39 @@ describe("the story card for this morning's brief", () => {
   it("says so when the brief is empty", () => {
     const root = mount({ ...(briefFixture.data as object), items: [] });
     expect(root.querySelector(".intro")?.textContent).toBe(
-      "Nothing is on the brief today.",
+      "Nothing in today’s brief",
     );
+  });
+});
+
+describe("the story card in the host's language", () => {
+  it("draws the empty brief in German and in Vietnamese", () => {
+    const empty = { ...(briefFixture.data as object), items: [] };
+    speak("de");
+    expect(mount(empty).querySelector(".intro")?.textContent).toBe(
+      "Heute steht nichts im Briefing",
+    );
+    speak("vi-VN");
+    expect(mount(empty).querySelector(".intro")?.textContent).toBe(
+      "Bản tin hôm nay không có mục nào",
+    );
+  });
+
+  it("titles the catch-up History and keeps its follow-up prompt in English", () => {
+    const root = mount(catchUpFixture.data);
+    expect(root.querySelector("h1")?.textContent).toBe("History");
+    root.querySelector<HTMLButtonElement>(".row-action")?.click();
+    expect(root.querySelector(".row-action")?.textContent).toBe("Next steps");
+    expect(asked[0]).toMatch(/^From what you just read about this /);
+  });
+
+  it("writes no introduction for a meeting that has no objective", () => {
+    const data = structuredClone(meetingFixture.data) as {
+      brief: { plan: { objective?: unknown } };
+    };
+    data.brief.plan.objective = undefined;
+    const root = mount(data);
+    expect(root.querySelector(".intro")).toBeNull();
+    expect(root.querySelector(".context-part")).not.toBeNull();
   });
 });
