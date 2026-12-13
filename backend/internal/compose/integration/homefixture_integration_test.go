@@ -5,10 +5,11 @@
 
 package integration_test
 
-// The 30-deal fixture of the Home standing: one seller, 29 deals of their own
-// and one of a teammate whose amount they may not see. Every deal has its own
-// shape. The runs vary the small deal's buyer. The buyer asks by mail, in a
-// call, in both, for next week, or shows readiness without a request.
+// The 30-deal fixture of the Home standing: one seller with 29 deals of their
+// own. The 30th is a teammate's deal on the seller's account, and the seller
+// may not see its amount. Every deal has its own shape. The runs vary the small
+// deal's buyer. The buyer asks by mail, in a call, in both, for next week, or
+// shows readiness without a request.
 //
 // Names are invented and every address is on the reserved .test domain.
 
@@ -219,6 +220,10 @@ func buildHomeFixture(t *testing.T, lang string, mode smallMode) *homeFixture {
 			amount = 1_000_000 + int64(i)*100_000
 		}
 		e.WsExec(t, `UPDATE deal SET amount_minor = $2, currency = 'EUR' WHERE id = $1`, id, amount)
+		if shape == shapeMasked {
+			// A teammate's deal on the seller's account: Home lists it for the account owner.
+			e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, id, w.company)
+		}
 		h.deal[shape] = id
 		h.order = append(h.order, shape)
 		if buyer, ok := homeBuyers[shape]; ok {

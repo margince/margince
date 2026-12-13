@@ -8,6 +8,7 @@ package integration
 import (
 	"context"
 	"fmt"
+	"maps"
 	"math"
 	"runtime"
 	"slices"
@@ -132,6 +133,7 @@ func seedCostCorpus(t *testing.T, e *apptest.AppEnv, scale float64) ([]costSelle
 		sellers = append(sellers, seedCostSeller(t, e, sellerSeats[i], stages, colleague, size.deals, size.leads))
 	}
 	settleHomeCorpus(t, e)
+	storeCostStandings(t, e)
 	return sellers, heaviestOwner(t, e, seats)
 }
 
@@ -296,6 +298,7 @@ func measureSeller(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) 
 		OmittingRelationships().ShapedForHome()
 	lanes, right, whole := measureHomeLanes(ctx, t, m, home)
 	results["seller lanes"], results["right column"], results["whole read today"] = lanes, right, whole
+	maps.Copy(results, measureHomeDeals(ctx, t, m))
 	return results
 }
 
@@ -455,6 +458,18 @@ func logSellerTable(t *testing.T, s costSeller, results map[string]costResult) {
 		sum50, sum95 = sum50+r.P50, sum95+r.P95
 	}
 	fmt.Fprintf(&b, "  %-14s %9.1f %9.1f %9.0f\n", "sum of parts", ms(sum50), ms(sum95), ms(homeReadCostTotal))
+	for _, name := range homeDealsParts {
+		r := results[name]
+		budget := "-"
+		if b, ok := homeDealsBudgets[name]; ok {
+			budget = fmt.Sprintf("%.0f", ms(b))
+		}
+		trips := "-"
+		if name == "home deals read" {
+			trips = fmt.Sprint(r.Trips)
+		}
+		fmt.Fprintf(&b, "  %-14s %9.1f %9.1f %9s %6d %6d %6s %6s %s\n", name, ms(r.P50), ms(r.P95), budget, r.Statements, r.Exchanges, trips, "-", "(GET /home/deals)")
+	}
 	for _, name := range []string{"current moves", "owner query", "whole read today"} {
 		r := results[name]
 		fmt.Fprintf(&b, "  %-14s %9.1f %9.1f %9s %6d %6d %6d %6s %s\n", name, ms(r.P50), ms(r.P95), "-", r.Statements, r.Exchanges, r.Trips, coldCount(r), insideNote(name))
