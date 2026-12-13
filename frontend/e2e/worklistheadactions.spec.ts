@@ -53,7 +53,7 @@ for (const { name, size } of VIEWPORTS) {
     await page.route("**/v1/worklist*", (route) =>
       route.fulfill({ json: { ...worklist, queue: [DECISION_ROW] } }),
     );
-    await page.goto("/#/home?queue=1&queue_view=decisions", {
+    await page.goto("/#/home?queue=1&queue_scope=mine&queue_view=decisions", {
       waitUntil: "networkidle",
     });
     const drawer = page.getByRole("dialog");

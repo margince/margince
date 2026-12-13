@@ -50,6 +50,22 @@
   background-size: 100% 100%;
 }
 
+/* A thumb presses the sentence's counts through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .home-count-jump {
+    position: relative;
+  }
+
+  .home-count-jump::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
+
 .home-tools {
   display: flex;
   gap: var(--space-2);
@@ -63,7 +79,8 @@
   align-items: start;
 }
 
-.home-main,
+/* div only: the drawer's main verb is a .btn that also carries .home-main. */
+div.home-main,
 .home-rail {
   display: grid;
   gap: var(--space-6);

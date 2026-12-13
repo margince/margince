@@ -48,6 +48,8 @@ export function worklistHistoryHref() {
     routeHash({ screen: "home" }),
     new Map([
       ["queue", "1"],
+      // The history panel is on the Worklist screen, not on Home's own day.
+      ["queue_scope", "mine"],
       [WORKLIST_SECTION_PARAM, CHANGE_HISTORY_SECTION],
     ]),
   );
