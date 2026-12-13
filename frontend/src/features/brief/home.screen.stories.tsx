@@ -93,6 +93,7 @@ export const NextMeetingRow: Story = {
   render: () => (
     <MeetingRow
       item={meeting}
+      started={false}
       onOpenMeeting={() => {}}
       onPrepare={() => {}}
       countdownFrom={Date.parse("2026-09-03T08:00:00Z")}
