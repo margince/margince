@@ -212,6 +212,31 @@ func TestSendFilesReportsTheFirstMessageIdOfAnAlbum(t *testing.T) {
 	}
 }
 
+// A reply into a business chat goes out as the business account, so both the
+// single document and the album name the business connection.
+func TestSendFilesSendsAsTheBusinessAccountItAnswersFor(t *testing.T) {
+	for name, files := range map[string][]connector.OutboundFile{
+		"document": {staged("offer.pdf", "application/pdf", "one")},
+		"album":    {staged("offer.pdf", "application/pdf", "one"), staged("terms.pdf", "application/pdf", "two")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			answer := `{"ok":true,"result":[{"message_id":9911},{"message_id":9912}]}`
+			if len(files) == 1 {
+				answer = `{"ok":true,"result":{"message_id":9911}}`
+			}
+			api, rec := serve(t, http.StatusOK, answer)
+			msg := carrying(files...)
+			msg.BusinessConnectionID = "biz-conn-1"
+			if _, err := api.SendFiles(context.Background(), "1:secret", msg); err != nil {
+				t.Fatalf("SendFiles: %v", err)
+			}
+			if fields, _ := formOf(t, rec); fields["business_connection_id"] != "biz-conn-1" {
+				t.Errorf("business_connection_id = %q, want the connection the reply answers for", fields["business_connection_id"])
+			}
+		})
+	}
+}
+
 // An absent caption and a stated empty one differ on the wire: Telegram renders
 // an empty caption as a blank line under the file. The same holds for the anchor,
 // which it reads as a real reference and refuses at zero.
