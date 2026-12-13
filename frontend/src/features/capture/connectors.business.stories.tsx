@@ -67,7 +67,7 @@ export const Accounts: Story = {
     );
   },
 };
-// Meta refused one number's token at Check setup: Needs reconnect, with Replace
+// Meta refused one number's token at Check setup: Needs attention, with Replace
 // credentials as the row's action. The other holds failed work, so its menu
 // offers Retry failed events.
 export const TokenRefusedAndFailedWork: Story = {

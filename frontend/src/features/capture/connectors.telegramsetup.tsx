@@ -2,22 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button, Modal } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import {
   Checklist,
   ChecklistStep,
   type ChecklistStepState,
 } from "../../design-system/checklist";
 import { ErrorLine } from "../../design-system/errorline";
-import { Heading } from "../../design-system/heading";
 import { formatNumber } from "../../format/format";
 import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { CHANNEL_CONNECTIONS_KEY } from "./channelconfiguration";
+import { SetupCheckDialog } from "./connectors.setupcheck";
 
 type TelegramBotSetup = components["schemas"]["TelegramBotSetup"];
 
@@ -118,6 +117,10 @@ export function telegramSetupSteps(
   );
 }
 
+function telegramSetupKey(id: string): readonly unknown[] {
+  return ["telegram-setup", id];
+}
+
 async function checkTelegramSetup(id: string): Promise<TelegramBotSetup> {
   return unwrap(
     await api.GET("/channel-connections/{id}/setup", {
@@ -130,7 +133,7 @@ async function checkTelegramSetup(id: string): Promise<TelegramBotSetup> {
  *  mount runs it and `refetch` repeats it. */
 export function useTelegramSetupCheck(connectionId: string) {
   return useQuery({
-    queryKey: ["telegram-setup", connectionId],
+    queryKey: telegramSetupKey(connectionId),
     queryFn: () => checkTelegramSetup(connectionId),
     gcTime: 0,
     retry: false,
@@ -150,53 +153,63 @@ export function useCheckAgain(
   };
 }
 
-/** What the check found, one step per answer, and the press that asks again. */
-export function TelegramSetupChecklist({
-  check,
-  username,
-  stopReason,
-  silentNote,
-}: Readonly<{
-  check: ReturnType<typeof useTelegramSetupCheck>;
+type SetupReading = Readonly<{
   username: string;
   /** The row's reason the poller parked the bot, from `botStopReason`. */
   stopReason?: MessageKey;
   /** Why a connected bot that stopped polling is silent, already written. */
   silentNote?: string;
-}>) {
+}>;
+
+/** What Telegram answered, one step per answer. */
+function TelegramSetupSteps({
+  setup,
+  username,
+  stopReason,
+  silentNote,
+}: SetupReading & Readonly<{ setup: TelegramBotSetup }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
+  const botName = setup.botUsername ?? username;
+  return (
+    <Checklist label={t("connectors.telegramSetup.label")}>
+      {telegramSetupSteps(setup, stopReason, silentNote).map((step) => (
+        <ChecklistStep
+          key={step.id}
+          state={step.state}
+          title={
+            step.counted
+              ? plural(step.counted.base, step.counted.count, {
+                  count: formatNumber(step.counted.count, locale),
+                })
+              : t(step.title, { username: botName })
+          }
+          caption={step.note ?? (step.help && t(step.help))}
+        />
+      ))}
+    </Checklist>
+  );
+}
+
+/** What the check found, one step per answer, and the press that asks again. */
+export function TelegramSetupChecklist({
+  check,
+  ...reading
+}: SetupReading &
+  Readonly<{ check: ReturnType<typeof useTelegramSetupCheck> }>) {
+  const t = useT();
   const checkAgain = useCheckAgain(check);
-  const steps = check.data
-    ? telegramSetupSteps(check.data, stopReason, silentNote)
-    : [];
-  const botName = check.data?.botUsername ?? username;
   return (
     <>
       {check.isFetching && <p>{t("connectors.telegramSetup.checking")}</p>}
-      {steps.length > 0 && !check.isError && (
-        <Checklist label={t("connectors.telegramSetup.label")}>
-          {steps.map((step) => (
-            <ChecklistStep
-              key={step.id}
-              state={step.state}
-              title={
-                step.counted
-                  ? plural(step.counted.base, step.counted.count, {
-                      count: formatNumber(step.counted.count, locale),
-                    })
-                  : t(step.title, { username: botName })
-              }
-              caption={step.note ?? (step.help && t(step.help))}
-            />
-          ))}
-        </Checklist>
+      {check.data && !check.isError && (
+        <TelegramSetupSteps setup={check.data} {...reading} />
       )}
       <ErrorLine error={!check.isFetching && check.isError && check.error} />
       <div>
         <Button pending={check.isFetching} onClick={checkAgain}>
-          {t("connectors.telegramSetup.checkAgain")}
+          {t("connectors.check.again")}
         </Button>
       </div>
     </>
@@ -207,39 +220,27 @@ export function TelegramSetupChecklist({
  *  the dialog runs it and Check again repeats it. */
 export function TelegramSetupDialog({
   connectionId,
-  username,
-  stopReason,
-  silentNote,
   onClose,
-}: Readonly<{
-  connectionId: string;
-  username: string;
-  stopReason?: MessageKey;
-  silentNote?: string;
-  onClose: () => void;
-}>) {
+  ...reading
+}: SetupReading &
+  Readonly<{
+    connectionId: string;
+    onClose: () => void;
+  }>) {
   const t = useT();
-  const titleId = useId();
-  const check = useTelegramSetupCheck(connectionId);
+  const qc = useQueryClient();
   return (
-    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
-      <Heading size="large" className="t-h2 modal-title" id={titleId}>
-        {t("connectors.telegramSetup.title", { username })}
-      </Heading>
-      <div className="form-stack">
-        <p>{t("connectors.telegramSetup.changesNothing")}</p>
-        <TelegramSetupChecklist
-          check={check}
-          username={username}
-          stopReason={stopReason}
-          silentNote={silentNote}
-        />
-      </div>
-      <div className="actions">
-        <Button variant="primary" onClick={onClose}>
-          {t("common.close")}
-        </Button>
-      </div>
-    </Modal>
+    <SetupCheckDialog
+      name={`@${reading.username}`}
+      checking={t("connectors.telegramSetup.checking")}
+      queryKey={telegramSetupKey(connectionId)}
+      run={() => checkTelegramSetup(connectionId)}
+      intro={t("connectors.telegramSetup.changesNothing")}
+      facts={(setup) => <TelegramSetupSteps setup={setup} {...reading} />}
+      onAgain={() => {
+        void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
+      }}
+      onClose={onClose}
+    />
   );
 }

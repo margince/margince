@@ -2,20 +2,20 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type LucideIcon, MessagesSquare, Send } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { usePanelFocusAfterWrite } from "../../design-system/panel";
+import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderListNote, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
-import { statusLabel, statusTone } from "../../lib/connector-status";
+import { statusTone } from "../../lib/connector-status";
 import {
   problemCode,
   problemMessageOf,
@@ -30,7 +30,11 @@ import {
   channelConnectionsNotConfigured,
 } from "./channelconfiguration";
 import { BotEntity } from "./connectors.botentity";
-import { botRetryable, botStopReason } from "./connectors.botstatus";
+import {
+  botRetryable,
+  botStopReason,
+  messagingStatusLabel,
+} from "./connectors.botstatus";
 import { notPolledReason, pollStopped } from "./connectors.businesshealth";
 import {
   ChannelSetUpRow,
@@ -48,11 +52,6 @@ import { BotConnectForm } from "./telegram-connect-form";
 // Integrations beside the other company wiring, not among a member's mailboxes.
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
-
-const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {
-  telegram: Send,
-  dispact: MessagesSquare,
-};
 
 type ChannelConnectionsResult = {
   // GET /channel-connections answers 503 when this deployment serves no
@@ -158,13 +157,18 @@ function BotConnectionRow({
     date,
   );
   const tone = silent ? "warning" : statusTone(connection.status);
-  const Mark = BOT_MARK[provider];
   const account = `@${connection.channelLabel}`;
   const tokenFirst = onEdit && connection.status === "reauth_required";
   const writing = useConnectionWriting(connection.id);
   const menued = onCheck || (onEdit && !tokenFirst) || onRetry || onDisconnect;
+  // A refused token is the row's fix, so it is the panel's primary.
   const replaceToken = onEdit && (
-    <Button action="credentials" aria-haspopup="dialog" onClick={onEdit}>
+    <Button
+      action="credentials"
+      aria-haspopup="dialog"
+      variant="primary"
+      onClick={onEdit}
+    >
       {t("connectors.telegramEditToken")}
     </Button>
   );
@@ -173,7 +177,7 @@ function BotConnectionRow({
     // the list's, drawn between any two children.
     <div data-testid={`${provider}-connection`}>
       <ProviderRow
-        mark={<Mark />}
+        mark={<ProviderMark providerKey={provider} />}
         name={t(BOT_COPY[provider].title)}
         account={account}
         facts={facts}
@@ -181,8 +185,8 @@ function BotConnectionRow({
         status={{
           tone: tone ?? "default",
           label: silent
-            ? t("connectors.telegramNotPolling")
-            : t(statusLabel(connection.status)),
+            ? t("connectors.business.attention")
+            : t(messagingStatusLabel(connection.status)),
         }}
         action={tokenFirst ? replaceToken : undefined}
         menu={
@@ -335,16 +339,18 @@ export function WorkspaceBotRows({
     if (connection) setEditingConnection(connection);
     else setConnectOpen(true);
   };
-  const Mark = BOT_MARK[provider];
   const name = t(BOT_COPY[provider].title);
   return (
     <>
       {setUpFacts && query.data?.notConfigured && (
-        <ChannelUnavailableRow mark={<Mark />} name={name} />
+        <ChannelUnavailableRow
+          mark={<ProviderMark providerKey={provider} />}
+          name={name}
+        />
       )}
       {setUpFacts && live && connections.length === 0 && (
         <ChannelSetUpRow
-          mark={<Mark />}
+          mark={<ProviderMark providerKey={provider} />}
           name={name}
           facts={t(setUpFacts)}
           onSetUp={canCreate ? (onSetUp ?? (() => openForm(null))) : undefined}
@@ -402,7 +408,9 @@ export function WorkspaceBotRows({
         onClose={() => setDisconnecting(null)}
         // A removed bot takes its row and menu with it once the list reloads.
         returnFocusTo={focus.target}
-        title={t("connectors.telegramDisconnectTitle")}
+        title={t("connectors.business.disconnectTitle", {
+          name: `@${disconnecting?.channelLabel ?? ""}`,
+        })}
         confirmLabel={t("connectors.disconnect")}
         confirmVariant="danger"
         pending={disconnect.isPending}

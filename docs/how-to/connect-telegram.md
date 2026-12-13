@@ -94,8 +94,8 @@ entry itself when another write takes the unique index first.
 | Badge | Status | Meaning |
 |---|---|---|
 | **Capturing** | `connected` | Live. Polled on every turn of the dispatcher. |
-| **Needs reconnect** | `reauth_required` | Telegram refused the sealed token. No retry can repair it. |
-| **Sync error** | `error` | Another reader holds the updates of this bot. Find it and stop it: a second installation, a staging stack, or some other integration. |
+| **Needs attention** | `reauth_required` | Telegram refused the sealed token. No retry can repair it. |
+| **Needs attention** | `error` | Another reader holds the updates of this bot. Find it and stop it: a second installation, a staging stack, or some other integration. |
 | **Disconnected** | `disconnected` | Archived, and not in the list. |
 
 Margince does not poll either stopped status again. The scan for due rows picks only `connected` rows,

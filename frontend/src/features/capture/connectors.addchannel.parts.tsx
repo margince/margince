@@ -8,14 +8,16 @@ import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ErrorLine } from "../../design-system/errorline";
 import { formatDateTime } from "../../format/format";
+import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useViewerZone } from "../../lib/viewerzone";
-import type {
-  Arrival,
-  ConnectedVia,
-  ReplyEcho,
-  StepId,
+import {
+  type Arrival,
+  type ConnectedVia,
+  ECHO_WAIT_MS,
+  type ReplyEcho,
+  type StepId,
 } from "./connectors.addchannel.model";
 
 /** How a step moves the flow: one back, one on, and the way out at the end. */
@@ -113,6 +115,8 @@ export function useBaseline<T>(ready: boolean, read: () => T): T | undefined {
   return baseline?.value;
 }
 
+const LATE_TICK_MS = 10_000;
+
 /**
  * The last step: what to send, then whether it arrived and was filed. The
  * list is a polite live region, so a screen reader hears the answer arrive.
@@ -120,12 +124,15 @@ export function useBaseline<T>(ready: boolean, read: () => T): T | undefined {
 export function ArrivalSteps({
   arrival,
   send,
+  late,
   failure,
   filedNote,
   before,
   after,
 }: Readonly<{
   arrival: Arrival;
+  /** What to check once the step has listened `ECHO_WAIT_MS` with nothing new. */
+  late: string;
   /** A step already done on the way here, listed first. */
   before?: ReactNode;
   /** A step that follows the arrival, listed last. */
@@ -141,6 +148,11 @@ export function ArrivalSteps({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const at = "at" in arrival ? formatDateTime(arrival.at, locale, zone) : "";
+  // Counted on the browser's clock from when the step began to listen.
+  const now = useNow(LATE_TICK_MS);
+  const since = useBaseline(arrival.state === "listening", () => now);
+  const waited = since === undefined ? 0 : now - since;
+  const listeningCaption = waited >= ECHO_WAIT_MS ? `${send} ${late}` : send;
   return (
     <div aria-live="polite">
       <Checklist label={t("addChannel.step.firstMessage")}>
@@ -159,7 +171,7 @@ export function ArrivalSteps({
             state="waiting"
             waitingLabel={t("addChannel.listening")}
             title={t("addChannel.testTitle")}
-            caption={send}
+            caption={listeningCaption}
           />
         )}
         {arrival.state === "received" && (

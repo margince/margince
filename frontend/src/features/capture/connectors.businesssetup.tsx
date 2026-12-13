@@ -136,6 +136,7 @@ export const PROVIDER_LINKS = {
   zaloApiExplorer: "https://developers.zalo.me/tools/explorer",
   zaloOaChat: "https://oa.zalo.me/chat",
   whatsappWeb: "https://web.whatsapp.com/",
+  telegramBotFather: "https://t.me/BotFather",
   metaDashboard: VENDOR_CONSOLE.meta,
   metaGetStarted:
     "https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started",
@@ -192,7 +193,7 @@ export function ZaloWebhookSteps({
 }: Readonly<{ webhookUrl?: string; loaded?: boolean; last: ReactNode }>) {
   const t = useT();
   return (
-    <Checklist>
+    <Checklist label={t("connectors.business.zaloStepsLabel")}>
       <ChecklistStep
         state="open"
         title={t("connectors.business.zaloPaste")}
@@ -235,7 +236,7 @@ export function WhatsAppWebhookSteps({
   Readonly<{ last?: ReactNode; fields?: boolean }>) {
   const t = useT();
   return (
-    <Checklist>
+    <Checklist label={t("connectors.business.metaStepsLabel")}>
       <ChecklistStep
         state="open"
         title={t("connectors.business.metaOpen")}
@@ -282,6 +283,11 @@ export function WhatsAppWebhookSteps({
         </div>
       </ChecklistStep>
       {fields && <WhatsAppFieldsStep />}
+      <ChecklistStep
+        state="open"
+        title={t("connectors.business.metaPublish")}
+        caption={t("connectors.business.metaPublishHelp")}
+      />
       {last}
     </Checklist>
   );
@@ -326,35 +332,38 @@ export function BusinessSetupInstructions({
     );
   }
   return (
-    <WhatsAppWebhookSteps
-      webhookUrl={webhookUrl}
-      verifyToken={verifyToken}
-      revealToken={revealToken}
-      last={
-        <>
-          <ChecklistStep
-            state="open"
-            title={t("connectors.business.metaConfirmAccount")}
-            caption={t("connectors.business.metaAccountHelp")}
-          >
-            <Disclosure summary={t("connectors.business.metaAdmin")}>
-              <p className="t-caption">
-                {t("connectors.business.metaAccountCheck")}
-              </p>
-              <OffsiteLink href={PROVIDER_LINKS.metaSubscribedApps}>
-                {t("connectors.business.metaAccountDocs")}
-                <NewTabMark size={14} />
-              </OffsiteLink>
-            </Disclosure>
-          </ChecklistStep>
-          <ChecklistStep
-            state="open"
-            title={t("connectors.business.metaTest")}
-            caption={t("connectors.business.metaTestHelp")}
-          />
-        </>
-      }
-    />
+    <div className="form-stack">
+      <WhatsAppWebhookSteps
+        webhookUrl={webhookUrl}
+        verifyToken={verifyToken}
+        revealToken={revealToken}
+        last={
+          <>
+            <ChecklistStep
+              state="open"
+              title={t("connectors.business.metaConfirmAccount")}
+              caption={t("connectors.business.metaAccountHelp")}
+            >
+              <Disclosure summary={t("connectors.business.metaAdmin")}>
+                <p className="t-caption">
+                  {t("connectors.business.metaAccountCheck")}
+                </p>
+                <OffsiteLink href={PROVIDER_LINKS.metaSubscribedApps}>
+                  {t("connectors.business.metaAccountDocs")}
+                  <NewTabMark size={14} />
+                </OffsiteLink>
+              </Disclosure>
+            </ChecklistStep>
+            <ChecklistStep
+              state="open"
+              title={t("connectors.business.metaTest")}
+              caption={t("connectors.business.metaTestHelp")}
+            />
+          </>
+        }
+      />
+      <p className="t-caption">{t("connectors.business.historyLimit")}</p>
+    </div>
   );
 }
 

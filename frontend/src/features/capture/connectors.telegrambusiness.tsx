@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -15,6 +14,7 @@ import {
   PanelGroupHead,
   usePanelFocusAfterWrite,
 } from "../../design-system/panel";
+import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
@@ -49,9 +49,10 @@ import {
 } from "./connectors.channelrows";
 import {
   ConversationHandlingDialog,
+  handlingGap,
   type PlanAccount,
   planOpener,
-  useHandlingFact,
+  useHandlingLine,
   withHandling,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
@@ -146,6 +147,7 @@ function BusinessRow({
   onDisconnect,
   onRetry,
   retryOutcome,
+  approvePrimary,
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
@@ -168,6 +170,8 @@ function BusinessRow({
   onDisconnect?: () => void;
   onRetry?: () => void;
   retryOutcome: ReactNode;
+  /** The panel's first account waiting for approval draws Approve as the primary. */
+  approvePrimary: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -193,7 +197,7 @@ function BusinessRow({
   const readBy = readers(connection, teamName, t);
   const changeReaders = connected && connection.readerTeamId && onVisibility;
   const plan = connected && onPlan;
-  const handling = useHandlingFact(connection.id, Boolean(plan));
+  const handling = useHandlingLine(connection.id, Boolean(plan));
   const toggle = connected ? capture : undefined;
   const capturing = connection.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: connection.ownerLabel });
@@ -204,7 +208,11 @@ function BusinessRow({
   let action: ReactNode;
   if (approve) {
     action = (
-      <Button aria-haspopup="dialog" onClick={onApprove}>
+      <Button
+        aria-haspopup="dialog"
+        variant={approvePrimary ? "primary" : undefined}
+        onClick={onApprove}
+      >
         {t("connectors.tgbiz.approve")}
       </Button>
     );
@@ -222,13 +230,14 @@ function BusinessRow({
   return (
     <div data-testid="telegram-business-connection" ref={captureRow}>
       <ProviderRow
-        mark={<Briefcase />}
+        mark={<ProviderMark providerKey="telegram" />}
         name={connection.ownerLabel}
         status={{ tone: status.tone, label: t(status.label) }}
-        facts={withHandling(readBy, handling)}
-        reason={progressReason(
-          businessAccountProgressLines(connection, t, date, health),
-        )}
+        facts={withHandling(readBy, handling.fact)}
+        reason={progressReason([
+          ...businessAccountProgressLines(connection, t, date, health),
+          ...handlingGap(connection.status, handling),
+        ])}
         action={action}
         menu={
           <MessagingRowMenu
@@ -310,6 +319,9 @@ export function TelegramBusinessRows({
     },
   });
   const connections = query.data ?? [];
+  const firstPending = connections.find(
+    (connection) => connection.status === "pending_approval",
+  );
   const closeDisconnect = () => {
     setDisconnecting(null);
     disconnect.reset();
@@ -331,7 +343,7 @@ export function TelegramBusinessRows({
           <ProviderList headingLevel="h5">
             {query.data?.length === 0 && (
               <ChannelSetUpRow
-                mark={<Briefcase />}
+                mark={<ProviderMark providerKey="telegram" />}
                 name={t("connectors.tgbiz.title")}
                 facts={t("connectors.channel.businessFact")}
                 onSetUp={onSetUp}
@@ -341,6 +353,7 @@ export function TelegramBusinessRows({
               <BusinessRow
                 key={connection.id}
                 connection={connection}
+                approvePrimary={connection === firstPending}
                 now={now}
                 stopped={botStopped(bot.status) || pollStopped(bot)}
                 stopCause={linkedStopReason(bot.status)}

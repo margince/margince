@@ -3,6 +3,7 @@
 
 import type { components } from "../../api/schema";
 import type { MessageKey } from "../../i18n/en";
+import { statusLabel } from "../../lib/connector-status";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 
@@ -52,4 +53,14 @@ export function botStopReason(
   status: ChannelConnection["status"],
 ): MessageKey | undefined {
   return TELEGRAM_STOP_REASON[status];
+}
+
+/** The badge of a messaging row. A broken account reads "Needs attention" and
+ *  its reason line names the cause, as the catalog's ProviderRow asks. */
+export function messagingStatusLabel(
+  status: ChannelConnection["status"],
+): MessageKey {
+  return status === "reauth_required" || status === "error"
+    ? "connectors.business.attention"
+    : statusLabel(status);
 }

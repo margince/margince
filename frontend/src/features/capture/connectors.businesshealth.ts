@@ -192,10 +192,6 @@ export function businessAccountState(
     return { tone: "warning", label: "connectors.tgbiz.statusPending" };
   if (account.status === "disconnected")
     return { tone: "default", label: "connectors.business.disconnected" };
-  // The words of a Telegram bot whose token was refused, so one problem reads
-  // the same on every row.
-  if (account.status === "reauth_required")
-    return { tone: "warning", label: "connectors.statusReauth" };
   if (
     account.status !== "connected" ||
     account.lastErrorClass ||
