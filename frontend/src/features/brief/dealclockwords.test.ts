@@ -20,6 +20,9 @@ function row(
       time_zone: timeZone,
       has_phone: true,
       has_email: true,
+      call: { permitted: true, verdict: "allowed", consent_recorded: true },
+      email: { permitted: true, verdict: "allowed", consent_recorded: true },
+      missing: [],
     },
   });
 }
