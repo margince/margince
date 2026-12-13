@@ -445,13 +445,15 @@ describe("ExtensionAccessCard", () => {
       throw new Error("no unit block rendered for stale");
     }
     expect(
-      within(unit).getByText(
-        /Stale is installed on the API, but this app build/,
-      ),
+      within(unit).getByText(en["extAccess.noPage"].replace("{name}", "Stale")),
     ).toBeTruthy();
-    expect(screen.queryByText(/Quiet is installed on the API/)).toBeNull();
+    expect(
+      screen.queryByText(en["extAccess.noPage"].replace("{name}", "Quiet")),
+    ).toBeNull();
     // And the resolvable unit says nothing of the kind.
-    expect(screen.queryByText(/Notes is installed on the API/)).toBeNull();
+    expect(
+      screen.queryByText(en["extAccess.noPage"].replace("{name}", "Notes")),
+    ).toBeNull();
   });
 
   it("shows every route operation with its method, so a DELETE cannot hide behind a GET on the same path", async () => {
@@ -650,11 +652,7 @@ describe("ExtensionAccessCard", () => {
     render(<ExtensionAccessCard />);
 
     await waitFor(() =>
-      expect(
-        screen.getByText(
-          /requires permission to read installation extensions/i,
-        ),
-      ).toBeTruthy(),
+      expect(screen.getByText(en["extAccess.adminOnly"])).toBeTruthy(),
     );
     expect(screen.queryByText("Notes")).toBeNull();
   });
@@ -684,11 +682,7 @@ describe("ExtensionAccessCard", () => {
     render(<ExtensionAccessCard />);
 
     await waitFor(() =>
-      expect(
-        screen.getByText(
-          /requires permission to read installation extensions/i,
-        ),
-      ).toBeTruthy(),
+      expect(screen.getByText(en["extAccess.adminOnly"])).toBeTruthy(),
     );
     expect(screen.queryByRole("table")).toBeNull();
   });
@@ -739,9 +733,7 @@ describe("ExtensionAccessCard", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(
-          /requires permission to read installation extensions/i,
-        ),
+        screen.getByText(en["extAccess.adminOnly"]),
       ).toBeTruthy(),
     );
     expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();

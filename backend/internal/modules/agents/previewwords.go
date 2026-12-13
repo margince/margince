@@ -69,9 +69,9 @@ var effectSentences = map[string]cardWords{
 		vi: "Khi gửi, hệ thống thêm liên kết hủy đăng ký riêng nếu người nhận có bản ghi tùy chọn phù hợp. Liên kết riêng được tạo khi thực hiện, không phải khi xem xét.",
 	},
 	"apply_company_read": {
-		en: "Applies the displayed company fields and evidence. Human-owned evidence remains unchanged; existing column values are retained where shown.",
-		de: "Übernimmt die angezeigten Unternehmensfelder und Belege. Menschlich bestätigte Belege bleiben unverändert; vorhandene Feldwerte bleiben wie angezeigt erhalten.",
-		vi: "Áp dụng các trường và bằng chứng công ty được hiển thị. Giữ nguyên bằng chứng do người dùng xác nhận và các giá trị hiện có như đã hiển thị.",
+		en: "Applies the fields and evidence shown. Manually added evidence and values marked as kept stay unchanged.",
+		de: "Übernimmt die angezeigten Felder und Belege. Manuell hinterlegte Belege und als beibehalten markierte Werte bleiben unverändert.",
+		vi: "Áp dụng các trường và bằng chứng đang hiển thị. Bằng chứng nhập thủ công và giá trị được đánh dấu giữ nguyên sẽ không thay đổi.",
 	},
 	"archive_activity_preserve_content": {
 		en: "Archive this activity and remove it from active work. Its content remains stored; previously sent messages are not recalled.",
@@ -324,9 +324,9 @@ var effectSentences = map[string]cardWords{
 		vi: "Thay nhãn nguồn trên các bản ghi được hiển thị bằng nhãn giữ lại. Nếu đã có cả hai nhãn, chỉ xóa gán nhãn nguồn trùng lặp. Chuyển nhãn nguồn vào kho lưu trữ và cho phép dùng lại tên; tên không được giữ làm bí danh.",
 	},
 	"partner_margin_tier_unset": {
-		en: "Margin tier: not set. A human sets it on the company’s Partner tab.",
-		de: "Margenstufe: nicht gesetzt. Ein Mensch legt sie im Partner-Tab des Unternehmens fest.",
-		vi: "Mức hoa hồng đối tác: chưa đặt. Một thành viên đặt mức này ở tab Đối tác của công ty.",
+		en: "Margin tier not set. Set it on the company’s Partner tab.",
+		de: "Margenstufe nicht festgelegt. Im Unternehmen auf dem Tab „Partner“ festlegen.",
+		vi: "Chưa đặt mức biên lợi nhuận. Đặt ở thẻ Đối tác trong hồ sơ công ty.",
 	},
 	"preserve_existing_consent": {
 		en: "The existing consent decision stays unchanged; no new consent proof is recorded.",

@@ -110,6 +110,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "homeRepair.reason.adopted",
     // The one admin left is a human being who can be made another admin.
     "users.role.lastAdmin",
+    // The person who owns the rule is a colleague, not a contact record.
+    "auto.template.list_membership_notify.description",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -303,6 +305,9 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "webForms.field.consentWordingHint",
     "share.rosterErrorUsers",
     "projectFiling.refusal.hidden_project",
+    // These name the colleague who owns the rule, or the users a sign-in method serves.
+    "agentClients.methods.sub",
+    "auto.template.list_membership_notify.description",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -460,8 +465,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "approval.scheduled.rearm",
     "sendPermission.appliesToSome_one",
     "sendPermission.appliesToSome_other",
-    "approval.read.retained",
-    "approval.read.effect",
     "approval.preview.companyPrivateReadings",
     "approval.merge.draft_bcc",
     "approval.merge.draft_cc",
@@ -577,7 +580,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "trust.addedBy",
     "common.permissionDenied",
     "deepread.sub",
-    "extUnits.workspace.sub",
     "firstRun.microsoft.tenantHint",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",

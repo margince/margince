@@ -638,9 +638,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "approval.read.proposed": "Thông tin đọc từ trang web",
   "approval.read.source": "Trang nguồn",
   "approval.read.quote": "Trích dẫn nguồn",
-  "approval.read.retained": "Giữ giá trị do người dùng nhập",
+  "approval.read.retained": "Đã giữ thông tin nhập tay",
   "approval.read.effect":
-    "Áp dụng các trường và bằng chứng công ty được hiển thị. Giữ nguyên bằng chứng do người dùng xác nhận và các giá trị hiện có như đã hiển thị.",
+    "Áp dụng các trường và bằng chứng đang hiển thị. Bằng chứng nhập thủ công và giá trị được đánh dấu giữ nguyên sẽ không thay đổi.",
   "approval.merge.value.suppressed": "Đã ẩn",
   "approval.merge.value.corrected": "Đã sửa",
   "approval.merge.value.confirmed": "Đã xác nhận",
@@ -925,7 +925,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "approval.preview.mergeTags":
     "Thay nhãn nguồn trên các bản ghi được hiển thị bằng nhãn giữ lại. Nếu đã có cả hai nhãn, chỉ xóa gán nhãn nguồn trùng lặp. Chuyển nhãn nguồn vào kho lưu trữ và cho phép dùng lại tên; tên không được giữ làm bí danh.",
   "approval.preview.partnerTierUnset":
-    "Mức hoa hồng đối tác: chưa đặt. Một thành viên đặt mức này ở tab Đối tác của công ty.",
+    "Chưa đặt mức biên lợi nhuận. Đặt ở thẻ Đối tác trong hồ sơ công ty.",
   "approval.preview.mergeTagSource": "Nhãn sẽ xóa",
   "approval.preview.mergeTagTarget": "Nhãn giữ lại",
   "approval.preview.mergeTagMove": "Bản ghi sẽ nhận nhãn giữ lại",
@@ -962,7 +962,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "approval.preview.importScopeUnavailable":
     "Đề xuất nhập này không có đầy đủ thay đổi theo từng dòng. Mở Nhập dữ liệu để xem nguồn và lần chạy thử trước khi bắt đầu nhập.",
   "approval.preview.machineAddress":
-    "Không thể chạy phê duyệt: địa chỉ thuộc về một hệ thống gửi thư, không phải của một cá nhân.",
+    "Không thể duyệt yêu cầu từ địa chỉ gửi tự động.",
   "approval.preview.confirmationOnly":
     "Ghi nhận xác nhận này và hoàn tất lượt tự động hóa đang chờ. Không cho phép cập nhật bản ghi hoặc gửi tin nhắn.",
   "approval.preview.confirmationQuestion": "Câu hỏi cần xác nhận",
@@ -10660,8 +10660,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agent.ticker.writeNamed.taskNew": "Đang thêm công việc cho {name}",
 
   "agents.connected": "Kết nối của bạn",
-  "agents.connectedSub":
-    "Danh sách các công cụ AI đã kết nối và phạm vi quyền hạn bạn đã cấp.",
   "agents.noneConnected": "Chưa kết nối công cụ AI nào.",
   "agents.connectedOn": "Đã kết nối {date}",
   "agents.disconnect": "Ngắt kết nối",
@@ -10686,7 +10684,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bên vận hành bản cài đặt này bật tính năng này trong cấu hình. Trong lúc chờ, passport vẫn dùng được cho script.",
   "agentClients.methods.title": "Cách MCP client được phép kết nối",
   "agentClients.methods.sub":
-    "Khi tắt một cách, sẽ không có lượt đăng nhập mới nào qua cách đó. Các kết nối đang hoạt động vẫn tiếp tục được gia hạn.",
+    "Khi tắt phương thức này, người dùng không thể đăng nhập mới bằng cách đó. Các kết nối hiện có vẫn tự gia hạn.",
   "agentClients.methods.saveFailed": "Không thể lưu thay đổi",
   "agentClients.methods.published": "Chấp nhận danh tính công khai của công cụ",
   "agentClients.methods.publishedHint":
@@ -10697,8 +10695,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agentClients.methods.dynamicHint":
     "Cách cũ hơn. Bất kỳ công cụ nào cũng có thể tự thêm vào, nên danh sách ứng dụng dài dần theo thời gian.",
   "agentClients.methods.dynamicSpec": "Đặc tả: Đăng ký client động (DCR)",
-  "agentClients.methods.deploymentOff":
-    "Bên vận hành bản cài đặt này đã tắt cách này trong cấu hình.",
+  "agentClients.methods.deploymentOff": "Đã tắt trong cấu hình máy chủ.",
   "agentClients.methods.admin": "Ứng dụng do quản trị viên đăng ký",
   "agentClients.methods.adminHint":
     "Đăng ký trực tiếp trong mục MCP client. Công cụ phải gửi khóa bí mật của client.",
@@ -10707,7 +10704,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chỉ quản trị viên mới có thể thay đổi các mục này.",
   "agentClients.experiments.title": "Thử nghiệm",
   "agentClients.experiments.sub":
-    "Các tính năng thử nghiệm, có thể thay đổi hoặc bị bỏ. Tắt cho tất cả cho đến khi quản trị viên bật ở đây.",
+    "Các tính năng thử nghiệm mặc định tắt và có thể thay đổi hoặc bị gỡ bỏ.",
   "agentClients.experiments.clientCheck": "Kiểm tra hỗ trợ công cụ",
   "agentClients.experiments.clientCheckHint":
     "Cho công cụ AI của quản trị viên hiện một biểu mẫu nhỏ, để kiểm tra nó có trả lời được không.",
@@ -10733,8 +10730,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agentClients.experiments.safe":
     "Khi đang bật, quản trị viên thấy công cụ này trong mọi công cụ AI họ kết nối. Nó không đọc hay thay đổi dữ liệu. Hãy tắt khi bạn dùng xong.",
   "agentClients.title": "MCP client",
-  "agentClients.sub":
-    "Mỗi ứng dụng mà công cụ AI dùng để đăng nhập, và cách ứng dụng đó được tạo.",
   "agentClients.empty": "Chưa có MCP client nào.",
   "agentClients.readOnly": "Chỉ quản trị viên mới có thể thay đổi MCP client.",
   "agentClients.toggleFailed": "Không thể thay đổi ứng dụng",
@@ -13253,11 +13248,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "extUnits.openNamed": "Cài đặt cho {name}",
   "extUnits.openApp": "Mở {name}",
   "extUnits.user.title": "Tài khoản khác",
-  "extUnits.user.sub":
-    "Các tiện ích bản cài đặt này cung cấp, đăng nhập với tư cách của bạn. Mỗi tiện ích chỉ thuộc về bạn, và ngắt kết nối chỉ ảnh hưởng tới bạn.",
+  "extUnits.user.sub": "Ngắt kết nối chỉ ảnh hưởng đến tài khoản của bạn.",
   "extUnits.workspace.title": "Tiện ích bổ sung của bản cài đặt",
-  "extUnits.workspace.sub":
-    "Tiện ích bổ sung mà bản cài đặt này chạy bằng một thông tin xác thực dùng chung. Cài đặt ở đây áp dụng cho mọi người dùng.",
+  "extUnits.workspace.sub": "Cả công ty dùng chung tài khoản và cài đặt này.",
 
   "connectors.title": "Email và lịch",
   // Quyền thường trực cho công việc ban đêm — một câu hỏi, được hỏi khi kết
@@ -15663,8 +15656,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.group.meetings": "Cuộc họp",
   "auto.group.lists": "Danh sách",
   "auto.instances": "Tự động hóa đã cấu hình",
-  "auto.instances.empty":
-    "Chưa có tự động hóa nào. Bắt đầu từ thư viện khởi đầu.",
   "auto.use": "Dùng mẫu",
   "auto.useNamed": "Dùng mẫu: {name}",
   "auto.modeAuto": "Tự chạy",
@@ -15702,7 +15693,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chọn loại hồ sơ trước để liệt kê các trường ngày.",
   "auto.dateField.empty":
     "Loại hồ sơ này chưa có trường ngày. Thêm trường trong {place}.",
-  "auto.dateField.loadError": "Không thể tải trường ngày. Thử lại.",
+  "auto.listTriggerNote":
+    "Danh sách được kiểm tra 15 phút một lần. Mỗi lượt thêm hoặc bỏ hồ sơ được ghi nhận sẽ kích hoạt một hành động. Nếu một hồ sơ được thêm rồi bỏ giữa hai lần kiểm tra, quy tắc sẽ bỏ qua hồ sơ đó. Nếu một lần kiểm tra phát hiện hơn 100 hồ sơ vào hoặc rời danh sách, quy tắc sẽ tạm dừng và không xử lý hồ sơ nào trong số đó.",
+  "auto.dateField.loadError": "Không tải được các trường ngày tháng.",
   "auto.enabledFor": "{name} đang bật",
   "auto.colLastRun": "Lần chạy gần nhất",
   "auto.colRuns30": "Số lần chạy (30 ngày)",
@@ -15872,13 +15865,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thông báo cho thành viên chịu trách nhiệm deal khi ai khác hoặc một tự động hóa chuyển deal, kể cả khi đóng deal. Những lần tự chuyển của thành viên đó chỉ nằm trong lịch sử deal.",
   "auto.template.route_lead.name": "Tạo việc cho lead mới",
   "auto.template.route_lead.description":
-    "Tạo việc tiếp theo ngay khi thu thập một lead mới, để lead nào cũng có bước tiếp theo đầu tiên.",
+    "Tạo việc liên hệ lại cho mỗi lead mới.",
   "auto.template.check_in_cadence.name": "Giữ liên lạc với khách hàng đã chọn",
   "auto.template.check_in_cadence.description":
     "Tạo việc cho thành viên chịu trách nhiệm một hồ sơ trong danh sách khách hàng sau khoảng thời gian đã chọn không có liên lạc thực sự. Một lời nhắc tương tự đang mở sẽ ngăn tạo thêm việc.",
   "auto.template.post_meeting_recap.name": "Soạn email tiếp theo sau cuộc họp",
   "auto.template.post_meeting_recap.description":
-    "Soạn email tiếp theo khi cuộc họp với khách hàng đã diễn ra và có ghi chú dùng được. Bản nháp chờ một đồng nghiệp và quy tắc không bao giờ tự gửi.",
+    "Sau cuộc họp với khách hàng, soạn thư nháp từ ghi chú. Thư không tự gửi.",
   "auto.template.chat_conversation.name": "Phân công cuộc trò chuyện mới",
   "auto.template.chat_conversation.description":
     "Giao mỗi cuộc trò chuyện mới của tài khoản nhắn tin doanh nghiệp cho một thành viên nhóm đọc có thể nhận, kèm hạn xử lý. Cuộc trò chuyện không ai nhận được sẽ ở hàng chưa giao, không có hạn. Thiết lập từ dòng của tài khoản.",
@@ -15897,14 +15890,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.template.list_membership_task.name":
     "Tạo việc khi có hồ sơ vào danh sách",
   "auto.template.list_membership_task.description":
-    "Tạo việc cho thành viên đã chọn khi một hồ sơ vào hoặc rời danh sách. Quy tắc chạy theo lần kiểm tra danh sách mỗi 15 phút, một lần cho mỗi hồ sơ được thấy vào hoặc rời danh sách. Hồ sơ vào rồi rời giữa hai lần kiểm tra sẽ không được thấy. Khi một lần kiểm tra thay đổi hơn 100 hồ sơ, quy tắc không chạy cho hồ sơ nào và tự tạm dừng.",
+    "Giao việc khi có hồ sơ được thêm vào hoặc rời danh sách",
   "auto.template.list_membership_notify.name": "Báo khi danh sách này thay đổi",
   "auto.template.list_membership_notify.description":
-    "Gửi thông báo cho thành viên sở hữu quy tắc về mỗi hồ sơ vào hoặc rời danh sách. Quy tắc chạy theo lần kiểm tra danh sách mỗi 15 phút, một lần cho mỗi hồ sơ được thấy vào hoặc rời danh sách. Hồ sơ vào rồi rời giữa hai lần kiểm tra sẽ không được thấy. Khi một lần kiểm tra thay đổi hơn 100 hồ sơ, quy tắc không chạy cho hồ sơ nào và tự tạm dừng.",
+    "Báo cho người phụ trách quy tắc khi có hồ sơ được thêm vào hoặc rời danh sách",
   "auto.template.list_membership_shortlist.name":
     "Lưu hồ sơ phù hợp vào danh sách",
   "auto.template.list_membership_shortlist.description":
-    "Thêm mỗi hồ sơ vào hoặc rời danh sách vào một danh sách chọn tay cùng loại hồ sơ. Hồ sơ đã có trong đó được giữ nguyên. Quy tắc chạy theo lần kiểm tra danh sách mỗi 15 phút, một lần cho mỗi hồ sơ được thấy vào hoặc rời danh sách. Hồ sơ vào rồi rời giữa hai lần kiểm tra sẽ không được thấy. Khi một lần kiểm tra thay đổi hơn 100 hồ sơ, quy tắc không chạy cho hồ sơ nào và tự tạm dừng.",
+    "Thêm hồ sơ vừa vào hoặc rời danh sách vào danh sách chọn tay cùng loại. Bỏ qua hồ sơ đã có.",
   "auto.param.dueInDays": "Đến hạn sau (ngày)",
   "auto.param.capPerOwner": "Số lead đang mở tối đa mỗi thành viên",
   "auto.lists.direction": "Chạy khi",
@@ -17486,15 +17479,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "roles.restoredGrantsToast": "Đã khôi phục quyền mặc định cho {name}",
   "cf.recordKindHint": "Các loại này đến từ các tiện ích đã cài đặt.",
   "extAccess.title": "Tiện ích và quyền truy cập",
-  "extAccess.adminOnly":
-    "Trang này cần quyền đọc tiện ích mở rộng và vai trò của bản cài đặt. Vai trò hiện tại thiếu một hoặc cả hai quyền.",
-  "extAccess.readOnly":
-    "Vai trò của bạn xem được trang này. Cần tài khoản đầy đủ quyền để thay đổi phân quyền.",
+  "extAccess.adminOnly": "Cần quyền xem cả tiện ích mở rộng và vai trò.",
+  "extAccess.readOnly": "Cần giấy phép đầy đủ để sửa quyền.",
   "extAccess.empty": "Chưa cài đơn vị tiện ích nào.",
   "extAccess.version": "Phiên bản {version}",
   "extAccess.openUnit": "Đi tới {name}",
-  "extAccess.noPage":
-    "{name} đã được cài trên API, nhưng bản dựng ứng dụng này không có trang cho tiện ích đó. Có thể ứng dụng cũ hơn máy chủ.",
+  "extAccess.noPage": "Đã cài {name} nhưng phiên bản này chưa hỗ trợ.",
   "extAccess.brings.heading": "Đơn vị này bổ sung gì",
   "extAccess.brings.objects": "Đối tượng phân quyền",
   "extAccess.brings.routes": "Đường dẫn",
@@ -17967,8 +17957,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiusage.nextMonth": "Tháng sau",
   "aiusage.decisions.note":
     "Mỗi con số tính một yêu cầu, dù yêu cầu đó đến bao nhiêu mô hình. Đạt nghĩa là câu trả lời của mô hình quyết định được giữ nguyên; chuyển tiếp nghĩa là yêu cầu đã chuyển sang một mô hình ngôn ngữ.",
-  "aiusage.decisions.empty":
-    "Tháng này chưa có tác vụ nào hỏi mô hình quyết định.",
+  "aiusage.decisions.empty": "Tháng này chưa có yêu cầu quyết định nào",
   "aiusage.decisions.col.asked": "Lượt hỏi",
   "aiusage.decisions.col.passRate": "Tỷ lệ đạt",
   "aiusage.decisions.col.fallbackRate": "Tỷ lệ chuyển tiếp",
@@ -19245,8 +19234,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản dựng này không thể kiểm tra nhà cung cấp này.",
   "aiProviderKeys.reason.unreachable":
     "Nhà cung cấp không phản hồi. Kiểm tra máy chủ và mạng.",
-  "aiRouting.intro":
-    "Mỗi cấp gán một loại công việc cho một nhà cung cấp và một mô hình; thay đổi đã lưu có hiệu lực trong vòng một phút.",
+  "aiRouting.intro": "Thay đổi có hiệu lực trong vòng một phút.",
   "aiRouting.profileLine":
     "Hồ sơ bản cài đặt: {profile}. Hồ sơ này giới hạn nhà cung cấp mà một cấp được dùng, do bên vận hành thiết lập.",
   "aiRouting.profile.eu_hosted":
@@ -19284,8 +19272,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không có trong danh sách mô hình {provider} công bố. Vẫn có thể lưu nếu nhà cung cấp phục vụ ID này.",
   "aiRouting.median": "Trung vị {ms} ms",
   "aiTasks.title": "Tác vụ AI",
-  "aiTasks.intro":
-    "Tác vụ được nhóm theo cấp chạy chúng; chọn tên để xem tác vụ làm gì, hoặc mở dòng để thiết lập mức suy nghĩ và thời gian chờ.",
   "aiTasks.whatItDoes": "{task}: tác vụ này làm gì",
   "aiTasks.decisionFirst": "Mô hình quyết định trước",
   "aiTasks.mode.interactive": "Trong lúc chờ trả lời",
@@ -19414,8 +19400,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số email mới được rà soát phản hồi mỗi lượt (từ 1 đến 2.500), phần còn lại chờ lượt sau. Tăng mức này khi email chờ bạn trả lời hiển thị muộn. Mặc định: 500.",
   "captureReview.owedCap.refusal": "Nhập số thư là số nguyên từ 1 đến 2500.",
   "agentConnections.title": "Kết nối agent",
-  "agentConnections.sub":
-    "Thời gian một agent kết nối qua MCP giữ passport trước khi gia hạn. Thay đổi áp dụng cho passport cấp tiếp theo.",
+  "agentConnections.sub": "Chỉ áp dụng cho passport cấp mới.",
   "agentConnections.adminOnly":
     "Chỉ quản trị viên hoặc thành viên Vận hành mới có thể thay đổi mục này.",
   "agentConnections.ttl.label": "Thời hạn passport (phút)",
@@ -19493,7 +19478,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Những gì agent đã dùng trong khung này vẫn được tính. Không có gì bị đặt lại.",
   "agentUsage.title": "Mức dùng agent theo thành viên",
   "agentUsage.sub":
-    "Khung thời gian này, cộng dồn theo các passport và kết nối của từng thành viên. Chỉ cho biết dùng bao nhiêu, không bao giờ cho biết passport nào hay đã đọc gì.",
+    "Chỉ hiện tổng số, không nêu từng passport hay nội dung đã đọc.",
   "agentUsage.withheld":
     "Chỉ thành viên Quản trị, Quản lý hoặc Vận hành mới xem được mức dùng agent.",
   "agentUsage.empty":
@@ -20859,7 +20844,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Yêu cầu kết nối không còn hiệu lực. Quay lại ứng dụng đang kết nối và bắt đầu lại; tải lại trang này sẽ không có tác dụng.",
   "consent.invalidTitle": "Không thể hoàn tất yêu cầu kết nối này",
   "consent.invalidBody":
-    "Bản cài đặt này sẽ không cấp quyền cho yêu cầu ở dạng hiện tại; có thể ứng dụng không còn được đăng ký ở đây. Quay lại ứng dụng đang kết nối và bắt đầu lại.",
+    "Yêu cầu kết nối không hợp lệ. Hãy bắt đầu lại từ ứng dụng kia.",
   "consent.methodOffTitle": "Công cụ AI này không thể kết nối",
   "consent.methodOffTool": "Công cụ: {client}",
   "consent.methodOffReturn": "Sẽ quay về: {host}",
@@ -24516,10 +24501,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiFigures.by.model": "Theo mô hình",
   "aiFigures.by.tier": "Theo cấp",
   "aiFigures.recentCalls": "Lượt gọi gần đây",
-  "aiFigures.intro":
-    "Mọi lượt gọi qua kết nối này. Đọc từ cùng dữ liệu lượt gọi mà phần tình trạng và dấu vết đang dùng.",
-  "aiFigures.intro.broker":
-    "Mọi lượt gọi qua kết nối này, và máy chủ OpenRouter nào đã phục vụ. Đọc từ cùng dữ liệu lượt gọi mà phần tình trạng và dấu vết đang dùng.",
   "aiFigures.openRow": "Mở một dòng để xem các lượt gọi đã kết thúc ở đó.",
   "aiFigures.lastWeek": "7 ngày qua",
   "aiFigures.noHost": "Không máy chủ nào trả lời",
@@ -24558,7 +24539,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiOpenRouter.privacyDocs": "Chính sách dữ liệu ↗",
   "aiOpenRouter.routingDocs": "Định tuyến nhà cung cấp ↗",
   "aiOpenRouter.intro":
-    "Hiển thị vì dịch vụ là OpenRouter. Áp dụng cho mọi cấp trên kết nối này, và không cấp nào có thể nới lỏng.",
+    "Các quy tắc này áp dụng cho mọi cấp của kết nối. Từng cấp chỉ có thể đặt quy tắc chặt hơn.",
   "aiOpenRouter.zdr": "Không lưu trữ dữ liệu",
   "aiOpenRouter.zdr.help": "Chỉ máy chủ không lưu trữ gì.",
   "aiOpenRouter.deny": "Từ chối máy chủ huấn luyện bằng prompt",
@@ -24595,7 +24576,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiServing.json": "JSON phục vụ",
   "aiServing.format": "Định dạng",
   "aiServing.example": "Chèn ví dụ",
-  "aiServing.useDefault": "Dùng mặc định có sẵn",
+  "aiServing.useDefault": "Dùng mặc định",
   "aiServing.checking": "Đang kiểm tra với máy chủ…",
   "aiServing.valid": "Hợp lệ",
   "aiServing.shippedDefault": "Mặc định có sẵn",

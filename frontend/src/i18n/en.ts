@@ -620,9 +620,9 @@ export const en = {
   "approval.read.proposed": "Website reading",
   "approval.read.source": "Source page",
   "approval.read.quote": "Source quotation",
-  "approval.read.retained": "Human value retained",
+  "approval.read.retained": "Kept the manual entry",
   "approval.read.effect":
-    "Applies the displayed company fields and evidence. Human-owned evidence remains unchanged; existing column values are retained where shown.",
+    "Applies the fields and evidence shown. Manually added evidence and values marked as kept stay unchanged.",
   "approval.merge.value.suppressed": "Suppressed",
   "approval.merge.value.corrected": "Corrected",
   "approval.merge.value.confirmed": "Confirmed",
@@ -901,7 +901,7 @@ export const en = {
   "approval.preview.mergeTags":
     "Replace the source tag on the shown records with the surviving tag. Where both tags are present, remove only the duplicate source assignment. Archive the source tag and release its name for reuse; it is not retained as an alias.",
   "approval.preview.partnerTierUnset":
-    "Margin tier: not set. A human sets it on the company’s Partner tab.",
+    "Margin tier not set. Set it on the company’s Partner tab.",
   "approval.preview.mergeTagSource": "Tag to remove",
   "approval.preview.mergeTagTarget": "Tag to keep",
   "approval.preview.mergeTagMove": "Record that gains the surviving tag",
@@ -935,7 +935,7 @@ export const en = {
   "approval.preview.importScopeUnavailable":
     "This import proposal has no complete row-by-row change set. Open Data import to review the source and test run before starting the import.",
   "approval.preview.machineAddress":
-    "The approval cannot run: the address belongs to a sending system, not a human.",
+    "Approval unavailable for automated senders.",
   "approval.preview.confirmationOnly":
     "Record this confirmation and complete the waiting automation run. No record update or message send is authorized.",
   "approval.preview.confirmationQuestion": "Question to confirm",
@@ -10914,8 +10914,6 @@ export const en = {
   "agent.ticker.writeNamed.taskNew": "Adding task for {name}",
 
   "agents.connected": "Your connections",
-  "agents.connectedSub":
-    "Each AI tool you connected, and what you allowed it to do.",
   "agents.noneConnected": "No AI tool connected yet.",
   "agents.connectedOn": "Connected {date}",
   "agents.disconnect": "Disconnect",
@@ -10940,7 +10938,7 @@ export const en = {
     "Whoever runs this installation turns this on in its configuration. Until then, passports still work for scripts.",
   "agentClients.methods.title": "How MCP clients may connect",
   "agentClients.methods.sub":
-    "Turning a way off stops new sign-ins through it. Connections that already work keep renewing.",
+    "Turning this off blocks new sign-ins. Existing connections still renew.",
   "agentClients.methods.saveFailed": "The change was not saved",
   "agentClients.methods.published": "Accept a tool’s published identity",
   "agentClients.methods.publishedHint":
@@ -10952,7 +10950,7 @@ export const en = {
     "The older way. Any tool can add itself, so the client list grows over time.",
   "agentClients.methods.dynamicSpec": "Spec: Dynamic Client Registration (DCR)",
   "agentClients.methods.deploymentOff":
-    "Whoever runs this installation turned this off in its configuration.",
+    "Turned off in the server configuration.",
   "agentClients.methods.admin": "Clients an admin registers",
   "agentClients.methods.adminHint":
     "Registered by hand under MCP clients. The tool must send the client secret.",
@@ -10960,7 +10958,7 @@ export const en = {
   "agentClients.methods.readOnly": "Only an admin can change these.",
   "agentClients.experiments.title": "Experiments",
   "agentClients.experiments.sub":
-    "Test features that may change or go away. Off for everyone until an admin turns them on here.",
+    "Experimental features are off by default and may change or disappear.",
   "agentClients.experiments.clientCheck": "Tool support check",
   "agentClients.experiments.clientCheckHint":
     "Lets an admin’s AI tool show a small form, to test whether it can answer one.",
@@ -10986,8 +10984,6 @@ export const en = {
   "agentClients.experiments.safe":
     "While it is on, admins see the tool in every AI tool they connect. It reads and changes no data. Turn it off when you are done.",
   "agentClients.title": "MCP clients",
-  "agentClients.sub":
-    "Each client an AI tool signs in through, and how it came to exist.",
   "agentClients.empty": "No MCP client yet.",
   "agentClients.readOnly": "Only an admin can change MCP clients.",
   "agentClients.toggleFailed": "The client was not changed",
@@ -13500,11 +13496,9 @@ export const en = {
   "extUnits.openNamed": "Settings for {name}",
   "extUnits.openApp": "Open {name}",
   "extUnits.user.title": "Other accounts",
-  "extUnits.user.sub":
-    "Add-ons this installation offers that sign in as you. Each is private to you, and disconnecting one affects only you.",
+  "extUnits.user.sub": "Disconnecting affects only your account.",
   "extUnits.workspace.title": "Installation add-ons",
-  "extUnits.workspace.sub":
-    "Add-ons this installation runs with one shared credential. Settings here apply to all users.",
+  "extUnits.workspace.sub": "Everyone shares this login and its settings.",
 
   // Connected inboxes (Settings → Connections): the "manage in Settings"
   // surface the onboarding copy promises.
@@ -15972,8 +15966,6 @@ export const en = {
   "auto.group.meetings": "Meetings",
   "auto.group.lists": "Lists",
   "auto.instances": "Configured automations",
-  "auto.instances.empty":
-    "No automations yet. Start one from the starter library.",
   "auto.use": "Use template",
   "auto.useNamed": "Use template: {name}",
   "auto.modeAuto": "Runs on its own",
@@ -16009,7 +16001,9 @@ export const en = {
     "Choose a record type first to list its date fields.",
   "auto.dateField.empty":
     "This record type has no date field yet. Add one in {place}.",
-  "auto.dateField.loadError": "Could not load date fields. Retry.",
+  "auto.listTriggerNote":
+    "The list is checked every 15 minutes. Each entry or exit triggers one action. Records that join and leave between checks are missed. If more than 100 records change in one check, the rule pauses without acting on them.",
+  "auto.dateField.loadError": "Could not load date fields.",
   "auto.enabledFor": "{name} is enabled",
   "auto.colLastRun": "Last run",
   "auto.colRuns30": "Runs (30 days)",
@@ -16179,14 +16173,14 @@ export const en = {
     "Notifies the deal’s owner when someone else or an automation moves the deal, including closes. The owner’s own moves stay in deal history.",
   "auto.template.route_lead.name": "Route new lead to a task",
   "auto.template.route_lead.description":
-    "Creates a follow-up task the moment a new lead is captured, so every lead gets a first next step.",
+    "Create a follow-up task for each new lead",
   "auto.template.check_in_cadence.name":
     "Keep in touch with selected customers",
   "auto.template.check_in_cadence.description":
     "Creates a task for a customer list member’s owner after the chosen period without genuine contact. An open equivalent reminder prevents another task.",
   "auto.template.post_meeting_recap.name": "Draft a follow-up after a meeting",
   "auto.template.post_meeting_recap.description":
-    "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
+    "After a customer meeting, draft a follow-up from the notes. Nothing is sent automatically.",
   "auto.template.chat_conversation.name": "Hand out new chat conversations",
   "auto.template.chat_conversation.description":
     "Gives each new conversation of a business messaging account to a reader of the account who can take it, with a due date. A conversation nobody can take waits unassigned, with no due date. Set it up from the account’s row.",
@@ -16204,14 +16198,14 @@ export const en = {
   "auto.template.list_membership_task.name":
     "Create a task when someone joins this list",
   "auto.template.list_membership_task.description":
-    "Creates a task for the chosen recipient when a record joins or leaves the list. It fires from the list’s check every 15 minutes, once for each record seen joining or leaving. A record that joins and leaves between two checks is not seen. When one check moves more than 100 records, the rule fires for none of them and pauses itself.",
+    "Assign a task when a record joins or leaves the list.",
   "auto.template.list_membership_notify.name": "Tell me when this list changes",
   "auto.template.list_membership_notify.description":
-    "Sends the rule’s owner a notice for each record that joins or leaves the list. It fires from the list’s check every 15 minutes, once for each record seen joining or leaving. A record that joins and leaves between two checks is not seen. When one check moves more than 100 records, the rule fires for none of them and pauses itself.",
+    "Notify the rule owner when a record joins or leaves the list.",
   "auto.template.list_membership_shortlist.name":
     "Save matching records to a list",
   "auto.template.list_membership_shortlist.description":
-    "Adds each record that joins or leaves the list to a Shortlist of the same record type. A record already on it stays as it is. It fires from the list’s check every 15 minutes, once for each record seen joining or leaving. A record that joins and leaves between two checks is not seen. When one check moves more than 100 records, the rule fires for none of them and pauses itself.",
+    "Add records joining or leaving the list to a Shortlist of the same type. Skip duplicates.",
   "auto.param.dueInDays": "Due after (days)",
   "auto.param.capPerOwner": "Most open leads per owner",
   "auto.lists.direction": "Fires when",
@@ -17783,15 +17777,12 @@ export const en = {
   "roles.restoredGrantsToast": "Shipped grants restored for {name}",
   "cf.recordKindHint": "The kinds come from installed extensions.",
   "extAccess.title": "Extensions and access",
-  "extAccess.adminOnly":
-    "This page requires permission to read installation extensions and roles. Your role lacks one or both.",
-  "extAccess.readOnly":
-    "Your role can read this page. Changing a grant requires a full seat.",
+  "extAccess.adminOnly": "Requires read access to extensions and roles.",
+  "extAccess.readOnly": "Changing permissions requires a full seat.",
   "extAccess.empty": "No extension units are installed.",
   "extAccess.version": "Version {version}",
   "extAccess.openUnit": "Go to {name}",
-  "extAccess.noPage":
-    "{name} is installed on the API, but this app build has no page for it. The app is probably older than the server.",
+  "extAccess.noPage": "{name} is installed but unavailable in this version.",
   "extAccess.brings.heading": "What this unit adds",
   "extAccess.brings.objects": "Permission objects",
   "extAccess.brings.routes": "Routes",
@@ -18256,7 +18247,7 @@ export const en = {
   "aiusage.nextMonth": "Next month",
   "aiusage.decisions.note":
     "Each figure counts one request, however many models it reached. Pass means the decision model’s answer stood; a fallback went on to a language model.",
-  "aiusage.decisions.empty": "No task asked the decision model this month.",
+  "aiusage.decisions.empty": "No decision requests this month",
   "aiusage.decisions.col.asked": "Asked",
   "aiusage.decisions.col.passRate": "Pass rate",
   "aiusage.decisions.col.fallbackRate": "Fallback rate",
@@ -19518,8 +19509,7 @@ export const en = {
   "aiProviderKeys.reason.notPublished": "This build cannot test this provider.",
   "aiProviderKeys.reason.unreachable":
     "The provider did not respond. Check the host and the network.",
-  "aiRouting.intro":
-    "Each tier binds a class of work to one provider and model; saved changes apply within a minute.",
+  "aiRouting.intro": "Changes take effect within a minute.",
   "aiRouting.profileLine":
     "Installation profile: {profile}. It limits which providers a tier can use and is set by the operator.",
   "aiRouting.profile.eu_hosted":
@@ -19556,8 +19546,6 @@ export const en = {
     "Not in {provider}’s published model list. You can still save it if the provider serves this ID.",
   "aiRouting.median": "Median {ms} ms",
   "aiTasks.title": "AI tasks",
-  "aiTasks.intro":
-    "Tasks grouped by the tier that runs them; select a name for what a task does, or open a row to set its thinking level and timeouts.",
   "aiTasks.whatItDoes": "{task}: what it does",
   "aiTasks.decisionFirst": "Decision model first",
   "aiTasks.mode.interactive": "While the user waits",
@@ -19689,8 +19677,7 @@ export const en = {
   "captureReview.owedCap.refusal":
     "Enter a whole number of messages from 1 to 2500.",
   "agentConnections.title": "Agent connections",
-  "agentConnections.sub":
-    "How long an agent connected over MCP keeps its passport before it renews. A change applies to the next passport issued.",
+  "agentConnections.sub": "Applies to newly issued passports.",
   "agentConnections.adminOnly":
     "Only an administrator or operations user can change this.",
   "agentConnections.ttl.label": "Passport lifetime (minutes)",
@@ -19769,7 +19756,7 @@ export const en = {
     "What agents already used in this window still counts. Nothing resets.",
   "agentUsage.title": "Agent usage by user",
   "agentUsage.sub":
-    "This window, summed over each user’s passports and connections. It shows how much, never which passports or what they read.",
+    "Totals only. Individual passports and what they read stay private.",
   "agentUsage.withheld":
     "Only an administrator, a Management user or an operations user can see agent usage.",
   "agentUsage.empty": "No user has a live passport or connection.",
@@ -21100,7 +21087,7 @@ export const en = {
     "The connection request is no longer valid. Return to the app you were connecting and start again; reloading this page does not help.",
   "consent.invalidTitle": "This connection request could not be completed",
   "consent.invalidBody":
-    "This installation will not authorize the request as it stands; the app may no longer be registered here. Return to the app you were connecting and start again.",
+    "This connection request is invalid. Start again from the other app.",
   "consent.methodOffTitle": "This AI tool cannot connect",
   "consent.methodOffTool": "Tool: {client}",
   "consent.methodOffReturn": "Would return to: {host}",
@@ -24736,10 +24723,6 @@ export const en = {
   "aiFigures.by.model": "By model",
   "aiFigures.by.tier": "By tier",
   "aiFigures.recentCalls": "Recent calls",
-  "aiFigures.intro":
-    "Every call this connection made. Read from the call record that health and the trace already use.",
-  "aiFigures.intro.broker":
-    "Every call this connection made, and which OpenRouter host served it. Read from the call record that health and the trace already use.",
   "aiFigures.openRow": "Open a row to see the calls that ended there.",
   "aiFigures.lastWeek": "Last 7 days",
   "aiFigures.noHost": "No host answered",
@@ -24779,7 +24762,7 @@ export const en = {
   "aiOpenRouter.privacyDocs": "Data policies ↗",
   "aiOpenRouter.routingDocs": "Provider routing ↗",
   "aiOpenRouter.intro":
-    "Shown because the service is OpenRouter. Applies to every tier on this connection, and no tier can loosen it.",
+    "Applies to all tiers on this connection. Each tier can only tighten the rules.",
   "aiOpenRouter.zdr": "Zero data retention",
   "aiOpenRouter.zdr.help": "Only hosts that keep nothing.",
   "aiOpenRouter.deny": "Refuse hosts that train on prompts",
@@ -24817,7 +24800,7 @@ export const en = {
   "aiServing.json": "Serving JSON",
   "aiServing.format": "Format",
   "aiServing.example": "Insert example",
-  "aiServing.useDefault": "Use shipped default",
+  "aiServing.useDefault": "Use default",
   "aiServing.checking": "Checking with the server…",
   "aiServing.valid": "Valid",
   "aiServing.shippedDefault": "Shipped default",

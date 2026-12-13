@@ -134,7 +134,6 @@ export function AutomationsAdmin({
             me={me}
             entryFor={entryFor}
             canViewRuns={canViewRuns}
-            canCreate={canCreate}
             canEdit={canEdit}
             canDelete={canDelete}
           />
@@ -200,7 +199,6 @@ function InstancesSection({
   me,
   entryFor,
   canViewRuns,
-  canCreate,
   canEdit,
   canDelete,
 }: Readonly<{
@@ -210,7 +208,6 @@ function InstancesSection({
   me: QueryLike<unknown>;
   entryFor: (key: string) => CatalogEntry | undefined;
   canViewRuns: boolean;
-  canCreate: boolean;
   canEdit: boolean;
   canDelete: boolean;
 }>) {
@@ -233,7 +230,7 @@ function InstancesSection({
   }
   let empty = t("auto.withheld");
   if (canViewRuns) {
-    empty = canCreate ? t("auto.instances.empty") : t("common.empty");
+    empty = t("common.empty");
   }
   return (
     <PanelBody>
