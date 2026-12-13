@@ -567,6 +567,25 @@ func TestAReactionOnAPausedNumberIsNotProcessed(t *testing.T) {
 	}
 }
 
+// An edit of a message sent before the number was connected names an original
+// that will never be filed. It is discarded at once, not retried until it fails.
+func TestAWhatsAppEditOfAMessageNeverStoredIsDiscarded(t *testing.T) {
+	t.Parallel()
+	c := setupWhatsApp(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	n := c.connectNumber(t, "7106")
+
+	c.deliverWA(t, n, waEdit(n.phoneID, "wamid.E2", "wamid.BEFORE", "corrected words", 1764000360))
+	awaitWA(t, sub)
+	if a := c.waActivities(t); a != 0 {
+		t.Errorf("%d activities after an edit of a message never stored, want none", a)
+	}
+	if got := c.count(t, `SELECT count(*) FROM river_job WHERE kind = $1 AND state <> 'completed'`, compose.WhatsAppIngestArgs{}.Kind()); got != 0 {
+		t.Errorf("%d ingest jobs left to retry, want the edit settled", got)
+	}
+}
+
 func TestAWhatsAppEditChangesTheFiledTextAndARevokeOnACompanyNumberKeepsIt(t *testing.T) {
 	t.Parallel()
 	c := setupWhatsApp(t)
