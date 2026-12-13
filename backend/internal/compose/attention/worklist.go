@@ -17,10 +17,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/homecache"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/identity"
-	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -480,19 +478,8 @@ func (s *Service) cut(
 	day crmcontracts.Attention, bounded map[crmcontracts.WorklistItemSource]bool,
 	missing []crmcontracts.WorklistSourceUnavailable,
 ) ([]ranked, bool, int, walkState, *backlogCursor, []crmcontracts.WorklistSourceUnavailable) {
-	if s.homeAllRows {
-		return rows, false, 0, walkState{}, nil, nil
-	}
-	if s.homeShape {
-		var drawn []ranked
-		for _, row := range rows {
-			due := row.item.DueAt
-			comesDue := !deadline.Passed(due, day.AsOf) && deadline.Passed(due, day.AsOf.Add(homecache.Life))
-			if row.item.Source == sourceMeeting || comesDue {
-				drawn = append(drawn, row)
-			}
-		}
-		return drawn, false, 0, walkState{}, nil, nil
+	if s.homeAllRows || s.homeShape {
+		return s.homeCut(rows, day.AsOf), false, 0, walkState{}, nil, nil
 	}
 	shown, more, reached, walk := s.pageOf(
 		ctx, rows, limit, cursor, scope, askedFor(s.view, filter), unreadSources(missing), day.AsOf)

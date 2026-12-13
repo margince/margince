@@ -67,7 +67,9 @@ type homeFacts struct {
 	deals    []deals.HomeDeal
 	stored   map[ids.UUID]dealstatus.StoredRead
 	sources  map[ids.UUID]activities.HomeSource
-	holders  map[ids.UUID]activities.HomeHolder
+	// withheld is when the source a standing rests on happened, by deal, when
+	// the reader may not open it. Nil when that read failed.
+	withheld map[ids.UUID]time.Time
 	// asked is the colleague with an open review of a deal's hidden mail, by deal.
 	asked    map[ids.UUID]activities.HomeHolder
 	contacts map[ids.UUID]contacts.HomeContact
@@ -152,7 +154,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		return err
 	})
 	part("holders", func() (err error) {
-		if f.holders, err = activities.HomeHoldersTx(ctx, tx, homeWithheld(*f)); err != nil {
+		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
 			return err
 		}
 		f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader)

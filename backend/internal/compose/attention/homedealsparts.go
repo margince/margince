@@ -11,10 +11,23 @@ import (
 	"errors"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/homecache"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
+
+// homeParts is what only a Home read sets on its copy of the service.
+type homeParts struct {
+	// homeShape answers only what Home draws (cut).
+	homeShape bool
+	// homeAllRows answers every ranked row, with no page and no cursor, for the
+	// read that sorts the day into Home's sections.
+	homeAllRows bool
+	// homeDeals reads the deal rows of GET /home/deals. Nil answers that section as failed.
+	homeDeals HomeDealSource
+}
 
 var errHomeDealsUnbound = errors.New("attention: the deal source of Home is not bound")
 
@@ -169,4 +182,20 @@ func sectionOf(rows int, err error, failed []string, lastGood *time.Time, laterW
 	}
 	state.EmptyReason = &reason
 	return state
+}
+
+// homeCut is the rows a Home read answers: all of them, or what Home draws.
+func (s *Service) homeCut(rows []ranked, asOf time.Time) []ranked {
+	if s.homeAllRows {
+		return rows
+	}
+	var drawn []ranked
+	for _, row := range rows {
+		due := row.item.DueAt
+		comesDue := !deadline.Passed(due, asOf) && deadline.Passed(due, asOf.Add(homecache.Life))
+		if row.item.Source == sourceMeeting || comesDue {
+			drawn = append(drawn, row)
+		}
+	}
+	return drawn
 }

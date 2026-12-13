@@ -155,13 +155,7 @@ type Service struct {
 	// not ask for it, on a per-request copy. A pinned decay row still reads it,
 	// except in a Done check.
 	omitDecay bool
-	// homeShape answers only what Home draws (cut).
-	homeShape bool
-	// homeAllRows answers every ranked row, with no page and no cursor, for the
-	// read that sorts the day into Home's sections (homedeals.go).
-	homeAllRows bool
-	// homeDeals reads the deal rows of GET /home/deals. Nil answers that section as failed.
-	homeDeals HomeDealSource
+	homeParts // what only a Home read sets (homedealsparts.go)
 	// pinned is this request's reader's own pins, resolved once by readingPins
 	// onto a copy of the service. Nil on the shared service.
 	pinned map[RowRef]bool

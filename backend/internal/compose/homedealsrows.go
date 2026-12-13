@@ -13,6 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -40,12 +41,12 @@ func homeCited(f homeFacts) []ids.UUID {
 	return out
 }
 
-// withheldActivities lists the sources a standing rests on that the reader may not open.
-func homeWithheld(f homeFacts) []ids.UUID {
-	var out []ids.UUID
-	for _, read := range f.stored {
+// homeWithheld is the source each standing rests on, by deal, when the reader may not open it.
+func homeWithheld(f homeFacts) map[ids.UUID]ids.UUID {
+	out := map[ids.UUID]ids.UUID{}
+	for deal, read := range f.stored {
 		if read.WithheldSource != nil {
-			out = append(out, *read.WithheldSource)
+			out[deal] = *read.WithheldSource
 		}
 	}
 	return out
@@ -104,9 +105,6 @@ func homePersonsNamed(f homeFacts) []ids.UUID {
 	}
 	for _, d := range f.deals {
 		add(d.OwnerID)
-	}
-	for _, h := range f.holders {
-		add(h.HolderID)
 	}
 	for _, h := range f.asked {
 		add(h.HolderID)
@@ -210,7 +208,8 @@ func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
 	if !stored {
 		madeAt = f.now
 	}
-	withheld := read.WithheldSource != nil
+	_, held := f.withheld[d.ID]
+	withheld := read.WithheldSource != nil && (held || f.withheld == nil)
 	row.Sentence = crmcontracts.HomeDealSentence{
 		Text:   dealstatus.HomeSentence(f.language, f.now, f.loc, shown, len(read.Readiness), withheld),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
@@ -272,8 +271,10 @@ func homeColleagueOf(f homeFacts, d deals.HomeDeal, read dealstatus.StoredRead, 
 		}
 	}
 	holder, held := f.asked[d.ID]
-	if !held && read.WithheldSource != nil {
-		holder, held = f.holders[*read.WithheldSource]
+	if at, withheld := f.withheld[d.ID]; !held && withheld && d.OwnerID != nil && *d.OwnerID != f.reader {
+		// A standing is computed with the deal owner's access, so the owner can
+		// open the source it rests on.
+		holder, held = activities.HomeHolder{HolderID: d.OwnerID, At: at}, true
 	}
 	if held {
 		if who := homePerson(f, holder.HolderID); who != nil {

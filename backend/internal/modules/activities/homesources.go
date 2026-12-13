@@ -73,41 +73,41 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 // HomeHolder names who holds an activity and when it happened, and nothing of
 // its content.
 type HomeHolder struct {
-	ActivityID ids.UUID
-	HolderID   *ids.UUID
-	At         time.Time
+	HolderID *ids.UUID
+	At       time.Time
 }
 
-// HomeHoldersTx names the colleague who holds each activity. The reader may
-// have no access to the activity itself. The answer is the holder and the time
-// of the exchange, which the product tells a seller who is told about a newer
-// exchange on a deal. It reads no subject, body or address. It still asks for
-// the reader's grant to read activities, so a seat with none learns nothing.
-func HomeHoldersTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[ids.UUID]HomeHolder, error) {
-	out := map[ids.UUID]HomeHolder{}
-	if len(activityIDs) == 0 {
+// HomeWithheldSourcesTx answers, for each deal, when the source its standing
+// rests on happened. The reader may have no access to that source, so nothing
+// else of it is read. A source that was archived, restricted or taken off the
+// deal is absent, because no colleague holds it for this deal any more.
+func HomeWithheldSourcesTx(ctx context.Context, tx pgx.Tx, sources map[ids.UUID]ids.UUID) (map[ids.UUID]time.Time, error) {
+	out := map[ids.UUID]time.Time{}
+	if len(sources) == 0 {
 		return out, nil
 	}
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id, a.occurred_at, COALESCE(
-			(SELECT p.user_id FROM activity_participant p WHERE p.activity_id = a.id AND p.user_id IS NOT NULL
-			  ORDER BY (p.role = 'from') DESC, p.created_at, p.id LIMIT 1),
-			(SELECT ci.user_id FROM capture_import ci WHERE ci.activity_id = a.id AND ci.user_id IS NOT NULL
-			  ORDER BY ci.id LIMIT 1),
-			`+writerSeatExpr+`)
-		FROM activity a WHERE a.id = ANY($1) AND `+activityLive, activityIDs)
+	dealIDs, activityIDs := make([]ids.UUID, 0, len(sources)), make([]ids.UUID, 0, len(sources))
+	for deal, activity := range sources {
+		dealIDs, activityIDs = append(dealIDs, deal), append(activityIDs, activity)
+	}
+	rows, err := tx.Query(ctx, `SELECT w.deal_id, a.occurred_at
+		FROM unnest($1::uuid[], $2::uuid[]) AS w(deal_id, activity_id)
+		JOIN activity a ON a.id = w.activity_id AND a.restricted_at IS NULL AND `+activityLive+`
+		WHERE EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id AND l.deal_id = w.deal_id)`, dealIDs, activityIDs)
 	if err != nil {
-		return nil, fmt.Errorf("read who holds the exchanges a reader may not open: %w", err)
+		return nil, fmt.Errorf("read when the exchanges a reader may not open happened: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var h HomeHolder
-		if err := rows.Scan(&h.ActivityID, &h.At, &h.HolderID); err != nil {
+		var deal ids.UUID
+		var at time.Time
+		if err := rows.Scan(&deal, &at); err != nil {
 			return nil, err
 		}
-		out[h.ActivityID] = h
+		out[deal] = at
 	}
 	return out, rows.Err()
 }
@@ -134,7 +134,7 @@ func HomeReviewHoldersTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, rea
 	if opens == "" {
 		return out, nil
 	}
-	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT DISTINCT ON (l.deal_id) l.deal_id, a.id, t.assignee_id, a.occurred_at
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT DISTINCT ON (l.deal_id) l.deal_id, t.assignee_id, a.occurred_at
 		  FROM activity t
 		  JOIN activity a ON a.id = t.source_activity_id AND a.archived_at IS NULL AND a.restricted_at IS NULL
 		  JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = ANY($%d)
@@ -148,7 +148,7 @@ func HomeReviewHoldersTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, rea
 	for rows.Next() {
 		var deal ids.UUID
 		var h HomeHolder
-		if err := rows.Scan(&deal, &h.ActivityID, &h.HolderID, &h.At); err != nil {
+		if err := rows.Scan(&deal, &h.HolderID, &h.At); err != nil {
 			return nil, err
 		}
 		out[deal] = h

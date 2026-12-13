@@ -214,6 +214,24 @@ func TestHomeDealsNamesWhoHoldsAMailTheReaderMayNotOpen(t *testing.T) {
 	if row.Source.Ref != nil {
 		t.Errorf("the row cites a mail the reader may not open: %+v", row.Source.Ref)
 	}
+
+	// Rep3 was only copied in. The deal owner still holds the mail.
+	e.WsExec(t, `INSERT INTO activity_participant (activity_id, user_id, role, address) VALUES ($1, $2, 'cc', 'copied@own.test')`, message, e.Rep3)
+	row = homeRowsOf(homeDealsAt(t, e, x.perms, now))[deal]
+	if row.Colleague == nil || row.Colleague.Holder == nil || ids.UUID(row.Colleague.Holder.By.Id) != e.Rep2 {
+		t.Errorf("with a colleague in copy the row names %+v, want the deal owner", row.Colleague)
+	}
+
+	// The standing is not recomputed yet, and the mail is already gone.
+	for label, change := range map[string]string{
+		"archived":         `UPDATE activity SET archived_at = now() WHERE id = $1`,
+		"taken off a deal": `WITH back AS (UPDATE activity SET archived_at = NULL WHERE id = $1) DELETE FROM activity_link WHERE activity_id = $1 AND deal_id IS NOT NULL`,
+	} {
+		e.WsExec(t, change, message)
+		if row := homeRowsOf(homeDealsAt(t, e, x.perms, now))[deal]; row.Colleague != nil && row.Colleague.Holder != nil {
+			t.Errorf("%s: the row still says %+v holds the mail", label, row.Colleague.Holder.By)
+		}
+	}
 }
 
 func TestHomeDealsOrdersTwentyActNowAndThreeHundredWaiting(t *testing.T) {
