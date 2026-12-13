@@ -45,10 +45,14 @@ const callable = (over: Partial<HomeDealRow> = {}): HomeDealRow =>
     ...over,
   });
 
-async function openDrawer(day: HomeDeals, count: number) {
+async function openDrawer(
+  day: HomeDeals,
+  count: number,
+  dismiss: () => Response = () => new Response(null, { status: 204 }),
+) {
   const calls = stubApi({
     "GET /home/deals": () => jsonResponse(day),
-    "POST /deals/d1/move/dismiss": () => new Response(null, { status: 204 }),
+    "POST /deals/d1/move/dismiss": dismiss,
   });
   render(
     <ViewerZoneProvider zone="Europe/Berlin">
@@ -196,4 +200,29 @@ it("says all clear only when nothing is planned", async () => {
   stubApi({ "GET /home/deals": () => jsonResponse(homeDeals([])) });
   render(<BriefScreen />);
   expect(await screen.findByText(en["home.sentence.allClear"])).toBeTruthy();
+});
+
+it("reads Home again and says so when the advice changed under the reader", async () => {
+  const { user, calls } = await openDrawer(homeDeals([callable()]), 1, () =>
+    jsonResponse(
+      { status: 409, code: "advice_changed", detail: "changed" },
+      409,
+    ),
+  );
+  const reads = () =>
+    calls.filter((call) => call.path === "/home/deals").length;
+  const before = reads();
+  await user.click(
+    await screen.findByRole("button", { name: en["home.notRight.label"] }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: en["home.notRight.reason.too_early"],
+    }),
+  );
+  expect(await screen.findByRole("alert")).toHaveProperty(
+    "textContent",
+    en["home.notRight.changed"],
+  );
+  await waitFor(() => expect(reads()).toBeGreaterThan(before));
 });

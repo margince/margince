@@ -26410,6 +26410,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã đánh dấu chưa đúng. Mục này quay lại khi có điều mới.",
   "home.notRight.restored": "Đã trả lại Home.",
   "home.notRight.failed": "Không lưu được. Hãy thử lại.",
+  "home.notRight.changed": "Gợi ý đã thay đổi. Đây là gợi ý mới.",
   "home.soft.invoice_address_asked": "Bên mua đã hỏi địa chỉ xuất hóa đơn.",
   "home.soft.start_date_asked": "Bên mua đã hỏi khi nào có thể bắt đầu.",
   "home.workNext.title": "Làm tiếp",

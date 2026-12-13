@@ -27116,6 +27116,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.notRight.restored": "Wieder auf Home.",
   "home.notRight.failed":
     "Konnte nicht gespeichert werden. Versuche es erneut.",
+  "home.notRight.changed":
+    "Die Empfehlung hat sich geändert. Hier ist die neue.",
   "home.soft.invoice_address_asked":
     "Die Käuferseite hat nach der Rechnungsadresse gefragt.",
   "home.soft.start_date_asked":

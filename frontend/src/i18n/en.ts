@@ -26612,6 +26612,7 @@ export const en = {
     "Marked not right. It returns when something new arrives.",
   "home.notRight.restored": "Back on Home.",
   "home.notRight.failed": "Could not save. Try again.",
+  "home.notRight.changed": "The advice changed. Here is the new one.",
   "home.soft.invoice_address_asked": "The buyer asked for the invoice address.",
   "home.soft.start_date_asked": "The buyer asked when the work can start.",
   "home.workNext.title": "Work next",

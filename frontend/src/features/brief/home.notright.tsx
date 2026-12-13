@@ -54,6 +54,9 @@ export function notRightNote(
     : undefined;
 }
 
+/** The answer to a reason given for advice the deal no longer gives. */
+class AdviceChanged extends Error {}
+
 /**
  * Says Margince's advice on a deal was not right and why. The mark is stored
  * with the advice it refused, so the advice returns only when new evidence
@@ -64,13 +67,19 @@ function useNotRight() {
   const client = useQueryClient();
   return useSetAside<Mark>({
     setAside: async ({ dealId, fingerprint, reason }) => {
-      unwrap(
-        await api.POST("/deals/{id}/move/dismiss", {
-          params: { path: { id: dealId } },
-          body: { fingerprint, reason },
-        }),
-        t,
-      );
+      const result = await api.POST("/deals/{id}/move/dismiss", {
+        params: { path: { id: dealId } },
+        body: { fingerprint, reason },
+      });
+      if (result.response?.status === 409) {
+        // The screen was stale. Read the current advice, then say so.
+        await Promise.all([
+          client.invalidateQueries({ queryKey: homeDealsKey }),
+          client.invalidateQueries({ queryKey: ["deal-status", dealId] }),
+        ]);
+        throw new AdviceChanged();
+      }
+      unwrap(result, t);
     },
     restore: async ({ dealId, fingerprint }) => {
       unwrap(
@@ -119,7 +128,9 @@ export function NotRight({ row }: Readonly<{ row: HomeDealRow }>) {
       </OverflowMenu>
       {away.failure && (
         <span className="home-notright-failed t-caption" role="alert">
-          {t("home.notRight.failed")}
+          {away.failure instanceof AdviceChanged
+            ? t("home.notRight.changed")
+            : t("home.notRight.failed")}
         </span>
       )}
     </span>
