@@ -4,12 +4,12 @@
 import type { components } from "../../api/schema";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { isUrgent, stateWord, whenText } from "../../lib/homedealrow";
-import { leadDueText, leadSentence, replyOverdue } from "../../lib/homeleadrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
+import { leadDueText, leadSentence, replyOverdue } from "./homeleadrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 

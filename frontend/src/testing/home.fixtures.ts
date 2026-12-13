@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { HomeLeadRow } from "../features/brief/homeleadrow";
 import type { HomeDealRow, HomeDeals } from "../lib/homedeals";
-import type { HomeLeadRow } from "../lib/homeleadrow";
 import { taskRow } from "./brief.fixtures";
 
 type WorklistItem = HomeDeals["other_work"][number];

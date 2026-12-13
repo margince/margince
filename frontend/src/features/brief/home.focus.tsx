@@ -18,13 +18,6 @@ import {
   stateWord,
   whenText,
 } from "../../lib/homedealrow";
-import {
-  leadDueText,
-  leadHref,
-  leadSentence,
-  leadSourceText,
-  replyOverdue,
-} from "../../lib/homeleadrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
@@ -32,6 +25,13 @@ import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import type { Commitment, QueueEntry } from "./home.queue";
 import { LeadAction } from "./homeleadaction";
+import {
+  leadDueText,
+  leadHref,
+  leadSentence,
+  leadSourceText,
+  replyOverdue,
+} from "./homeleadrow";
 import { LeadScoreMark } from "./leadscoremark";
 
 type WorklistItem = components["schemas"]["WorklistItem"];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { en } from "../i18n/en";
-import { leadRow } from "../testing/home.fixtures";
+import { en } from "../../i18n/en";
+import { leadRow } from "../../testing/home.fixtures";
 import { leadSentence, replyTimerText } from "./homeleadrow";
 
 const plural = (

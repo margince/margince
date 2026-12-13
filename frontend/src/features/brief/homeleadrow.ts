@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../api/schema";
-import type { PluralTranslator, Translator } from "../i18n";
-import type { MessageKey } from "../i18n/en";
-import { recordRoute } from "./entity";
-import type { HomeMark, RowWords } from "./homedealrow";
-import { whenText } from "./homedealrow";
-import { routeHash } from "./router";
+import type { components } from "../../api/schema";
+import type { PluralTranslator, Translator } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { recordRoute } from "../../lib/entity";
+import type { HomeMark, RowWords } from "../../lib/homedealrow";
+import { whenText } from "../../lib/homedealrow";
+import { routeHash } from "../../lib/router";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
 

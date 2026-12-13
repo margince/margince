@@ -4,11 +4,11 @@
 import type { components } from "../../api/schema";
 import type { Locale } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { type HomeLeadRow, leadQueueAt } from "../../lib/homeleadrow";
 import { dueToday } from "../../lib/homerows";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";
+import { type HomeLeadRow, leadQueueAt } from "./homeleadrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 

@@ -9,6 +9,11 @@ import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { whenText } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
+import { routeHash } from "../../lib/router";
+import { useViewerZone } from "../../lib/viewerzone";
+import { useSectionView } from "./home.currency";
+import { HomeRow } from "./home.row";
+import { LeadAction } from "./homeleadaction";
 import {
   type HomeLeadRow,
   leadDueText,
@@ -17,12 +22,7 @@ import {
   leadSentence,
   leadSourceText,
   replyOverdue,
-} from "../../lib/homeleadrow";
-import { routeHash } from "../../lib/router";
-import { useViewerZone } from "../../lib/viewerzone";
-import { useSectionView } from "./home.currency";
-import { HomeRow } from "./home.row";
-import { LeadAction } from "./homeleadaction";
+} from "./homeleadrow";
 import { LeadScoreMark } from "./leadscoremark";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
