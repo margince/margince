@@ -134,7 +134,7 @@ func ensureReplayVisible(ctx context.Context, pool *pgxpool.Pool, probes map[str
 		// auth rejects any name outside its closed row-scoped set, so an
 		// unexpected value refuses the replay rather than reaching SQL.
 		if target.retired != nil && target.retired(body) {
-			return auth.EnsureVisible(ctx, tx, table, id)
+			return ensureLeadStillAsClosed(ctx, tx, id, body)
 		}
 		return auth.EnsureVisibleLive(ctx, tx, table, id)
 	})
@@ -271,6 +271,7 @@ func replayTableFor(target replayTarget, body string) (string, error) {
 // EnsureVisibleLive requires archived_at IS NULL, so every promote replay would
 // have answered 404.
 func ensureCompanionsVisible(ctx context.Context, pool *pgxpool.Pool, target replayTarget, body string) error {
+	live := target.retired != nil && target.retired(body)
 	named := make([][]ids.UUID, len(target.companions))
 	for i, companion := range target.companions {
 		for _, raw := range companionIDsAt(body, companion.idPath) {
@@ -289,6 +290,13 @@ func ensureCompanionsVisible(ctx context.Context, pool *pgxpool.Pool, target rep
 		}
 		if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			for _, id := range named[i] {
+				if live {
+					// A companion the route did not archive must still be alive.
+					if err := auth.EnsureVisibleLive(ctx, tx, companion.table, id); err != nil {
+						return err
+					}
+					continue
+				}
 				if err := auth.EnsureVisible(ctx, tx, companion.table, id); err != nil {
 					return err
 				}
@@ -333,10 +341,4 @@ func stringsAt(node any, segments []string) []string {
 		out = append(out, stringsAt(item, segments[1:])...)
 	}
 	return out
-}
-
-// leadLeftWithOutcome says the recorded answer closed or promoted its lead.
-func leadLeftWithOutcome(body string) bool {
-	status, err := stringAt(body, "lead.status")
-	return err == nil && (status == "disqualified" || status == "promoted")
 }
