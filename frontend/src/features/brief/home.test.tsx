@@ -371,3 +371,20 @@ it("draws today's meetings with a start time, and none for a day-only one", asyn
   const dayOnly = screen.getByText("Offsite day").closest("li, div");
   expect(dayOnly?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
+
+it("writes a whole amount without cents and marks each filter with its state", async () => {
+  answer(homeDeals([dealRow("a", "act_now"), dealRow("w", "waiting")]));
+  render(<BriefScreen />);
+  expect((await screen.findAllByText("€12,000")).length).toBeGreaterThan(0);
+  expect(document.body.textContent).not.toContain("€12,000.00");
+  const marks = [...document.querySelectorAll(".filterpill-mark")].map((mark) =>
+    mark.getAttribute("data-mark"),
+  );
+  expect(marks).toEqual([
+    "act_now",
+    "suggested",
+    "review",
+    "scheduled",
+    "waiting",
+  ]);
+});

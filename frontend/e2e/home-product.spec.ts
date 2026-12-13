@@ -57,6 +57,7 @@ test.use({ locale: "en-US" });
 
 test.describe("Home product walk", () => {
   test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
     await mockApi(page, { homeWalk: true });
   });
   for (const step of homeWalk.filter((s) => inScope.has(s.id))) {

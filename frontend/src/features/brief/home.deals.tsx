@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { Calendar, Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { formatMoney, formatNumber } from "../../format/format";
+import { formatMoneyWhole, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
@@ -65,6 +66,17 @@ function DealBar({
   );
 }
 
+const ACTION_ICON = {
+  call: Phone,
+  email: Mail,
+  open_meeting_brief: Calendar,
+} as const;
+
+function ActionIcon({ kind }: Readonly<{ kind: string }>) {
+  const Icon = ACTION_ICON[kind as keyof typeof ACTION_ICON];
+  return Icon ? <Icon aria-hidden="true" /> : null;
+}
+
 function DealRow({
   row,
   fresh,
@@ -113,6 +125,7 @@ function DealRow({
             if (row.action?.task_id) onOpenTask(row.action.task_id);
           }}
         >
+          <ActionIcon kind={row.action.kind} />
           {label}
         </Button>
       ) : (
@@ -121,6 +134,7 @@ function DealRow({
           href={dealHref(row)}
           onClick={() => onOpen(row.id)}
         >
+          <ActionIcon kind={row.action.kind} />
           {label}
         </AppLink>
       )
@@ -129,7 +143,7 @@ function DealRow({
     <HomeRow
       {...common}
       titleHref={dealHref(row)}
-      context={row.company?.name}
+      context={isFullRow(row.state) ? row.company?.name : undefined}
       stateLabel={stateWord(row.state, t)}
       source={sourceText(row, words)}
       notes={colleagueNotes(row, words)}
@@ -147,7 +161,11 @@ function headerMeta(
   plural: ReturnType<typeof usePlural>,
   locale: ReturnType<typeof useLocale>["locale"],
 ): string {
-  const total = formatMoney(header.amount_total_minor, header.currency, locale);
+  const total = formatMoneyWhole(
+    header.amount_total_minor,
+    header.currency,
+    locale,
+  );
   const meta = header.masked_amounts_left_out
     ? plural("home.deals.metaMasked", header.open_deals, {
         count: formatNumber(header.open_deals, locale),
@@ -237,6 +255,7 @@ export function DealsSection({
                   value: state,
                   label: stateWord(state, t),
                   count: counts[state],
+                  mark: state,
                 })),
               ]}
             />

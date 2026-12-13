@@ -158,46 +158,96 @@ export const homeDeals: HomeDeals = {
 const walkDeal = (
   id: string,
   name: string,
+  company: string,
   state: HomeDealRow["state"],
   rank: number,
   amountMajor: number,
   more: Partial<HomeDealRow>,
 ) =>
-  deal(id, name, `${name} Co`, state, rank, {
+  deal(id, name, company, state, rank, {
     amount: { amount_minor: amountMajor * 100, currency: "EUR" },
-    sentence: { text: `${name} needs a decision.`, ...made },
     ...more,
   });
 
-const walkCall = {
-  contact,
-  action: {
-    kind: "call",
-    label: { verb: "Call", object: "Ruth Keller" },
-  },
-} as Partial<HomeDealRow>;
+const walkContact = (id: string, name: string) =>
+  ({ ...contact, id, name }) as NonNullable<HomeDealRow["contact"]>;
+
+const walkSay = (text: string) => ({ text, ...made });
 
 const walkDeals: HomeDealRow[] = [
-  walkDeal("w1", "Nordwind pilot", "act_now", 1, 240_000, walkCall),
-  walkDeal("w2", "Kessler lenses", "act_now", 2, 118_000, walkCall),
-  walkDeal("w3", "Ostra rollout", "suggested", 3, 96_000, walkCall),
-  walkDeal("w4", "Peltier audit", "review", 4, 74_000, {
+  walkDeal("w1", "Nordwind pilot", "Nordwind Logistik", "act_now", 1, 184_000, {
+    sentence: walkSay(
+      "Mira Vogel asked for a call before 11:00. They want to sign this week.",
+    ),
+    source: {
+      kind: "request",
+      person: { id: "p-mira", name: "Mira Vogel" },
+      at: "2026-12-11T07:40:00Z",
+    },
+    due: { at: "2026-12-11T10:00:00Z", has_time: true, owner: "buyer" },
+    contact: walkContact("p-mira", "Mira Vogel"),
+    action: { kind: "call", label: { verb: "Call", object: "Mira Vogel" } },
+    new_since_brief: true,
+  }),
+  walkDeal("w2", "Kessler lenses", "Kessler Optik", "act_now", 2, 62_000, {
+    sentence: walkSay(
+      "Paul Kessler asked for 15 % off. 9 % keeps the margin whole.",
+    ),
+    source: {
+      kind: "exchange",
+      person: { id: "p-paul", name: "Paul Kessler" },
+      at: "2026-12-10T16:22:00Z",
+    },
+    due: { at: "2026-12-11T22:59:00Z", has_time: false, owner: "seller" },
+    contact: walkContact("p-paul", "Paul Kessler"),
+    action: { kind: "email", label: { verb: "Email", object: "Paul Kessler" } },
+  }),
+  walkDeal("w3", "Peltier audit", "Peltier", "suggested", 3, 5_000, {
+    sentence: walkSay(
+      "Felix Peltier confirmed the budget on Wednesday. Yesterday he wrote that their legal team has no further comments.",
+    ),
+    source: {
+      kind: "exchange",
+      person: { id: "p-felix", name: "Felix Peltier" },
+      at: "2026-12-10T15:10:00Z",
+    },
+    contact: walkContact("p-felix", "Felix Peltier"),
+    action: { kind: "call", label: { verb: "Call", object: "Felix Peltier" } },
+  }),
+  walkDeal("w4", "Ostra rollout", "Ostra GmbH", "review", 4, 100_000, {
+    sentence: walkSay(
+      "Thursday’s meeting was filed after your morning brief. The follow-up is set for Mon 14 Dec.",
+    ),
+    source: { kind: "meeting", at: "2026-12-11T06:46:00Z" },
+    due: { at: "2026-12-14T09:00:00Z", has_time: false, owner: "seller" },
     action: {
-      kind: "open_task",
-      label: { verb: "Review" },
-      task_id: "t-review",
+      kind: "open_meeting_brief",
+      label: { verb: "Review meeting" },
     },
   }),
-  walkDeal("w5", "Tavola kickoff", "scheduled", 5, 60_000, {
-    due: { at: "2026-07-09T09:00:00Z", has_time: true, owner: "seller" },
+  walkDeal("w5", "Tavola kickoff", "Tavola", "scheduled", 5, 75_000, {
+    sentence: walkSay("Signed on Thursday. Kickoff meeting is booked."),
+    due: { at: "2026-12-17T09:00:00Z", has_time: true, owner: "seller" },
   }),
-  walkDeal("w6", "Halden framework", "waiting", 6, 44_000, {}),
-  walkDeal("w7", "Castell renewal", "waiting", 7, 30_000, {}),
+  walkDeal("w6", "Halden framework", "Halden", "waiting", 6, 96_000, {
+    sentence: walkSay(
+      "The new CFO asked to wait until the January budget round.",
+    ),
+    due: { at: "2027-01-12T09:00:00Z", has_time: false, owner: "buyer" },
+  }),
+  walkDeal("w7", "Castell renewal", "Castell", "waiting", 7, 140_000, {
+    sentence: walkSay(
+      "Ruth Castell asked for contact after Monday’s procurement meeting.",
+    ),
+    due: { at: "2026-12-15T09:00:00Z", has_time: false, owner: "buyer" },
+  }),
 ];
 
 /** The click dummy's seven deals, for the product run of the Home walk. */
 export const homeWalkDeals: HomeDeals = {
   ...homeDeals,
+  as_of: "2026-12-11T09:12:00Z",
+  brief_generated_at: "2026-12-11T04:54:00Z",
   header: {
     open_deals: 7,
     amount_total_minor: 66_200_000,

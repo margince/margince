@@ -98,30 +98,41 @@
   opacity: 0.25;
 }
 
+.home {
+  /* Review and Waiting are two steps of the brand green. */
+  --home-review: color-mix(in srgb, var(--accent) 70%, var(--ground));
+  --home-waiting: color-mix(in srgb, var(--accent) 30%, var(--ground));
+}
+
 .home-row-mark[data-mark="act_now"],
+.filterpill-mark[data-mark="act_now"],
 .home-bar > i[data-state="act_now"] {
   background: var(--accent);
 }
 
 .home-row-mark[data-mark="suggested"],
+.filterpill-mark[data-mark="suggested"],
 .home-bar > i[data-state="suggested"] {
   background: var(--ai);
 }
 
 .home-row-mark[data-mark="review"],
+.filterpill-mark[data-mark="review"],
 .home-bar > i[data-state="review"] {
-  background: var(--accentMed);
+  background: var(--home-review);
 }
 
 .home-row-mark[data-mark="waiting"],
+.filterpill-mark[data-mark="waiting"],
 .home-bar > i[data-state="waiting"] {
-  background: var(--borderStrong);
+  background: var(--home-waiting);
 }
 
 .home-row-mark[data-mark="scheduled"],
+.filterpill-mark[data-mark="scheduled"],
 .home-bar > i[data-state="scheduled"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--borderStrong);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--home-waiting);
 }
 
 .home-row-mark[data-mark="other"] {
@@ -389,6 +400,12 @@
     grid-column: 4;
     grid-row: 1;
   }
+
+  /* A one-line row keeps its due time on that line, in the action's column. */
+  .home-row-quiet .home-row-due {
+    grid-column: 4;
+    grid-row: 1;
+  }
 }
 
 @media (max-width: 720px) {
@@ -446,4 +463,76 @@
 
 .home-row-say-inline {
   flex: 1 1 12rem;
+}
+
+/* The section header is a tinted band with the count beside the title. */
+.home-section > .panel > .panel-head {
+  background: var(--accentLight);
+}
+
+.home-section > .panel > .panel-head .panel-title {
+  margin-right: 0;
+  color: var(--accentText);
+}
+
+.home-section > .panel > .panel-head .link-button {
+  margin-left: auto;
+}
+
+/* Filters: the lighter chip, with the state's colour as a small mark. */
+.home-port .filterpills {
+  gap: var(--space-1);
+}
+
+.home-port .filterpill {
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+
+.home-port .filterpill:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: transparent;
+  background: var(--groundHover);
+  color: var(--textSecondary);
+}
+
+.home-port .filterpill[aria-pressed="true"] {
+  border-color: transparent;
+}
+
+/* A one-line row: the sentence is cut with an ellipsis, and the whole of it is
+   in the detail. */
+.home-row-quiet .home-row-line {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  overflow-wrap: normal;
+}
+
+.home-row-quiet .home-row-title,
+.home-row-quiet .home-row-flags {
+  flex: none;
+}
+
+.home-row-quiet .home-row-say-inline {
+  color: var(--textSecondary);
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .home-row-quiet .home-row-line {
+    flex-wrap: wrap;
+  }
+
+  .home-row-quiet .home-row-say-inline {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
 }

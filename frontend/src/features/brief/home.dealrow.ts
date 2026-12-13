@@ -4,7 +4,7 @@
 import { calendarDay } from "../../format/calendarday";
 import {
   formatDueCompact,
-  formatMoney,
+  formatMoneyWhole,
   formatTimeOfDay,
 } from "../../format/format";
 import { formatRelativeTime } from "../../format/relativetime";
@@ -123,7 +123,10 @@ export function amountOf(
   if (row.amount_masked) return { kind: "masked" };
   const { amount_minor, currency } = row.amount ?? {};
   if (amount_minor == null || !currency) return undefined;
-  return { kind: "amount", text: formatMoney(amount_minor, currency, locale) };
+  return {
+    kind: "amount",
+    text: formatMoneyWhole(amount_minor, currency, locale),
+  };
 }
 
 const CONTACT_KIND: Record<string, MessageKey> = {
