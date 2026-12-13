@@ -551,7 +551,12 @@ test("archiving a contact goes back to the filtered list it came from", async ({
   await page.goto("/#/home");
   await expect(page.getByRole("main")).toBeVisible();
   await page.goto("/#/contacts?owner=me");
-  const row = page.getByRole("main").getByRole("link", { name: /Anna Weber/ });
+  // Home's approval row also names Anna Weber, and it can still be on screen
+  // as the list mounts; only the list's row opens her record.
+  const row = page
+    .getByRole("main")
+    .getByRole("link", { name: /Anna Weber/ })
+    .and(page.locator('a[href$="/contacts/p-anna"]'));
   await expect(row).not.toHaveCount(0);
   const list = page.url();
   expect(dialsOf(list).get("owner")).toBe("me");

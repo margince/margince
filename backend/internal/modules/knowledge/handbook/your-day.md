@@ -191,7 +191,7 @@ A proposal waiting on you is a card under **Needs you**: what Margince proposes,
 ### Done for you
 **Done for you**, on **Today**, shows what Margince finished for you. Its head holds **Change history**, which opens the Worklist at its **Change history** panel. **See all N deals**, at its foot, counts the deals Margince changed in the last 7 days. Each deal it changed is a card, and the last card holds the small changes, such as **8 small changes**.
 
-The cards start right under the heading, and the section shows even when there are only small changes. Deal cards start closed. Press a card to read its changes; one deal is open at a time. **Small changes** starts closed and shows only its count until you open it.
+The cards start right under the heading, and the section shows even when there are only small changes. Deal cards start closed. The deal's name opens the deal. Press the rest of the card's line to read its changes; one deal is open at a time. **Small changes** starts closed and shows only its count until you open it.
 
 The small-changes card holds the work Margince did beside the deals, such as saving an email or recording an invoice. It shows only records that you or your team own, or that someone shared with you. An email Margince scheduled for you shows only to you. Changes that read the same show as one step with a count, such as **Saved an email** with **4 changes**. Each line keeps its own **Undo**, and one that touched several records opens with **View 2 changes**, which says what changed on each. **Details** under each one says when it happened, who did it, why, and why it cannot be undone when it cannot.
 

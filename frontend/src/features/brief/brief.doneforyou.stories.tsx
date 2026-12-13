@@ -289,26 +289,52 @@ export const OnlySmallChangesPhone: Story = {
   tags: ["uat-phone"],
 };
 
+/** The first deal the read lists, as Home's card draws it. */
+function firstDeal(receipts: readonly Receipt[]): HomeDoneDeal {
+  const deal = done(receipts).deals[0];
+  if (!deal) throw new Error("the story's read lists no deal");
+  return deal;
+}
+
+function OneDeal({
+  receipts,
+  startOpen,
+}: Readonly<{ receipts: readonly Receipt[]; startOpen: boolean }>) {
+  const [open, onOpen] = useState(startOpen);
+  return (
+    <StoryProviders>
+      <ul className="brief-done-deals">
+        <DealCard
+          deal={firstDeal(receipts)}
+          currency="EUR"
+          open={open}
+          onOpen={onOpen}
+          asOf="2026-09-13T08:00:00Z"
+        />
+      </ul>
+    </StoryProviders>
+  );
+}
+
 export const ClosedDeal: Story = {
   render: () => {
     stub([]);
-    const [open, onOpen] = useState(false);
-    return (
-      <StoryProviders>
-        <ul className="brief-done-deals">
-          <DealCard
-            deal={{
-              ...(done(RECEIPTS.slice(0, 1)).deals[0] as HomeDoneDeal),
-            }}
-            currency="EUR"
-            open={open}
-            onOpen={onOpen}
-            asOf="2026-09-13T08:00:00Z"
-          />
-        </ul>
-      </StoryProviders>
-    );
+    return <OneDeal receipts={RECEIPTS.slice(0, 1)} startOpen={false} />;
   },
+};
+
+/** An open card: its steps run under the deal's name, across the whole card. */
+export const OpenDeal: Story = {
+  render: () => {
+    stub([]);
+    return <OneDeal receipts={FLIP_FLOP} startOpen />;
+  },
+};
+
+export const OpenDealPhone: Story = {
+  ...OpenDeal,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
 };
 
 export const ChangeStep: Story = {
