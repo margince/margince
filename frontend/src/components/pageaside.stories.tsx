@@ -9,10 +9,10 @@ import { RecordView } from "../design-system/recordview";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { installFetchStub } from "../testing/story-utils";
-import { PageAsideProvider, usePageAside } from "./pageaside";
+import { PageAsideProvider } from "./pageaside";
 
-// The record's details pane, in its two states: open beside the work under
-// the tab row, and folded away.
+// The record's details pane, which always stands open beside the work under
+// the tab row.
 //
 // Drawn inside a `RecordView`, because the pane IS that view's aside slot: a
 // story that floated the cards on their own would be reviewing a geometry the
@@ -48,10 +48,8 @@ function contextCards() {
   );
 }
 
-// A record screen's shape: it claims the pane and hands the view its content
-// whether or not the pane is showing and says which.
+// A record screen's shape: the view's aside holds the pane's cards.
 function Record() {
-  const details = usePageAside();
   return (
     <RecordView
       identity="r-1"
@@ -65,7 +63,7 @@ function Record() {
           labels={{ overview: en["tab.overview"], history: en["tab.history"] }}
         />
       }
-      aside={details.open ? contextCards() : undefined}
+      aside={contextCards()}
     >
       <Panel title={en["co.commercial.title"]}>
         <PanelBody>{en["co.deals.empty"]}</PanelBody>
@@ -74,12 +72,12 @@ function Record() {
   );
 }
 
-function page(screen: ReactNode, open: boolean) {
+function page(screen: ReactNode) {
   return () => {
     installFetchStub({});
     return (
       <LocaleProvider initial="en">
-        <PageAsideProvider open={open}>
+        <PageAsideProvider>
           <div className="wrap">{screen}</div>
         </PageAsideProvider>
       </LocaleProvider>
@@ -88,7 +86,4 @@ function page(screen: ReactNode, open: boolean) {
 }
 
 /** The pane open beside the work, under the tab row, at its own 300px. */
-export const Open: Story = { render: page(<Record />, true) };
-
-/** Folded away: the work takes the whole width and the view draws no aside. */
-export const Folded: Story = { render: page(<Record />, false) };
+export const Open: Story = { render: page(<Record />) };
