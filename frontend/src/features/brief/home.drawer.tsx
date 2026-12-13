@@ -132,8 +132,8 @@ function HomeQueue({
   const [picked, setPicked] = useState<string | null>(null);
   const [step, setStep] = useState<"queue" | "detail">("queue");
   const root = useRef<HTMLDivElement>(null);
-  // A row that changes state and leaves the queue hands the selection to the
-  // row that took its place, so the next call is already in front of the seller.
+  // A row that leaves the queue hands the selection to the row that took its
+  // place. The next call is then already in front of the seller.
   const place = useRef(0);
   const found = shown.findIndex((entry) => entry.key === picked);
   const selected =

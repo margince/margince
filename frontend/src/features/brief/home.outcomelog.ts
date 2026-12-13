@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // The call outcomes this seller recorded today and may still take back. The
-// server keeps the undo receipt on the logged call, so this browser keeps only
-// the call's id and the words that name it in the list.
+// server keeps the undo receipt on the call. This browser keeps only the call's
+// id and the words that name it in the list.
 
 import { useSyncExternalStore } from "react";
 import { calendarDay } from "../../format/calendarday";

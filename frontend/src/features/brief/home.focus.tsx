@@ -184,8 +184,8 @@ function LeadFocus({
 }
 
 /**
- * The outcome panel is for a call the reader may make: a call action that is
- * drawn, on a deal the reader owns or whose task is theirs.
+ * The outcome panel is for a call the reader may make. The call action is
+ * drawn, and the deal is the reader's or its task is.
  */
 function canRecordOutcome(deal: HomeDealRow, t: Translator): boolean {
   return (

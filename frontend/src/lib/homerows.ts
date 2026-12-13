@@ -125,10 +125,9 @@ export function homeWithoutRows(
  * call that reads Home again. Make that call when the write answered, whether
  * it succeeded or not. A refused write so brings the rows back from the server.
  *
- * Only that seat's read is written. Another seat's cached Home, left from a
- * session change in another tab, is not this reader's to edit. Only a query
- * found before the wait is written, and only while the cache still holds it.
- * A sign-out in between so leaves nothing behind.
+ * Only that seat's read is written, never another seat's left from a session
+ * change in another tab. Only a query found before the wait is written, and
+ * only while the cache still holds it.
  */
 export async function patchHome(
   client: QueryClient,

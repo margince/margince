@@ -88,7 +88,7 @@ function wordsProblem(
   if (kind === "not_interested" && said === "")
     return "home.outcome.needReason";
   if (kind === "wrong_contact" && contact === "")
-    return "home.outcome.needPerson";
+    return "home.outcome.needContact";
   return undefined;
 }
 
@@ -275,7 +275,7 @@ function ContactField({
     }));
   return (
     <>
-      <Field label={t("home.outcome.person")} required>
+      <Field label={t("home.outcome.contact")} required>
         {(control) => (
           <Select
             {...control}

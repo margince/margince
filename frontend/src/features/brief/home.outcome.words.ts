@@ -9,7 +9,7 @@ export const OUTCOME_WORD: Readonly<Record<CallOutcome, MessageKey>> = {
   no_answer: "home.outcome.noAnswer",
   voicemail: "home.outcome.voicemail",
   call_back_later: "home.outcome.callBack",
-  wrong_contact: "home.outcome.wrongPerson",
+  wrong_contact: "home.outcome.wrongContact",
   meeting_booked: "home.outcome.meetingBooked",
   follow_up_set: "home.outcome.followUp",
   not_interested: "home.outcome.notInterested",
