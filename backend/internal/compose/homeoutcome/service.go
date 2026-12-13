@@ -223,28 +223,70 @@ func (o Service) countUnreached(ctx context.Context, taskID *ids.UUID) (int, err
 	return o.activities.CountCallsOfTask(ctx, ids.From[ids.ActivityKind](*taskID), []string{callNotReached, callVoicemail})
 }
 
-// archivedOrNot turns a not found on a record the caller can see and that is
-// archived into the 409 every other write answers. Any other refusal stays.
+// archivedOrNot answers a not found on the item the caller named as the shared
+// policy does. That is 409 for an archived record the caller may change and 403
+// for one they may only read. Otherwise the not found stays, as does any other refusal.
 func (o Service) archivedOrNot(ctx context.Context, table string, id ids.UUID, refusal error) error {
 	if !errors.Is(refusal, apperrors.ErrNotFound) {
 		return refusal
 	}
+	out := refusal
 	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
-		return auth.ArchivedOrHidden(ctx, tx, table, id, refusal)
+		out = auth.ArchivedOrHidden(ctx, tx, table, id, refusal)
+		return nil
 	})
-	if errors.Is(err, apperrors.ErrArchived) {
+	if err != nil {
 		return err
 	}
-	return refusal
+	return out
 }
 
-// archivedNamed answers the 409 for a record the request names that is
-// archived, and nil for any other record, so the caller's own refusal follows.
-func (o Service) archivedNamed(ctx context.Context, table string, id ids.UUID) error {
-	if err := o.archivedOrNot(ctx, table, id, apperrors.ErrNotFound); errors.Is(err, apperrors.ErrArchived) {
+// archivedNamed asks the shared archived policy about a record the request
+// names beside the item. It asks only when ties says the record belongs to the
+// item the caller acts on, so the answer tells nothing about other records. It
+// answers nil for a live record, so the caller's own refusal follows. For an
+// archived or hidden one it answers what the policy answers, unchanged.
+func (o Service) archivedNamed(ctx context.Context, table string, id ids.UUID, ties func(pgx.Tx) (bool, error)) error {
+	var out error
+	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
+		tied, err := ties(tx)
+		if err != nil || !tied {
+			return err
+		}
+		out = auth.RefuseArchived(ctx, tx, table, id)
+		return nil
+	})
+	if err != nil {
 		return err
 	}
-	return nil
+	return out
+}
+
+// linkedToItem says whether the activity is filed on the deal or lead.
+func linkedToItem(ctx context.Context, tx pgx.Tx, activity ids.UUID, item crmcontracts.CallOutcomeItem) (bool, error) {
+	column := "deal_id"
+	if item.Kind == crmcontracts.CallOutcomeItemKindLead {
+		column = "lead_id"
+	}
+	var tied bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity_link WHERE activity_id = $1 AND `+column+` = $2)`,
+		activity, ids.UUID(item.Id)).Scan(&tied)
+	return tied, err
+}
+
+// archivedContact asks the shared archived policy about the contact a request
+// names. A contact is row-scoped, so the policy answers only a caller who can
+// see it. It answers nil for a live contact, and otherwise what the policy answers.
+func (o Service) archivedContact(ctx context.Context, id ids.UUID) error {
+	var out error
+	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
+		out = auth.RefuseArchived(ctx, tx, "contact", id)
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return out
 }
 
 // withBaseLanguage reads the base language once for the whole write. The

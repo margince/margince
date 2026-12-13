@@ -12,6 +12,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/calloutcome"
@@ -155,16 +156,15 @@ func (r *outcomeRun) admit(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := r.checkNamedTask(ctx, current, found, len(open)); err != nil {
+	if found {
+		if err := r.loadTask(ctx, current, isOwner); err != nil {
+			return err
+		}
+	}
+	if err := r.checkNamedTask(ctx, current, found, len(open), probeRights(isOwner || r.task != nil)); err != nil {
 		return err
 	}
-	if err := r.admitContact(ctx); err != nil {
-		return err
-	}
-	if !found {
-		return nil
-	}
-	return r.loadTask(ctx, current, isOwner)
+	return r.admitContact(ctx)
 }
 
 func (r *outcomeRun) isItemOwner() bool {
@@ -172,13 +172,21 @@ func (r *outcomeRun) isItemOwner() bool {
 	return owner != nil && *owner == r.user
 }
 
+// probeRights says whether the caller may learn that a named task is archived.
+// Only the row's owner or the assignee of its current task may.
+type probeRights bool
+
 // checkNamedTask refuses a task the screen names that is not the current one,
 // and a missing task name when open tasks exist but none is current.
-func (r *outcomeRun) checkNamedTask(ctx context.Context, current ids.UUID, found bool, openCount int) error {
+func (r *outcomeRun) checkNamedTask(ctx context.Context, current ids.UUID, found bool, openCount int, mayProbe probeRights) error {
 	switch {
 	case r.in.taskID != nil && (!found || current != *r.in.taskID):
-		if err := r.o.archivedNamed(ctx, "activity", *r.in.taskID); err != nil {
-			return err
+		if mayProbe {
+			if err := r.o.archivedNamed(ctx, "activity", *r.in.taskID, func(tx pgx.Tx) (bool, error) {
+				return linkedToItem(ctx, tx, *r.in.taskID, r.in.item)
+			}); err != nil {
+				return err
+			}
 		}
 		return httperr.Validation("task_id", "not_current_task", "this is not the task Home shows for this row")
 	case r.in.taskID == nil && !found && openCount > 0:
@@ -271,7 +279,7 @@ func (r *outcomeRun) admitContact(ctx context.Context) error {
 	}
 	employer, works := employers[*r.in.contactID]
 	if company == nil || !works || ids.UUID(employer.CompanyId) != *company {
-		if err := r.o.archivedNamed(ctx, "contact", *r.in.contactID); err != nil {
+		if err := r.o.archivedContact(ctx, *r.in.contactID); err != nil {
 			return err
 		}
 		return httperr.Validation("contact_id", "contact_not_of_company", "choose a contact of this company")

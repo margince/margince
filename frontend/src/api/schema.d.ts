@@ -17292,6 +17292,10 @@ export interface paths {
          *
          *     The answer holds `receipt`. Send its `call_id` to `POST /home/call-outcomes/undo` to take the
          *     outcome back.
+         *
+         *     An archived deal or lead answers `409 record_archived`. So does an archived `task_id` or
+         *     `contact_id` that belongs to that row. One that does not belong to the row answers the same
+         *     422 as a live one.
          */
         post: operations["recordCallOutcome"];
         delete?: never;
@@ -99369,7 +99373,24 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["IdempotencyKeyRefused"];
+            /**
+             * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+             *     the first request under the key is still running; send the same request again after
+             *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+             *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+             *     started; check whether it took effect before you retry under a new key.
+             *     `record_archived`: the deal or lead is archived, or so is the task or contact it names
+             *     on that row.
+             */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
             503: components["responses"]["RetryLater"];
         };
