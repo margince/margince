@@ -120,7 +120,7 @@ func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontr
 
 // read builds the rows of the reader's deals, or of the one deal named in only.
 func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID) (attention.HomeDealsRead, error) {
-	f, base, failed, err := h.facts(ctx, tx, reader, only)
+	f, base, failed, err := h.facts(ctx, tx, reader, only, false)
 	if err != nil {
 		return attention.HomeDealsRead{}, err
 	}
@@ -138,7 +138,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 // They are the new-since-brief flag, the partial mail coverage flag and the
 // colleague's newest touch. The screen keeps those of the row it already holds.
 func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
-	f, _, _, err := h.facts(ctx, tx, reader, &deal)
+	f, _, _, err := h.facts(ctx, tx, reader, &deal, true)
 	if err != nil || len(f.deals) == 0 {
 		return nil, err
 	}
@@ -147,8 +147,8 @@ func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.U
 }
 
 // facts reads everything the rows are built from: every deal the reader lists,
-// or only the one named.
-func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID) (homeFacts, string, []string, error) {
+// or only the one named. Lean leaves out the parts RowTx does not show.
+func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID, lean bool) (homeFacts, string, []string, error) {
 	f := homeFacts{reader: reader, now: h.now().UTC()}
 	base, err := identity.BaseCurrencyOf(ctx, tx)
 	if err != nil {
@@ -171,7 +171,7 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 		}
 	}
 	var failed []string
-	h.readOptional(ctx, tx, dealIDs, &f, &failed, only != nil)
+	h.readOptional(ctx, tx, dealIDs, &f, &failed, lean)
 	return f, base, failed, nil
 }
 
