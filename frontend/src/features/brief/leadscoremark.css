@@ -1,7 +1,7 @@
 .lead-score-mark {
   display: inline-flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: 2px; /* ds:ignore bar spacing below the smallest rung, matches the 3px bars */
   height: 10px;
 }
 
