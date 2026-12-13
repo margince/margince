@@ -93,6 +93,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | Microsoft | The company behind Microsoft 365 mail and calendars. |
 | milestone | A GitHub group of issues planned for one month, named `YYYY-MM`. |
 | multi-select | A custom field type that holds several choices at once. |
+| Newsreader | The text face that sets the sentences Margince wrote on Home and in the Worklist. |
 | Node | Node.js, the JavaScript runtime the web app's tools run on. |
 | Ollama | A tool that runs language models on your own machine. |
 | OpenDocument | The open file format for text, tables and slides. |

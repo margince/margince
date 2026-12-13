@@ -229,7 +229,7 @@ const ACTION_WORD: Record<string, MessageKey> = {
   bring_in_manager: "home.action.bringInManager",
 };
 
-/** The button's words, from the action's kind and the person it is for. */
+/** The button's words, from the action's kind and the contact it is for. */
 export function actionText(
   row: HomeDealRow,
   t: Translator,

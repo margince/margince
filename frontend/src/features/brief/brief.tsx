@@ -32,6 +32,7 @@ import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
 import { HomeScreen } from "./home";
+import { useLinkedFocus } from "./home.focuslink";
 import "./brief.css";
 
 export function BriefScreen() {
@@ -41,6 +42,8 @@ export function BriefScreen() {
   // Finishing a task also changes the advice on its deal and contact.
   const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const [params, setParams] = useUrlParams();
+  // A row the morning mail linked opens as a click on it would.
+  useLinkedFocus(setItem);
   const address = shownAddress(addressFrom(params), me.data?.team_week);
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);

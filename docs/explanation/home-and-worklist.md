@@ -508,62 +508,37 @@ deal dependency. Existing tasks and waiting replies remove duplicate suggestions
 
 ## The new Home screen
 
-Home draws from one read, `GET /home/deals`, which answers the deals that need
-the reader, the other work due today, today's meetings, the header values and
-the counts. The read is in `frontend/src/lib/homedeals.ts`; its key sits under
-the Worklist's own key, so a disposition write that refreshes the Worklist
-refreshes Home too. The screen is in `frontend/src/features/brief/home.*`.
+Home draws from one read, `GET /home/deals`. It answers the deals that need the reader and the other work due today. It also carries today's meetings, the header values and the counts.
+
+The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist's own key, so a write that refreshes the Worklist refreshes Home too. The screen is in `frontend/src/features/brief/home.*`.
 
 Home has three parts.
 
-- The top: the greeting, one sentence that counts deals and other work and
-  jumps to each section, and one button, "Work through N".
-- The Deals section: a bar with one segment per deal (one per state from 40
-  deals), the state filters, and one row per deal. Rows in the states Act now,
-  Suggested and Review are full rows with one action. Rows in the states
-  Scheduled and Waiting are one line and open a read-only detail.
-- The Other work section: tasks, decisions and meetings that belong to no open
-  deal. Each row has its own effect on the existing disposition writes: Review
-  opens the decision, Done completes the task, Snooze holds it until tomorrow,
-  Dismiss marks it not mine, and Open opens the detail. Each effect shows its
-  own receipt with Undo.
+- The top has the reader's name, one sentence that counts deals and other work, and one button, `Work through N`. Each count in the sentence links to its section.
+- The Deals section has a bar with one segment per deal, the state filters, and one row per deal. Rows in `Act now`, `Suggested` and `Review` are full rows with one action. Rows in `Scheduled` and `Waiting` are one line and open a read-only detail.
+- The Other work section holds tasks, decisions and meetings that belong to no open deal. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
-Every section shows one of the currency displays through `SurfaceState`:
-loading, current, last checked (with the time of the last good check), partly
-available (with the failed sources named), and confirmed empty. The count
-sentence never says "all clear" while a section could not be read.
+Every section shows one of the five displays through `SurfaceState`. They are loading, current, last checked, partly available and confirmed empty. The last good check is shown with the time. A partly available section names the failed sources. The count sentence never says "all clear" while a section could not be read.
 
 ## The Worklist drawer
 
-"Work through N" opens the Worklist drawer on the day Home already holds. The
-drawer makes no request of its own: its queue is built from the `GET /home/deals`
-answer in `frontend/src/features/brief/home.queue.ts`.
+`Work through N` opens the Worklist drawer on the day Home already holds. The drawer makes no request of its own. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
 
-- The queue lists the deals in the states Act now, Suggested and Review that
-  count for today, and the other work due today. Entries with a deadline come
-  first, earliest first. Entries without one follow in Home's order. Waiting and
-  Scheduled deals are not in it. A row shows no amount.
-- The focus panel (`home.focus.tsx`) shows the chosen entry: the sentence, the
-  source line, colleague notes and the one main action (`home.dealaction.tsx`,
-  the same component the Home row uses). The actions inside the panel belong to
-  #14864.
-- The tabs are Today, Decisions and, when the read counts system issues,
-  System. Decisions is a cut of the queue. The dial is `queue_view`.
-- Arrow Up and Arrow Down move the selection, except inside a text field.
-  Escape closes the drawer and focus returns to the button that opened it. On a
-  phone the queue and the panel are two steps.
-- An empty queue says "Nothing due now" and names the next commitment. It says
-  "All clear for today" only when every source answered.
-- `markJourney("home:drawer-press")` is set on the press and
-  `markJourney("home:drawer")` after the first frame. The bench asserts that
-  the gap is under 100 ms and that no `/home/deals` or `/worklist` read runs.
+- The queue lists the deals in `Act now`, `Suggested` and `Review` that count for today, and the other work due today. Entries with a deadline come first, earliest first. Entries without one follow in Home's order. Waiting and scheduled deals are not in it. A row shows no money.
+- The focus panel (`home.focus.tsx`) shows the chosen entry. It has the sentence, the source line, notes from colleagues and one action. The deal action is the same component the Home row uses (`home.dealaction.tsx`). Further actions in the panel belong to #14864.
+- The tabs are Today, Decisions and, when the read counts system issues, System. Decisions is a cut of the queue. The address dial is `queue_view`.
+- The up and down keys move the chosen entry, except inside a text field. They act only while the drawer is the top dialog. Escape closes the drawer and focus returns to the button that opened it. On a phone the queue and the panel are two steps.
+- An empty queue says "Nothing due now" and names the next commitment. It says "All clear for today" only when every source answered.
+- The press on the button sets the mark `home:drawer-press`. The mark `home:drawer` follows after the first frame. The timing check confirms that the gap is under 100 ms and that no `/home/deals` or `/worklist` read runs.
 
-The team and owner views (`queue_scope`, `owner`, and the redirect from
-`#/worklist/<owner>`) and the System tab still show the Worklist screen inside
-the drawer, because the Home read has neither those views nor a list of system
-issues. The own-day drawer shows no optional reconnections. They are in the full Worklist: the drawer's foot link "The full Worklist" sets `queue_scope=mine`, which opens the Worklist screen for the reader's own day, where the Optional reconnections panel sits. An address with a `filter` the drawer has no tab for (for example `filter=customer_waiting`) opens that same screen with the filter. Decisions is the Worklist's own category (`lib/worklistviews.ts`), so every decision source is in the tab.
+The team and owner views and the System tab still show the Worklist screen inside the drawer. Their addresses are `queue_scope`, `owner` and the redirect from `#/worklist/<owner>`. The Home read has neither those views nor a list of system issues.
 
-In the panel, a piece of other work has the verbs of its Home row: Review (an approval), Done (a task), Open, Snooze and Dismiss, as its dispositions allow, all through the shared write in `lib/worklistputdown.ts`. Open shows the item's detail, where a reply or a meeting outcome is done today. A task that is a deal's main action takes that deal out of the queue and the counts when the task is done, until the next read.
+The reader's own drawer shows no `Optional reconnections`. They are in the full Worklist. The foot link "The full Worklist" sets `queue_scope=mine`, which opens the Worklist screen for the reader's own day. Their panel sits there. An address with a `filter` that the drawer has no tab for opens that same screen with the filter. One example is `filter=customer_waiting`.
 
-The single "Done for you" read
-needs backend work and is not part of this change.
+Decisions is the Worklist's own category (`lib/worklistviews.ts`), so every decision source is in the tab.
+
+In the panel, other work has the verbs of its Home row. They are `Review` for an approval, `Done` for a task, `Open`, `Snooze` and `Dismiss`, as its dispositions allow. All of them go through the shared write in `lib/worklistputdown.ts`. `Open` shows the item's detail, where a reply or a meeting outcome is done today.
+
+A task can be the action of a deal. When the task is done, the deal leaves the queue and the counts until the next read.
+
+The single "Done for you" read needs backend work. It is not part of this work.

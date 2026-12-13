@@ -57,20 +57,20 @@ function Jump({ to, children }: Readonly<{ to: string; children: ReactNode }>) {
   );
 }
 
-/** "Felix at Peltier": the person and the company of the one suggested call. */
+/** "Felix at Peltier": the contact and the company of the one suggested call. */
 function suggestedCall(
   deals: readonly HomeDealRow[],
   t: ReturnType<typeof useT>,
 ): string | undefined {
   const row = deals.find((deal) => deal.state === "suggested");
   if (!row) return undefined;
-  const person = row.contact?.name.split(" ")[0] ?? row.name;
+  const first = row.contact?.name.split(" ")[0] ?? row.name;
   return row.company?.name
     ? t("home.sentence.suggestsOne", {
-        name: person,
+        name: first,
         company: row.company.name,
       })
-    : t("home.sentence.suggestsOneAlone", { name: person });
+    : t("home.sentence.suggestsOneAlone", { name: first });
 }
 
 /**
