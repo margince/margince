@@ -457,12 +457,12 @@ describe("the conversational voice act", () => {
         }),
       ).toBeTruthy();
       expect(
-        await screen.findByText("Your writing profile", undefined, {
+        await screen.findByText(en["ob.conv.voice.resultTitle"], undefined, {
           timeout: 4000,
         }),
       ).toBeTruthy();
       expect(
-        await screen.findByText("Approve in Settings before use."),
+        await screen.findByText(en["ob.conv.voice.candidateNote"]),
       ).toBeTruthy();
       expect(await screen.findByText(/Direct, concrete/)).toBeTruthy();
     },
@@ -516,7 +516,7 @@ describe("the conversational voice act", () => {
       );
 
       expect(
-        await screen.findByText("Your writing profile", undefined, {
+        await screen.findByText(en["ob.conv.voice.resultTitle"], undefined, {
           timeout: 4000,
         }),
       ).toBeTruthy();

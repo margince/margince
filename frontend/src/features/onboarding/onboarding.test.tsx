@@ -484,7 +484,7 @@ describe("the conversational company act", () => {
       // the collapsed row's own summary.
       await openTheEditingBoard();
       await screen.findByRole("heading", {
-        name: /Review company details/,
+        name: englishCopy["ob.conv.review.title"],
       });
       const icpRow = document.getElementById("ob-triage-row-icp");
       if (icpRow === null) {

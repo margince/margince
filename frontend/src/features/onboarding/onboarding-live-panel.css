@@ -42,16 +42,12 @@
   transition: background var(--dur-state) ease;
 }
 
-.ob-live-card-head:hover:where(:not(:disabled, [aria-disabled="true"])) {
+button.ob-live-card-head:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
 }
 
 .ob-live-card-head[data-static="true"] {
   cursor: default;
-}
-
-.ob-live-card-head[data-static="true"]:hover {
-  background: transparent;
 }
 
 .ob-live-card-glyph {

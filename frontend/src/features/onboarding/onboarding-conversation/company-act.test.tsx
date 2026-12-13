@@ -354,7 +354,7 @@ describe("arriving at the review scene", () => {
     );
     await screen.findByRole("heading", {
       level: 2,
-      name: /Review company details/,
+      name: englishCopy["ob.conv.review.title"],
     });
 
     // A background poll narrates again, live, while the review is already

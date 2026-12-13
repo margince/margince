@@ -15569,7 +15569,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.gate.submit": "Website analysieren",
   "ob.gate.altPrompt": "Keine Website?",
   "ob.gate.altAction": "Angaben manuell eingeben",
-  "ob.gate.invalidUrl": "Gib eine Webadresse ein, z. B. example.com.",
+  "ob.gate.invalidUrl": "Gib eine Webadresse ein, zum Beispiel example.com.",
   // Ein String für zwei Fehler, die für den Leser gleich aussehen: die
   // Anfrage kam nie an, oder das Lesen begann und wurde nicht fertig.
   // {detail} ist die Erklärung des Servers und kann leer sein — der Satz muss

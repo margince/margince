@@ -906,7 +906,9 @@ describe("finishing the connect act", () => {
 
     // The write failed: the failure is said out loud, and the address still
     // names the step.
-    expect(await screen.findByText(/Could not finish setup\./)).toBeTruthy();
+    expect(
+      await screen.findByText(en["ob.conv.connect.persistFailed"]),
+    ).toBeTruthy();
     expect(window.location.hash).toBe("#/onboarding/connect");
 
     // The retry succeeds: how the step was left lands as the completion
