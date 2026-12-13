@@ -7880,6 +7880,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Seite zeigt — nie von einem Modell geschrieben.
   "brief.updating": "Wird aktualisiert…",
   "brief.briefedAt": "Von Margince vorbereitet um {time}",
+  "brief.briefedYesterday": "Gestern um {time} von Margince vorbereitet",
+  "brief.briefedOn": "Am {date} um {time} von Margince vorbereitet",
   "brief.task.reply": "{name} antworten: {subject}",
 
   // Der Einstiegssatz des Wochen-Briefs, aus den eingefrorenen Zahlen gebaut.
@@ -8125,23 +8127,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.glance.nightAnon": "Noch bei der Arbeit",
   "brief.glance.introWeekly":
     "Prüfe die Ergebnisse und plane deine nächsten Schritte.",
-  "brief.agenda.summary": "{agenda}",
-  "brief.agenda.customer_waiting_one": "{count} Kundenanfrage",
-  "brief.agenda.customer_waiting_other": "{count} Kundenanfragen",
-  "brief.agenda.leads_one": "{count} Lead",
-  "brief.agenda.leads_other": "{count} Leads",
-  "brief.agenda.deals_at_risk_one": "{count} Deal mit Handlungsbedarf",
-  "brief.agenda.deals_at_risk_other": "{count} Deals mit Handlungsbedarf",
-  "brief.agenda.meetings_one": "{count} Termin",
-  "brief.agenda.meetings_other": "{count} Termine",
-  "brief.agenda.tasks_one": "{count} Aufgabe",
-  "brief.agenda.tasks_other": "{count} Aufgaben",
-  "brief.agenda.decisions_one": "{count} Entscheidung",
-  "brief.agenda.decisions_other": "{count} Entscheidungen",
-  "brief.agenda.relationships_one": "{count} ruhende Beziehung",
-  "brief.agenda.relationships_other": "{count} ruhende Beziehungen",
-  "brief.agenda.system_one": "{count} Systemproblem",
-  "brief.agenda.system_other": "{count} Systemprobleme",
   "worklist.source.failed_approval": "Freigegeben, aber nicht ausgeführt",
   "worklist.effectFailure.approval_lapsed":
     "Die Freigabe ist vor der Ausführung abgelaufen. Nichts wurde geändert. Fordere einen neuen Vorschlag an, um es erneut zu versuchen.",
@@ -24354,10 +24339,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.upcoming.failed": "Anstehende Arbeit wurde nicht geladen.",
   "worklist.upcoming.end": "Alles Anstehende ist geladen.",
   "worklist.upcoming.empty": "Nach heute ist nichts geplant.",
-  "worklist.end.system": "Alle Probleme geladen.",
+  "worklist.end.system": "Alle Hinweise und Probleme geladen.",
   "worklist.end.decisions": "Alle Entscheidungen geladen.",
   "worklist.end.today": "Alles für heute ist geladen.",
-  "worklist.clear.system": "Keine ungelösten Probleme.",
+  "worklist.clear.system": "Keine Hinweise und keine zu behebenden Probleme.",
   "worklist.clear.decisions": "Keine Entscheidungen warten auf dich.",
   "worklist.view.label": "Arbeitsansicht",
   "worklist.view.today": "Heute",
@@ -24367,8 +24352,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.view.total.today_other": "{count} offene Punkte",
   "worklist.view.total.decisions_one": "{count} offene Entscheidung",
   "worklist.view.total.decisions_other": "{count} offene Entscheidungen",
-  "worklist.view.total.system_one": "{count} ungelöstes Problem",
-  "worklist.view.total.system_other": "{count} ungelöste Probleme",
+  "worklist.view.total.system_one":
+    "{count} Hinweis oder zu behebendes Problem",
+  "worklist.view.total.system_other":
+    "{count} Hinweise oder zu behebende Probleme",
   "worklist.filter.linked.prospecting":
     "Nachfassaktionen und Terminarbeit für die Akquise.",
   "worklist.filter.linked.urgent": "Nur dringende Arbeit.",
@@ -24472,6 +24459,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verdict.cold": "Kalt",
   "worklist.verdict.believes": "Frühere Bewertung",
   "worklist.verdict.earlierOn": "Frühere Bewertung · {date}",
+  "worklist.verdict.asOf": "Stand: {date}",
   "worklist.untitled.approval": "Freigabe ausstehend",
   "worklist.untitled.dedupe_candidate": "Mögliche doppelte Datensätze",
   "worklist.untitled.task": "Aufgabe ohne Titel",

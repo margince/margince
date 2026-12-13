@@ -8,7 +8,7 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { useNow } from "../../format/now";
 import { useT } from "../../i18n";
 import { MeetingBriefDrawer } from "./brief.deferred";
-import { byStart, MeetingRow } from "./brief.schedule";
+import { byStart, MeetingRow, started } from "./brief.schedule";
 import { useSectionView } from "./home.currency";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -38,7 +38,7 @@ export function HomeMeetings({
     (item) =>
       item.occurred_precision !== "day" &&
       item.due_at !== undefined &&
-      Date.parse(item.due_at) > now,
+      !started(item, now),
   );
   const view = useSectionView(section, meetings.length, read);
   return (
@@ -64,6 +64,7 @@ export function HomeMeetings({
                   : undefined
               }
               countdownFrom={item === next ? now : undefined}
+              started={started(item, now)}
             />
           ))}
         </SurfaceState>

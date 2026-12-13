@@ -73,7 +73,6 @@ export function BriefScreen() {
               day={undefined}
               week={address.team ? undefined : review.data}
               firstName={firstName}
-              pending={review.isPending}
               controls={dials}
               titleAside={address.team ? undefined : <WeekStepper />}
             />

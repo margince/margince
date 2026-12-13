@@ -203,7 +203,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "tagSuggestion.kind.email",
   "room.create.defaultTitle",
   // These slots receive category counts and action names already translated by their owners.
-  "brief.agenda.summary",
   "magic.action.approval_pending",
   "magic.action.decided_summary",
   // Pure punctuation layouts: every word in them is a placeholder, so there is
@@ -285,7 +284,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "acqSources.deals_one",
   "lossReasons.deals_one",
   "users.handover.leads_one",
-  "brief.agenda.leads_one",
   "users.handover.deals_one",
   "contracts.renew.deal",
   "contracts.deal",
@@ -357,6 +355,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "forecast.deals.colDeal",
   "auto.stages.pipeline",
   "linkSuggestions.kind.deal",
+  "lead.qualify.dealChoice",
   "changes.team.ownerless.deal",
   // The same loanword, naming the record an approval's evidence came from.
   "decision.evidenceSource.deal",

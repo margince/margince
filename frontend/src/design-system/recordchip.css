@@ -8,7 +8,11 @@
   gap: var(--space-2);
   vertical-align: baseline;
   margin: 0 2px;
-  padding: 1px 10px 1px 1px;
+  /* The mark at one inset on its top, bottom and start, parallel to the edge:
+     the 1px block padding and the line's 20px leave 2px round an 18px mark. */
+  --recordChipInset: 2px;
+  --recordChipMark: 18px;
+  padding: 1px 10px 1px var(--recordChipInset);
   border: 1px solid var(--borderSubtle);
   border-radius: var(--r-full);
   background: var(--bgField);
@@ -39,34 +43,41 @@
 .record-chip-avatar {
   display: inline-flex;
 }
-/* The avatar at the line's size rather than a list row's, the size a dense
-   list table draws it at. */
+/* The avatar at the line's size less the inset, rather than a list row's. */
 .record-chip .avatar {
-  width: 20px;
-  height: 20px;
+  width: var(--recordChipMark);
+  height: var(--recordChipMark);
+}
+/* A company's square leads squarer start corners: a quarter of its side, as
+   avatar.css draws it, plus the inset and the border. The pill is half the
+   chip's height: beside 9999px, a browser scales a small corner to 0. */
+.record-chip-company {
+  --pillEdge: calc(var(--recordChipMark) / 2 + var(--recordChipInset) + 1px);
+  --markEdge: calc(var(--recordChipMark) / 4 + var(--recordChipInset) + 1px);
+  border-radius: var(--pillEdge); /* ds:ignore half the chip's height */
+  border-start-start-radius: var(--markEdge); /* ds:ignore follows the mark */
+  border-end-start-radius: var(--markEdge); /* ds:ignore follows the mark */
 }
 .record-chip-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: var(--recordChipMark);
+  height: var(--recordChipMark);
   color: var(--textSecondary);
   flex: none;
 }
 /* Large: the chip in a `--fontLead` sentence, whose 40px line holds its 34px
    height. The meeting's clock sits on a chip-grey disc the avatar's size. */
 .record-chip-large {
+  --recordChipInset: 4px;
+  --recordChipMark: 24px;
   gap: var(--space-2);
   vertical-align: middle;
-  padding: 4px 14px 4px 4px;
+  padding: var(--recordChipInset) 14px var(--recordChipInset)
+    var(--recordChipInset);
   font: var(--fontBodyLarge);
   font-weight: var(--fontWeightMedium);
-}
-.record-chip-large .avatar,
-.record-chip-large .record-chip-mark {
-  width: 24px;
-  height: 24px;
 }
 .record-chip-large .record-chip-mark {
   border-radius: var(--r-full);

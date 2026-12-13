@@ -25,13 +25,10 @@ import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
  * A screen with such a pane claims it through `usePageAside`, which answers
  * whether the pane is open; the screen passes its content to `RecordView` only
  * then, so a closed pane leaves no empty column and no empty landmark behind.
- * `PageAsideToggle` is the switch, for the tab row to carry.
  */
 
 type PageAsideState = {
-  // Whether the screen on the page has a pane to show. The toggle draws only
-  // then: a switch for a pane that does not exist is a control that does
-  // nothing.
+  // Whether the screen on the page has a pane to show.
   filled: boolean;
   setFilled: (filled: boolean) => void;
   collapsed: boolean;
@@ -89,8 +86,8 @@ export function PageAsideProvider({
 // A screen rendered with no shell around it — the catalog, a screen test, an
 // embedded surface — has no memory to read the pane's state from. That is not
 // an error to throw at a reader: the screen renders exactly as it would with
-// the pane folded away, and the switch is simply absent. Throwing here would
-// make mounting a screen anywhere but inside the chrome a crash.
+// the pane folded away. Throwing here would make mounting a screen anywhere
+// but inside the chrome a crash.
 const NO_SHELL: PageAsideState = {
   filled: false,
   setFilled: () => undefined,

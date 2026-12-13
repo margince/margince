@@ -460,6 +460,41 @@ it("draws today's meetings with a start time, and none for a day-only one", asyn
   expect(dayOnly?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
+it("asks to prepare only a meeting that has not started", async () => {
+  const hour = 3_600_000;
+  answer(
+    homeDeals([], [], {
+      meetings: [
+        {
+          ...meetingRow(
+            "past",
+            false,
+            new Date(Date.now() - hour).toISOString(),
+          ),
+          title: "Morning call",
+        },
+        {
+          ...meetingRow(
+            "next",
+            false,
+            new Date(Date.now() + hour).toISOString(),
+          ),
+          title: "Afternoon review",
+        },
+      ],
+    }),
+  );
+  renderHome();
+  const rowOf = async (title: string) =>
+    (await screen.findByText(title)).closest(".rail-schedule-row");
+  expect((await rowOf("Morning call"))?.textContent).not.toContain(
+    en["worklist.needsPrep"],
+  );
+  expect((await rowOf("Afternoon review"))?.textContent).toContain(
+    en["worklist.needsPrep"],
+  );
+});
+
 it("writes a whole amount without cents and marks each filter with its state", async () => {
   answer(homeDeals([dealRow("a", "act_now"), dealRow("w", "waiting")]));
   renderHome();

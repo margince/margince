@@ -51409,7 +51409,7 @@
     "day":
      "day",
     "deal_id":
-     "Cơ hội được viện dẫn",
+     "Deal được viện dẫn",
     "decided_by":
      "Nguồn quyết định",
     "decided_by_level":
@@ -51589,7 +51589,7 @@
     "import_link_contact":
      "Liên kết với liên hệ",
     "import_link_deal":
-     "Liên kết với cơ hội",
+     "Liên kết với deal",
     "import_link_lead":
      "Liên kết với lead",
     "import_link_row_company":
@@ -51597,7 +51597,7 @@
     "import_link_row_contact":
      "Liên kết với liên hệ từ dòng nhập",
     "import_link_row_deal":
-     "Liên kết với cơ hội từ dòng nhập",
+     "Liên kết với deal từ dòng nhập",
     "import_link_row_lead":
      "Liên kết với lead từ dòng nhập",
     "import_scope_unavailable":
@@ -51811,7 +51811,7 @@
     "merge_company_customer_link":
      "Khách hàng kế toán được chuyển",
     "merge_company_deal":
-     "Cơ hội kinh doanh được chuyển",
+     "Deal được chuyển",
     "merge_company_fact_category":
      "Nhóm dữ kiện",
     "merge_company_fact_discarded":
@@ -52231,9 +52231,9 @@
     "promotion_deal_amount":
      "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
     "promotion_deal_name":
-     "Tên cơ hội mới",
+     "Tên deal mới",
     "promotion_deal_owner":
-     "Người phụ trách cơ hội mới",
+     "Người chịu trách nhiệm deal mới",
     "promotion_duplicate_candidate":
      "Liên hệ có thể trùng cần xem xét",
     "promotion_evidence":
@@ -52241,7 +52241,7 @@
     "promotion_existing_contact":
      "Liên hệ hiện có sẽ cập nhật",
     "promotion_existing_deal":
-     "Cơ hội hiện có",
+     "Deal hiện có",
     "promotion_link_expires":
      "Ngày hết hạn liên kết",
     "promotion_link_issued":
@@ -52279,7 +52279,7 @@
     "purge_reason":
      "Lý do xóa",
     "qualified_deal_id":
-     "Cơ hội tạo từ lead",
+     "Deal tạo từ lead",
     "qualifying_event":
      "Trao đổi đã ghi nhận",
     "qualifying_event_retracted":
@@ -62631,9 +62631,9 @@
     "merge_profile_field/text/customer_pains":
      "Vấn đề của khách hàng",
     "merge_profile_field/text/deals.maintenance_writes_enabled":
-     "Bật bảo trì cơ hội",
+     "Bật bảo trì deal",
     "merge_profile_field/text/deals.silent_close_days":
-     "Số ngày trước khi đánh dấu cơ hội ít hoạt động",
+     "Số ngày trước khi đánh dấu deal ít hoạt động",
     "merge_profile_field/text/decided_by":
      "Nguồn quyết định",
     "merge_profile_field/text/decided_by_level":
@@ -62935,7 +62935,7 @@
     "merge_profile_field/text/purge_reason":
      "Lý do xóa",
     "merge_profile_field/text/qualified_deal_id":
-     "Cơ hội tạo từ lead",
+     "Deal tạo từ lead",
     "merge_profile_field/text/qualifying_event":
      "Trao đổi đã ghi nhận",
     "merge_profile_field/text/qualifying_event_retracted":
@@ -63323,9 +63323,9 @@
     "merge_profile_field/lifecycle/customer_pains":
      "Vấn đề của khách hàng",
     "merge_profile_field/lifecycle/deals.maintenance_writes_enabled":
-     "Bật bảo trì cơ hội",
+     "Bật bảo trì deal",
     "merge_profile_field/lifecycle/deals.silent_close_days":
-     "Số ngày trước khi đánh dấu cơ hội ít hoạt động",
+     "Số ngày trước khi đánh dấu deal ít hoạt động",
     "merge_profile_field/lifecycle/decided_by":
      "Nguồn quyết định",
     "merge_profile_field/lifecycle/decided_by_level":
@@ -63627,7 +63627,7 @@
     "merge_profile_field/lifecycle/purge_reason":
      "Lý do xóa",
     "merge_profile_field/lifecycle/qualified_deal_id":
-     "Cơ hội tạo từ lead",
+     "Deal tạo từ lead",
     "merge_profile_field/lifecycle/qualifying_event":
      "Trao đổi đã ghi nhận",
     "merge_profile_field/lifecycle/qualifying_event_retracted":

@@ -35,6 +35,15 @@ export function byStart(meetings: WorklistItem[]): WorklistItem[] {
   return [...meetings].sort((a, b) => startOf(a) - startOf(b));
 }
 
+/** Whether a timed meeting has started by `at`. */
+export function started(item: WorklistItem, at: number): boolean {
+  return (
+    item.occurred_precision !== "day" &&
+    item.due_at !== undefined &&
+    Date.parse(item.due_at) <= at
+  );
+}
+
 /**
  * One meeting on the line. The next one also says how soon it starts and,
  * where the row names whose page the brief is read on, opens that brief.
@@ -44,17 +53,21 @@ export function MeetingRow({
   onOpenMeeting,
   onPrepare,
   countdownFrom,
+  started,
 }: Readonly<{
   item: WorklistItem;
   onOpenMeeting?: (id: string) => void;
   onPrepare?: (id: string) => void;
   /** The clock to count down from; set only on the next meeting. */
   countdownFrom?: number;
+  /** Under way or over, so whether it was prepared no longer matters. */
+  started: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const isNext = countdownFrom !== undefined;
+  const needsPrep = !started && isUnprepared(item);
   const startsIn =
     isNext && item.due_at
       ? activityStartsIn(
@@ -78,10 +91,10 @@ export function MeetingRow({
           company={item.contact?.employer}
           room={item.room ?? roomOfContact(item)}
         />
-        {(startsIn || isUnprepared(item)) && (
+        {(startsIn || needsPrep) && (
           <span className="rail-schedule-meta">
             {startsIn && <span className="t-caption">{startsIn}</span>}
-            {isUnprepared(item) && (
+            {needsPrep && (
               <Badge tone="warning">{t("worklist.needsPrep")}</Badge>
             )}
           </span>
