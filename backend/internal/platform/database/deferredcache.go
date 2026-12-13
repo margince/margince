@@ -11,18 +11,11 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// pgx keeps the descriptions of the statements it prepared on a connection in
-// two caches, one per query mode that uses them, and offers no accessor for
-// either. A lane's savepoint may ride with its first statement only when that
-// statement is already in the cache the connection's mode reads, because a
-// batch prepares every statement it does not hold before it runs any, and a
-// prepare that fails there would fail before the savepoint exists.
-//
-// The cache is pgx's own, so what it holds is exactly what pgx will not
-// prepare again: an eviction, DeallocateAll, a failed prepare and a cached plan
-// the server refused each drop the entry, and the statement is then not
-// certain. Anything this file cannot establish answers false, and the savepoint
-// goes first on its own exchange.
+// A lane's savepoint may ride with its first statement only when pgx holds
+// that statement in its own cache. A batch prepares every statement it does
+// not hold before it runs any, so a failed prepare would precede the savepoint.
+// pgx has no accessor for the cache, so this file reads it through reflection.
+// Whatever it cannot establish answers false, and the savepoint goes first.
 const (
 	statementCacheField   = "statementCache"
 	descriptionCacheField = "descriptionCache"

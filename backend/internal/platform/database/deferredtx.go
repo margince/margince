@@ -162,15 +162,9 @@ func (d *deferredTx) holdsSavepoint() bool {
 }
 
 // rides is whether the next statement may carry what is pending. A pending
-// savepoint must run before its statement is prepared. Then a statement the
-// server cannot parse fails inside the lane and not in the whole transaction.
-// A statement that pgx holds in its own cache for this connection is not
-// prepared again, so it rides with the savepoint and the lane costs no
-// exchange of its own. The session statements queued with the savepoint are
-// valid by construction, and a failure to prepare them would have aborted the
-// transaction before the savepoint existed in the separate exchange as well.
-// When the cache cannot say it holds the statement, the savepoint goes first
-// on its own.
+// savepoint must run before the statement is prepared, so a statement the
+// server cannot parse fails inside the lane. Only a statement held in pgx's
+// cache is not prepared again (deferredcache.go), so only it rides.
 func (d *deferredTx) rides(args []any, sqls ...string) bool {
 	if len(d.pending) == 0 || !carries(args) {
 		return false

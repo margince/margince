@@ -19,16 +19,15 @@ import (
 	"github.com/margince/margince/backend/internal/platform/testdb"
 )
 
-// A lane's savepoint may ride with its first statement only when pgx will not
-// prepare that statement again. Every way pgx's cache can stop holding it must
-// send the savepoint first on its own, so a lane that then fails fails alone
-// and the transaction around it, and the lanes after it, go on.
+// A lane's savepoint rides with its first statement only when pgx holds that
+// statement. When pgx's cache drops it, the savepoint goes first on its own.
+// A lane that then fails fails alone, and the transaction and later lanes go on.
 
 // laneTables numbers the tables, one per test; each test database is its own clone.
 var laneTables atomic.Int64
 
-// laneConnection is a pool of one connection, so every page runs on the
-// connection whose pgx cache the test shaped, and a table only this test uses.
+// laneConnection is a pool of one connection and a table only its test uses.
+// Every page runs on the connection whose pgx cache the test shaped.
 type laneConnection struct {
 	pool  *pgxpool.Pool
 	table string
@@ -79,8 +78,8 @@ func (c laneConnection) readMarks() string { return `SELECT mark FROM ` + c.tabl
 
 func (c laneConnection) readAll() string { return `SELECT * FROM ` + c.table + ` ORDER BY 1` }
 
-// warm runs the lane until its session statements and its read are in pgx's
-// cache, and returns what one more lane and one read after it send.
+// warm runs the lane until pgx holds its statements. It returns what one more
+// lane and one read after it send.
 func (c laneConnection) warm(ctx context.Context, t *testing.T, tx pgx.Tx, query string) database.StatementCost {
 	t.Helper()
 	for range 2 {
@@ -104,8 +103,8 @@ func (c laneConnection) costOf(ctx context.Context, t *testing.T, tx pgx.Tx, que
 	return cost
 }
 
-// survives proves the transaction outlived a failed lane: it answers a read,
-// a lane after it opens and reads, and a lane that fails again fails alone.
+// survives proves the transaction outlived a failed lane. It answers a read,
+// and a lane after it opens and reads.
 func survives(ctx context.Context, t *testing.T, tx pgx.Tx, after string) {
 	t.Helper()
 	selectOne(ctx, t, tx)
@@ -178,8 +177,8 @@ func TestAStatementPgxDroppedByDeallocateAllFailsOnlyItsLane(t *testing.T) {
 	})
 }
 
-// DISCARD ALL cannot run inside a transaction, so it runs on the connection
-// between two pages, through pgx's own reset, which also empties its cache.
+// `DISCARD ALL` cannot run inside a transaction. It runs on the connection between
+// two pages, followed by pgx's own reset, which also empties its cache.
 func TestAStatementPgxDroppedByDiscardAllFailsOnlyItsLane(t *testing.T) {
 	t.Parallel()
 	c := newLaneConnection(t)
@@ -204,9 +203,9 @@ func TestAStatementPgxDroppedByDiscardAllFailsOnlyItsLane(t *testing.T) {
 }
 
 // A schema change leaves the cached description of SELECT * out of date. The
-// server refuses it when it runs, which is after the lane's savepoint, so the
-// lane fails alone. pgx drops the entry then, so the next attempt prepares the
-// statement again and succeeds, with the savepoint on its own exchange.
+// server refuses it when it runs, after the lane's savepoint, so the lane fails
+// alone. pgx then drops the entry. The next attempt prepares the statement
+// again and succeeds, with the savepoint on its own exchange.
 func TestAStatementWhosePlanTheSchemaChangedFailsOnlyItsLaneAndThenSucceeds(t *testing.T) {
 	t.Parallel()
 	c := newLaneConnection(t)

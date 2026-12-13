@@ -76,13 +76,10 @@ var tableOwners = map[string]string{
 	// One reader's frozen walk through their worklist. Owned by the compose
 	// package that writes it, the way compose/weekly owns team_weekly_review.
 	"worklist_snapshot": "internal/compose/worklistsnap",
-	// Home no longer keeps answers: the code that wrote these four tables is
-	// gone and nothing in this binary reads or writes them. The tables stay
-	// because the previous binary still reads and writes them during a rolling
-	// deploy (docs/how-to/apply-migrations.md), and the fence triggers still
-	// advance home_read_fence. A later release drops the tables, the triggers
-	// and these four entries together. They are owned by internal/compose, the
-	// package that served them, so the table census still places every table.
+	// Home no longer keeps answers and nothing in this binary uses these four
+	// tables. They stay for the previous binary during a rolling deploy
+	// (docs/how-to/apply-migrations.md), and their fence triggers still run.
+	// A later release drops the tables, the triggers and these entries.
 	"home_read_cache":         "internal/compose",
 	"home_read_fence":         "internal/compose",
 	"home_read_forgotten":     "internal/compose",
