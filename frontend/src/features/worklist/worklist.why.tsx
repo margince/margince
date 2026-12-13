@@ -16,7 +16,6 @@ import { formatActivityWhen } from "../../format/activitywhen";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
-import { saysOpen } from "../../lib/worklistask";
 import {
   factReasons,
   partyName,
@@ -30,6 +29,7 @@ import { consequenceLine } from "./worklist.consequence";
 import type { WorklistItem } from "./worklist.queries";
 import { codedDetail } from "./worklist.reader";
 import { inlineDecision, rowAnswer } from "./worklist.row.answer";
+import { saysOpen } from "./worklistask";
 import { happenedLines, todoLine, useHappenedClock } from "./worklisthappened";
 
 import "./worklist.why.css";

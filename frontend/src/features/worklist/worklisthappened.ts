@@ -16,9 +16,9 @@ import { type Locale, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useViewerZone } from "../../lib/viewerzone";
-import { askKey, meetingAsk } from "../../lib/worklistask";
 import { dealFactsText, partyName, type T } from "../../lib/worklistcopy";
 import type { WorklistItem } from "../../lib/worklisttypes";
+import { askKey, meetingAsk } from "./worklistask";
 
 type Clock = Readonly<{
   locale: Locale;

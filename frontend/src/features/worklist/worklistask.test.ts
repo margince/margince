@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
+import type { WorklistItem } from "../../lib/worklisttypes";
 import { askedReason, askKey } from "./worklistask";
-import type { WorklistItem } from "./worklisttypes";
 
 function briefItem(over: Partial<WorklistItem> = {}): WorklistItem {
   return {

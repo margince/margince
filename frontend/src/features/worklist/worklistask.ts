@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { Translator } from "../i18n";
-import type { MessageKey } from "../i18n/en";
-import { type CalendarChange, guestLabel } from "./calendarchange";
-import { labelFor } from "./labelfor";
-import { mayOnlyRead, partyName } from "./worklistcopyreasons";
-import type { WorklistItem } from "./worklisttypes";
+import type { Translator } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { type CalendarChange, guestLabel } from "../../lib/calendarchange";
+import { labelFor } from "../../lib/labelfor";
+import { mayOnlyRead, partyName } from "../../lib/worklistcopyreasons";
+import type { WorklistItem } from "../../lib/worklisttypes";
 
 // What a row asks of its reader, one sentence per source. A row's reasons say
 // why it ranks where it does, and none of them says what to do about it.
