@@ -140,7 +140,7 @@ func TestAHiddenDealMailOpensOneReviewForItsHolderThatShowsTheOwnerNothing(t *te
 	if got := h.e.WsScalar(t, `SELECT assignee_id::text FROM activity WHERE id = $1`, task); got != h.e.Rep2.String() {
 		t.Errorf("the review is assigned to %s, want the holder %s", got, h.e.Rep2)
 	}
-	if got := h.e.WsScalar(t, `SELECT source_activity_id::text FROM activity WHERE id = $1`, task); got != mail.UUID.String() {
+	if got := h.e.WsScalar(t, `SELECT source_activity_id::text FROM activity WHERE id = $1`, task); got != mail.String() {
 		t.Errorf("the review names source %s, want the held mail", got)
 	}
 
@@ -223,7 +223,7 @@ func TestAHolderWhoWasDeactivatedIsNeverAskedAndTheNextHolderIs(t *testing.T) {
 	}
 	// Whoever holds the review now may open the mail.
 	rows := h.e.WsScalar(t, `SELECT coalesce(string_agg(assignee_id::text, ','), '') FROM activity WHERE source_system = $1 AND NOT is_done`, reviewSource)
-	for _, assignee := range strings.Split(rows, ",") {
+	for assignee := range strings.SplitSeq(rows, ",") {
 		if assignee == "" {
 			continue
 		}
