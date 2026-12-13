@@ -274,7 +274,7 @@ describe("the dossier's legal-entity picker", () => {
         name: englishCopy["ob.conv.review.editDirectly"],
       }),
     );
-    const legalName = screen.getByLabelText(/Registered legal name/);
+    const legalName = await screen.findByLabelText(/Registered legal name/);
     fireEvent.change(legalName, { target: { value: "Gradion, roughly" } });
 
     const card = screen.getByRole("radio", { name: /Gradion Co\., Ltd\./ });
