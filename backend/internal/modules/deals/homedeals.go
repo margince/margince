@@ -76,26 +76,29 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	// Row scope alone is not the object grant: a role with deal:read and no
 	// company:read must not get a company's name, id or owner. It also has no
 	// account-owner arm, because the company it would own is one it cannot read.
-	companyRead := auth.ReadGranted(ctx, "company")
-	companyScope := ""
-	if companyRead {
-		if companyScope, err = auth.ScopeClauseFor(ctx, "company", "c", arg); err != nil {
-			return nil, err
-		}
-	}
-	amount, currency, value, err := homeDealMoneySQL(ctx, tx, base, arg)
+	visibleCompany, companyRead, err := homeCompanyVisible(ctx, arg)
 	if err != nil {
 		return nil, err
 	}
-	visibleCompany := predicateAlways
-	accountArm := `
+	accountArm := ""
+	if companyRead {
+		accountArm = `
 			UNION
 			SELECT p.id FROM deal p JOIN company pc ON pc.id = p.company_id
 			WHERE pc.owner_id = $` + fmt.Sprint(me) + ` AND p.status = 'open' AND p.archived_at IS NULL`
-	if !companyRead {
-		visibleCompany, accountArm = sqlNever, ""
-	} else if companyScope != "" {
-		visibleCompany = "(" + companyScope + ")"
+	}
+	amount, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "amount_minor", "d", "amount_minor", arg)
+	if err != nil {
+		return nil, err
+	}
+	currency, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "currency", "d", "currency", arg)
+	if err != nil {
+		return nil, err
+	}
+	value, err := auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
+		BaseValueSQL("now()", fmt.Sprintf("$%d", arg(base)), "d"), arg)
+	if err != nil {
+		return nil, err
 	}
 	where := "TRUE"
 	if scope != "" {
@@ -132,16 +135,16 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	return out, rows.Err()
 }
 
-// homeDealMoneySQL gives the amount, currency and base value columns, each
-// masked for a reader whose field grants hide them.
-func homeDealMoneySQL(ctx context.Context, tx pgx.Tx, base string, arg func(any) int) (amount, currency, value string, err error) {
-	if amount, err = auth.MaskedColumnSQL(ctx, tx, maskObject, "amount_minor", "d", "amount_minor", arg); err != nil {
-		return "", "", "", err
+// homeCompanyVisible gives the predicate that shows a deal's company, and
+// whether the reader may read companies at all. Without company:read the
+// predicate is closed.
+func homeCompanyVisible(ctx context.Context, arg func(any) int) (visible string, companyRead bool, err error) {
+	if !auth.ReadGranted(ctx, "company") {
+		return sqlNever, false, nil
 	}
-	if currency, err = auth.MaskedColumnSQL(ctx, tx, maskObject, "currency", "d", "currency", arg); err != nil {
-		return "", "", "", err
+	scope, err := auth.ScopeClauseFor(ctx, "company", "c", arg)
+	if err != nil || scope == "" {
+		return predicateAlways, err == nil, err
 	}
-	value, err = auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
-		BaseValueSQL("now()", fmt.Sprintf("$%d", arg(base)), "d"), arg)
-	return amount, currency, value, err
+	return "(" + scope + ")", true, nil
 }
