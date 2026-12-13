@@ -761,10 +761,8 @@ describe("a preview never gets a working composer", () => {
       });
       render(<BuyerRoomScreen />);
 
-      await screen.findAllByText(englishCopy["room.previewBannerTitle"]);
-      expect(
-        screen.getAllByText(englishCopy["room.previewBannerTitle"]),
-      ).toHaveLength(1);
+      await screen.findAllByText("Buyer preview · Read only");
+      expect(screen.getAllByText("Buyer preview · Read only")).toHaveLength(1);
       expect(document.querySelectorAll("textarea")).toHaveLength(0);
       expect(screen.queryByRole("button", { name: "New thread" })).toBeNull();
       expect(screen.queryByLabelText("New thread")).toBeNull();
@@ -785,7 +783,7 @@ describe("a preview never gets a working composer", () => {
     });
     render(<BuyerRoomScreen />);
 
-    await screen.findAllByText(englishCopy["room.previewBannerTitle"]);
+    await screen.findAllByText("Buyer preview · Read only");
     expect(screen.queryByText(englishCopy["buyer.readOnly"])).toBeNull();
     expect(screen.queryByText(englishCopy["buyer.closed"])).toBeNull();
   });
@@ -802,9 +800,7 @@ describe("a preview never gets a working composer", () => {
     render(<BuyerRoomScreen />);
 
     expect(await screen.findByText(englishCopy["buyer.readOnly"])).toBeTruthy();
-    expect(
-      screen.queryByText(englishCopy["room.previewBannerTitle"]),
-    ).toBeNull();
+    expect(screen.queryByText("Buyer preview · Read only")).toBeNull();
     expect(document.querySelectorAll("textarea")).toHaveLength(0);
   });
 

@@ -4,6 +4,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -98,6 +99,37 @@ describe("the technical profile card", () => {
     });
     const { container } = renderCard();
     await waitFor(() => expect(container.textContent).toBe(""));
+  });
+
+  it.each([
+    ["failed", "co.tech.laneFailed"],
+    ["refused", "co.tech.laneRefused"],
+  ] as const)(
+    "keeps the card for a %s source when no fact was read",
+    async (outcome, key) => {
+      installFetchStub({
+        "GET /me": A_READER,
+        [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
+        [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+          jsonResponse(laneState(outcome)),
+      });
+      renderCard();
+      const note = translate("de", key, { lane: "Zertifikate" });
+      expect(await screen.findByText(note, { exact: false })).toBeTruthy();
+    },
+  );
+
+  it("keeps the card when the lanes could not be read", async () => {
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse({ title: "Internal", status: 500 }, 500),
+    });
+    renderCard();
+    expect(
+      await screen.findByText(translate("de", "state.unavailable")),
+    ).toBeTruthy();
   });
 
   // The notice is what tells a reader that an absent service means "not checked

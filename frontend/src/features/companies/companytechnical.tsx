@@ -104,12 +104,9 @@ export function TechnicalProfilePanel({
   const settledEmpty =
     facts.isSuccess &&
     !lanes.isPending &&
+    !lanes.isError &&
     !facts.data.some(isTechnicalFact) &&
-    !(lanes.data?.lanes ?? []).some(
-      (lane) => lane.outcome === "not_configured",
-    );
-  // Nothing was read and nothing explains why. The site read queues the
-  // lookup and fills the panel in later.
+    noticeLanes(lanes.data?.lanes ?? []).length === 0;
   if (settledEmpty) {
     return null;
   }
@@ -122,6 +119,7 @@ export function TechnicalProfilePanel({
             <TechnicalSections
               facts={rows.filter(isTechnicalFact)}
               lanes={lanes.data?.lanes ?? []}
+              lanesFailed={lanes.isError}
             />
           )}
         </QueryGate>
@@ -130,17 +128,35 @@ export function TechnicalProfilePanel({
   );
 }
 
-/** TechnicalSections draws the four groups, and says the lookup is not set up
- * when no fact came back, rather than rendering four empty headings. */
+/** TechnicalSections draws the four groups. With no fact it says why, not
+ * four empty headings. The lookup is not set up, a source did not answer,
+ * or the lanes could not be read. */
 function TechnicalSections({
   facts,
   lanes,
+  lanesFailed,
 }: Readonly<{
   facts: readonly CompanyFact[];
   lanes: readonly TechnicalEnrichLane[];
+  lanesFailed: boolean;
 }>): ReactNode {
   const t = useT();
   if (facts.length === 0) {
+    const notices = noticeLanes(lanes);
+    if (lanesFailed) {
+      return (
+        <SurfaceState
+          state="unavailable"
+          emptyLabel={t("co.tech.notSetUp")}
+          loadingLabel={t("co.tech.title")}
+        >
+          {null}
+        </SurfaceState>
+      );
+    }
+    if (notices.some((lane) => lane.outcome !== "not_configured")) {
+      return <LaneNotices lanes={lanes} />;
+    }
     return (
       <SurfaceState
         state="empty"
@@ -211,6 +227,18 @@ function technicalFieldLabel(field: string): MessageKey {
   }
 }
 
+/** noticeLanes keeps the lanes that gave no answer and so have a note. */
+function noticeLanes(
+  lanes: readonly TechnicalEnrichLane[],
+): readonly TechnicalEnrichLane[] {
+  return lanes.filter(
+    (lane) =>
+      lane.outcome === "failed" ||
+      lane.outcome === "refused" ||
+      lane.outcome === "not_configured",
+  );
+}
+
 /**
  * LaneNotices says which sources did not answer.
  *
@@ -223,12 +251,7 @@ function LaneNotices({
   lanes,
 }: Readonly<{ lanes: readonly TechnicalEnrichLane[] }>): ReactNode {
   const t = useT();
-  const notices = lanes.filter(
-    (lane) =>
-      lane.outcome === "failed" ||
-      lane.outcome === "refused" ||
-      lane.outcome === "not_configured",
-  );
+  const notices = noticeLanes(lanes);
   if (notices.length === 0) {
     return null;
   }
