@@ -24,18 +24,19 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func doneService(e *integration.Env) *attention.Service {
-	return compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), time.Now)
+func doneService(t *testing.T, e *integration.Env) *attention.Service {
+	return compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t) })
 }
 
 func homeDoneFor(t *testing.T, e *integration.Env, perms principal.Permissions) crmcontracts.HomeDone {
 	t.Helper()
-	out, err := doneService(e).HomeDone(e.As(e.Rep1, []ids.UUID{e.Team1}, perms))
+	out, err := doneService(t, e).HomeDone(e.As(e.Rep1, []ids.UUID{e.Team1}, perms))
 	if err != nil {
 		t.Fatalf("reading Done for you: %v", err)
 	}
@@ -54,8 +55,8 @@ func newDealFixture(t *testing.T, e *integration.Env) dealFixture {
 	return dealFixture{pipeline, open}
 }
 
-// seedChangedDeal makes an open deal of owner with one change Margince made to its
-// amount, as the nightly pass leaves it: an audit row and the correction naming it.
+// seedChangedDeal makes an open deal of owner with one change Margince made.
+// The change is to its amount, as the nightly pass leaves it: an audit row and the correction naming it.
 func seedChangedDeal(t *testing.T, e *integration.Env, f dealFixture, name string, owner ids.UUID, amountMinor int64) ids.UUID {
 	t.Helper()
 	pipeline, open := f.pipeline, f.open
@@ -158,7 +159,7 @@ func TestHomeDoneListsDealsFirstLargestFirstAndCountsTheRestOnce(t *testing.T) {
 	}
 	// Every completed change is on a deal or in the count, once: the old receipt read
 	// holds the same population.
-	handled, err := doneService(e).HandledForYou(e.As(e.Rep1, []ids.UUID{e.Team1}, allRowsPerms()), nil)
+	handled, err := doneService(t, e).HandledForYou(e.As(e.Rep1, []ids.UUID{e.Team1}, allRowsPerms()), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +208,7 @@ func TestHomeDoneNamesASourceThatFailedAndKeepsTheOtherPart(t *testing.T) {
 	e := integration.Setup(t)
 	f := newDealFixture(t, e)
 	seedMaintenance(t, e, f, e.Rep1)
-	svc := doneService(e).WithHomeChanges(failingChanges{})
+	svc := doneService(t, e).WithHomeChanges(failingChanges{})
 
 	out, err := svc.HomeDone(e.As(e.Rep1, []ids.UUID{e.Team1}, allRowsPerms()))
 	if err != nil {
@@ -234,7 +235,7 @@ func TestHomeDoneStatementsDoNotGrowWithTheNumberOfDeals(t *testing.T) {
 	f := newDealFixture(t, e)
 	read := func() database.StatementCost {
 		ctx, meter := database.WithStatementMeter(e.As(e.Rep1, []ids.UUID{e.Team1}, allRowsPerms()))
-		if _, err := doneService(e).HomeDone(ctx); err != nil {
+		if _, err := doneService(t, e).HomeDone(ctx); err != nil {
 			t.Fatal(err)
 		}
 		return meter.Cost()
@@ -296,9 +297,9 @@ func TestSystemIssuesCountEqualsTheListAndHideFromAReaderWithoutTheRight(t *test
 	}
 }
 
-// The index that keeps Done for you cheap holds the rows of exactly the actors the
-// read asks for. An actor added to the read and not to the index would make every
-// read walk the whole window again, with no failing result to show it.
+// The index that keeps Done for you cheap holds the rows of the actors the
+// read asks for. An actor added to the read and not to the index makes every
+// read walk the whole window again. No failing result would show it.
 func TestTheMachineChangeIndexHoldsTheActorsDoneForYouReads(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -330,10 +331,10 @@ func TestHomeDoneCostsLessThanTheTwoReadsItReplaces(t *testing.T) {
 		}
 		return m.Cost()
 	}
-	svc := doneService(e)
+	svc := doneService(t, e)
 	handled := meter(func(ctx context.Context) error { _, err := svc.HandledForYou(ctx, nil); return err })
 	lane := meter(func(ctx context.Context) error {
-		_, err := magic.NewService(e.Pool, nil, time.Now).Read(ctx, nil, 100)
+		_, err := magic.NewService(e.Pool, nil, func() time.Time { return clocktest.Now(t) }).Read(ctx, nil, 100)
 		return err
 	})
 	one := meter(func(ctx context.Context) error { _, err := svc.HomeDone(ctx); return err })

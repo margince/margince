@@ -192,7 +192,7 @@ func keepReadersOwn(ctx context.Context, rows []ranked) []ranked {
 
 // withSystemRows adds, in the order of rows, the System health rows the reader's
 // own cut left out. A failing rule or AI task is nobody's row, so "mine" drops
-// it, and the System tab of Home lists exactly those. Each lane has already
+// it, and the System tab of Home lists those. Each lane has already
 // read under the reader's own access, so this widens nothing they could not read.
 func withSystemRows(kept, rows []ranked) []ranked {
 	type key struct{ source, id string }
