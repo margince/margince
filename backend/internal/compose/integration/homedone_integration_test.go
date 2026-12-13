@@ -208,6 +208,7 @@ func TestHomeDoneNamesASourceThatFailedAndKeepsTheOtherPart(t *testing.T) {
 	e := integration.Setup(t)
 	f := newDealFixture(t, e)
 	seedMaintenance(t, e, f, e.Rep1)
+	seedChangedDeal(t, e, f, "Changed", e.Rep1, 5_000)
 	svc := doneService(t, e).WithHomeChanges(failingChanges{})
 
 	out, err := svc.HomeDone(e.As(e.Rep1, []ids.UUID{e.Team1}, allRowsPerms()))
@@ -224,8 +225,33 @@ func TestHomeDoneNamesASourceThatFailedAndKeepsTheOtherPart(t *testing.T) {
 	if out.Deals == nil || len(out.Deals) != 0 {
 		t.Errorf("deals = %v, want an empty list beside the named failure", out.Deals)
 	}
-	if out.Maintenance.Count != 1 {
-		t.Errorf("maintenance = %d, want the part that could be read", out.Maintenance.Count)
+	// The changed deal's receipt cannot be placed on a deal, so it counts here. That count is a floor.
+	if out.Maintenance.Count != 2 || !out.Maintenance.IsFloor {
+		t.Errorf("maintenance = %+v, want 2 and a floor: the deal changes did not answer", out.Maintenance)
+	}
+}
+
+// A reader missing the grant of one record type gets that source named as withheld,
+// and a maintenance count that is a floor.
+func TestHomeDoneMakesTheMaintenanceCountAFloorWhenASourceIsWithheld(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	f := newDealFixture(t, e)
+	seedMaintenance(t, e, f, e.Rep1)
+	perms := allRowsPerms()
+	perms.Objects = maps.Clone(perms.Objects)
+	delete(perms.Objects, "company")
+
+	out := homeDoneFor(t, e, perms)
+	withheld := false
+	for _, missing := range out.SourcesUnavailable {
+		withheld = withheld || missing.Reason == crmcontracts.WorklistSourceUnavailableReasonWithheld
+	}
+	if !withheld {
+		t.Fatalf("sources_unavailable = %+v, want a withheld source for the missing company grant", out.SourcesUnavailable)
+	}
+	if !out.Maintenance.IsFloor {
+		t.Errorf("maintenance = %+v, want a floor: a source was withheld", out.Maintenance)
 	}
 }
 

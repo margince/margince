@@ -103,3 +103,18 @@ func TestAReaderWithoutTheRightKeepsOnlyTheirCaptureAndBookingIssues(t *testing.
 		t.Fatalf("a reader with the right got %+v, want both issues", wide)
 	}
 }
+
+func TestAFailedLaneReachesSourcesUnavailableOfTheWorklist(t *testing.T) {
+	t.Parallel()
+	failed := []crmcontracts.AttentionLanesFailed{crmcontracts.AttentionLanesFailedBookingHealth, crmcontracts.AttentionLanesFailedAutomationHealth}
+	got := unavailable(t.Context(), crmcontracts.Attention{LanesFailed: &failed})
+	want := map[string]bool{"booking_health": true, string(crmcontracts.WorklistItemSourceAutomationRun): true}
+	if len(got) != 2 {
+		t.Fatalf("sources_unavailable = %+v, want the two failed lanes", got)
+	}
+	for _, source := range got {
+		if !want[source.Source] || source.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed {
+			t.Errorf("source %+v, want a failed source from %v", source, want)
+		}
+	}
+}

@@ -153,3 +153,63 @@ func TestASellerKeepsTheirOwnMailboxIssueAndOnlyAnEntitledReaderSeesTheWorkspace
 		}
 	}
 }
+
+func systemIssueIDs(out crmcontracts.HomeDeals) map[string]crmcontracts.HomeSystemIssue {
+	got := map[string]crmcontracts.HomeSystemIssue{}
+	for _, issue := range out.System.Issues {
+		got[issue.Id] = issue
+	}
+	return got
+}
+
+// A colleague's mailbox and a shared mailbox reach only a reader of job health.
+func TestOnlyAJobHealthReaderSeesAColleaguesAndASharedMailboxInHomeSystemIssues(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	failMailboxSync(t, e)
+	shared := e.WsScalar(t, `INSERT INTO capture_connection (provider, user_id, status, reader_team_id, mail_posture, account_label)
+		VALUES ('gmail', NULL, 'reauth_required', $1, 'shared', 'team@example.test') RETURNING id::text`, e.Team1)
+	entitledPerms := integration.AccountRepPerms
+	entitledPerms.Objects = maps.Clone(entitledPerms.Objects)
+	entitledPerms.Objects["job_health"] = principal.ObjectGrant{Read: true}
+
+	seen := homeSystemFor(e.As(e.Rep2, []ids.UUID{e.Team1}, entitledPerms), t, e)
+	if len(seen.System.Issues) != 2 || seen.Counts.SystemIssues != 2 || seen.System.State.State != crmcontracts.HomeSectionStateStateLoaded {
+		t.Fatalf("the reader of job health got %d issues, count %d, state %s; want the colleague's and the shared mailbox",
+			len(seen.System.Issues), seen.Counts.SystemIssues, seen.System.State.State)
+	}
+	if _, ok := systemIssueIDs(seen)[shared]; !ok {
+		t.Errorf("the shared mailbox %s is not listed: %+v", shared, seen.System.Issues)
+	}
+	for _, issue := range seen.System.Issues {
+		if issue.Kind != crmcontracts.HomeSystemIssueKindCapture || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenSystemHealth {
+			t.Errorf("issue %+v, want a capture issue fixed on System health", issue)
+		}
+	}
+	plain := homeSystemFor(e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AccountRepPerms), t, e)
+	if len(plain.System.Issues) != 0 || plain.Counts.SystemIssues != 0 {
+		t.Errorf("a reader without job health saw %+v", plain.System.Issues)
+	}
+	owner := homeSystemFor(e.As(e.Rep1, []ids.UUID{e.Team1}, entitledPerms), t, e)
+	if len(owner.System.Issues) != 2 || owner.Counts.SystemIssues != 2 {
+		t.Errorf("the owner with the right got %d issues, want their own mailbox once and the shared one", len(owner.System.Issues))
+	}
+}
+
+// A colleague's paused booking page reaches only a reader of job health.
+func TestOnlyAJobHealthReaderSeesAColleaguesPausedBookingPage(t *testing.T) {
+	t.Parallel()
+	h := newAliasHosts(t)
+	if err := h.store.MarkBookingPageShared(h.ben); err != nil {
+		t.Fatal(err)
+	}
+	seen := homeSystemFor(h.ada, t, h.e)
+	if len(seen.System.Issues) != 1 || seen.System.Issues[0].Kind != crmcontracts.HomeSystemIssueKindBooking ||
+		seen.System.Issues[0].Fix.Screen != crmcontracts.HomeSystemFixScreenSystemHealth || seen.Counts.SystemIssues != 1 {
+		t.Fatalf("the reader of job health got %+v, want Ben's paused page", seen.System.Issues)
+	}
+	plain := homeSystemFor(h.e.As(h.e.AdminUser, nil, integration.AccountRepPerms), t, h.e)
+	if len(plain.System.Issues) != 0 {
+		t.Errorf("a reader without job health saw %+v", plain.System.Issues)
+	}
+}

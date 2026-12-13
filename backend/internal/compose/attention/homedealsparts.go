@@ -30,6 +30,8 @@ type homeParts struct {
 	homeDeals HomeDealSource
 	// homeChanges reads the deal changes of GET /home/done. Nil is an unbound read.
 	homeChanges PendingChanges
+	// workspaceHealth reads the System issues of colleagues for a reader with job_health read.
+	workspaceHealth WorkspaceHealth
 }
 
 var errHomeDealsUnbound = errors.New("attention: the deal source of Home is not bound")

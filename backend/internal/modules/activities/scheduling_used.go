@@ -16,9 +16,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // BookingPageConcern is a used, switched-on booking page that takes no bookings.
@@ -104,8 +106,47 @@ func (s *Store) BookingPageConcerns(ctx context.Context) ([]BookingPageConcern, 
 	if err != nil {
 		return nil, err
 	}
+	return s.hostBookingConcerns(ctx, host)
+}
+
+// OthersBookingPageConcerns answers the paused booking pages of every host but
+// the acting one, by the same read as BookingPageConcerns. Only a reader of job
+// health may ask.
+func (s *Store) OthersBookingPageConcerns(ctx context.Context) ([]BookingPageConcern, error) {
+	if err := auth.Require(ctx, "job_health", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	me, ok := principal.Actor(ctx)
+	if !ok {
+		return nil, apperrors.ErrPermissionDenied
+	}
+	var hosts []ids.UserID
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT DISTINCT host_user_id FROM booking_page
+			WHERE host_user_id <> $1 AND revoked_at IS NULL AND first_used_at IS NOT NULL ORDER BY host_user_id LIMIT 200`, me.UserID)
+		if err != nil {
+			return err
+		}
+		hosts, err = pgx.CollectRows(rows, pgx.RowTo[ids.UserID])
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	var out []BookingPageConcern
+	for _, host := range hosts {
+		concerns, err := s.hostBookingConcerns(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, concerns...)
+	}
+	return out, nil
+}
+
+func (s *Store) hostBookingConcerns(ctx context.Context, host ids.UserID) ([]BookingPageConcern, error) {
 	var pages []BookingPage
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+	err := s.tx(ctx, func(tx pgx.Tx) error {
 		args := schedulingArgs{}
 		rows, err := tx.Query(ctx, `SELECT host_user_id, id, team_link FROM booking_page WHERE host_user_id=`+args.add(host)+
 			` AND revoked_at IS NULL AND first_used_at IS NOT NULL ORDER BY team_link, created_at, id`, args...)

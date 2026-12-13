@@ -390,7 +390,8 @@ const (
 	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 67 for the Home deals row cases.
 	// Raised by 51 for the System issues case: a seller keeps their own mailbox issue, only job health sees the rest.
-	composeRootTestLines = 371_334
+	// Raised by 60 for the workspace cases: a colleague's and a shared mailbox, and a colleague's booking page.
+	composeRootTestLines = 371_394
 )
 
 // A read under these floors stopped early or read the wrong place, and would

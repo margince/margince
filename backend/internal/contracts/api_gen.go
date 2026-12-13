@@ -57443,8 +57443,11 @@ type HomeDeals struct {
 	OtherWork []WorklistItem    `json:"other_work"`
 	Sections  HomeDealsSections `json:"sections"`
 
-	// System What stopped working for the reader, for the System tab of the Worklist drawer. The tab
-	// is shown only when `visible` is true. `counts.system_issues` is the length of `issues`.
+	// System What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+	// capture and booking issues of their own connections and pages. A reader who holds
+	// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes,
+	// colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
+	// is the length of `issues`.
 	System HomeSystemIssues `json:"system"`
 }
 
@@ -57676,14 +57679,19 @@ type HomeSystemIssue struct {
 // HomeSystemIssueKind What stopped. The client writes its sentence from this value.
 type HomeSystemIssueKind string
 
-// HomeSystemIssues What stopped working for the reader, for the System tab of the Worklist drawer. The tab
-// is shown only when `visible` is true. `counts.system_issues` is the length of `issues`.
+// HomeSystemIssues What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+// capture and booking issues of their own connections and pages. A reader who holds
+// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes,
+// colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
+// is the length of `issues`.
 type HomeSystemIssues struct {
-	// Issues One entry per row of the day that belongs to System health, in the day's order.
+	// Issues One entry per issue. The reader's own come in the day's order, then colleagues' workspace issues.
 	Issues []HomeSystemIssue `json:"issues"`
 
-	// Visible True when the reader holds `job_health` read, the right the System health page needs.
-	// A reader without it gets `false`, no issues, and a count of zero.
+	// State `partial` names the sources that did not answer in `failed_sources`. An empty list with `partial` or `failed` is not a clear System tab.
+	State HomeSectionState `json:"state"`
+
+	// Visible Always true. Every reader can have a capture or booking issue of their own.
 	Visible bool `json:"visible"`
 }
 

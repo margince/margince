@@ -88,7 +88,16 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	}
 	day, dayErr := s.readHomeDay(ctx)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned)
-	system := systemIssuesOf(systemRows, mayReadSystemIssues(ctx))
+	entitled := mayReadSystemIssues(ctx)
+	system := systemIssuesOf(systemRows, entitled)
+	var workspaceFailed []string
+	if entitled {
+		var more []crmcontracts.HomeSystemIssue
+		more, workspaceFailed = s.workspaceIssues(ctx, asOf)
+		system.Issues = append(system.Issues, more...)
+	}
+	systemFailed := failedSystemSources(day, workspaceFailed)
+	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)
 	counts := homeCounts(dealsRead.Rows, other, len(system.Issues), asOf, loc)
 	out := crmcontracts.HomeDeals{
 		AsOf:             asOf,

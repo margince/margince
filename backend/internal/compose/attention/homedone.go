@@ -5,12 +5,10 @@ package attention
 
 // GET /home/done: "Done for you" on Home, in one read. It replaces
 // GET /worklist/handled, the done lane of GET /magic and the pending changes
-// list, which each started from the same audit_log reads.
-//
-// The completed changes of the window are read once, under the reader's own
-// access. The deals whose changes the reader can still review come from the
-// deal_correction rows, the owner's own deals only. A completed change is shown on
-// its deal or counted as maintenance, never both.
+// list, which each started from the same audit_log reads. The completed changes
+// of the window are read once, under the reader's own access. The deals come
+// from the reader's own open deals. A change is shown on its deal or counted as
+// maintenance, never both.
 
 import (
 	"context"
@@ -96,8 +94,9 @@ func (s *Service) HomeDone(ctx context.Context) (crmcontracts.HomeDone, error) {
 	}
 	out.SourcesUnavailable = append(out.SourcesUnavailable, read.Unavailable...)
 	out.BaseCurrency, out.DealsTotal, out.Truncated = pending.BaseCurrency, pending.Deals, pending.Truncated
-	// A read that did not answer leaves a floor, never a zero that reads as a quiet day.
-	out.Maintenance.IsFloor = read.Floor || readErr != nil
+	// A source that did not answer in full leaves a floor, never a count that reads as complete.
+	// Without the deal changes every change counts as maintenance, so that count is a floor too.
+	out.Maintenance.IsFloor = read.Floor || readErr != nil || len(out.SourcesUnavailable) > 0
 	if err := s.fillHomeDone(ctx, &out, pending.Bundles, read.Receipts); err != nil {
 		return crmcontracts.HomeDone{}, err
 	}
