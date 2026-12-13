@@ -8,6 +8,8 @@ package compose
 // name with the reader's "Not right". The buyer's time zone is here too.
 
 import (
+	"time"
+
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
@@ -75,13 +77,13 @@ func homeAdvice(f homeFacts, d deals.HomeDeal, row *crmcontracts.HomeDealRow, ow
 }
 
 // homeContactZone is the contact's time zone, or nil when the record names no
-// country that lies in one zone. A country with several zones names none, and
-// a free-text country is not read as a code.
+// country whose zones share one offset all year. Germany gives Berlin and the
+// United States gives none. A free-text country is not read as a code.
 func homeContactZone(country string) *string {
 	if len(country) != 2 {
 		return nil
 	}
-	zone, single, err := cldrzone.CountryZone(country)
+	zone, single, err := cldrzone.CountryClockZone(country, time.Now())
 	if err != nil || !single {
 		return nil
 	}

@@ -133,7 +133,7 @@ func TestASofterSignalIsNamedWithItsMessageAndSetsNoDate(t *testing.T) {
 
 func TestAContactInOneZoneCountryHasAZoneAndOtherCountriesHaveNone(t *testing.T) {
 	t.Parallel()
-	for country, want := range map[string]string{"AT": "Europe/Vienna", "DE": "", "vn": "Asia/Ho_Chi_Minh", "US": "", "Germany": "", "": ""} {
+	for country, want := range map[string]string{"AT": "Europe/Vienna", "DE": "Europe/Berlin", "vn": "Asia/Ho_Chi_Minh", "US": "", "Germany": "", "": ""} {
 		got := homeContactZone(country)
 		switch {
 		case want == "" && got != nil:
