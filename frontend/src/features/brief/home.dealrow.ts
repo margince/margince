@@ -2,11 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { calendarDay } from "../../format/calendarday";
+import { calendarDaysUntil } from "../../format/daysuntil";
 import {
   formatDueCompact,
   formatMoneyWhole,
   formatTimeOfDay,
 } from "../../format/format";
+import { relativeTimeFormat } from "../../format/formatters";
 import { formatRelativeTime } from "../../format/relativetime";
 import type { Locale, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -99,6 +101,19 @@ const SOURCE_KIND: Record<string, MessageKey> = {
   review: "home.source.review",
 };
 
+/** Today and yesterday are said as the day word and the time, the rest as a date. */
+function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
+  const days = calendarDaysUntil(at, zone, new Date(now));
+  if (days === 0 || days === -1) {
+    const day = relativeTimeFormat(locale, { numeric: "auto" }).format(
+      days,
+      "day",
+    );
+    return `${day} ${formatTimeOfDay(at, locale, zone)}`;
+  }
+  return formatDueCompact(at, true, locale, zone, undefined, new Date(now));
+}
+
 /** The one source line: what it is, who, and when. */
 export function sourceText(
   row: HomeDealRow,
@@ -108,11 +123,9 @@ export function sourceText(
   const named = NAMED_SOURCE[source.kind];
   const key = named ? named[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
   if (!key) return undefined;
-  const { t, locale, zone, now } = words;
+  const { t } = words;
   const what = t(key, { name: source.party?.name ?? "" });
-  const when = source.at
-    ? formatDueCompact(source.at, true, locale, zone, undefined, new Date(now))
-    : "";
+  const when = source.at ? sourceWhen(source.at, words) : "";
   return [what, when].filter(Boolean).join(" · ");
 }
 
