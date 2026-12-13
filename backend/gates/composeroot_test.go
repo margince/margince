@@ -301,7 +301,8 @@ const (
 	// Raised by 387 production lines for the morning email's Home deals, which extend the unexported morning selection, view and send basis.
 	// Raised by 142 for the call outcome write's wiring, the one-deal read of the Home row seam and the task that row cites.
 	// Raised by 92 for the Home leads seam, which binds the contacts store and the deal contact read.
-	composeRootProductionLines = 236_792
+	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
+	composeRootProductionLines = 236_814
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

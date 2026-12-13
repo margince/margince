@@ -195,7 +195,7 @@ function CallAndMove({
   );
 }
 
-function openTaskOnHome(taskId: string): void {
+export function openTaskOnHome(taskId: string): void {
   navigate({ screen: "home" }, new Map([[TASK_PARAM, taskId]]));
 }
 

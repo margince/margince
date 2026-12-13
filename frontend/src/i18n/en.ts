@@ -7414,6 +7414,13 @@ export const en = {
     "Loaded deals only. Only an administrator can let you measure this owner’s totals.",
   "deals.totalsNoTagFilter":
     "Loaded deals only. No total while a tag filter is on.",
+  "deals.next.label": "Next action",
+  "deals.next.none": "No action",
+  "deals.homeRowsFailed":
+    "Home’s recommendation could not be read for some deals. Their cards keep their own warning.",
+  "deals.homeNarrowNone": "No deal on the board matches this cut.",
+  "deals.totalsNoHomeFilter":
+    "Loaded deals only. The stage totals cannot apply a cut by Home’s state or action, so none is shown.",
   "deals.totalsNoSearch":
     "Loaded deals only. The stage totals cannot apply a search, so none is shown.",
   "deals.totalsNoArchived":
