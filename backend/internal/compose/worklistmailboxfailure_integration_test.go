@@ -11,6 +11,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"maps"
 	"testing"
 	"time"
 
@@ -100,5 +101,55 @@ func TestAFailedMailboxSyncReachesItsOwnersSystemViewAndNoOtherSellers(t *testin
 	}
 	if all := captureRows(e.Admin(), t, e, "all", "system"); len(all) != 0 {
 		t.Error("an admin's whole-workspace System view holds another seller's mailbox failure")
+	}
+}
+
+// A seller keeps seeing their own failing mailbox in Home's System issues, with or
+// without the right to read job health. Only a reader with the right also sees the
+// workspace-wide rows.
+func homeSystemFor(ctx context.Context, t *testing.T, e *integration.Env) crmcontracts.HomeDeals {
+	t.Helper()
+	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return laneDay })
+	out, err := svc.HomeDeals(ctx)
+	if err != nil {
+		t.Fatalf("reading Home's deals: %v", err)
+	}
+	return out
+}
+
+func TestASellerKeepsTheirOwnMailboxIssueAndOnlyAnEntitledReaderSeesTheWorkspaceRows(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	failMailboxSync(t, e)
+	e.WsExec(t, `INSERT INTO ai_task_run (source, occurrence_key, kind, actor_scope, actor_user_id, state, queued_at, started_at, finished_at)
+		VALUES ('test', $1, 'site_triage', 'personal', $2, 'failed', now(), now(), now())`, ids.NewV7().String(), e.Rep1)
+
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(perms.Objects)
+	perms.Objects["job_health"] = principal.ObjectGrant{Read: true}
+	cases := []struct {
+		name  string
+		perms principal.Permissions
+		kinds []crmcontracts.HomeSystemIssueKind
+	}{
+		{"without the right", integration.AccountRepPerms, []crmcontracts.HomeSystemIssueKind{crmcontracts.HomeSystemIssueKindCapture}},
+		{"with the right", perms, []crmcontracts.HomeSystemIssueKind{crmcontracts.HomeSystemIssueKindCapture, crmcontracts.HomeSystemIssueKindAiWork}},
+	}
+	for _, c := range cases {
+		out := homeSystemFor(e.As(e.Rep1, []ids.UUID{e.Team1}, c.perms), t, e)
+		if !out.System.Visible || len(out.System.Issues) != len(c.kinds) || out.Counts.SystemIssues != len(out.System.Issues) {
+			t.Errorf("%s: visible=%v, %d issues, count %d, want %d issues and the same count",
+				c.name, out.System.Visible, len(out.System.Issues), out.Counts.SystemIssues, len(c.kinds))
+			continue
+		}
+		got := map[crmcontracts.HomeSystemIssueKind]bool{}
+		for _, issue := range out.System.Issues {
+			got[issue.Kind] = true
+		}
+		for _, kind := range c.kinds {
+			if !got[kind] {
+				t.Errorf("%s: no %s issue in %+v", c.name, kind, out.System.Issues)
+			}
+		}
 	}
 }

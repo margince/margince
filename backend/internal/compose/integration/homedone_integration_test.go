@@ -199,7 +199,7 @@ func TestHomeDoneCountsMailTheReaderMayReadAndNotMailHeldBack(t *testing.T) {
 
 type failingChanges struct{}
 
-func (failingChanges) PendingChangesOwnedBy(context.Context, *time.Time) (deals.ChangeSummary, error) {
+func (failingChanges) PendingChangesOnOpenDeals(context.Context, *time.Time) (deals.ChangeSummary, error) {
 	return deals.ChangeSummary{}, errors.New("the corrections could not be read")
 }
 
@@ -271,7 +271,7 @@ func systemPerms(withRight bool) principal.Permissions {
 	return perms
 }
 
-func TestSystemIssuesCountEqualsTheListAndHideFromAReaderWithoutTheRight(t *testing.T) {
+func TestSystemIssuesCountEqualsTheListAndWorkspaceRowsNeedTheRight(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	seedFailedAIRun(t, e, "site_triage")
@@ -290,10 +290,24 @@ func TestSystemIssuesCountEqualsTheListAndHideFromAReaderWithoutTheRight(t *test
 		}
 	}
 
-	hidden := homeDealsFor(t, e, systemPerms(false))
-	if hidden.System.Visible || len(hidden.System.Issues) != 0 || hidden.Counts.SystemIssues != 0 {
-		t.Errorf("a reader without the right got visible=%v, %d issues, count %d, want none of them",
-			hidden.System.Visible, len(hidden.System.Issues), hidden.Counts.SystemIssues)
+	narrow := homeDealsFor(t, e, systemPerms(false))
+	if len(narrow.System.Issues) != 0 || narrow.Counts.SystemIssues != 0 {
+		t.Errorf("a reader without the right got %d issues, count %d, want no workspace-wide rows",
+			len(narrow.System.Issues), narrow.Counts.SystemIssues)
+	}
+}
+
+func TestHomeDoneLeavesOutADealClosedAsLost(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	f := newDealFixture(t, e)
+	open := seedChangedDeal(t, e, f, "Still open", e.Rep1, 100_000)
+	lost := seedChangedDeal(t, e, f, "Closed as lost", e.Rep1, 900_000)
+	e.WsExec(t, `UPDATE deal SET status = 'lost', closed_at = now(), lost_reason = 'price', fx_rate_to_base = 1 WHERE id = $1`, lost)
+
+	out := homeDoneFor(t, e, allRowsPerms())
+	if got := doneDealIDs(out); len(got) != 1 || got[0] != open || out.DealsTotal != 1 {
+		t.Fatalf("deals = %v (total %d), want only the open deal %s", got, out.DealsTotal, open)
 	}
 }
 

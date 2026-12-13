@@ -43,7 +43,7 @@ var errHomeDoneUnbound = errors.New("attention: the sources of Home's done read 
 // PendingChanges reads the changes Margince made to the reader's own deals that
 // nobody has undone.
 type PendingChanges interface {
-	PendingChangesOwnedBy(ctx context.Context, since *time.Time) (deals.ChangeSummary, error)
+	PendingChangesOnOpenDeals(ctx context.Context, since *time.Time) (deals.ChangeSummary, error)
 }
 
 // WithHomeChanges binds the deal changes GET /home/done lists.
@@ -81,7 +81,7 @@ func (s *Service) HomeDone(ctx context.Context) (crmcontracts.HomeDone, error) {
 	}
 	var pending deals.ChangeSummary
 	if err := s.readHomeDone(ctx, &out, sourceDealChanges, func(ctx context.Context) (err error) {
-		pending, err = s.homeChanges.PendingChangesOwnedBy(ctx, nil)
+		pending, err = s.homeChanges.PendingChangesOnOpenDeals(ctx, nil)
 		return err
 	}); err != nil {
 		return crmcontracts.HomeDone{}, err

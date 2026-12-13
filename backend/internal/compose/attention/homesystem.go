@@ -32,7 +32,7 @@ const (
 	causeAutomation = "automation_run"
 )
 
-// mayReadSystemIssues says the reader may see System issues at all.
+// mayReadSystemIssues says the reader may see the workspace-wide System issues.
 func mayReadSystemIssues(ctx context.Context) bool {
 	return auth.Allows(ctx, systemHealthObject, principal.ActionRead)
 }
@@ -42,15 +42,16 @@ func isSystemRow(item crmcontracts.WorklistItem) bool {
 	return item.Destination != nil && *item.Destination == destinationSystemHealth
 }
 
-// systemIssuesOf answers the System tab. A reader without the right gets no
-// issues, so the count made from this answer is zero for them too.
-func systemIssuesOf(rows []crmcontracts.WorklistItem, visible bool) crmcontracts.HomeSystemIssues {
-	out := crmcontracts.HomeSystemIssues{Visible: visible, Issues: []crmcontracts.HomeSystemIssue{}}
-	if !visible {
-		return out
-	}
+// systemIssuesOf answers the System tab. Every reader gets the capture and
+// booking issues of their own connections. A reader who may read job health also
+// gets the workspace-wide rows. The tab can hold an issue for every reader.
+// So the tab is always visible, and the count is the length of its list.
+func systemIssuesOf(rows []crmcontracts.WorklistItem, workspaceWide bool) crmcontracts.HomeSystemIssues {
+	out := crmcontracts.HomeSystemIssues{Visible: true, Issues: []crmcontracts.HomeSystemIssue{}}
 	for _, item := range rows {
-		out.Issues = append(out.Issues, systemIssueOf(item))
+		if _, producer := causeOf(item); workspaceWide || producer == causeCapture || producer == causeBooking {
+			out.Issues = append(out.Issues, systemIssueOf(item))
+		}
 	}
 	return out
 }

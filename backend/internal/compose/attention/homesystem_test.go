@@ -89,14 +89,17 @@ func TestAFoldedIncidentIsOneIssueWithItsCountAndNoSingleRecord(t *testing.T) {
 	}
 }
 
-func TestAReaderWithoutTheRightGetsNoIssuesSoTheCountIsZero(t *testing.T) {
+func TestAReaderWithoutTheRightKeepsOnlyTheirCaptureAndBookingIssues(t *testing.T) {
 	t.Parallel()
-	rows := []crmcontracts.WorklistItem{systemRow("a", crmcontracts.WorklistItemSourceCaptureHealth, nil)}
-	hidden := systemIssuesOf(rows, false)
-	if hidden.Visible || len(hidden.Issues) != 0 {
-		t.Fatalf("a reader without the right got %+v", hidden)
+	rows := []crmcontracts.WorklistItem{
+		systemRow("a", crmcontracts.WorklistItemSourceCaptureHealth, nil),
+		systemRow("b", crmcontracts.WorklistItemSourceAiWorkHealth, nil),
 	}
-	if shown := systemIssuesOf(rows, true); !shown.Visible || len(shown.Issues) != 1 {
-		t.Fatalf("a reader with the right got %+v, want the one issue", shown)
+	narrow := systemIssuesOf(rows, false)
+	if !narrow.Visible || len(narrow.Issues) != 1 || narrow.Issues[0].Kind != crmcontracts.HomeSystemIssueKindCapture {
+		t.Fatalf("a reader without the right got %+v, want only the capture issue", narrow)
+	}
+	if wide := systemIssuesOf(rows, true); !wide.Visible || len(wide.Issues) != 2 {
+		t.Fatalf("a reader with the right got %+v, want both issues", wide)
 	}
 }
