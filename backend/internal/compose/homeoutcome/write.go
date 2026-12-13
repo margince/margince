@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 // writeTask moves the row's task, or makes the one task the outcome needs.
@@ -55,7 +56,8 @@ func (r *outcomeRun) createTask(ctx context.Context, chg outcomeTaskChange) erro
 		subject = *chg.subject
 	}
 	in := activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &r.now,
+		SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, "")},
+		Kind:       string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &r.now,
 		DueAt: &chg.due.At, DueHasTime: chg.due.HasTime, Source: "manual",
 		AssigneeID: new(ids.From[ids.UserKind](r.user)), Links: r.linksOf(),
 	}
@@ -101,7 +103,8 @@ func (r *outcomeRun) logCall(ctx context.Context) error {
 	}
 	// SentRecord masks credentials in the text, as for every outbound row.
 	in := activities.SentRecord(activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindCall), Subject: &subject, Body: body, OccurredAt: &r.now, Source: "manual",
+		SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, ""), Body: systemtext.Prose(systemtext.Quote, "")},
+		Kind:       string(crmcontracts.ActivityKindCall), Subject: &subject, Body: body, OccurredAt: &r.now, Source: "manual",
 		Direction: new(string(crmcontracts.ActivityDirectionOutbound)), CallOutcome: &r.plan.callOutcome,
 		Links: r.linksOf(), Raw: &raw, SourceActivityID: source,
 	}).WithProductRaw()

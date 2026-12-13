@@ -20,7 +20,7 @@ const (
 	subjectNoAnswer      = "Call: no answer"
 	subjectVoicemail     = "Call: voicemail left"
 	subjectCallBackLater = "Call: call back agreed"
-	subjectWrongPerson   = "Call: wrong person"
+	subjectWrongContact  = "Call: wrong contact"
 	subjectMeetingBooked = "Call: meeting booked"
 	subjectFollowUpSet   = "Call: follow-up agreed"
 	subjectNotInterested = "Call: not interested"
@@ -62,8 +62,8 @@ func (r *outcomeRun) makePlan(ctx context.Context) error {
 		return r.planAgreed(callReached, subjectMeetingBooked, r.subjectOf(r.in.text), taskMeeting)
 	case crmcontracts.RecordCallOutcomeRequestOutcomeFollowUpSet:
 		return r.planAgreed(callReached, subjectFollowUpSet, r.subjectOf(r.in.text), r.in.text)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongPerson:
-		r.plan = callPlan{callOutcome: callPutThrough, callSubject: subjectWrongPerson, newContact: r.in.contactID}
+	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongContact:
+		r.plan = callPlan{callOutcome: callPutThrough, callSubject: subjectWrongContact, newContact: r.in.contactID}
 		return nil
 	default:
 		return r.planNotInterested()

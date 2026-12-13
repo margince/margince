@@ -26339,7 +26339,7 @@ paths:
         needs `text`, the action agreed, and puts it on the existing task. It creates a task only
         when the row has none.
 
-        `wrong_person` needs `contact_id`, and the contact must work at the company of the deal or
+        `wrong_contact` needs `contact_id`, and the contact must work at the company of the deal or
         lead. The chosen contact replaces the contact link of the task, and the call is logged on
         that contact.
 
@@ -91357,7 +91357,7 @@ components:
             Left out, the write uses that task, and makes a task only when the row has no open task at all.
         outcome:
           type: string
-          enum: [no_answer, voicemail, call_back_later, wrong_person, meeting_booked, follow_up_set, not_interested]
+          enum: [no_answer, voicemail, call_back_later, wrong_contact, meeting_booked, follow_up_set, not_interested]
         at:
           type: [string, 'null']
           format: date-time
@@ -91373,7 +91373,7 @@ components:
           type: [string, 'null']
           format: uuid
           x-names-record: archiveContact
-          description: The right contact for `wrong_person`. On the other outcomes the contact the call was with.
+          description: The right contact for `wrong_contact`. On the other outcomes the contact the call was with.
         buyer_window_ends_at:
           type: [string, 'null']
           format: date-time
@@ -91390,7 +91390,7 @@ components:
       properties:
         call_id: { type: string, format: uuid, x-names-record: archiveActivity }
         item: { $ref: '#/components/schemas/CallOutcomeItem' }
-        outcome: { type: string, enum: [no_answer, voicemail, call_back_later, wrong_person, meeting_booked, follow_up_set, not_interested], x-extensible-enum: true }
+        outcome: { type: string, enum: [no_answer, voicemail, call_back_later, wrong_contact, meeting_booked, follow_up_set, not_interested], x-extensible-enum: true }
     UndoCallOutcomeRequest:
       type: object
       additionalProperties: false

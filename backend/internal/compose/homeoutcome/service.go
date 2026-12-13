@@ -3,15 +3,13 @@
 
 package homeoutcome
 
-// POST /home/call-outcomes: the one write behind Home's outcome list.
+// POST /home/call-outcomes: the write behind Home's outcome list.
 //
 // The modules own the writes. The activities store logs the call and moves the
-// task, the deals store closes a deal, the contacts store closes a lead. This
-// file only orders them inside one transaction (database.WithWriteTx), so one
-// press makes one call and one change of the task, and the answer is the row as
-// the same transaction left it. The attempt count is not stored. It is the
-// number of unreached calls that name the task as their source, so taking a
-// call back lowers it by itself. The next attempt time is the task's due time.
+// task, the deals store closes a deal and the contacts store closes a lead.
+// This file orders them in one transaction (database.WithWriteTx). The answer
+// is the row as that transaction left it. The attempt count is the number of
+// unreached calls on the task. The next attempt is the task's due time.
 
 import (
 	"context"
@@ -154,7 +152,7 @@ func admitOutcomeShape(in callOutcomeInput) error {
 		if in.at == nil {
 			return httperr.Validation("at", "invalid_time", "enter when it is due")
 		}
-	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongPerson:
+	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongContact:
 		if in.contactID == nil {
 			return httperr.Validation("contact_id", "required", "choose the right contact")
 		}

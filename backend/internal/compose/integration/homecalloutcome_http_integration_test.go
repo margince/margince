@@ -18,10 +18,12 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 // outcomeClock is the clock a test moves.
 type outcomeClock struct {
+	t  testing.TB
 	mu sync.Mutex
 	at time.Time
 }
@@ -30,7 +32,7 @@ func (c *outcomeClock) now() time.Time {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.at.IsZero() {
-		return time.Now().UTC()
+		return clocktest.Now(c.t)
 	}
 	return c.at
 }
@@ -61,7 +63,7 @@ func utc(year int, month time.Month, day, hour, minute int) time.Time {
 // newOutcomeApp sets the seller's day to 08:00 to 17:00 on weekdays in UTC.
 func newOutcomeApp(t *testing.T) *outcomeApp {
 	t.Helper()
-	clock := &outcomeClock{}
+	clock := &outcomeClock{t: t}
 	e := apptest.SetupAppWithOptions(t, compose.WithCallOutcomeClockForTest(clock.now))
 	e.BootstrapWorkspace(t)
 	if status := e.Call(t, "PUT", "/v1/me/timezone", AnyMap{"timezone": "UTC", "source": "chosen"}, nil, nil); status != http.StatusOK {
@@ -109,7 +111,7 @@ func (a *outcomeApp) employedContact(name, company string) string {
 func (a *outcomeApp) newTask(deal, subject string) string {
 	a.t.Helper()
 	return createdRecord(a.t, a.e, "/v1/tasks", AnyMap{
-		"subject": subject, "source": "manual", "due_at": time.Now().UTC().Add(-30 * time.Minute).Format(time.RFC3339), "due_has_time": true,
+		"subject": subject, "source": "manual", "due_at": clocktest.Now(a.t).Add(-30 * time.Minute).Format(time.RFC3339), "due_has_time": true,
 		"links": []AnyMap{{"entity_type": "deal", "entity_id": deal}, {"entity_type": "contact", "entity_id": a.contact}},
 	})
 }
@@ -275,11 +277,11 @@ func TestThreeUnreachedCallsCountOnOneTaskAndTheThirdProposesAnEmail(t *testing.
 func TestAMeetingBookedForTodayKeepsTheDealInActNowAndOneForALaterDayMakesItScheduled(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	today := a.mustOutcome(a.onDeal("meeting_booked", AnyMap{"at": time.Now().UTC().Format(time.RFC3339), "at_has_time": false}))
+	today := a.mustOutcome(a.onDeal("meeting_booked", AnyMap{"at": clocktest.Now(a.t).Format(time.RFC3339), "at_has_time": false}))
 	if today.Deal == nil || today.Deal.State != crmcontracts.HomeDealRowStateActNow {
 		t.Fatalf("a meeting today leaves the deal %+v, want act_now", today.Deal)
 	}
-	later := a.mustOutcome(a.onDeal("meeting_booked", AnyMap{"at": time.Now().UTC().AddDate(0, 0, 3).Format(time.RFC3339), "at_has_time": false}))
+	later := a.mustOutcome(a.onDeal("meeting_booked", AnyMap{"at": clocktest.Now(a.t).AddDate(0, 0, 3).Format(time.RFC3339), "at_has_time": false}))
 	if later.Deal == nil || later.Deal.State != crmcontracts.HomeDealRowStateScheduled {
 		t.Fatalf("a meeting in three days leaves the deal %+v, want scheduled", later.Deal)
 	}
@@ -288,11 +290,11 @@ func TestAMeetingBookedForTodayKeepsTheDealInActNowAndOneForALaterDayMakesItSche
 func TestACallbackTodayStaysInActNowAndACallbackInThreeDaysIsScheduled(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	today := a.mustOutcome(a.onDeal("call_back_later", AnyMap{"at": time.Now().UTC().Format(time.RFC3339), "at_has_time": false}))
+	today := a.mustOutcome(a.onDeal("call_back_later", AnyMap{"at": clocktest.Now(a.t).Format(time.RFC3339), "at_has_time": false}))
 	if today.Deal == nil || today.Deal.State != crmcontracts.HomeDealRowStateActNow {
 		t.Fatalf("a callback today leaves the deal %+v, want act_now", today.Deal)
 	}
-	later := a.mustOutcome(a.onDeal("call_back_later", AnyMap{"at": time.Now().UTC().AddDate(0, 0, 3).Format(time.RFC3339), "at_has_time": false}))
+	later := a.mustOutcome(a.onDeal("call_back_later", AnyMap{"at": clocktest.Now(a.t).AddDate(0, 0, 3).Format(time.RFC3339), "at_has_time": false}))
 	if later.Deal == nil || later.Deal.State != crmcontracts.HomeDealRowStateScheduled {
 		t.Fatalf("a callback in three days leaves the deal %+v, want scheduled", later.Deal)
 	}
@@ -301,7 +303,7 @@ func TestACallbackTodayStaysInActNowAndACallbackInThreeDaysIsScheduled(t *testin
 func TestAFollowUpUpdatesTheExistingTaskAndCreatesNone(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	when := time.Now().UTC().Add(2 * time.Hour)
+	when := clocktest.Now(a.t).Add(2 * time.Hour)
 	out := a.mustOutcome(a.onDeal("follow_up_set", AnyMap{"text": "Send the signing copy", "at": when.Format(time.RFC3339), "at_has_time": true}))
 
 	tasks := a.activitiesOf("task")
@@ -324,7 +326,7 @@ func TestAFollowUpOnARowWithoutATaskMakesTheOneTask(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	a.e.Call(t, "DELETE", "/v1/activities/"+a.task, nil, nil, nil)
-	body := a.onDeal("follow_up_set", AnyMap{"text": "Send the signing copy", "at": time.Now().UTC().Add(time.Hour).Format(time.RFC3339), "at_has_time": true})
+	body := a.onDeal("follow_up_set", AnyMap{"text": "Send the signing copy", "at": clocktest.Now(a.t).Add(time.Hour).Format(time.RFC3339), "at_has_time": true})
 	delete(body, "task_id")
 	a.mustOutcome(body)
 	tasks := a.activitiesOf("task")
@@ -338,10 +340,10 @@ func TestATimeThatIsNoDayAndTimeIsRefusedAndNothingIsLogged(t *testing.T) {
 	a := newOutcomeApp(t)
 	cases := map[string]AnyMap{
 		"no time at all":         a.onDeal("call_back_later", nil),
-		"a time already past":    a.onDeal("call_back_later", AnyMap{"at": time.Now().UTC().Add(-2 * time.Hour).Format(time.RFC3339), "at_has_time": true}),
-		"a day already past":     a.onDeal("meeting_booked", AnyMap{"at": time.Now().UTC().AddDate(0, 0, -2).Format(time.RFC3339), "at_has_time": false}),
+		"a time already past":    a.onDeal("call_back_later", AnyMap{"at": clocktest.Now(a.t).Add(-2 * time.Hour).Format(time.RFC3339), "at_has_time": true}),
+		"a day already past":     a.onDeal("meeting_booked", AnyMap{"at": clocktest.Now(a.t).AddDate(0, 0, -2).Format(time.RFC3339), "at_has_time": false}),
 		"a promise with no time": a.onDeal("follow_up_set", AnyMap{"text": "Send the signing copy"}),
-		"a promise with no text": a.onDeal("follow_up_set", AnyMap{"at": time.Now().UTC().Add(time.Hour).Format(time.RFC3339), "at_has_time": true}),
+		"a promise with no text": a.onDeal("follow_up_set", AnyMap{"at": clocktest.Now(a.t).Add(time.Hour).Format(time.RFC3339), "at_has_time": true}),
 	}
 	for name, body := range cases {
 		if status, _ := a.outcome(body); status != http.StatusUnprocessableEntity {
@@ -416,11 +418,11 @@ func TestTheSameKeyTwiceLogsOneCallAndADifferentKeyLogsAnother(t *testing.T) {
 	}
 }
 
-func TestAWrongPersonMovesTheTaskToTheRightContactAndUndoPutsTheOldOneBack(t *testing.T) {
+func TestAWrongContactMovesTheTaskToTheRightContactAndUndoPutsTheOldOneBack(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	right := a.employedContact("Rita Right", a.company)
-	out := a.mustOutcome(a.onDeal("wrong_person", AnyMap{"contact_id": right}))
+	out := a.mustOutcome(a.onDeal("wrong_contact", AnyMap{"contact_id": right}))
 	if got := contactLinkOf(a.taskNow()); got != right {
 		t.Fatalf("the task names contact %s, want the right one %s", got, right)
 	}

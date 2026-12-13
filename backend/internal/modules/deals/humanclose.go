@@ -3,9 +3,9 @@
 
 package deals
 
-// A person closing an open deal as lost, after they confirmed it, and taking
+// A seller closing an open deal as lost, after they confirmed it, and taking
 // that close back. It shares the lost stage with the close Margince makes on
-// its own. It writes no correction row, because the person did it themselves:
+// its own. It writes no correction row, because the seller did it themselves:
 // the receipt is the stage history row of the move, kept by the caller.
 
 import (
@@ -31,7 +31,7 @@ type ConfirmedClose struct {
 	AuditLogID ids.UUID
 }
 
-// CloseLostConfirmed closes one open deal as lost for a person who confirmed it,
+// CloseLostConfirmed closes one open deal as lost for a seller who confirmed it,
 // in the caller's transaction. A pipeline with no lost stage answers ErrNotFound.
 func (s *Store) CloseLostConfirmed(ctx context.Context, deal ids.DealID, reason string) (ConfirmedClose, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionUpdate); err != nil {
@@ -54,7 +54,8 @@ func (s *Store) CloseLostConfirmed(ctx context.Context, deal ids.DealID, reason 
 		if err != nil {
 			return err
 		}
-		moved, err := s.advanceOnTx(ctx, tx, deal, AdvanceDealInput{ToStageID: lost, LostReason: &reason}, active)
+		// The target is a lost stage, so the move claims no win.
+		moved, err := s.advanceOnTx(ctx, tx, deal, AdvanceDealInput{ToStageID: lost, LostReason: &reason, WonWithoutContractReason: nil}, active)
 		out = ConfirmedClose{StageBefore: before, HistoryID: moved.HistoryID, AuditLogID: moved.AuditLogID}
 		return err
 	})
@@ -78,8 +79,7 @@ func (s *Store) ReopenConfirmedClose(ctx context.Context, deal ids.DealID, close
 		}
 		correction := DealCorrection{DealID: deal, StageHistoryID: &closed.HistoryID}
 		from, err := stageMoveToReverse(ctx, tx, correction, closeMovedSince)
-		var refused *CorrectionReversalError
-		if errors.As(err, &refused) {
+		if _, refused := errors.AsType[*CorrectionReversalError](err); refused {
 			return nil
 		}
 		if err != nil {
@@ -90,7 +90,8 @@ func (s *Store) ReopenConfirmedClose(ctx context.Context, deal ids.DealID, close
 			return err
 		}
 		history := closed.HistoryID
-		if _, err := s.advanceOnTx(ctx, tx, deal, AdvanceDealInput{ToStageID: from, ReversalOf: &history}, active); err != nil {
+		// The deal goes back to the open stage it left, so the move claims no win.
+		if _, err := s.advanceOnTx(ctx, tx, deal, AdvanceDealInput{ToStageID: from, ReversalOf: &history, WonWithoutContractReason: nil}, active); err != nil {
 			return err
 		}
 		if !closed.AuditLogID.IsZero() {

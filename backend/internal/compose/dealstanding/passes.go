@@ -94,8 +94,8 @@ func (p *Passes) Recompute(ctx context.Context, dealIDs []ids.UUID) (int, error)
 }
 
 // RecomputeOne stores the standing of one deal in the caller's transaction. It
-// leaves out the holder reviews, which a write that touches no mail has no
-// reason to reconcile, and so costs only the deal's own recompute.
+// leaves out the holder reviews. A write that touches no mail has no reason to
+// reconcile them, so the call costs only the deal's own recompute.
 func (p *Passes) RecomputeOne(ctx context.Context, deal ids.UUID) error {
 	return database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		_, err := p.stored.RecomputeTx(ctx, tx, []ids.UUID{deal})

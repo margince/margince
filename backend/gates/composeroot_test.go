@@ -298,8 +298,8 @@ const (
 	// Raised by 34 for the System health messaging source, its concern kinds and
 	// the Open Messaging accounts destination.
 	// Raised by 387 production lines for the morning email's Home deals, which extend the unexported morning selection, view and send basis.
-	// Raised by 135 for the call outcome write's wiring, the one-deal read of the Home row seam and the task that row cites.
-	composeRootProductionLines = 236_693
+	// Raised by 142 for the call outcome write's wiring, the one-deal read of the Home row seam and the task that row cites.
+	composeRootProductionLines = 236_700
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

@@ -4959,7 +4959,7 @@ const (
 	CallOutcomeReceiptOutcomeNoAnswer      CallOutcomeReceiptOutcome = "no_answer"
 	CallOutcomeReceiptOutcomeNotInterested CallOutcomeReceiptOutcome = "not_interested"
 	CallOutcomeReceiptOutcomeVoicemail     CallOutcomeReceiptOutcome = "voicemail"
-	CallOutcomeReceiptOutcomeWrongPerson   CallOutcomeReceiptOutcome = "wrong_person"
+	CallOutcomeReceiptOutcomeWrongContact  CallOutcomeReceiptOutcome = "wrong_contact"
 )
 
 // Valid indicates whether the value is a known member of the CallOutcomeReceiptOutcome enum.
@@ -4977,7 +4977,7 @@ func (e CallOutcomeReceiptOutcome) Valid() bool {
 		return true
 	case CallOutcomeReceiptOutcomeVoicemail:
 		return true
-	case CallOutcomeReceiptOutcomeWrongPerson:
+	case CallOutcomeReceiptOutcomeWrongContact:
 		return true
 	default:
 		return false
@@ -22365,7 +22365,7 @@ const (
 	RecordCallOutcomeRequestOutcomeNoAnswer      RecordCallOutcomeRequestOutcome = "no_answer"
 	RecordCallOutcomeRequestOutcomeNotInterested RecordCallOutcomeRequestOutcome = "not_interested"
 	RecordCallOutcomeRequestOutcomeVoicemail     RecordCallOutcomeRequestOutcome = "voicemail"
-	RecordCallOutcomeRequestOutcomeWrongPerson   RecordCallOutcomeRequestOutcome = "wrong_person"
+	RecordCallOutcomeRequestOutcomeWrongContact  RecordCallOutcomeRequestOutcome = "wrong_contact"
 )
 
 // Valid indicates whether the value is a known member of the RecordCallOutcomeRequestOutcome enum.
@@ -22383,7 +22383,7 @@ func (e RecordCallOutcomeRequestOutcome) Valid() bool {
 		return true
 	case RecordCallOutcomeRequestOutcomeVoicemail:
 		return true
-	case RecordCallOutcomeRequestOutcomeWrongPerson:
+	case RecordCallOutcomeRequestOutcomeWrongContact:
 		return true
 	default:
 		return false
@@ -67687,7 +67687,7 @@ type RecordCallOutcomeRequest struct {
 	// Confirmed True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it.
 	Confirmed *bool `json:"confirmed,omitempty"`
 
-	// ContactId The right contact for `wrong_person`. On the other outcomes the contact the call was with.
+	// ContactId The right contact for `wrong_contact`. On the other outcomes the contact the call was with.
 	ContactId *openapi_types.UUID `json:"contact_id,omitempty"`
 
 	// Item The deal or lead a call outcome is about.

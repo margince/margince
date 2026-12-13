@@ -5,11 +5,13 @@ package activities
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -35,14 +37,19 @@ func (s *Store) CountCallsOfTask(ctx context.Context, task ids.ActivityID, outco
 }
 
 // SourceActivityOf is the activity the given one names as its source, or nil.
+// An archived activity still answers, because the undo of a call reads one it
+// already took back. A held activity answers not found.
 func (s *Store) SourceActivityOf(ctx context.Context, id ids.ActivityID) (*ids.UUID, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
 	var source *ids.UUID
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT source_activity_id FROM activity WHERE id = $1`, id).Scan(&source)
+		return tx.QueryRow(ctx, `SELECT source_activity_id FROM activity WHERE id = $1 AND restricted_at IS NULL`, id).Scan(&source)
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, apperrors.ErrNotFound
+	}
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the source of an activity: %w", err)
 	}

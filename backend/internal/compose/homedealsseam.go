@@ -133,10 +133,10 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 
 // RowTx reads the one deal's row as the list shows it, in the caller's
 // transaction. It answers nil for a deal the reader does not list. The row's
-// rank is 0, because the place in the whole list is the reader's screen's to keep.
-// It leaves out the three parts that need the whole list or the reader's brief:
-// the new-since-brief flag, the partial mail coverage flag and the colleague's
-// newest touch. The screen keeps those of the row it already holds.
+// rank is 0. The reader's screen keeps the place in the whole list.
+// It leaves out three parts that need the whole list or the reader's brief.
+// They are the new-since-brief flag, the partial mail coverage flag and the
+// colleague's newest touch. The screen keeps those of the row it already holds.
 func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
 	f, _, _, err := h.facts(ctx, tx, reader, &deal)
 	if err != nil || len(f.deals) == 0 {
@@ -269,9 +269,10 @@ func (h homeDealSource) colleagueTouches(
 	return out, nil
 }
 
-// CurrentTaskTx is the task Home's row of the deal cites now: the one the
-// stored standing shows at this moment, or else the dated task a Suggested or
-// Review state holds back. It answers nil when the row cites no task. It reads
+// CurrentTaskTx is the task Home's row of the deal cites now. That is the task
+// the stored standing shows at this moment. Failing that, it is the dated task
+// a Suggested or Review state holds back. It answers nil when the row cites
+// no task. It reads
 // the same stored standing, at the same moment and in the same zone, as the row.
 func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*ids.UUID, error) {
 	loc, err := dayrule.Zone(ctx, tx, occurredday.Personal, reader)

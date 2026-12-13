@@ -17236,7 +17236,7 @@ export interface paths {
          *     needs `text`, the action agreed, and puts it on the existing task. It creates a task only
          *     when the row has none.
          *
-         *     `wrong_person` needs `contact_id`, and the contact must work at the company of the deal or
+         *     `wrong_contact` needs `contact_id`, and the contact must work at the company of the deal or
          *     lead. The chosen contact replaces the contact link of the task, and the call is logged on
          *     that contact.
          *
@@ -67316,7 +67316,7 @@ export interface components {
              */
             task_id?: string | null;
             /** @enum {string} */
-            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_person" | "meeting_booked" | "follow_up_set" | "not_interested";
+            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_contact" | "meeting_booked" | "follow_up_set" | "not_interested";
             /**
              * Format: date-time
              * @description The agreed time or day. Needed by `call_back_later`, `meeting_booked` and `follow_up_set`.
@@ -67328,7 +67328,7 @@ export interface components {
             text?: string | null;
             /**
              * Format: uuid
-             * @description The right contact for `wrong_person`. On the other outcomes the contact the call was with.
+             * @description The right contact for `wrong_contact`. On the other outcomes the contact the call was with.
              */
             contact_id?: string | null;
             /**
@@ -67345,7 +67345,7 @@ export interface components {
             call_id: string;
             item: components["schemas"]["CallOutcomeItem"];
             /** @enum {string} */
-            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_person" | "meeting_booked" | "follow_up_set" | "not_interested";
+            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_contact" | "meeting_booked" | "follow_up_set" | "not_interested";
         };
         UndoCallOutcomeRequest: {
             /**

@@ -7,6 +7,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 func berlin(t *testing.T) *time.Location {
@@ -156,7 +158,7 @@ func TestNextAttemptKeepsTheOrdinaryTimeWhenItFallsInsideTheWindow(t *testing.T)
 
 func TestNextAttemptRefusesHoursWithoutAWorkingDay(t *testing.T) {
 	t.Parallel()
-	if _, err := NextAttempt(time.Now(), 1, Hours{StartMinute: 540, EndMinute: 1020}, nil); !errors.Is(err, ErrNoWorkingDay) {
+	if _, err := NextAttempt(clocktest.Now(t), 1, Hours{StartMinute: 540, EndMinute: 1020}, nil); !errors.Is(err, ErrNoWorkingDay) {
 		t.Fatalf("got %v, want ErrNoWorkingDay", err)
 	}
 }
@@ -182,7 +184,7 @@ func TestAdmitEntryRefusesATimeOfDayInThePast(t *testing.T) {
 
 func TestAdmitEntryRefusesAMissingTime(t *testing.T) {
 	t.Parallel()
-	if _, err := AdmitEntry(time.Now(), berlin(t), nil, true); !errors.Is(err, ErrInvalidTime) {
+	if _, err := AdmitEntry(clocktest.Now(t), berlin(t), nil, true); !errors.Is(err, ErrInvalidTime) {
 		t.Fatalf("got %v, want ErrInvalidTime", err)
 	}
 }

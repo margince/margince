@@ -75,9 +75,9 @@ func (r *outcomeRun) record(ctx context.Context) (crmcontracts.CallOutcomeResult
 
 // changeAndLog changes the item and logs the call, which keeps the receipt. A
 // deal is changed first, because the receipt names the stage move that closed
-// it. A lead that is closed can no longer take a call, so its call is logged
-// first with the version the close is about to leave, and the close then checks
-// that it left exactly that version.
+// it. A lead that is closed can no longer take a call. So its call is logged
+// first, with the version the close is about to leave. The close then checks
+// that it left that version.
 func (r *outcomeRun) changeAndLog(ctx context.Context) error {
 	if r.lead == nil || !r.plan.closeItem {
 		if err := r.changeItem(ctx); err != nil {
@@ -138,9 +138,9 @@ func (r *outcomeRun) itemCompany() *ids.UUID {
 	return nil
 }
 
-// admit finds the one task the outcome acts on and checks who may record on the
-// row. The task is the one Home's row cites, read in this transaction. A task
-// the screen names must be that one, and no task named means that one.
+// admit finds the task the outcome acts on and checks who may record on the
+// row. The task is the task Home's row cites, read in this transaction. A task
+// the screen names must be that task. With no task named, that task is used.
 func (r *outcomeRun) admit(ctx context.Context) error {
 	kind, item := string(r.in.item.Kind), ids.UUID(r.in.item.Id)
 	open, _, err := r.o.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{EntityType: &kind, EntityID: &item, Limit: openTaskLookAhead})

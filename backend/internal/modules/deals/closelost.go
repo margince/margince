@@ -100,8 +100,12 @@ func (s *Store) closeAsLostTx(ctx context.Context, tx pgx.Tx, in CloseLostInput,
 	if err != nil || !due {
 		return false, err
 	}
-	lost, code, err := lostStageAndCode(ctx, tx, in)
+	lost, err := lostStageOf(ctx, tx, in.DealID)
 	if err != nil || lost.IsZero() {
+		return false, err
+	}
+	code, err := lostReasonCode(ctx, tx, in)
+	if err != nil {
 		return false, err
 	}
 	reason := in.Reason
@@ -184,23 +188,19 @@ func lostStageOf(ctx context.Context, tx pgx.Tx, deal ids.DealID) (ids.StageID, 
 	return lost, nil
 }
 
-// lostStageAndCode is the lost stage and the catalog key to record. A key an
-// admin retired is left out, and the note alone says why.
-func lostStageAndCode(ctx context.Context, tx pgx.Tx, in CloseLostInput) (ids.StageID, *string, error) {
-	lost, err := lostStageOf(ctx, tx, in.DealID)
-	if err != nil || lost.IsZero() {
-		return lost, nil, err
-	}
+// lostReasonCode is the catalog key to record with the close. A key an admin
+// retired is left out, and the note alone says why.
+func lostReasonCode(ctx context.Context, tx pgx.Tx, in CloseLostInput) (*string, error) {
 	var active bool
-	err = tx.QueryRow(ctx, `SELECT active FROM deal_loss_reason WHERE key = $1`, in.ReasonCode).Scan(&active)
+	err := tx.QueryRow(ctx, `SELECT active FROM deal_loss_reason WHERE key = $1`, in.ReasonCode).Scan(&active)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
-		return lost, nil, nil
+		return nil, nil
 	}
 	if err != nil {
-		return ids.StageID{}, nil, fmt.Errorf("deals: reading the loss reason: %w", err)
+		return nil, fmt.Errorf("deals: reading the loss reason: %w", err)
 	}
 	code := in.ReasonCode
-	return lost, &code, nil
+	return &code, nil
 }
 
 // recordStageCorrection writes the correction row for a stage move Margince

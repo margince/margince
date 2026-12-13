@@ -4,10 +4,10 @@
 package homeoutcome
 
 // Taking a call outcome back. The receipt is read from the call the outcome
-// logged. Each inverse runs only while the thing is exactly as the outcome left
-// it, so a colleague's newer change, or a later outcome, stays. The call is
-// archived first, which uses the receipt up: the same call answers
-// nothing_to_undo the second time, under whatever idempotency key.
+// logged. Each inverse runs only while the thing is as the outcome left it.
+// So a colleague's newer change, or a later outcome, stays. The call is
+// archived first, which uses the receipt up. The same call answers
+// nothing_to_undo the second time, under any idempotency key.
 
 import (
 	"context"
@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -38,6 +39,9 @@ type undoRun struct {
 // that another seller recorded, answers not found.
 func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontracts.CallOutcomeResult, error) {
 	var out crmcontracts.CallOutcomeResult
+	if err := httperr.RequireBodyID("call_id", ids.UUID(callID)); err != nil {
+		return out, err
+	}
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return out, auth.RequireMember(ctx)
@@ -61,10 +65,10 @@ func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontra
 	return out, err
 }
 
-// callMatchesReceipt checks the call against what its receipt claims: the call
+// callMatchesReceipt checks the call against what its receipt claims. The call
 // was recorded by the receipt's seller, is filed on the receipt's item and has
 // the receipt's task as its source. A call that fails any of these answers not
-// found, so a receipt cannot be made to point at records the call has no part in.
+// found. So a receipt cannot point at records the call has no part in.
 func (o Service) callMatchesReceipt(ctx context.Context, call crmcontracts.Activity, receipt storedReceipt) error {
 	if call.Kind != crmcontracts.ActivityKindCall || call.CapturedBy == nil || *call.CapturedBy != "human:"+receipt.Actor ||
 		!linksTo(call, string(receipt.Item.Kind), ids.UUID(receipt.Item.Id)) {
@@ -184,7 +188,8 @@ func (u *undoRun) restoreContact(ctx context.Context) error {
 }
 
 // restoreTask puts the task back as the outcome found it, or removes the task
-// the outcome made, while the task is still at the version the outcome left.
+// the outcome made. It does so only while the task is at the version the
+// outcome left.
 func (u *undoRun) restoreTask(ctx context.Context) error {
 	if u.receipt.ContactAfter != nil {
 		return nil

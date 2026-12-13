@@ -15,6 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
 // colleague signs in a second seller with the stock rep role.
@@ -45,7 +46,7 @@ func TestAColleagueWhoNeitherOwnsTheDealNorHoldsItsTaskCannotRecordOnItsRow(t *t
 	}
 }
 
-func TestAWrongPersonOfAnotherCompanyOrOfNoCompanyIsRefused(t *testing.T) {
+func TestAWrongContactOfAnotherCompanyOrOfNoCompanyIsRefused(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	elsewhere := createdRecord(t, a.e, "/v1/companies", AnyMap{"display_name": "Elsewhere GmbH", "source": "manual"})
@@ -53,7 +54,7 @@ func TestAWrongPersonOfAnotherCompanyOrOfNoCompanyIsRefused(t *testing.T) {
 		"of another company": a.employedContact("Otto Other", elsewhere),
 		"of no company":      a.employedContact("Nora Nobody", ""),
 	} {
-		if status, _ := a.outcome(a.onDeal("wrong_person", AnyMap{"contact_id": contact})); status != http.StatusUnprocessableEntity {
+		if status, _ := a.outcome(a.onDeal("wrong_contact", AnyMap{"contact_id": contact})); status != http.StatusUnprocessableEntity {
 			t.Errorf("a contact %s answered %d, want 422", name, status)
 		}
 	}
@@ -162,7 +163,7 @@ func TestAnUndoAfterAChangedAssigneeLeavesTheTaskAlone(t *testing.T) {
 func TestAnOmittedTaskIdWithAnOpenTaskUsesItAndCreatesNoSecond(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	body := a.onDeal("follow_up_set", AnyMap{"text": "Send the signing copy", "at": time.Now().UTC().Add(2 * time.Hour).Format(time.RFC3339), "at_has_time": true})
+	body := a.onDeal("follow_up_set", AnyMap{"text": "Send the signing copy", "at": clocktest.Now(a.t).Add(2 * time.Hour).Format(time.RFC3339), "at_has_time": true})
 	delete(body, "task_id")
 	a.mustOutcome(body)
 	tasks := a.activitiesOf("task")
