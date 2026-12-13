@@ -69,70 +69,72 @@ export function DealCard({
   return (
     <li>
       <Card as="article" className="brief-done-deal">
-        <Disclosure
-          className="brief-done-fold"
-          open={open}
-          onToggle={onOpen}
-          summary={
-            <span className="brief-done-head">
-              <span className="brief-done-name">
-                {pick && (
-                  <Checkbox
-                    className="brief-done-pick"
-                    checked={pick.on}
-                    onChange={(event) => pick.onChange(event.target.checked)}
-                    label={
-                      <span className="sr-only">
-                        {t("brief.done.pick", {
-                          name: deal.deal_name,
-                        })}
-                      </span>
-                    }
-                  />
+        {/* The name and the tick sit beside the summary, not in it: a link or a
+            checkbox inside the toggle is a control inside a control. */}
+        <div className="brief-done-fold-wrap">
+          <span className="brief-done-name">
+            {pick && (
+              <Checkbox
+                className="brief-done-pick"
+                checked={pick.on}
+                onChange={(event) => pick.onChange(event.target.checked)}
+                label={
+                  <span className="sr-only">
+                    {t("brief.done.pick", { name: deal.deal_name })}
+                  </span>
+                }
+              />
+            )}
+            <EntityRef kind="deal" id={deal.deal_id} name={deal.deal_name} />
+          </span>
+          <Disclosure
+            className="brief-done-fold"
+            open={open}
+            onToggle={onOpen}
+            summary={
+              <span className="brief-done-meta">
+                <span className="sr-only">{deal.deal_name}</span>
+                <span className="brief-done-chips">
+                  {value && <Badge>{value}</Badge>}
+                  {total > 1 && (
+                    <Badge tone="ai">
+                      {plural("brief.done.changeCount", total, {
+                        count: formatNumber(total, locale),
+                      })}
+                    </Badge>
+                  )}
+                </span>
+                {!open && newest && (
+                  <time
+                    className="t-caption brief-done-latest"
+                    dateTime={newest.occurred_at}
+                  >
+                    {formatDayMonth(newest.occurred_at, locale, zone)}
+                  </time>
                 )}
-                <EntityRef
-                  kind="deal"
-                  id={deal.deal_id}
-                  name={deal.deal_name}
-                />
               </span>
-              {!open && newest && (
-                <time
-                  className="t-caption brief-done-latest"
-                  dateTime={newest.occurred_at}
-                >
-                  {formatDayMonth(newest.occurred_at, locale, zone)}
-                </time>
-              )}
-              <span className="brief-done-chips">
-                {value && <Badge>{value}</Badge>}
-                {total > 1 && (
-                  <Badge tone="ai">
-                    {plural("brief.done.changeCount", total, {
-                      count: formatNumber(total, locale),
-                    })}
-                  </Badge>
-                )}
-              </span>
-            </span>
-          }
-        >
-          <ol className="brief-done-changes" aria-label={t("brief.done.steps")}>
-            {deal.receipts.map((receipt) => (
-              <ChangeRow key={receipt.id} receipt={receipt} asOf={asOf} />
-            ))}
-          </ol>
-          {deal.unloaded > 0 && (
-            <p className="t-caption">
-              <AppLink href={routeHash(ENTITY.deal.route(deal.deal_id))}>
-                {plural("brief.done.viewChanges", deal.unloaded, {
-                  count: formatNumber(deal.unloaded, locale),
-                })}
-              </AppLink>
-            </p>
-          )}
-          <DealVerbs deal={deal} />
-        </Disclosure>
+            }
+          >
+            <ol
+              className="brief-done-changes"
+              aria-label={t("brief.done.steps")}
+            >
+              {deal.receipts.map((receipt) => (
+                <ChangeRow key={receipt.id} receipt={receipt} asOf={asOf} />
+              ))}
+            </ol>
+            {deal.unloaded > 0 && (
+              <p className="t-caption">
+                <AppLink href={routeHash(ENTITY.deal.route(deal.deal_id))}>
+                  {plural("brief.done.viewChanges", deal.unloaded, {
+                    count: formatNumber(deal.unloaded, locale),
+                  })}
+                </AppLink>
+              </p>
+            )}
+            <DealVerbs deal={deal} />
+          </Disclosure>
+        </div>
       </Card>
     </li>
   );

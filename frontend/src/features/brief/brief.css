@@ -683,9 +683,50 @@
   padding: 0;
   border: 0;
 }
+/* The deal's name heads the card in its own column, and the summary takes the
+   rest of the line as the toggle. The open body runs under both (`cqi`). A
+   narrow card puts the summary under the name. */
+.brief-done-deal {
+  container-type: inline-size;
+}
+.brief-done-fold-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+@container (max-width: 32rem) {
+  .brief-done-fold-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .brief-done-fold > .disclosure-summary {
   align-items: start;
   font-weight: var(--fontWeightRegular);
+}
+.brief-done-fold > .disclosure-body {
+  inline-size: 100cqi;
+  margin-inline-start: calc(100% - 100cqi);
+}
+.brief-done-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+.brief-done-meta > .brief-done-latest {
+  margin-inline-start: auto;
+}
+@media (pointer: coarse) {
+  .brief-done-name .entity-link {
+    position: relative;
+  }
+  .brief-done-name .entity-link::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
 }
 .brief-done-head {
   display: grid;

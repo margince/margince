@@ -110,6 +110,19 @@ function routes(
   });
 }
 
+/**
+ * The toggle of a deal's card. The deal's link sits beside it, so the toggle
+ * holds no control of its own.
+ */
+function dealToggle(name: string): HTMLElement {
+  const card = screen.getByRole("link", { name }).closest("li");
+  const toggle = card?.querySelector("summary");
+  if (!(toggle instanceof HTMLElement))
+    throw new Error(`no toggle for ${name}`);
+  expect(toggle.querySelector("a, button, input")).toBeNull();
+  return toggle;
+}
+
 const six = Array.from({ length: 6 }, (_, i) => i + 1);
 
 it("shows five deals with their reasons, and every one in the review drawer", async () => {
@@ -172,8 +185,7 @@ it("reads what changed, why and the customer's words apart", async () => {
   // A closure says what happened under the deal's linked name, and that its
   // reason is unavailable.
   // Opening the card shows its steps.
-  const head = screen.getByRole("link", { name: "Deal 2" }).closest("summary");
-  if (!head) throw new Error("no head for deal 2");
+  const head = dealToggle("Deal 2");
   await user.click(head);
   const second = head.closest("li");
   if (!second) throw new Error("no row for deal 2");
@@ -192,10 +204,8 @@ it("keeps an older server's summary whole and claims no missing reason", async (
     [bundle(1, [auditId(1)])],
   );
   render(<DoneForYou />);
-  const head = (await screen.findByRole("link", { name: "Deal 1" })).closest(
-    "summary",
-  );
-  if (!head) throw new Error("no deal preview");
+  await screen.findByRole("link", { name: "Deal 1" });
+  const head = dealToggle("Deal 1");
   expect(head.closest("li")?.textContent).toContain(
     "Closed as lost — reason 1.0",
   );
@@ -399,13 +409,9 @@ it("starts with closed deal cards and opens only the selected deal", async () =>
   );
   const user = userEvent.setup();
   render(<DoneForYou />);
-  const first = (await screen.findByRole("link", { name: "Deal 1" })).closest(
-    "summary",
-  );
-  const second = screen
-    .getByRole("link", { name: "Deal 2" })
-    .closest("summary");
-  if (!first || !second) throw new Error("no deal heads");
+  await screen.findByRole("link", { name: "Deal 1" });
+  const first = dealToggle("Deal 1");
+  const second = dealToggle("Deal 2");
   expect(first.getAttribute("aria-expanded")).toBe("false");
   expect(second.getAttribute("aria-expanded")).toBe("false");
   expect(within(second).queryByText(en["changes.kind.close_lost"])).toBeNull();
