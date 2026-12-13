@@ -6339,7 +6339,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.contextTagChosenUnnamed":
     "Datensätze, die dieser Import erstellt, werden unter dem für diesen Lauf ausgewählten Tag abgelegt.",
   "import.contextTagHint":
-    "Wird auf erstellte Datensätze angewendet, damit der Stapel auffindbar bleibt. Aktualisierte Datensätze behalten ihre Tags.",
+    "Nur von diesem Import angelegte Datensätze erhalten dieses Tag.",
   "import.contextTagNone": "Kein Tag",
   "tagAdmin.add": "Tag erstellen",
   "tagAdmin.addTitle": "Tag erstellen",
@@ -8313,7 +8313,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kartenfotos werden keinem Unternehmen zugeordnet.",
   "vcardImport.way.photoCompanyLink": "Importiere sie aus der Kontaktliste.",
   "vcardImport.readingPhoto": "Foto wird gelesen…",
-  "vcardImport.readingPhotoBody": "Das kann eine Weile dauern.",
   "vcardImport.readingFile": "{name} wird importiert…",
   "vcardImport.photoAlt": "Kartenfoto: {name}",
   "vcardImport.leaveBody":
@@ -8333,7 +8332,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.photoRefused.noCards":
     "Auf dem Foto konnte keine Visitenkarte gelesen werden. Versuche ein schärferes, besser beleuchtetes Foto.",
   "vcardImport.photoRefused.noModel":
-    "Diese Installation hat kein Modell, das Fotos liest. Importiere stattdessen eine .vcf-Datei, oder wende dich an einen Admin, um ein Modell einrichten zu lassen.",
+    "Fotoerkennung ist nicht eingerichtet. Importiere eine .vcf-Datei oder wende dich an einen Admin.",
   "vcardImport.total_one": "{count} Karte",
   "vcardImport.total_other": "{count} Karten",
   "vcardImport.count.created_one": "{count} hinzugefügt",
@@ -11509,8 +11508,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein ZIP mit CSV-Dateien oder eine CSV. Bis {mb} MB.",
   "import.hub.uploadHintCsv": "Eine CSV-Datei. Bis {mb} MB.",
   "import.hub.uploadEmpty": "Datei auswählen oder hier ablegen",
-  "import.hub.csvOnly":
-    "Hier kann nur eine CSV-Datei importiert werden. Wähle eine .csv-Datei.",
+  "import.hub.csvOnly": "Nur CSV-Dateien",
   "import.hub.order": "Importreihenfolge:",
   "import.recent.title": "Letzte Importe",
   "import.recent.col.date": "Datum",
@@ -11584,7 +11582,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.refusal.bundle.empty":
     "Die ZIP-Datei ist leer. Lege eine CSV-Datei pro Datensatztyp hinein und lade sie erneut hoch.",
   "import.refusal.bundle.spreadsheet":
-    "Das ist eine Excel-Arbeitsmappe. Speichere das Blatt als CSV UTF-8 und lade diese Datei hoch.",
+    "Excel-Dateien lassen sich nicht importieren. Speichere das Blatt als CSV UTF-8 und lade es erneut hoch.",
   "import.refusal.bundle.noImportableFile":
     "Die ZIP-Datei enthält keine Datei, die der Import liest. Benenne jede Datei nach ihrem Datensatztyp: {file_names}.",
   "import.refusal.bundle.notAZip":
@@ -11610,17 +11608,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.refusal.duplicateTarget.named":
     "Die Spalten „{other_column}“ und „{column}“ sind beide „{target}“ zugeordnet. Ordne jedem Feld eine Spalte zu.",
   "import.refusal.unmappable":
-    "Keine Spalte kennzeichnet die einzelnen Zeilen. Ordne eine Spalte dem Feld zu, das die Zeilen unterscheidet.",
+    "Wähle eine Spalte, an der jede Zeile eindeutig zu erkennen ist.",
   "import.refusal.unmappable.target":
-    "Keine Spalte kennzeichnet die einzelnen Zeilen. Ordne eine Spalte „{target}“ zu.",
+    "Ordne „{target}“ eine Spalte mit eindeutigen Werten zu.",
   "import.refusal.unmappable.targetOrRef":
-    "Keine Spalte kennzeichnet die einzelnen Zeilen. Ordne eine Spalte „{target}“ oder „{ref_target}“ zu.",
+    "Ordne „{target}“ oder „{ref_target}“ eine Spalte mit eindeutigen Werten zu.",
   "import.refusal.fileEmpty":
-    "Die Datei ist leer. Wähle eine Datei mit Kopfzeile und lade sie erneut hoch.",
+    "Datei leer. Lade eine Datei mit Spaltenüberschriften hoch.",
   "import.refusal.objectMismatch":
     "Die Datei enthält nicht den Datensatztyp, der für sie gewählt ist. Prüfe „Importieren als“ und starte den Test erneut.",
   "import.refusal.mappingEmpty":
-    "Keine Spalte ist einem Feld zugeordnet. Ordne mindestens eine Spalte zu und starte den Test erneut.",
+    "Vor dem nächsten Test mindestens eine Spalte zuordnen.",
   "import.refusal.unknownColumn":
     "Die Zuordnung nennt eine Spalte, die die Datei nicht hat. Lade die Datei erneut hoch und ordne ihre Spalten zu.",
   "import.refusal.unknownTarget":
@@ -11658,8 +11656,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zeige auf eine Spalte oder tippe sie an, um zu sehen, was hineingehört. ● markiert eine Spalte, die eine neue Zeile braucht.",
   "import.template.rules": "So werden Zeilen zugeordnet",
   "import.step.label": "Importschritte",
-  "import.step.hint":
-    "Jeder Schritt öffnet sich, sobald der vorige erledigt ist.",
   "import.step.upload": "Hochladen",
   "import.step.files": "Dateien",
   "import.step.map": "Spalten zuordnen",
@@ -11852,8 +11848,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Unternehmen mit diesem Namen ist bereits im CRM. Der Import dieser Zeile erstellt ein zweites und stellt das Paar zur Prüfung bereit.",
   "import.reason.company_duplicate_skipped":
     "Ein Unternehmen mit diesem Namen ist bereits im CRM, und dieser Lauf soll Duplikate überspringen.",
-  "import.reason.company_name_empty":
-    "Der zugeordnete Anzeigename ist leer, daher benennt die Zeile kein Unternehmen.",
+  "import.reason.company_name_empty": "Firmenname in display_name fehlt",
   "import.reason.contact_duplicate_found":
     "Jemand, der zu dieser Zeile passt, ist bereits im CRM. Eine Zeile mit einer bereits vergebenen Adresse wird abgelehnt, bei einem ähnlichen Treffer wird der Datensatz erstellt und das Paar zur Prüfung bereitgestellt.",
   "import.reason.contact_duplicate_skipped":
@@ -11873,19 +11868,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.reason.duplicate_email":
     "Diese E-Mail-Adresse gehört bereits einem anderen Kontakt.",
   "import.reason.email_names_no_contact":
-    "„{value}“ gehört zu einem Versandsystem, nicht zu einem Menschen, und wird darum kein Kontakt.",
-  "import.reason.employer_column_empty":
-    "Die Unternehmensspalte ist leer, daher nennt die Zeile keinen Arbeitgeber.",
+    "{value} ist eine automatische Absendeadresse. Dafür wird kein Kontakt erstellt.",
+  "import.reason.employer_column_empty": "Unternehmen fehlt",
   "import.reason.employer_column_empty_dropped":
-    "Die Unternehmensspalte ist leer, daher nennt die Zeile keinen Arbeitgeber. Die Zeile wurde ohne Verknüpfung importiert.",
+    "Firmenname fehlt. Kontakt ohne Arbeitgeber importiert.",
   "import.reason.employer_column_empty_will_drop":
-    "Die Unternehmensspalte ist leer, daher nennt die Zeile keinen Arbeitgeber. Die Zeile wird ohne Verknüpfung importiert.",
+    "Firmenname fehlt. Der Kontakt wird ohne Arbeitgeber importiert.",
   "import.reason.employer_not_found":
-    "Im CRM gibt es kein Unternehmen namens „{name}“, daher gibt es nichts, womit dieser Kontakt verknüpft werden kann.",
+    "Kein Unternehmen namens „{name}“ gefunden.",
   "import.reason.employer_not_found_dropped":
-    "Im CRM gibt es kein Unternehmen namens „{name}“, daher gibt es nichts, womit dieser Kontakt verknüpft werden kann. Die Zeile wurde ohne Verknüpfung importiert.",
+    "„{name}“ nicht gefunden. Kontakt ohne Unternehmen importiert.",
   "import.reason.employer_not_found_will_drop":
-    "Im CRM gibt es kein Unternehmen namens „{name}“, daher gibt es nichts, womit dieser Kontakt verknüpft werden kann. Die Zeile wird ohne Verknüpfung importiert.",
+    "„{name}“ nicht gefunden. Der Kontakt wird ohne Unternehmen importiert.",
   "import.reason.employer_refused":
     "Der Arbeitgeber konnte nicht zugeordnet werden. Wähle ein eindeutiges Unternehmen, das du verknüpfen darfst.",
   "import.reason.employer_will_create":
@@ -11907,12 +11901,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kein Unternehmen, das du sehen kannst, hat die ID „{value}“. Es kann archiviert oder zusammengeführt worden sein oder aus einem anderen System stammen.",
   "import.reason.id_on_non_company":
     "Nur eine Zeile für Unternehmen, Kontakte, Leads oder Deals kann „{column}“ angeben; eine Zeile vom Typ {object} wird über ihren eigenen Schlüssel erkannt.",
-  "import.reason.link_ambiguous":
-    "Mehr als ein Unternehmen heißt „{name}“, daher kann nur ein Mensch entscheiden, welches diesen Kontakt beschäftigt.",
+  "import.reason.link_ambiguous": "Mehrere Unternehmen heißen „{name}“.",
   "import.reason.link_ambiguous_dropped":
-    "Mehr als ein Unternehmen heißt „{name}“, daher kann nur ein Mensch entscheiden, welches diesen Kontakt beschäftigt. Die Zeile wurde ohne Verknüpfung importiert.",
+    "Mehrere Unternehmen heißen „{name}“. Ohne Unternehmenszuordnung importiert.",
   "import.reason.link_ambiguous_will_drop":
-    "Mehr als ein Unternehmen heißt „{name}“, daher kann nur ein Mensch entscheiden, welches diesen Kontakt beschäftigt. Die Zeile wird ohne Verknüpfung importiert.",
+    "Mehrere Unternehmen heißen „{name}“. Wird ohne Unternehmenszuordnung importiert.",
   "import.reason.link_not_found":
     "Kein Unternehmen mit „{ref}“ in diesem Upload, in einem früheren Import oder in Margince.",
   "import.reason.link_not_found_dropped":
@@ -11956,7 +11949,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.reason.phone_needs_country":
     "„{value}“ braucht die Landesvorwahl, zum Beispiel +49 30 1234567.",
   "import.reason.record_archived":
-    "Der Datensatz dieser Zeile wurde archiviert und wird daher nicht aktualisiert. Stelle ihn wieder her, um ihn zu aktualisieren.",
+    "Archivierter Datensatz wird nicht aktualisiert. Stelle ihn zuerst wieder her.",
   "import.reason.project_unnamed": "Gib dem Projekt einen Namen.",
   "import.reason.project_company_missing":
     "Ein Projekt gehört zu einem Unternehmen. Nenne es in der Unternehmensspalte.",
@@ -11983,12 +11976,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Mitarbeitende „{value}“ gehört nicht zu: {allowed}.",
   "import.reason.stored_values_kept":
     "Die Zeile hat diesen Datensatz weder erstellt noch per ID benannt, daher bleibt sein Wert für {column}. Die Zeile füllt nur leere Felder.",
-  "import.reason.tag_created":
-    "Kein Tag hatte diesen Namen, daher hat der Import ihn erstellt.",
+  "import.reason.tag_created": "Tag erstellt",
   "import.reason.tag_name_invalid":
     "Der Tag „{name}“ kann nicht erstellt werden. Grund: {detail}",
-  "import.reason.tag_new":
-    "Noch kein Tag hat diesen Namen, daher erstellt der Import ihn.",
+  "import.reason.tag_new": "Tag wird neu erstellt",
   "import.reason.value_refused": "„{value}“ wurde abgelehnt: {detail}",
   "import.reason.value_too_long":
     "Der Wert hat {length} Zeichen; das Feld fasst höchstens {max}.",
@@ -12014,7 +12005,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.reason.lost_reason_missing":
     "Ein verlorener Deal braucht den Grund, warum er verloren ging.",
   "import.reason.deal_field_not_for_pipeline":
-    "Das benutzerdefinierte Feld {field} gilt nicht für Deals in der Pipeline dieses Deals, daher wird die Zeile übersprungen. Leere die Zelle oder importiere den Deal in eine Pipeline, für die das Feld gilt.",
+    "Zeile übersprungen. Leere {field} oder wähle eine Pipeline mit diesem Feld.",
   "import.reason.deal_pipeline_fixed":
     "Dieser Deal liegt in einer anderen Pipeline als in der Datei angegeben. Ein Import verschiebt keinen Deal zwischen Pipelines, daher wird die Zeile übersprungen.",
   "companies.contractMergeBlocked":
@@ -12024,7 +12015,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.reason.deal_company_has_contracts":
     "Für diesen Deal sind Verträge hinterlegt, die ein anderes Unternehmen als das in dieser Zeile nennen, daher wird die Zeile übersprungen. Auch archivierte Verträge zählen. Bitte wende dich an einen Admin, um die Vertragsverknüpfungen zu korrigieren. Importiere danach erneut.",
   "import.reason.deal_already_closed":
-    "Dieser Deal ist bereits abgeschlossen, daher wird die Zeile übersprungen. Ein Import öffnet keinen abgeschlossenen Deal wieder.",
+    "Deal bereits abgeschlossen. Zeile übersprungen.",
   "import.reason.fx_rate_missing":
     "Für {currency} liegt kein Wechselkurs für den Abschlusstag dieses Deals vor, daher wird die Zeile übersprungen. Hinterlege den Kurs und importiere erneut.",
   "import.reason.deal_legal_gate":
@@ -12044,11 +12035,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.reason.activity_type_unknown":
     "„{value}“ ist kein Aktivitätstyp. Es gibt: {allowed}.",
   "import.reason.message_not_importable":
-    "Eine Nachricht braucht einen Kanal und lässt sich daher nicht aus einer Datei importieren. Nimm stattdessen eine Notiz oder eine E-Mail.",
+    "Nachrichten lassen sich nicht importieren. Nutze eine Notiz oder E-Mail.",
   "import.reason.task_not_importable":
-    "Eine Aufgabe würde offen auf deiner eigenen Liste landen und wird daher nicht importiert. Nimm stattdessen eine Notiz.",
-  "import.reason.activity_empty":
-    "Eine Notiz oder ein Anruf braucht einen Betreff oder einen Text. Fülle in dieser Zeile einen von beiden aus.",
+    "Aufgaben lassen sich nicht importieren. Lege stattdessen eine Notiz an.",
+  "import.reason.activity_empty": "Betreff oder Text fehlt.",
   "import.reason.occurred_at_unnamed":
     "Gib den Tag an, an dem die Aktivität stattfand, als YYYY-MM-DD oder mit Zeitzone.",
   "import.reason.timestamp_needs_zone":
@@ -12080,7 +12070,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.reason.link_not_attachable":
     "Du kannst bei einem der Datensätze, mit denen diese Zeile verknüpft ist, keine Aktivitäten hinzufügen, daher wird die Zeile übersprungen.",
   "import.reason.activity_held":
-    "Diese Aktivität unterliegt einer Aufbewahrungspflicht, daher kann die Zeile sie nicht ändern.",
+    "Für diese Aktivität gilt eine Aufbewahrungspflicht. Änderungen sind gesperrt.",
   "import.reason.note_repeated":
     "Diese Notiz wiederholt eine frühere Zeile dieses Imports: dieselben Datensätze, derselbe Text, dieselbe Zeit. Abgelegt wird sie nur einmal.",
   "import.reason.lead_not_found":
@@ -12092,11 +12082,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.reason.deal_not_found":
     "Kein Deal mit „{ref}“ in diesem Upload, in einem früheren Import oder in Margince.",
   "import.reason.link_row_skipped":
-    "Die Zeile „{ref}“ wurde in diesem Import übersprungen, daher gibt es nichts zu verknüpfen.",
+    "Die verknüpfte Zeile „{ref}“ wurde übersprungen.",
   "import.reason.link_row_skipped_dropped":
-    "Die Zeile „{ref}“ wurde in diesem Import übersprungen, daher gibt es nichts zu verknüpfen. Die Zeile wurde ohne Verknüpfung importiert.",
+    "Zeile „{ref}“ übersprungen. Ohne Verknüpfung importiert.",
   "import.reason.link_row_skipped_will_drop":
-    "Die Zeile „{ref}“ wurde in diesem Import übersprungen, daher gibt es nichts zu verknüpfen. Die Zeile wird ohne Verknüpfung importiert.",
+    "Zeile „{ref}“ übersprungen. Wird ohne Verknüpfung importiert.",
   "import.reason.undo_edited":
     "Jemand hat diesen Datensatz nach dem Import geändert, daher blieb er bestehen.",
   "import.reason.undo_still_referenced":
@@ -12110,11 +12100,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "import.reason.deal_not_found_will_drop":
     "Kein Deal mit „{ref}“ in diesem Upload, in einem früheren Import oder in Margince. Die Zeile wird ohne Verknüpfung importiert.",
   "import.reason.activity_link_ambiguous":
-    "Mehr als ein Unternehmen heißt „{name}“, daher kann nur ein Mensch entscheiden, um welches es in dieser Aktivität geht.",
+    "Mehrere Unternehmen heißen „{name}“.",
   "import.reason.activity_link_ambiguous_dropped":
-    "Mehr als ein Unternehmen heißt „{name}“, daher kann nur ein Mensch entscheiden, um welches es in dieser Aktivität geht. Die Zeile wurde ohne Verknüpfung importiert.",
+    "Mehrere Unternehmen heißen „{name}“. Ohne Unternehmenszuordnung importiert.",
   "import.reason.activity_link_ambiguous_will_drop":
-    "Mehr als ein Unternehmen heißt „{name}“, daher kann nur ein Mensch entscheiden, um welches es in dieser Aktivität geht. Die Zeile wird ohne Verknüpfung importiert.",
+    "Mehrere Unternehmen heißen „{name}“. Wird ohne Unternehmenszuordnung importiert.",
   "import.reason.value_unreadable": "„{value}“ kann nicht gelesen werden.",
   "import.problem.broken_link": "Fehlerhafte Verknüpfung",
   "import.problem.dropped_link": "Verknüpfung ausgelassen",
@@ -19408,7 +19398,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{company} beschränkt neu erfasste E-Mails auf die Beteiligten der Nachricht und das erfassende Postfach.",
   "connectors.originTitle": "Links in versendeten E-Mails",
   "connectors.originSub":
-    "Die Adresse muss für E-Mail-Empfänger von außen erreichbar sein.",
+    "Die Adresse muss für E-Mail-Empfangende von außen erreichbar sein.",
   "overnightGrant.choiceHelp":
     "Margince liest nachts deine Deals und E-Mails, ordnet die Prioritäten des Tages und schreibt Notizen zurück. Es sendet nie. Gespeichert, wenn du mit verbundenem Postfach fortfährst.",
   "overnightGrant.off": "Aus",

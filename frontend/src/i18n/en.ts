@@ -6238,8 +6238,7 @@ export const en = {
     "Records this import creates will be filed under {name}.",
   "import.contextTagChosenUnnamed":
     "Records this import creates will be filed under the tag chosen for this run.",
-  "import.contextTagHint":
-    "Applied to created records so the batch stays findable. Updated records keep their tags.",
+  "import.contextTagHint": "Only records this import creates get this tag.",
   "import.contextTagNone": "No tag",
   "tagAdmin.add": "Add tag",
   "tagAdmin.addTitle": "Add tag",
@@ -8285,7 +8284,6 @@ export const en = {
   "vcardImport.way.photoCompany": "Card photos are filed under no company.",
   "vcardImport.way.photoCompanyLink": "Import them from the Contacts list.",
   "vcardImport.readingPhoto": "Reading the photo…",
-  "vcardImport.readingPhotoBody": "This can take a while.",
   "vcardImport.readingFile": "Importing {name}…",
   "vcardImport.photoAlt": "Card photo: {name}",
   "vcardImport.leaveBody":
@@ -8305,7 +8303,7 @@ export const en = {
   "vcardImport.photoRefused.noCards":
     "No business card could be read in the photo. Try a sharper, better lit photo.",
   "vcardImport.photoRefused.noModel":
-    "This installation has no model set up to read photos. Import a .vcf file instead, or ask an admin to set up a model.",
+    "Photo reading is not set up. Import a .vcf file or ask an admin.",
   "vcardImport.total_one": "{count} card",
   "vcardImport.total_other": "{count} cards",
   "vcardImport.count.created_one": "{count} added",
@@ -11436,8 +11434,7 @@ export const en = {
   "import.hub.uploadHint": "A ZIP of CSV files, or one CSV. Up to {mb} MB.",
   "import.hub.uploadHintCsv": "One CSV file. Up to {mb} MB.",
   "import.hub.uploadEmpty": "Choose a file or drop it here",
-  "import.hub.csvOnly":
-    "Only a CSV file can be imported here. Choose a .csv file.",
+  "import.hub.csvOnly": "CSV files only",
   "import.hub.order": "Import order:",
   "import.recent.title": "Recent imports",
   "import.recent.col.date": "Date",
@@ -11509,7 +11506,7 @@ export const en = {
   "import.refusal.bundle.empty":
     "The ZIP is empty. Add one CSV file per record type and upload it again.",
   "import.refusal.bundle.spreadsheet":
-    "This is an Excel workbook. Save the sheet as CSV UTF-8 and upload that.",
+    "Excel files cannot be imported. Save the sheet as CSV UTF-8 and upload it again.",
   "import.refusal.bundle.noImportableFile":
     "The ZIP holds no file the import reads. Name each file after its record type: {file_names}.",
   "import.refusal.bundle.notAZip":
@@ -11534,18 +11531,15 @@ export const en = {
     "Two columns map to the same field. Map one column to each field.",
   "import.refusal.duplicateTarget.named":
     "The columns “{other_column}” and “{column}” both map to “{target}”. Map one column to each field.",
-  "import.refusal.unmappable":
-    "No column identifies each row. Map a column to the field that tells the rows apart.",
-  "import.refusal.unmappable.target":
-    "No column identifies each row. Map a column to “{target}”.",
+  "import.refusal.unmappable": "Map a column that identifies each row.",
+  "import.refusal.unmappable.target": "Map an ID column to “{target}”.",
   "import.refusal.unmappable.targetOrRef":
-    "No column identifies each row. Map a column to “{target}” or to “{ref_target}”.",
-  "import.refusal.fileEmpty":
-    "The file is empty. Choose a file with a header row and upload it again.",
+    "Map an ID column to “{target}” or “{ref_target}”.",
+  "import.refusal.fileEmpty": "File empty. Upload a file with a header row.",
   "import.refusal.objectMismatch":
     "The file does not hold the record type chosen for it. Check “Import as” and run the test again.",
   "import.refusal.mappingEmpty":
-    "No column is mapped to a field. Map at least one column and run the test again.",
+    "Map at least one column before testing again.",
   "import.refusal.unknownColumn":
     "The map names a column the file does not have. Upload the file again and map its columns.",
   "import.refusal.unknownTarget":
@@ -11581,7 +11575,6 @@ export const en = {
     "Hover or tap a column to see what goes in it. ● marks a column a new row needs.",
   "import.template.rules": "How rows are matched",
   "import.step.label": "Import steps",
-  "import.step.hint": "Each step opens once the one before it is done.",
   "import.step.upload": "Upload",
   "import.step.files": "Files",
   "import.step.map": "Map columns",
@@ -11764,8 +11757,7 @@ export const en = {
     "A company of this name is already in the CRM. Importing this row creates a second one and files the pair for review.",
   "import.reason.company_duplicate_skipped":
     "A company of this name is already in the CRM, and this run was asked to skip duplicates.",
-  "import.reason.company_name_empty":
-    "The mapped display_name is empty, so the row names no company.",
+  "import.reason.company_name_empty": "Missing company name in display_name",
   "import.reason.contact_duplicate_found":
     "Someone matching this row is already in the CRM. A row naming an address already held is refused, and a near match creates and files the pair for review.",
   "import.reason.contact_duplicate_skipped":
@@ -11785,19 +11777,17 @@ export const en = {
   "import.reason.duplicate_email":
     "This email address already belongs to another contact.",
   "import.reason.email_names_no_contact":
-    "“{value}” belongs to a sending system, not a human, so it does not become a contact.",
-  "import.reason.employer_column_empty":
-    "The company column is empty, so the row names no employer.",
+    "{value} is an automated sender, so no contact is created.",
+  "import.reason.employer_column_empty": "Company missing",
   "import.reason.employer_column_empty_dropped":
-    "The company column is empty, so the row names no employer. The row was imported without the link.",
+    "Company blank. Imported without an employer.",
   "import.reason.employer_column_empty_will_drop":
-    "The company column is empty, so the row names no employer. The row will be imported without the link.",
-  "import.reason.employer_not_found":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to.",
+    "Company blank. Will import without an employer.",
+  "import.reason.employer_not_found": "No company named “{name}” found.",
   "import.reason.employer_not_found_dropped":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to. The row was imported without the link.",
+    "“{name}” not found. Imported without a company.",
   "import.reason.employer_not_found_will_drop":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to. The row will be imported without the link.",
+    "“{name}” not found. Will import without a company.",
   "import.reason.employer_refused":
     "The employer could not be resolved. Choose an unambiguous company that you may link.",
   "import.reason.employer_will_create":
@@ -11819,12 +11809,11 @@ export const en = {
     "No company you can see has the id “{value}”. It may have been archived or merged away, or come from a different system.",
   "import.reason.id_on_non_company":
     "Only a company, contact, lead or deal row can name an “{column}”. A {object} row is identified by its own key.",
-  "import.reason.link_ambiguous":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer.",
+  "import.reason.link_ambiguous": "Several companies named “{name}”.",
   "import.reason.link_ambiguous_dropped":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer. The row was imported without the link.",
+    "Several matches for “{name}”. Imported without a company link.",
   "import.reason.link_ambiguous_will_drop":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer. The row will be imported without the link.",
+    "Several matches for “{name}”. Will import without a company link.",
   "import.reason.link_not_found":
     "No company with “{ref}” in this upload, in an earlier import, or in Margince.",
   "import.reason.link_not_found_dropped":
@@ -11867,7 +11856,7 @@ export const en = {
   "import.reason.phone_needs_country":
     "“{value}” needs its country code, like +49 30 1234567.",
   "import.reason.record_archived":
-    "This row’s record was archived, so it is not updated. Restore the record to update it.",
+    "Archived record not updated. Restore it first.",
   "import.reason.project_unnamed": "Give the project a name.",
   "import.reason.project_company_missing":
     "A project belongs to a company. Name it in the company column.",
@@ -11894,12 +11883,10 @@ export const en = {
     "Employees “{value}” is not one of {allowed}.",
   "import.reason.stored_values_kept":
     "The row neither created this record nor names it by id, so it keeps its own {column}. The row fills only empty fields.",
-  "import.reason.tag_created":
-    "No tag had this name, so the import created it.",
+  "import.reason.tag_created": "Tag created",
   "import.reason.tag_name_invalid":
     "The tag “{name}” cannot be created: its name {detail}.",
-  "import.reason.tag_new":
-    "No tag has this name yet, so the import creates it.",
+  "import.reason.tag_new": "New tag will be created",
   "import.reason.value_refused": "“{value}” was refused: {detail}",
   "import.reason.value_too_long":
     "This value is {length} characters. The field holds at most {max}.",
@@ -11925,7 +11912,7 @@ export const en = {
   "import.reason.lost_reason_missing":
     "A lost deal needs the reason it was lost.",
   "import.reason.deal_field_not_for_pipeline":
-    "The custom field {field} does not apply to deals in the pipeline of this deal, so the row is skipped. Empty the cell or import the deal into a pipeline the field applies to.",
+    "Skipped. Clear {field} or choose a compatible pipeline.",
   "import.reason.deal_pipeline_fixed":
     "This deal is in another pipeline than the file names. An import does not move a deal between pipelines, so the row is skipped.",
   "companies.contractMergeBlocked":
@@ -11934,8 +11921,7 @@ export const en = {
     "This deal has contracts belonging to another company. Archived contracts also count. Ask an administrator to correct the contract links before changing the company.",
   "import.reason.deal_company_has_contracts":
     "This deal has contracts that name a company other than the one in this row, so the row is skipped. Archived contracts also count. Ask an administrator to correct the contract links, then import again.",
-  "import.reason.deal_already_closed":
-    "This deal is already closed, so the row is skipped. An import does not reopen a closed deal.",
+  "import.reason.deal_already_closed": "Skipped. Deal already closed.",
   "import.reason.fx_rate_missing":
     "No exchange rate for {currency} is on file for the day this deal closed, so the row is skipped. Add the rate, then import again.",
   "import.reason.deal_legal_gate":
@@ -11955,11 +11941,9 @@ export const en = {
   "import.reason.activity_type_unknown":
     "“{value}” is not an activity type. The types are: {allowed}.",
   "import.reason.message_not_importable":
-    "A message needs a channel, so it cannot be imported from a file. Use a note or an email instead.",
-  "import.reason.task_not_importable":
-    "A task would land open on your own list, so it is not imported. Use a note instead.",
-  "import.reason.activity_empty":
-    "A note or a call needs a subject or a body. Fill one of them in this row.",
+    "Messages cannot be imported. Use a note or email.",
+  "import.reason.task_not_importable": "Tasks cannot be imported. Use a note.",
+  "import.reason.activity_empty": "Add a subject or text.",
   "import.reason.occurred_at_unnamed":
     "Give the day the activity happened, as YYYY-MM-DD or with its time zone.",
   "import.reason.timestamp_needs_zone":
@@ -11990,7 +11974,7 @@ export const en = {
   "import.reason.link_not_attachable":
     "You cannot add activities to one of the records this row links to, so the row is skipped.",
   "import.reason.activity_held":
-    "This activity is held under a retention obligation, so the row cannot change it.",
+    "Retention rules prevent changes to this activity.",
   "import.reason.note_repeated":
     "This note repeats an earlier row of this import: same records, same text, same time. It is filed once.",
   "import.reason.lead_not_found":
@@ -12001,12 +11985,11 @@ export const en = {
     "No lead with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
   "import.reason.deal_not_found":
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince.",
-  "import.reason.link_row_skipped":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to.",
+  "import.reason.link_row_skipped": "Referenced row “{ref}” was skipped.",
   "import.reason.link_row_skipped_dropped":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to. The row was imported without the link.",
+    "“{ref}” skipped. Imported without a link.",
   "import.reason.link_row_skipped_will_drop":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to. The row will be imported without the link.",
+    "“{ref}” skipped. Will import without a link.",
   "import.reason.undo_edited":
     "Someone changed this record after the import, so it was left in place.",
   "import.reason.undo_still_referenced":
@@ -12019,12 +12002,11 @@ export const en = {
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince. The row was imported without the link.",
   "import.reason.deal_not_found_will_drop":
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
-  "import.reason.activity_link_ambiguous":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer.",
+  "import.reason.activity_link_ambiguous": "Several companies named “{name}”.",
   "import.reason.activity_link_ambiguous_dropped":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer. The row was imported without the link.",
+    "Several matches for “{name}”. Imported without a company link.",
   "import.reason.activity_link_ambiguous_will_drop":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer. The row will be imported without the link.",
+    "Several matches for “{name}”. Will import without a company link.",
   "import.reason.value_unreadable": "“{value}” cannot be read.",
   "import.problem.broken_link": "Broken link",
   "import.problem.dropped_link": "Link left out",

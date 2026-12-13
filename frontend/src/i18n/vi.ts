@@ -6162,7 +6162,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.contextTagChosenUnnamed":
     "Các hồ sơ do lần nhập này tạo sẽ được gắn thẻ đã chọn cho lần chạy này.",
   "import.contextTagHint":
-    "Gắn cho các hồ sơ mới tạo để vẫn tìm được lô này. Các hồ sơ được cập nhật giữ nguyên thẻ.",
+    "Chỉ hồ sơ được tạo trong lần nhập này mới được gắn thẻ.",
   "import.contextTagNone": "Không gắn thẻ",
   "tagAdmin.add": "Thêm thẻ",
   "tagAdmin.addTitle": "Thêm thẻ",
@@ -8094,7 +8094,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Ảnh danh thiếp không được gắn vào công ty nào.",
   "vcardImport.way.photoCompanyLink": "Nhập ảnh từ danh sách liên hệ.",
   "vcardImport.readingPhoto": "Đang đọc ảnh…",
-  "vcardImport.readingPhotoBody": "Việc này có thể mất một lúc.",
   "vcardImport.readingFile": "Đang nhập {name}…",
   "vcardImport.photoAlt": "Ảnh danh thiếp: {name}",
   "vcardImport.leaveBody":
@@ -8114,7 +8113,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.photoRefused.noCards":
     "Không thể đọc danh thiếp nào trong ảnh. Hãy thử ảnh rõ nét và đủ sáng hơn.",
   "vcardImport.photoRefused.noModel":
-    "Bản cài đặt này chưa có mô hình đọc ảnh. Hãy nhập tệp .vcf, hoặc liên hệ quản trị viên để thiết lập mô hình.",
+    "Chưa thiết lập tính năng đọc ảnh. Hãy nhập tệp .vcf hoặc liên hệ quản trị viên.",
   "vcardImport.total_one": "{count} danh thiếp",
   "vcardImport.total_other": "{count} danh thiếp",
   "vcardImport.count.created_one": "Đã thêm {count}",
@@ -11177,7 +11176,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tệp ZIP gồm các tệp CSV, hoặc một tệp CSV. Tối đa {mb} MB.",
   "import.hub.uploadHintCsv": "Một tệp CSV. Tối đa {mb} MB.",
   "import.hub.uploadEmpty": "Chọn tệp hoặc thả vào đây",
-  "import.hub.csvOnly": "Ở đây chỉ nhập được tệp CSV. Chọn một tệp .csv.",
+  "import.hub.csvOnly": "Chỉ nhận tệp CSV",
   "import.hub.order": "Thứ tự nhập:",
   "import.recent.title": "Lần nhập gần đây",
   "import.recent.col.date": "Ngày",
@@ -11250,7 +11249,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.refusal.bundle.empty":
     "Tệp ZIP trống. Thêm một tệp CSV cho mỗi loại hồ sơ rồi tải lên lại.",
   "import.refusal.bundle.spreadsheet":
-    "Đây là sổ làm việc Excel. Lưu trang tính dưới dạng CSV UTF-8 rồi tải tệp đó lên.",
+    "Không nhập được tệp Excel. Lưu trang tính dưới dạng CSV UTF-8 rồi tải lên lại.",
   "import.refusal.bundle.noImportableFile":
     "Tệp ZIP không có tệp nào mà lần nhập đọc được. Đặt tên mỗi tệp theo loại hồ sơ: {file_names}.",
   "import.refusal.bundle.notAZip":
@@ -11275,18 +11274,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Hai cột được ánh xạ vào cùng một trường. Mỗi trường chỉ ánh xạ một cột.",
   "import.refusal.duplicateTarget.named":
     "Cột “{other_column}” và cột “{column}” đều ánh xạ vào “{target}”. Mỗi trường chỉ ánh xạ một cột.",
-  "import.refusal.unmappable":
-    "Không cột nào xác định từng dòng. Ánh xạ một cột vào trường phân biệt các dòng.",
-  "import.refusal.unmappable.target":
-    "Không cột nào xác định từng dòng. Ánh xạ một cột vào “{target}”.",
+  "import.refusal.unmappable": "Chọn cột có giá trị riêng cho từng dòng.",
+  "import.refusal.unmappable.target": "Ghép cột định danh với “{target}”.",
   "import.refusal.unmappable.targetOrRef":
-    "Không cột nào xác định từng dòng. Ánh xạ một cột vào “{target}” hoặc “{ref_target}”.",
-  "import.refusal.fileEmpty":
-    "Tệp trống. Chọn tệp có dòng tiêu đề rồi tải lên lại.",
+    "Ghép cột định danh với “{target}” hoặc “{ref_target}”.",
+  "import.refusal.fileEmpty": "Tệp trống. Hãy tải lên tệp có dòng tiêu đề.",
   "import.refusal.objectMismatch":
     "Tệp không chứa loại hồ sơ đã chọn cho nó. Kiểm tra “Nhập dưới dạng” rồi chạy thử lại.",
-  "import.refusal.mappingEmpty":
-    "Chưa có cột nào được ánh xạ vào trường. Ánh xạ ít nhất một cột rồi chạy thử lại.",
+  "import.refusal.mappingEmpty": "Ghép ít nhất một cột rồi kiểm tra lại.",
   "import.refusal.unknownColumn":
     "Bản ánh xạ có một cột mà tệp không có. Tải tệp lên lại rồi ánh xạ các cột.",
   "import.refusal.unknownTarget":
@@ -11322,7 +11317,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Di chuột hoặc chạm vào một cột để xem nội dung cần điền. ● đánh dấu cột mà dòng mới cần có.",
   "import.template.rules": "Cách khớp dòng",
   "import.step.label": "Các bước nhập",
-  "import.step.hint": "Mỗi bước mở khi bước trước đã xong.",
   "import.step.upload": "Tải lên",
   "import.step.files": "Tệp",
   "import.step.map": "Ánh xạ cột",
@@ -11505,8 +11499,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã có công ty cùng tên trong CRM. Nhập hàng này sẽ tạo công ty thứ hai và đưa cặp này vào hàng đợi xem xét.",
   "import.reason.company_duplicate_skipped":
     "Đã có công ty cùng tên trong CRM và lần nhập này được yêu cầu bỏ qua bản trùng.",
-  "import.reason.company_name_empty":
-    "Tên hiển thị đã ánh xạ để trống nên hàng không xác định được công ty nào.",
+  "import.reason.company_name_empty": "Thiếu tên công ty ở cột display_name",
   "import.reason.contact_duplicate_found":
     "Đã có liên hệ khớp với hàng này trong CRM. Hàng có địa chỉ đã tồn tại bị từ chối, còn hàng gần giống sẽ được tạo và đưa cặp này vào hàng đợi xem xét.",
   "import.reason.contact_duplicate_skipped":
@@ -11526,19 +11519,17 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.reason.duplicate_email":
     "Địa chỉ email này đã thuộc về một liên hệ khác.",
   "import.reason.email_names_no_contact":
-    "“{value}” thuộc về một hệ thống gửi thư, không phải của một cá nhân, nên không trở thành liên hệ.",
-  "import.reason.employer_column_empty":
-    "Cột công ty để trống nên hàng không nêu nhà tuyển dụng nào.",
+    "{value} là địa chỉ gửi tự động nên không tạo liên hệ.",
+  "import.reason.employer_column_empty": "Thiếu tên công ty",
   "import.reason.employer_column_empty_dropped":
-    "Cột công ty để trống nên hàng không nêu nhà tuyển dụng nào. Hàng đã được nhập mà không có liên kết.",
+    "Thiếu tên công ty. Đã nhập liên hệ và để trống nơi làm việc.",
   "import.reason.employer_column_empty_will_drop":
-    "Cột công ty để trống nên hàng không nêu nhà tuyển dụng nào. Hàng sẽ được nhập mà không có liên kết.",
-  "import.reason.employer_not_found":
-    "Không có công ty nào tên “{name}” trong CRM nên không có gì để liên kết liên hệ này.",
+    "Thiếu tên công ty. Khi nhập liên hệ, mục nơi làm việc sẽ để trống.",
+  "import.reason.employer_not_found": "Không tìm thấy công ty “{name}”.",
   "import.reason.employer_not_found_dropped":
-    "Không có công ty nào tên “{name}” trong CRM nên không có gì để liên kết liên hệ này. Hàng đã được nhập mà không có liên kết.",
+    "Không tìm thấy “{name}”. Đã nhập liên hệ nhưng chưa gắn với công ty.",
   "import.reason.employer_not_found_will_drop":
-    "Không có công ty nào tên “{name}” trong CRM nên không có gì để liên kết liên hệ này. Hàng sẽ được nhập mà không có liên kết.",
+    "Không tìm thấy “{name}”. Liên hệ sẽ được nhập mà không gắn với công ty.",
   "import.reason.employer_refused":
     "Không thể xác định công ty. Hãy chọn một công ty rõ ràng mà bạn được phép liên kết.",
   "import.reason.employer_will_create":
@@ -11560,12 +11551,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không có công ty nào bạn nhìn thấy có mã “{value}”. Có thể nó đã được chuyển vào kho lưu trữ hoặc gộp, hoặc đến từ một hệ thống khác.",
   "import.reason.id_on_non_company":
     "Chỉ hàng công ty, liên hệ, lead hoặc deal mới có thể nêu “{column}”; hàng {object} được nhận diện bằng khóa riêng.",
-  "import.reason.link_ambiguous":
-    "Có nhiều hơn một công ty tên “{name}” nên cần một thành viên trong nhóm quyết định công ty nào thuê liên hệ này.",
+  "import.reason.link_ambiguous": "Có nhiều công ty cùng tên “{name}”.",
   "import.reason.link_ambiguous_dropped":
-    "Có nhiều hơn một công ty tên “{name}” nên cần một thành viên trong nhóm quyết định công ty nào thuê liên hệ này. Hàng đã được nhập mà không có liên kết.",
+    "Có nhiều công ty tên “{name}”. Đã nhập nhưng chưa gắn với công ty nào.",
   "import.reason.link_ambiguous_will_drop":
-    "Có nhiều hơn một công ty tên “{name}” nên cần một thành viên trong nhóm quyết định công ty nào thuê liên hệ này. Hàng sẽ được nhập mà không có liên kết.",
+    "Có nhiều công ty tên “{name}”. Dữ liệu sẽ được nhập mà không gắn với công ty nào.",
   "import.reason.link_not_found":
     "Không có công ty nào với “{ref}” trong tệp này, trong lần nhập trước hoặc trong Margince.",
   "import.reason.link_not_found_dropped":
@@ -11607,7 +11597,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.reason.phone_needs_country":
     "“{value}” cần mã quốc gia, ví dụ +49 30 1234567.",
   "import.reason.record_archived":
-    "Bản ghi của hàng này đã được chuyển vào kho lưu trữ nên không được cập nhật. Hãy khôi phục bản ghi để cập nhật.",
+    "Hồ sơ đã chuyển vào kho lưu trữ nên không được cập nhật. Hãy khôi phục trước.",
   "import.reason.project_unnamed": "Hãy đặt tên cho dự án.",
   "import.reason.project_company_missing":
     "Dự án thuộc về một công ty. Hãy nêu công ty trong cột công ty.",
@@ -11634,12 +11624,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số nhân viên “{value}” không thuộc: {allowed}.",
   "import.reason.stored_values_kept":
     "Hàng này không tạo bản ghi này và không nêu nó theo ID, nên giữ nguyên {column} của nó. Hàng chỉ điền các trường còn trống.",
-  "import.reason.tag_created":
-    "Không có thẻ nào mang tên này nên quá trình nhập đã tạo thẻ.",
+  "import.reason.tag_created": "Đã tạo thẻ",
   "import.reason.tag_name_invalid":
     "Không thể tạo thẻ “{name}”. Lý do: {detail}",
-  "import.reason.tag_new":
-    "Chưa có thẻ nào mang tên này nên quá trình nhập sẽ tạo thẻ.",
+  "import.reason.tag_new": "Sẽ tạo thẻ mới",
   "import.reason.value_refused": "“{value}” bị từ chối: {detail}",
   "import.reason.value_too_long":
     "Giá trị dài {length} ký tự; trường này tối đa {max}.",
@@ -11664,7 +11652,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "“{value}” đã qua, mà ngày chốt của deal đang mở thì không được ở quá khứ.",
   "import.reason.lost_reason_missing": "Deal thua cần có lý do thua.",
   "import.reason.deal_field_not_for_pipeline":
-    "Trường tùy chỉnh {field} không áp dụng cho deal trong pipeline của deal này nên hàng bị bỏ qua. Hãy để trống ô hoặc nhập deal vào pipeline mà trường áp dụng.",
+    "Dòng này bị bỏ qua. Xóa giá trị ở {field} hoặc chọn pipeline có trường này.",
   "import.reason.deal_pipeline_fixed":
     "Deal này nằm trong pipeline khác với pipeline trong tệp. Nhập không chuyển deal giữa các pipeline nên hàng bị bỏ qua.",
   "companies.contractMergeBlocked":
@@ -11673,8 +11661,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal này có hợp đồng thuộc công ty khác. Hợp đồng trong kho lưu trữ cũng được tính. Liên hệ quản trị viên để sửa liên kết hợp đồng trước khi đổi công ty.",
   "import.reason.deal_company_has_contracts":
     "Deal này có hợp đồng thuộc một công ty khác với công ty trong hàng này nên hàng bị bỏ qua. Hợp đồng trong kho lưu trữ cũng được tính. Liên hệ quản trị viên để sửa liên kết hợp đồng rồi nhập lại.",
-  "import.reason.deal_already_closed":
-    "Deal này đã đóng nên hàng bị bỏ qua. Nhập không mở lại deal đã đóng.",
+  "import.reason.deal_already_closed": "Dòng này bị bỏ qua vì deal đã đóng.",
   "import.reason.fx_rate_missing":
     "Chưa có tỷ giá {currency} cho ngày deal này đóng nên hàng bị bỏ qua. Hãy thêm tỷ giá rồi nhập lại.",
   "import.reason.deal_legal_gate":
@@ -11694,11 +11681,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.reason.activity_type_unknown":
     "“{value}” không phải loại hoạt động. Các loại: {allowed}.",
   "import.reason.message_not_importable":
-    "Tin nhắn cần một kênh nên không thể nhập từ tệp. Dùng ghi chú hoặc email.",
+    "Không nhập được tin nhắn. Hãy dùng ghi chú hoặc email.",
   "import.reason.task_not_importable":
-    "Việc cần làm sẽ nằm mở trong danh sách của chính bạn nên không được nhập. Dùng ghi chú.",
-  "import.reason.activity_empty":
-    "Ghi chú hoặc cuộc gọi cần có tiêu đề hoặc nội dung. Điền tiêu đề hoặc nội dung vào hàng này.",
+    "Không nhập được công việc. Hãy dùng ghi chú.",
+  "import.reason.activity_empty": "Cần có tiêu đề hoặc nội dung.",
   "import.reason.occurred_at_unnamed":
     "Nêu ngày hoạt động xảy ra, dạng YYYY-MM-DD hoặc kèm múi giờ.",
   "import.reason.timestamp_needs_zone":
@@ -11730,7 +11716,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.reason.link_not_attachable":
     "Bạn không thể thêm hoạt động vào một trong các hồ sơ mà hàng này liên kết nên hàng bị bỏ qua.",
   "import.reason.activity_held":
-    "Hoạt động này đang bị giữ theo nghĩa vụ lưu trữ nên hàng không thể thay đổi nó.",
+    "Hoạt động này phải được lưu giữ theo quy định nên không thể chỉnh sửa.",
   "import.reason.note_repeated":
     "Ghi chú này lặp lại một hàng trước đó của lần nhập này: cùng bản ghi, cùng nội dung, cùng thời điểm. Nó chỉ được lưu một lần.",
   "import.reason.lead_not_found":
@@ -11741,12 +11727,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không có lead nào với “{ref}” trong tệp này, trong lần nhập trước hoặc trong Margince. Hàng sẽ được nhập mà không có liên kết.",
   "import.reason.deal_not_found":
     "Không có deal nào với “{ref}” trong tệp này, trong lần nhập trước hoặc trong Margince.",
-  "import.reason.link_row_skipped":
-    "Hàng “{ref}” đã bị bỏ qua trong lần nhập này nên không có gì để liên kết.",
+  "import.reason.link_row_skipped": "Đã bỏ qua dòng được tham chiếu “{ref}”.",
   "import.reason.link_row_skipped_dropped":
-    "Hàng “{ref}” đã bị bỏ qua trong lần nhập này nên không có gì để liên kết. Hàng đã được nhập mà không có liên kết.",
+    "Đã bỏ qua dòng “{ref}”. Đã nhập dữ liệu nhưng chưa tạo liên kết.",
   "import.reason.link_row_skipped_will_drop":
-    "Hàng “{ref}” đã bị bỏ qua trong lần nhập này nên không có gì để liên kết. Hàng sẽ được nhập mà không có liên kết.",
+    "Đã bỏ qua dòng “{ref}”. Dữ liệu sẽ được nhập mà không tạo liên kết.",
   "import.reason.undo_edited":
     "Hồ sơ này đã được sửa sau khi nhập nên được giữ nguyên.",
   "import.reason.undo_still_referenced":
@@ -11760,11 +11745,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.reason.deal_not_found_will_drop":
     "Không có deal nào với “{ref}” trong tệp này, trong lần nhập trước hoặc trong Margince. Hàng sẽ được nhập mà không có liên kết.",
   "import.reason.activity_link_ambiguous":
-    "Có nhiều hơn một công ty tên “{name}” nên cần một thành viên quyết định hoạt động này nói về công ty nào.",
+    "Có nhiều công ty cùng tên “{name}”.",
   "import.reason.activity_link_ambiguous_dropped":
-    "Có nhiều hơn một công ty tên “{name}” nên cần một thành viên quyết định hoạt động này nói về công ty nào. Hàng đã được nhập mà không có liên kết.",
+    "Có nhiều công ty tên “{name}”. Đã nhập nhưng chưa gắn với công ty nào.",
   "import.reason.activity_link_ambiguous_will_drop":
-    "Có nhiều hơn một công ty tên “{name}” nên cần một thành viên quyết định hoạt động này nói về công ty nào. Hàng sẽ được nhập mà không có liên kết.",
+    "Có nhiều công ty tên “{name}”. Dữ liệu sẽ được nhập mà không gắn với công ty nào.",
   "import.reason.value_unreadable": "Không đọc được “{value}”.",
   "import.problem.broken_link": "Liên kết hỏng",
   "import.problem.dropped_link": "Liên kết bị bỏ",
