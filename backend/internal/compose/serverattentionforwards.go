@@ -15,6 +15,12 @@ import (
 // embedded handler sets, so none of their methods is promoted; each one the
 // contract asks for is forwarded here by hand.
 
+// GetAttention forwards the day's read to the assembled surface. Explicit
+// because the field is named rather than embedded, so no method is promoted.
+func (s Server) GetAttention(w http.ResponseWriter, r *http.Request) {
+	s.attentionHandlers.GetAttention(w, r)
+}
+
 // GetMagic forwards the machinery's receipt to its own surface.
 func (s Server) GetMagic(w http.ResponseWriter, r *http.Request, params crmcontracts.GetMagicParams) {
 	s.magicHandlers.GetMagic(w, r, params)

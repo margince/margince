@@ -188,6 +188,8 @@ var memberReferences = map[string]memberReference{
 	"worklist_done.reader_id":                  {disposition: referenceRetain},
 	"worklist_pin.reader_id":                   {disposition: referenceRetain},
 	"worklist_snapshot.reader_id":              {disposition: referenceRetain},
+	"home_read_cache.reader_id":                {disposition: referenceRetain},
+	"home_read_forgotten.reader_id":            {disposition: referenceRetain},
 	"task_explanation.user_id":                 {disposition: referenceRetain},
 }
 

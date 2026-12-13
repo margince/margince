@@ -16904,6 +16904,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
+         * @description The feed reads staged approvals, duplicate pairs, open tasks and the ranked
+         *     Morning-Brief queue. Home reads the stored overnight digest separately through
+         *     `/digest`; the digest is not a lane in this feed.
+         *
+         *     The tier is derived from what the item COSTS, not from which producer raised it:
+         *
+         *     * `this_morning`: the overnight brief's ranked queue: where to start, not what must
+         *       be answered. Optional by construction, which is why it is not folded into the lane
+         *       below.
+         *     * `needs_you`: a decision only a human can make: an outbound send, a merge that
+         *       cannot be undone, a proposal against a record. Bounded, and ordered
+         *       highest-stakes-first.
+         *     * `planned`: work already agreed (today's and overdue tasks).
+         *     * `done_for_you`: what the system did on its own, as a receipt. Reported so a rep
+         *       can see and challenge it, never to ask for a decision that has already happened.
+         *
+         *     `as_of` stamps this request's RepeatableRead snapshot. It does not span separate
+         *     `/digest`, `/brief` or `/magic` requests, or a multi-page Worklist walk.
+         *     Frozen walk membership and freshness metadata do not share a database snapshot
+         *     across pages. The read writes nothing: a snoozed brief item whose time has come is
+         *     judged at `as_of`, and only `GET /v1/brief` records the brief as opened.
+         *     A lane the caller may not read is OMITTED and named in `lanes_omitted` rather
+         *     than returned empty: "you may not see this" and "there is none" are different
+         *     answers, and a queue that conflated them would tell a rep their day is clear.
+         */
+        get: operations["getAttention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attention/bounces/{id}/send-again": {
         parameters: {
             query?: never;
@@ -16972,7 +17015,7 @@ export interface paths {
          *     * `done`: machine actions that already happened. Nothing to decide; the reader
          *       may disagree, and every line says whether it can be undone and why not when it
          *       cannot.
-         *     * `needs_you`: a decision waiting. The staged approvals,
+         *     * `needs_you`: a decision waiting. The same staged approvals `/attention` serves,
          *       in one place with the rest of the machinery's output.
          *     * `could_not_complete`: work that was approved or scheduled and did not land.
          *       NOT part of `done`: a failure reported as an achievement is the one thing this
@@ -17050,8 +17093,10 @@ export interface paths {
         };
         /**
          * The rep's day as ONE ranked queue: every actionable item, ordered by what to do next.
-         * @description The Worklist. It answers "what comes next, why does it matter, and can it be
-         *     done here?": one list, ordered, with the reason for the order on every row.
+         * @description The Worklist. `/attention` answers "which producers have rows?" and leaves the
+         *     reader to compare fourteen lanes; this answers "what comes next, why does
+         *     it matter, and can it be done here?": one list, ordered, with the reason for the
+         *     order on every row.
          *
          *     The order is HARD LEVELS first, then tie-breaks inside a level. The levels are a
          *     product rule, not a score: a customer waiting outranks a commitment, a commitment
@@ -17071,7 +17116,8 @@ export interface paths {
          *     nothing, which is the question a queue exists to answer.
          *
          *     A source the caller may not read is NOT reported as empty: it is named in
-         *     `sources_unavailable`, and a source that FAILED is named there too. A day cannot read as clear while something
+         *     `sources_unavailable`, exactly as `/attention` names a withheld lane, and a
+         *     source that FAILED is named there too. A day cannot read as clear while something
          *     that would have filled it never answered.
          *
          *     `If-None-Match` with the answer's `ETag` answers 304 when the bytes have not
@@ -67461,7 +67507,8 @@ export interface components {
          *     cannot compare the position of one lane with another to work out that an item
          *     several screens down matters more.
          *
-         *     `sources_unavailable` carries a completeness guarantee: a source the caller may not read is named as `withheld`, and one
+         *     `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
+         *     does, widened: a source the caller may not read is named as `withheld`, and one
          *     that failed to answer is named as `failed`. Both keep the summary from claiming a
          *     clear day it did not actually see.
          *
@@ -67514,6 +67561,13 @@ export interface components {
              * @description The instant every source below was read at.
              */
             as_of: string;
+            /**
+             * @description True when this answer is Home's kept answer past its five-minute freshness,
+             *     or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
+             *     fresh read would apply. A client asks again a few seconds later for the fresh
+             *     answer. Absent or false means the answer is fresh.
+             */
+            served_stale?: boolean;
             /**
              * @description Whose work this read answered for.
              * @enum {string}
@@ -98675,6 +98729,28 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    getAttention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tiered feed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attention"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     sendBouncedMessageAgain: {

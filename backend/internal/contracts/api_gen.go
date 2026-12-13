@@ -1228,210 +1228,6 @@ func (e AdvanceProjectPhaseRequestToPhase) Valid() bool {
 	}
 }
 
-// Defines values for AgentAdmissionPolicyAccess.
-const (
-	AgentAdmissionPolicyAccessAuthBootstrap AgentAdmissionPolicyAccess = "auth-bootstrap"
-	AgentAdmissionPolicyAccessHumanOnly     AgentAdmissionPolicyAccess = "human-only"
-	AgentAdmissionPolicyAccessTool          AgentAdmissionPolicyAccess = "tool"
-)
-
-// Valid indicates whether the value is a known member of the AgentAdmissionPolicyAccess enum.
-func (e AgentAdmissionPolicyAccess) Valid() bool {
-	switch e {
-	case AgentAdmissionPolicyAccessAuthBootstrap:
-		return true
-	case AgentAdmissionPolicyAccessHumanOnly:
-		return true
-	case AgentAdmissionPolicyAccessTool:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for AgentAdmissionPolicyHumanOnlyReason.
-const (
-	AgentAdmissionPolicyHumanOnlyReasonCovered  AgentAdmissionPolicyHumanOnlyReason = "covered"
-	AgentAdmissionPolicyHumanOnlyReasonPending  AgentAdmissionPolicyHumanOnlyReason = "pending"
-	AgentAdmissionPolicyHumanOnlyReasonSecurity AgentAdmissionPolicyHumanOnlyReason = "security"
-)
-
-// Valid indicates whether the value is a known member of the AgentAdmissionPolicyHumanOnlyReason enum.
-func (e AgentAdmissionPolicyHumanOnlyReason) Valid() bool {
-	switch e {
-	case AgentAdmissionPolicyHumanOnlyReasonCovered:
-		return true
-	case AgentAdmissionPolicyHumanOnlyReasonPending:
-		return true
-	case AgentAdmissionPolicyHumanOnlyReasonSecurity:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for AgentAdmissionPolicyRecordType.
-const (
-	AgentAdmissionPolicyRecordTypeActivity            AgentAdmissionPolicyRecordType = "activity"
-	AgentAdmissionPolicyRecordTypeAppUser             AgentAdmissionPolicyRecordType = "app_user"
-	AgentAdmissionPolicyRecordTypeCommission          AgentAdmissionPolicyRecordType = "commission"
-	AgentAdmissionPolicyRecordTypeCompany             AgentAdmissionPolicyRecordType = "company"
-	AgentAdmissionPolicyRecordTypeContact             AgentAdmissionPolicyRecordType = "contact"
-	AgentAdmissionPolicyRecordTypeCustomField         AgentAdmissionPolicyRecordType = "custom_field"
-	AgentAdmissionPolicyRecordTypeDataSubjectRequest  AgentAdmissionPolicyRecordType = "data_subject_request"
-	AgentAdmissionPolicyRecordTypeDeal                AgentAdmissionPolicyRecordType = "deal"
-	AgentAdmissionPolicyRecordTypeDealRoom            AgentAdmissionPolicyRecordType = "deal_room"
-	AgentAdmissionPolicyRecordTypeDealRoomComment     AgentAdmissionPolicyRecordType = "deal_room_comment"
-	AgentAdmissionPolicyRecordTypeDealRoomDocument    AgentAdmissionPolicyRecordType = "deal_room_document"
-	AgentAdmissionPolicyRecordTypeDealRoomParticipant AgentAdmissionPolicyRecordType = "deal_room_participant"
-	AgentAdmissionPolicyRecordTypeDealRoomThread      AgentAdmissionPolicyRecordType = "deal_room_thread"
-	AgentAdmissionPolicyRecordTypeImportRun           AgentAdmissionPolicyRecordType = "import_run"
-	AgentAdmissionPolicyRecordTypeLead                AgentAdmissionPolicyRecordType = "lead"
-	AgentAdmissionPolicyRecordTypeList                AgentAdmissionPolicyRecordType = "list"
-	AgentAdmissionPolicyRecordTypeOffer               AgentAdmissionPolicyRecordType = "offer"
-	AgentAdmissionPolicyRecordTypeOfferTemplate       AgentAdmissionPolicyRecordType = "offer_template"
-	AgentAdmissionPolicyRecordTypePartner             AgentAdmissionPolicyRecordType = "partner"
-	AgentAdmissionPolicyRecordTypeProduct             AgentAdmissionPolicyRecordType = "product"
-	AgentAdmissionPolicyRecordTypeProject             AgentAdmissionPolicyRecordType = "project"
-	AgentAdmissionPolicyRecordTypeRecordGrant         AgentAdmissionPolicyRecordType = "record_grant"
-	AgentAdmissionPolicyRecordTypeRelationship        AgentAdmissionPolicyRecordType = "relationship"
-	AgentAdmissionPolicyRecordTypeSavedView           AgentAdmissionPolicyRecordType = "saved_view"
-	AgentAdmissionPolicyRecordTypeTag                 AgentAdmissionPolicyRecordType = "tag"
-	AgentAdmissionPolicyRecordTypeTeam                AgentAdmissionPolicyRecordType = "team"
-	AgentAdmissionPolicyRecordTypeUserAdmin           AgentAdmissionPolicyRecordType = "user_admin"
-	AgentAdmissionPolicyRecordTypeWebhookSubscription AgentAdmissionPolicyRecordType = "webhook_subscription"
-)
-
-// Valid indicates whether the value is a known member of the AgentAdmissionPolicyRecordType enum.
-func (e AgentAdmissionPolicyRecordType) Valid() bool {
-	switch e {
-	case AgentAdmissionPolicyRecordTypeActivity:
-		return true
-	case AgentAdmissionPolicyRecordTypeAppUser:
-		return true
-	case AgentAdmissionPolicyRecordTypeCommission:
-		return true
-	case AgentAdmissionPolicyRecordTypeCompany:
-		return true
-	case AgentAdmissionPolicyRecordTypeContact:
-		return true
-	case AgentAdmissionPolicyRecordTypeCustomField:
-		return true
-	case AgentAdmissionPolicyRecordTypeDataSubjectRequest:
-		return true
-	case AgentAdmissionPolicyRecordTypeDeal:
-		return true
-	case AgentAdmissionPolicyRecordTypeDealRoom:
-		return true
-	case AgentAdmissionPolicyRecordTypeDealRoomComment:
-		return true
-	case AgentAdmissionPolicyRecordTypeDealRoomDocument:
-		return true
-	case AgentAdmissionPolicyRecordTypeDealRoomParticipant:
-		return true
-	case AgentAdmissionPolicyRecordTypeDealRoomThread:
-		return true
-	case AgentAdmissionPolicyRecordTypeImportRun:
-		return true
-	case AgentAdmissionPolicyRecordTypeLead:
-		return true
-	case AgentAdmissionPolicyRecordTypeList:
-		return true
-	case AgentAdmissionPolicyRecordTypeOffer:
-		return true
-	case AgentAdmissionPolicyRecordTypeOfferTemplate:
-		return true
-	case AgentAdmissionPolicyRecordTypePartner:
-		return true
-	case AgentAdmissionPolicyRecordTypeProduct:
-		return true
-	case AgentAdmissionPolicyRecordTypeProject:
-		return true
-	case AgentAdmissionPolicyRecordTypeRecordGrant:
-		return true
-	case AgentAdmissionPolicyRecordTypeRelationship:
-		return true
-	case AgentAdmissionPolicyRecordTypeSavedView:
-		return true
-	case AgentAdmissionPolicyRecordTypeTag:
-		return true
-	case AgentAdmissionPolicyRecordTypeTeam:
-		return true
-	case AgentAdmissionPolicyRecordTypeUserAdmin:
-		return true
-	case AgentAdmissionPolicyRecordTypeWebhookSubscription:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for AgentAdmissionPolicyScope.
-const (
-	AgentAdmissionPolicyScopeDraft  AgentAdmissionPolicyScope = "draft"
-	AgentAdmissionPolicyScopeEnrich AgentAdmissionPolicyScope = "enrich"
-	AgentAdmissionPolicyScopeRead   AgentAdmissionPolicyScope = "read"
-	AgentAdmissionPolicyScopeSend   AgentAdmissionPolicyScope = "send"
-	AgentAdmissionPolicyScopeWrite  AgentAdmissionPolicyScope = "write"
-)
-
-// Valid indicates whether the value is a known member of the AgentAdmissionPolicyScope enum.
-func (e AgentAdmissionPolicyScope) Valid() bool {
-	switch e {
-	case AgentAdmissionPolicyScopeDraft:
-		return true
-	case AgentAdmissionPolicyScopeEnrich:
-		return true
-	case AgentAdmissionPolicyScopeRead:
-		return true
-	case AgentAdmissionPolicyScopeSend:
-		return true
-	case AgentAdmissionPolicyScopeWrite:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for AgentAdmissionPolicyServedBy.
-const (
-	AgentAdmissionPolicyServedByRegistry AgentAdmissionPolicyServedBy = "registry"
-	AgentAdmissionPolicyServedByRoute    AgentAdmissionPolicyServedBy = "route"
-)
-
-// Valid indicates whether the value is a known member of the AgentAdmissionPolicyServedBy enum.
-func (e AgentAdmissionPolicyServedBy) Valid() bool {
-	switch e {
-	case AgentAdmissionPolicyServedByRegistry:
-		return true
-	case AgentAdmissionPolicyServedByRoute:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for AgentAdmissionPolicyTier.
-const (
-	AgentAdmissionPolicyTierAutoExecute          AgentAdmissionPolicyTier = "auto_execute"
-	AgentAdmissionPolicyTierConfirmationRequired AgentAdmissionPolicyTier = "confirmation_required"
-	AgentAdmissionPolicyTierDynamic              AgentAdmissionPolicyTier = "dynamic"
-)
-
-// Valid indicates whether the value is a known member of the AgentAdmissionPolicyTier enum.
-func (e AgentAdmissionPolicyTier) Valid() bool {
-	switch e {
-	case AgentAdmissionPolicyTierAutoExecute:
-		return true
-	case AgentAdmissionPolicyTierConfirmationRequired:
-		return true
-	case AgentAdmissionPolicyTierDynamic:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for AgentClientRegisteredBy.
 const (
 	AgentClientRegisteredByAdmin AgentClientRegisteredBy = "admin"
@@ -18766,30 +18562,6 @@ func (e LinkSuggestionStatus) Valid() bool {
 	}
 }
 
-// Defines values for LinkedInConnectionMatchStatus.
-const (
-	LinkedInConnectionMatchStatusConfirmed LinkedInConnectionMatchStatus = "confirmed"
-	LinkedInConnectionMatchStatusRejected  LinkedInConnectionMatchStatus = "rejected"
-	LinkedInConnectionMatchStatusSuggested LinkedInConnectionMatchStatus = "suggested"
-	LinkedInConnectionMatchStatusUnmatched LinkedInConnectionMatchStatus = "unmatched"
-)
-
-// Valid indicates whether the value is a known member of the LinkedInConnectionMatchStatus enum.
-func (e LinkedInConnectionMatchStatus) Valid() bool {
-	switch e {
-	case LinkedInConnectionMatchStatusConfirmed:
-		return true
-	case LinkedInConnectionMatchStatusRejected:
-		return true
-	case LinkedInConnectionMatchStatusSuggested:
-		return true
-	case LinkedInConnectionMatchStatusUnmatched:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for LinkedInReachFunction.
 const (
 	LinkedInReachFunctionFinance     LinkedInReachFunction = "finance"
@@ -22384,261 +22156,6 @@ func (e QualifyingEventRecordKind) Valid() bool {
 	case QualifyingEventRecordKindMeeting:
 		return true
 	case QualifyingEventRecordKindRequestedBySubject:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for RbacAction.
-const (
-	RbacActionCreate RbacAction = "create"
-	RbacActionDelete RbacAction = "delete"
-	RbacActionRead   RbacAction = "read"
-	RbacActionUpdate RbacAction = "update"
-)
-
-// Valid indicates whether the value is a known member of the RbacAction enum.
-func (e RbacAction) Valid() bool {
-	switch e {
-	case RbacActionCreate:
-		return true
-	case RbacActionDelete:
-		return true
-	case RbacActionRead:
-		return true
-	case RbacActionUpdate:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for RbacObject.
-const (
-	RbacObjectActivity               RbacObject = "activity"
-	RbacObjectAgentClient            RbacObject = "agent_client"
-	RbacObjectAiBudget               RbacObject = "ai_budget"
-	RbacObjectAiDiagnostics          RbacObject = "ai_diagnostics"
-	RbacObjectAiModelRate            RbacObject = "ai_model_rate"
-	RbacObjectAiRouting              RbacObject = "ai_routing"
-	RbacObjectAiTeamRules            RbacObject = "ai_team_rules"
-	RbacObjectAuditLog               RbacObject = "audit_log"
-	RbacObjectAuthenticationPolicy   RbacObject = "authentication_policy"
-	RbacObjectAutomation             RbacObject = "automation"
-	RbacObjectCaptureSettings        RbacObject = "capture_settings"
-	RbacObjectCaptureTrace           RbacObject = "capture_trace"
-	RbacObjectChannelConnection      RbacObject = "channel_connection"
-	RbacObjectCommission             RbacObject = "commission"
-	RbacObjectCommunicationException RbacObject = "communication_exception"
-	RbacObjectCompany                RbacObject = "company"
-	RbacObjectComputedField          RbacObject = "computed_field"
-	RbacObjectConsentConfig          RbacObject = "consent_config"
-	RbacObjectContact                RbacObject = "contact"
-	RbacObjectContract               RbacObject = "contract"
-	RbacObjectCustomField            RbacObject = "custom_field"
-	RbacObjectDataCoverage           RbacObject = "data_coverage"
-	RbacObjectDataTask               RbacObject = "data_task"
-	RbacObjectDeal                   RbacObject = "deal"
-	RbacObjectDealRoom               RbacObject = "deal_room"
-	RbacObjectEmbeddingReindex       RbacObject = "embedding_reindex"
-	RbacObjectExtensionAccess        RbacObject = "extension_access"
-	RbacObjectFinance                RbacObject = "finance"
-	RbacObjectForecast               RbacObject = "forecast"
-	RbacObjectFxRate                 RbacObject = "fx_rate"
-	RbacObjectImportRun              RbacObject = "import_run"
-	RbacObjectInstallationSettings   RbacObject = "installation_settings"
-	RbacObjectIntegrations           RbacObject = "integrations"
-	RbacObjectIntroduction           RbacObject = "introduction"
-	RbacObjectJobHealth              RbacObject = "job_health"
-	RbacObjectKnowledgeCorpus        RbacObject = "knowledge_corpus"
-	RbacObjectKnowledgeDocument      RbacObject = "knowledge_document"
-	RbacObjectLead                   RbacObject = "lead"
-	RbacObjectLegalEntity            RbacObject = "legal_entity"
-	RbacObjectLegalReview            RbacObject = "legal_review"
-	RbacObjectLicense                RbacObject = "license"
-	RbacObjectList                   RbacObject = "list"
-	RbacObjectOauthApplication       RbacObject = "oauth_application"
-	RbacObjectOffer                  RbacObject = "offer"
-	RbacObjectOfferTemplate          RbacObject = "offer_template"
-	RbacObjectPartner                RbacObject = "partner"
-	RbacObjectPipeline               RbacObject = "pipeline"
-	RbacObjectPrivacyRequest         RbacObject = "privacy_request"
-	RbacObjectProduct                RbacObject = "product"
-	RbacObjectProject                RbacObject = "project"
-	RbacObjectRelationship           RbacObject = "relationship"
-	RbacObjectReportDefinition       RbacObject = "report_definition"
-	RbacObjectReportEdition          RbacObject = "report_edition"
-	RbacObjectReportSchedule         RbacObject = "report_schedule"
-	RbacObjectReportingCredit        RbacObject = "reporting_credit"
-	RbacObjectReportingFramework     RbacObject = "reporting_framework"
-	RbacObjectRetentionPolicy        RbacObject = "retention_policy"
-	RbacObjectRoleAdmin              RbacObject = "role_admin"
-	RbacObjectSalesInitiative        RbacObject = "sales_initiative"
-	RbacObjectSalesTarget            RbacObject = "sales_target"
-	RbacObjectSavedView              RbacObject = "saved_view"
-	RbacObjectSeatUsage              RbacObject = "seat_usage"
-	RbacObjectSignal                 RbacObject = "signal"
-	RbacObjectSystemReset            RbacObject = "system_reset"
-	RbacObjectTag                    RbacObject = "tag"
-	RbacObjectTaxRate                RbacObject = "tax_rate"
-	RbacObjectTeamAdmin              RbacObject = "team_admin"
-	RbacObjectTeamLead               RbacObject = "team_lead"
-	RbacObjectTeamOversight          RbacObject = "team_oversight"
-	RbacObjectUserAdmin              RbacObject = "user_admin"
-	RbacObjectVoiceProfile           RbacObject = "voice_profile"
-	RbacObjectWebhookSubscription    RbacObject = "webhook_subscription"
-	RbacObjectWeeklyPlan             RbacObject = "weekly_plan"
-)
-
-// Valid indicates whether the value is a known member of the RbacObject enum.
-func (e RbacObject) Valid() bool {
-	switch e {
-	case RbacObjectActivity:
-		return true
-	case RbacObjectAgentClient:
-		return true
-	case RbacObjectAiBudget:
-		return true
-	case RbacObjectAiDiagnostics:
-		return true
-	case RbacObjectAiModelRate:
-		return true
-	case RbacObjectAiRouting:
-		return true
-	case RbacObjectAiTeamRules:
-		return true
-	case RbacObjectAuditLog:
-		return true
-	case RbacObjectAuthenticationPolicy:
-		return true
-	case RbacObjectAutomation:
-		return true
-	case RbacObjectCaptureSettings:
-		return true
-	case RbacObjectCaptureTrace:
-		return true
-	case RbacObjectChannelConnection:
-		return true
-	case RbacObjectCommission:
-		return true
-	case RbacObjectCommunicationException:
-		return true
-	case RbacObjectCompany:
-		return true
-	case RbacObjectComputedField:
-		return true
-	case RbacObjectConsentConfig:
-		return true
-	case RbacObjectContact:
-		return true
-	case RbacObjectContract:
-		return true
-	case RbacObjectCustomField:
-		return true
-	case RbacObjectDataCoverage:
-		return true
-	case RbacObjectDataTask:
-		return true
-	case RbacObjectDeal:
-		return true
-	case RbacObjectDealRoom:
-		return true
-	case RbacObjectEmbeddingReindex:
-		return true
-	case RbacObjectExtensionAccess:
-		return true
-	case RbacObjectFinance:
-		return true
-	case RbacObjectForecast:
-		return true
-	case RbacObjectFxRate:
-		return true
-	case RbacObjectImportRun:
-		return true
-	case RbacObjectInstallationSettings:
-		return true
-	case RbacObjectIntegrations:
-		return true
-	case RbacObjectIntroduction:
-		return true
-	case RbacObjectJobHealth:
-		return true
-	case RbacObjectKnowledgeCorpus:
-		return true
-	case RbacObjectKnowledgeDocument:
-		return true
-	case RbacObjectLead:
-		return true
-	case RbacObjectLegalEntity:
-		return true
-	case RbacObjectLegalReview:
-		return true
-	case RbacObjectLicense:
-		return true
-	case RbacObjectList:
-		return true
-	case RbacObjectOauthApplication:
-		return true
-	case RbacObjectOffer:
-		return true
-	case RbacObjectOfferTemplate:
-		return true
-	case RbacObjectPartner:
-		return true
-	case RbacObjectPipeline:
-		return true
-	case RbacObjectPrivacyRequest:
-		return true
-	case RbacObjectProduct:
-		return true
-	case RbacObjectProject:
-		return true
-	case RbacObjectRelationship:
-		return true
-	case RbacObjectReportDefinition:
-		return true
-	case RbacObjectReportEdition:
-		return true
-	case RbacObjectReportSchedule:
-		return true
-	case RbacObjectReportingCredit:
-		return true
-	case RbacObjectReportingFramework:
-		return true
-	case RbacObjectRetentionPolicy:
-		return true
-	case RbacObjectRoleAdmin:
-		return true
-	case RbacObjectSalesInitiative:
-		return true
-	case RbacObjectSalesTarget:
-		return true
-	case RbacObjectSavedView:
-		return true
-	case RbacObjectSeatUsage:
-		return true
-	case RbacObjectSignal:
-		return true
-	case RbacObjectSystemReset:
-		return true
-	case RbacObjectTag:
-		return true
-	case RbacObjectTaxRate:
-		return true
-	case RbacObjectTeamAdmin:
-		return true
-	case RbacObjectTeamLead:
-		return true
-	case RbacObjectTeamOversight:
-		return true
-	case RbacObjectUserAdmin:
-		return true
-	case RbacObjectVoiceProfile:
-		return true
-	case RbacObjectWebhookSubscription:
-		return true
-	case RbacObjectWeeklyPlan:
 		return true
 	default:
 		return false
@@ -28048,108 +27565,6 @@ const (
 func (e TechnicalEnrichStartedStatus) Valid() bool {
 	switch e {
 	case TechnicalEnrichStartedStatusTechnicalEnrichStartedStatusQueued:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for TechnicalHostingProvider.
-const (
-	TechnicalHostingProviderTechnicalHostingProviderAWS         TechnicalHostingProvider = "aws"
-	TechnicalHostingProviderTechnicalHostingProviderAzure       TechnicalHostingProvider = "azure"
-	TechnicalHostingProviderTechnicalHostingProviderCloudflare  TechnicalHostingProvider = "cloudflare"
-	TechnicalHostingProviderTechnicalHostingProviderGoogleCloud TechnicalHostingProvider = "google_cloud"
-	TechnicalHostingProviderTechnicalHostingProviderHetzner     TechnicalHostingProvider = "hetzner"
-	TechnicalHostingProviderTechnicalHostingProviderIONOS       TechnicalHostingProvider = "ionos"
-	TechnicalHostingProviderTechnicalHostingProviderOVH         TechnicalHostingProvider = "ovh"
-	TechnicalHostingProviderTechnicalHostingProviderStrato      TechnicalHostingProvider = "strato"
-)
-
-// Valid indicates whether the value is a known member of the TechnicalHostingProvider enum.
-func (e TechnicalHostingProvider) Valid() bool {
-	switch e {
-	case TechnicalHostingProviderTechnicalHostingProviderAWS:
-		return true
-	case TechnicalHostingProviderTechnicalHostingProviderAzure:
-		return true
-	case TechnicalHostingProviderTechnicalHostingProviderCloudflare:
-		return true
-	case TechnicalHostingProviderTechnicalHostingProviderGoogleCloud:
-		return true
-	case TechnicalHostingProviderTechnicalHostingProviderHetzner:
-		return true
-	case TechnicalHostingProviderTechnicalHostingProviderIONOS:
-		return true
-	case TechnicalHostingProviderTechnicalHostingProviderOVH:
-		return true
-	case TechnicalHostingProviderTechnicalHostingProviderStrato:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for TechnicalMailProvider.
-const (
-	TechnicalMailProviderTechnicalMailProviderGoogleWorkspace TechnicalMailProvider = "google_workspace"
-	TechnicalMailProviderTechnicalMailProviderMicrosoft365    TechnicalMailProvider = "microsoft365"
-	TechnicalMailProviderTechnicalMailProviderOther           TechnicalMailProvider = "other"
-	TechnicalMailProviderTechnicalMailProviderSelfHosted      TechnicalMailProvider = "self_hosted"
-)
-
-// Valid indicates whether the value is a known member of the TechnicalMailProvider enum.
-func (e TechnicalMailProvider) Valid() bool {
-	switch e {
-	case TechnicalMailProviderTechnicalMailProviderGoogleWorkspace:
-		return true
-	case TechnicalMailProviderTechnicalMailProviderMicrosoft365:
-		return true
-	case TechnicalMailProviderTechnicalMailProviderOther:
-		return true
-	case TechnicalMailProviderTechnicalMailProviderSelfHosted:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for TechnicalOperatedService.
-const (
-	TechnicalOperatedServiceTechnicalOperatedServiceAPI                TechnicalOperatedService = "api"
-	TechnicalOperatedServiceTechnicalOperatedServiceCareers            TechnicalOperatedService = "careers"
-	TechnicalOperatedServiceTechnicalOperatedServiceCustomerPortal     TechnicalOperatedService = "customer_portal"
-	TechnicalOperatedServiceTechnicalOperatedServiceDevInfrastructure  TechnicalOperatedService = "dev_infrastructure"
-	TechnicalOperatedServiceTechnicalOperatedServiceFileCloud          TechnicalOperatedService = "file_cloud"
-	TechnicalOperatedServiceTechnicalOperatedServiceMailInfrastructure TechnicalOperatedService = "mail_infrastructure"
-	TechnicalOperatedServiceTechnicalOperatedServiceStatusPage         TechnicalOperatedService = "status_page"
-	TechnicalOperatedServiceTechnicalOperatedServiceSupportSite        TechnicalOperatedService = "support_site"
-	TechnicalOperatedServiceTechnicalOperatedServiceVPN                TechnicalOperatedService = "vpn"
-	TechnicalOperatedServiceTechnicalOperatedServiceWebshop            TechnicalOperatedService = "webshop"
-)
-
-// Valid indicates whether the value is a known member of the TechnicalOperatedService enum.
-func (e TechnicalOperatedService) Valid() bool {
-	switch e {
-	case TechnicalOperatedServiceTechnicalOperatedServiceAPI:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceCareers:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceCustomerPortal:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceDevInfrastructure:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceFileCloud:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceMailInfrastructure:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceStatusPage:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceSupportSite:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceVPN:
-		return true
-	case TechnicalOperatedServiceTechnicalOperatedServiceWebshop:
 		return true
 	default:
 		return false
@@ -37190,80 +36605,6 @@ type AdvanceProjectPhaseRequest struct {
 
 // AdvanceProjectPhaseRequestToPhase defines model for AdvanceProjectPhaseRequest.ToPhase.
 type AdvanceProjectPhaseRequestToPhase string
-
-// AgentAdmissionPolicy One operation's agent-admission policy: the shape `tools/gen-agentpolicy`
-// derives from this file's `x-agent-access` / `x-mcp-tool` annotations and the
-// ADR-0055 gate enforces at runtime.
-//
-// It is declared as a schema so these closed vocabularies live in the contract
-// rather than in prose, and so the generator can emit Go TYPES for them instead
-// of bare strings. That moves two classes of mistake from runtime to build time:
-// an annotation carrying a value outside these enums fails GENERATION instead of
-// landing in the table as an unrecognized string the gate silently reads as "not
-// a tool" or "no tier", and Go comparing against a misspelled constant fails to
-// COMPILE instead of never matching. As extensions add operations, those two
-// gates are what keep their annotations honest.
-//
-// This schema describes no response body, and is deliberately not referenced by
-// any operation: the code generator prunes it from the wire types, which is
-// correct. Its consumer is `tools/gen-agentpolicy`, which reads these enums out
-// of this file directly. Do not "fix" the pruning by wiring it into an endpoint.
-//
-// Absent is distinct from invalid: `tier` and `record_type` are empty for
-// operations that declare none (a human-only op has no tier; an untyped
-// operation targets no record), and only NON-empty values are checked.
-type AgentAdmissionPolicy struct {
-	// Access tool: governed by the tier below. human-only: an agent principal is refused outright, on reads as well as writes. auth-bootstrap: the session machinery itself, not tier-gated and not an agent tool.
-	Access AgentAdmissionPolicyAccess `json:"access"`
-
-	// Action The router's name for this verb (served_by = route).
-	Action *string `json:"action,omitempty"`
-
-	// AskUserFirst The app asks its user to confirm this act before it runs, so the tool tells an agent to get the user's yes first (served_by = route).
-	AskUserFirst *bool `json:"ask_user_first,omitempty"`
-
-	// HumanOnlyReason Why a human-only operation that a signed-in user reaches in the app stays out of an agent's reach, declared as `x-human-only-reason`. security: reaching it would let an agent read a secret, raise rights or change its own governance. covered: another MCP tool does the same job. pending: not opened to agents yet. An operation nobody signs in to reach (a public page, a sign-in step) declares none.
-	HumanOnlyReason *AgentAdmissionPolicyHumanOnlyReason `json:"human_only_reason,omitempty"`
-
-	// Operation The operationId this policy governs.
-	Operation string `json:"operation"`
-
-	// RecordType The record the operation targets. A confirm-first operation that resolves a concrete {id} must name one, or the approval it stages cannot be row-scoped.
-	RecordType *AgentAdmissionPolicyRecordType `json:"record_type,omitempty"`
-
-	// Router The listed MCP router that fronts this verb (served_by = route).
-	Router *string `json:"router,omitempty"`
-
-	// Scope The passport scope this operation consumes: the cap the granting human set, which the tier cannot substitute for. A tier says whether a human confirms the act, a scope says whether the act was ever delegable. Every `x-mcp-tool` declares one; unlike `tier` and `record_type`, absent is NOT a meaningful state, so generation fails on a missing value rather than emitting a zero. It is what an operation with no registered MCP tool is admitted under, and for one that has a tool the generator holds the two equal, so a verb cannot mean `enrich` on MCP and `write` on REST.
-	Scope *AgentAdmissionPolicyScope `json:"scope,omitempty"`
-
-	// ServedBy registry: the operation's handler runs the tool through the tool registry, the entry the MCP door uses, which admits the call itself (scope, seat, tier, approval, retry key and volume budget). The REST admission gate passes such an operation through untouched, because admitting it there as well would charge an agent twice and stage a confirm-first call twice. route: the reverse. The MCP verb runs this operation's own handler in process, so both doors are one engine. Such a verb is an action of the router named in `router`, called by `action`. Absent means the operation's own handler runs and the gate admits it.
-	ServedBy *AgentAdmissionPolicyServedBy `json:"served_by,omitempty"`
-
-	// Tier The autonomy tier, identical on REST and MCP (ADR-0055).
-	Tier *AgentAdmissionPolicyTier `json:"tier,omitempty"`
-
-	// Tool The MCP tool verb backing this operation (access = tool).
-	Tool *string `json:"tool,omitempty"`
-}
-
-// AgentAdmissionPolicyAccess tool: governed by the tier below. human-only: an agent principal is refused outright, on reads as well as writes. auth-bootstrap: the session machinery itself, not tier-gated and not an agent tool.
-type AgentAdmissionPolicyAccess string
-
-// AgentAdmissionPolicyHumanOnlyReason Why a human-only operation that a signed-in user reaches in the app stays out of an agent's reach, declared as `x-human-only-reason`. security: reaching it would let an agent read a secret, raise rights or change its own governance. covered: another MCP tool does the same job. pending: not opened to agents yet. An operation nobody signs in to reach (a public page, a sign-in step) declares none.
-type AgentAdmissionPolicyHumanOnlyReason string
-
-// AgentAdmissionPolicyRecordType The record the operation targets. A confirm-first operation that resolves a concrete {id} must name one, or the approval it stages cannot be row-scoped.
-type AgentAdmissionPolicyRecordType string
-
-// AgentAdmissionPolicyScope The passport scope this operation consumes: the cap the granting human set, which the tier cannot substitute for. A tier says whether a human confirms the act, a scope says whether the act was ever delegable. Every `x-mcp-tool` declares one; unlike `tier` and `record_type`, absent is NOT a meaningful state, so generation fails on a missing value rather than emitting a zero. It is what an operation with no registered MCP tool is admitted under, and for one that has a tool the generator holds the two equal, so a verb cannot mean `enrich` on MCP and `write` on REST.
-type AgentAdmissionPolicyScope string
-
-// AgentAdmissionPolicyServedBy registry: the operation's handler runs the tool through the tool registry, the entry the MCP door uses, which admits the call itself (scope, seat, tier, approval, retry key and volume budget). The REST admission gate passes such an operation through untouched, because admitting it there as well would charge an agent twice and stage a confirm-first call twice. route: the reverse. The MCP verb runs this operation's own handler in process, so both doors are one engine. Such a verb is an action of the router named in `router`, called by `action`. Absent means the operation's own handler runs and the gate admits it.
-type AgentAdmissionPolicyServedBy string
-
-// AgentAdmissionPolicyTier The autonomy tier, identical on REST and MCP (ADR-0055).
-type AgentAdmissionPolicyTier string
 
 // AgentAllowanceDefaults What each agent allowance is before an admin changes it, so a screen never restates them.
 type AgentAllowanceDefaults struct {
@@ -48106,14 +47447,6 @@ type ConfirmFinanceCustomerMatchesRequest struct {
 // ConfirmFinanceCustomerMatchesResponse defines model for ConfirmFinanceCustomerMatchesResponse.
 type ConfirmFinanceCustomerMatchesResponse struct {
 	Data []FinanceSourceCustomer `json:"data"`
-}
-
-// ConfirmLinkedInMatchRequest An empty body accepts the matcher's own suggestion. `contact_id` overrides it,
-// which is how a human corrects a wrong guess rather than rejecting it and losing
-// the connection entirely.
-type ConfirmLinkedInMatchRequest struct {
-	// ContactId The contact to link to. Omitted means the already-suggested one.
-	ContactId *openapi_types.UUID `json:"contact_id,omitempty"`
 }
 
 // ConfirmPage What a confirm link answers, which depends on what the link was FOR.
@@ -62355,48 +61688,6 @@ type LinkedInAccount struct {
 	ReachVisibleToTeam *bool `json:"reach_visible_to_team,omitempty"`
 }
 
-// LinkedInConnection One imported connection, in the terms a human needs to judge the matcher's guess.
-// It is NOT a contact and never becomes one: it carries no id a record route
-// accepts, no timeline, and nothing can write to it.
-//
-// The ORIGINAL name and company are what is shown, never the folded forms the
-// matcher compares on: a human confirming a match has to see what LinkedIn
-// actually said.
-type LinkedInConnection struct {
-	CompanyName *string             `json:"company_name,omitempty"`
-	ConnectedOn *openapi_types.Date `json:"connected_on,omitempty"`
-
-	// Email Present only when this connection allowed their address to be exported. Its
-	// presence is why a row confirmed itself; its absence is why most did not.
-	Email              *string                       `json:"email,omitempty"`
-	FullName           string                        `json:"full_name"`
-	Id                 openapi_types.UUID            `json:"id"`
-	MatchStatus        LinkedInConnectionMatchStatus `json:"match_status"`
-	MatchedCompanyId   *openapi_types.UUID           `json:"matched_company_id,omitempty"`
-	MatchedCompanyName *string                       `json:"matched_company_name,omitempty"`
-
-	// MatchedContactId The contact this is suggested to be, or confirmed as. Null when the matcher found nobody.
-	MatchedContactId *openapi_types.UUID `json:"matched_contact_id,omitempty"`
-
-	// MatchedContactName The suggested contact's name, resolved under the caller's contact row scope.
-	// Null when the caller cannot read that contact; the suggestion is then not
-	// actionable and the surface says so, rather than naming a record through a
-	// side door.
-	MatchedContactName *string `json:"matched_contact_name,omitempty"`
-
-	// Position Their headline role, as the export spelled it.
-	Position *string `json:"position,omitempty"`
-}
-
-// LinkedInConnectionMatchStatus defines model for LinkedInConnection.MatchStatus.
-type LinkedInConnectionMatchStatus string
-
-// LinkedInConnectionListResponse defines model for LinkedInConnectionListResponse.
-type LinkedInConnectionListResponse struct {
-	Data []LinkedInConnection `json:"data"`
-	Page PageInfo             `json:"page"`
-}
-
 // LinkedInImportSummary What one import did, in the terms someone asked to trust it would check.
 // `skipped` is reported rather than hidden: a file half-ignored under a success
 // message is worse than a refusal.
@@ -62415,32 +61706,6 @@ type LinkedInImportSummary struct {
 
 	// Suggested Matched by name and employer: plausible, awaiting a human.
 	Suggested int `json:"suggested" minimum:"0"`
-}
-
-// LinkedInMatchDecision One decision's outcome, including what it did to the contact.
-type LinkedInMatchDecision struct {
-	// Connection One imported connection, in the terms a human needs to judge the matcher's guess.
-	// It is NOT a contact and never becomes one: it carries no id a record route
-	// accepts, no timeline, and nothing can write to it.
-	//
-	// The ORIGINAL name and company are what is shown, never the folded forms the
-	// matcher compares on: a human confirming a match has to see what LinkedIn
-	// actually said.
-	Connection LinkedInConnection `json:"connection"`
-
-	// EmployerWritten Whether the confirmation made the company the import placed the connection at
-	// the contact's current employer. Only a member who ticked "Use as employer" on
-	// the match card writes it.
-	EmployerWritten *bool `json:"employer_written,omitempty"`
-
-	// ProfileUrlWritten Whether the confirmation wrote a LinkedIn handle onto the contact. False when
-	// the contact already carried one (never overwritten), when the member has
-	// recorded no profile URL of their own, and on every rejection.
-	ProfileUrlWritten bool `json:"profile_url_written"`
-
-	// TitleWritten Whether the confirmation put the export's position on the contact as its title.
-	// Only a member who ticked "Use as title" on the match card writes it.
-	TitleWritten *bool `json:"title_written,omitempty"`
 }
 
 // LinkedInReachAccount One account this member's network reaches.
@@ -67493,18 +66758,6 @@ type PromoteLeadResponse struct {
 	Merged bool `json:"merged"`
 }
 
-// Provenance Provenance carried on every captured/user-entered domain row (data-model §1.6).
-type Provenance struct {
-	// CapturedBy Who produced it: human:<uuid> | agent:<id> | connector:<name>. Server-stamped from the authenticated principal; never client-supplied.
-	CapturedBy *string `json:"captured_by,omitempty"`
-
-	// Raw Re-parseable original capture payload (off the query hot path); usually omitted in list views.
-	Raw *map[string]interface{} `json:"raw,omitempty"`
-
-	// Source What produced the row: email:<id> | calendar:<id> | connector:<n>:<id> | api | import:<batch> | manual | coldstart.
-	Source string `json:"source"`
-}
-
 // Provider A licensed data provider registered in THIS installation; the domain/run contract
 // remains provider-neutral. Deliberately a pattern-constrained string rather than an
 // enum, for the reason `ProviderRef` gives for messaging transports: which providers
@@ -68072,14 +67325,6 @@ type RaiseNoticeRequest struct {
 	// further than the queue the caller could already open.
 	RecipientUserId openapi_types.UUID `json:"recipient_user_id"`
 }
-
-// RbacAction The four object-level verbs a grant carries. These are RBAC actions, not HTTP methods: the seat ceiling is clamped on the method independently, and the two diverge in both directions (a read-seat GET that the object grants, and a mutating route whose RBAC action is `read`).
-type RbacAction string
-
-// RbacObject The closed set of RBAC-governed object types (features/04 §1).
-// The web client types every capability check against this enum, which openapi-typescript renders as a string union, so a misspelled object is a compile error there.
-// The SERVER does not derive from it. `identity/internal/policy.coreObjects` is maintained separately (oapi-codegen emits nothing for a top-level standalone string enum, so there are no generated Go constants to derive from), and a typo there is an ordinary runtime value, not a compile error. What keeps the two honest is a merge-blocking parity test, `backend/gates/rbacvocabulary_test.go`, which holds this enum equal to that list. Editing this enum alone changes what clients can express, never what the server enforces: change both, and the gate will say so if you do not.
-type RbacObject string
 
 // RbacObjectGrant One object's effective CRUD grant, already merged across every role the principal holds (any role allowing an action allows it).
 type RbacObjectGrant struct {
@@ -76061,22 +75306,6 @@ type TechnicalEnrichStatus struct {
 	Lanes     []TechnicalEnrichLane `json:"lanes"`
 }
 
-// TechnicalHostingProvider Where a company's website answers from, classified from its address, CNAME and reverse
-// DNS records. There is no `other`: a host the classifier does not recognize produces no
-// hosting fact at all, so the absence of a value is the answer rather than a catch-all.
-type TechnicalHostingProvider string
-
-// TechnicalMailProvider Which system receives a company's mail, classified from its MX records. `other` is a
-// provider the classifier does not name rather than an absence: a company with no MX
-// records has no `mail_provider` fact at all.
-type TechnicalMailProvider string
-
-// TechnicalOperatedService A service a company demonstrably operates, proved by a subdomain in its certificate
-// history. The set is an ALLOWLIST: a certificate log publishes every hostname a company
-// ever held a certificate for, including personal names, and only labels naming a service
-// survive the classifier.
-type TechnicalOperatedService string
-
 // TelegramBotSetup What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again.
 type TelegramBotSetup struct {
 	// BotUsername The username Telegram reports for the token now.
@@ -76176,14 +75405,6 @@ type ThreadAudienceOutcome struct {
 	// Shared Whether the messages are now readable by your company. False after a share means
 	// somebody else still holds them.
 	Shared bool `json:"shared"`
-}
-
-// Timestamps defines model for Timestamps.
-type Timestamps struct {
-	// ArchivedAt Soft-delete marker. Null = live.
-	ArchivedAt *time.Time `json:"archived_at,omitempty"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
 }
 
 // TotpConfirmRequest defines model for TotpConfirmRequest.
@@ -80276,7 +79497,8 @@ type WorkingHours struct {
 // cannot compare the position of one lane with another to work out that an item
 // several screens down matters more.
 //
-// `sources_unavailable` carries a completeness guarantee: a source the caller may not read is named as `withheld`, and one
+// `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
+// does, widened: a source the caller may not read is named as `withheld`, and one
 // that failed to answer is named as `failed`. Both keep the summary from claiming a
 // clear day it did not actually see.
 //
@@ -80458,6 +79680,12 @@ type Worklist struct {
 	// say so would read as a clear day. Absent or false means the scope was answered
 	// whole.
 	ScopeTruncated *bool `json:"scope_truncated,omitempty"`
+
+	// ServedStale True when this answer is Home's kept answer past its five-minute freshness,
+	// or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
+	// fresh read would apply. A client asks again a few seconds later for the fresh
+	// answer. Absent or false means the answer is fresh.
+	ServedStale *bool `json:"served_stale,omitempty"`
 
 	// SourcesUnavailable Sources that could not be included, and why. Empty is the honest common case.
 	SourcesUnavailable []WorklistSourceUnavailable `json:"sources_unavailable"`
@@ -82406,9 +81634,6 @@ type Conflict = Problem
 // ControllerMailRefused RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type ControllerMailRefused = Problem
 
-// EntityTypeMismatch RFC 7807 problem+json with a stable machine `code` and structured `details`.
-type EntityTypeMismatch = Problem
-
 // FileForbidden RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type FileForbidden = Problem
 
@@ -82417,9 +81642,6 @@ type FileNotFound = Problem
 
 // Forbidden RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type Forbidden = Problem
-
-// FxRateUnavailable RFC 7807 problem+json with a stable machine `code` and structured `details`.
-type FxRateUnavailable = Problem
 
 // IdempotencyKeyRefused RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type IdempotencyKeyRefused = Problem
@@ -82453,12 +81675,6 @@ type RetryLater = Problem
 
 // RoleCannotCapture RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type RoleCannotCapture = Problem
-
-// ScopeExceeded RFC 7807 problem+json with a stable machine `code` and structured `details`.
-type ScopeExceeded = Problem
-
-// SeatTierInsufficient RFC 7807 problem+json with a stable machine `code` and structured `details`.
-type SeatTierInsufficient = Problem
 
 // SendRefused A problem body whose `details` describe a refused send and the review it opened.
 // The envelope is `Problem`'s, restated rather than composed with `allOf` so the breaking-change check can read it; a gate holds the two property sets equal.
@@ -108905,6 +108121,9 @@ type ServerInterface interface {
 	// Request access to a restricted attachment (audit row only, no notification system).
 	// (POST /attachments/{id}/request-access)
 	RequestAttachmentAccess(w http.ResponseWriter, r *http.Request, id Id)
+	// Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
+	// (GET /attention)
+	GetAttention(w http.ResponseWriter, r *http.Request)
 	// Send a bounced message again to a corrected address.
 	// (POST /attention/bounces/{id}/send-again)
 	SendBouncedMessageAgain(w http.ResponseWriter, r *http.Request, id Id)
@@ -113252,6 +112471,12 @@ func (_ Unimplemented) UpdateAttachmentMetadata(w http.ResponseWriter, r *http.R
 // Request access to a restricted attachment (audit row only, no notification system).
 // (POST /attachments/{id}/request-access)
 func (_ Unimplemented) RequestAttachmentAccess(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
+// (GET /attention)
+func (_ Unimplemented) GetAttention(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129307,6 +128532,26 @@ func (siw *ServerInterfaceWrapper) RequestAttachmentAccess(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RequestAttachmentAccess(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAttention operation middleware
+func (siw *ServerInterfaceWrapper) GetAttention(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAttention(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -174763,6 +174008,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/attachments/{id}/request-access", wrapper.RequestAttachmentAccess)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/attention", wrapper.GetAttention)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/attention/bounces/{id}/send-again", wrapper.SendBouncedMessageAgain)

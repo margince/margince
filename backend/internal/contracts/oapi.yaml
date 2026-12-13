@@ -6,7 +6,7 @@ generate:
   models: true
   chi-server: true
 output-options:
-  skip-prune: true
+  skip-prune: false
 # Every enum constant carries its type's name, always.
 #
 # Without this the generator prefixes only where a bare name would COLLIDE, and

@@ -1297,6 +1297,7 @@
     "getAssistantProfile": "sign_in",
     "getAttachmentExtraction": "documents",
     "getAttachmentExtractionReading": "documents",
+    "getAttention": "worklist",
     "getAuthCapabilities": "sign_in",
     "getAuthenticationPolicy": "installation",
     "getAutomaticWorkHealth": "system_health",

@@ -111,7 +111,7 @@ func suggestionTailStart(
 // and follow the dated sources. A reader who lost the suggestion grant mid-walk
 // reaches the source's end, as the lane shows such a reader none.
 func (s *Service) moreDealSuggestions(ctx context.Context, _ tailPage, walk tailWindow, after string, limit int) (tailBatch, error) {
-	owners, err := s.recordOwners(ctx)
+	owners, err := s.suggestionScope().recordOwners(ctx)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return tailBatch{}, nil
 	}

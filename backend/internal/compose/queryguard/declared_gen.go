@@ -203,6 +203,7 @@ var Declared = map[string][]string{
 	"GET /v1/attachments/{id}":                                                 {},
 	"GET /v1/attachments/{id}/extraction":                                      {"question"},
 	"GET /v1/attachments/{id}/extractions/{extraction_id}":                     {},
+	"GET /v1/attention":                                                        {},
 	"GET /v1/audit-log":                                                        {"action", "actor", "batch_id", "cursor", "entity_id", "entity_type", "from", "limit", "to"},
 	"GET /v1/automations":                                                      {"cursor", "limit"},
 	"GET /v1/automations/catalog":                                              {},

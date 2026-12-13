@@ -44,10 +44,9 @@ import (
 // record (datasource.RecordType) never names an activity, while a thing
 // hung OFF an object (datasource.EntityType) can.
 var enumBindings = map[string]struct{ pkgDir, typeName string }{
-	"contact.salutation":               {"internal/contracts", "Salutation"},
-	"lead.salutation":                  {"internal/contracts", "Salutation"},
-	"linkedin_connection.match_status": {"internal/contracts", "LinkedInConnectionMatchStatus"},
-	"activity.capture_label":           {"internal/contracts", "ActivityCaptureLabel"},
+	"contact.salutation":     {"internal/contracts", "Salutation"},
+	"lead.salutation":        {"internal/contracts", "Salutation"},
+	"activity.capture_label": {"internal/contracts", "ActivityCaptureLabel"},
 	// Which check the ingress grammar refused a record on. The core writes the
 	// class and the column holds the vocabulary, so a class Go learned and the
 	// schema did not must fail the insert rather than land a value nothing can
@@ -276,6 +275,7 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"field_mask.condition":                         {"internal/shared/kernel/principal", "MaskCondition"},
 	"forecast_snapshot.scope_kind":                 {"internal/contracts", "ForecastCallScopeKind"},
 	"forecast_snapshot.trigger":                    {"internal/contracts", "ForecastSnapshotRefTrigger"},
+	"home_read_cache.read":                         {"internal/compose/homecache", "Read"},
 	"import_record_map.origin":                     {"internal/modules/migration", "Origin"},
 	"import_run.draft_step":                        {"internal/contracts", "ImportDraftStep"},
 	"intro_request.origin":                         {"internal/modules/introductions", "Origin"},
