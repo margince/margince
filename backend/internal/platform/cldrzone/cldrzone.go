@@ -111,3 +111,53 @@ func CountryZone(country string) (*time.Location, bool, error) {
 	}
 	return zone, true, nil
 }
+
+var countryZones = sync.OnceValues(func() (map[string][]string, error) {
+	zones, err := Zones(TimezoneXML)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]string{}
+	for _, zone := range zones {
+		if zone.Country != "" {
+			out[zone.Country] = append(out[zone.Country], zone.Names[0])
+		}
+	}
+	return out, nil
+})
+
+// CountryClockZone is the zone to show a clock in for a country. A country
+// resolves when all its CLDR zones have the same UTC offset on 15 January and
+// on 15 July of at's year. Its first (canonical) zone then stands for it.
+// Germany resolves to Berlin. A country whose zones differ, such as the United
+// States or Russia, and an unknown country give false.
+func CountryClockZone(country string, at time.Time) (*time.Location, bool, error) {
+	byCountry, err := countryZones()
+	if err != nil {
+		return nil, false, err
+	}
+	names := byCountry[strings.ToLower(strings.TrimSpace(country))]
+	if len(names) == 0 {
+		return nil, false, nil
+	}
+	year := at.Year()
+	probes := []time.Time{time.Date(year, time.January, 15, 12, 0, 0, 0, time.UTC), time.Date(year, time.July, 15, 12, 0, 0, 0, time.UTC)}
+	var first *time.Location
+	var want [2]int
+	for i, name := range names {
+		zone, err := time.LoadLocation(name)
+		if err != nil {
+			return nil, false, fmt.Errorf("cldrzone: loading %s: %w", name, err)
+		}
+		var offsets [2]int
+		for j, probe := range probes {
+			_, offsets[j] = probe.In(zone).Zone()
+		}
+		if i == 0 {
+			first, want = zone, offsets
+		} else if offsets != want {
+			return nil, false, nil
+		}
+	}
+	return first, true, nil
+}

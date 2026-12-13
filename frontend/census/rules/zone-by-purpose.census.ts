@@ -68,6 +68,14 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/brief/home.signals.test.tsx",
+    why: "A deal clock names two places: the seller in Bangkok and the buyer in Berlin, so two named zones show both clocks.",
+  },
+  {
+    file: "features/brief/dealclockwords.test.ts",
+    why: "A deal clock names two places: the seller in Bangkok and the buyer in Berlin, so two named zones show both clocks.",
+  },
+  {
     file: "features/brief/home.outcome.write.test.ts",
     why: "A day and a clock time become an instant in the reader's zone: only a named zone ahead of UTC shows the wall clock was read in that zone.",
   },

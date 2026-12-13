@@ -545,12 +545,14 @@ The 44 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 ## deal_move_dismissal
 
-3 columns · primary key `(user_id, deal_id)` · referenced by 0 foreign keys
+5 columns · primary key `(user_id, deal_id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `deal_id` | `uuid` | yes | Points at `deal.id`. |
 | `fingerprint` | `text` | yes |  |
+| `reason` | `text` |  | One of `wrong_contact`, `already_done`, `too_early`, `not_a_request`. |
+| `reason_fingerprint` | `text` |  |  |
 | `user_id` | `uuid` | yes | Points at `app_user.id`. |
 
 **Points at**
@@ -563,6 +565,8 @@ The 44 tables owned by `compose`, as the migrations build them. [Back to the ent
 **Rules**
 
 - `deal_move_dismissal_fingerprint_shape`: `CHECK ((fingerprint ~ '^[0-9a-f]{64}$'))`
+- `deal_move_dismissal_reason_check`: `CHECK ((reason = ANY (ARRAY['wrong_contact', 'already_done', 'too_early', 'not_a_request'])))`
+- `deal_move_dismissal_reason_fingerprint_shape`: `CHECK ((reason_fingerprint ~ '^[0-9a-f]{64}$'))`
 
 **Indexes**
 
@@ -571,8 +575,8 @@ The 44 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 **Triggers**
 
-- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"fingerprint": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"fingerprint":20000}')`
-- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"fingerprint": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"fingerprint":20000}')`
+- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"reason": 120, "fingerprint": 20000, "reason_fingerprint": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"fingerprint":20000,"reason":120,"reason_fingerprint":20000}')`
+- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"reason": 120, "fingerprint": 20000, "reason_fingerprint": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"fingerprint":20000,"reason":120,"reason_fingerprint":20000}')`
 
 ## extension_ingest_position
 

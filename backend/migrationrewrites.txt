@@ -419,3 +419,5 @@
 1796954708_past_meetings_record_all_four_outcomes.down.sql | * | Read-only rollback guard refuses outcomes an older schema cannot retain; only schema changes follow and no row is rewritten.
 1796988271_deal_work_start_can_be_withheld.down.sql | maskable_field | Deletes one fixed catalog key, protected by the mask configuration foreign key; never rewrites deal or policy rows.
 1797091503_a_retired_credential_waits_in_a_queue.up.sql | * | creates one new empty table and its two text-limit triggers; no existing row is read or changed
+1797200100_a_reader_says_why_advice_was_not_right.up.sql | * | adds one nullable column to a per-reader view-state table and swaps its two text-limit triggers; no existing row is read or changed
+1797200100_a_reader_says_why_advice_was_not_right.down.sql | * | drops that column and restores the two text-limit triggers; it changes no row

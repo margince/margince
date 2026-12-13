@@ -27101,6 +27101,28 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.deals.filter": "Status",
   "home.deals.all": "Alle",
   "home.deals.nothingNeedsYou": "Heute braucht dich kein Deal.",
+  "home.row.unchanged": "Unverändert",
+  "home.clocks.unknown": "Die Zeitzone der Käuferseite ist nicht bekannt.",
+  "home.notRight.open": "Stimmt nicht",
+  "home.notRight.label": "Sagen, warum dieser Rat nicht stimmt",
+  "home.notRight.reason.wrong_contact": "Falscher Kontakt",
+  "home.notRight.reason.already_done": "Schon erledigt",
+  "home.notRight.reason.too_early": "Zu früh",
+  "home.notRight.reason.not_a_request": "Keine Anfrage",
+  "home.notRight.held":
+    "Als falsch markiert: {reason}. Es kommt zurück, wenn etwas Neues eintrifft.",
+  "home.notRight.done":
+    "Als falsch markiert. Es kommt zurück, wenn etwas Neues eintrifft.",
+  "home.notRight.restored": "Wieder auf Home.",
+  "home.notRight.failed":
+    "Konnte nicht gespeichert werden. Versuche es erneut.",
+  "home.notRight.changed":
+    "Die Empfehlung hat sich geändert. Hier ist die neue.",
+  "home.soft.invoice_address_asked":
+    "Die Käuferseite hat nach der Rechnungsadresse gefragt.",
+  "home.soft.start_date_asked":
+    "Die Käuferseite hat gefragt, wann die Arbeit beginnen kann.",
+  "home.workNext.title": "Als Nächstes bearbeiten",
   "home.deals.noneInState": "Kein Deal in diesem Status.",
   "home.detail.next": "Als Nächstes",
   "home.detail.source": "Quelle",
@@ -27144,6 +27166,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.sentence.suggests_other": "Margince schlägt {count} Anrufe vor.",
   "home.sentence.nothingDue": "Nichts ist fällig.",
   "home.sentence.allClear": "Für heute ist alles erledigt.",
+  "home.sentence.nothingNow":
+    "Gerade ist nichts fällig. Als Nächstes: {title}, {when}.",
   "home.sentence.unread": "Ein Teil von heute konnte nicht gelesen werden.",
   "home.workThrough_one": "{count} abarbeiten",
   "home.workThrough_other": "{count} abarbeiten",

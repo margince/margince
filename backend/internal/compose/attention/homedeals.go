@@ -37,6 +37,8 @@ type HomeDealsRead struct {
 	BriefGeneratedAt *time.Time
 	// Failed names the optional sources that did not answer. Rows are still whole.
 	Failed []string
+	// WorkNext is up to three deals to work next. Empty when a buyer signal is left.
+	WorkNext []crmcontracts.HomeWorkNext
 }
 
 // HomeDealSource reads the deal rows of one reader.
@@ -124,6 +126,8 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 		Meetings:  nonNil(meetings),
 		System:    system,
 	}
+	workNext := nonNil(dealsRead.WorkNext)
+	out.WorkNext = &workNext
 	out.Sections = crmcontracts.HomeDealsSections{
 		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, false),
 		Leads:     sectionOf(len(leads.Rows), leadsErr, nil, false),
