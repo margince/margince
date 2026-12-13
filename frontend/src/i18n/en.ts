@@ -14616,7 +14616,7 @@ export const en = {
   "addChannel.account.late":
     "Nothing has arrived yet. In Telegram, check that this chat is among the chats chosen under Chat Automation, and that the owner’s account has Telegram Premium.",
   "addChannel.whatsapp.late":
-    "Nothing has arrived yet. In Meta, check that the messages field is subscribed and that the app is published. Until it is published, Meta sends only messages to its test number.",
+    "Nothing has arrived yet. In Meta, check that the messages field is subscribed.",
   "addChannel.zalo.late":
     "Nothing has arrived yet. On the app’s Webhook page in Zalo, check that the user_send events are on. If the account row shows Deliveries refused, the Official Account secret key may be wrong: check it, then choose Replace credentials.",
   "addChannel.preparing": "Starting…",

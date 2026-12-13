@@ -38,6 +38,9 @@ var MessagingConcernKinds = []string{
 // MessagingConcern is one live messaging account that waits for an admin.
 type MessagingConcern struct {
 	ConnectionID ids.UUID
+	// SeatID is the capture connection a member-owned account files through;
+	// its owner's Worklist may already report the same failure.
+	SeatID       *ids.UUID
 	Provider     string
 	AccountLabel string
 	Concern      string
@@ -116,7 +119,8 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 	}
 	rows, err := tx.Query(ctx, `SELECT channel_connection.id, channel_connection.provider, channel_connection.channel_label,
  channel_connection.status, channel_connection.capture_enabled, sync.last_error_class, `+retainedChatWorkSQL+`,
- coalesce(sync.refused_deliveries, 0), coalesce(channel_connection.last_polled_at, channel_connection.updated_at), sync.failing_since
+ coalesce(sync.refused_deliveries, 0), coalesce(channel_connection.last_polled_at, channel_connection.updated_at), sync.failing_since,
+ channel_connection.seat_id
  FROM channel_connection
  LEFT JOIN capture_sync_state sync ON sync.connection_id = channel_connection.seat_id
  WHERE channel_connection.archived_at IS NULL AND channel_connection.status <> '`+channelStatusDisconnected+`'
@@ -131,7 +135,7 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 		var c MessagingConcern
 		var a messagingAccount
 		if err := rows.Scan(&c.ConnectionID, &a.Provider, &c.AccountLabel, &a.Status, &a.CaptureEnabled, &a.ErrorClass,
-			&a.RetainedWork, &a.RefusedDeliveries, &a.LastPolledAt, &c.Since); err != nil {
+			&a.RetainedWork, &a.RefusedDeliveries, &a.LastPolledAt, &c.Since, &c.SeatID); err != nil {
 			return nil, fmt.Errorf("capture: reading messaging account health: %w", err)
 		}
 		if c.Concern = messagingConcernOf(a, staleBefore); c.Concern != "" {

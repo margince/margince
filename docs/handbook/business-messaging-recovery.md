@@ -58,7 +58,7 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 ### What does System health say about messaging accounts?
 <!-- opens: settings/system-health -->
 **System health** lists each kind of messaging account problem an admin must fix, with how many accounts have it. An account counts once, under the cause its row shows:
-- **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials. Choose **Replace credentials** on the account's row; **Retry failed events** cannot fix this.
+- **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials. Choose **Replace credentials** on the account's row, or **Replace token** on a Telegram bot's row; **Retry failed events** cannot fix this.
 - **Messaging accounts that stopped receiving messages**: the account stopped, for example because another program reads the Telegram bot.
 - **Messaging accounts missing a permission they need**: the provider, or a role in Margince, refused a permission the account needs. For WhatsApp that is often `whatsapp_business_messaging` for questions to colleagues; grant it in the provider's app settings.
 - **Messaging accounts whose deliveries fail the signature check**: see **Deliveries refused** above.
@@ -105,7 +105,7 @@ To retry failed business messages, first fix the cause shown in **System health*
 - a WhatsApp or Zalo row that is connected or needs reconnect, while its capture is on and it has failed work on record. A **Disconnected** row or one in any other state has no retry.
 
 A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. When the provider limited requests or could not be reached and nothing has failed yet, the row keeps its state and says so. It offers no retry, because Margince tries again by itself. Once those tries end, the row shows **Needs attention** and asks for **Retry failed events**.
-When the provider refused the saved credentials, choose **Replace credentials** first. The row offers retry only if work failed before that.
+When the provider refused the saved credentials, choose **Replace credentials** first. The row still offers retry while failed work is on record; choose it once the new credentials are saved.
 
 A connected **Telegram bot** row whose own messages could not be filed shows **Needs attention** too, and says to choose **Retry failed events**. A linked Telegram Business account's failed work shows on that account's row, so the bot row can still show **Capturing** and offer retry.
 

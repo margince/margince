@@ -14356,7 +14356,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.late":
     "Chưa có tin nhắn nào đến. Trong Telegram, kiểm tra rằng cuộc trò chuyện này nằm trong các cuộc trò chuyện đã chọn ở Chat Automation, và tài khoản của chủ sở hữu có Telegram Premium.",
   "addChannel.whatsapp.late":
-    "Chưa có tin nhắn nào đến. Trong Meta, kiểm tra rằng trường messages đã được đăng ký và ứng dụng đã được xuất bản. Trước khi xuất bản, Meta chỉ gửi tin nhắn đến số thử nghiệm.",
+    "Chưa có tin nhắn nào đến. Trong Meta, kiểm tra rằng trường messages đã được đăng ký.",
   "addChannel.zalo.late":
     "Chưa có tin nhắn nào đến. Trên trang Webhook của ứng dụng trong Zalo, kiểm tra rằng các sự kiện user_send đã bật. Nếu dòng tài khoản hiện Sự kiện bị từ chối, khóa bí mật của Official Account có thể bị sai: kiểm tra lại, rồi chọn Thay thông tin xác thực.",
   "addChannel.preparing": "Đang khởi động…",

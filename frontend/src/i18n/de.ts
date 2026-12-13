@@ -14284,7 +14284,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.disconnected": "Getrennt",
   "connectors.business.attention": "Handlung erforderlich",
   "connectors.business.permissionHelp":
-    "Eine Berechtigung, die dieses Konto braucht, wurde verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
+    "Eine Berechtigung, die dieses Konto braucht, wurde verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen von Teammitgliedern erneut versuchst.",
   "connectors.business.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“. Ersetze widerrufene Zugangsdaten.",
   "connectors.business.processingErrorPaused":
@@ -14676,7 +14676,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botRival":
     "Ein anderes Programm liest die Nachrichten des Bots, daher kommt von diesem Konto nichts an. Beende es und wähle dann beim Bot oben „Token ersetzen“.",
   "connectors.tgbiz.permissionRefused":
-    "Eine Aktion für dieses Konto wurde mangels Berechtigung abgelehnt. Der Kontoinhaber prüft die Rechte des Bots in der Chat-Automatisierung von Telegram, danach gibst du die geänderte Verbindung erneut frei.",
+    "Eine Aktion für dieses Konto wurde mangels Berechtigung abgelehnt. Wer das Konto besitzt, prüft die Rechte des Bots in der Chat-Automatisierung von Telegram, danach gibst du die geänderte Verbindung erneut frei.",
   "connectors.tgbiz.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
   "connectors.whatsapp.tokenRefused":
@@ -14753,7 +14753,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.late":
     "Noch ist nichts angekommen. Prüfe in Telegram, ob dieser Chat unter Chat-Automatisierung ausgewählt ist und ob das Konto des Inhabers Telegram Premium hat.",
   "addChannel.whatsapp.late":
-    "Noch ist nichts angekommen. Prüfe in Meta, ob das Feld messages abonniert und die App veröffentlicht ist. Bis dahin sendet Meta nur Nachrichten an seine Testnummer.",
+    "Noch ist nichts angekommen. Prüfe in Meta, ob das Feld messages abonniert ist.",
   "addChannel.zalo.late":
     "Noch ist nichts angekommen. Prüfe auf der Webhook-Seite der App in Zalo, ob die user_send-Ereignisse eingeschaltet sind. Zeigt die Kontozeile „Zustellungen abgelehnt“, ist der geheime Schlüssel des Zalo OA vielleicht falsch: Prüfe ihn und wähle dann „Zugangsdaten ersetzen“.",
   "addChannel.preparing": "Startet…",

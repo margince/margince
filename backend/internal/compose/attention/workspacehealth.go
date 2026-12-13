@@ -51,13 +51,12 @@ func (w WorkspaceHealthStores) OthersCapture(ctx context.Context) ([]WorkspaceCa
 			}
 			out = append(out, item)
 		}
-		// A messaging account is the workspace's, so none is the reader's own.
 		accounts, err := capture.MessagingAccountConcernsTx(ctx, tx, w.Now())
 		if err != nil {
 			return err
 		}
 		for _, c := range accounts {
-			out = append(out, WorkspaceCapture{ConnectionID: c.ConnectionID, AccountLabel: c.AccountLabel, Since: c.Since})
+			out = append(out, WorkspaceCapture{ConnectionID: c.ConnectionID, SeatID: c.SeatID, AccountLabel: c.AccountLabel, Since: c.Since})
 		}
 		return nil
 	})

@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
@@ -149,7 +149,7 @@ describe("files on a reply into a business chat", () => {
       "GET /activities/a-chat": () => jsonResponse(chat),
       "GET /channel-providers": directory,
     });
-    render(
+    const { queryClient } = render(
       <ChannelReplyAction
         activityId={chat.id}
         kind="message"
@@ -171,6 +171,7 @@ describe("files on a reply into a business chat", () => {
         requested().some((url) => url.includes("/channel-providers")),
       ).toBe(true),
     );
+    return queryClient;
   }
 
   const attach = () =>
@@ -197,18 +198,18 @@ describe("files on a reply into a business chat", () => {
 
   it("offers no paperclip and asks no reason while the directory is still out, nor once it fails", async () => {
     const directory = heldRead();
-    await openReply("whatsapp", directory.response);
+    const queryClient = await openReply("whatsapp", directory.response);
     expect(attach()).toBeNull();
     expect(screen.queryByText(englishCopy["compose.whyMissing"])).toBeNull();
 
     directory.answer(jsonResponse({ title: "unavailable" }, 503));
     await waitFor(() =>
-      expect(
-        vi
-          .mocked(fetch)
-          .mock.results.some((result) => result.type === "return"),
-      ).toBe(true),
+      expect(queryClient.getQueryState(["channel-providers"])?.status).toBe(
+        "error",
+      ),
     );
+    // React Query tells its observers on the next task, so let that render land.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     expect(attach()).toBeNull();
     expect(screen.queryByText(englishCopy["compose.whyMissing"])).toBeNull();
   });
