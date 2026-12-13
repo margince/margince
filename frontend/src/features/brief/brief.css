@@ -706,7 +706,10 @@
 }
 .brief-done-fold > .disclosure-body {
   inline-size: 100cqi;
-  margin-inline-start: calc(100% - 100cqi);
+  margin-inline-start: calc(
+    100% -
+    100cqi
+  ); /* ds:ignore the open steps run under the name, which sits beside the fold */
 }
 .brief-done-meta {
   display: flex;
